@@ -16,6 +16,7 @@ const ProseExample = lazyComponent(() => import('./ProseExample.vue'));
 const ScrollbarViewportExample = lazyComponent(
   () => import('../display/ScrollbarViewportExample.vue'),
 );
+const SemanticColorsExample = lazyComponent(() => import('./SemanticColorsExample.vue'));
 const SpacingExample = lazyComponent(() => import('../layout/SpacingExample.vue'));
 const TypographyScaleExample = lazyComponent(() => import('./TypographyScaleExample.vue'));
 
@@ -35,9 +36,14 @@ function tokenGrid(
   );
 }
 
-export const colors = withPreload(
+export const colorPalettes = withPreload(
   (locale: Locale): VNode => h(ColorPalettesExample, { locale, class: previewWidth }),
   ColorPalettesExample,
+);
+
+export const semanticColors = withPreload(
+  (locale: Locale): VNode => h(SemanticColorsExample, { locale, class: previewWidth }),
+  SemanticColorsExample,
 );
 
 export const typography = withPreload(

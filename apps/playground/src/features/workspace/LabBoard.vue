@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, provide, ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, provide, shallowRef } from 'vue';
 import { applyFrameContextFromDocument, frameLocale } from '../../app/frame-state';
 import { preloadComponent } from '../../app/lazy-component';
 import { localize } from '../../content/playground-content';
@@ -16,9 +16,9 @@ import LabSection from '../stage/LabSection.vue';
 const defaultModule: ModuleId = labModules[0].id;
 const locale = frameLocale;
 const initialRoute = routeFromHash();
-const activeModuleId = ref<ModuleId>(initialRoute?.moduleId ?? defaultModule);
-const activeSpecimenId = ref<SpecimenId | null>(initialRoute?.specimenId ?? null);
-const activeModule = ref(labModules.find((module) => module.id === activeModuleId.value));
+const activeModule = shallowRef(
+  labModules.find((module) => module.id === (initialRoute?.moduleId ?? defaultModule)),
+);
 
 let attributeObserver: MutationObserver | undefined;
 
@@ -63,11 +63,9 @@ async function syncActiveModule(): Promise<void> {
 
   const nextModule = labModules.find((module) => module.id === nextRoute.moduleId);
   await preloadComponent(nextModule?.component);
-  activeModuleId.value = nextRoute.moduleId;
-  activeSpecimenId.value = nextRoute.specimenId ?? null;
   activeModule.value = nextModule;
-  if (activeSpecimenId.value !== null) {
-    focusSpecimen(activeSpecimenId.value);
+  if (nextRoute.specimenId !== undefined) {
+    focusSpecimen(nextRoute.specimenId);
   }
 }
 
@@ -77,8 +75,8 @@ function handleHashChange(): void {
 
 onMounted(() => {
   window.addEventListener('hashchange', handleHashChange);
-  if (activeSpecimenId.value !== null) {
-    focusSpecimen(activeSpecimenId.value);
+  if (initialRoute?.specimenId !== undefined) {
+    focusSpecimen(initialRoute.specimenId);
   }
 
   // Keep the isolated frame reactive when test tooling mutates theme or language.

@@ -249,9 +249,6 @@
   --neoverse-color-action-primary-hover: var(--neoverse-color-blue-300);
   --neoverse-color-action-primary-active: var(--neoverse-color-blue-500);
   --neoverse-color-action-primary-foreground: var(--neoverse-color-neutral-950);
-  --neoverse-color-action-secondary: var(--neoverse-color-mint-400);
-  --neoverse-color-action-secondary-hover: var(--neoverse-color-mint-300);
-  --neoverse-color-action-secondary-active: var(--neoverse-color-mint-500);
   --neoverse-color-action-disabled: var(--neoverse-color-neutral-800);
   --neoverse-color-status-info: var(--neoverse-color-blue-400);
   --neoverse-color-status-info-foreground: var(--neoverse-color-neutral-950);

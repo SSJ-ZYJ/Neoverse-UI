@@ -186,26 +186,6 @@ export const semanticColorGroups: TokenGroup<ColorToken>[] = [
         className: 'text-action-primary-foreground',
       },
       {
-        label: tokenCopy.colors.secondary,
-        variable: color.action.secondary,
-        className: 'bg-action-secondary',
-      },
-      {
-        label: tokenCopy.colors.secondaryHover,
-        variable: color.action.secondaryHover,
-        className: 'hover:bg-action-secondary-hover',
-      },
-      {
-        label: tokenCopy.colors.secondaryActive,
-        variable: color.action.secondaryActive,
-        className: 'active:bg-action-secondary-active',
-      },
-      {
-        label: tokenCopy.colors.secondaryForeground,
-        variable: color.action.secondaryForeground,
-        className: 'text-action-secondary-foreground',
-      },
-      {
         label: tokenCopy.colors.disabled,
         variable: color.action.disabled,
         className: 'bg-action-disabled',

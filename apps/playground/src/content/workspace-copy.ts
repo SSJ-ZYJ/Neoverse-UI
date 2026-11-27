@@ -307,8 +307,6 @@ export const tokenCopy = {
     soft: localizedTerm('Soft', '柔和'),
     primaryHover: localizedTerm('Primary hover', '主操作悬停'),
     primaryActive: localizedTerm('Primary active', '主操作按下'),
-    secondaryHover: localizedTerm('Secondary hover', '次操作悬停'),
-    secondaryActive: localizedTerm('Secondary active', '次操作按下'),
     disabledForeground: localizedTerm('Disabled foreground', '禁用前景'),
     info: localizedTerm('Info', '信息'),
     infoForeground: localizedTerm('Info foreground', '信息前景'),

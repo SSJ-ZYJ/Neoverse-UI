@@ -29,10 +29,6 @@
   --color-action-primary-hover: var(--neoverse-color-action-primary-hover);
   --color-action-primary-active: var(--neoverse-color-action-primary-active);
   --color-action-primary-foreground: var(--neoverse-color-action-primary-foreground);
-  --color-action-secondary: var(--neoverse-color-action-secondary);
-  --color-action-secondary-hover: var(--neoverse-color-action-secondary-hover);
-  --color-action-secondary-active: var(--neoverse-color-action-secondary-active);
-  --color-action-secondary-foreground: var(--neoverse-color-action-secondary-foreground);
   --color-action-disabled: var(--neoverse-color-action-disabled);
   --color-action-disabled-foreground: var(--neoverse-color-action-disabled-foreground);
 

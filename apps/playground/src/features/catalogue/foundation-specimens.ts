@@ -1,16 +1,25 @@
 import * as foundations from '../../catalogue/foundations/foundations-previews';
 import { proseCopy } from '../../catalogue/foundations/prose-copy';
-import { localized, moduleCopy } from '../../content/playground-content';
+import { moduleCopy } from '../../content/playground-content';
 import type { LabSpecimen } from './lab-modules';
 
 export const foundationSpecimens = [
   {
     id: 'foundation-colors',
-    preview: foundations.colors,
+    preview: foundations.colorPalettes,
     moduleId: 'colors',
-    label: localized('Color scales and roles', '色板与语义色彩角色'),
+    label: moduleCopy.colors.primitive.label,
     apiNames: [],
     tags: ['foundation', 'color', 'tokens'],
+    kind: 'foundation',
+  },
+  {
+    id: 'foundation-semantic-colors',
+    preview: foundations.semanticColors,
+    moduleId: 'colors',
+    label: moduleCopy.colors.aliases.label,
+    apiNames: [],
+    tags: ['foundation', 'color', 'semantic', 'tokens'],
     kind: 'foundation',
   },
   {

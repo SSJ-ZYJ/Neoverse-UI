@@ -10,7 +10,6 @@
     /* Theme-invariant relationships stay in the semantic layer. */
     --neoverse-color-action-primary: var(--neoverse-color-accent-primary);
     --neoverse-color-accent-secondary-foreground: var(--neoverse-color-neutral-950);
-    --neoverse-color-action-secondary-foreground: var(--neoverse-color-neutral-950);
     --neoverse-color-action-disabled-foreground: var(--neoverse-color-neutral-500);
   }
 }

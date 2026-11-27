@@ -179,6 +179,7 @@ test('keeps the foundation modules represented in the specimen catalogue', () =>
       .map((specimen) => [specimen.id, specimen.moduleId]),
   ).toEqual([
     ['foundation-colors', 'colors'],
+    ['foundation-semantic-colors', 'colors'],
     ['foundation-typography', 'typography'],
     ['foundation-prose', 'typography'],
     ['foundation-layout-shape', 'layout-shape'],

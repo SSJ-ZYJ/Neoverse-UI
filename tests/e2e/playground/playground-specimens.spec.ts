@@ -59,25 +59,40 @@ test('the Select specimen centers its trigger in the stage', async ({ page }) =>
   ).toBeLessThanOrEqual(1);
 });
 
-test('the Colors gallery shows every shade and role without sideways scrolling', async ({
+test('Colors offers separate palette and semantic previews without sideways scrolling', async ({
   page,
 }) => {
   const workspace = page.locator('[data-design-lab-workspace]');
-  for (const route of ['colors', 'foundation-colors']) {
+  const explorer = page.locator('[data-playground-navigation]');
+  const firstScale = workspace.locator('[data-color-scale]').first();
+  const roles = workspace.locator('[data-color-roles]');
+  for (const [route, showsPalettes, showsRoles] of [
+    ['colors', true, true],
+    ['foundation-colors', true, false],
+    ['foundation-semantic-colors', false, true],
+  ] as const) {
     await page.goto(`/?theme=dark&lang=zh#${route}`, { waitUntil: 'domcontentloaded' });
-    const firstScale = workspace.locator('[data-color-scale]').first();
-    await expect(firstScale).toBeVisible();
-    await expect(firstScale.locator('code').first()).toHaveText('50');
-    await expect(firstScale.locator('code').last()).toHaveText('950');
-    const roles = workspace.locator('[data-color-roles]');
-    await expect(roles.locator('[data-color-swatch-variable]').first()).toHaveText(
-      '--neoverse-color-surface-canvas',
-    );
-    await expect(roles.locator('[data-color-swatch-class]').first()).toHaveText(
-      'bg-surface-canvas',
-    );
-
-    for (const region of [workspace, firstScale, roles]) {
+    const regions = [workspace];
+    if (showsPalettes) {
+      await expect(firstScale).toBeVisible();
+      await expect(firstScale.locator('code').first()).toHaveText('50');
+      await expect(firstScale.locator('code').last()).toHaveText('950');
+      regions.push(firstScale);
+    } else {
+      await expect(firstScale).toHaveCount(0);
+    }
+    if (showsRoles) {
+      await expect(roles.locator('[data-color-swatch-variable]').first()).toHaveText(
+        '--neoverse-color-surface-canvas',
+      );
+      await expect(roles.locator('[data-color-swatch-class]').first()).toHaveText(
+        'bg-surface-canvas',
+      );
+      regions.push(roles);
+    } else {
+      await expect(roles).toHaveCount(0);
+    }
+    for (const region of regions) {
       expect(
         await region.evaluate((element) => element.scrollWidth - element.clientWidth),
       ).toBeLessThanOrEqual(1);
@@ -88,6 +103,9 @@ test('the Colors gallery shows every shade and role without sideways scrolling',
         cells.some((cell) => getComputedStyle(cell).backdropFilter !== 'none'),
       );
     expect(filtered).toBe(false);
+  }
+  for (const id of ['foundation-colors', 'foundation-semantic-colors']) {
+    await expect(explorer.locator(`a[href="#${id}"]`)).toBeAttached();
   }
 });
 

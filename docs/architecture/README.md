@@ -305,6 +305,9 @@ Dark palettes without a second theme resolver.
 
 Module URLs and `/frame` render the full QA galleries, including fixed state matrices and optical fixtures. The Inspector opens the isolated gallery at the specimen anchor without transferring local edits. `/react-fixture` remains the React contract host. Neither isolated entry mounts the shell.
 
+Colors provides separate Primitive palettes (`#foundation-colors`) and Semantic color roles
+(`#foundation-semantic-colors`) previews. Both sections are also available in the module gallery.
+
 `UiEmptyState` shares four `variant` values across Vue and React: `default`
 uses the centered layout and the standard Aurora Glass card preset (`glass-elevated`).
 `outlined` frames the centered content with a

@@ -5,6 +5,15 @@ test.describe('playground shell navigation and links', () => {
   test('the Inspector opens the selected specimen in an isolated frame', async ({
     page,
   }, testInfo) => {
+    const reactiveComponentWarnings: string[] = [];
+    page.on('console', (message) => {
+      if (
+        message.type() === 'warning' &&
+        message.text().includes('Vue received a Component that was made a reactive object')
+      ) {
+        reactiveComponentWarnings.push(message.text());
+      }
+    });
     await page.goto('/?theme=dark&lang=en#controls-button', { waitUntil: 'domcontentloaded' });
     if (testInfo.project.name === 'mobile') {
       await page.getByRole('button', { name: 'Open Inspector' }).click();
@@ -16,6 +25,7 @@ test.describe('playground shell navigation and links', () => {
     await expect(page.locator('[data-design-lab-region="specimen"]')).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('[data-design-lab-workspace]')).toHaveCount(0);
+    expect(reactiveComponentWarnings).toEqual([]);
   });
 
   test('the isolated preview link keeps its label and arrow on one line when switching to English', async ({
