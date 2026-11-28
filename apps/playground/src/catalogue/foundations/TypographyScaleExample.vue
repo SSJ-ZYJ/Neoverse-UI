@@ -1,37 +1,80 @@
 <script setup lang="ts">
-import { UiSurface } from '@neoverse-ui/vue';
 import { localize, moduleCopy } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
 import { typographyTokens } from './lab-data';
-import MarkdownHeadingsExample from './MarkdownHeadingsExample.vue';
-import MarkdownInlineExample from './MarkdownInlineExample.vue';
 
 const props = defineProps<LabModuleProps>();
+const { groups } = moduleCopy.typography.scale;
+const roleGroups = Object.entries(groups).map(([role, label]) => ({
+  role,
+  label,
+  tokens: typographyTokens.filter(({ className }) =>
+    role === 'supporting'
+      ? /^(text-caption|text-code) /.test(className)
+      : className.startsWith(`text-${role}-`),
+  ),
+}));
 </script>
 
 <template>
-  <div class="grid gap-grid">
-    <MarkdownHeadingsExample :locale="props.locale" />
-    <MarkdownInlineExample :locale="props.locale" />
-    <div class="playground-specimen-grid">
-      <UiSurface
-        v-for="token in typographyTokens"
-        :key="token.label.en"
-        as="article"
-        surface="none"
-        class="playground-specimen-panel grid gap-3"
-      >
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 class="text-label-md font-label text-primary">
-            {{ localize(token.label, props.locale) }}
-          </h3>
-          <code class="text-code text-secondary">{{ token.className }}</code>
+  <div class="typography-scale mx-auto grid w-full min-w-0 max-w-reading gap-6">
+    <section v-for="group in roleGroups" :key="group.role" class="min-w-0">
+      <h3 class="border-b border-subtle pb-2 font-title text-title-md text-primary">
+        {{ localize(group.label, props.locale) }}
+      </h3>
+      <dl class="divide-y divide-subtle">
+        <div
+          v-for="token in group.tokens"
+          :key="token.className"
+          class="typography-scale__row py-3"
+        >
+          <dt class="text-body-sm text-secondary">{{ localize(token.label, props.locale) }}</dt>
+          <dd
+            :class="token.className"
+            class="min-w-0 text-primary"
+            :data-type-scale="token.label.en"
+          >
+            {{ localize(moduleCopy.typography.sample, props.locale) }}
+          </dd>
         </div>
-        <p :class="token.className" :data-type-scale="token.label.en">
-          {{ localize(moduleCopy.typography.sample, props.locale) }}
-        </p>
-        <code class="text-code text-muted">{{ token.variables.join(' · ') }}</code>
-      </UiSurface>
-    </div>
+      </dl>
+    </section>
+
+    <details class="border-t border-subtle pt-3">
+      <summary class="cursor-pointer text-label-md text-primary">
+        {{ localize(moduleCopy.typography.scale.reference, props.locale) }}
+      </summary>
+      <dl class="mt-3 divide-y divide-subtle">
+        <div v-for="token in typographyTokens" :key="token.className" class="grid gap-1 py-2">
+          <dt class="text-body-sm text-secondary">{{ localize(token.label, props.locale) }}</dt>
+          <dd class="min-w-0 [overflow-wrap:anywhere]">
+            <code class="block font-code text-caption text-primary">{{ token.className }}</code>
+            <code class="block font-code text-caption text-secondary">{{
+              token.variables.join(' · ')
+            }}</code>
+          </dd>
+        </div>
+      </dl>
+    </details>
   </div>
 </template>
+
+<style scoped>
+.typography-scale {
+  container-type: inline-size;
+}
+
+.typography-scale__row {
+  display: grid;
+  gap: var(--neoverse-space-1);
+  overflow-wrap: anywhere;
+}
+
+@container (min-width: 32rem) {
+  .typography-scale__row {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: var(--neoverse-space-4);
+  }
+}
+</style>

@@ -109,27 +109,53 @@ test('Colors offers separate palette and semantic previews without sideways scro
   }
 });
 
-test('Markdown headings step down through six distinct sizes', async ({ page }) => {
-  await page.goto('/?lang=en#foundation-typography', { waitUntil: 'domcontentloaded' });
-  const rows = page.locator('[data-markdown-heading]');
-  await expect(rows).toHaveCount(6);
-
-  const sizes = await rows.evaluateAll((items) =>
-    items.map((row) => {
-      const heading = row.querySelector('h1, h2, h3, h4, h5, h6');
-      if (heading === null) throw new Error('A heading sample is missing');
-      return Number.parseFloat(getComputedStyle(heading).fontSize);
-    }),
+test('the Markdown article keeps its hierarchy and reading aids usable without sideways scrolling', async ({
+  page,
+}) => {
+  await page.goto('/?lang=en#foundation-prose', { waitUntil: 'domcontentloaded' });
+  const article = page.locator('[data-foundation-prose]');
+  await expect(article).toHaveCount(1);
+  const samples = article.locator('[data-markdown-heading]');
+  await expect(samples).toHaveCount(6);
+  for (const sample of await samples.all()) await expect(sample).toBeVisible();
+  const sampleSizes = await samples.evaluateAll((items) =>
+    items.map((heading) => Number.parseFloat(getComputedStyle(heading).fontSize)),
   );
-  expect(new Set(sizes).size).toBe(6);
+  const quoteSyntax = article.locator('[data-prose-syntax]:has(+ blockquote) samp');
+  await expect(quoteSyntax).toBeVisible();
+  expect(await quoteSyntax.textContent()).toContain('\n> > Nested quote text');
+  await article.locator('summary').click();
+  const keyboardSyntax = article.locator('[data-prose-syntax]:has(+ p kbd) samp');
+  await expect(keyboardSyntax).toBeVisible();
+  await expect(keyboardSyntax).toHaveText('<kbd>Enter</kbd> / <kbd>Space</kbd>');
+  const headings = article.getByRole('heading');
+  await expect(headings).toHaveCount(6);
+  const sizes = await headings.evaluateAll((items) =>
+    items.map((heading) => Number.parseFloat(getComputedStyle(heading).fontSize)),
+  );
+  expect(sampleSizes).toEqual(sizes);
   for (let index = 1; index < sizes.length; index += 1) {
     expect(sizes[index]).toBeLessThan(sizes[index - 1] ?? 0);
   }
 
-  for (const region of [
-    page.locator('[data-markdown-headings]'),
-    page.locator('[data-design-lab-workspace]'),
-  ]) {
+  const checklist = article.getByRole('checkbox');
+  await expect(checklist.nth(0)).toBeChecked();
+  await expect(checklist.nth(0)).toBeDisabled();
+  await expect(checklist.nth(1)).not.toBeChecked();
+  await expect(checklist.nth(1)).toBeDisabled();
+
+  const columns = article.getByRole('columnheader');
+  await expect(columns.nth(1)).toHaveCSS('text-align', 'center');
+  await expect(columns.nth(2)).toHaveCSS('text-align', 'right');
+
+  const reference = article.locator('[role="doc-noteref"]');
+  const backlink = article.locator('[role="doc-backlink"]');
+  await reference.press('Enter');
+  await expect(backlink.locator('..')).toBeFocused();
+  await backlink.press('Enter');
+  await expect(reference).toBeFocused();
+
+  for (const region of [article, page.locator('[data-design-lab-workspace]')]) {
     expect(
       await region.evaluate((element) => element.scrollWidth - element.clientWidth),
     ).toBeLessThanOrEqual(1);
@@ -140,7 +166,7 @@ test('specimen titles share a clear section and subsection hierarchy across modu
   page,
 }) => {
   for (const [route, sectionId, subsection] of [
-    ['/?lang=zh#typography', 'typography-scale', '[data-markdown-headings]'],
+    ['/?lang=zh#typography', 'typography-scale', null],
     ['/?lang=zh#controls', 'controls-button', '[data-specimen-state-row]'],
     ['/frame?theme=light&lang=zh#materials', 'materials-surface', null],
   ] as const) {
@@ -161,56 +187,52 @@ test('specimen titles share a clear section and subsection hierarchy across modu
 });
 
 test('Markdown inline styles stay distinct in rendered combinations', async ({ page }) => {
-  await page.goto('/?lang=en#foundation-typography', { waitUntil: 'domcontentloaded' });
-  const panel = page.locator('[data-markdown-inline]');
-  await expect(panel).toBeVisible();
+  await page.goto('/?lang=en#foundation-prose', { waitUntil: 'domcontentloaded' });
+  const panel = page.locator('[data-foundation-prose]');
+  await panel.locator('summary').click();
 
-  const read = (row: string, selector: string) =>
-    panel.locator(`[data-markdown-inline-row="${row}"] ${selector}`).evaluate((element) => {
-      const style = getComputedStyle(element);
-      return {
-        color: style.color,
-        fontFamily: style.fontFamily,
-        fontWeight: style.fontWeight === 'normal' ? 400 : Number(style.fontWeight),
-        fontStyle: style.fontStyle,
-        line: style.textDecorationLine,
-      };
-    });
+  const read = (selector: string) =>
+    panel
+      .locator(selector)
+      .first()
+      .evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          color: style.color,
+          fontFamily: style.fontFamily,
+          fontWeight: style.fontWeight === 'normal' ? 400 : Number(style.fontWeight),
+          fontStyle: style.fontStyle,
+          line: style.textDecorationLine,
+        };
+      });
 
-  const body = await read('bold', 'p');
-  const bold = await read('bold', 'strong');
+  const body = await read('p');
+  const bold = await read('p > strong');
   expect(bold.fontWeight).toBeGreaterThan(body.fontWeight);
 
-  const italic = await read('italic', 'em');
+  const italic = await read('p > em');
   expect(italic.fontStyle).toBe('italic');
   expect(italic.fontWeight).toBe(body.fontWeight);
 
-  const boldItalic = await read('bold-italic', 'strong em');
+  const boldItalic = await read('strong em');
   expect(boldItalic.fontWeight).toBeGreaterThan(body.fontWeight);
   expect(boldItalic.fontStyle).toBe('italic');
 
-  const code = await read('code', 'p > code');
+  const code = await read('p > code');
   expect(code.fontFamily).not.toBe(body.fontFamily);
-  const codeBold = await read('code-bold', 'strong > code');
+  const codeBold = await read('strong > code');
   expect(codeBold.fontFamily).toBe(code.fontFamily);
   expect(codeBold.fontWeight).toBeGreaterThan(body.fontWeight);
 
-  const strike = await read('strike', 'del');
+  const strike = await read('del');
   expect(strike.line).toContain('line-through');
   expect(strike.color).not.toBe(body.color);
 
-  const link = await read('link', 'a');
-  expect(link.color).not.toBe(body.color);
-
-  const linkBold = await read('link-bold', 'a');
-  const nestedBold = await read('link-bold', 'a strong');
+  expect((await read('a')).color).not.toBe(body.color);
+  const linkBold = await read('a[href="#composition-reading"]');
+  const nestedBold = await read('a strong');
   expect(nestedBold.fontWeight).toBeGreaterThan(body.fontWeight);
   expect(nestedBold.color).toBe(linkBold.color);
-
-  const linkStrike = await read('link-strike', 'a');
-  const nestedStrike = await read('link-strike', 'a del');
-  expect(nestedStrike.line).toContain('line-through');
-  expect(nestedStrike.color).toBe(linkStrike.color);
 
   expect(
     await panel.evaluate((element) => element.scrollWidth - element.clientWidth),
@@ -225,12 +247,13 @@ test('blue prose links reveal their underline on hover and keyboard focus', asyn
     ['light', 'rgb(3, 105, 161)'],
     ['dark', 'rgb(56, 189, 248)'],
   ] as const) {
-    await page.goto(`/?theme=${theme}&lang=en&fps=0#foundation-typography`, {
+    await page.goto(`/?theme=${theme}&lang=en&fps=0#foundation-prose`, {
       waitUntil: 'domcontentloaded',
     });
-    const panel = page.locator('[data-markdown-inline]');
-    for (const row of ['link', 'link-bold', 'link-strike']) {
-      const link = panel.locator(`[data-markdown-inline-row="${row}"]`).getByRole('link');
+    const panel = page.locator('[data-foundation-prose]');
+    const links = panel.getByRole('link');
+    await expect(links).toHaveCount(5);
+    for (const link of await links.all()) {
       const visible = `linear-gradient(${blue}, ${blue})`;
       await expect(link).toHaveCSS('color', blue);
       await expect(link).toHaveCSS('background-image', transparent);
@@ -241,9 +264,9 @@ test('blue prose links reveal their underline on hover and keyboard focus', asyn
         await expect(link).toHaveCSS('background-image', transparent);
       }
     }
+    await panel.locator('summary').focus();
     await page.keyboard.press('Tab');
-    const link = panel.locator('[data-markdown-inline-row="link"]').getByRole('link');
-    await link.focus();
+    const link = panel.locator('a[href="#foundation-typography"]');
     await expect(link).toBeFocused();
     await expect(link).toHaveCSS('outline-style', 'solid');
     await expect(link).toHaveCSS('background-image', `linear-gradient(${blue}, ${blue})`);
@@ -254,12 +277,13 @@ test('plain and bold inline code remain distinct on a quiet canvas without a bor
   page,
 }) => {
   for (const theme of ['light', 'dark'] as const) {
-    await page.goto(`/?theme=${theme}&lang=en#foundation-typography`, {
+    await page.goto(`/?theme=${theme}&material=glass&lang=en#foundation-prose`, {
       waitUntil: 'domcontentloaded',
     });
-    const panel = page.locator('[data-markdown-inline]');
-    for (const row of ['code', 'code-bold']) {
-      const code = panel.locator(`[data-markdown-inline-row="${row}"] p code`);
+    const panel = page.locator('[data-foundation-prose]');
+    await panel.locator('summary').click();
+    for (const selector of ['p > code', 'strong > code']) {
+      const code = panel.locator(selector);
       await expect(code).toHaveCSS('border-width', '0px');
       const separation = await code.evaluate((element) => {
         const style = getComputedStyle(element);
@@ -277,9 +301,37 @@ test('plain and bold inline code remain distinct on a quiet canvas without a bor
         return Math.abs(brightness() - backdrop);
       });
       expect
-        .soft(separation, `${row} separates from the ${theme} canvas`)
+        .soft(separation, `${selector} separates from the ${theme} canvas`)
         .toBeGreaterThanOrEqual(12);
     }
+  }
+});
+
+test('global material switching restyles the same Markdown article in place', async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?lang=en&material=glass#foundation-prose');
+  const article = page.locator('[data-foundation-prose]');
+  const table = article.getByRole('table');
+  await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+  await article.locator('summary').click();
+  await expect(article.getByRole('img')).toBeVisible();
+  const original = await article.elementHandle();
+  const mobile = testInfo.project.use.hasTouch === true;
+  const control = page.locator(
+    `[data-playground-material-control="${mobile ? 'cycle' : 'segments'}"]`,
+  );
+  for (const [name, filter] of [
+    ['Solid', 'none'],
+    ['Frosted', /blur\(14px\)/],
+    ['Aurora Glass', /blur\(12px\)/],
+  ] as const) {
+    await (mobile ? control : control.getByRole('radio', { name, exact: true })).click();
+    await expect(table).toHaveCSS('backdrop-filter', filter);
+    await expect(article).toHaveCount(1);
+    await expect(article.getByRole('img')).toBeVisible();
+    expect(await article.evaluate((element, before) => element === before, original)).toBe(true);
   }
 });
 

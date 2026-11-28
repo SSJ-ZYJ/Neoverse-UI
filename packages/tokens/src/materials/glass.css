@@ -333,6 +333,8 @@
       transparent
     );
     --neoverse-surface-inset-bloom-rest: var(--neoverse-material-bloom-subtle);
+    --neoverse-surface-inset-ambient-shadow:
+      var(--neoverse-shadow-float), var(--neoverse-surface-inset-bloom-rest);
     --neoverse-surface-inset-bloom-active: var(--neoverse-material-bloom-elevated);
     --neoverse-surface-inset-filter: var(--neoverse-material-glass-subtle-filter);
     --neoverse-surface-interactive-active-scale: 0.99;

@@ -148,8 +148,7 @@
     .neoverse-prose details,
     .neoverse-prose blockquote,
     .neoverse-prose pre,
-    .neoverse-prose kbd,
-    .neoverse-prose :not(pre) > code
+    .neoverse-prose :is(code, kbd):not(pre *)
   ) {
     --neoverse-material-glass-subtle-filter: blur(var(--neoverse-material-glass-subtle-blur))
       saturate(var(--neoverse-material-glass-subtle-saturation))
@@ -220,9 +219,10 @@
     --neoverse-overlay-filter: var(--neoverse-material-glass-elevated-filter);
     --neoverse-select-popover-background: var(--neoverse-material-glass-elevated-background);
     --neoverse-select-popover-filter: var(--neoverse-material-glass-elevated-filter);
-    --neoverse-prose-code-block-background: var(--neoverse-material-glass-subtle-background);
-    --neoverse-prose-code-block-filter: var(--neoverse-material-glass-subtle-filter);
-    --neoverse-prose-kbd-background: var(--neoverse-material-glass-subtle-background);
+    --neoverse-prose-quote-background: var(--neoverse-surface-inset-fill);
+    --neoverse-prose-quote-filter: var(--neoverse-surface-inset-filter);
+    --neoverse-prose-code-block-background: var(--neoverse-surface-inset-fill);
+    --neoverse-prose-code-block-filter: var(--neoverse-surface-inset-filter);
     --neoverse-effect-label-neutral-background: color-mix(
       in srgb,
       var(--neoverse-color-text-secondary) var(--neoverse-effect-label-fill-strength),
@@ -454,14 +454,9 @@
     );
   }
 
-  /* The explicit Inset preset and prose quotes share one quiet plane defined by
-     the material layer; both consumers alias that role. */
+  /* The explicit Inset preset uses the quiet plane defined by the material layer. */
   :where(.ui-surface-inset) {
     --neoverse-surface-inset-preset-background: var(--neoverse-surface-inset-plane-background);
-  }
-
-  :where(.neoverse-prose blockquote) {
-    --neoverse-prose-quote-background: var(--neoverse-surface-inset-plane-background);
   }
 
   /* Resolve color mixes where the tooltip chooses its Glass tint and tier. */
@@ -480,13 +475,17 @@
     );
   }
 
-  /* A small tone shift gives inline code a readable shape on pale backdrops. */
-  :where(.neoverse-prose :not(pre) > code) {
+  /* A small tone shift gives inline monospace content a readable shape on pale backdrops. */
+  :where(.neoverse-prose :is(code, kbd):not(pre *)) {
     --neoverse-prose-inline-code-background: color-mix(
       in srgb,
       var(--neoverse-color-text-primary) var(--neoverse-effect-strength-7),
       var(--neoverse-material-glass-subtle-background)
     );
+  }
+
+  :where(.neoverse-prose kbd:not(pre *)) {
+    --neoverse-prose-kbd-background: var(--neoverse-prose-inline-code-background);
   }
 
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -510,7 +509,7 @@
         .neoverse-prose details,
         .neoverse-prose blockquote,
         .neoverse-prose pre,
-        .neoverse-prose kbd
+        .neoverse-prose :is(code, kbd):not(pre *)
       ) {
       --neoverse-material-glass-subtle-background: var(--neoverse-material-glass-base-tint);
       --neoverse-material-glass-elevated-background: var(--neoverse-material-glass-base-tint);
@@ -545,7 +544,7 @@
         .neoverse-prose details,
         .neoverse-prose blockquote,
         .neoverse-prose pre,
-        .neoverse-prose kbd
+        .neoverse-prose :is(code, kbd):not(pre *)
       ) {
       --neoverse-material-glass-subtle-background: var(--neoverse-material-glass-base-tint);
       --neoverse-material-glass-elevated-background: var(--neoverse-material-glass-base-tint);

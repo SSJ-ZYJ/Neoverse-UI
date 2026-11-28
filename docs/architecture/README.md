@@ -349,11 +349,21 @@ colors use role lists with the theme swatch, CSS variable, and Tailwind utility
 together. Both layouts wrap instead of scrolling sideways and render without
 per-swatch backdrop filters or Glass edges.
 
-The Typography module's type scale opens with the six Markdown heading levels.
-Each row renders the shipped `.neoverse-prose` heading, its `#` marker, and the
-`--neoverse-prose-heading-h*-size` role that owns its size. The role tokens stay
-separate from the interface title scale, so a page heading never inherits a
-component title size.
+The Typography module separates interface type tokens from a single bilingual
+Markdown reading sample. The interface scale groups samples by role, uses a
+single size for role labels, and keeps utility classes and CSS variables in
+a disclosure. Within each group only the sample takes the demonstrated size.
+The article combines CommonMark headings, emphasis, links,
+nested lists and quotes, a hard line break, a code block, an image, and a
+thematic break with common extensions: strikethrough, task lists, aligned
+table columns, and linked footnotes. HTML additions show definition lists,
+abbreviations, highlights, keyboard keys, and a native disclosure. The
+article inherits the selected Playground material without adding a Markdown
+parser or mounting parallel material examples.
+The article puts syntax labels and source in a subordinate caption before
+each sample, distinguishing extensions and HTML from standard Markdown.
+The six heading sizes follow the article as one comparison with their
+source markers and size tokens.
 
 The interface title scale is fixed, not fluid: `title-sm` is `--neoverse-font-size-md`
 (16px), `title-md` is `--neoverse-font-size-lg` (18px) and `title-lg` is
@@ -361,12 +371,10 @@ The interface title scale is fixed, not fluid: `title-sm` is `--neoverse-font-si
 every viewport width. `.ui-dialog__title` is the `title-md` consumer; component
 titles such as `.ui-step-flow__title` and `.ui-timeline__title` use `title-sm`.
 
-The inline syntax rows below the heading scale place each Markdown marker beside
-its rendered semantic element. Bold, italic, bold italic, inline code,
-strikethrough and links share the one `.neoverse-prose` layer; bold and deleted
-text nested in a link keep the link's theme-aware blue. A rounded 2px
-underline fades in on hover or keyboard focus and fades out when either ends.
-Reduced motion removes the fade, and forced colors keep a native underline.
+Markdown elements share the `.neoverse-prose` layer. Its heading roles remain
+independent of the interface title scale; links reveal a rounded underline on
+hover or keyboard focus. Reduced motion removes the fade, and forced colors
+keep a native underline.
 
 The focused Scrollbar specimen demonstrates `scrollbar-immersive` on a local scroll container. The document-bound `UiScrollbar` and its ownership checks stay in the frame; the focused renderer does not bind the shell document to demonstrate a container scrollbar.
 
@@ -520,6 +528,10 @@ Palette updates settle their new color and shadow transitions while the
 snapshot still covers them. Glass controls do not replay the previous tint
 after the reveal. The segmented thumb keeps interpolating its feedback fill
 when pressed or released, independently of selection travel.
+
+The language switch crossfades the outgoing copy while the live toolbar
+selection slides to the new language, including when the Motion Playground
+initiates the switch.
 
 ## Verification
 

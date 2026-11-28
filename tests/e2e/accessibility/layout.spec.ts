@@ -84,6 +84,23 @@ test.describe('layout', () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/?lang=en#foundation-typography', { waitUntil: 'domcontentloaded' });
       await expect(page.locator('[data-type-scale="Title Small"]')).toBeVisible();
+      const scale = page.locator('.typography-scale');
+      const samples = scale.locator('[data-type-scale]');
+      await expect(samples).toHaveCount(13);
+      const labelSizes = await scale
+        .locator('section dt')
+        .evaluateAll((labels) => labels.map((label) => getComputedStyle(label).fontSize));
+      expect(new Set(labelSizes).size, `${width}px`).toBe(1);
+      const reference = scale.locator('details');
+      await expect(reference).not.toHaveAttribute('open');
+      await reference.locator('summary').click();
+      await expect(reference).toHaveAttribute('open');
+      await expect(reference.locator('code').first()).toBeVisible();
+      expect(
+        await scale.evaluate((element) => element.scrollWidth - element.clientWidth),
+      ).toBeLessThanOrEqual(1);
+      await reference.locator('summary').click();
+      await expect(reference).not.toHaveAttribute('open');
 
       const sizes = await page
         .locator('[data-type-scale]')
@@ -136,6 +153,48 @@ test.describe('layout', () => {
       expect(scale.zoom, `${module} must not scale its specimens`).toBe('1');
       expect(Number.parseFloat(scale.fontSize), `${module} root size`).toBeCloseTo(16, 1);
     }
+  });
+
+  test('prose table captions stay outside the filtered plate', async ({ page }) => {
+    await page.goto('/frame?theme=light&lang=en#foundation-prose', {
+      waitUntil: 'domcontentloaded',
+    });
+    const table = page.locator('[data-foundation-prose]').getByRole('table');
+    await expect(table).toBeVisible();
+    const geometry = await table.evaluate((element) => {
+      const caption = element.querySelector('caption');
+      const header = element.querySelector('thead th');
+      const previous = element.previousElementSibling;
+      if (!caption || !header) return null;
+      const tableRect = element.getBoundingClientRect();
+      const captionRect = caption.getBoundingClientRect();
+      const previousRect = previous?.getBoundingClientRect();
+      return {
+        captionPosition: getComputedStyle(caption).position,
+        captionBackground: getComputedStyle(caption).backgroundColor,
+        captionWidth: captionRect.width,
+        tableWidth: tableRect.width,
+        captionTop: captionRect.top,
+        captionBottom: captionRect.bottom,
+        tableTop: tableRect.top,
+        headerTop: header.getBoundingClientRect().top,
+        previousBottom: previousRect?.bottom ?? null,
+        backdropFilter: getComputedStyle(element).backdropFilter,
+      };
+    });
+    expect(geometry, 'prose table must render a caption').not.toBeNull();
+    // The caption is a label on the page, not a band inside the Glass plate:
+    // its box ends above the table's filter and shadow box, while the reserved
+    // block start keeps it clear of the previous block.
+    expect(geometry?.captionPosition).toBe('absolute');
+    expect(geometry?.captionBackground).toBe('rgba(0, 0, 0, 0)');
+    expect(geometry?.captionWidth).toBeCloseTo(geometry?.tableWidth ?? 0, 1);
+    expect(geometry?.captionBottom ?? 0).toBeLessThanOrEqual(geometry?.tableTop ?? 0);
+    expect(geometry?.headerTop).toBeCloseTo(geometry?.tableTop ?? 0, 1);
+    if (geometry?.previousBottom != null) {
+      expect(geometry.previousBottom).toBeLessThanOrEqual((geometry.captionTop ?? 0) + 0.5);
+    }
+    expect(geometry?.backdropFilter).toContain('blur');
   });
 
   test('table captions sit above one rounded plate in previews and composition scenes', async ({

@@ -78,8 +78,7 @@
   .ui-navigation-item__indicator {
     position: absolute;
     z-index: 2;
-    /* Place the bar by its centre from the outset. A placement change then
-       moves and rotates the same bar instead of re-laying it out. */
+    /* Keep the same centered marker when placement moves it to another edge. */
     top: calc(
       100% -
       var(--neoverse-navigation-item-indicator-height) /
@@ -87,30 +86,32 @@
       var(--neoverse-navigation-item-indicator-inset)
     );
     left: 50%;
-    width: var(--neoverse-navigation-item-indicator-width);
+    --navigation-indicator-length: var(--neoverse-navigation-item-indicator-width);
+    --navigation-indicator-scale-x: 0.55;
+    --navigation-indicator-scale-y: 1;
+    width: var(--navigation-indicator-length);
     height: var(--neoverse-navigation-item-indicator-height);
     border-radius: var(--neoverse-radius-pill);
     background: var(--neoverse-navigation-item-indicator-color);
     opacity: 0;
-    transform: translate(-50%, -50%) rotate(0deg) scale(0.55, 1);
-    /* The geometry travels with the transform so an Inspector change to
-       placement or size moves the same bar along its path. State timing keeps
-       the slide readable without a long decelerating tail. */
+    transform: translate(-50%, -50%)
+      scale(var(--navigation-indicator-scale-x), var(--navigation-indicator-scale-y));
     transition:
       opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       top var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       left var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      width var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      height var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       transform var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
   }
 
   .ui-navigation-item--compact .ui-navigation-item__indicator {
-    transform: translate(-50%, -50%) rotate(0deg)
-      scale(calc(var(--neoverse-navigation-item-compact-indicator-length-factor) * 0.55), 1);
+    --navigation-indicator-length: var(--neoverse-navigation-item-compact-indicator-width);
   }
 
   .ui-navigation-item--active .ui-navigation-item__indicator {
     opacity: 1;
-    transform: translate(-50%, -50%) rotate(0deg) scale(1, 1);
+    --navigation-indicator-scale-x: 1;
   }
 
   .ui-navigation-item--indicator-start .ui-navigation-item__indicator {
@@ -120,27 +121,14 @@
        reference lets consumers retheme one placement without splitting the
        navigation identity. */
     background: var(--neoverse-navigation-item-start-indicator-color);
-    transform: translate(-50%, -50%) rotate(90deg) scale(0.55, 1);
-  }
-
-  .ui-navigation-item--compact.ui-navigation-item--active .ui-navigation-item__indicator {
-    transform: translate(-50%, -50%) rotate(0deg)
-      scale(var(--neoverse-navigation-item-compact-indicator-length-factor), 1);
-  }
-
-  .ui-navigation-item--compact.ui-navigation-item--indicator-start .ui-navigation-item__indicator {
-    transform: translate(-50%, -50%) rotate(90deg)
-      scale(calc(var(--neoverse-navigation-item-compact-indicator-length-factor) * 0.55), 1);
+    --navigation-indicator-scale-x: 1;
+    --navigation-indicator-scale-y: 0.55;
+    width: var(--neoverse-navigation-item-start-indicator-width);
+    height: var(--neoverse-navigation-item-start-indicator-length);
   }
 
   .ui-navigation-item--indicator-start.ui-navigation-item--active .ui-navigation-item__indicator {
-    transform: translate(-50%, -50%) rotate(90deg) scale(1, 1);
-  }
-
-  .ui-navigation-item--compact.ui-navigation-item--indicator-start.ui-navigation-item--active
-    .ui-navigation-item__indicator {
-    transform: translate(-50%, -50%) rotate(90deg)
-      scale(var(--neoverse-navigation-item-compact-indicator-length-factor), 1);
+    --navigation-indicator-scale-y: 1;
   }
 
   @media (prefers-reduced-motion: reduce) {

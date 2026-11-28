@@ -66,6 +66,48 @@ describe('Glass renderer surfaces and geometry', () => {
     );
   });
 
+  it('draws code and outer quotes without drawing nested quotes or CSS fallback edges', () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const prose = document.createElement('article');
+    prose.className = 'neoverse-prose';
+    const outer = document.createElement('blockquote');
+    const inner = document.createElement('blockquote');
+    outer.style.setProperty('--neoverse-glass-tier', 'subtle');
+    setRect(outer, { left: 20, top: 30, width: 200, height: 80 });
+    setRect(inner, { left: 32, top: 60, width: 165, height: 32 });
+    outer.append(inner);
+    prose.append(outer);
+    const code = document.createElement('pre');
+    code.style.setProperty('--neoverse-glass-tier', 'subtle');
+    setRect(code, { left: 20, top: 120, width: 180, height: 60 });
+    prose.append(code);
+    document.body.append(prose);
+
+    const renderer = createTestRenderer();
+    renderer.mount();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+    expect(gl.uniform4f).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'u_rect' }),
+      20,
+      30,
+      200,
+      80,
+    );
+    expect(gl.uniform4f).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'u_rect' }),
+      20,
+      120,
+      180,
+      60,
+    );
+
+    outer.setAttribute('data-neoverse-glass-edge-pass', 'css');
+    code.setAttribute('data-neoverse-glass-edge-pass', 'css');
+    renderer.refresh();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps a large captioned table bottom in the shared perimeter draw', () => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });

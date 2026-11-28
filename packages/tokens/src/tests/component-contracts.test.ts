@@ -32,7 +32,7 @@ test('keeps inset component states on shared material roles', async () => {
     '--neoverse-disclosure-open-fill: var(--neoverse-surface-inset-strong-fill);',
   );
   expect(proseCss).toContain(
-    '--neoverse-prose-quote-background: var(--neoverse-surface-inset-plane-background);',
+    '--neoverse-prose-quote-background: var(--neoverse-surface-inset-rest-background);',
   );
   expect(proseCss).toContain('--neoverse-surface-inset-edge-active');
   expect(proseCss).toContain('--neoverse-surface-inset-alternate-fill');

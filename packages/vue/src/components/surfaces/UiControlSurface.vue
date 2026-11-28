@@ -112,6 +112,7 @@ function measureIndicator() {
     width: rect.width / zoom,
     height: rect.height / zoom,
   };
+  const previous = indicatorTarget;
   indicatorTarget = target;
   const base = indicatorBase;
   if (!base) {
@@ -126,11 +127,7 @@ function measureIndicator() {
     }
     return;
   }
-  if (sameIndicatorRect(target, base)) {
-    // Returning to the committed item: CSS interpolates the flight back to none.
-    if (element.style.transform !== '') element.style.transform = '';
-    return;
-  }
+  if (previous && sameIndicatorRect(target, previous)) return;
   if (base.width === 0 || base.height === 0 || indicatorTransitionDisabled(element)) {
     commitIndicator(element, target);
     indicatorBase = target;
@@ -141,11 +138,16 @@ function measureIndicator() {
   // Take the destination size before the flight, then move only the position.
   // Scaling between markers would stretch the same bar mid-flight and read as
   // a drag instead of one bar travelling along its path.
-  if (Math.abs(target.width - base.width) > 0.5 || Math.abs(target.height - base.height) > 0.5) {
+  if (target.width !== previous?.width || target.height !== previous?.height) {
     element.style.width = `${target.width}px`;
     element.style.height = `${target.height}px`;
   }
-  element.style.transform = `translate(${translateX}px, ${translateY}px)`;
+  if (translateX || translateY) {
+    element.style.transform = `translate(${translateX}px, ${translateY}px)`;
+  } else {
+    element.style.transform = '';
+    indicatorBase = target;
+  }
 }
 
 function settleIndicator(event: Event) {

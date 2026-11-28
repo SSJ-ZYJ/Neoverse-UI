@@ -104,35 +104,37 @@
       var(--neoverse-table-cell-current-shadow);
   }
 
-  /* The shared canvas paints the table perimeter above the cell fills. Keep
-     the local inset catch for the CSS edge path only; otherwise the final row
-     repeats a mint line below the renderer's rim. */
+  /* The shared canvas paints the perimeter above the cells. Match its
+     document-level state on the table itself so it remains visible to the
+     selector even when the renderer is outside this material scope. */
   @scope (.material-glass-scope) {
-    :is([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])
-      :where(.ui-table, .neoverse-prose table):not([data-neoverse-glass-edge-pass='css']):not(
-        :is(:popover-open, :modal) *
-      ) {
-      box-shadow: var(--neoverse-shadow-float), var(--neoverse-material-glass-subtle-bloom);
+    :where(.ui-table, .neoverse-prose table):is(
+        [data-neoverse-glass-renderer='webgl'] *,
+        [data-neoverse-glass-renderer='native'] *
+      ):not([data-neoverse-glass-edge-pass='css'], :is(:popover-open, :modal) *) {
+      box-shadow: var(--neoverse-surface-inset-ambient-shadow);
     }
 
-    :is([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])
-      :where(.ui-table, .neoverse-prose table):not([data-neoverse-glass-edge-pass='css']):not(
-        :is(:popover-open, :modal) *
-      ):not(:has(> tfoot))
+    :where(.ui-table, .neoverse-prose table):is(
+        [data-neoverse-glass-renderer='webgl'] *,
+        [data-neoverse-glass-renderer='native'] *
+      ):not([data-neoverse-glass-edge-pass='css'], :is(:popover-open, :modal) *):not(:has(> tfoot))
       > tbody:last-of-type
       > tr:last-child
       > :where(th, td),
-    :is([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])
-      :where(.ui-table, .neoverse-prose table):not([data-neoverse-glass-edge-pass='css']):not(
-        :is(:popover-open, :modal) *
-      )
+    :where(.ui-table, .neoverse-prose table):is(
+        [data-neoverse-glass-renderer='webgl'] *,
+        [data-neoverse-glass-renderer='native'] *
+      ):not([data-neoverse-glass-edge-pass='css'], :is(:popover-open, :modal) *)
       > tfoot:last-of-type
       > tr:last-child
       > :where(th, td),
-    :is([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])
-      :where(.ui-table, .neoverse-prose table):not([data-neoverse-glass-edge-pass='css']):not(
-        :is(:popover-open, :modal) *
-      ):not(:has(> :is(tbody, tfoot)))
+    :where(.ui-table, .neoverse-prose table):is(
+        [data-neoverse-glass-renderer='webgl'] *,
+        [data-neoverse-glass-renderer='native'] *
+      ):not([data-neoverse-glass-edge-pass='css'], :is(:popover-open, :modal) *):not(
+        :has(> :is(tbody, tfoot))
+      )
       > thead:last-of-type
       > tr:last-child
       > :where(th, td) {
@@ -195,6 +197,29 @@
   }
 
   .ui-table-region > .ui-table > caption.ui-table__caption {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    margin-block: 0 var(--neoverse-table-caption-gap);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* A prose table has no scroll port to host its caption. Take the caption out
+     of the table's filter and shadow box so the label reads on the page, then
+     add the same band to the block start so the grid keeps its position. */
+  .neoverse-prose table:has(> caption):not(:where(.ui-table-region) > table) {
+    position: relative;
+    margin-block-start: calc(
+      var(--neoverse-space-5) +
+      var(--neoverse-typography-caption-size) *
+      var(--neoverse-typography-caption-line-height) +
+      var(--neoverse-table-caption-gap)
+    );
+  }
+
+  .neoverse-prose table:has(> caption):not(:where(.ui-table-region) > table) > caption {
     position: absolute;
     inset-inline: 0;
     bottom: 100%;

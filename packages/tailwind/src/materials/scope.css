@@ -42,6 +42,8 @@
     .ui-select__popover,
     .ui-table,
     .neoverse-prose table,
+    .neoverse-prose blockquote,
+    .neoverse-prose pre,
     .ui-disclosure,
     .neoverse-prose details
   ) {

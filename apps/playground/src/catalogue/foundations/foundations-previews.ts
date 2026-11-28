@@ -52,7 +52,7 @@ export const typography = withPreload(
 );
 
 export const prose = withPreload(
-  (locale: Locale): VNode => h(ProseExample, { locale, class: previewWidth }),
+  (locale: Locale): VNode => h(ProseExample, { locale }),
   ProseExample,
 );
 

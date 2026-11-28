@@ -399,9 +399,9 @@ describe('table lower-edge shadows', () => {
   });
 
   it.each(['light', 'dark'] as const)(
-    'keeps the %s lower highlight on the outer row without changing grid lines or hover feedback',
+    'keeps the %s CSS fallback lower highlight without changing grid lines or hover feedback',
     (theme) => {
-      installStyles(theme, 'webgl');
+      installStyles(theme, 'none');
       const table = document.createElement('table');
       table.className = 'ui-table ui-table--hoverable';
       table.style.setProperty(
@@ -435,7 +435,7 @@ describe('table lower-edge shadows', () => {
   );
 
   it('moves the lower highlight to the footer when one is present', () => {
-    installStyles('light', 'webgl');
+    installStyles('light', 'none');
     const table = document.createElement('table');
     table.className = 'ui-table';
     table.style.setProperty(
@@ -452,7 +452,7 @@ describe('table lower-edge shadows', () => {
   });
 
   it('targets only the last body group and also supports a header-only table', () => {
-    installStyles('light', 'webgl');
+    installStyles('light', 'none');
     const table = document.createElement('table');
     table.className = 'ui-table';
     table.style.setProperty(

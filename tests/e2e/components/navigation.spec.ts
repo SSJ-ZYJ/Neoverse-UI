@@ -440,10 +440,10 @@ test.describe('navigation', () => {
     await expect.poll(itemHeight).toBe(40);
   });
 
-  test('start and bottom navigation indicators keep the same length', async ({
+  test('start and bottom navigation indicators follow the length of their own edge', async ({
     page,
   }, testInfo) => {
-    // The placement now animates the same bar; read the settled geometry.
+    // Read the settled geometry without a placement transition.
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?theme=light&lang=en#controls-navigation-item', {
       waitUntil: 'domcontentloaded',
@@ -451,7 +451,14 @@ test.describe('navigation', () => {
     const item = page.locator('[data-design-lab-region="specimen"] .ui-navigation-item');
     const indicator = item.locator('.ui-navigation-item__indicator');
     const length = (axis: 'width' | 'height') =>
-      indicator.evaluate((element, axis) => element.getBoundingClientRect()[axis], axis);
+      indicator.evaluate((element, axis) => {
+        const item = element.closest('.ui-navigation-item');
+        if (!item) throw new Error('Missing navigation item');
+        return {
+          marker: element.getBoundingClientRect()[axis],
+          edge: item.getBoundingClientRect()[axis],
+        };
+      }, axis);
     const readAlignment = () =>
       indicator.evaluate((element) => {
         const marker = element.getBoundingClientRect();
@@ -466,24 +473,30 @@ test.describe('navigation', () => {
       });
 
     const bottom = await length('width');
+    expect(bottom.marker / bottom.edge).toBeCloseTo(0.33, 2);
     const bottomAlignment = await readAlignment();
     expect(Math.abs(bottomAlignment.fromCenterX)).toBeLessThan(0.5);
     expect(bottomAlignment.fromBottom).toBeGreaterThanOrEqual(0);
-    expect(bottomAlignment.fromBottom).toBeLessThan(bottom);
+    expect(bottomAlignment.fromBottom).toBeLessThan(2);
     const inspector = await showInspector(page, testInfo.project.name === 'mobile');
     await chooseOption(inspector, 'indicatorPlacement', 'Start');
     await expect(item).toHaveClass(/ui-navigation-item--indicator-start/);
-    expect(await length('height')).toBeCloseTo(bottom, 1);
+    const start = await length('height');
+    expect(start.marker / start.edge).toBeCloseTo(0.56, 2);
     const startAlignment = await readAlignment();
     expect(Math.abs(startAlignment.fromCenterY)).toBeLessThan(0.5);
     expect(startAlignment.fromStart).toBeGreaterThanOrEqual(0);
-    expect(startAlignment.fromStart).toBeLessThan(bottom);
+    expect(startAlignment.fromStart).toBeLessThan(2);
 
     await inspector.getByRole('switch', { name: 'Compact' }).press('Space');
     await chooseOption(inspector, 'indicatorPlacement', 'Bottom');
     const compactBottom = await length('width');
     await chooseOption(inspector, 'indicatorPlacement', 'Start');
-    expect(await length('height')).toBeCloseTo(compactBottom, 1);
+    const compactStart = await length('height');
+    expect(compactBottom.marker / compactBottom.edge).toBeCloseTo(0.3, 2);
+    expect(compactStart.marker / compactStart.edge).toBeCloseTo(0.56, 2);
+    await chooseOption(inspector, 'size', 'Large');
+    expect((await length('height')).marker).toBeGreaterThan(compactStart.marker);
   });
 
   test('the navigation indicator travels when the Inspector changes placement', async ({
@@ -573,6 +586,7 @@ test.describe('navigation', () => {
           );
           expectTransformFlight(samples, commit);
           // The commit clears the transform and writes the settled geometry.
+          expect(commit.box.width).not.toBe(before.width);
           expect(commit.box).not.toEqual(before);
           await expectIndicatorOnActiveMarker(indicator);
         };
@@ -635,6 +649,12 @@ test.describe('navigation', () => {
         '',
       );
       await expectIndicatorOnActiveMarker(indicator);
+      const fraction = await indicator.evaluate((bar) => {
+        const item = bar.parentElement?.querySelector('.ui-navigation-item--active');
+        if (!item) throw new Error('Missing active Dock item');
+        return bar.getBoundingClientRect().width / item.getBoundingClientRect().width;
+      });
+      expect(fraction).toBeCloseTo(0.33, 2);
     });
 
     test('the compact dock indicator settles on the smaller compact geometry', async ({ page }) => {

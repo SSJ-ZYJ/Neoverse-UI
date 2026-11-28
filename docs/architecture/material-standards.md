@@ -144,6 +144,8 @@ Primary fill and foreground. Selection distinguishes transient feedback from
 the persistent active item. Selection plates use
 `--neoverse-color-blue-100` in Light and a soft azure mixed from the deep
 accent and the Raised surface in Dark; both carry the primary text role as ink.
+Solid SegmentedControl adds a primary-color outline to its selection plate so
+the selection stays distinct from the group track.
 Selection indicators keep the accent. Status badges keep their semantic hue in
 Solid: bright status ink on the dark tint, deep status ink on the light tint.
 Neutral badge and Notice text stays secondary in both materials. No separate
@@ -160,8 +162,8 @@ the shell that owns the native input and its painted siblings.
 TerminalSurface owns the outer plate; its internal header and body use Group
 and Inset in automatic Solid. Prompt, Echo, Line and Transcript retain their
 terminal colors and do not add another plate. Prose reuses the same table and
-disclosure recipes as their component counterparts. Quotes and code blocks use
-Inset; inline code and keyboard tokens use Group.
+disclosure recipes as their component counterparts. Top-level quotes and code
+blocks use Inset; inline code and keyboard tokens use Group.
 
 Use `?material=glass`, `?material=frosted`, and `?material=solid` on an existing
 Design Lab or React fixture route, together with `?theme=light` or `?theme=dark`,
@@ -415,11 +417,17 @@ and their TypeScript exports are removed. Customize the selected Aurora Glass ti
 material and `--neoverse-control-surface-*` for grouping geometry instead.
 The `inset` preset on Surface and Card keeps the Light-tier filter and soft
 inset shadow. A translucent, theme-aware fill separates it from the canvas
-without a border. This fill belongs to the preset, not to other components
-that share the inset material. Prose quotes consume the same plane role, so a
-reading callout reads as a distinct surface instead of a bare glass tint. Status
-colors use shared semantic effect roles. Typography, geometry, and native control
-semantics remain independent.
+without a border. Top-level prose quotes and code blocks instead share the
+Light-tier tint, blur, and ambient depth of tables and disclosures. Both use
+the optional optical edge renderer and fall back to a fine outline and
+directional CSS catches. All three materials identify the outer quote with an
+inset rounded vertical rail inside the card and body-sized secondary prose text,
+avoiding curved leading borders on rounded corners. Nested quotes share their
+parent's plane in all three materials; indentation and a thinner, softer vertical
+rail distinguish them without a
+second fill, shadow, or backdrop filter. Status colors use shared semantic
+effect roles. Typography, geometry, and native control semantics
+remain independent.
 
 ```vue
 <UiButton surface="glass-elevated">Save</UiButton>
@@ -527,9 +535,12 @@ panel from pale or textured backdrops without a uniform inset ring, and they do
 not change its dimensions, Aurora Glass fill or blur. Vue, React and prose
 `details` consume the same styles.
 
-Inline code in prose uses a quiet, theme-aware tint to stay distinct from
-the surrounding text, including when nested in bold text. It keeps the
-existing soft edge and adds no border; code blocks use their own material.
+Inline code and keyboard keys in prose share a monospace treatment and a
+theme-aware chip, including inside bold text. Code blocks retain their own
+material. In Glass, the code block keeps its backdrop blur and uses a single
+directional inset edge. The shared renderer owns a Glass table's perimeter
+even inside a local material scope; the last row paints its local catch only
+when the table uses CSS edges.
 
 Timeline and StepFlow use `UiSurface` with the Light tier of Aurora Glass for their markers and content.
 Timeline dates precede each title; thin rails remain continuous between markers.
@@ -576,6 +587,9 @@ pairs the deep navy selection plate (`--neoverse-navigation-item-active-fill`)
 with light azure (`--neoverse-color-blue-300`) on
 `--neoverse-navigation-item-indicator-color` so the active bar keeps its
 separation from both the plate and the dark canvas.
+The bottom bar spans 33% of item width (30% for compact items). The start rail
+spans 56% of item height, including in the Explorer. Both placements keep the
+same default thickness.
 Current-page, checked, open and selected indicators remain visible, and
 activation rather than press commits selection.
 
@@ -584,16 +598,15 @@ Light keeps 46% transparency with a deep azure mark; Dark keeps 28% with a white
 mark. The field carries its own colour over any backdrop while the plate still
 shows through, and every mark keeps at least 3:1 non-text contrast on the fill.
 Dark uses a deeper azure and keeps the fine illuminated edge. Reduced
-transparency restores the fully opaque field. Both themes use a porcelain Switch
-thumb. A quiet top catch adds
-depth. The Switch
-keeps the same outer footprint, with a smaller thumb and even inset. Unchecked
-controls retain their neutral Aurora Glass plate with the shared 1px control
-silhouette; disabled controls use neutral plates and muted indicators. The Switch
-thumb keeps a white porcelain fill in Light so it stays lighter than the pale
-track; Dark retains its existing neutral porcelain. The selection field and
-keyboard focus are component tokens, independent of Button labels and secondary
-accent colors. Native state semantics remain unchanged.
+transparency restores the fully opaque field. A quiet top catch adds depth.
+The Switch keeps the same outer footprint, with a smaller thumb and even inset.
+Unchecked controls retain their neutral Aurora Glass plate with the shared 1px
+control silhouette; disabled controls use neutral plates and muted indicators.
+The unchecked Switch thumb uses muted ink on the pale Light Glass track and
+light neutral ink on the Dark Glass track. Frosted uses theme-aware muted ink
+in both themes instead of reusing the translucent matte border. The selection
+field and keyboard focus are component tokens, independent of Button labels
+and secondary accent colors. Native state semantics remain unchanged.
 
 Light error and success text feedback uses coral and mint midtones rather than
 the deep foreground colors intended for pastel status fields. Field messages,
@@ -627,11 +640,11 @@ are geometry contracts, not material parameters. The original language option
 height, inline/block padding and gap remain unchanged; the previous specimen
 override to `md` and removal of the large type factor were reverted.
 
-The shared Dock/ControlSurface selection indicator flies between items on a
-compositor `transform` (translate + scale from the committed geometry) and
-commits the final left/top/width/height once on settle, so a selection adds no
-per-frame layout inside the glass plate. The runtime treats selection indicators
-as edge-neutral content and does not reserve edge frames for their motion.
+The shared Dock/ControlSurface selection indicator adopts the destination
+length before translating on the compositor and commits its final position
+on settle. A selection adds no per-frame layout inside the glass plate.
+The runtime treats selection indicators as edge-neutral content and does not
+reserve edge frames for their motion.
 Reduced motion commits the target geometry directly without a flight.
 
 SegmentedControl renders a translucent Aurora Glass outer shell with its tier-owned
@@ -707,6 +720,9 @@ rendering rules; Vue/React adapter sources are scanned separately.
 Glass tables sample the Light inset backdrop once on the table, including prose tables.
 Cells retain their semantic fills, grid lines, and interaction shadows without
 separate backdrop filters, so long tables keep continuous frost across cell boundaries.
+Prose captions leave the table's filter and shadow box; the layout reserves the
+caption band above the grid so the label sits on the page instead of on a
+filtered strip of the plate.
 Cells in the final table row also reuse the lower directional material catch,
 which remains above their fills without adding a dark outer border.
 The optional WebGL renderer also draws the Light edge around Input, Textarea,

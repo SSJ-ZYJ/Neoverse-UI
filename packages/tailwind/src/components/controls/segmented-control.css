@@ -163,9 +163,7 @@
       0s, 0s, var(--neoverse-motion-duration-fast), var(--neoverse-motion-feedback-duration);
   }
 
-  /* A theme or locale View Transition freezes the page into snapshots. Landing
-     the thumb immediately keeps the revealed frame in sync with the committed
-     selection instead of replaying the previous position after the reveal. */
+  /* Palette transitions commit thumb geometry before uncovering the live page. */
   .ui-segmented-control__slider[data-instant] {
     transition-duration: 0s, 0s, 0s, var(--neoverse-motion-feedback-duration);
   }
@@ -350,7 +348,7 @@
       --neoverse-control-segmented-active-background: none;
       --neoverse-control-segmented-active-fill: var(--neoverse-material-solid-selection);
       --neoverse-control-segmented-active-filter: none;
-      --neoverse-control-segmented-active-border: transparent;
+      --neoverse-control-segmented-active-border: var(--neoverse-material-solid-primary);
       --neoverse-control-segmented-active-shadow: none;
       --neoverse-control-segmented-active-hover-background: none;
       --neoverse-control-segmented-active-hover-fill: var(--neoverse-material-solid-selection);

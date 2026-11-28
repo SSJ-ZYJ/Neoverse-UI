@@ -147,6 +147,12 @@ test('exposes canonical component token namespaces', () => {
     );
   }
   expect(cssVariables.components.prose.quoteBackground).toBe('--neoverse-prose-quote-background');
+  expect(cssVariables.components.prose.quoteRule).toBe('--neoverse-prose-quote-rule');
+  expect(cssVariables.components.prose.quoteNestedRule).toBe('--neoverse-prose-quote-nested-rule');
+  expect(cssVariables.components.prose.quoteRuleWidth).toBe('--neoverse-prose-quote-rule-width');
+  expect(cssVariables.components.prose.quoteNestedRuleWidth).toBe(
+    '--neoverse-prose-quote-nested-rule-width',
+  );
   expect(cssVariables.components.prose.inlineCodeFontFamily).toBe(
     '--neoverse-prose-inline-code-font-family',
   );

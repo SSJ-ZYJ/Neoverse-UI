@@ -21,12 +21,24 @@
     --neoverse-prose-link-underline-offset: calc(var(--neoverse-space-1) / 2);
     --neoverse-prose-marker-foreground: var(--neoverse-color-text-muted);
 
-    --neoverse-prose-quote-foreground: var(--neoverse-color-text-primary);
-    --neoverse-prose-quote-background: var(--neoverse-surface-inset-plane-background);
+    --neoverse-prose-quote-foreground: var(--neoverse-color-text-secondary);
+    --neoverse-prose-quote-background: var(--neoverse-surface-inset-rest-background);
     --neoverse-prose-quote-shadow:
-      var(--neoverse-surface-inset-edge-active), var(--neoverse-surface-inset-active-highlight),
-      var(--neoverse-surface-inset-bloom-rest), var(--neoverse-shadow-inset);
+      var(--neoverse-surface-inset-outline-rest), var(--neoverse-surface-inset-edge-rest),
+      var(--neoverse-material-inner-glow-subtle), var(--neoverse-surface-inset-ambient-shadow);
     --neoverse-prose-quote-filter: var(--neoverse-surface-inset-filter);
+    --neoverse-prose-quote-rule: color-mix(
+      in srgb,
+      var(--neoverse-prose-muted-foreground) 56%,
+      transparent
+    );
+    --neoverse-prose-quote-nested-rule: color-mix(
+      in srgb,
+      var(--neoverse-prose-muted-foreground) 36%,
+      transparent
+    );
+    --neoverse-prose-quote-rule-width: var(--neoverse-space-1);
+    --neoverse-prose-quote-nested-rule-width: 0.1875rem;
 
     --neoverse-prose-inline-code-foreground: var(--neoverse-color-text-primary);
     --neoverse-prose-inline-code-font-family: var(--neoverse-font-family-code-maple);
@@ -37,14 +49,13 @@
 
     --neoverse-prose-code-block-foreground: var(--neoverse-color-text-primary);
     --neoverse-prose-code-block-background: var(--neoverse-surface-inset-rest-background);
-    --neoverse-prose-code-block-shadow:
-      var(--neoverse-surface-inset-edge-rest), var(--neoverse-shadow-inset);
+    --neoverse-prose-code-block-shadow: var(--neoverse-prose-quote-shadow);
     --neoverse-prose-code-block-filter: var(--neoverse-surface-inset-filter);
 
     --neoverse-prose-rule: var(--neoverse-surface-inset-grid-line);
     --neoverse-prose-media-background: var(--neoverse-color-surface-subtle);
-    --neoverse-prose-kbd-background: var(--neoverse-surface-inset-strong-background);
-    --neoverse-prose-kbd-shadow: var(--neoverse-shadow-control);
+    --neoverse-prose-kbd-background: var(--neoverse-prose-inline-code-background);
+    --neoverse-prose-kbd-shadow: var(--neoverse-prose-inline-code-shadow);
     --neoverse-prose-mark-background: var(--neoverse-color-accent-soft);
   }
 }

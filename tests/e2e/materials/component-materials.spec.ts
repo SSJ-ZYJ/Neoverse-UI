@@ -162,36 +162,176 @@ test.describe('component material integration', () => {
     }
   });
 
-  test('Prose reading surfaces and table striping adapt across all three materials without leaking blur', async ({
-    page,
-  }) => {
+  for (const theme of themes) {
+    test(`Prose keeps quotes distinct and keyboard labels consistent across materials (${theme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`/frame?theme=${theme}&lang=en#foundation-prose`, {
+        waitUntil: 'domcontentloaded',
+      });
+      const prose = page.locator('[data-foundation-prose]');
+      const quote = prose.locator(':scope > blockquote');
+      const nestedQuote = quote.locator('blockquote');
+      const codeBlock = prose.locator('pre');
+      const table = prose.getByRole('table');
+      const disclosure = prose.locator('details');
+
+      await prose.evaluate(
+        (element, backdrop) => {
+          element.style.backgroundColor = backdrop;
+        },
+        theme === 'light' ? '#fff' : '#09121f',
+      );
+      await prose.locator('summary').press('Enter');
+      await expect(prose.locator('kbd').first()).toBeVisible();
+      await expect(prose.locator('p code')).toHaveText(['CHANGELOG.md', 'release.png']);
+
+      for (const material of materials) {
+        await prose.evaluate((element, next) => {
+          element.setAttribute('data-neoverse-material', next);
+        }, material);
+
+        await expect(quote).toHaveCSS('font-size', '16px');
+        await expect(nestedQuote).toHaveCSS('border-inline-start-width', '0px');
+        await expect(nestedQuote).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(nestedQuote).toHaveCSS('box-shadow', 'none');
+        await expect(nestedQuote).toHaveCSS('backdrop-filter', 'none');
+        const quoteRails = await page.evaluate(() => {
+          const outer = document.querySelector('[data-foundation-prose] > blockquote');
+          const inner = document.querySelector('[data-foundation-prose] blockquote blockquote');
+          const readRail = (element: Element | null) => {
+            if (element === null) return null;
+            const style = getComputedStyle(element, '::before');
+            return {
+              content: style.content,
+              width: style.width,
+              radius: style.borderTopLeftRadius,
+              background: style.backgroundColor,
+            };
+          };
+          return { outer: readRail(outer), inner: readRail(inner) };
+        });
+        expect(quoteRails.outer).not.toBeNull();
+        expect(quoteRails.outer?.content).toBe('""');
+        expect(quoteRails.outer?.width).toBe('4px');
+        expect(quoteRails.outer?.radius).toBe('9999px');
+        expect(quoteRails.outer?.background).not.toBe('rgba(0, 0, 0, 0)');
+        expect(quoteRails.inner).not.toBeNull();
+        expect(quoteRails.inner?.content).toBe('""');
+        expect(quoteRails.inner?.width).toBe('3px');
+        expect(quoteRails.inner?.radius).toBe('9999px');
+        expect(quoteRails.inner?.background).not.toBe('rgba(0, 0, 0, 0)');
+        expect(
+          await codeBlock.evaluate((element) => getComputedStyle(element, '::before').content),
+        ).toBe('none');
+        const contrasts = await page.evaluate(measureContrast, [
+          '[data-foundation-prose] > blockquote',
+          '[data-foundation-prose] blockquote blockquote',
+        ]);
+        expect(contrasts).toHaveLength(2);
+        for (const { ratio } of contrasts) expect(ratio).toBeGreaterThanOrEqual(4.5);
+
+        const inlineStyles = await prose.locator('li code, p code, kbd').evaluateAll((elements) =>
+          elements.map((element) => {
+            const style = getComputedStyle(element);
+            return {
+              fill: style.backgroundColor,
+              shadow: style.boxShadow,
+              font: style.fontFamily,
+              radius: style.borderTopLeftRadius,
+              padding: style.padding,
+            };
+          }),
+        );
+        for (const style of inlineStyles.slice(1)) expect(style).toEqual(inlineStyles[0]);
+        await expect(codeBlock.locator('code')).toHaveCSS('box-shadow', 'none');
+
+        if (material === 'solid') {
+          await expect(quote).toHaveCSS('border-inline-start-width', '0px');
+          await expect(quote).toHaveCSS('backdrop-filter', 'none');
+          await expect(codeBlock).toHaveCSS('backdrop-filter', 'none');
+          await expect(table).toHaveCSS('backdrop-filter', 'none');
+          for (const surface of [quote, codeBlock]) {
+            await expect(surface).toHaveCSS('--neoverse-glass-tier', '');
+          }
+        } else if (material === 'frosted') {
+          await expect(quote).toHaveCSS('border-inline-start-width', '1px');
+          await expect(quote).toHaveCSS('backdrop-filter', /blur\(8px\)/);
+          await expect(codeBlock).toHaveCSS('backdrop-filter', /blur\(8px\)/);
+          await expect(table).toHaveCSS('backdrop-filter', /blur\(14px\)/);
+          for (const surface of [quote, codeBlock]) {
+            await expect(surface).toHaveCSS('--neoverse-glass-tier', '');
+          }
+        } else {
+          await expect(quote).toHaveCSS('border-inline-start-width', '0px');
+          await expect(nestedQuote).toHaveCSS('--neoverse-glass-tier', '');
+          const fill = await disclosure.evaluate(
+            (element) => getComputedStyle(element).backgroundColor,
+          );
+          for (const surface of [quote, codeBlock]) {
+            await expect(surface).toHaveCSS('background-color', fill);
+            await expect(surface).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+            await expect(surface).toHaveCSS('--neoverse-glass-tier', 'subtle');
+          }
+          await expect(table.getByRole('cell').first()).toHaveCSS('background-color', fill);
+          await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+        }
+      }
+    });
+  }
+
+  test('Glass prose quotes and code share the table depth without duplicating the optical edge', {
+    tag: '@chromium-materials',
+  }, async ({ page }) => {
+    await page.goto('/frame?theme=light&lang=en&material=glass#foundation-prose');
+    await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+    const article = page.locator('[data-foundation-prose]');
+    const tableShadow = await article
+      .getByRole('table')
+      .evaluate((element) => getComputedStyle(element).boxShadow);
+    for (const selector of [':scope > blockquote', 'pre']) {
+      const surface = article.locator(selector);
+      await expect(surface).toHaveCSS('box-shadow', tableShadow);
+      await surface.evaluate((element) =>
+        element.setAttribute('data-neoverse-glass-edge-pass', 'css'),
+      );
+      await expect(surface).not.toHaveCSS('box-shadow', tableShadow);
+      await expect(surface).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    }
+  });
+
+  test('a Glass prose table keeps one lower edge with the renderer or the CSS fallback', {
+    tag: '@chromium-materials',
+  }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/frame?theme=light&lang=en#foundation-prose', {
+    await page.goto('/frame?theme=light&lang=en&material=glass#foundation-prose', {
       waitUntil: 'domcontentloaded',
     });
-    const prose = page.locator('[data-foundation-prose]');
-    const quote = prose.locator('blockquote');
-    const codeBlock = prose.locator('pre');
-    const table = prose.getByRole('table');
+    await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+    const table = page.locator('[data-foundation-prose]').getByRole('table');
+    const lastCell = table.getByRole('cell').last();
+    const rendererShadow = await table.evaluate((element) => getComputedStyle(element).boxShadow);
+    const rendererCellShadow = await lastCell.evaluate(
+      (element) => getComputedStyle(element).boxShadow,
+    );
+    await expect(lastCell).toHaveCSS('backdrop-filter', 'none');
+    await table.evaluate((element) => element.setAttribute('data-neoverse-glass-edge-pass', 'css'));
+    await expect(table).not.toHaveCSS('box-shadow', rendererShadow);
+    await expect(lastCell).not.toHaveCSS('box-shadow', rendererCellShadow);
+    const cssCellShadow = await lastCell.evaluate((element) => getComputedStyle(element).boxShadow);
+    await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
 
-    for (const material of materials) {
-      await prose.evaluate((element, next) => {
-        element.setAttribute('data-neoverse-material', next);
-      }, material);
-
-      if (material === 'solid') {
-        await expect(quote).toHaveCSS('backdrop-filter', 'none');
-        await expect(codeBlock).toHaveCSS('backdrop-filter', 'none');
-        await expect(table).toHaveCSS('backdrop-filter', 'none');
-      } else if (material === 'frosted') {
-        await expect(quote).toHaveCSS('backdrop-filter', /blur\(8px\)/);
-        await expect(codeBlock).toHaveCSS('backdrop-filter', /blur\(8px\)/);
-        await expect(table).toHaveCSS('backdrop-filter', /blur\(14px\)/);
-      } else {
-        await expect(quote).toHaveCSS('backdrop-filter', /blur\(/);
-        await expect(table).toHaveCSS('backdrop-filter', /blur\(/);
-      }
-    }
+    await table.evaluate((element) => {
+      element.removeAttribute('data-neoverse-glass-edge-pass');
+      const popover = document.createElement('div');
+      popover.popover = 'manual';
+      element.before(popover);
+      popover.append(element);
+      popover.showPopover();
+    });
+    await expect(lastCell).toHaveCSS('box-shadow', cssCellShadow);
+    await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
   });
 
   test('Frosted and Solid dialogs bridge ancestor scope immediately on open in Vue and React', async ({

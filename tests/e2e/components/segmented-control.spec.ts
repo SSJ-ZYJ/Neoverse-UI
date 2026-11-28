@@ -516,4 +516,59 @@ test.describe('segmented control', () => {
     await expect(thumb).not.toHaveAttribute('data-instant', '');
     await expect(thumb).toHaveCSS('transition-duration', /^0.24s, 0.24s, 0.24s, /);
   });
+
+  test('the Motion language button slides the toolbar selection during the crossfade', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.use.hasTouch === true, 'The compact toolbar has no language thumb');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?theme=light&lang=zh&fps=0#foundation-motion-playground');
+    test.skip(
+      !(await page.evaluate(() => typeof document.startViewTransition === 'function')),
+      'The engine has no view-transition snapshots',
+    );
+    const selector = '.playground-shell__toolbar [data-variant="language"]';
+    const language = page.locator(selector);
+    await expect(language.locator('.ui-segmented-control__slider')).toHaveAttribute(
+      'data-ready',
+      'true',
+    );
+
+    const [frame] = await Promise.all([
+      page.waitForFunction((selector) => {
+        const control = document.querySelector(selector);
+        const thumb = control?.querySelector('.ui-segmented-control__slider');
+        const fade = document
+          .getAnimations()
+          .some(
+            (entry) =>
+              entry instanceof CSSAnimation && entry.animationName === 'nv-appearance-fade',
+          );
+        if (!fade || document.documentElement.lang !== 'en' || !control || !thumb) return;
+        const slide = thumb
+          .getAnimations()
+          .find(
+            (entry) => entry instanceof CSSTransition && entry.transitionProperty === 'translate',
+          );
+        const end = slide?.effect?.getComputedTiming().endTime;
+        if (!slide || typeof end !== 'number') return;
+        const center = (element: Element) => {
+          const { x, width } = element.getBoundingClientRect();
+          return x + width / 2;
+        };
+        const stops = Array.from(control.querySelectorAll('[role="radio"]'), center);
+        slide.pause();
+        slide.currentTime = end / 2;
+        const middle = center(thumb);
+        slide.play();
+        return { middle, left: Math.min(...stops), right: Math.max(...stops) };
+      }, selector),
+      page.locator('#foundation-motion-playground [data-motion-locale]').click(),
+    ]);
+    const positions = await frame.jsonValue();
+    if (!positions) throw new Error('The language crossfade did not animate the toolbar thumb');
+    expect(positions.middle).toBeGreaterThan(positions.left);
+    expect(positions.middle).toBeLessThan(positions.right);
+    await expect(language.getByRole('radio', { name: 'English' })).toBeChecked();
+  });
 });

@@ -99,15 +99,11 @@
     transition: none;
   }
 
-  /* The shared indicator flies between selections on the compositor: the
-     adapters commit left/top/width/height once per settle and express the
-     flight as translate + scale from that base, so a selection never runs
-     per-frame layout inside the glass Dock. */
+  /* The adapters set the destination length once and translate the shared
+     indicator between selections without laying it out on every frame. */
   .ui-control-surface__indicator {
     position: absolute;
     z-index: 3;
-    width: var(--neoverse-navigation-item-indicator-width);
-    height: var(--neoverse-navigation-item-indicator-height);
     border-radius: var(--neoverse-radius-pill);
     background: var(--neoverse-navigation-item-indicator-color);
     pointer-events: none;

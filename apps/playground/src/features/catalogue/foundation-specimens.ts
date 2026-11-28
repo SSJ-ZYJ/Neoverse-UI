@@ -37,7 +37,7 @@ export const foundationSpecimens = [
     moduleId: 'typography',
     label: proseCopy.prose,
     apiNames: [],
-    tags: ['foundation', 'prose', 'content', 'reading', 'typography'],
+    tags: ['foundation', 'prose', 'markdown', 'content', 'reading', 'typography'],
     kind: 'foundation',
   },
   {

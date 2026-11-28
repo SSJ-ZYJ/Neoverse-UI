@@ -499,16 +499,18 @@ test('Prose uses Solid reading planes and retains native disclosure behavior', a
     waitUntil: 'domcontentloaded',
   });
   const prose = page.locator('[data-foundation-prose]');
-  const quote = prose.locator('blockquote');
+  const quote = prose.locator(':scope > blockquote');
   await expect(quote).toHaveCSS('backdrop-filter', /blur\(/);
   await prose.evaluate((element) => element.setAttribute('data-neoverse-material', 'solid'));
   for (const tag of ['blockquote', 'pre', 'table', 'details']) {
-    await expect(prose.locator(tag)).toHaveCSS('backdrop-filter', 'none');
+    for (const element of await prose.locator(tag).all()) {
+      await expect(element).toHaveCSS('backdrop-filter', 'none');
+    }
   }
   const table = prose.getByRole('table');
-  const body = table.getByRole('cell');
+  const body = table.getByRole('cell').first();
   const bodyFill = await body.evaluate((element) => getComputedStyle(element).backgroundColor);
-  await expect(table.getByRole('columnheader')).not.toHaveCSS('background-color', bodyFill);
+  await expect(table.getByRole('columnheader').first()).not.toHaveCSS('background-color', bodyFill);
   await prose.locator('summary').press('Enter');
   await expect(prose.locator('kbd').first()).toBeVisible();
   await quote.evaluate((element) => element.setAttribute('data-neoverse-material', 'glass'));

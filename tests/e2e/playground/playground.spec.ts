@@ -189,29 +189,42 @@ test.describe('playground', () => {
     await expect(explorer.locator('a[href="#layout-shape-border"]')).toBeVisible();
   });
 
-  test('the Explorer selection bar shares the accent of its plate', async ({ page }, testInfo) => {
-    await page.goto('/?lang=en#controls-navigation-item', { waitUntil: 'domcontentloaded' });
+  test('the selected Explorer row has a centered rail that spans over half its height', async ({
+    page,
+  }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?lang=en#foundation-prose', { waitUntil: 'domcontentloaded' });
     if (testInfo.project.name === 'mobile') {
       await page.getByRole('button', { name: 'Open Explorer' }).click();
     }
-    // Module rows mark the page, specimen rows mark the location within it.
-    const active = page.locator('.playground-explorer__link[aria-current]').first();
+    const active = page.locator('.playground-explorer__leaf[href="#foundation-prose"]');
     await expect(active).toBeVisible();
 
-    const colors = await active.evaluate((node) => {
+    const rail = await active.evaluate((node) => {
       const probe = document.createElement('span');
       probe.style.color = 'var(--neoverse-color-accent-primary)';
       document.body.append(probe);
       const accent = getComputedStyle(probe).color;
       probe.remove();
       const bar = node.querySelector('.ui-navigation-item__indicator');
-      return { accent, bar: bar === null ? null : getComputedStyle(bar).backgroundColor };
+      if (!bar) throw new Error('The selected specimen has no indicator');
+      const row = node.getBoundingClientRect();
+      const indicator = bar.getBoundingClientRect();
+      return {
+        accent,
+        color: getComputedStyle(bar).backgroundColor,
+        fraction: indicator.height / row.height,
+        centerOffset: indicator.top + indicator.height / 2 - (row.top + row.height / 2),
+      };
     });
 
     // The Explorer uses a soft azure selection plate and keeps its start rail on
     // the same primary accent. Any surface that retunes the plate retunes the
     // rail together.
-    expect(colors.bar).toBe(colors.accent);
+    expect(rail.color).toBe(rail.accent);
+    expect(rail.fraction).toBeGreaterThan(0.5);
+    expect(rail.fraction).toBeLessThan(0.65);
+    expect(Math.abs(rail.centerOffset)).toBeLessThan(0.5);
   });
   for (const [selected, absent] of [
     ['controls-icon-button', 'controls-action'],

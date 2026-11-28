@@ -46,32 +46,19 @@ export const foundationsModuleCopy = {
     scale: {
       label: localized('Type scale', '排版层级'),
       description: localized(
-        'Compare Display, Title, Body, Label, Caption, and Code on the same line of text.',
-        '用同一句文字对照 Display、Title、Body、Label、Caption 和 Code 的排版效果。',
+        'Compare the same sentence within each role. Open the token reference to see utility classes and CSS variables.',
+        '按用途分组对照同一句样文。展开 Token 参考可查看工具类和 CSS 变量。',
       ),
+      groups: {
+        display: localized('Display', '展示标题'),
+        title: localized('Titles', '界面标题'),
+        body: localized('Body', '正文'),
+        label: localized('Labels', '标签'),
+        supporting: localized('Captions and code', '图注与代码'),
+      },
+      reference: localized('Utility classes and CSS variables', '工具类与 CSS 变量'),
     },
-    sample: localized(
-      'Neoverse UI keeps hierarchy legible across themes.',
-      'Neoverse UI 在不同主题下始终保持清晰的层级关系。',
-    ),
-    headings: {
-      label: localized('Markdown headings', 'Markdown 标题'),
-      description: localized(
-        'Prose headings render at six distinct sizes owned by the prose roles, so a page heading never inherits an interface title size.',
-        '正文标题按六个层级区分字号，全部由正文角色控制，页面标题不会继承界面标题的字号。',
-      ),
-      sample: localized('Heading level sample', '标题层级示例'),
-    },
-    inlineSyntax: {
-      label: localized('Markdown inline syntax', 'Markdown 行内语法'),
-      description: localized(
-        'Bold, italic, bold italic, inline code, strikethrough and links render from the same prose layer without overriding each other.',
-        '加粗、倾斜、加粗倾斜、行内代码、删除线与链接共用同一层正文样式，互不覆盖。',
-      ),
-      sample: localized('Inline sample', '行内示例'),
-      code: localized('inline-code', '行内代码'),
-      link: localized('Inline link', '行内链接'),
-    },
+    sample: localized('Type hierarchy', '清晰层级'),
   },
   spacing: {
     label: localized('Spacing', '间距'),

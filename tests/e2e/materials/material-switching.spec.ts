@@ -173,6 +173,43 @@ test.describe('material switching', () => {
     }
   });
 
+  test('toolbar selections and the unchecked Dock switch stay visible across appearances', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'The preference sliders are desktop controls.');
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.goto('/?theme=light&material=glass&lang=en&fps=0#dock-component');
+    const theme = page.locator('[data-playground-theme-control="segments"]');
+    const material = page.locator('[data-playground-material-control="segments"]');
+    const slider = material.locator('.ui-segmented-control__slider');
+    const compact = page.getByRole('switch', { name: 'Compact', exact: true });
+    const thumb = compact.locator('..').locator('.ui-switch__thumb');
+    const root = page.locator('html');
+    const stage = page.locator('[data-design-lab-workspace]');
+
+    await expect(compact).not.toBeChecked();
+    const originalStage = await stage.boundingBox();
+    for (const name of ['Aurora Glass', 'Solid', 'Frosted']) {
+      await material.getByRole('radio', { name, exact: true }).press('Space');
+      for (const [mode, palette] of [
+        ['Light', 'light'],
+        ['Dark', 'dark'],
+        ['System', 'dark'],
+        ['System', 'light'],
+      ] as const) {
+        if (mode === 'System') await page.emulateMedia({ colorScheme: palette });
+        await theme.getByRole('radio', { name: mode, exact: true }).press('Space');
+        await expect(root).toHaveCSS('color-scheme', palette);
+        if (name === 'Solid') await expect(slider).toHaveCSS('border-top-color', /^rgb\(/);
+        await expect(thumb).toHaveCSS('background-color', /^rgb\(/);
+        if (palette === 'light') {
+          await expect(thumb).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
+        }
+        expect(await stage.boundingBox()).toEqual(originalStage);
+      }
+    }
+  });
+
   test('all six directed material switches preserve the DOM instance and Glass canvas lifecycle', async ({
     page,
   }, testInfo) => {

@@ -79,10 +79,10 @@ export function attachSegmentedControlSlider(track: HTMLElement): () => void {
     }
     if (!slider) return;
 
-    // A View Transition paints frozen snapshots of the page, so geometry has to
-    // land before the incoming snapshot is captured. Sliding underneath the
-    // snapshot only replays the stale frame after the reveal.
-    const instant = root.hasAttribute(appearanceMotionAttribute);
+    // Palette reveals need the destination geometry underneath the snapshot.
+    // A locale crossfade can show the thumb moving on the live page below it.
+    const appearanceKind = root.getAttribute(appearanceMotionAttribute);
+    const instant = appearanceKind !== null && appearanceKind !== 'locale';
     slider.toggleAttribute('data-instant', instant);
 
     const preview = !reducedMotion.matches && pressed?.parentElement === track && !pressed.disabled;

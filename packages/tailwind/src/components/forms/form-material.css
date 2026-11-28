@@ -167,7 +167,7 @@
       --neoverse-choice-control-accent: var(--neoverse-material-frosted-focus);
       --neoverse-choice-control-active-background: var(--neoverse-material-frosted-primary);
       --neoverse-choice-control-active-foreground: var(--neoverse-material-frosted-primary-text);
-      --neoverse-switch-thumb-background: var(--neoverse-material-frosted-border-strong);
+      --neoverse-switch-thumb-background: var(--neoverse-color-text-muted);
       --neoverse-switch-thumb-active-background: var(--neoverse-material-frosted-primary-text);
       --neoverse-switch-thumb-shadow: none;
 

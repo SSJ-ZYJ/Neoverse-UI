@@ -42,6 +42,7 @@ export const navigationItemCssVariables = {
   indicatorColor: '--neoverse-navigation-item-indicator-color',
   indicatorWidth: '--neoverse-navigation-item-indicator-width',
   indicatorHeight: '--neoverse-navigation-item-indicator-height',
+  startIndicatorLength: '--neoverse-navigation-item-start-indicator-length',
   indicatorInset: '--neoverse-navigation-item-indicator-inset',
   compactIndicatorInset: '--neoverse-navigation-item-compact-indicator-inset',
 } as const;

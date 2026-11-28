@@ -178,19 +178,100 @@
   }
 
   .neoverse-prose blockquote {
+    position: relative;
+    color: var(--neoverse-prose-quote-foreground);
+    font-size: var(--neoverse-typography-body-md-size);
+    line-height: var(--neoverse-typography-body-md-line-height);
+  }
+
+  .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)) {
     border: 0;
     border-radius: var(--neoverse-radius-card);
-    padding: var(--neoverse-space-4) var(--neoverse-space-5);
-    color: var(--neoverse-prose-quote-foreground);
+    padding-block: var(--neoverse-space-4);
+    padding-inline-start: var(--neoverse-space-8);
+    padding-inline-end: var(--neoverse-space-5);
     background: var(--neoverse-prose-quote-background);
     box-shadow: var(--neoverse-prose-quote-shadow);
     -webkit-backdrop-filter: var(--neoverse-prose-quote-filter);
     backdrop-filter: var(--neoverse-prose-quote-filter);
-    font-size: var(--neoverse-typography-body-lg-size);
-    line-height: var(--neoverse-typography-body-lg-line-height);
+
+    &::before {
+      position: absolute;
+      inset-block: var(--neoverse-space-4);
+      inset-inline-start: var(--neoverse-space-4);
+      inline-size: var(--neoverse-prose-quote-rule-width);
+      border-radius: var(--neoverse-radius-pill);
+      background: var(--neoverse-prose-quote-rule);
+      content: '';
+      pointer-events: none;
+    }
   }
 
-  .neoverse-prose :not(pre) > code {
+  @scope (.material-glass-scope) {
+    .neoverse-prose :is(pre, blockquote:not(:where(.neoverse-prose blockquote blockquote))) {
+      --neoverse-glass-tier: subtle;
+      --neoverse-material-edge-refraction-width: var(
+        --neoverse-material-glass-subtle-edge-refraction-width
+      );
+      --neoverse-material-edge-refraction-softness: var(
+        --neoverse-material-glass-subtle-edge-refraction-softness
+      );
+      --neoverse-material-edge-refraction-opacity: var(
+        --neoverse-material-glass-subtle-edge-refraction-opacity
+      );
+      --neoverse-material-edge-refraction-carrier: var(
+        --neoverse-material-glass-subtle-edge-refraction-carrier
+      );
+      --neoverse-material-edge-refraction-chroma: var(
+        --neoverse-material-edge-refraction-chroma-subtle
+      );
+
+      &:where(
+          [data-neoverse-glass-renderer='webgl'] *,
+          [data-neoverse-glass-renderer='native'] *
+        ):not(
+          :where(
+            [data-neoverse-glass-edge-pass='css'],
+            :is(:popover-open, :modal),
+            :is(:popover-open, :modal) *
+          )
+        ) {
+        box-shadow: var(--neoverse-surface-inset-ambient-shadow);
+      }
+    }
+  }
+
+  .neoverse-prose blockquote blockquote {
+    margin-block: var(--neoverse-space-3);
+    padding-block: 0;
+    padding-inline-start: var(--neoverse-space-4);
+    padding-inline-end: 0;
+
+    &::before {
+      position: absolute;
+      inset-block: var(--neoverse-space-1);
+      inset-inline-start: 0;
+      inline-size: var(--neoverse-prose-quote-nested-rule-width);
+      border-radius: var(--neoverse-radius-pill);
+      background: var(--neoverse-prose-quote-nested-rule);
+      content: '';
+      pointer-events: none;
+    }
+  }
+
+  .neoverse-prose blockquote > p {
+    margin-block: var(--neoverse-space-3);
+  }
+
+  .neoverse-prose blockquote > :first-child {
+    margin-block-start: 0;
+  }
+
+  .neoverse-prose blockquote > :last-child {
+    margin-block-end: 0;
+  }
+
+  .neoverse-prose :is(code, kbd):not(pre *) {
     border: 0;
     border-radius: var(--neoverse-radius-control-inner);
     padding: var(--neoverse-space-1) var(--neoverse-space-2);
@@ -200,6 +281,11 @@
     font-family: var(--neoverse-prose-inline-code-font-family);
     font-size: var(--neoverse-font-size-sm);
     line-height: var(--neoverse-line-height-snug);
+  }
+
+  .neoverse-prose kbd:not(pre *) {
+    background: var(--neoverse-prose-kbd-background);
+    box-shadow: var(--neoverse-prose-kbd-shadow);
   }
 
   .neoverse-prose pre {
@@ -264,21 +350,9 @@
     text-underline-offset: var(--neoverse-space-1);
   }
 
-  .neoverse-prose :where(kbd, mark) {
+  .neoverse-prose mark {
     border-radius: var(--neoverse-radius-xs);
     padding-inline: var(--neoverse-space-1);
-  }
-
-  .neoverse-prose kbd {
-    border: 0;
-    color: var(--neoverse-prose-strong-foreground);
-    background: var(--neoverse-prose-kbd-background);
-    box-shadow: var(--neoverse-prose-kbd-shadow);
-    font-family: var(--neoverse-typography-code-font-family);
-    font-size: var(--neoverse-font-size-sm);
-  }
-
-  .neoverse-prose mark {
     color: var(--neoverse-prose-strong-foreground);
     background: var(--neoverse-prose-mark-background);
   }
@@ -304,12 +378,38 @@
       background-image: none;
       text-decoration: underline;
     }
+
+    .neoverse-prose :is(pre, blockquote:not(:where(.neoverse-prose blockquote blockquote))) {
+      --neoverse-glass-tier: initial;
+      background: Canvas;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border: var(--neoverse-border-width-thin) solid CanvasText;
+    }
+
+    .neoverse-prose blockquote::before {
+      inline-size: 0;
+      background: transparent;
+      border-inline-start: var(--neoverse-prose-quote-rule-width) solid CanvasText;
+    }
+
+    .neoverse-prose blockquote blockquote::before {
+      border-inline-start-width: var(--neoverse-prose-quote-nested-rule-width);
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {
     .neoverse-prose :where(blockquote, pre) {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
+    }
+
+    @scope (.material-glass-scope) {
+      .neoverse-prose :is(pre, blockquote:not(:where(.neoverse-prose blockquote blockquote))) {
+        --neoverse-glass-tier: initial;
+        background: var(--neoverse-material-glass-subtle-background-fallback);
+      }
     }
   }
 }
@@ -320,14 +420,17 @@
       border-block-start-color: var(--neoverse-material-solid-divider);
     }
 
-    :where(:scope, :scope *):is(.neoverse-prose blockquote, .neoverse-prose pre) {
+    :where(:scope, :scope *):is(
+        .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
+        .neoverse-prose pre
+      ) {
       background: var(--neoverse-material-solid-inset);
       box-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
 
-    :where(:scope, :scope *):is(.neoverse-prose :not(pre) > code, .neoverse-prose kbd) {
+    :where(:scope, :scope *):is(.neoverse-prose :is(code, kbd):not(pre *)) {
       background: var(--neoverse-material-solid-group);
       box-shadow: none;
     }
@@ -339,10 +442,9 @@
 
     @media (forced-colors: active) {
       :where(:scope, :scope *):is(
-          .neoverse-prose blockquote,
+          .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
           .neoverse-prose pre,
-          .neoverse-prose :not(pre) > code,
-          .neoverse-prose kbd
+          .neoverse-prose :is(code, kbd):not(pre *)
         ) {
         background: Canvas;
         border: var(--neoverse-border-width-thin) solid CanvasText;
@@ -360,7 +462,10 @@
       border-block-start-color: var(--neoverse-material-frosted-divider);
     }
 
-    :where(:scope, :scope *):is(.neoverse-prose blockquote, .neoverse-prose pre) {
+    :where(:scope, :scope *):is(
+        .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
+        .neoverse-prose pre
+      ) {
       background: var(--neoverse-material-frosted-field-fallback);
       border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
         var(--neoverse-frosted-nested-border, var(--neoverse-material-frosted-border));
@@ -384,7 +489,7 @@
       }
     }
 
-    :where(:scope, :scope *):is(.neoverse-prose :not(pre) > code, .neoverse-prose kbd) {
+    :where(:scope, :scope *):is(.neoverse-prose :is(code, kbd):not(pre *)) {
       background: var(--neoverse-material-frosted-group-fallback);
       border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
         var(--neoverse-material-frosted-border-subtle);
@@ -401,13 +506,16 @@
     }
 
     @media (prefers-reduced-transparency: reduce) {
-      :where(:scope, :scope *):is(.neoverse-prose blockquote, .neoverse-prose pre) {
+      :where(:scope, :scope *):is(
+          .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
+          .neoverse-prose pre
+        ) {
         background: var(--neoverse-material-frosted-field-fallback);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
       }
 
-      :where(:scope, :scope *):is(.neoverse-prose :not(pre) > code, .neoverse-prose kbd) {
+      :where(:scope, :scope *):is(.neoverse-prose :is(code, kbd):not(pre *)) {
         background: var(--neoverse-material-frosted-group-fallback);
       }
 
@@ -418,10 +526,9 @@
 
     @media (forced-colors: active) {
       :where(:scope, :scope *):is(
-          .neoverse-prose blockquote,
+          .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
           .neoverse-prose pre,
-          .neoverse-prose :not(pre) > code,
-          .neoverse-prose kbd
+          .neoverse-prose :is(code, kbd):not(pre *)
         ) {
         background: Canvas;
         border: var(--neoverse-border-width-thin) solid CanvasText;
