@@ -6,9 +6,9 @@ test('keeps inset component states on shared material roles', async () => {
   const [materialCss, formCss, tableCss, disclosureCss, proseCss] = await Promise.all([
     readTokenCss('materials/glass.css'),
     readTokenCss('components/forms/form-control.css'),
-    readTokenCss('components/display/table.css'),
-    readTokenCss('components/display/disclosure.css'),
-    readTokenCss('components/display/prose.css'),
+    readTokenCss('components/display/data/table.css'),
+    readTokenCss('components/display/content/disclosure.css'),
+    readTokenCss('components/display/content/prose.css'),
   ]);
 
   expect(materialCss).toContain('--neoverse-surface-inset-rest-background:');

@@ -3,6 +3,50 @@
   font-size: 1rem;
 }
 
+/* Chromium can leave a stale Inspector or Stage tile under a translucent
+   modal scrim when several backdrop-filter planes are sampled at once. The
+   dimmed background is inert, so stop sampling it while the dialog is open.
+   The portaled dialog keeps its own blur. */
+html[data-theme='light'][data-neoverse-material='glass']:has(.ui-dialog__backdrop[data-open='true'])
+  .playground-shell,
+html[data-theme='light'][data-neoverse-material='glass']:has(.ui-dialog__backdrop[data-open='true'])
+  .playground-shell
+  *,
+html[data-theme='light'][data-neoverse-material='glass']:has(.ui-dialog__backdrop[data-open='true'])
+  .playground-shell
+  *::before,
+html[data-theme='light'][data-neoverse-material='glass']:has(.ui-dialog__backdrop[data-open='true'])
+  .playground-shell
+  *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+@media (prefers-color-scheme: light) {
+  html[data-theme='system'][data-neoverse-material='glass']:has(
+      .ui-dialog__backdrop[data-open='true']
+    )
+    .playground-shell,
+  html[data-theme='system'][data-neoverse-material='glass']:has(
+      .ui-dialog__backdrop[data-open='true']
+    )
+    .playground-shell
+    *,
+  html[data-theme='system'][data-neoverse-material='glass']:has(
+      .ui-dialog__backdrop[data-open='true']
+    )
+    .playground-shell
+    *::before,
+  html[data-theme='system'][data-neoverse-material='glass']:has(
+      .ui-dialog__backdrop[data-open='true']
+    )
+    .playground-shell
+    *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
 .playground-shell {
   display: grid;
   block-size: 100dvh;

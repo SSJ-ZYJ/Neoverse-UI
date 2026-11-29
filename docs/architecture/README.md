@@ -261,9 +261,15 @@ Design Lab 2.0 keeps its toolbar fixed above an Explorer and one centre canvas. 
 
 Explorer family rows share a leading label inset and align their counts and chevrons in the same trailing columns. In the Chinese interface, family names display English below Chinese in smaller, muted text, with wrapping instead of truncation. Page names retain a compact inline English suffix. The reading aid is hidden from the accessible name; the English interface shows the English name alone. Family rows expand directly into their component pages; only the active family is open by default, a search expands every match, and an aggregate QA fixture never becomes a third level in the tree.
 
-The shell scroll containers and the isolated frame document use a native
-scroll-position hint. Offscreen rendering containment is confined to passive
-gallery content; interactive previews retain visible focus and overlay overflow.
+The shell scroll containers and the isolated frame document keep native
+scrolling without promoting their contents through a scroll-position hint.
+Offscreen rendering containment is confined to passive gallery content;
+interactive previews retain visible focus and overlay overflow.
+
+While a Dialog is open in the Light Aurora Glass shell, the inert background
+stops sampling `backdrop-filter`. The dimmed Inspector and Stage would otherwise leave stale
+tiles under the translucent scrim on Chromium. The portaled Dialog keeps its
+own body blur and optical edge.
 
 The ordinary Design Lab shell and its Stage use a flat semantic canvas by default. A persisted stage-background control repaints only the centre column with the existing Playground field tokens — solid, tint, gradient or optical — so a component can be judged against a coloured or textured backdrop without opening the isolated frame; every other shell contract keeps the flat default. Docs entries always paint the flat canvas: the background picker, zoom, move handle and Inspector belong to component inspection and are absent from the reading canvas. The centre column keeps its heading and description and scrolls as one document. The overview's Preview material choice uses the same preference record, so a reload keeps the selected tier. A stage specimen route mounts exactly the preview declared by that catalogue entry. The keyed Stage section owns the deep-link anchor and focus target; leaving the route unmounts the instance. A preview may be a single Vue adapter or a deliberately composed scene. It does not select children from a gallery or use CSS to hide sibling specimens.
 

@@ -18,11 +18,11 @@
   scrollbar-gutter: stable;
 }
 
-html[data-playground-view='frame'],
-.playground-shell__panel-body,
-.playground-shell__workspace {
-  will-change: scroll-position;
-}
+/* Do not promote these ports with will-change: scroll-position. Chromium can
+   leave a stale, vertically offset scroll tile above a dialog scrim when a
+   promoted scroll layer repaints during a hover state change. Native scrolling
+   and the overflow containment above keep the same geometry without that
+   compositor hazard. */
 
 /* Give horizontal scroll strips breathing room so outer component shadows
    (such as UiSegmentedControl wells) are never sliced flat vertically. */

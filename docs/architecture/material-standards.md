@@ -254,7 +254,11 @@ clip, with a softer shoulder on the largest surfaces. Only the light theme
 adds a saturation pass, with extra emphasis near the lower-right arc on large
 surfaces. Dark uses the proportional lift alone so it does not exaggerate the
 blue already present in a cool backdrop. Equal lighting does not require equal
-output on different underlying colors.
+output on different underlying colors. The saturation pass stays behind the
+painted rim: it spreads over a wider, quieter band inside the edge field and
+never strokes the silhouette. The rim keeps the neutral proportional lift, so
+a vivid backdrop boundary cannot turn the fine edge into a saturated color
+fringe.
 
 Browsers without color dodge keep the overlay transfer in either theme, using
 equal channel gain in dark. CSS still owns the body tint, blur, and shadows.
@@ -290,10 +294,14 @@ and resume with a fresh pass on `visibilitychange`. `mount()`, `refresh()`,
 `suspend()`, `resume()` and `destroy()` retain their contract.
 
 The canvas is fixed to the viewport and the rim is painted in viewport
-coordinates, so every scroll request has to reach it. The frame cap defers a
-repaint by at most one interval and never drops the request; a discarded request
-would leave the rim painting the previous offset, detached from a surface that
-has already scrolled.
+coordinates, so every scroll that can move a Glass surface, an occluder or a
+clip has to reach it. A scrollport nested inside a Glass surface whose own
+content holds no Glass surface or occluder cannot move that surface's
+perimeter, so it does not repaint the fixed canvas; sidebar content scrolling
+inside a Glass panel therefore leaves stationary rims above it untouched. The
+frame cap defers a repaint by at most one interval and never drops the request;
+a discarded request would leave the rim painting the previous offset, detached
+from a surface that has already scrolled.
 
 The body tint keeps the DOM border box in both the canvas and CSS edge paths.
 For axis-aligned magnification, the runtime derives corner scale from the
@@ -750,9 +758,9 @@ local fallback for the Select panel in the browser top layer, and for Select,
 choice controls and the Textarea shell when the shared canvas is unavailable.
 Native text inputs and disclosures retain their existing inset shadows without
 the optional renderer; tables retain their grid lines and cell fills. While the
-shared canvas owns the table perimeter, the final row's local lower catch and the
-table's CSS edge highlight are suppressed so they cannot paint a second mint
-line below the renderer's rim; the CSS edge path keeps both. The shared
+shared renderer owns the table perimeter, CSS retains the table's outer shadow
+and the final row's upper cell glow, but leaves the lower edge to the renderer.
+The CSS edge path retains the directional rim and full cell shadows. The shared
 canvas also cannot reach native text inputs, tables or disclosures inside a browser
 top-layer popover or modal, so those retain their CSS material there. Reduced
 transparency disables the added edge fields. None of these paths adds per-cell

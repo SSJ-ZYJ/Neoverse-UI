@@ -93,6 +93,7 @@
 
   :where(.ui-table, .neoverse-prose table) th {
     --neoverse-table-cell-current-shadow: var(--neoverse-table-header-shadow);
+    --neoverse-table-cell-current-upper-shadow: var(--neoverse-table-active-upper-shadow);
     color: var(--neoverse-table-header-foreground);
     background: var(--neoverse-table-header-background);
     border-block-end: var(--neoverse-border-width-thin) solid var(--neoverse-table-grid-line-strong);
@@ -102,6 +103,7 @@
 
   :where(.ui-table, .neoverse-prose table) td {
     --neoverse-table-cell-current-shadow: var(--neoverse-table-cell-shadow);
+    --neoverse-table-cell-current-upper-shadow: var(--neoverse-table-cell-upper-shadow);
     background: var(--neoverse-table-background);
     box-shadow: var(--neoverse-table-cell-current-shadow);
   }
@@ -164,7 +166,8 @@
       > thead:last-of-type
       > tr:last-child
       > :where(th, td) {
-      box-shadow: var(--neoverse-table-cell-current-shadow);
+      /* The cell glow also has a lower inset; leave that edge to the renderer. */
+      box-shadow: var(--neoverse-table-cell-current-upper-shadow);
     }
   }
 
@@ -260,6 +263,7 @@
       color: var(--neoverse-table-hover-foreground);
       background: var(--neoverse-table-hover-background);
       --neoverse-table-cell-current-shadow: var(--neoverse-table-hover-shadow);
+      --neoverse-table-cell-current-upper-shadow: var(--neoverse-table-active-upper-shadow);
     }
   }
 

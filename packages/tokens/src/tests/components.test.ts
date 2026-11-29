@@ -287,9 +287,9 @@ test('keeps component token declarations in their owner recipes', async () => {
     ['components/feedback/skeleton.css', '--neoverse-skeleton-fill'],
     ['components/surfaces/scrollbar.css', '--neoverse-scrollbar-immersive-size'],
     ['components/forms/form-control.css', '--neoverse-form-control-background'],
-    ['components/display/table.css', '--neoverse-table-background'],
-    ['components/display/disclosure.css', '--neoverse-disclosure-background'],
-    ['components/display/prose.css', '--neoverse-prose-quote-background'],
+    ['components/display/data/table.css', '--neoverse-table-background'],
+    ['components/display/content/disclosure.css', '--neoverse-disclosure-background'],
+    ['components/display/content/prose.css', '--neoverse-prose-quote-background'],
   ] as const);
 
   for (const [fileName, token] of ownership) {

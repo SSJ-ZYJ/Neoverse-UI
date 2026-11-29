@@ -9,6 +9,41 @@ import {
 } from '../../support/e2e';
 
 test.describe('modal and transient feedback', () => {
+  test('a Light Glass dialog stops sampling the dimmed shell without moving its actions', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      Boolean(testInfo.project.use.hasTouch),
+      'The affected shell has a persistent Inspector and hover',
+    );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?theme=light&material=glass&lang=zh#overlays-dialog');
+    const shell = page.locator('.playground-shell[data-persistent]');
+    const inspector = page.locator('#design-lab-inspector');
+    const stageSegment = page.locator('[data-design-lab-workspace] .ui-segmented-control').first();
+    const trigger = page.locator('[data-dialog-open-scrollable]');
+    await expect(inspector).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await trigger.press('Enter');
+
+    const dialog = page.locator('dialog.ui-dialog[open]');
+    const footer = dialog.locator('.ui-dialog__footer');
+    const cancel = footer.getByRole('button').first();
+    await expect(shell).toBeVisible();
+    await expect(inspector).toHaveCSS('backdrop-filter', 'none');
+    await expect(stageSegment).toHaveCSS('backdrop-filter', 'none');
+    await expect(dialog).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect(page.locator('.ui-dialog__backdrop[data-open="true"]')).toHaveCSS('opacity', '1');
+    const before = await footer.boundingBox();
+    await cancel.hover();
+    await expect(cancel).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    expect(await footer.boundingBox()).toEqual(before);
+
+    await cancel.click();
+    await expect(dialog).toBeHidden();
+    await expect(inspector).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await expect(trigger).toBeFocused();
+  });
+
   for (const adapter of adapters) {
     test(`${adapter.name}: dialog examples have equally sized triggers that fit the viewport`, async ({
       page,

@@ -472,11 +472,15 @@
     var(--neoverse-color-border-subtle) 70%,
     transparent
   );
+  --neoverse-material-inner-glow-subtle-top: inset 0 1px 2px
+    color-mix(in srgb, var(--neoverse-color-edge-light) 10%, transparent);
   --neoverse-material-inner-glow-subtle:
-    inset 0 1px 2px color-mix(in srgb, var(--neoverse-color-edge-light) 10%, transparent),
+    var(--neoverse-material-inner-glow-subtle-top),
     inset 0 -1px 2px color-mix(in srgb, var(--neoverse-color-text-primary) 3%, transparent);
+  --neoverse-material-inner-glow-elevated-top: inset 0 1px 2px
+    color-mix(in srgb, var(--neoverse-color-edge-light) 12%, transparent);
   --neoverse-material-inner-glow-elevated:
-    inset 0 1px 2px color-mix(in srgb, var(--neoverse-color-edge-light) 12%, transparent),
+    var(--neoverse-material-inner-glow-elevated-top),
     inset 0 -1px 2px color-mix(in srgb, var(--neoverse-color-text-primary) 4%, transparent);
   --neoverse-material-inner-glow-immersive:
     inset 0 1px 4px color-mix(in srgb, var(--neoverse-color-edge-light) 18%, transparent),

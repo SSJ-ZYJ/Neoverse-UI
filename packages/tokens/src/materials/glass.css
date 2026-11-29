@@ -40,11 +40,15 @@
     --neoverse-material-tint-subtle: var(--neoverse-material-glass-base-tint);
     --neoverse-material-tint-elevated: var(--neoverse-material-glass-base-tint);
     --neoverse-material-tint-immersive: var(--neoverse-material-glass-base-tint);
+    --neoverse-material-inner-glow-subtle-top: inset 0 1px 3px
+      color-mix(in srgb, var(--neoverse-color-edge-light) 20%, transparent);
     --neoverse-material-inner-glow-subtle:
-      inset 0 1px 3px color-mix(in srgb, var(--neoverse-color-edge-light) 20%, transparent),
+      var(--neoverse-material-inner-glow-subtle-top),
       inset 0 -1px 3px color-mix(in srgb, var(--neoverse-color-accent-secondary) 6%, transparent);
+    --neoverse-material-inner-glow-elevated-top: inset 0 1px 3px
+      color-mix(in srgb, var(--neoverse-color-edge-light) 24%, transparent);
     --neoverse-material-inner-glow-elevated:
-      inset 0 1px 3px color-mix(in srgb, var(--neoverse-color-edge-light) 24%, transparent),
+      var(--neoverse-material-inner-glow-elevated-top),
       inset 0 -1px 3px color-mix(in srgb, var(--neoverse-color-accent-secondary) 8%, transparent);
     --neoverse-material-inner-glow-immersive:
       inset 0 1px 4px color-mix(in srgb, var(--neoverse-color-edge-light) 16%, transparent),

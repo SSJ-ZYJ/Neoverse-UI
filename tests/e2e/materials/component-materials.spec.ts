@@ -281,22 +281,23 @@ test.describe('component material integration', () => {
     });
   }
 
-  test('Glass prose quotes and code share the table depth without duplicating the optical edge', {
+  test('Glass prose quotes and code keep their elevation without duplicating the optical edge', {
     tag: '@chromium-materials',
   }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en&material=glass#foundation-prose');
     await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
     const article = page.locator('[data-foundation-prose]');
-    const tableShadow = await article
-      .getByRole('table')
-      .evaluate((element) => getComputedStyle(element).boxShadow);
     for (const selector of [':scope > blockquote', 'pre']) {
       const surface = article.locator(selector);
-      await expect(surface).toHaveCSS('box-shadow', tableShadow);
+      const rendererShadow = await surface.evaluate(
+        (element) => getComputedStyle(element).boxShadow,
+      );
+      expect(rendererShadow).not.toBe('none');
+      expect(rendererShadow).not.toContain('inset');
       await surface.evaluate((element) =>
         element.setAttribute('data-neoverse-glass-edge-pass', 'css'),
       );
-      await expect(surface).not.toHaveCSS('box-shadow', tableShadow);
+      await expect(surface).not.toHaveCSS('box-shadow', rendererShadow);
       await expect(surface).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     }
   });
@@ -390,7 +391,7 @@ test.describe('component material integration', () => {
     test(`focused Glass fields keep their hover fill when the pointer leaves (${theme})`, async ({
       page,
     }, testInfo) => {
-      test.skip(testInfo.project.use.hasTouch, 'This scenario uses a mouse and hover');
+      test.skip(Boolean(testInfo.project.use.hasTouch), 'This scenario uses a mouse and hover');
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(`/react-fixture?theme=${theme}&lang=en&material=glass`);
       for (const adapter of ['UiInput', 'UiTextarea', 'UiSelect']) {
@@ -431,38 +432,52 @@ test.describe('component material integration', () => {
     });
   }
 
-  test('a Glass prose table keeps one lower edge with the renderer or the CSS fallback', {
-    tag: '@chromium-materials',
-  }, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/frame?theme=light&lang=en&material=glass#foundation-prose', {
-      waitUntil: 'domcontentloaded',
-    });
-    await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
-    const table = page.locator('[data-foundation-prose]').getByRole('table');
-    const lastCell = table.getByRole('cell').last();
-    const rendererShadow = await table.evaluate((element) => getComputedStyle(element).boxShadow);
-    const rendererCellShadow = await lastCell.evaluate(
-      (element) => getComputedStyle(element).boxShadow,
-    );
-    await expect(lastCell).toHaveCSS('backdrop-filter', 'none');
-    await table.evaluate((element) => element.setAttribute('data-neoverse-glass-edge-pass', 'css'));
-    await expect(table).not.toHaveCSS('box-shadow', rendererShadow);
-    await expect(lastCell).not.toHaveCSS('box-shadow', rendererCellShadow);
-    const cssCellShadow = await lastCell.evaluate((element) => getComputedStyle(element).boxShadow);
-    await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+  test(
+    'Glass prose tables keep one lower rim with or without WebGL',
+    {
+      tag: '@chromium-materials',
+    },
+    async ({ page }, testInfo) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/frame?theme=light&lang=en&material=glass#foundation-prose', {
+        waitUntil: 'domcontentloaded',
+      });
+      await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+      const table = page.locator('[data-foundation-prose]').getByRole('table');
+      const lastCell = table.getByRole('cell').last();
+      const rendererShadow = await table.evaluate((element) => getComputedStyle(element).boxShadow);
+      const lowerInset = /0px -[\d.]+px [\d.]+px [\d.]+px inset/;
+      await expect(lastCell).toHaveCSS('box-shadow', /0px 1px 3px 0px inset/);
+      await expect(lastCell).not.toHaveCSS('box-shadow', lowerInset);
+      if (!testInfo.project.use.hasTouch) {
+        await lastCell.hover();
+        await expect(lastCell).not.toHaveCSS('box-shadow', lowerInset);
+        await page.mouse.move(0, 0);
+      }
+      await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+      await expect(lastCell).toHaveCSS('backdrop-filter', 'none');
+      await table.evaluate((element) =>
+        element.setAttribute('data-neoverse-glass-edge-pass', 'css'),
+      );
+      await expect(table).not.toHaveCSS('box-shadow', rendererShadow);
+      await expect(lastCell).toHaveCSS('box-shadow', lowerInset);
+      const cssCellShadow = await lastCell.evaluate(
+        (element) => getComputedStyle(element).boxShadow,
+      );
+      await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
 
-    await table.evaluate((element) => {
-      element.removeAttribute('data-neoverse-glass-edge-pass');
-      const popover = document.createElement('div');
-      popover.popover = 'manual';
-      element.before(popover);
-      popover.append(element);
-      popover.showPopover();
-    });
-    await expect(lastCell).toHaveCSS('box-shadow', cssCellShadow);
-    await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-  });
+      await table.evaluate((element) => {
+        element.removeAttribute('data-neoverse-glass-edge-pass');
+        const popover = document.createElement('div');
+        popover.popover = 'manual';
+        element.before(popover);
+        popover.append(element);
+        popover.showPopover();
+      });
+      await expect(lastCell).toHaveCSS('box-shadow', cssCellShadow);
+      await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    },
+  );
 
   test('Frosted and Solid dialogs bridge ancestor scope immediately on open in Vue and React', async ({
     page,

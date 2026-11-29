@@ -1,10 +1,10 @@
 import { actionCssVariables } from './actions/action.js';
 import { buttonCssVariables } from './actions/button.js';
 import { avatarCssVariables } from './display/avatar.js';
-import { disclosureCssVariables } from './display/disclosure.js';
+import { disclosureCssVariables } from './display/content/disclosure.js';
+import { proseCssVariables } from './display/content/prose.js';
+import { tableCssVariables } from './display/data/table.js';
 import { emptyStateCssVariables } from './display/empty-state.js';
-import { proseCssVariables } from './display/prose.js';
-import { tableCssVariables } from './display/table.js';
 import { badgeCssVariables } from './feedback/badge.js';
 import { noticeCssVariables } from './feedback/notice.js';
 import { skeletonCssVariables } from './feedback/skeleton.js';
