@@ -1,4 +1,5 @@
 import * as components from '../../catalogue/display/components';
+import * as materials from '../../catalogue/materials/materials-previews';
 import * as overlays from '../../catalogue/overlays/overlays';
 import { localized, moduleCopy } from '../../content/playground-content';
 import * as interactive from '../specimens/lab-interactive-specimens';
@@ -8,17 +9,44 @@ export const controlOverlaySpecimens = [
   {
     id: 'materials-surface',
     preview: interactive.surface,
-    moduleId: 'materials',
-    label: localized('Surface presets', '表面预设'),
+    label: localized('Surface', '表面'),
     apiNames: ['UiSurface'],
     tags: ['surface', 'material', 'primitive', 'glass', 'refraction', 'optics', 'tier'],
     kind: 'component',
   },
   {
+    id: 'materials-presets',
+    preview: materials.surfacePresets,
+    label: localized('Surface presets', '表面预设'),
+    description: localized(
+      'Direct comparison of every UiSurface preset and live backdrop refraction across Aurora Glass, Frosted, and opaque tiers.',
+      '直接展示所有 UiSurface 预设及其在真实背景上的折射与材质层次。',
+    ),
+    apiNames: ['UiSurface'],
+    tags: ['surface', 'material', 'preset', 'glass', 'refraction', 'optics'],
+    kind: 'composition',
+    canvas: 'docs',
+    width: 'wide',
+  },
+  {
+    id: 'materials-foundation',
+    preview: materials.materialFoundation,
+    label: localized('Material foundation', '材质基础'),
+    description: localized(
+      'Side-by-side Solid, Frosted, and Aurora Glass matrix across surface roles, backdrop stress scenes, nesting, and states.',
+      '实体、磨砂与极光玻璃三列直展矩阵：覆盖七类表面角色、五类背景压力、同异材质嵌套与交互状态。',
+    ),
+    apiNames: [],
+    tags: ['material', 'surface', 'role', 'backdrop', 'nesting', 'state'],
+    kind: 'composition',
+    canvas: 'docs',
+    width: 'wide',
+  },
+  {
     id: 'materials-core',
     preview: interactive.coreMaterials,
-    moduleId: 'materials',
     label: interactive.coreMaterialCopy.label,
+    description: interactive.coreMaterialCopy.description,
     apiNames: [
       'UiButton',
       'UiCard',
@@ -32,11 +60,12 @@ export const controlOverlaySpecimens = [
     ],
     tags: ['material', 'glass', 'solid', 'theme'],
     kind: 'composition',
+    canvas: 'docs',
+    width: 'wide',
   },
   {
     id: 'terminal-composition',
     preview: interactive.terminal,
-    moduleId: 'terminal',
     label: localized('Terminal composition', '终端组件组合'),
     apiNames: [
       'UiTerminalSurface',
@@ -51,7 +80,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'controls-button',
     preview: interactive.button,
-    moduleId: 'controls',
     label: moduleCopy.button.label,
     apiNames: ['UiButton'],
     tags: ['control', 'button', 'action'],
@@ -60,7 +88,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'controls-icon-button',
     preview: interactive.iconButton,
-    moduleId: 'controls',
     label: moduleCopy.iconButton.label,
     apiNames: ['UiIconButton'],
     tags: ['control', 'button', 'icon'],
@@ -69,7 +96,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'controls-action',
     preview: interactive.action,
-    moduleId: 'controls',
     label: moduleCopy.action.label,
     apiNames: ['UiAction'],
     tags: ['control', 'link', 'destination'],
@@ -78,7 +104,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'controls-breadcrumb',
     preview: components.breadcrumb,
-    moduleId: 'controls',
     label: localized('Breadcrumb', '面包屑导航'),
     apiNames: ['UiBreadcrumb'],
     tags: ['control', 'navigation', 'breadcrumb'],
@@ -87,7 +112,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'overlays-popover',
     preview: overlays.popover,
-    moduleId: 'overlays',
     label: localized('Popover', '弹出层'),
     apiNames: ['UiPopover'],
     tags: ['overlay', 'popover', 'top-layer'],
@@ -96,7 +120,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'overlays-dropdown-menu',
     preview: overlays.dropdownMenu,
-    moduleId: 'overlays',
     label: localized('Dropdown menu', '下拉菜单'),
     apiNames: ['UiDropdownMenu'],
     tags: ['overlay', 'dropdown', 'menu', 'top-layer'],
@@ -105,7 +128,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'overlays-context-menu',
     preview: overlays.contextMenu,
-    moduleId: 'overlays',
     label: localized('Context menu', '右键菜单'),
     apiNames: ['UiContextMenu'],
     tags: ['overlay', 'menu', 'context-menu', 'top-layer', 'submenu'],
@@ -114,8 +136,7 @@ export const controlOverlaySpecimens = [
   {
     id: 'overlays-dialog',
     preview: overlays.dialog,
-    moduleId: 'overlays',
-    label: localized('Modal dialog', '模态对话框'),
+    label: localized('Dialog', '对话框'),
     apiNames: ['UiDialog'],
     tags: ['overlay', 'dialog', 'modal', 'focus'],
     kind: 'component',
@@ -123,7 +144,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'overlays-drawer',
     preview: overlays.drawer,
-    moduleId: 'overlays',
     label: localized('Drawer', '抽屉'),
     apiNames: ['UiDrawer'],
     tags: ['overlay', 'drawer', 'modal', 'focus'],
@@ -132,7 +152,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'controls-navigation-item',
     preview: interactive.navigationItem,
-    moduleId: 'controls',
     label: moduleCopy.navigationItem.label,
     apiNames: ['UiNavigationItem'],
     tags: ['control', 'navigation', 'destination'],
@@ -141,7 +160,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'controls-segmented-control',
     preview: interactive.segmented,
-    moduleId: 'controls',
     label: moduleCopy.segmentedControl.label,
     apiNames: ['UiSegmentedControl'],
     tags: ['control', 'selection', 'segmented'],
@@ -150,7 +168,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'controls-surface',
     preview: interactive.controlSurface,
-    moduleId: 'controls',
     label: moduleCopy.controlSurface.label,
     apiNames: ['UiControlSurface'],
     tags: ['control', 'surface', 'toolbar'],
@@ -159,8 +176,7 @@ export const controlOverlaySpecimens = [
   {
     id: 'dock-component',
     preview: interactive.dock,
-    moduleId: 'dock',
-    label: localized('Dock states', '导航栏状态'),
+    label: localized('Dock', '导航栏'),
     apiNames: ['UiDock'],
     tags: ['dock', 'navigation', 'composition', 'control-surface'],
     kind: 'component',
@@ -168,7 +184,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'status-feedback-badge',
     preview: interactive.badge,
-    moduleId: 'status-feedback',
     label: moduleCopy.badge.label,
     apiNames: ['UiBadge'],
     tags: ['status', 'badge', 'feedback'],
@@ -177,7 +192,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'status-feedback-indicator',
     preview: interactive.indicator,
-    moduleId: 'status-feedback',
     label: moduleCopy.statusIndicator.label,
     apiNames: ['UiStatusIndicator'],
     tags: ['status', 'indicator', 'feedback'],
@@ -186,7 +200,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'status-feedback-skeleton',
     preview: interactive.skeleton,
-    moduleId: 'status-feedback',
     label: moduleCopy.skeleton.label,
     apiNames: ['UiSkeleton'],
     tags: ['loading', 'skeleton', 'feedback'],
@@ -195,7 +208,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'status-feedback-notice',
     preview: interactive.notice,
-    moduleId: 'status-feedback',
     label: localized('Notice', '提示'),
     apiNames: ['UiNotice'],
     tags: ['notice', 'status', 'feedback'],
@@ -204,7 +216,6 @@ export const controlOverlaySpecimens = [
   {
     id: 'status-feedback-toast',
     preview: interactive.toast,
-    moduleId: 'status-feedback',
     label: localized('Toast', '短暂反馈'),
     apiNames: ['UiToast'],
     tags: ['toast', 'status', 'feedback', 'notification'],
@@ -213,8 +224,7 @@ export const controlOverlaySpecimens = [
   {
     id: 'status-feedback-tooltip',
     preview: interactive.tooltip,
-    moduleId: 'status-feedback',
-    label: localized('Tooltip surface', '工具提示表面'),
+    label: localized('Tooltip', '工具提示'),
     apiNames: ['UiTooltipSurface'],
     tags: ['tooltip', 'surface', 'overlay'],
     kind: 'component',

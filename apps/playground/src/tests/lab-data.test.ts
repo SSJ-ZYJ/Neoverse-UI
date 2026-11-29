@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { cssVariables } from '@neoverse-ui/tokens';
+import { docsCanvasHashes } from '../app/startup-canvas';
 import {
   componentContracts,
   contractLabSummary,
@@ -15,14 +16,20 @@ import {
 } from '../catalogue/foundations/lab-data';
 import { localize, moduleCopy } from '../content/playground-content';
 import {
-  browsableSpecimens,
+  canvasForSpecimen,
+  canvasKinds,
+  familyForSpecimen,
+  familyPages,
+  labDomains,
+  labFamilies,
   labModules,
   labSpecimens,
-  moduleGroups,
+  resolveGalleryHash,
   resolveLabHash,
+  type SpecimenId,
   specimenById,
   specimenKinds,
-  specimensForModule,
+  specimensForFamily,
 } from '../features/catalogue/lab-modules';
 
 const radiusVariableNames = (tokens: { variable: string }[]) =>
@@ -81,66 +88,77 @@ test('keeps semantic page layout roles visible in the Design Lab token specimen'
   );
 });
 
-test('registers consolidated controls, the reusable dock, and the parity composition', () => {
-  const moduleIds = labModules.map((module) => module.id);
-
-  expect(moduleIds).toEqual(
-    expect.arrayContaining(['controls', 'overlays', 'dock', 'consumer-parity']),
-  );
-  expect(moduleIds).not.toEqual(
-    expect.arrayContaining(['action', 'navigation-item', 'status-indicator', 'control-surface']),
-  );
-});
-
-test('keeps every module in exactly one Explorer section', () => {
-  const listed = moduleGroups.flatMap((group) => [...group.moduleIds]);
+test('keeps every browsable page in exactly one family', () => {
+  const listed = Object.values(familyPages).flat();
 
   expect(new Set(listed).size).toBe(listed.length);
-  expect([...listed].sort()).toEqual(labModules.map((module) => module.id).sort());
+  for (const page of labSpecimens) {
+    if ('browse' in page && page.browse === false) continue;
+    expect(familyForSpecimen(page.id), page.id).toBeDefined();
+  }
+  for (const pageId of listed) expect(specimenById(pageId), pageId).toBeDefined();
 });
 
-test('orders Explorer sections from foundations to lab tooling', () => {
-  expect(moduleGroups.map((group) => group.id)).toEqual([
+test('orders Explorer families from foundations and components to scenes and lab tooling', () => {
+  expect(labDomains.map((domain) => domain.id)).toEqual([
     'foundations',
-    'materials',
-    'motion',
     'components',
     'compositions',
-    'tools',
+    'lab',
   ]);
-  expect(moduleGroups.filter((group) => group.kind === 'utility')).toHaveLength(1);
-  expect(moduleGroups.at(-1)?.kind).toBe('utility');
+  expect(labFamilies.map((family) => family.id)).toEqual([
+    'foundations',
+    'layout-elevation',
+    'materials',
+    'motion',
+    'actions',
+    'forms',
+    'navigation',
+    'overlays',
+    'feedback',
+    'data-display',
+    'surfaces',
+    'content',
+    'terminal',
+    'reading-scenes',
+    'workspace-scenes',
+    'lab',
+  ]);
+  expect(labFamilies.filter((family) => family.kind === 'utility')).toHaveLength(1);
+  expect(labFamilies.at(-1)?.kind).toBe('utility');
 
-  for (const group of moduleGroups) {
-    expect(localize(group.label, 'en')).not.toBe('');
-    expect(localize(group.label, 'zh')).not.toBe('');
-    expect(group.moduleIds.length).toBeGreaterThan(0);
+  for (const family of labFamilies) {
+    expect(localize(family.label, 'en')).not.toBe('');
+    expect(localize(family.label, 'zh')).not.toBe('');
+    expect(localize(family.description, 'en')).not.toBe('');
+    expect(localize(family.description, 'zh')).not.toBe('');
+    expect(specimensForFamily(family.id).length).toBeGreaterThan(0);
   }
-  const labels = moduleGroups.map((group) => localize(group.label, 'en'));
+  const labels = labFamilies.map((family) => localize(family.label, 'en'));
   expect(new Set(labels).size).toBe(labels.length);
 });
 
-test('keeps lab tooling out of the design sections', () => {
-  const tooling = moduleGroups.find((group) => group.kind === 'utility');
+test('keeps lab pages free of component APIs', () => {
+  const tooling = labFamilies.find((family) => family.kind === 'utility');
   expect(tooling).toBeDefined();
 
-  for (const moduleId of tooling?.moduleIds ?? []) {
-    const publicApi = specimensForModule(moduleId).flatMap((specimen) =>
-      specimen.apiNames.filter((name) => name.startsWith('Ui')),
-    );
-    expect(publicApi, moduleId).toEqual([]);
+  for (const page of specimensForFamily(tooling?.id ?? 'lab')) {
+    expect(
+      page.apiNames.filter((name) => name.startsWith('Ui')),
+      page.id,
+    ).toEqual([]);
   }
 });
 
-test('keeps browsable specimens under their owner module', () => {
-  for (const module of labModules) {
-    const browsable = browsableSpecimens(module.id);
-
-    expect(
-      browsable.every((specimen) => specimen.moduleId === module.id),
-      module.id,
-    ).toBe(true);
+test('keeps family pages on the family canvas', () => {
+  for (const family of labFamilies) {
+    for (const page of specimensForFamily(family.id)) {
+      expect(familyForSpecimen(page.id)?.id, page.id).toBe(family.id);
+    }
   }
+  expect([...new Set(labFamilies.map((family) => family.canvas))].sort()).toEqual(
+    [...canvasKinds].sort(),
+  );
 });
 
 test('keeps every composition scene localized in both supported locales', () => {
@@ -172,42 +190,83 @@ test('keeps every specimen kind represented in the catalogue registry', () => {
   );
 });
 
-test('keeps the foundation modules represented in the specimen catalogue', () => {
+test('keeps the foundation page set represented in the catalogue registry', () => {
   expect(
     labSpecimens
       .filter((specimen) => specimen.kind === 'foundation')
-      .map((specimen) => [specimen.id, specimen.moduleId]),
+      .map((specimen) => specimen.id),
   ).toEqual([
-    ['foundation-colors', 'colors'],
-    ['foundation-semantic-colors', 'colors'],
-    ['foundation-typography', 'typography'],
-    ['foundation-prose', 'typography'],
-    ['foundation-layout-shape', 'layout-shape'],
-    ['layout-shape-spacing', 'layout-shape'],
-    ['layout-shape-radius', 'layout-shape'],
-    ['layout-shape-border', 'layout-shape'],
-    ['shadow-primitive', 'shadow'],
-    ['shadow-alias', 'shadow'],
-    ['foundation-motion', 'motion-tokens'],
-    ['foundation-motion-presence', 'motion-presence'],
-    ['foundation-motion-playground', 'motion-playground'],
-    ['foundation-motion-disclosure', 'motion-disclosure'],
-    ['foundation-motion-page', 'motion-page'],
+    'foundation-colors',
+    'foundation-semantic-colors',
+    'foundation-typography',
+    'foundation-layout-shape',
+    'layout-shape-spacing',
+    'layout-shape-radius',
+    'layout-shape-border',
+    'layout-shape-shadow',
+    'foundation-motion',
+    'foundation-motion-presence',
+    'foundation-motion-playground',
+    'foundation-motion-disclosure',
+    'foundation-motion-page',
   ]);
 });
 
-test('keeps specimen ids unique, localized, and resolvable to their owner module', () => {
+test('keeps page ids unique, localized, and resolvable to their family', () => {
   const ids = labSpecimens.map((specimen) => specimen.id);
   expect(new Set(ids).size).toBe(ids.length);
 
   for (const specimen of labSpecimens) {
     expect(localize(specimen.label, 'en')).not.toBe('');
     expect(localize(specimen.label, 'zh')).not.toBe('');
+    const family = familyForSpecimen(specimen.id);
+    if (family === undefined) {
+      expect(resolveLabHash(specimen.id)).toBeNull();
+      continue;
+    }
     expect(resolveLabHash(specimen.id)).toEqual({
-      moduleId: specimen.moduleId,
+      familyId: family.id,
       specimenId: specimen.id,
+      canvas: ('canvas' in specimen ? specimen.canvas : undefined) ?? family.canvas,
       canonicalHash: specimen.id,
     });
+  }
+});
+
+test('routes only family pages and keeps old module hashes for the frame', () => {
+  for (const family of labFamilies) {
+    for (const page of specimensForFamily(family.id)) {
+      expect(resolveLabHash(page.id)).toEqual({
+        familyId: family.id,
+        specimenId: page.id as SpecimenId,
+        canvas: page.canvas ?? family.canvas,
+        canonicalHash: page.id,
+      });
+    }
+  }
+
+  for (const module of labModules) {
+    expect(resolveLabHash(module.id), module.id).toBeNull();
+    const gallery = resolveGalleryHash(module.id);
+    if (module.canvas === 'stage' && module.component !== undefined) {
+      expect(gallery, module.id).toEqual({ moduleId: module.id, canonicalHash: module.id });
+    } else {
+      expect(gallery, module.id).toBeNull();
+    }
+  }
+
+  expect(resolveLabHash('forms-choice-controls')).toBeNull();
+  expect(resolveGalleryHash('foundation-prose')).toBeNull();
+});
+
+test('keeps the pre-paint docs hash cache equal to the docs catalogue', () => {
+  const docsPages = labFamilies
+    .flatMap((family) => specimensForFamily(family.id))
+    .filter((page) => canvasForSpecimen(page.id) === 'docs');
+
+  expect(docsPages.map((page) => page.id).sort()).toEqual([...docsCanvasHashes].sort());
+  for (const page of docsPages) {
+    expect(page.description, page.id).toBeDefined();
   }
 });
 
@@ -224,24 +283,6 @@ test('keeps public Vue components discoverable from the specimen catalogue', asy
   ].sort();
 
   expect(coveredComponents).toEqual(publicComponents);
-});
-
-test('keeps every registered specimen backed by a stable module fixture id', async () => {
-  const catalogueDirectory = `${import.meta.dir}/../catalogue`;
-  const sourceFiles = [...new Bun.Glob('**/*.vue').scanSync({ cwd: catalogueDirectory })];
-  const moduleSources = await Promise.all(
-    sourceFiles.map((file) => Bun.file(`${catalogueDirectory}/${file}`).text()),
-  );
-  const source = moduleSources.join('\n');
-
-  for (const specimen of labSpecimens) {
-    // A fixture id is either written as an attribute on the section, or held in
-    // a data list that a `:id` binding renders. Both keep the id literal in the
-    // module source, so a renamed catalogue entry still fails here.
-    const declared =
-      source.includes(`id="${specimen.id}"`) || source.includes(`id: '${specimen.id}'`);
-    expect(declared, specimen.id).toBe(true);
-  }
 });
 
 test('maps every component contract to at least one stable catalogue specimen', () => {

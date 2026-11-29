@@ -56,7 +56,7 @@ test.describe('Aurora Glass runtime', () => {
     expect(material.filter).toContain('blur(18px)');
     expect(material.edgeDisplay).not.toBe('none');
 
-    await page.goto('/frame?theme=light&lang=en#controls-button', {
+    await page.goto('/frame?theme=light&lang=en#controls', {
       waitUntil: 'domcontentloaded',
     });
     const button = page.locator('[data-qa-stage="neutral"] [data-contract-button="primary"]');
@@ -583,7 +583,7 @@ test('Solid and Frosted stay dormant until an explicit Glass surface is drawn', 
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
 
-  await page.goto('/frame?theme=light&lang=en&fps=0&material=solid#forms-textarea', {
+  await page.goto('/frame?theme=light&lang=en&fps=0&material=solid#forms', {
     waitUntil: 'domcontentloaded',
   });
   await page.waitForFunction(() => '__neoverseGlassRenderer' in window);
@@ -635,4 +635,46 @@ test('Solid and Frosted stay dormant until an explicit Glass surface is drawn', 
   await page.evaluate(() => document.querySelector('[data-solid-probe]')?.remove());
   await expect(page.locator(canvasSelector)).toHaveCount(0);
   await expect(root).not.toHaveAttribute('data-neoverse-glass-renderer');
+});
+
+test('Aurora Glass form controls drop fallback inset shadows and CSS rims under WebGL', async ({
+  page,
+}) => {
+  for (const theme of ['light', 'dark'] as const) {
+    await page.goto(`/react-fixture?theme=${theme}&lang=en&material=glass&contract-fixtures=1`, {
+      waitUntil: 'domcontentloaded',
+    });
+    await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+    await expect(page.locator('.ui-input').first()).toBeVisible();
+
+    const fallbackInset =
+      theme === 'light'
+        ? 'rgba(14, 34, 44, 0.08) 0px -1px 2px 0px inset'
+        : 'rgba(0, 0, 0, 0.18) 0px -1px 2px 0px inset';
+    const state = await page.evaluate(() => {
+      const read = (selector: string) => {
+        const element = document.querySelector(selector);
+        if (!element) throw new Error(`Missing ${selector}`);
+        return {
+          shadow: getComputedStyle(element).boxShadow,
+          beforeDisplay: getComputedStyle(element, '::before').display,
+        };
+      };
+      return {
+        input: read('.ui-input'),
+        textarea: read('.ui-textarea'),
+        textareaShell: read('.ui-textarea-shell'),
+        select: read('.ui-select'),
+        choice: read('.ui-choice__control'),
+      };
+    });
+
+    expect(state.input.shadow).not.toContain(fallbackInset);
+    expect(state.textarea.shadow).not.toContain(fallbackInset);
+    expect(state.select.shadow).not.toContain(fallbackInset);
+    expect(state.choice.shadow).not.toContain(fallbackInset);
+    expect(state.textareaShell.beforeDisplay).toBe('none');
+    expect(state.select.beforeDisplay).toBe('none');
+    expect(state.choice.beforeDisplay).toBe('none');
+  }
 });

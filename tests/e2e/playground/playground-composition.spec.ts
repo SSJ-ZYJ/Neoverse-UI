@@ -350,6 +350,7 @@ test('Composition history restores default presets while preferences preserve cu
   if (mobile) await page.keyboard.press('Escape');
 
   if (mobile) await page.locator('[data-playground-nav-trigger]').click();
+  await page.locator('#explorer-family-reading-scenes').click();
   await page.locator('[data-playground-navigation] a[href="#composition-docs-toolbar"]').click();
   const docs = page.locator('#composition-docs-toolbar');
   await expect(docs).toBeFocused();

@@ -29,6 +29,7 @@ const ReducedTransparencyComposition = lazyComponent(
   () => import('./ReducedTransparencyComposition.vue'),
 );
 const ControlCluster = lazyComponent(() => import('./scenes/ControlCluster.vue'));
+const ConsumerParityModule = lazyComponent(() => import('./ConsumerParityModule.vue'));
 const DocsArticleHeader = lazyComponent(() => import('./scenes/DocsArticleHeader.vue'));
 const DocsContentSurface = lazyComponent(() => import('./scenes/DocsContentSurface.vue'));
 const DocsNavigationGroup = lazyComponent(() => import('./scenes/DocsNavigationGroup.vue'));
@@ -42,7 +43,7 @@ export const standardComposition = withPreload(
     h(
       'div',
       {
-        class: 'grid w-full min-w-0 max-w-reading-wide gap-grid',
+        class: 'grid w-full min-w-0 items-start gap-grid lg:grid-cols-2',
         'data-composition-mode': 'glass',
       },
       [h(ControlCluster, { locale }), h(ProjectCard, { locale })],
@@ -167,4 +168,9 @@ export const reading = withPreload(
 export const giscus = withPreload(
   (locale: Locale): VNode => h(GiscusTheme, { locale, theme: resolvedTheme.value }),
   GiscusTheme,
+);
+
+export const consumerParity = withPreload(
+  (locale: Locale): VNode => h(ConsumerParityModule, { locale }),
+  ConsumerParityModule,
 );

@@ -19,12 +19,12 @@ import {
   resolveInitialThemeMode,
 } from '../../runtime/theme-runtime';
 import {
-  labModules,
-  moduleGroupFor,
+  familyById,
   preloadLabRoute,
   resolveLabHash,
   specimenById,
 } from '../catalogue/lab-modules';
+import LabDocsPage from '../docs/LabDocsPage.vue';
 import LabExplorer from '../explorer/LabExplorer.vue';
 import LabInspector from '../inspector/LabInspector.vue';
 import LabStage from '../stage/LabStage.vue';
@@ -62,10 +62,10 @@ if (window.location.hash !== '' && route.value?.canonicalHash !== initialHash) {
   window.history.replaceState(null, '', hrefFor(route.value?.canonicalHash ?? null));
 }
 let lastHash = window.location.hash;
-const module = computed(() => labModules.find(({ id }) => id === route.value?.moduleId));
-const category = computed(() =>
-  route.value === null ? undefined : moduleGroupFor(route.value.moduleId),
+const family = computed(() =>
+  route.value === null ? undefined : familyById(route.value.familyId),
 );
+const canvas = computed(() => route.value?.canvas ?? 'overview');
 const specimenId = computed(() => route.value?.specimenId);
 const specimen = computed(() =>
   specimenId.value === undefined ? undefined : specimenById(specimenId.value),
@@ -186,9 +186,11 @@ function focusRoute(): void {
     if (stage === null || route.value !== selectedRoute) return;
     stage.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     if (selectedRoute?.specimenId !== undefined) {
-      stage.querySelector<HTMLElement>('[data-design-lab-region="specimen"]')?.focus({
-        preventScroll: true,
-      });
+      stage
+        .querySelector<HTMLElement>(
+          '[data-design-lab-region="docs"], [data-design-lab-region="specimen"]',
+        )
+        ?.focus({ preventScroll: true });
     } else {
       stage.querySelector<HTMLElement>('[data-stage-heading]')?.focus({ preventScroll: true });
     }
@@ -198,7 +200,6 @@ function focusRoute(): void {
 function applyRoute(next: ReturnType<typeof resolveLabHash>): void {
   previewPending.value = false;
   route.value = next;
-  if (next !== null) writePreferences({ module: next.moduleId });
   closePanel(false);
   focusRoute();
 }
@@ -206,7 +207,8 @@ function applyRoute(next: ReturnType<typeof resolveLabHash>): void {
 function navigate(hash: string | null): void {
   const next = hash === null ? null : resolveLabHash(hash);
   if (hash !== null && next === null) return;
-  if (readHash() !== (hash ?? '')) window.history.pushState(null, '', hrefFor(hash));
+  const target = next?.canonicalHash ?? hash;
+  if (readHash() !== (target ?? '')) window.history.pushState(null, '', hrefFor(target));
   lastHash = window.location.hash;
   applyRoute(next);
 }
@@ -277,6 +279,7 @@ onBeforeUnmount(() => {
   <div
     class="playground-shell"
     :data-persistent="persistent || undefined"
+    :data-canvas="canvas"
     :data-focus-reveal="focusReveal || undefined"
   >
     <LabToolbar
@@ -286,6 +289,7 @@ onBeforeUnmount(() => {
       :material="material"
       :persistent="persistent"
       :open-panel="openPanel"
+      :show-inspector="canvas !== 'docs'"
       :show-fps="showFps"
       @theme="(value, origin) => setTheme(value, fadeTheme ? undefined : origin)"
       @material="setMaterial"
@@ -319,10 +323,21 @@ onBeforeUnmount(() => {
       :data-stage-background="stageBackground"
       aria-labelledby="stage-title"
     >
-      <LabStage
+      <LabDocsPage
+        v-if="canvas === 'docs'"
+        :key="specimen?.id ?? 'docs'"
         :locale="locale"
-        :module="module"
-        :category="category?.label"
+        :family="family"
+        :specimen="specimen"
+        :session="session"
+        :preview-pending="previewPending"
+        :background="stageBackground"
+        @background="setStageBackground"
+      />
+      <LabStage
+        v-else
+        :locale="locale"
+        :family="family"
         :specimen="specimen"
         :session="session"
         :preview-pending="previewPending"
@@ -334,6 +349,7 @@ onBeforeUnmount(() => {
       />
     </main>
     <UiDrawer
+      v-if="canvas !== 'docs'"
       id="design-lab-inspector"
       class="playground-shell__panel playground-shell__inspector"
       :open="persistent || openPanel === 'inspector'"
@@ -348,8 +364,7 @@ onBeforeUnmount(() => {
         :locale="locale"
         :material="material"
         :persistent="persistent"
-        :module="module"
-        :category="category?.label"
+        :family="family"
         :specimen="specimen"
         :session="session"
         @close="closePanel()"

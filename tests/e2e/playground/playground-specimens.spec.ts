@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 test('every Explorer specimen opens a nonempty, independently sized preview', async ({ page }) => {
@@ -10,25 +11,28 @@ test('every Explorer specimen opens a nonempty, independently sized preview', as
     items.flatMap((item) => (item instanceof HTMLAnchorElement ? [item.hash] : [])),
   );
   const stage = page.locator('[data-design-lab-workspace]');
-  for (const hash of [...hashes, '#foundation-layout-shape', '#forms-choice-controls']) {
+  for (const hash of [...hashes, '#foundation-layout-shape']) {
     await test.step(hash, async () => {
       await page.goto(`/?theme=system&lang=en${hash}`, { waitUntil: 'domcontentloaded' });
+      const docs = stage.locator(`[data-design-lab-region="docs"]${hash}`);
       const specimen = stage.locator(`[data-design-lab-region="specimen"]${hash}`);
-      await expect(specimen).toBeVisible();
+      const region = docs.or(specimen);
+      await expect(region).toBeVisible();
       await expect(page.locator(hash)).toHaveCount(1);
       await expect(
         stage.locator('[data-design-lab-region="module"], [data-qa-matrix]'),
       ).toHaveCount(0);
-      await expect(
-        specimen.locator('.playground-stage__specimen-content > *').first(),
-      ).toBeAttached();
+      const content = region
+        .locator('.playground-docs__body, .playground-stage__specimen-content')
+        .first();
+      await expect(content.locator(':scope > *').first()).toBeAttached();
       expect(
-        await specimen.locator('.playground-stage__specimen-content').evaluate((content) => {
-          const { height, width } = content.getBoundingClientRect();
+        await content.evaluate((element) => {
+          const { height, width } = element.getBoundingClientRect();
           return (
             width > 0 &&
             height > 0 &&
-            Array.from(content.children).some((child) => {
+            Array.from(element.children).some((child) => {
               const rect = child.getBoundingClientRect();
               return rect.width > 0 && rect.height > 0;
             })
@@ -39,6 +43,40 @@ test('every Explorer specimen opens a nonempty, independently sized preview', as
         await stage.evaluate((element) => element.scrollWidth - element.clientWidth),
       ).toBeLessThanOrEqual(1);
     });
+  }
+});
+
+test('foundation and comparison entries open the docs canvas without stage inspection tools', async ({
+  page,
+}) => {
+  for (const hash of [
+    '#foundation-colors',
+    '#foundation-semantic-colors',
+    '#foundation-typography',
+    '#foundation-prose',
+    '#layout-shape-spacing',
+    '#layout-shape-radius',
+    '#layout-shape-border',
+    '#layout-shape-shadow',
+    '#foundation-layout-shape',
+    '#materials-core',
+    '#materials-foundation',
+    '#materials-presets',
+    '#content-code-block',
+    '#content-callout',
+    '#content-divider',
+  ] as const) {
+    await page.goto(`/?theme=system&lang=en${hash}`, { waitUntil: 'domcontentloaded' });
+    const docs = page.locator(`[data-design-lab-region="docs"]${hash}`);
+    await expect(docs).toBeVisible();
+    await expect(docs.locator('#stage-title')).toBeVisible();
+    await expect(page.locator('[data-stage-move-handle]')).toHaveCount(0);
+    await expect(page.locator('[data-stage-zoom]')).toHaveCount(0);
+    await expect(page.getByRole('radiogroup', { name: 'Stage background' })).toBeVisible();
+    await expect(page.locator('#design-lab-inspector')).toHaveCount(0);
+    await expect(
+      page.locator('[data-design-lab-region="module"], [data-design-lab-region="specimen"]'),
+    ).toHaveCount(0);
   }
 });
 
@@ -67,7 +105,6 @@ test('Colors offers separate palette and semantic previews without sideways scro
   const firstScale = workspace.locator('[data-color-scale]').first();
   const roles = workspace.locator('[data-color-roles]');
   for (const [route, showsPalettes, showsRoles] of [
-    ['colors', true, true],
     ['foundation-colors', true, false],
     ['foundation-semantic-colors', false, true],
   ] as const) {
@@ -109,25 +146,22 @@ test('Colors offers separate palette and semantic previews without sideways scro
   }
 });
 
-test('the Markdown article keeps its hierarchy and reading aids usable without sideways scrolling', async ({
+test('the Markdown article keeps its hierarchy usable without syntax annotations or sideways scrolling', async ({
   page,
 }) => {
   await page.goto('/?lang=en#foundation-prose', { waitUntil: 'domcontentloaded' });
   const article = page.locator('[data-foundation-prose]');
   await expect(article).toHaveCount(1);
+  await expect(article.locator('[data-prose-syntax]')).toHaveCount(0);
+  await expect(article.locator('[data-callout="note"]')).toBeVisible();
   const samples = article.locator('[data-markdown-heading]');
   await expect(samples).toHaveCount(6);
   for (const sample of await samples.all()) await expect(sample).toBeVisible();
   const sampleSizes = await samples.evaluateAll((items) =>
     items.map((heading) => Number.parseFloat(getComputedStyle(heading).fontSize)),
   );
-  const quoteSyntax = article.locator('[data-prose-syntax]:has(+ blockquote) samp');
-  await expect(quoteSyntax).toBeVisible();
-  expect(await quoteSyntax.textContent()).toContain('\n> > Nested quote text');
   await article.locator('summary').click();
-  const keyboardSyntax = article.locator('[data-prose-syntax]:has(+ p kbd) samp');
-  await expect(keyboardSyntax).toBeVisible();
-  await expect(keyboardSyntax).toHaveText('<kbd>Enter</kbd> / <kbd>Space</kbd>');
+  await expect(article.locator('kbd').first()).toBeVisible();
   const headings = article.getByRole('heading');
   await expect(headings).toHaveCount(6);
   const sizes = await headings.evaluateAll((items) =>
@@ -166,14 +200,16 @@ test('specimen titles share a clear section and subsection hierarchy across modu
   page,
 }) => {
   for (const [route, sectionId, subsection] of [
-    ['/?lang=zh#typography', 'typography-scale', null],
-    ['/?lang=zh#controls', 'controls-button', '[data-specimen-state-row]'],
+    ['/?lang=zh#foundation-typography', 'foundation-typography', null],
     ['/frame?theme=light&lang=zh#materials', 'materials-surface', null],
   ] as const) {
     await page.goto(route, { waitUntil: 'domcontentloaded' });
     const section = page.locator(`section#${sectionId}`);
     const sectionHeader = section.locator(':scope > header');
-    await expect(sectionHeader.getByRole('heading')).toHaveCSS('font-size', '20px');
+    await expect(sectionHeader.getByRole('heading')).toHaveCSS(
+      'font-size',
+      sectionId === 'foundation-typography' ? '30px' : '20px',
+    );
     await expect(sectionHeader.locator('p')).toHaveCSS('font-size', '16px');
     if (subsection) {
       const subsectionHeader = section.locator(subsection).first().locator(':scope > header');
@@ -242,7 +278,10 @@ test('Markdown inline styles stay distinct in rendered combinations', async ({ p
 test('blue prose links reveal their underline on hover and keyboard focus', async ({
   page,
 }, testInfo) => {
-  const transparent = 'linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0))';
+  const underline = (link: Locator) =>
+    link.evaluate((element) => getComputedStyle(element).backgroundImage);
+  const underlineIncludes = async (link: Locator, color: string) =>
+    (await underline(link)).includes(color.slice(4, -1));
   for (const [theme, blue] of [
     ['light', 'rgb(3, 105, 161)'],
     ['dark', 'rgb(56, 189, 248)'],
@@ -254,14 +293,14 @@ test('blue prose links reveal their underline on hover and keyboard focus', asyn
     const links = panel.getByRole('link');
     await expect(links).toHaveCount(5);
     for (const link of await links.all()) {
-      const visible = `linear-gradient(${blue}, ${blue})`;
       await expect(link).toHaveCSS('color', blue);
-      await expect(link).toHaveCSS('background-image', transparent);
+      expect(await underline(link)).toContain('radial-gradient');
+      await expect.poll(() => underlineIncludes(link, blue)).toBe(false);
       if (!testInfo.project.use.hasTouch) {
         await link.hover();
-        await expect(link).toHaveCSS('background-image', visible);
+        await expect.poll(() => underlineIncludes(link, blue)).toBe(true);
         await page.mouse.move(0, 0);
-        await expect(link).toHaveCSS('background-image', transparent);
+        await expect.poll(() => underlineIncludes(link, blue)).toBe(false);
       }
     }
     await panel.locator('summary').focus();
@@ -269,7 +308,8 @@ test('blue prose links reveal their underline on hover and keyboard focus', asyn
     const link = panel.locator('a[href="#foundation-typography"]');
     await expect(link).toBeFocused();
     await expect(link).toHaveCSS('outline-style', 'solid');
-    await expect(link).toHaveCSS('background-image', `linear-gradient(${blue}, ${blue})`);
+    await expect.poll(() => underlineIncludes(link, blue)).toBe(true);
+    expect(await underline(link)).toContain('radial-gradient');
   }
 });
 
@@ -339,11 +379,11 @@ test('specimens sit on the stage without a painted card around them', async ({ p
   // `as const` keeps each entry a [hash, selector] tuple, so the destructured
   // selector stays a string under noUncheckedIndexedAccess.
   for (const [hash, selector] of [
-    ['materials', '[data-surface-preset="glass-immersive"]'],
-    ['forms', '[data-form-input]'],
-    ['controls', '[data-qa-stage="gradient"] button'],
+    ['materials-surface', '[data-design-lab-region="specimen"] [data-surface="auto"]'],
+    ['forms-input', '[data-design-lab-region="specimen"] .ui-input'],
+    ['controls-button', '[data-design-lab-region="specimen"] .ui-button'],
     ['foundation-motion-page', '[data-neoverse-dissolve]'],
-    ['colors', '.color-gallery__role-list'],
+    ['foundation-colors', '[data-color-scale]'],
   ] as const) {
     await page.goto(`/?lang=en#${hash}`, { waitUntil: 'domcontentloaded' });
     const specimen = page.locator(selector).first();
@@ -360,35 +400,22 @@ test('specimens sit on the stage without a painted card around them', async ({ p
   }
 });
 
-test('focused compositions and foundations keep the full galleries in the isolated frame', async ({
+test('compositions keep the isolated frame gallery while foundation docs stay independent', async ({
   page,
 }) => {
   await page.goto('/?lang=en#composition-standard-mode', { waitUntil: 'domcontentloaded' });
-  const composition = page.locator('[data-design-lab-region="specimen"]#composition-standard-mode');
+  const composition = page.locator('[data-design-lab-region="docs"]#composition-standard-mode');
   await expect(composition.locator('[data-composition-surface]')).toHaveCount(2);
   await expect(composition.getByRole('heading', { name: 'Atlas workspace' })).toBeVisible();
   await expect(composition.getByRole('heading', { name: 'Aurora Atlas' })).toBeVisible();
   await expect(composition.locator('#composition-reading')).toHaveCount(0);
   await expect(composition.locator('#composition-control-cluster')).toHaveCount(0);
-  const backdrop = page.getByRole('radiogroup', { name: 'Stage background' });
-  await backdrop.getByRole('radio', { name: 'Gradient' }).click();
-  const workspace = page.locator('[data-design-lab-workspace]');
-  await expect(workspace).toHaveAttribute('data-stage-background', 'gradient');
-  await expect(workspace).not.toHaveCSS('background-image', 'none');
   const surfaces = composition.locator('[data-composition-surface]');
   await expect(surfaces.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(surfaces.first()).toHaveCSS('backdrop-filter', 'none');
   await expect(surfaces.last()).not.toHaveCSS('backdrop-filter', 'none');
 
-  await page.goto('/?lang=en#foundation-layout-shape', { waitUntil: 'domcontentloaded' });
-  const geometry = page.locator('[data-design-lab-region="specimen"]#foundation-layout-shape');
-  for (const preview of ['space', 'radius', 'border']) {
-    await expect(geometry.locator(`[data-token-preview="${preview}"]`).first()).toBeVisible();
-  }
-  await expect(geometry.locator('[data-token-preview="layout"]')).toHaveCount(0);
-  await expect(geometry.locator('#spacing-alias, #radius-alias, #border-style')).toHaveCount(0);
-
-  await page.goto('/frame?theme=light&lang=en#composition-standard-mode', {
+  await page.goto('/frame?theme=light&lang=en#composition', {
     waitUntil: 'domcontentloaded',
   });
   await expect(
@@ -403,13 +430,42 @@ test('focused compositions and foundations keep the full galleries in the isolat
   await expect(docsMode.getByRole('radio', { name: 'Preview' })).toBeChecked();
   await expect(page.locator('[data-specimen-control="preset"]')).toHaveCount(0);
 
+  await page.goto('/?lang=en#foundation-layout-shape', { waitUntil: 'domcontentloaded' });
+  const geometry = page.locator('[data-design-lab-region="docs"]#foundation-layout-shape');
+  for (const preview of ['space', 'radius', 'border']) {
+    await expect(geometry.locator(`[data-token-preview="${preview}"]`).first()).toBeVisible();
+  }
+  await expect(geometry.locator('[data-token-preview="layout"]')).toHaveCount(0);
+  await expect(geometry.locator('#spacing-alias, #radius-alias, #border-style')).toHaveCount(0);
+
   await page.goto('/frame?theme=light&lang=en#foundation-layout-shape', {
     waitUntil: 'domcontentloaded',
   });
-  for (const id of ['spacing-alias', 'radius-alias', 'border-style']) {
+  await expect(
+    page.locator('[data-design-lab-region="docs"]#foundation-layout-shape'),
+  ).toBeVisible();
+  for (const preview of ['space', 'radius', 'border']) {
+    await expect(
+      page.locator(`[data-design-lab-region="docs"] [data-token-preview="${preview}"]`).first(),
+    ).toBeVisible();
+  }
+  await expect(page.locator('#spacing-alias, #radius-alias, #border-style')).toHaveCount(0);
+
+  await page.goto('/frame?theme=light&lang=en#layout-shape-spacing', {
+    waitUntil: 'domcontentloaded',
+  });
+  for (const id of ['spacing-alias']) {
     await expect(page.locator(`#${id}`)).toBeVisible();
   }
-  await expect(page.locator('[data-token-preview="layout"]').first()).toBeVisible();
+  await expect(page.locator('#radius-alias, #border-style')).toHaveCount(0);
+  await page.goto('/frame?theme=light&lang=en#layout-shape-radius', {
+    waitUntil: 'domcontentloaded',
+  });
+  await expect(page.locator('#radius-alias')).toBeVisible();
+  await page.goto('/frame?theme=light&lang=en#layout-shape-border', {
+    waitUntil: 'domcontentloaded',
+  });
+  await expect(page.locator('#border-style')).toBeVisible();
 });
 
 test('a modal stays centred in the viewport after the page scrolls', async ({ page }) => {
@@ -449,4 +505,45 @@ test('the Disclosure specimen uses the reading measure in the Design Lab', async
     };
   });
   expect(geometry.specimen).toBeGreaterThan(300);
+});
+
+test('violet primitive palette, GFM callouts, code blocks, dividers, and 3-column material comparisons render directly', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/?theme=light&lang=en#foundation-colors', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-design-lab-workspace]')).toContainText(
+    '--neoverse-color-violet-*',
+  );
+
+  await page.goto('/?theme=light&lang=en#content-callout', { waitUntil: 'domcontentloaded' });
+  const callouts = page.locator('[data-content-callout] [data-callout]');
+  await expect(callouts).toHaveCount(5);
+  for (const tone of ['note', 'tip', 'important', 'warning', 'caution'] as const) {
+    await expect(page.locator(`[data-callout="${tone}"]`)).toBeVisible();
+  }
+
+  await page.goto('/?theme=light&lang=en#content-code-block', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-content-code-block] [data-code-block]')).toHaveCount(2);
+
+  await page.goto('/?theme=light&lang=en#content-divider', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('[data-content-divider] hr')).toHaveCount(7);
+  await expect(page.locator('[data-content-divider] .ui-divider--label')).toBeVisible();
+
+  if (testInfo.project.name === 'desktop') {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/?theme=dark&lang=en#materials-core', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#design-lab-inspector')).toHaveCount(0);
+    const cols = page.locator('[data-core-material]');
+    await expect(cols).toHaveCount(3);
+    const boxes = await Promise.all([
+      cols.nth(0).boundingBox(),
+      cols.nth(1).boundingBox(),
+      cols.nth(2).boundingBox(),
+    ]);
+    expect(boxes[0] && boxes[1] && boxes[2]).toBeTruthy();
+    if (boxes[0] && boxes[1] && boxes[2]) {
+      expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThanOrEqual(2);
+      expect(Math.abs(boxes[1].y - boxes[2].y)).toBeLessThanOrEqual(2);
+    }
+  }
 });

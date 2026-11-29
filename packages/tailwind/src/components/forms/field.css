@@ -32,9 +32,19 @@
       --neoverse-textarea-recipe-shadow:
         var(--neoverse-shadow-float), var(--neoverse-material-glass-subtle-bloom);
     }
-    .ui-select__popover.material-role-overlay {
+    .ui-select__popover,
+    .ui-overlay-panel.ui-select__popover {
+      --neoverse-material-edge-refraction-width: var(
+        --neoverse-material-glass-elevated-edge-refraction-width
+      );
+      --neoverse-material-edge-refraction-softness: var(
+        --neoverse-material-glass-elevated-edge-refraction-softness
+      );
       --neoverse-material-edge-refraction-opacity: var(
         --neoverse-material-glass-elevated-edge-refraction-opacity
+      );
+      --neoverse-material-edge-refraction-carrier: var(
+        --neoverse-material-glass-elevated-edge-refraction-carrier
       );
       --neoverse-material-edge-refraction-chroma: var(
         --neoverse-material-edge-refraction-chroma-elevated
@@ -70,7 +80,8 @@
     transition:
       background var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       box-shadow var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+      color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      var(--neoverse-motion-shape-transition);
   }
 
   :where(.ui-input, .ui-textarea)::placeholder {
@@ -160,8 +171,9 @@
 
   /* A native top layer and an explicit CSS edge pass cannot use the document canvas. */
   @scope (.material-glass-scope) {
-    [data-neoverse-glass-renderer='webgl']
-      :where(.ui-input, .ui-textarea, .ui-select):not([data-neoverse-glass-edge-pass='css']) {
+    :where(.ui-input, .ui-textarea, .ui-select):is([data-neoverse-glass-renderer='webgl'] *):not(
+        [data-neoverse-glass-edge-pass='css']
+      ) {
       --neoverse-form-control-effective-shadow: var(
         --neoverse-form-control-webgl-shadow,
         var(--neoverse-form-control-shadow)
@@ -180,17 +192,18 @@
       );
     }
 
-    [data-neoverse-glass-renderer='webgl']
-      :where(.ui-choice__control):not([data-neoverse-glass-edge-pass='css']) {
+    :where(.ui-choice__control):is([data-neoverse-glass-renderer='webgl'] *):not(
+        [data-neoverse-glass-edge-pass='css']
+      ) {
       --neoverse-choice-control-effective-shadow: var(
         --neoverse-choice-control-webgl-shadow,
         var(--neoverse-choice-control-shadow)
       );
     }
 
-    [data-neoverse-glass-renderer='webgl']
-      :is(:popover-open, :modal)
-      :where(.ui-input, .ui-textarea, .ui-select) {
+    :where(.ui-input, .ui-textarea, .ui-select):is(
+        [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
+      ) {
       --neoverse-form-control-effective-shadow: var(--neoverse-form-control-shadow);
       --neoverse-form-control-effective-hover-shadow: var(--neoverse-form-control-hover-shadow);
       --neoverse-form-control-effective-focus-depth-shadow: var(
@@ -199,13 +212,16 @@
       --neoverse-form-control-effective-focus-shadow: var(--neoverse-form-control-focus-shadow);
     }
 
-    [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) :where(.ui-choice__control) {
+    :where(.ui-choice__control):is(
+        [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
+      ) {
       --neoverse-choice-control-effective-shadow: var(--neoverse-choice-control-shadow);
     }
 
     @media (prefers-reduced-transparency: reduce) {
-      [data-neoverse-glass-renderer='webgl']
-        :where(.ui-input, .ui-textarea, .ui-select):not([data-neoverse-glass-edge-pass='css']) {
+      :where(.ui-input, .ui-textarea, .ui-select):is([data-neoverse-glass-renderer='webgl'] *):not(
+          [data-neoverse-glass-edge-pass='css']
+        ) {
         --neoverse-form-control-effective-shadow: var(--neoverse-form-control-shadow);
         --neoverse-form-control-effective-hover-shadow: var(--neoverse-form-control-hover-shadow);
         --neoverse-form-control-effective-focus-depth-shadow: var(
@@ -214,8 +230,9 @@
         --neoverse-form-control-effective-focus-shadow: var(--neoverse-form-control-focus-shadow);
       }
 
-      [data-neoverse-glass-renderer='webgl']
-        :where(.ui-choice__control):not([data-neoverse-glass-edge-pass='css']) {
+      :where(.ui-choice__control):is([data-neoverse-glass-renderer='webgl'] *):not(
+          [data-neoverse-glass-edge-pass='css']
+        ) {
         --neoverse-choice-control-effective-shadow: var(--neoverse-choice-control-shadow);
       }
     }

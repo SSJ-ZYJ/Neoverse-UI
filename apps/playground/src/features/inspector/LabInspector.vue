@@ -8,17 +8,12 @@ import {
   UiSelect,
 } from '@neoverse-ui/vue';
 import { computed } from 'vue';
-import {
-  appCopy,
-  type Locale,
-  type LocalizedText,
-  localize,
-  localized,
-} from '../../content/playground-content';
+import { componentContracts } from '../../catalogue/compositions/contract-lab';
+import { appCopy, type Locale, localize, localized } from '../../content/playground-content';
 import { readMaterialFromSearch } from '../../runtime/material-runtime';
 import { materialScopeOptions } from '../../runtime/preference-segments';
 import { resolvedTheme } from '../../runtime/theme-state';
-import type { LabModule, LabSpecimen } from '../catalogue/lab-modules';
+import type { LabFamilyEntry, LabSpecimen } from '../catalogue/lab-modules';
 import type { SpecimenField, SpecimenSession } from '../specimens/lab-specimen-config';
 import LabIcon from '../workspace/LabIcon.vue';
 import LabInspectorField from './LabInspectorField.vue';
@@ -27,8 +22,7 @@ const props = defineProps<{
   locale: Locale;
   material: Material;
   persistent: boolean;
-  module: LabModule | undefined;
-  category: LocalizedText | undefined;
+  family: LabFamilyEntry | undefined;
   specimen: LabSpecimen | undefined;
   session: SpecimenSession | undefined;
 }>();
@@ -36,28 +30,24 @@ const emit = defineEmits<{ close: [] }>();
 const copy = {
   information: localized('Information', '信息'),
   overview: localized(
-    'Select a module or specimen in the Explorer to inspect its details.',
-    '在资源浏览中选择模块或示例，即可查看详细信息。',
+    'Select a component page in the Explorer to inspect its details.',
+    '在资源浏览中选择组件页面，即可查看详细信息。',
   ),
-  category: localized('Category', '分类'),
-  module: localized('Module', '模块'),
+  family: localized('Family', '分类'),
   selectionId: localized('Selection ID', '所选项目 ID'),
   apis: localized('Component APIs', '组件 API'),
+  packages: localized('Packages', '所属包'),
   frame: localized('Open isolated preview', '打开独立预览'),
   properties: localized('Properties', '属性'),
   materialScope: localized('Material scope', '局部材质作用域'),
   modified: localized('Modified', '已修改'),
-  chooseSpecimen: localized(
-    'Module properties are read-only. Select an individual specimen to see its available controls.',
-    '模块属性为只读。选择单个示例即可查看可用控件。',
-  ),
   fixedSpecimen: localized(
-    'This specimen is read-only. Use the stage to interact with it.',
-    '此示例为只读。可在舞台中体验实际交互。',
+    'This page is read-only. Use the stage to interact with it.',
+    '此页面为只读。可在舞台中体验实际交互。',
   ),
   editable: localized(
-    'Only the listed fields can be edited. Other parameters stay as provided by the specimen or component.',
-    '仅可编辑下列字段。其余参数由示例或组件决定。',
+    'Only the listed fields can be edited. Other parameters stay as provided by the page or component.',
+    '仅可编辑下列字段。其余参数由页面或组件决定。',
   ),
   reset: localized('Reset specimen', '重置示例'),
   states: localized('Variants and states', '变体与状态'),
@@ -88,7 +78,17 @@ const fieldGroups = computed(() => {
   }
   return [...groups];
 });
-const selection = computed(() => props.specimen ?? props.module);
+const selection = computed(() => props.specimen);
+const packages = computed(() => {
+  const ownership = new Set<string>();
+  for (const name of props.specimen?.apiNames ?? []) {
+    const contract = componentContracts.find((entry) => entry.name === name);
+    if (contract === undefined) continue;
+    if (contract.vue !== 'none') ownership.add('@neoverse-ui/vue');
+    if (contract.react !== 'none') ownership.add('@neoverse-ui/react');
+  }
+  return [...ownership];
+});
 const frameHref = computed(() => {
   if (selection.value === undefined) return undefined;
   const query = new URLSearchParams({ theme: resolvedTheme.value, lang: props.locale });
@@ -133,28 +133,27 @@ function selectMaterialScope(value: FormControlValue): void {
       <h3 id="inspector-information" class="playground-inspector__label">
         {{ localize(copy.information, locale) }}
       </h3>
-      <template v-if="selection && module">
+      <template v-if="selection">
         <p class="text-title-sm font-title text-primary">
           {{ localize(selection.label, locale) }}
         </p>
-        <p v-if="!specimen" class="text-body-sm text-secondary">
-          {{ localize(module.description, locale) }}
-        </p>
         <dl class="playground-inspector__details text-body-sm">
-          <template v-if="category">
-            <dt>{{ localize(copy.category, locale) }}</dt>
-            <dd>{{ localize(category, locale) }}</dd>
-          </template>
-          <template v-if="specimen">
-            <dt>{{ localize(copy.module, locale) }}</dt>
-            <dd>{{ localize(module.label, locale) }}</dd>
+          <template v-if="family">
+            <dt>{{ localize(copy.family, locale) }}</dt>
+            <dd>{{ localize(family.label, locale) }}</dd>
           </template>
           <dt>{{ localize(copy.selectionId, locale) }}</dt>
           <dd><code>{{ selection.id }}</code></dd>
-          <template v-if="specimen && specimen.apiNames.length > 0">
+          <template v-if="selection.apiNames.length > 0">
             <dt>{{ localize(copy.apis, locale) }}</dt>
             <dd class="flex flex-wrap gap-x-2 gap-y-1">
-              <code v-for="name in specimen.apiNames" :key="name">{{ name }}</code>
+              <code v-for="name in selection.apiNames" :key="name">{{ name }}</code>
+            </dd>
+          </template>
+          <template v-if="packages.length > 0">
+            <dt>{{ localize(copy.packages, locale) }}</dt>
+            <dd class="flex flex-wrap gap-x-2 gap-y-1">
+              <code v-for="name in packages" :key="name">{{ name }}</code>
             </dd>
           </template>
         </dl>
@@ -225,12 +224,7 @@ function selectMaterialScope(value: FormControlValue): void {
         </UiButton>
       </template>
       <p v-else class="text-body-sm text-secondary">
-        {{
-          localize(
-            specimen ? copy.fixedSpecimen : module ? copy.chooseSpecimen : copy.overview,
-            locale,
-          )
-        }}
+        {{ localize(specimen ? copy.fixedSpecimen : copy.overview, locale) }}
       </p>
     </section>
     <section v-if="!session && selection" aria-labelledby="inspector-states">

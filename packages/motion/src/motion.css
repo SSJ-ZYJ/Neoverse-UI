@@ -14,6 +14,10 @@
     --neoverse-motion-state-easing: var(--neoverse-motion-easing-standard);
     --neoverse-motion-spatial-duration: var(--neoverse-motion-duration-expressive);
     --neoverse-motion-spatial-easing: var(--neoverse-motion-easing-emphasized);
+    --neoverse-motion-shape-duration: var(--neoverse-motion-duration-standard);
+    --neoverse-motion-shape-easing: var(--neoverse-motion-easing-emphasized);
+    --neoverse-motion-shape-transition: border-radius var(--neoverse-motion-shape-duration)
+      var(--neoverse-motion-shape-easing);
 
     /* Presence roles. Elements arrive on the decelerating enter curve and
        depart quicker on the accelerating exit curve, so interactions feel
@@ -41,6 +45,7 @@
       --neoverse-motion-feedback-duration: 1ms;
       --neoverse-motion-state-duration: 1ms;
       --neoverse-motion-spatial-duration: 1ms;
+      --neoverse-motion-shape-duration: 1ms;
       --neoverse-motion-enter-duration: 1ms;
       --neoverse-motion-exit-duration: 1ms;
       --neoverse-motion-easing-standard: step-end;
@@ -50,6 +55,7 @@
       --neoverse-motion-feedback-easing: step-end;
       --neoverse-motion-state-easing: step-end;
       --neoverse-motion-spatial-easing: step-end;
+      --neoverse-motion-shape-easing: step-end;
       --neoverse-motion-enter-easing: step-end;
       --neoverse-motion-exit-easing: step-end;
       --neoverse-motion-theme-duration: 1ms;

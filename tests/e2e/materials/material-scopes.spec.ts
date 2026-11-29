@@ -303,3 +303,73 @@ test('same-material nesting avoids Frosted double-blur, steps Solid panels, and 
     expect(moved).toBeGreaterThan(0);
   }
 });
+
+test('automatic Glass roles match explicit subtle controls and restore top-layer WebGL optics', {
+  tag: '@chromium-materials',
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/react-fixture?theme=dark&lang=en&material=glass&contract-fixtures=1', {
+    waitUntil: 'domcontentloaded',
+  });
+  await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+
+  const parity = await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.id = 'glass-role-parity-probes';
+    host.innerHTML = `
+      <button id="probe-btn-auto" type="button" class="ui-button ui-button--md ui-button--secondary material-role-control" data-surface="auto">Auto</button>
+      <button id="probe-btn-explicit" type="button" class="ui-button ui-button--md ui-button--secondary material-glass-subtle" data-surface="glass-subtle">Explicit</button>
+      <div id="probe-overlay" class="ui-overlay-panel material-role-overlay" data-surface="auto">
+        <button id="probe-btn-nested" type="button" class="ui-button ui-button--md ui-button--secondary material-role-control" data-surface="auto">Nested</button>
+      </div>
+      <div id="probe-css-card" class="ui-card material-role-panel" data-surface="auto" data-neoverse-glass-edge-pass="css" style="width:160px;height:64px;">Card</div>
+      <div id="probe-css-seg" class="ui-segmented-control material-role-group" data-surface="auto" data-neoverse-glass-edge-pass="css" style="width:160px;height:36px;"></div>
+      <div id="probe-popover" popover="manual" class="ui-overlay-panel material-role-overlay" data-surface="auto" style="inset:24px auto auto 24px;padding:12px;">
+        <div id="probe-top-card" class="ui-card material-role-panel" data-surface="auto" style="width:160px;height:64px;">Card</div>
+        <div id="probe-top-seg" class="ui-segmented-control material-role-group" data-surface="auto" style="width:160px;height:36px;"></div>
+      </div>
+    `;
+    document.body.append(host);
+    const popover = document.getElementById('probe-popover') as HTMLElement & {
+      showPopover(): void;
+      hidePopover(): void;
+    };
+    popover.showPopover();
+    const read = (id: string) => {
+      const element = document.getElementById(id);
+      if (!element) throw new Error(`Missing ${id}`);
+      const style = getComputedStyle(element);
+      return {
+        backgroundColor: style.backgroundColor,
+        backdropFilter: style.backdropFilter,
+        boxShadow: style.boxShadow,
+        beforeDisplay: getComputedStyle(element, '::before').display,
+      };
+    };
+    const result = {
+      autoBtn: read('probe-btn-auto'),
+      explicitBtn: read('probe-btn-explicit'),
+      nestedBtn: read('probe-btn-nested'),
+      cssCard: read('probe-css-card'),
+      cssSeg: read('probe-css-seg'),
+      topCard: read('probe-top-card'),
+      topSeg: read('probe-top-seg'),
+    };
+    popover.hidePopover();
+    host.remove();
+    return result;
+  });
+
+  // Automatic dark Glass buttons must compose local button tint and subtle blur even inside elevated overlays.
+  expect(parity.autoBtn.backgroundColor).toBe(parity.explicitBtn.backgroundColor);
+  expect(parity.autoBtn.backdropFilter).toBe(parity.explicitBtn.backdropFilter);
+  expect(parity.nestedBtn.backgroundColor).toBe(parity.explicitBtn.backgroundColor);
+  expect(parity.nestedBtn.backdropFilter).toBe(parity.explicitBtn.backdropFilter);
+  expect(parity.nestedBtn.backdropFilter).toMatch(/blur\(6px\)/);
+
+  // Top-layer Glass descendants restore CSS edge refraction and ambient bloom where the document WebGL canvas cannot paint.
+  expect(parity.topCard.beforeDisplay).toBe('block');
+  expect(parity.topSeg.beforeDisplay).toBe('block');
+  expect(parity.topCard.boxShadow).toBe(parity.cssCard.boxShadow);
+  expect(parity.topSeg.boxShadow).toBe(parity.cssSeg.boxShadow);
+});

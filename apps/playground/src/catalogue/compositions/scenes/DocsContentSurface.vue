@@ -11,7 +11,7 @@ const copy = moduleCopy.composition;
 <template>
   <UiSurface
     as="article"
-    surface="glass-elevated"
+    surface="auto"
     class="grid gap-4 rounded-card p-4"
     data-composition-surface
   >

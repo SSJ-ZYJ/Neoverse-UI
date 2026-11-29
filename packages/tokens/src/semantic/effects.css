@@ -130,6 +130,13 @@
     .material-glass-subtle,
     .material-glass-elevated,
     .material-glass-immersive,
+    .material-role-control,
+    .material-role-panel,
+    .material-role-group,
+    .material-role-field,
+    .material-role-overlay,
+    .material-role-compact-overlay,
+    .material-role-table,
     .ui-surface-inset,
     .ui-input,
     .ui-textarea,
@@ -148,6 +155,11 @@
     .neoverse-prose details,
     .neoverse-prose blockquote,
     .neoverse-prose pre,
+    .neoverse-code-block,
+    .neoverse-prose figure[data-code-block],
+    .neoverse-callout,
+    .neoverse-prose .markdown-alert,
+    .neoverse-prose [data-callout],
     .neoverse-prose :is(code, kbd):not(pre *)
   ) {
     --neoverse-material-glass-subtle-filter: blur(var(--neoverse-material-glass-subtle-blur))
@@ -509,6 +521,11 @@
         .neoverse-prose details,
         .neoverse-prose blockquote,
         .neoverse-prose pre,
+        .neoverse-code-block,
+        .neoverse-prose figure[data-code-block],
+        .neoverse-callout,
+        .neoverse-prose .markdown-alert,
+        .neoverse-prose [data-callout],
         .neoverse-prose :is(code, kbd):not(pre *)
       ) {
       --neoverse-material-glass-subtle-background: var(--neoverse-material-glass-base-tint);
@@ -544,6 +561,11 @@
         .neoverse-prose details,
         .neoverse-prose blockquote,
         .neoverse-prose pre,
+        .neoverse-code-block,
+        .neoverse-prose figure[data-code-block],
+        .neoverse-callout,
+        .neoverse-prose .markdown-alert,
+        .neoverse-prose [data-callout],
         .neoverse-prose :is(code, kbd):not(pre *)
       ) {
       --neoverse-material-glass-subtle-background: var(--neoverse-material-glass-base-tint);

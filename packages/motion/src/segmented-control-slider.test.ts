@@ -125,4 +125,68 @@ describe('attachSegmentedControlSlider', () => {
     expect(slider.hasAttribute('data-instant')).toBe(false);
     detach();
   });
+
+  test('defers locale thumb movement until the outgoing snapshot releases without snapping', async () => {
+    const { win, track, slider, buttons } = createTrack([
+      { width: 32, left: 0, height: 32 },
+      { width: 32, left: 35, height: 32 },
+    ]);
+    const nextFrame = () =>
+      new Promise<void>((resolve) => {
+        win.requestAnimationFrame(() => resolve());
+      });
+
+    const detach = attachSegmentedControlSlider(track);
+    expect(slider.style.getPropertyValue('--segment-active-offset')).toBe('0px');
+
+    win.document.documentElement.setAttribute('data-neoverse-appearance-motion', 'locale');
+    win.document.documentElement.setAttribute('data-neoverse-theme-view-transitioning', '');
+    buttons[0]?.setAttribute('aria-checked', 'false');
+    buttons[1]?.setAttribute('aria-checked', 'true');
+    await nextFrame();
+    await nextFrame();
+
+    expect(slider.hasAttribute('data-instant')).toBe(false);
+    expect(slider.style.getPropertyValue('--segment-active-offset')).toBe('0px');
+
+    win.document.documentElement.removeAttribute('data-neoverse-theme-view-transitioning');
+    await nextFrame();
+    await nextFrame();
+
+    expect(slider.hasAttribute('data-instant')).toBe(false);
+    expect(slider.style.getPropertyValue('--segment-active-offset')).toBe('35px');
+    detach();
+  });
+
+  test('finishes in-flight geometric transitions when theme reveal starts without cutting off background tint', async () => {
+    const { win, track, slider, buttons } = createTrack([
+      { width: 32, left: 0, height: 32 },
+      { width: 32, left: 35, height: 32 },
+    ]);
+    const finished: string[] = [];
+    const running = ['translate', 'width', 'scale', 'background-color'].map((property) => {
+      const transition = {
+        transitionProperty: property,
+        active: true,
+        finish: () => {
+          transition.active = false;
+          finished.push(property);
+        },
+      };
+      return transition;
+    });
+    (slider as unknown as { getAnimations: () => unknown[] }).getAnimations = () =>
+      running.filter((transition) => transition.active);
+
+    const detach = attachSegmentedControlSlider(track);
+    buttons[0]?.setAttribute('aria-checked', 'false');
+    buttons[1]?.setAttribute('aria-checked', 'true');
+    win.document.documentElement.setAttribute('data-neoverse-appearance-motion', 'theme-reveal');
+    await Promise.resolve();
+
+    expect(slider.hasAttribute('data-instant')).toBe(true);
+    expect(slider.style.getPropertyValue('--segment-active-offset')).toBe('35px');
+    expect(finished).toEqual(['translate', 'width', 'scale']);
+    detach();
+  });
 });

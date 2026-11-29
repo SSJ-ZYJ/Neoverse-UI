@@ -58,7 +58,15 @@ export const foundationsModuleCopy = {
       },
       reference: localized('Utility classes and CSS variables', '工具类与 CSS 变量'),
     },
-    sample: localized('Type hierarchy', '清晰层级'),
+    sample: localized('Type hierarchy · Aa Bb 0123', '清晰层级 · Type hierarchy'),
+    bodySample: localized(
+      'Aurora Glass keeps type legible across surfaces — Aa Bb 0123.',
+      '清晰层级让中英混排在各类表面上同样易读 — Aurora Glass 0123。',
+    ),
+    codeSample: localized(
+      "const material: Material = 'aurora-glass'; // 48px",
+      "const material: Material = 'aurora-glass'; // 48px",
+    ),
   },
   spacing: {
     label: localized('Spacing', '间距'),
@@ -125,8 +133,8 @@ export const foundationsModuleCopy = {
     style: {
       label: localized('Border style', '边框样式'),
       description: localized(
-        'Controls the stroke pattern. This token set currently exposes solid only; the preview uses the strong width so the style remains visible.',
-        '控制描边模式。当前令牌集仅提供实线；预览使用强调宽度以确保样式清晰可见。',
+        'Controls the stroke pattern across solid, dashed, dotted, double, and none; the preview uses the strong width so every stroke pattern stays clear.',
+        '控制边框描边模式，提供实线（solid）、虚线（dashed）、点线（dotted）、双线（double）与无边框（none）；预览使用强调宽度以确保样式清晰可见。',
       ),
     },
   },
@@ -144,10 +152,10 @@ export const foundationsModuleCopy = {
       ),
     },
     aliases: {
-      label: localized('Semantic aliases', '语义别名'),
+      label: localized('Shadow aliases', '阴影语义别名'),
       description: localized(
-        'Role aliases reuse the scale: control=xs, raised=sm, card=md, overlay=lg, modal=xl.',
-        '角色别名复用基础刻度：control=xs、raised=sm、card=md、overlay=lg、modal=xl。',
+        'Role aliases map elevation to intent: control, float, raised=sm, card=md, overlay=lg, modal=xl.',
+        '按界面用途映射阴影层级：control、float、raised=sm、card=md、overlay=lg、modal=xl。',
       ),
     },
   },

@@ -1,0 +1,379 @@
+/* GFM fenced code block enhancements: titled/language headers, line numbers,
+   highlighted lines, diff lines, and semantic syntax token colors. */
+@layer components {
+  .neoverse-code-block,
+  .neoverse-prose figure[data-code-block] {
+    position: relative;
+    margin-block: var(--neoverse-space-5);
+    max-width: 100%;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--neoverse-radius-card);
+    color: var(--neoverse-prose-code-block-foreground);
+    background: var(--neoverse-prose-code-block-background);
+    box-shadow: var(--neoverse-prose-code-block-shadow);
+    -webkit-backdrop-filter: var(--neoverse-prose-code-block-filter);
+    backdrop-filter: var(--neoverse-prose-code-block-filter);
+  }
+
+  :where(.neoverse-code-block, .neoverse-prose figure[data-code-block])
+    :where(.neoverse-code-block__header, figcaption[data-code-block-header]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--neoverse-space-3);
+    margin: 0;
+    padding: var(--neoverse-space-2) var(--neoverse-space-4);
+    border-block-end: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
+      var(--neoverse-prose-code-block-header-border);
+    background: var(--neoverse-prose-code-block-header-background);
+    color: var(--neoverse-prose-code-block-meta-foreground);
+    font-family: var(--neoverse-typography-label-font-family);
+    font-size: var(--neoverse-typography-caption-size);
+    line-height: var(--neoverse-typography-caption-line-height);
+    text-align: start;
+  }
+
+  .neoverse-code-block__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--neoverse-prose-strong-foreground);
+    font-family: var(--neoverse-typography-code-font-family);
+    font-weight: var(--neoverse-font-weight-medium);
+  }
+
+  .neoverse-code-block__language {
+    flex: 0 0 auto;
+    color: var(--neoverse-prose-code-block-meta-foreground);
+    font-family: var(--neoverse-typography-code-font-family);
+    font-size: var(--neoverse-font-size-2xs);
+    font-weight: var(--neoverse-font-weight-semibold);
+    letter-spacing: var(--neoverse-letter-spacing-wide);
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  :is(.neoverse-code-block, .neoverse-prose figure[data-code-block]) > pre {
+    --neoverse-glass-tier: initial;
+    max-width: 100%;
+    overflow: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    padding: var(--neoverse-space-4);
+    color: inherit;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    font-family: var(--neoverse-typography-code-font-family);
+    font-size: var(--neoverse-font-size-sm);
+    line-height: var(--neoverse-line-height-normal);
+
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-color: var(--neoverse-scrollbar-thumb) transparent;
+      scrollbar-width: thin;
+    }
+  }
+
+  /* Standalone GFM <pre data-language="..."> exposes a quiet top-right language label. */
+  .neoverse-prose
+    pre[data-language]:not(:where(.neoverse-code-block pre, figure[data-code-block] pre)) {
+    position: relative;
+    padding-block-start: var(--neoverse-space-8);
+
+    &::after {
+      position: absolute;
+      inset-block-start: var(--neoverse-space-2);
+      inset-inline-end: var(--neoverse-space-4);
+      color: var(--neoverse-prose-code-block-meta-foreground);
+      font-family: var(--neoverse-typography-code-font-family);
+      font-size: var(--neoverse-font-size-2xs);
+      font-weight: var(--neoverse-font-weight-semibold);
+      letter-spacing: var(--neoverse-letter-spacing-wide);
+      line-height: var(--neoverse-typography-caption-line-height);
+      text-transform: uppercase;
+      content: attr(data-language);
+      pointer-events: none;
+      user-select: none;
+    }
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre) code {
+    display: block;
+    min-width: max-content;
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre) code :where(.line, [data-line]) {
+    position: relative;
+    display: block;
+    margin-inline: calc(var(--neoverse-space-4) * -1);
+    padding-inline: var(--neoverse-space-4);
+    border-inline-start: var(--neoverse-border-width-strong) solid transparent;
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    code
+    :where(.line.highlighted, [data-highlighted-line]) {
+    background: var(--neoverse-prose-code-block-line-highlight-background);
+    border-inline-start-color: var(--neoverse-prose-code-block-line-highlight-border);
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    code
+    :where(.line.diff.add, [data-diff='add']) {
+    background: var(--neoverse-prose-code-block-diff-add-background);
+    border-inline-start-color: var(--neoverse-prose-code-block-diff-add-border);
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    code
+    :where(.line.diff.remove, [data-diff='remove']) {
+    background: var(--neoverse-prose-code-block-diff-remove-background);
+    border-inline-start-color: var(--neoverse-prose-code-block-diff-remove-border);
+  }
+
+  :where(.neoverse-prose pre[data-line-numbers], .neoverse-code-block[data-line-numbers] pre) code,
+  :where(.neoverse-prose pre, .neoverse-code-block pre) code[data-line-numbers] {
+    counter-reset: neoverse-code-line;
+  }
+
+  :where(.neoverse-prose pre[data-line-numbers], .neoverse-code-block[data-line-numbers] pre)
+    code
+    :where(.line, [data-line])::before,
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    code[data-line-numbers]
+    :where(.line, [data-line])::before {
+    display: inline-block;
+    inline-size: var(--neoverse-space-6);
+    margin-inline-end: var(--neoverse-space-4);
+    color: var(--neoverse-prose-code-block-line-number-foreground);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    counter-increment: neoverse-code-line;
+    content: counter(neoverse-code-line);
+    user-select: none;
+  }
+
+  /* Semantic syntax token palette for GFM renderers without inline styles. */
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    :where(.token.comment, [data-token='comment']) {
+    color: var(--neoverse-prose-code-token-comment);
+    font-style: italic;
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    :where(.token.keyword, [data-token='keyword']) {
+    color: var(--neoverse-prose-code-token-keyword);
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    :where(.token.string, [data-token='string']) {
+    color: var(--neoverse-prose-code-token-string);
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    :where(.token.number, [data-token='number']) {
+    color: var(--neoverse-prose-code-token-number);
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    :where(.token.function, [data-token='function']) {
+    color: var(--neoverse-prose-code-token-function);
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre) :where(.token.type, [data-token='type']) {
+    color: var(--neoverse-prose-code-token-type);
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    :where(.token.operator, [data-token='operator']) {
+    color: var(--neoverse-prose-code-token-operator);
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    :where(.token.punctuation, [data-token='punctuation']) {
+    color: var(--neoverse-prose-code-token-punctuation);
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    :where(.token.variable, [data-token='variable']) {
+    color: var(--neoverse-prose-code-token-variable);
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    :where(.token.property, [data-token='property']) {
+    color: var(--neoverse-prose-code-token-property);
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    :where(.token.inserted, [data-token='inserted']) {
+    color: var(--neoverse-prose-code-block-diff-add-foreground);
+  }
+
+  :where(.neoverse-prose pre, .neoverse-code-block pre)
+    :where(.token.deleted, [data-token='deleted']) {
+    color: var(--neoverse-prose-code-block-diff-remove-foreground);
+  }
+
+  @scope (.material-glass-scope) {
+    .neoverse-code-block,
+    .neoverse-prose figure[data-code-block] {
+      --neoverse-glass-tier: subtle;
+      --neoverse-material-edge-refraction-width: var(
+        --neoverse-material-glass-subtle-edge-refraction-width
+      );
+      --neoverse-material-edge-refraction-softness: var(
+        --neoverse-material-glass-subtle-edge-refraction-softness
+      );
+      --neoverse-material-edge-refraction-opacity: var(
+        --neoverse-material-glass-subtle-edge-refraction-opacity
+      );
+      --neoverse-material-edge-refraction-carrier: var(
+        --neoverse-material-glass-subtle-edge-refraction-carrier
+      );
+      --neoverse-material-edge-refraction-chroma: var(
+        --neoverse-material-edge-refraction-chroma-subtle
+      );
+
+      &:where(
+          [data-neoverse-glass-renderer='webgl'] *,
+          [data-neoverse-glass-renderer='native'] *
+        ):not(
+          :where(
+            [data-neoverse-glass-edge-pass='css'],
+            :is(:popover-open, :modal),
+            :is(:popover-open, :modal) *
+          )
+        ) {
+        box-shadow: var(--neoverse-surface-inset-ambient-shadow);
+      }
+    }
+
+    :where(.neoverse-code-block, .neoverse-prose figure[data-code-block]) pre {
+      --neoverse-glass-tier: initial;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .neoverse-code-block,
+    .neoverse-prose figure[data-code-block] {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    @scope (.material-glass-scope) {
+      .neoverse-code-block,
+      .neoverse-prose figure[data-code-block] {
+        --neoverse-glass-tier: initial;
+        background: var(--neoverse-material-glass-subtle-background-fallback);
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .neoverse-code-block,
+    .neoverse-prose figure[data-code-block] {
+      --neoverse-glass-tier: initial;
+      background: Canvas;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border: var(--neoverse-border-width-thin) solid CanvasText;
+    }
+
+    :where(.neoverse-code-block, .neoverse-prose figure[data-code-block])
+      :where(.neoverse-code-block__header, figcaption[data-code-block-header]) {
+      background: Canvas;
+      border-block-end-color: CanvasText;
+      color: CanvasText;
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *):is(.neoverse-code-block, .neoverse-prose figure[data-code-block]) {
+      background: var(--neoverse-material-solid-inset);
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    :where(:scope, :scope *):is(.neoverse-code-block, .neoverse-prose figure[data-code-block])
+      :where(.neoverse-code-block__header, figcaption[data-code-block-header]) {
+      background: var(--neoverse-material-solid-group);
+      border-block-end-color: var(--neoverse-material-solid-divider);
+    }
+
+    :where(:scope, :scope *):is(.neoverse-code-block, .neoverse-prose figure[data-code-block]) pre {
+      background: transparent;
+      border: 0;
+    }
+
+    @media (forced-colors: active) {
+      :where(:scope, :scope *):is(.neoverse-code-block, .neoverse-prose figure[data-code-block]) {
+        background: Canvas;
+        border: var(--neoverse-border-width-thin) solid CanvasText;
+      }
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *):is(.neoverse-code-block, .neoverse-prose figure[data-code-block]) {
+      background: var(--neoverse-material-frosted-field-fallback);
+      border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
+        var(--neoverse-frosted-nested-border, var(--neoverse-material-frosted-border));
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+
+      @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
+        background: var(
+          --neoverse-frosted-nested-field-fill,
+          var(--neoverse-material-frosted-field-fill)
+        );
+        -webkit-backdrop-filter: var(
+          --neoverse-frosted-nested-filter,
+          var(--neoverse-material-frosted-field-filter)
+        );
+        backdrop-filter: var(
+          --neoverse-frosted-nested-filter,
+          var(--neoverse-material-frosted-field-filter)
+        );
+      }
+    }
+
+    :where(:scope, :scope *):is(.neoverse-code-block, .neoverse-prose figure[data-code-block])
+      :where(.neoverse-code-block__header, figcaption[data-code-block-header]) {
+      background: var(--neoverse-material-frosted-group-nested-fill);
+      border-block-end-color: var(--neoverse-material-frosted-divider);
+    }
+
+    :where(:scope, :scope *):is(.neoverse-code-block, .neoverse-prose figure[data-code-block]) pre {
+      background: transparent;
+      border: 0;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      :where(:scope, :scope *):is(.neoverse-code-block, .neoverse-prose figure[data-code-block]) {
+        background: var(--neoverse-material-frosted-field-fallback);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      :where(:scope, :scope *):is(.neoverse-code-block, .neoverse-prose figure[data-code-block]) {
+        background: Canvas;
+        border: var(--neoverse-border-width-thin) solid CanvasText;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    }
+  }
+}

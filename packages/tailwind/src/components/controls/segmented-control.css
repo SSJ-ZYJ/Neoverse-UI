@@ -11,6 +11,7 @@
     padding: var(--neoverse-control-segmented-inset);
     overflow: hidden;
     touch-action: pan-y pinch-zoom;
+    transition: var(--neoverse-motion-shape-transition);
   }
 
   .ui-segmented-control--pill {
@@ -65,6 +66,7 @@
       var(--neoverse-control-segmented-track-bleed)
     );
     pointer-events: none;
+    transition: var(--neoverse-motion-shape-transition);
     /* Match the selected content-sized track before hydration has measured any buttons. */
     grid-column: var(--segment-active-column, calc(var(--segment-index) + 1) / span 1);
     grid-row: 1;
@@ -92,8 +94,10 @@
     pointer-events: none;
     transform-origin: center;
     translate: var(--segment-active-offset, 0);
-    transition: background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
+    transition:
+      background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing),
+      var(--neoverse-motion-shape-transition);
   }
 
   .ui-segmented-control__slider::after {
@@ -132,7 +136,8 @@
       scale var(--neoverse-control-segmented-slider-duration)
       var(--neoverse-motion-easing-spring-soft),
       background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
+      var(--neoverse-motion-feedback-easing),
+      var(--neoverse-motion-shape-transition);
   }
 
   .ui-segmented-control__slider[data-pressed] {
@@ -140,7 +145,7 @@
     transition-duration:
       var(--neoverse-control-segmented-slider-duration),
       var(--neoverse-control-segmented-slider-duration), var(--neoverse-motion-duration-fast),
-      var(--neoverse-motion-feedback-duration);
+      var(--neoverse-motion-feedback-duration), var(--neoverse-motion-shape-duration);
   }
 
   /* Only elongated capsule thumbs compress vertically; circular and rounded
@@ -160,12 +165,14 @@
 
   .ui-segmented-control__slider[data-dragging] {
     transition-duration:
-      0s, 0s, var(--neoverse-motion-duration-fast), var(--neoverse-motion-feedback-duration);
+      0s, 0s, var(--neoverse-motion-duration-fast), var(--neoverse-motion-feedback-duration),
+      var(--neoverse-motion-shape-duration);
   }
 
   /* Palette transitions commit thumb geometry before uncovering the live page. */
   .ui-segmented-control__slider[data-instant] {
-    transition-duration: 0s, 0s, 0s, var(--neoverse-motion-feedback-duration);
+    transition-duration:
+      0s, 0s, 0s, var(--neoverse-motion-feedback-duration), var(--neoverse-motion-shape-duration);
   }
 
   .ui-segmented-control .ui-segmented-control__option {
@@ -195,7 +202,8 @@
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing),
       color var(--neoverse-control-segmented-slider-duration)
-      var(--neoverse-control-segmented-slider-easing);
+      var(--neoverse-control-segmented-slider-easing),
+      var(--neoverse-motion-shape-transition);
   }
 
   /* An active gesture paints one plate, not another full-size wash under the button. */
@@ -278,6 +286,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .ui-segmented-control,
+    .ui-segmented-control__slider-track,
     .ui-segmented-control__slider,
     .ui-segmented-control__slider[data-ready='true'],
     .ui-segmented-control .ui-segmented-control__option {
@@ -324,6 +334,7 @@
       border-color: var(--neoverse-control-segmented-border);
       background-image: var(--neoverse-control-segmented-background-image);
       box-shadow: var(--neoverse-material-bloom), var(--neoverse-control-segmented-shadow);
+      transition: var(--neoverse-material-transition), var(--neoverse-motion-shape-transition);
     }
   }
 }
@@ -348,8 +359,8 @@
       --neoverse-control-segmented-active-background: none;
       --neoverse-control-segmented-active-fill: var(--neoverse-material-solid-selection);
       --neoverse-control-segmented-active-filter: none;
-      --neoverse-control-segmented-active-border: var(--neoverse-material-solid-primary);
-      --neoverse-control-segmented-active-shadow: none;
+      --neoverse-control-segmented-active-border: transparent;
+      --neoverse-control-segmented-active-shadow: var(--neoverse-material-solid-control-shadow);
       --neoverse-control-segmented-active-hover-background: none;
       --neoverse-control-segmented-active-hover-fill: var(--neoverse-material-solid-selection);
       --neoverse-control-segmented-active-hover-wash: var(--neoverse-material-solid-hover);

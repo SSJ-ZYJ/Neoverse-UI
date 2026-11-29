@@ -32,6 +32,18 @@
     background-clip: padding-box;
   }
 
+  /* Inset the native scrollbar rail away from rounded corners so thumbs stay on
+     the straight segment at both ends of cards, panels, and overlays. */
+  .scrollbar-immersive::-webkit-scrollbar-track:vertical,
+  .scrollbar-immersive *::-webkit-scrollbar-track:vertical {
+    margin-block: var(--neoverse-scrollbar-immersive-track-margin);
+  }
+
+  .scrollbar-immersive::-webkit-scrollbar-track:horizontal,
+  .scrollbar-immersive *::-webkit-scrollbar-track:horizontal {
+    margin-inline: var(--neoverse-scrollbar-immersive-track-margin);
+  }
+
   .scrollbar-immersive::-webkit-scrollbar-thumb,
   .scrollbar-immersive *::-webkit-scrollbar-thumb {
     min-height: var(--neoverse-scrollbar-immersive-thumb-min-length);

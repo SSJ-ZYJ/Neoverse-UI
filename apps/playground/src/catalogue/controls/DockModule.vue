@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { UiDock, UiNavigationItem, UiSegmentedControl } from '@neoverse-ui/vue';
-import { computed, ref } from 'vue';
-import { localize, moduleCopy } from '../../content/playground-content';
+import {
+  UiDock,
+  UiNavigationItem,
+  UiSegmentedControl,
+  useLayoutWidthMotion,
+} from '@neoverse-ui/vue';
+import { computed, ref, watch } from 'vue';
+import { type Locale, localize, moduleCopy } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 import LabIcon from '../../features/workspace/LabIcon.vue';
@@ -10,15 +15,30 @@ import MaterialBackdrop from '../materials/MaterialBackdrop.vue';
 const props = defineProps<LabModuleProps>();
 const copy = moduleCopy.dock;
 const activeNavigationId = ref('home');
-const language = ref('en');
+const language = ref<Locale>(props.locale);
+const dockRoot = ref<HTMLElement | null>(null);
+
+watch(
+  () => props.locale,
+  (next) => {
+    language.value = next;
+  },
+);
+
+// biome-ignore lint/correctness/useHookAtTopLevel: Vue composables belong at <script setup> top level; the playground's React dependency makes Biome apply React hook rules here.
+useLayoutWidthMotion({
+  root: dockRoot,
+  targets: '.ui-dock',
+  trigger: () => language.value,
+});
 
 const navigationItems = computed(
   () =>
     [
-      { id: 'home', label: localize(copy.items.home, props.locale), icon: 'home' },
-      { id: 'projects', label: localize(copy.items.projects, props.locale), icon: 'folder' },
-      { id: 'focus', label: localize(copy.items.focus, props.locale), icon: 'target' },
-      { id: 'activity', label: localize(copy.items.activity, props.locale), icon: 'activity' },
+      { id: 'home', label: localize(copy.items.home, language.value), icon: 'home' },
+      { id: 'projects', label: localize(copy.items.projects, language.value), icon: 'folder' },
+      { id: 'focus', label: localize(copy.items.focus, language.value), icon: 'target' },
+      { id: 'activity', label: localize(copy.items.activity, language.value), icon: 'activity' },
     ] as const,
 );
 
@@ -30,10 +50,14 @@ const languageOptions = computed(() => [
     ariaLabel: props.locale === 'zh' ? '简体中文' : 'Simplified Chinese',
   },
 ]);
+
+function setLanguage(value: string): void {
+  if (value === 'en' || value === 'zh') language.value = value;
+}
 </script>
 
 <template>
-  <div id="dock-component" class="grid min-w-0 gap-5">
+  <div id="dock-component" ref="dockRoot" class="grid min-w-0 gap-5">
     <MaterialBackdrop>
       <div class="grid gap-6">
         <section class="grid gap-3" data-dock-specimen="standard">
@@ -57,10 +81,11 @@ const languageOptions = computed(() => [
                 </UiNavigationItem>
                 <template #trailing>
                   <UiSegmentedControl
-                    v-model="language"
+                    :model-value="language"
                     surface="none"
                     :aria-label="localize(copy.languageLabel, props.locale)"
                     :options="languageOptions"
+                    @update:model-value="setLanguage"
                   />
                 </template>
               </UiDock>
@@ -90,10 +115,11 @@ const languageOptions = computed(() => [
                 </UiNavigationItem>
                 <template #trailing>
                   <UiSegmentedControl
-                    v-model="language"
+                    :model-value="language"
                     surface="none"
                     :aria-label="localize(copy.languageLabel, props.locale)"
                     :options="languageOptions"
+                    @update:model-value="setLanguage"
                   />
                 </template>
               </UiDock>

@@ -42,29 +42,21 @@
 
     :where(:scope, :scope *).material-recipe-auto.ui-button--danger {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-danger);
-      --neoverse-button-hover-tone: var(--neoverse-material-solid-primary-hover);
-      --neoverse-button-press-tone: var(--neoverse-material-solid-primary-press);
       color: var(--neoverse-material-solid-danger-text);
     }
 
     :where(:scope, :scope *).material-recipe-auto.ui-button--success {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-success);
-      --neoverse-button-hover-tone: var(--neoverse-material-solid-primary-hover);
-      --neoverse-button-press-tone: var(--neoverse-material-solid-primary-press);
       color: var(--neoverse-material-solid-success-text);
     }
 
     :where(:scope, :scope *).material-recipe-auto.ui-button--warning {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-warning);
-      --neoverse-button-hover-tone: var(--neoverse-material-solid-primary-hover);
-      --neoverse-button-press-tone: var(--neoverse-material-solid-primary-press);
       color: var(--neoverse-material-solid-warning-text);
     }
 
     :where(:scope, :scope *).material-recipe-auto.ui-button--accent {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-accent);
-      --neoverse-button-hover-tone: var(--neoverse-material-solid-primary-hover);
-      --neoverse-button-press-tone: var(--neoverse-material-solid-primary-press);
       color: var(--neoverse-material-solid-accent-text);
     }
 
@@ -137,8 +129,8 @@
       &.ui-button--primary {
         --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-primary);
         --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-primary-fallback);
-        --neoverse-frosted-plate-border: transparent;
-        --neoverse-frosted-plate-shadow: var(--neoverse-material-solid-control-shadow);
+        --neoverse-frosted-plate-border: var(--neoverse-material-frosted-border-subtle);
+        --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-control-shadow);
         --neoverse-button-hover-tone: var(--neoverse-material-frosted-primary-hover);
         --neoverse-button-press-tone: var(--neoverse-material-frosted-primary-press);
         color: var(--neoverse-material-frosted-primary-text);
@@ -147,40 +139,32 @@
       &.ui-button--danger {
         --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-danger);
         --neoverse-frosted-plate-fallback: var(--neoverse-material-solid-danger);
-        --neoverse-frosted-plate-border: transparent;
-        --neoverse-frosted-plate-shadow: var(--neoverse-material-solid-control-shadow);
-        --neoverse-button-hover-tone: var(--neoverse-material-frosted-primary-hover);
-        --neoverse-button-press-tone: var(--neoverse-material-frosted-primary-press);
+        --neoverse-frosted-plate-border: var(--neoverse-material-frosted-border-subtle);
+        --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-control-shadow);
         color: var(--neoverse-material-solid-danger-text);
       }
 
       &.ui-button--success {
         --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-success);
         --neoverse-frosted-plate-fallback: var(--neoverse-material-solid-success);
-        --neoverse-frosted-plate-border: transparent;
-        --neoverse-frosted-plate-shadow: var(--neoverse-material-solid-control-shadow);
-        --neoverse-button-hover-tone: var(--neoverse-material-frosted-primary-hover);
-        --neoverse-button-press-tone: var(--neoverse-material-frosted-primary-press);
+        --neoverse-frosted-plate-border: var(--neoverse-material-frosted-border-subtle);
+        --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-control-shadow);
         color: var(--neoverse-material-solid-success-text);
       }
 
       &.ui-button--warning {
         --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-warning);
         --neoverse-frosted-plate-fallback: var(--neoverse-material-solid-warning);
-        --neoverse-frosted-plate-border: transparent;
-        --neoverse-frosted-plate-shadow: var(--neoverse-material-solid-control-shadow);
-        --neoverse-button-hover-tone: var(--neoverse-material-frosted-primary-hover);
-        --neoverse-button-press-tone: var(--neoverse-material-frosted-primary-press);
+        --neoverse-frosted-plate-border: var(--neoverse-material-frosted-border-subtle);
+        --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-control-shadow);
         color: var(--neoverse-material-solid-warning-text);
       }
 
       &.ui-button--accent {
         --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-accent);
         --neoverse-frosted-plate-fallback: var(--neoverse-material-solid-accent);
-        --neoverse-frosted-plate-border: transparent;
-        --neoverse-frosted-plate-shadow: var(--neoverse-material-solid-control-shadow);
-        --neoverse-button-hover-tone: var(--neoverse-material-frosted-primary-hover);
-        --neoverse-button-press-tone: var(--neoverse-material-frosted-primary-press);
+        --neoverse-frosted-plate-border: var(--neoverse-material-frosted-border-subtle);
+        --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-control-shadow);
         color: var(--neoverse-material-solid-accent-text);
       }
 

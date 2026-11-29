@@ -343,6 +343,30 @@ test.describe('navigation', () => {
     await expect(flow.locator('.ui-step-flow__item--complete')).not.toHaveCount(0);
   });
 
+  test('the current step and its panel keep their curved boundaries on a magnified dark stage', async ({
+    page,
+  }) => {
+    await page.goto('/?theme=dark&material=glass&lang=en&fps=0#data-display-step-flow');
+    const current = page.locator('#data-display-step-flow [aria-current="step"]');
+    const marker = current.locator('.ui-step-flow__marker');
+    const panel = current.locator('.ui-step-flow__content');
+    await page.locator('[data-stage-zoom="range"]').fill('646');
+
+    await expect(marker).toHaveCSS('outline-style', 'none');
+    await expect(panel).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await expect(marker).toHaveCSS('box-shadow', /0px 0px 1px 1px inset/);
+    await expect(panel).toHaveCSS('box-shadow', /0px 0px 1px 1px inset/);
+    const ring = await current.evaluate((element) => {
+      const style = getComputedStyle(element, '::before');
+      return { shadow: style.boxShadow, width: Number.parseFloat(style.inlineSize) };
+    });
+    expect(ring.shadow).toMatch(/0px 0px 1px 1px inset/);
+    const markerWidth = await marker.evaluate((element) =>
+      Number.parseFloat(getComputedStyle(element).inlineSize),
+    );
+    expect(ring.width).toBeGreaterThan(markerWidth);
+  });
+
   test('dock navigation item reports the current page and keeps its links reachable', async ({
     page,
   }) => {
@@ -364,9 +388,9 @@ test.describe('navigation', () => {
       page,
     }, testInfo) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(`/frame?theme=${theme}&lang=en#controls-navigation-item`);
+      await page.goto(`/frame?theme=${theme}&lang=en#controls`);
       const current = page.locator(
-        '#controls-navigation-item [data-contract-state="default"] a[aria-current="page"]',
+        '#controls [data-contract-state="default"] a[aria-current="page"]',
       );
       await current.scrollIntoViewIfNeeded();
       const rest = await current.evaluate((node) => getComputedStyle(node).backgroundImage);

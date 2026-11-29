@@ -1,0 +1,321 @@
+/* GFM Alert / Callout blocks ([!NOTE], [!TIP], [!IMPORTANT], [!WARNING], [!CAUTION])
+   for standalone .neoverse-callout, GitHub .markdown-alert, and prose [data-callout]
+   or blockquote[data-alert] elements across Aurora Glass, Frosted, Solid, and forced colors. */
+@layer components {
+  .neoverse-callout,
+  .neoverse-prose .markdown-alert,
+  .neoverse-prose [data-callout],
+  .neoverse-prose blockquote[data-alert] {
+    --neoverse-callout-accent: var(--neoverse-prose-callout-note-accent);
+    --neoverse-callout-background: var(--neoverse-prose-callout-note-background);
+    --neoverse-callout-solid-background: var(--neoverse-effect-prose-callout-solid-note);
+    --neoverse-callout-frosted-background: var(--neoverse-effect-prose-callout-frosted-note);
+    --neoverse-callout-frosted-fallback: var(--neoverse-effect-prose-callout-frosted-note-fallback);
+    position: relative;
+    margin-block: var(--neoverse-space-5);
+    border: 0;
+    border-radius: var(--neoverse-radius-card);
+    padding-block: var(--neoverse-space-4);
+    padding-inline-start: var(--neoverse-space-8);
+    padding-inline-end: var(--neoverse-space-5);
+    color: var(--neoverse-prose-callout-foreground);
+    background: var(--neoverse-callout-background);
+    box-shadow: var(--neoverse-prose-callout-shadow);
+    -webkit-backdrop-filter: var(--neoverse-prose-callout-filter);
+    backdrop-filter: var(--neoverse-prose-callout-filter);
+    font-size: var(--neoverse-typography-body-md-size);
+    line-height: var(--neoverse-typography-body-md-line-height);
+
+    &::before {
+      position: absolute;
+      inset-block: var(--neoverse-space-4);
+      inset-inline-start: var(--neoverse-space-4);
+      inline-size: var(--neoverse-prose-quote-rule-width);
+      border-radius: var(--neoverse-radius-pill);
+      background: var(--neoverse-callout-accent);
+      content: '';
+      pointer-events: none;
+    }
+  }
+
+  :where(
+      .neoverse-callout,
+      .neoverse-prose .markdown-alert,
+      .neoverse-prose [data-callout],
+      .neoverse-prose blockquote[data-alert]
+    )
+    > :first-child {
+    margin-block-start: 0;
+  }
+
+  :where(
+      .neoverse-callout,
+      .neoverse-prose .markdown-alert,
+      .neoverse-prose [data-callout],
+      .neoverse-prose blockquote[data-alert]
+    )
+    > :last-child {
+    margin-block-end: 0;
+  }
+
+  :where(
+      .neoverse-callout,
+      .neoverse-prose .markdown-alert,
+      .neoverse-prose [data-callout],
+      .neoverse-prose blockquote[data-alert]
+    )
+    > p {
+    margin-block: var(--neoverse-space-2);
+  }
+
+  :where(
+      .neoverse-callout,
+      .neoverse-prose .markdown-alert,
+      .neoverse-prose [data-callout],
+      .neoverse-prose blockquote[data-alert]
+    )
+    :where(.neoverse-callout__title, .markdown-alert-title, [data-callout-title]) {
+    display: flex;
+    align-items: center;
+    gap: var(--neoverse-space-2);
+    margin-block: 0 var(--neoverse-space-2);
+    color: var(--neoverse-callout-accent);
+    font-family: var(--neoverse-typography-label-font-family);
+    font-size: var(--neoverse-typography-label-md-size);
+    font-weight: var(--neoverse-font-weight-semibold);
+    line-height: var(--neoverse-typography-label-md-line-height);
+  }
+
+  :where(
+      .neoverse-callout,
+      .neoverse-prose .markdown-alert,
+      .neoverse-prose [data-callout],
+      .neoverse-prose blockquote[data-alert]
+    )
+    :where(.neoverse-callout__title, .markdown-alert-title, [data-callout-title])
+    svg {
+    flex: none;
+    inline-size: var(--neoverse-icon-size-md);
+    block-size: var(--neoverse-icon-size-md);
+  }
+
+  .neoverse-callout--tip,
+  .neoverse-prose .markdown-alert-tip,
+  .neoverse-prose [data-callout='tip'],
+  .neoverse-prose blockquote[data-alert='tip'] {
+    --neoverse-callout-accent: var(--neoverse-prose-callout-tip-accent);
+    --neoverse-callout-background: var(--neoverse-prose-callout-tip-background);
+    --neoverse-callout-solid-background: var(--neoverse-effect-prose-callout-solid-tip);
+    --neoverse-callout-frosted-background: var(--neoverse-effect-prose-callout-frosted-tip);
+    --neoverse-callout-frosted-fallback: var(--neoverse-effect-prose-callout-frosted-tip-fallback);
+  }
+
+  .neoverse-callout--important,
+  .neoverse-prose .markdown-alert-important,
+  .neoverse-prose [data-callout='important'],
+  .neoverse-prose blockquote[data-alert='important'] {
+    --neoverse-callout-accent: var(--neoverse-prose-callout-important-accent);
+    --neoverse-callout-background: var(--neoverse-prose-callout-important-background);
+    --neoverse-callout-solid-background: var(--neoverse-effect-prose-callout-solid-important);
+    --neoverse-callout-frosted-background: var(--neoverse-effect-prose-callout-frosted-important);
+    --neoverse-callout-frosted-fallback: var(
+      --neoverse-effect-prose-callout-frosted-important-fallback
+    );
+  }
+
+  .neoverse-callout--warning,
+  .neoverse-prose .markdown-alert-warning,
+  .neoverse-prose [data-callout='warning'],
+  .neoverse-prose blockquote[data-alert='warning'] {
+    --neoverse-callout-accent: var(--neoverse-prose-callout-warning-accent);
+    --neoverse-callout-background: var(--neoverse-prose-callout-warning-background);
+    --neoverse-callout-solid-background: var(--neoverse-effect-prose-callout-solid-warning);
+    --neoverse-callout-frosted-background: var(--neoverse-effect-prose-callout-frosted-warning);
+    --neoverse-callout-frosted-fallback: var(
+      --neoverse-effect-prose-callout-frosted-warning-fallback
+    );
+  }
+
+  .neoverse-callout--caution,
+  .neoverse-prose .markdown-alert-caution,
+  .neoverse-prose [data-callout='caution'],
+  .neoverse-prose blockquote[data-alert='caution'] {
+    --neoverse-callout-accent: var(--neoverse-prose-callout-caution-accent);
+    --neoverse-callout-background: var(--neoverse-prose-callout-caution-background);
+    --neoverse-callout-solid-background: var(--neoverse-effect-prose-callout-solid-caution);
+    --neoverse-callout-frosted-background: var(--neoverse-effect-prose-callout-frosted-caution);
+    --neoverse-callout-frosted-fallback: var(
+      --neoverse-effect-prose-callout-frosted-caution-fallback
+    );
+  }
+
+  @scope (.material-glass-scope) {
+    .neoverse-callout,
+    .neoverse-prose .markdown-alert,
+    .neoverse-prose [data-callout],
+    .neoverse-prose blockquote[data-alert] {
+      --neoverse-glass-tier: subtle;
+      --neoverse-material-edge-refraction-width: var(
+        --neoverse-material-glass-subtle-edge-refraction-width
+      );
+      --neoverse-material-edge-refraction-softness: var(
+        --neoverse-material-glass-subtle-edge-refraction-softness
+      );
+      --neoverse-material-edge-refraction-opacity: var(
+        --neoverse-material-glass-subtle-edge-refraction-opacity
+      );
+      --neoverse-material-edge-refraction-carrier: var(
+        --neoverse-material-glass-subtle-edge-refraction-carrier
+      );
+      --neoverse-material-edge-refraction-chroma: var(
+        --neoverse-material-edge-refraction-chroma-subtle
+      );
+
+      &:where(
+          [data-neoverse-glass-renderer='webgl'] *,
+          [data-neoverse-glass-renderer='native'] *
+        ):not(
+          :where(
+            [data-neoverse-glass-edge-pass='css'],
+            :is(:popover-open, :modal),
+            :is(:popover-open, :modal) *
+          )
+        ) {
+        box-shadow: var(--neoverse-surface-inset-ambient-shadow);
+      }
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .neoverse-callout,
+    .neoverse-prose .markdown-alert,
+    .neoverse-prose [data-callout],
+    .neoverse-prose blockquote[data-alert] {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    @scope (.material-glass-scope) {
+      .neoverse-callout,
+      .neoverse-prose .markdown-alert,
+      .neoverse-prose [data-callout],
+      .neoverse-prose blockquote[data-alert] {
+        --neoverse-glass-tier: initial;
+        background: var(--neoverse-material-glass-subtle-background-fallback);
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .neoverse-callout,
+    .neoverse-prose .markdown-alert,
+    .neoverse-prose [data-callout],
+    .neoverse-prose blockquote[data-alert] {
+      --neoverse-glass-tier: initial;
+      background: Canvas;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border: var(--neoverse-border-width-thin) solid CanvasText;
+
+      &::before {
+        inline-size: 0;
+        background: transparent;
+        border-inline-start: var(--neoverse-prose-quote-rule-width) solid CanvasText;
+      }
+    }
+
+    :where(
+        .neoverse-callout,
+        .neoverse-prose .markdown-alert,
+        .neoverse-prose [data-callout],
+        .neoverse-prose blockquote[data-alert]
+      )
+      :where(.neoverse-callout__title, .markdown-alert-title, [data-callout-title]) {
+      color: CanvasText;
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *):is(
+        .neoverse-callout,
+        .neoverse-prose .markdown-alert,
+        .neoverse-prose [data-callout],
+        .neoverse-prose blockquote[data-alert]
+      ) {
+      background: var(--neoverse-callout-solid-background);
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    @media (forced-colors: active) {
+      :where(:scope, :scope *):is(
+          .neoverse-callout,
+          .neoverse-prose .markdown-alert,
+          .neoverse-prose [data-callout],
+          .neoverse-prose blockquote[data-alert]
+        ) {
+        background: Canvas;
+        border: var(--neoverse-border-width-thin) solid CanvasText;
+      }
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *):is(
+        .neoverse-callout,
+        .neoverse-prose .markdown-alert,
+        .neoverse-prose [data-callout],
+        .neoverse-prose blockquote[data-alert]
+      ) {
+      background: var(--neoverse-callout-frosted-fallback);
+      border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
+        var(--neoverse-frosted-nested-border, var(--neoverse-material-frosted-border));
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+
+      @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
+        background: var(--neoverse-callout-frosted-background);
+        -webkit-backdrop-filter: var(
+          --neoverse-frosted-nested-filter,
+          var(--neoverse-material-frosted-field-filter)
+        );
+        backdrop-filter: var(
+          --neoverse-frosted-nested-filter,
+          var(--neoverse-material-frosted-field-filter)
+        );
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      :where(:scope, :scope *):is(
+          .neoverse-callout,
+          .neoverse-prose .markdown-alert,
+          .neoverse-prose [data-callout],
+          .neoverse-prose blockquote[data-alert]
+        ) {
+        background: var(--neoverse-callout-frosted-fallback);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      :where(:scope, :scope *):is(
+          .neoverse-callout,
+          .neoverse-prose .markdown-alert,
+          .neoverse-prose [data-callout],
+          .neoverse-prose blockquote[data-alert]
+        ) {
+        background: Canvas;
+        border: var(--neoverse-border-width-thin) solid CanvasText;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    }
+  }
+}

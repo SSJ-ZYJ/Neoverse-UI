@@ -19,7 +19,7 @@ export const motionPlaygroundCopy = {
     label: localized('Language crossfade', '语言淡入淡出'),
     description: localized(
       'The copy crossfades in place while the brand, navigation, and preference boxes reconcile their widths on the spatial role. The preview and its selected control size stay active.',
-      '新旧文案在原位淡入淡出，标识、导航与偏好盒子按 spatial 角色同步伸缩。保留当前示例和已选控件尺寸。',
+      '新旧文案在原位淡入淡出，标识、导航与偏好容器按空间动效角色同步伸缩，同时保留当前示例与已选控件尺寸。',
     ),
     action: localized('Switch to Chinese', '切换到英文'),
     brand: localized('Neoverse UI', 'Neoverse UI'),

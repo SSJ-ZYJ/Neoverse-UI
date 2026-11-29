@@ -1,24 +1,57 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, provide, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, provide, shallowRef } from 'vue';
 import { applyFrameContextFromDocument, frameLocale } from '../../app/frame-state';
-import { preloadComponent } from '../../app/lazy-component';
+import { preloadComponent, preloadPreview } from '../../app/lazy-component';
 import { localize } from '../../content/playground-content';
 import { appearanceControls, applyPlaygroundLocale } from '../../runtime/playground-appearance';
 import { applyThemeMode } from '../../runtime/theme-runtime';
 import {
+  familyById,
+  isStageModule,
+  type LabModule,
   labModules,
-  type ModuleId,
+  moduleById,
+  resolveGalleryHash,
   resolveLabHash,
-  type SpecimenId,
+  specimenById,
 } from '../catalogue/lab-modules';
+import LabDocsPage from '../docs/LabDocsPage.vue';
 import LabSection from '../stage/LabSection.vue';
 
-const defaultModule: ModuleId = labModules[0].id;
+const defaultGallery = labModules.find(
+  (module) => module.canvas === 'stage' && module.component !== undefined,
+);
 const locale = frameLocale;
 const initialRoute = routeFromHash();
-const activeModule = shallowRef(
-  labModules.find((module) => module.id === (initialRoute?.moduleId ?? defaultModule)),
+const initialGallery = initialRoute === null ? galleryFromHash() : null;
+const activeRoute = shallowRef(initialRoute);
+const activeGallery = shallowRef<LabModule | undefined>(
+  initialRoute === null
+    ? initialGallery === null
+      ? defaultGallery
+      : moduleById(initialGallery.moduleId)
+    : undefined,
 );
+const activeSpecimen = computed(() => {
+  const id = activeRoute.value?.specimenId;
+  return id === undefined ? undefined : specimenById(id);
+});
+const activeFamily = computed(() =>
+  activeRoute.value === null ? undefined : familyById(activeRoute.value.familyId),
+);
+const stageGallery = computed(() =>
+  isStageModule(activeGallery.value) ? activeGallery.value : undefined,
+);
+const pageSession = computed(() => {
+  const preview = activeSpecimen.value?.preview;
+  return typeof preview === 'object' ? preview.createSession() : undefined;
+});
+const PagePreview = () => {
+  const preview = activeSpecimen.value?.preview;
+  return typeof preview === 'function'
+    ? preview(locale.value)
+    : pageSession.value?.render(locale.value);
+};
 
 let attributeObserver: MutationObserver | undefined;
 
@@ -33,51 +66,46 @@ provide(appearanceControls, {
   },
 });
 
-function routeFromHash() {
-  let value = '';
+function hashValue(): string {
   try {
-    value = decodeURIComponent(window.location.hash.slice(1));
+    return decodeURIComponent(window.location.hash.slice(1));
   } catch {
-    return null;
+    return window.location.hash.slice(1);
   }
-  return resolveLabHash(value);
 }
 
-function focusSpecimen(specimenId: SpecimenId): void {
-  void nextTick(() => {
-    window.requestAnimationFrame(() => {
-      document.getElementById(specimenId)?.scrollIntoView({
-        block: 'start',
-        inline: 'nearest',
-        behavior: 'auto',
-      });
-    });
-  });
+function routeFromHash() {
+  return resolveLabHash(hashValue());
 }
 
-async function syncActiveModule(): Promise<void> {
+function galleryFromHash() {
+  return resolveGalleryHash(hashValue());
+}
+
+async function syncActive(): Promise<void> {
   const nextRoute = routeFromHash();
-  if (nextRoute === null) {
+  if (nextRoute !== null) {
+    await preloadPreview(specimenById(nextRoute.specimenId)?.preview);
+    activeRoute.value = nextRoute;
+    activeGallery.value = undefined;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     return;
   }
 
-  const nextModule = labModules.find((module) => module.id === nextRoute.moduleId);
-  await preloadComponent(nextModule?.component);
-  activeModule.value = nextModule;
-  if (nextRoute.specimenId !== undefined) {
-    focusSpecimen(nextRoute.specimenId);
-  }
+  const nextGallery = galleryFromHash();
+  const nextModule = nextGallery === null ? defaultGallery : moduleById(nextGallery.moduleId);
+  if (isStageModule(nextModule)) await preloadComponent(nextModule.component);
+  activeRoute.value = null;
+  activeGallery.value = nextModule;
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 }
 
 function handleHashChange(): void {
-  void syncActiveModule();
+  void syncActive();
 }
 
 onMounted(() => {
   window.addEventListener('hashchange', handleHashChange);
-  if (initialRoute?.specimenId !== undefined) {
-    focusSpecimen(initialRoute.specimenId);
-  }
 
   // Keep the isolated frame reactive when test tooling mutates theme or language.
   attributeObserver = new MutationObserver(applyFrameContextFromDocument);
@@ -95,16 +123,41 @@ onBeforeUnmount(() => {
 
 <template>
   <main
-    data-design-lab-region="module"
+    :data-design-lab-region="stageGallery ? 'module' : undefined"
     class="mx-auto flex max-w-content flex-col gap-grid px-page-inline py-3"
   >
+    <template v-if="activeRoute && activeSpecimen">
+      <LabDocsPage
+        v-if="activeRoute.canvas === 'docs'"
+        :key="`docs-${activeSpecimen.id}`"
+        :locale="locale"
+        :family="activeFamily"
+        :specimen="activeSpecimen"
+        :session="pageSession"
+        :preview-pending="false"
+      />
+      <LabSection
+        v-else
+        :key="`page-${activeSpecimen.id}`"
+        :id="activeSpecimen.id"
+        :title="localize(activeSpecimen.label, locale)"
+        :description="
+          localize(
+            activeSpecimen.description ?? activeFamily?.description ?? activeSpecimen.label,
+            locale,
+          )
+        "
+      >
+        <PagePreview />
+      </LabSection>
+    </template>
     <LabSection
-      v-if="activeModule"
-      :id="activeModule.id"
-      :title="localize(activeModule.label, locale)"
-      :description="localize(activeModule.description, locale)"
+      v-else-if="stageGallery"
+      :id="stageGallery.id"
+      :title="localize(stageGallery.label, locale)"
+      :description="localize(stageGallery.description, locale)"
     >
-      <component :is="activeModule.component" :locale="locale" />
+      <component :is="stageGallery.component" :locale="locale" />
     </LabSection>
   </main>
 </template>

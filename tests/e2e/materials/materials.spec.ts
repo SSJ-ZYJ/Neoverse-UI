@@ -22,7 +22,7 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
     test(`the inset preset separates from the canvas without a border in ${theme}`, async ({
       page,
     }) => {
-      await page.goto(`/frame?theme=${theme}&lang=en#materials-surface`, {
+      await page.goto(`/frame?theme=${theme}&lang=en#materials`, {
         waitUntil: 'domcontentloaded',
       });
       const inset = page.locator('[data-surface-preset="inset"]');
@@ -109,7 +109,7 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
       page,
     }, testInfo) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(`/frame?theme=${theme}&lang=en#controls-button`, {
+      await page.goto(`/frame?theme=${theme}&lang=en#controls`, {
         waitUntil: 'domcontentloaded',
       });
       const primary = page
@@ -154,7 +154,7 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
     });
 
     test(`primary button keyboard focus keeps the primary ring in ${theme}`, async ({ page }) => {
-      await page.goto(`/frame?theme=${theme}&lang=en#controls-button`, {
+      await page.goto(`/frame?theme=${theme}&lang=en#controls`, {
         waitUntil: 'domcontentloaded',
       });
       const primary = page
@@ -178,7 +178,7 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
       page,
     }, testInfo) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(`/frame?theme=${theme}&lang=en#controls-button`, {
+      await page.goto(`/frame?theme=${theme}&lang=en#controls`, {
         waitUntil: 'domcontentloaded',
       });
       for (const button of [
@@ -325,7 +325,7 @@ test('the selected navigation row keeps readable ink on its Solid plate', async 
 }, testInfo) => {
   const mobile = testInfo.project.name === 'mobile';
   for (const theme of themes) {
-    await page.goto(`/?theme=${theme}&lang=zh&fps=0&material=solid#controls-button`, {
+    await page.goto(`/?theme=${theme}&lang=zh&fps=0&material=solid#controls-navigation-item`, {
       waitUntil: 'domcontentloaded',
     });
     if (mobile) await page.locator('[data-playground-nav-trigger]').click();

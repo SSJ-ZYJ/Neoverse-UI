@@ -1,10 +1,10 @@
 import { localized } from '../../content/playground-content';
 
 export const proseCopy = {
-  prose: localized('Prose & content semantics', '正文与内容语义'),
+  prose: localized('Markdown article', 'Markdown 综合正文'),
   proseDescription: localized(
-    'Read the rendered article with source syntax beside each example. The six heading sizes follow the article.',
-    '对照文章中的语法与渲染效果。文末集中展示六级标题字号。',
+    'A complete article combining headings, quotes, callouts, lists, tables, footnotes, disclosure, and inline prose semantics.',
+    '完整文章综合场景：组合标题、引用、提示块、列表、表格、脚注、折叠与行内正文语义。',
   ),
   title: localized('Write a release note people can use', '写一份好读的发布说明'),
   intro: localized('A release note helps readers answer one question:', '发布说明要回答一个问题：'),
@@ -22,6 +22,11 @@ export const proseCopy = {
     'For example: you can now export a preview without leaving the editor.',
     '例如：现在无需离开编辑器，就能导出预览。',
   ),
+  noteTitle: localized('Note', '提示'),
+  noteBody: localized(
+    'Dedicated showcases for GFM callouts, fenced code blocks, and dividers live in the Content & Markdown section.',
+    'GFM 提示块、围栏代码块与分隔线的独立变体对照已单独拆入「内容块」分类。',
+  ),
   draftTitle: localized('Start with the outcome', '先写结果，再写用法'),
   draftStart: localized('Open', '打开'),
   draftBridge: localized(' and replace vague notes such as', '，把含糊的'),
@@ -36,9 +41,14 @@ export const proseCopy = {
     '简短说明可以把操作单独放在一行：',
   ),
   shortFormatExample: localized('Preview → Export → Save a copy', '预览 → 导出 → 保存副本'),
-  releaseNote: localized(
-    '## New: export a reading preview\n\nOpen the preview, then choose Export to save a copy.',
-    '## 新增：导出阅读预览\n\n打开预览，选择「导出」即可保存副本。',
+  releaseNoteTitle: localized('New: export a reading preview', '新增：导出阅读预览'),
+  releaseNoteBefore: localized(
+    'Save screenshots manually from the preview.',
+    '手动截取并保存预览截图。',
+  ),
+  releaseNoteAfter: localized(
+    'Open the preview, then choose Export to save a copy.',
+    '打开预览，选择「导出」即可保存副本。',
   ),
   reviewTitle: localized('Review before publishing', '发布前核对'),
   reviewLead: localized('Read the note out loud.', '把说明读一遍。'),
@@ -96,90 +106,4 @@ export const proseCopy = {
   keyboardLead: localized('Activate the disclosure with', '用以下按键展开或收起附录：'),
   typeLink: localized('Typography scale', '查看排版层级'),
   readingLink: localized('Reading layout example', '查看阅读页面示例'),
-} as const;
-
-export const proseSyntax = {
-  heading1: { name: localized('Heading 1', '一级标题'), source: '# Release notes' },
-  heading2: { name: localized('Heading 2', '二级标题'), source: '## Start with the outcome' },
-  heading3: { name: localized('Heading 3', '三级标题'), source: '### Review before publishing' },
-  heading4: { name: localized('Heading 4', '四级标题'), source: '#### Image source' },
-  heading5: { name: localized('Heading 5', '五级标题'), source: '##### File naming' },
-  heading6: { name: localized('Heading 6', '六级标题'), source: '###### Keyboard check' },
-  paragraph: {
-    name: localized('Paragraph, bold, and italic', '段落、粗体和斜体'),
-    source: 'Plain text, **bold**, and *italic*.',
-  },
-  quotes: {
-    name: localized('Block quote and nested block quote', '引用与嵌套引用'),
-    source: '> Quote text\n>\n> > Nested quote text',
-  },
-  inlineCodeAndStrike: {
-    name: localized('Inline code and strikethrough (extension)', '行内代码和删除线（扩展）'),
-    source: '`CHANGELOG.md` · ~~various improvements~~',
-  },
-  lists: {
-    name: localized('Ordered and nested unordered lists', '有序列表与嵌套无序列表'),
-    source: '1. First item\n2. Second item\n   - Nested item',
-  },
-  hardBreak: {
-    name: localized('Hard line break (backslash before newline)', '硬换行（行末反斜杠）'),
-    source: 'First line\\\nSecond line',
-  },
-  fencedCode: {
-    name: localized('Fenced code block', '围栏代码块'),
-    source: '```markdown\n## New: export a reading preview\n```',
-  },
-  emphasisAndFootnote: {
-    name: localized('Bold italic and footnote reference (extension)', '粗斜体与脚注引用（扩展）'),
-    source: '***Read the note out loud.*** Check the instructions.[^1]',
-  },
-  tasks: {
-    name: localized('Task list (extension)', '任务列表（扩展）'),
-    source: '- [x] Verify the action label\n- [ ] Open each link',
-  },
-  table: {
-    name: localized(
-      'Table with left, center, and right alignment (extension)',
-      '左、中、右对齐表格（扩展）',
-    ),
-    source: '| Item | Count | Check |\n| :--- | :---: | ---: |\n| Action | 1 | Verify the label |',
-  },
-  footnoteAndAutolink: {
-    name: localized(
-      'Footnote definition and bare URL autolink (extensions)',
-      '脚注定义与裸网址自动链接（扩展）',
-    ),
-    source: '[^1]: CommonMark reference: https://commonmark.org/',
-  },
-  disclosure: {
-    name: localized('Disclosure (HTML)', '折叠区块（HTML）'),
-    source: '<details>\n  <summary>Appendix</summary>\n  Content\n</details>',
-  },
-  image: {
-    name: localized('Image (Markdown) and figure caption (HTML)', '图片（Markdown）与图注（HTML）'),
-    source:
-      '![Neoverse site icon](release.png)\n\n<figure>\n  <img src="release.png" alt="Neoverse site icon">\n  <figcaption>Image caption</figcaption>\n</figure>',
-  },
-  boldCode: {
-    name: localized('Bold inline code', '加粗的行内代码'),
-    source: '**`release.png`**',
-  },
-  definitions: {
-    name: localized(
-      'Definition list, abbreviation, and highlight (HTML)',
-      '定义列表、缩写与高亮（HTML）',
-    ),
-    source:
-      '<dl>\n  <dt><abbr title="Portable Network Graphics">PNG</abbr></dt>\n  <dd><mark>Description</mark></dd>\n</dl>',
-  },
-  keyboard: {
-    name: localized('Keyboard keys (HTML)', '键盘按键（HTML）'),
-    source: '<kbd>Enter</kbd> / <kbd>Space</kbd>',
-  },
-  rule: { name: localized('Thematic break', '分隔线'), source: '---' },
-  links: {
-    name: localized('Link and bold link text', '链接与加粗的链接文字'),
-    source:
-      '[Typography scale](#foundation-typography)\n[**Reading layout example**](#composition-reading)',
-  },
 } as const;

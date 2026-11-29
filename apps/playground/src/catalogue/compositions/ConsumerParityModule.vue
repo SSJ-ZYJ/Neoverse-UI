@@ -141,7 +141,7 @@ const languageOptions = computed(
         </header>
 
         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-contract-summary>
-          <UiSurface surface="glass-subtle" class="grid gap-1 rounded-card p-4">
+          <UiSurface surface="auto" class="grid gap-1 rounded-card p-4">
             <span class="text-caption text-muted">{{
               localize(contractCopy.canonical, props.locale)
             }}</span>
@@ -149,7 +149,7 @@ const languageOptions = computed(
               contractLabSummary.canonicalShared
             }}</strong>
           </UiSurface>
-          <UiSurface surface="glass-subtle" class="grid gap-1 rounded-card p-4">
+          <UiSurface surface="auto" class="grid gap-1 rounded-card p-4">
             <span class="text-caption text-muted">{{
               localize(contractCopy.releaseVisual, props.locale)
             }}</span>
@@ -157,7 +157,7 @@ const languageOptions = computed(
               contractLabSummary.releaseVisual
             }}</strong>
           </UiSurface>
-          <UiSurface surface="glass-subtle" class="grid gap-1 rounded-card p-4">
+          <UiSurface surface="auto" class="grid gap-1 rounded-card p-4">
             <span class="text-caption text-muted">{{
               localize(contractCopy.runtime, props.locale)
             }}</span>
@@ -165,7 +165,7 @@ const languageOptions = computed(
               contractLabSummary.runtimeValidated
             }}</strong>
           </UiSurface>
-          <UiSurface surface="glass-subtle" class="grid gap-1 rounded-card p-4">
+          <UiSurface surface="auto" class="grid gap-1 rounded-card p-4">
             <span class="text-caption text-muted">{{
               localize(contractCopy.parity, props.locale)
             }}</span>
@@ -256,7 +256,7 @@ const languageOptions = computed(
         </header>
 
         <UiSurface
-          surface="glass-elevated"
+          surface="auto"
           class="grid min-h-64 min-w-0 content-center gap-4 rounded-panel p-5"
         >
           <UiStatusIndicator status="success" pulse role="status">
@@ -280,7 +280,7 @@ const languageOptions = computed(
             <UiAction
               v-for="action in heroActions"
               :key="action.label"
-              href="#consumer-parity"
+              href="#lab-consumer-parity"
               @click.prevent
               variant="secondary"
               size="md"
@@ -306,7 +306,7 @@ const languageOptions = computed(
         </header>
 
         <UiSurface
-          surface="glass-elevated"
+          surface="auto"
           class="flex min-h-40 min-w-0 items-center justify-center rounded-panel p-2 sm:p-4"
           content-overflow="visible"
         >
@@ -321,7 +321,7 @@ const languageOptions = computed(
               v-for="item in navigationItems"
               :key="item.id"
               class="consumer-parity-dock__item"
-              href="#consumer-parity"
+              href="#lab-consumer-parity"
               :label="item.label"
               :active="item.id === activeNavigationId"
               :compact="compactNavigation"

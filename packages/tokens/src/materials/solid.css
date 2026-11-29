@@ -24,5 +24,10 @@
       var(--neoverse-color-status-danger) var(--neoverse-effect-alpha-soft),
       var(--neoverse-material-solid-group)
     );
+    --neoverse-material-solid-well: color-mix(
+      in srgb,
+      var(--neoverse-color-text-primary) 9%,
+      var(--neoverse-material-solid-inset)
+    );
   }
 }

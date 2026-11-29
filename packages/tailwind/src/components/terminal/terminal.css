@@ -152,8 +152,11 @@
     padding-inline-end: var(--neoverse-space-3);
     overflow-x: auto;
     overflow-y: hidden;
-    scrollbar-width: thin;
     white-space: nowrap;
+
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-width: thin;
+    }
   }
 
   .ui-terminal-prompt__lead {

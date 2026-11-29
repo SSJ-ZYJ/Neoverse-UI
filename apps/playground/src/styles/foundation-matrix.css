@@ -12,6 +12,13 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }
 
+@container (min-width: 54rem) {
+  .playground-foundation-grid,
+  .playground-foundation-nesting-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .playground-foundation-stage {
   position: relative;
   overflow: hidden;

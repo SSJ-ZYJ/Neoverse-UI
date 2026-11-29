@@ -231,7 +231,7 @@ export const borderStyleTokens: NamedToken[] = Object.entries(cssVariables.borde
   ([label, variable]) => ({ label: localized(label, label), variable }),
 );
 
-const shadowAliasNames = ['control', 'raised', 'card', 'overlay', 'modal'];
+const shadowAliasNames = ['control', 'float', 'raised', 'card', 'overlay', 'modal'];
 const shadowTokenEntries = Object.entries(cssVariables.shadow);
 const toShadowToken = ([label, variable]: [string, string]): NamedToken => ({
   label: localized(label, label),

@@ -9,7 +9,9 @@ const roles = [
 
 for (const theme of ['light', 'dark'] as const) {
   test(`${theme} theme keeps text roles above their contrast floors`, async ({ page }) => {
-    await page.goto(`/frame?theme=${theme}&lang=en#typography`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`/frame?theme=${theme}&lang=en#foundation-typography`, {
+      waitUntil: 'domcontentloaded',
+    });
     await expect(page.locator('#foundation-typography')).toBeVisible();
 
     const samples = await page.evaluate(
@@ -33,7 +35,9 @@ for (const theme of ['light', 'dark'] as const) {
 
 test('both themes resolve different text colors for the same roles', async ({ page }) => {
   const read = async (theme: 'light' | 'dark') => {
-    await page.goto(`/frame?theme=${theme}&lang=en#typography`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`/frame?theme=${theme}&lang=en#foundation-typography`, {
+      waitUntil: 'domcontentloaded',
+    });
     const samples = await page.evaluate(measureContrast, ['.text-primary', '.text-secondary']);
     return samples.map((sample) => sample.foreground);
   };

@@ -46,8 +46,19 @@
     .neoverse-prose details,
     .neoverse-prose table,
     .neoverse-prose blockquote,
-    .neoverse-prose pre
+    .neoverse-prose pre,
+    .neoverse-code-block,
+    .neoverse-prose figure[data-code-block],
+    .neoverse-callout,
+    .neoverse-prose .markdown-alert,
+    .neoverse-prose [data-callout],
+    .ui-surface-well
   ) {
+    --neoverse-material-frosted-well-fill: color-mix(
+      in srgb,
+      var(--neoverse-color-text-primary) 10%,
+      var(--neoverse-material-frosted-group-nested-fill)
+    );
     --neoverse-material-frosted-control-fallback: var(--neoverse-material-frosted-base-elevated);
     --neoverse-material-frosted-control-fill: color-mix(
       in srgb,
@@ -137,7 +148,7 @@
 
     --neoverse-material-frosted-primary: color-mix(
       in srgb,
-      var(--neoverse-material-frosted-primary-fallback) 90%,
+      var(--neoverse-material-frosted-primary-fallback) 78%,
       transparent
     );
     --neoverse-material-frosted-danger: color-mix(

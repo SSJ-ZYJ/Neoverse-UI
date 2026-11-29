@@ -30,6 +30,14 @@ export type {
   LayoutWidthSample,
 } from './layout/layout-width.js';
 export { animateLayoutWidths, captureLayoutWidths } from './layout/layout-width.js';
+export type { MotionTrackAnimation, MotionTrackOptions } from './layout/motion-track.js';
+export {
+  animateMotionTrack,
+  resolveMotionDistance,
+  resolveMotionDuration,
+  resolveMotionEasing,
+  sampleCubicBezier,
+} from './layout/motion-track.js';
 export { attachSegmentedControlSlider } from './layout/segmented-control-slider.js';
 export { attachSelectionIndicator } from './layout/selection-indicator.js';
 export type {

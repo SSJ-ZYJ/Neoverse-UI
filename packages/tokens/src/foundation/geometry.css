@@ -24,6 +24,10 @@
     --neoverse-border-width-thin: 1px;
     --neoverse-border-width-strong: 2px;
     --neoverse-border-style-solid: solid;
+    --neoverse-border-style-dashed: dashed;
+    --neoverse-border-style-dotted: dotted;
+    --neoverse-border-style-double: double;
+    --neoverse-border-style-none: none;
     --neoverse-shadow-none: none;
     /* Elevation is broad and quiet: the reference products use ambient depth
        rather than the tight, high-contrast shadows of a generic component kit. */

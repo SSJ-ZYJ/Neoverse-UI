@@ -3,15 +3,23 @@
   align-items: stretch;
   border-radius: var(--neoverse-radius-card);
   overflow: hidden;
-  box-shadow: var(--neoverse-shadow-card);
+  box-shadow: var(--neoverse-material-glass-elevated-shadow);
   --neoverse-page-transition-radius: var(--neoverse-radius-card);
+}
+
+[data-neoverse-material='solid'] .playground-page-transition-stage {
+  box-shadow: var(--neoverse-material-solid-raised-shadow);
+}
+
+[data-neoverse-material='frosted'] .playground-page-transition-stage {
+  box-shadow: var(--neoverse-material-frosted-panel-shadow);
 }
 
 .playground-page-card {
   display: grid;
   min-block-size: 100%;
+  padding: 0;
   border-radius: var(--neoverse-radius-card);
-  background: var(--neoverse-color-surface-raised);
   box-shadow: none;
 }
 
@@ -139,28 +147,23 @@
   inline-size: 100%;
   block-size: 2.75rem;
   padding: var(--neoverse-space-2);
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
   border-radius: var(--neoverse-radius-control);
-  background:
-    radial-gradient(
-      circle at 22% 24%,
-      color-mix(in srgb, var(--neoverse-color-accent-primary) 24%, transparent),
-      transparent 68%
-    ),
-    var(--neoverse-color-accent-soft);
+  background-image: radial-gradient(
+    circle at 22% 24%,
+    color-mix(in srgb, var(--neoverse-color-accent-primary) 24%, transparent),
+    transparent 68%
+  );
 }
 
 .playground-page-card__figure[data-page='reading'] {
   inline-size: 62%;
   block-size: 3.5rem;
   border-radius: var(--neoverse-radius-card);
-  background:
-    radial-gradient(
-      circle at 78% 28%,
-      color-mix(in srgb, var(--neoverse-color-accent-secondary) 28%, transparent),
-      transparent 68%
-    ),
-    var(--neoverse-color-accent-secondary-soft);
+  background-image: radial-gradient(
+    circle at 78% 28%,
+    color-mix(in srgb, var(--neoverse-color-accent-secondary) 28%, transparent),
+    transparent 68%
+  );
 }
 
 .playground-page-card__figure[data-page='pipeline'] {
@@ -168,13 +171,11 @@
   block-size: 2.25rem;
   border-radius: var(--neoverse-radius-pill);
   align-content: center;
-  background:
-    radial-gradient(
-      circle at 50% 50%,
-      color-mix(in srgb, var(--neoverse-color-accent-tertiary) 26%, transparent),
-      transparent 70%
-    ),
-    var(--neoverse-color-accent-soft);
+  background-image: radial-gradient(
+    circle at 50% 50%,
+    color-mix(in srgb, var(--neoverse-color-accent-tertiary) 26%, transparent),
+    transparent 70%
+  );
 }
 
 .playground-page-card__figure-orb {

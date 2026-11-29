@@ -88,16 +88,36 @@
   :where(.ui-toast__action > :is(a, button):not(.ui-button)) {
     --neoverse-prose-link-decoration-color: var(--neoverse-prose-link-decoration);
     color: var(--neoverse-prose-link-foreground);
-    /* The background strip paints per inline fragment, so a wrapped link keeps
-       its rounded underline on every line without shifting the text. */
-    background-image: linear-gradient(
-      var(--neoverse-prose-link-decoration-color),
-      var(--neoverse-prose-link-decoration-color)
-    );
-    background-position: left bottom;
+    /* Paint a complete pill-ended underline from three layers: two circular
+       caps at the inline ends and a straight strip between them. Each line
+       fragment keeps both caps when a link wraps. */
+    background-image:
+      radial-gradient(
+        circle at 50% 50%,
+        var(--neoverse-prose-link-decoration-color) 0 var(--neoverse-prose-link-underline-radius),
+        transparent
+          calc(var(--neoverse-prose-link-underline-radius) + var(--neoverse-border-width-thin) / 2)
+      ),
+      radial-gradient(
+        circle at 50% 50%,
+        var(--neoverse-prose-link-decoration-color) 0 var(--neoverse-prose-link-underline-radius),
+        transparent
+          calc(var(--neoverse-prose-link-underline-radius) + var(--neoverse-border-width-thin) / 2)
+      ),
+      linear-gradient(
+        var(--neoverse-prose-link-decoration-color),
+        var(--neoverse-prose-link-decoration-color)
+      );
+    background-position:
+      left var(--neoverse-prose-link-underline-size) bottom,
+      right var(--neoverse-prose-link-underline-size) bottom,
+      center bottom;
     background-repeat: no-repeat;
-    background-size: auto var(--neoverse-prose-link-underline-size);
-    border-radius: var(--neoverse-prose-link-underline-radius);
+    background-size:
+      var(--neoverse-prose-link-underline-size) var(--neoverse-prose-link-underline-size),
+      var(--neoverse-prose-link-underline-size) var(--neoverse-prose-link-underline-size),
+      calc(100% - (var(--neoverse-prose-link-underline-size) * 3))
+      var(--neoverse-prose-link-underline-size);
     padding-block-end: var(--neoverse-prose-link-underline-offset);
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
@@ -110,7 +130,6 @@
   .neoverse-prose a:focus-visible,
   :where(.ui-toast__action > :is(a, button):not(.ui-button)):focus-visible {
     --neoverse-prose-link-decoration-color: var(--neoverse-prose-link-hover-decoration);
-    border-radius: var(--neoverse-radius-xs);
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }
@@ -208,7 +227,11 @@
   }
 
   @scope (.material-glass-scope) {
-    .neoverse-prose :is(pre, blockquote:not(:where(.neoverse-prose blockquote blockquote))) {
+    .neoverse-prose
+      :is(
+        pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre)),
+        blockquote:not(:where(.neoverse-prose blockquote blockquote))
+      ) {
       --neoverse-glass-tier: subtle;
       --neoverse-material-edge-refraction-width: var(
         --neoverse-material-glass-subtle-edge-refraction-width
@@ -288,7 +311,7 @@
     box-shadow: var(--neoverse-prose-kbd-shadow);
   }
 
-  .neoverse-prose pre {
+  .neoverse-prose pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre)) {
     max-width: 100%;
     overflow: auto;
     border: 0;
@@ -302,8 +325,11 @@
     font-family: var(--neoverse-typography-code-font-family);
     font-size: var(--neoverse-font-size-sm);
     line-height: var(--neoverse-line-height-normal);
-    scrollbar-color: var(--neoverse-scrollbar-thumb) transparent;
-    scrollbar-width: thin;
+
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-color: var(--neoverse-scrollbar-thumb) transparent;
+      scrollbar-width: thin;
+    }
   }
 
   .neoverse-prose pre code {
@@ -334,13 +360,6 @@
     font-size: var(--neoverse-typography-caption-size);
     line-height: var(--neoverse-typography-caption-line-height);
     text-align: center;
-  }
-
-  .neoverse-prose hr {
-    margin-block: var(--neoverse-space-8);
-    border: 0;
-    border-block-start: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
-      var(--neoverse-prose-rule);
   }
 
   .neoverse-prose abbr[title] {
@@ -379,7 +398,11 @@
       text-decoration: underline;
     }
 
-    .neoverse-prose :is(pre, blockquote:not(:where(.neoverse-prose blockquote blockquote))) {
+    .neoverse-prose
+      :is(
+        pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre)),
+        blockquote:not(:where(.neoverse-prose blockquote blockquote))
+      ) {
       --neoverse-glass-tier: initial;
       background: Canvas;
       box-shadow: none;
@@ -400,13 +423,18 @@
   }
 
   @media (prefers-reduced-transparency: reduce) {
-    .neoverse-prose :where(blockquote, pre) {
+    .neoverse-prose
+      :where(blockquote, pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre))) {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
 
     @scope (.material-glass-scope) {
-      .neoverse-prose :is(pre, blockquote:not(:where(.neoverse-prose blockquote blockquote))) {
+      .neoverse-prose
+        :is(
+          pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre)),
+          blockquote:not(:where(.neoverse-prose blockquote blockquote))
+        ) {
         --neoverse-glass-tier: initial;
         background: var(--neoverse-material-glass-subtle-background-fallback);
       }
@@ -416,13 +444,9 @@
 
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
-    :where(:scope, :scope *):is(.neoverse-prose hr) {
-      border-block-start-color: var(--neoverse-material-solid-divider);
-    }
-
     :where(:scope, :scope *):is(
         .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
-        .neoverse-prose pre
+        .neoverse-prose pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre))
       ) {
       background: var(--neoverse-material-solid-inset);
       box-shadow: none;
@@ -443,7 +467,7 @@
     @media (forced-colors: active) {
       :where(:scope, :scope *):is(
           .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
-          .neoverse-prose pre,
+          .neoverse-prose pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre)),
           .neoverse-prose :is(code, kbd):not(pre *)
         ) {
         background: Canvas;
@@ -458,13 +482,9 @@
   }
 
   @scope (.material-frosted-scope) {
-    :where(:scope, :scope *):is(.neoverse-prose hr) {
-      border-block-start-color: var(--neoverse-material-frosted-divider);
-    }
-
     :where(:scope, :scope *):is(
         .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
-        .neoverse-prose pre
+        .neoverse-prose pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre))
       ) {
       background: var(--neoverse-material-frosted-field-fallback);
       border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
@@ -508,7 +528,7 @@
     @media (prefers-reduced-transparency: reduce) {
       :where(:scope, :scope *):is(
           .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
-          .neoverse-prose pre
+          .neoverse-prose pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre))
         ) {
         background: var(--neoverse-material-frosted-field-fallback);
         -webkit-backdrop-filter: none;
@@ -527,7 +547,7 @@
     @media (forced-colors: active) {
       :where(:scope, :scope *):is(
           .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
-          .neoverse-prose pre,
+          .neoverse-prose pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre)),
           .neoverse-prose :is(code, kbd):not(pre *)
         ) {
         background: Canvas;

@@ -6,16 +6,14 @@ import {
   catalogueSecondary,
   formatLocalized,
   type Locale,
-  type LocalizedText,
   localize,
   localized,
 } from '../../content/playground-content';
 import {
-  type LabModule,
+  browsableSpecimensForFamily,
+  type LabFamilyEntry,
   type LabSpecimen,
-  labModules,
-  labSpecimens,
-  type ModuleId,
+  labFamilies,
   type SpecimenId,
 } from '../catalogue/lab-modules';
 import type { SpecimenSession } from '../specimens/lab-specimen-config';
@@ -33,8 +31,7 @@ import {
 
 const props = defineProps<{
   locale: Locale;
-  module: LabModule | undefined;
-  category: LocalizedText | undefined;
+  family: LabFamilyEntry | undefined;
   specimen: LabSpecimen | undefined;
   session: SpecimenSession | undefined;
   previewPending: boolean;
@@ -42,7 +39,7 @@ const props = defineProps<{
   surface: ShowcaseSurface;
 }>();
 const emit = defineEmits<{
-  navigate: [module: ModuleId | SpecimenId];
+  navigate: [specimen: SpecimenId];
   background: [value: string];
   surface: [value: string];
 }>();
@@ -54,10 +51,7 @@ const FocusedSpecimen = () => {
 };
 
 const copy = {
-  summary: localized(
-    '{modules} modules · {specimens} specimens',
-    '{modules} 个模块 · {specimens} 个示例',
-  ),
+  summary: localized('{families} families · {pages} pages', '{families} 个分类 · {pages} 个页面'),
   move: localized('Move preview', '移动预览'),
   moveHint: localized(
     'Drag, or use the arrow keys. Press Home to recenter.',
@@ -72,9 +66,6 @@ const copy = {
 
 const specimenSecondary = computed(() =>
   props.specimen === undefined ? undefined : catalogueSecondary(props.specimen.label, props.locale),
-);
-const moduleSecondary = computed(() =>
-  props.module === undefined ? undefined : catalogueSecondary(props.module.label, props.locale),
 );
 
 const {
@@ -102,8 +93,11 @@ const backgroundOptions = computed(() =>
 );
 const overviewSummary = computed(() =>
   formatLocalized(copy.summary, props.locale, {
-    modules: labModules.length,
-    specimens: labSpecimens.length,
+    families: labFamilies.length,
+    pages: labFamilies.reduce(
+      (total, family) => total + browsableSpecimensForFamily(family.id).length,
+      0,
+    ),
   }),
 );
 </script>
@@ -214,8 +208,8 @@ const overviewSummary = computed(() =>
       class="playground-stage__specimen"
     >
       <header class="playground-stage__heading">
-        <p v-if="module" class="text-label-sm font-label text-secondary">
-          {{ localize(module.label, locale) }}
+        <p v-if="family" class="text-label-sm font-label text-secondary">
+          {{ localize(family.label, locale) }}
         </p>
         <h2
           id="stage-title"
@@ -253,43 +247,6 @@ const overviewSummary = computed(() =>
           {{ localize(appCopy.loadingPreview, locale) }}
         </p>
         <FocusedSpecimen v-else />
-      </div>
-    </section>
-
-    <section v-else-if="module" aria-labelledby="stage-title" class="playground-stage__module">
-      <header :key="module.id" class="playground-stage__heading">
-        <p v-if="category" class="text-label-sm font-label text-secondary">
-          {{ localize(category, locale) }}
-        </p>
-        <h2
-          id="stage-title"
-          tabindex="-1"
-          data-stage-heading
-          class="text-heading font-heading tracking-heading text-primary"
-        >
-          {{ localize(module.label, locale) }}
-          <span
-            v-if="moduleSecondary"
-            class="playground-stage__title-secondary"
-            lang="en"
-            aria-hidden="true"
-          >
-            {{ moduleSecondary }}
-          </span>
-        </h2>
-        <p class="max-w-reading text-body-lg text-secondary">
-          {{ localize(module.description, locale) }}
-        </p>
-      </header>
-      <div
-        data-design-lab-region="module"
-        class="grid min-w-0 gap-grid"
-        :aria-busy="previewPending || undefined"
-      >
-        <p v-if="previewPending" role="status" class="text-body text-secondary">
-          {{ localize(appCopy.loadingPreview, locale) }}
-        </p>
-        <component v-else :is="module.component" :key="module.id" :locale="locale" />
       </div>
     </section>
 

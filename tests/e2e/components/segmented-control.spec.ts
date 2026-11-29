@@ -517,6 +517,106 @@ test.describe('segmented control', () => {
     await expect(thumb).toHaveCSS('transition-duration', /^0.24s, 0.24s, 0.24s, /);
   });
 
+  test('desktop theme reveal originates at each newly selected button and cuts out rapid reversals', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.use.hasTouch === true, 'The compact toolbar has no theme segments');
+    await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
+    await page.goto('/?theme=light&lang=en&fps=0');
+    test.skip(
+      !(await page.evaluate(
+        () =>
+          typeof document.startViewTransition === 'function' &&
+          typeof CSS.registerProperty === 'function',
+      )),
+      'The engine has no animated view-transition reveal',
+    );
+    const root = page.locator('html');
+    const theme = page.locator('[data-playground-theme-control="segments"]');
+    const thumb = theme.locator('.ui-segmented-control__slider');
+    const system = theme.getByRole('radio', { name: 'System', exact: true });
+    const light = theme.getByRole('radio', { name: 'Light', exact: true });
+    const dark = theme.getByRole('radio', { name: 'Dark', exact: true });
+    await expect(thumb).toHaveAttribute('data-ready', 'true');
+
+    const centerOf = async (locator: typeof dark) => {
+      const box = await locator.boundingBox();
+      if (!box) throw new Error('Theme option is not laid out');
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    const readRevealCenter = () =>
+      root.evaluate((element) => {
+        const raw = element.style.getPropertyValue('--neoverse-appearance-reveal-center').trim();
+        const [rawX = '', rawY = ''] = raw.split(/\s+/);
+        return { x: Number.parseFloat(rawX), y: Number.parseFloat(rawY) };
+      });
+    const pauseRevealAt = (time: number) =>
+      page.waitForFunction((targetTime) => {
+        const reveal = document
+          .getAnimations()
+          .find(
+            (entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-theme-reveal',
+          );
+        if (!reveal) return false;
+        reveal.pause();
+        reveal.currentTime = targetTime;
+        return true;
+      }, time);
+
+    // 1. Light -> Dark expands from Dark button's center (not the control's center).
+    const darkCenter = await centerOf(dark);
+    const lightCenter = await centerOf(light);
+    const controlCenter = await centerOf(theme);
+    await dark.click();
+    await pauseRevealAt(160);
+    const darkOrigin = await readRevealCenter();
+    expect(Math.abs(darkOrigin.x - darkCenter.x)).toBeLessThan(1);
+    expect(Math.abs(darkOrigin.y - darkCenter.y)).toBeLessThan(1);
+    expect(Math.abs(darkOrigin.x - controlCenter.x)).toBeGreaterThan(20);
+
+    // 2. Rapid reversal Light -> Dark -> Light mounts the outgoing-palette mirror inside the cutout so neither the old button nor the control shell flashes.
+    await light.click();
+    await expect(root).toHaveAttribute('data-neoverse-appearance-cutout', '');
+    await expect(page.locator('[data-neoverse-appearance-mirror="theme-reveal"]')).toHaveCount(1);
+    await expect(light).toBeChecked();
+    await expect(root).toHaveAttribute('data-theme', 'light');
+    await expect(root).not.toHaveAttribute('data-neoverse-appearance-cutout');
+    await expect(page.locator('[data-neoverse-appearance-mirror]')).toHaveCount(0);
+
+    // 3. Dark -> Light expands from Light button's center, then rapid reversal back to Dark cuts out and settles cleanly.
+    await dark.click();
+    await expect(root).toHaveAttribute('data-theme', 'dark');
+    await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
+
+    await light.click();
+    await pauseRevealAt(160);
+    const lightOrigin = await readRevealCenter();
+    expect(Math.abs(lightOrigin.x - lightCenter.x)).toBeLessThan(1);
+    expect(Math.abs(lightOrigin.y - lightCenter.y)).toBeLessThan(1);
+
+    await dark.click();
+    await expect(root).toHaveAttribute('data-neoverse-appearance-cutout', '');
+    await expect(dark).toBeChecked();
+    await expect(root).toHaveAttribute('data-theme', 'dark');
+    await expect(root).not.toHaveAttribute('data-neoverse-appearance-cutout');
+
+    // 4. Dark -> System (Light OS) expands from System button's center.
+    const systemCenter = await centerOf(system);
+    await system.click();
+    await pauseRevealAt(160);
+    const systemOrigin = await readRevealCenter();
+    expect(Math.abs(systemOrigin.x - systemCenter.x)).toBeLessThan(1);
+    expect(Math.abs(systemOrigin.y - systemCenter.y)).toBeLessThan(1);
+    expect(Math.abs(systemOrigin.x - controlCenter.x)).toBeGreaterThan(20);
+    await page.evaluate(() => {
+      document
+        .getAnimations()
+        .find((entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-theme-reveal')
+        ?.finish();
+    });
+    await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
+  });
+
   test('the Motion language button slides the toolbar selection during the crossfade', async ({
     page,
   }, testInfo) => {

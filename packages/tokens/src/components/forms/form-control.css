@@ -61,6 +61,8 @@
     --neoverse-choice-control-shadow: var(--neoverse-shadow-inset), var(--neoverse-shadow-control);
     --neoverse-choice-control-webgl-shadow: initial;
     --neoverse-choice-control-active-shadow: var(--neoverse-effect-choice-filled-shadow);
+    --neoverse-choice-control-check-delay: calc(var(--neoverse-motion-feedback-duration) * 0.35);
+    --neoverse-choice-control-press-scale: 0.92;
     --neoverse-choice-control-disabled-opacity: var(--neoverse-effect-disabled-content-opacity);
     --neoverse-choice-control-label-gap: var(--neoverse-space-2);
     --neoverse-choice-control-group-gap: var(--neoverse-space-3);
@@ -70,13 +72,18 @@
       var(--neoverse-space-5) -
       var(--neoverse-border-width-strong)
     );
+    --neoverse-switch-thumb-press-width: calc(
+      var(--neoverse-switch-thumb-size) +
+      var(--neoverse-space-1)
+    );
     --neoverse-switch-thumb-inset: calc(
       (var(--neoverse-switch-block-size) - var(--neoverse-switch-thumb-size)) /
       2
     );
-    /* Keep the unchecked thumb distinct from the pale track. Dark remaps it
-       to a light neutral against the dark track. */
-    --neoverse-switch-thumb-background: var(--neoverse-color-text-muted);
+    /* The thumb is the control's only movable shape. Light places it on a pale
+       track, so the porcelain fill must stay lighter than the canvas; Dark
+       remaps this role to its existing porcelain. */
+    --neoverse-switch-thumb-background: var(--neoverse-color-white);
     --neoverse-switch-thumb-active-background: var(--neoverse-color-white);
     --neoverse-switch-thumb-shadow: var(--neoverse-shadow-control);
     --neoverse-field-gap: var(--neoverse-space-2);

@@ -137,6 +137,13 @@ Import the shared theme when your application already builds Tailwind CSS 4:
 
 Then omit the component package's `index.css` import. Use semantic utilities or customize through `--neoverse-*` variables.
 
+## Integration notes
+
+- **Immersive scrollbars in rounded containers**: Add `class="scrollbar-immersive"` on `<html>` (or individual scroll containers) so nested scrollbars share the library's immersive rail, and reserve `UiScrollbar` for document-level scrolling. Never declare bare `scrollbar-width` or `scrollbar-color` rules on scrollable elements outside `@supports not selector(::-webkit-scrollbar)`, because Chromium disables `::-webkit-scrollbar` pseudo-elements when standard scrollbar properties are present. Vertical and horizontal tracks automatically inset via `--neoverse-scrollbar-immersive-track-margin` so thumbs stay clear of rounded corners; override it to `var(--neoverse-radius-card)` on large `rounded-panel` scroll ports.
+- **Reuse shared surfaces and recessed wells**: Use `UiCard`, `UiControlSurface`, and `.ui-surface-well` (for recessed tracks, plots, and embedded preview stages) instead of custom borders or backgrounds so surfaces adapt across Aurora Glass, Solid, and Frosted automatically. Do not add top white inset strokes (`inset 0 1px 0`) over controls, form fields, badges, or notices.
+- **Reuse `@neoverse-ui/motion` primitives**: Drive disclosure panels, layout width/size changes, motion tracks, shape changes, and route/content swaps with `@neoverse-ui/motion` (`animateDisclosure`, `animateLayoutWidths`, `attachLayoutSizeMotion`, `animateMotionTrack`, `startViewTransition`, and `--neoverse-motion-shape-transition`) rather than hardcoded CSS animations. Note that `motionDistances` exports CSS custom-property names (`--neoverse-motion-distance-*`), so wrap them in `var(...)` in CSS or resolve pixel lengths with `resolveMotionDistance()`.
+- **Preserve floating elevation around scroll and transition regions**: `UiTable` and `UiSegmentedControl` carry floating outer shadows across all three materials; avoid wrapping them in tight `overflow: hidden` boxes without shadow clearance. When using `variant: 'dissolve'`, place `data-neoverse-dissolve` directly on the dissolving surface rather than on a separate painted wrapper.
+
 ## Packages
 
 | Package | Provides |

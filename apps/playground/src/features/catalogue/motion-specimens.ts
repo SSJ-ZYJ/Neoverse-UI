@@ -22,30 +22,35 @@ export const motionModules = [
     id: 'motion-tokens',
     label: localized('Motion tokens', '动效令牌'),
     description: moduleCopy.motion.primitive.description,
+    canvas: 'stage',
     component: MotionTokensModule,
   },
   {
     id: 'motion-presence',
     label: moduleCopy.motion.presence.label,
     description: moduleCopy.motion.presence.description,
+    canvas: 'stage',
     component: MotionPresenceModule,
   },
   {
     id: 'motion-playground',
     label: motionPlaygroundCopy.label,
     description: motionPlaygroundCopy.description,
+    canvas: 'stage',
     component: MotionPlaygroundModule,
   },
   {
     id: 'motion-disclosure',
     label: moduleCopy.motion.disclosure.label,
     description: moduleCopy.motion.disclosure.description,
+    canvas: 'stage',
     component: MotionDisclosureModule,
   },
   {
     id: 'motion-page',
     label: moduleCopy.motion.page.label,
     description: moduleCopy.motion.page.description,
+    canvas: 'stage',
     component: MotionPageModule,
   },
 ] as const;
@@ -54,16 +59,16 @@ export const motionSpecimens = [
   {
     id: 'foundation-motion',
     preview: interactive.motionTokens,
-    moduleId: 'motion-tokens',
     label: localized('Motion tokens', '动效令牌'),
+    description: moduleCopy.motion.primitive.description,
     apiNames: [],
     tags: ['foundation', 'motion', 'tokens'],
     kind: 'foundation',
+    canvas: 'docs',
   },
   {
     id: 'foundation-motion-presence',
     preview: interactive.motionPresence,
-    moduleId: 'motion-presence',
     label: moduleCopy.motion.presence.label,
     apiNames: ['UiPresence'],
     tags: ['foundation', 'motion', 'presence', 'transition', 'stagger', 'view-transition'],
@@ -72,7 +77,6 @@ export const motionSpecimens = [
   {
     id: 'foundation-motion-playground',
     preview: interactive.motionPlayground,
-    moduleId: 'motion-playground',
     label: motionPlaygroundCopy.label,
     apiNames: [],
     tags: [
@@ -92,7 +96,6 @@ export const motionSpecimens = [
   {
     id: 'foundation-motion-disclosure',
     preview: interactive.motionDisclosure,
-    moduleId: 'motion-disclosure',
     label: moduleCopy.motion.disclosure.label,
     apiNames: [],
     tags: ['foundation', 'motion', 'disclosure', 'collapse', 'expand', 'height', 'inert'],
@@ -101,8 +104,8 @@ export const motionSpecimens = [
   {
     id: 'foundation-motion-page',
     preview: interactive.motionPage,
-    moduleId: 'motion-page',
     label: moduleCopy.motion.page.label,
+    description: moduleCopy.motion.page.description,
     apiNames: [],
     tags: [
       'foundation',
@@ -123,5 +126,7 @@ export const motionSpecimens = [
       'view-transition',
     ],
     kind: 'foundation',
+    canvas: 'docs',
+    width: 'wide',
   },
 ] as const;

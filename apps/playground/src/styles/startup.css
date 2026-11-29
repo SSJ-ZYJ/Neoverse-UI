@@ -78,3 +78,21 @@ html[data-startup-persistent] [data-playground-startup] .playground-shell__panel
 .playground-startup__panel-lines > :nth-child(even) {
   inline-size: 64%;
 }
+
+/* A docs deep link must not flash the three-column inspection shell before the
+   mounted workspace takes over. */
+html[data-startup-canvas='docs'][data-startup-persistent] [data-playground-startup] {
+  grid-template:
+    'toolbar toolbar' auto
+    'explorer stage' minmax(0, 1fr)
+    / var(--neoverse-playground-explorer-width) minmax(0, 1fr);
+}
+
+html[data-startup-canvas='docs'] [data-playground-startup] .playground-shell__inspector,
+html[data-startup-canvas='docs']
+  [data-playground-startup]
+  .playground-shell__toolbar-actions
+  > .playground-startup__menu,
+html[data-startup-canvas='docs'] [data-playground-startup] .playground-stage__chrome {
+  display: none;
+}

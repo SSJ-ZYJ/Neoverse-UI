@@ -487,5 +487,14 @@
     --neoverse-material-glass-immersive-refraction-gradient: var(
       --neoverse-material-refraction-gradient-immersive
     );
+    /* High-contrast recessed well for tracks, curve plots, and embedded preview stages. */
+    --neoverse-surface-well-background: color-mix(
+      in srgb,
+      var(--neoverse-color-text-primary) 12%,
+      var(--neoverse-surface-inset-plane-background)
+    );
+    --neoverse-surface-well-shadow:
+      var(--neoverse-shadow-inset),
+      inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-color-border-strong);
   }
 }

@@ -38,5 +38,8 @@
 @import './components/overlays/toast.css';
 @import './components/overlays/context-menu.css';
 @import './components/prose/prose.css';
+@import './components/prose/callout.css';
+@import './components/prose/code-block.css';
+@import './components/prose/divider.css';
 @import './components/terminal/terminal.css';
 @import './components/terminal/terminal-header.css';

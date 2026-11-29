@@ -44,6 +44,11 @@
     .neoverse-prose table,
     .neoverse-prose blockquote,
     .neoverse-prose pre,
+    .neoverse-code-block,
+    .neoverse-prose figure[data-code-block],
+    .neoverse-callout,
+    .neoverse-prose .markdown-alert,
+    .neoverse-prose [data-callout],
     .ui-disclosure,
     .neoverse-prose details
   ) {

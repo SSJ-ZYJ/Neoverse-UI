@@ -8,9 +8,16 @@ const unwrap = (source: string, marker: string): string => {
 };
 
 // These cases inspect only the default Glass recipe. The browser suite exercises
-// the real scope boundaries; happy-dom does not implement CSS @scope.
+// the real scope boundaries; happy-dom does not implement CSS @scope,
+// descendant combinators inside :is(), or multiline :not() selectors.
 const defaultGlassScope = (source: string): string =>
-  source.replace(/ {2}@scope \(\.material-glass-scope\) \{([\s\S]*?)\n {2}\}(?=\r?\n)/g, '$1');
+  source
+    .replace(/ {2}@scope \(\.material-glass-scope\) \{([\s\S]*?)\n {2}\}(?=\r?\n)/g, '$1')
+    .replace(
+      /(:where\([^)]+\)):is\(\s*(\[data-neoverse-glass-renderer='webgl'\](?:\s+:is\([^)]+\))?)\s+\*\s*\)/g,
+      '$2 $1',
+    )
+    .replace(/:not\(\s+([^)]+?)\s+\)/g, ':not($1)');
 
 // happy-dom does not support @layer and cannot resolve every nested var()
 // fallback. Keep the actual component rules and resolve their computed custom

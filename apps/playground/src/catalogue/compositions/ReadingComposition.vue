@@ -128,7 +128,7 @@ function onTabKey(event: KeyboardEvent) {
       <p class="text-body text-secondary">{{ copy.description }}</p>
     </header>
     <UiSurface
-      surface="glass-elevated"
+      surface="auto"
       class="relative min-w-0 overflow-hidden rounded-control"
       data-composition-surface
     >

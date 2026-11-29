@@ -71,12 +71,26 @@ test('dependent recipes compose at local material owners for consumer overrides'
   expect(effects).toContain(':where(');
   expect(effects).toContain('.ui-input');
   expect(effects).toContain('.ui-skeleton');
+  for (const role of [
+    '.material-role-control',
+    '.material-role-panel',
+    '.material-role-group',
+    '.material-role-field',
+    '.material-role-overlay',
+    '.material-role-compact-overlay',
+    '.material-role-table',
+  ]) {
+    expect(effects).toContain(role);
+  }
   for (const tier of ['subtle', 'elevated', 'immersive']) {
     expect(effects).toContain(
       `--neoverse-material-glass-${tier}-filter: blur(var(--neoverse-material-glass-${tier}-blur))`,
     );
     expect(effects).toContain(`var(--neoverse-material-glass-${tier}-transparency)`);
   }
+
+  const theme = await Bun.file(new URL('../../../tailwind/src/theme.css', import.meta.url)).text();
+  expect(theme).toContain("[data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *");
 });
 
 test('semantic effects share one disabled and loading vocabulary', async () => {

@@ -29,4 +29,5 @@ if (frameView) {
 createApp(App).mount(root);
 delete document.documentElement.dataset.startupPersistent;
 delete document.documentElement.dataset.startupBackground;
+delete document.documentElement.dataset.startupCanvas;
 mountPlaygroundEffects(root);

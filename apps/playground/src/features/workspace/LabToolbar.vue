@@ -21,6 +21,7 @@ const props = defineProps<{
   material: Material;
   persistent: boolean;
   openPanel: 'explorer' | 'inspector' | null;
+  showInspector: boolean;
   showFps: boolean;
 }>();
 const emit = defineEmits<{
@@ -60,8 +61,11 @@ function cycleMaterial(): void {
 }
 
 function selectTheme(value: string): void {
-  const origin = actions.value?.querySelector('[data-playground-theme-control="segments"]');
-  emit('theme', value, origin ?? undefined);
+  const index = themeOptions.value.findIndex((option) => option.value === value);
+  const origin = actions.value?.querySelectorAll(
+    '[data-playground-theme-control="segments"] [role="radio"]',
+  )[index];
+  emit('theme', value, origin);
 }
 </script>
 
@@ -157,7 +161,7 @@ function selectTheme(value: string): void {
         @update:model-value="emit('locale', $event)"
       />
       <UiIconButton
-        v-if="!persistent"
+        v-if="!persistent && showInspector"
         data-playground-inspector-trigger
         variant="ghost"
         surface="none"

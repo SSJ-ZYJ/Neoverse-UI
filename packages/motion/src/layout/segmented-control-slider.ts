@@ -1,4 +1,7 @@
-import { appearanceMotionAttribute } from '../transitions/appearance-transition.js';
+import {
+  appearanceMotionAttribute,
+  appearanceSnapshotAttribute,
+} from '../transitions/appearance-transition.js';
 
 const stretchKeyframes: Keyframe[] = [
   { transform: 'scaleX(1)', easing: 'ease-out' },
@@ -80,10 +83,27 @@ export function attachSegmentedControlSlider(track: HTMLElement): () => void {
     if (!slider) return;
 
     // Palette reveals need the destination geometry underneath the snapshot.
-    // A locale crossfade can show the thumb moving on the live page below it.
+    // A locale crossfade keeps the language thumb live: wait until the old
+    // snapshot capture hands off so the glide plays in full view.
     const appearanceKind = root.getAttribute(appearanceMotionAttribute);
+    if (
+      appearanceKind === 'locale' &&
+      root.hasAttribute(appearanceSnapshotAttribute) &&
+      target !== null
+    ) {
+      return;
+    }
     const instant = appearanceKind !== null && appearanceKind !== 'locale';
     slider.toggleAttribute('data-instant', instant);
+    if (instant && typeof slider.getAnimations === 'function') {
+      for (const animation of slider.getAnimations()) {
+        if (!('transitionProperty' in animation)) continue;
+        const property = animation.transitionProperty;
+        if (property === 'translate' || property === 'width' || property === 'scale') {
+          animation.finish();
+        }
+      }
+    }
 
     const preview = !reducedMotion.matches && pressed?.parentElement === track && !pressed.disabled;
     const next = preview
@@ -109,6 +129,7 @@ export function attachSegmentedControlSlider(track: HTMLElement): () => void {
         stretch?.playState !== 'running'
       ) {
         stretch = slider.animate?.(stretchKeyframes, { duration: 240 });
+        stretch?.finished?.catch(() => undefined);
       }
     }
     if (inlineSize !== slider.style.getPropertyValue('--segment-active-width')) {
@@ -252,6 +273,15 @@ export function attachSegmentedControlSlider(track: HTMLElement): () => void {
     if (records.some((record) => record.type === 'childList' && record.target === track)) {
       observeSizes();
     }
+    const appearanceKind = root.getAttribute(appearanceMotionAttribute);
+    if (appearanceKind !== null && appearanceKind !== 'locale') {
+      if (frame) {
+        view.cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      measure();
+      return;
+    }
     schedule();
   });
   changes.observe(track, {
@@ -262,8 +292,22 @@ export function attachSegmentedControlSlider(track: HTMLElement): () => void {
   });
   // Release the instant commit as soon as the appearance snapshot is gone so
   // later selections animate normally again.
-  const appearance = new MutationObserver(schedule);
-  appearance.observe(root, { attributes: true, attributeFilter: [appearanceMotionAttribute] });
+  const appearance = new MutationObserver(() => {
+    const appearanceKind = root.getAttribute(appearanceMotionAttribute);
+    if (appearanceKind !== null && appearanceKind !== 'locale') {
+      if (frame) {
+        view.cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      measure();
+      return;
+    }
+    schedule();
+  });
+  appearance.observe(root, {
+    attributes: true,
+    attributeFilter: [appearanceMotionAttribute, appearanceSnapshotAttribute],
+  });
   track.addEventListener('pointerdown', onPointerDown);
   track.addEventListener('lostpointercapture', onLostPointerCapture);
   track.addEventListener('pointerout', onPointerOut);

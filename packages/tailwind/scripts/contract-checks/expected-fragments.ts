@@ -103,6 +103,10 @@ export const expectedProseFragments = [
   'font-family: var(--neoverse-prose-inline-code-font-family);',
   '.neoverse-prose :where(del, s)',
   '.neoverse-prose a :where(strong, b, del, s)',
+  '.neoverse-callout',
+  '.neoverse-callout--important',
+  '.neoverse-code-block',
+  '.ui-divider',
 ];
 
 export const expectedNavigationMotionFragments = [

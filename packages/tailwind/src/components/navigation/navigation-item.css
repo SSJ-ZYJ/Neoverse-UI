@@ -2,6 +2,7 @@
   .ui-navigation-item {
     position: relative;
     box-sizing: border-box;
+    min-inline-size: 0;
     /* Placement changes the bar's orientation, never its colour. The token
        package aliases the start rail to the shared indicator colour, but a
        `:root` alias substitutes once against the document default; re-declaring
@@ -69,6 +70,7 @@
   }
 
   .ui-navigation-item__label {
+    min-inline-size: 0;
     overflow: hidden;
     flex: 0 1 auto;
     text-overflow: ellipsis;

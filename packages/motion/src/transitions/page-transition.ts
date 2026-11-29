@@ -108,6 +108,7 @@ export const pageTransitionTargetAttribute = 'data-neoverse-page-target';
 export const pageTransitionSnapshotName = 'nv-page';
 
 const pageRadiusProperty = '--neoverse-page-transition-radius';
+const pageShadowProperty = '--neoverse-page-transition-shadow';
 const pageOriginProperty = '--neoverse-page-origin';
 const pageRevealRadiusProperty = '--neoverse-page-reveal-radius';
 
@@ -132,6 +133,7 @@ function clearPageTransitionAttributes(root: HTMLElement): void {
   root.removeAttribute(pageTransitionScopeAttribute);
   root.removeAttribute(pageTransitionBackgroundAttribute);
   root.style?.removeProperty(pageRadiusProperty);
+  root.style?.removeProperty(pageShadowProperty);
   root.style?.removeProperty(pageOriginProperty);
   root.style?.removeProperty(pageRevealRadiusProperty);
 }
@@ -168,6 +170,12 @@ function resolveTargetRadius(primary: HTMLElement, fallback: HTMLElement | null)
     if (fallbackRadius && fallbackRadius !== '0px') return fallbackRadius;
   }
   return null;
+}
+
+function resolveTargetShadow(primary: HTMLElement): string | null {
+  if (typeof getComputedStyle !== 'function') return null;
+  const shadow = getComputedStyle(primary).boxShadow;
+  return shadow && shadow !== 'none' ? shadow : null;
 }
 
 function cancelActiveChoreography(root: HTMLElement): void {
@@ -360,6 +368,8 @@ export async function startViewTransition(
     regionTarget.setAttribute(pageTransitionTargetAttribute, '');
     const radius = resolveTargetRadius(regionTarget, surfaceTarget ?? candidateTarget);
     if (radius) root.style?.setProperty(pageRadiusProperty, radius);
+    const shadow = resolveTargetShadow(regionTarget);
+    if (shadow) root.style?.setProperty(pageShadowProperty, shadow);
   }
 
   if (effectiveVariant === 'iris') {

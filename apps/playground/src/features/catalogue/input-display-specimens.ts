@@ -1,6 +1,6 @@
 import * as components from '../../catalogue/display/components';
 import * as foundations from '../../catalogue/foundations/foundations-previews';
-import { localized, moduleCopy } from '../../content/playground-content';
+import { localized } from '../../content/playground-content';
 import * as interactive from '../specimens/lab-interactive-specimens';
 import type { LabSpecimen } from './lab-modules';
 
@@ -8,7 +8,6 @@ export const dataDisplayTopSpecimens = [
   {
     id: 'data-display-tabs',
     preview: interactive.tabs,
-    moduleId: 'data-display',
     label: localized('Tabs', '标签页'),
     apiNames: ['UiTabs'],
     tags: ['tabs', 'panel', 'keyboard'],
@@ -17,7 +16,6 @@ export const dataDisplayTopSpecimens = [
   {
     id: 'data-display-avatar',
     preview: interactive.avatar,
-    moduleId: 'data-display',
     label: localized('Avatar', '头像'),
     apiNames: ['UiAvatar'],
     tags: ['avatar', 'identity', 'image'],
@@ -26,7 +24,6 @@ export const dataDisplayTopSpecimens = [
   {
     id: 'data-display-pagination',
     preview: components.pagination,
-    moduleId: 'data-display',
     label: localized('Pagination', '分页'),
     apiNames: ['UiPagination'],
     tags: ['pagination', 'navigation', 'list'],
@@ -35,7 +32,6 @@ export const dataDisplayTopSpecimens = [
   {
     id: 'data-display-empty-state',
     preview: interactive.emptyState,
-    moduleId: 'data-display',
     label: localized('Empty state', '空状态'),
     apiNames: ['UiEmptyState'],
     tags: ['empty', 'placeholder', 'onboarding', 'search', 'activity', 'access'],
@@ -44,8 +40,7 @@ export const dataDisplayTopSpecimens = [
   {
     id: 'data-display-stat-card',
     preview: interactive.statCard,
-    moduleId: 'data-display',
-    label: localized('Metric cards', '指标卡'),
+    label: localized('Stat card', '指标卡'),
     apiNames: ['UiStatCard'],
     tags: ['data', 'metric', 'card', 'glass'],
     kind: 'component',
@@ -53,7 +48,6 @@ export const dataDisplayTopSpecimens = [
   {
     id: 'data-display-timeline',
     preview: components.timeline,
-    moduleId: 'data-display',
     label: localized('Timeline', '时间线'),
     apiNames: ['UiTimeline'],
     tags: ['data', 'timeline', 'milestone'],
@@ -62,7 +56,6 @@ export const dataDisplayTopSpecimens = [
   {
     id: 'data-display-step-flow',
     preview: components.stepFlow,
-    moduleId: 'data-display',
     label: localized('Step flow', '步骤流'),
     apiNames: ['UiStepFlow'],
     tags: ['data', 'steps', 'flow'],
@@ -74,7 +67,6 @@ export const formAndSurfaceBottomSpecimens = [
   {
     id: 'forms-input',
     preview: interactive.input,
-    moduleId: 'forms',
     label: localized('Text input', '文本输入'),
     apiNames: ['UiInput'],
     tags: ['form', 'input', 'text', 'control'],
@@ -83,7 +75,6 @@ export const formAndSurfaceBottomSpecimens = [
   {
     id: 'forms-textarea',
     preview: interactive.textarea,
-    moduleId: 'forms',
     label: localized('Textarea', '多行文本'),
     apiNames: ['UiTextarea'],
     tags: ['form', 'textarea', 'text', 'control'],
@@ -92,7 +83,6 @@ export const formAndSurfaceBottomSpecimens = [
   {
     id: 'forms-select',
     preview: interactive.select,
-    moduleId: 'forms',
     label: localized('Select', '选择框'),
     apiNames: ['UiSelect'],
     tags: ['form', 'select', 'selection', 'control'],
@@ -101,7 +91,6 @@ export const formAndSurfaceBottomSpecimens = [
   {
     id: 'forms-choice-controls',
     preview: components.choiceControls,
-    moduleId: 'forms',
     label: localized('Choice controls', '选择控件'),
     apiNames: ['UiCheckbox', 'UiRadioGroup', 'UiSwitch'],
     tags: ['form', 'checkbox', 'radio', 'switch', 'selection', 'control'],
@@ -111,7 +100,6 @@ export const formAndSurfaceBottomSpecimens = [
   {
     id: 'forms-checkbox',
     preview: interactive.checkbox,
-    moduleId: 'forms',
     label: localized('Checkbox', '复选框'),
     apiNames: ['UiCheckbox'],
     tags: ['form', 'checkbox', 'selection'],
@@ -120,7 +108,6 @@ export const formAndSurfaceBottomSpecimens = [
   {
     id: 'forms-radio-group',
     preview: interactive.radioGroup,
-    moduleId: 'forms',
     label: localized('Radio group', '单选组'),
     apiNames: ['UiRadioGroup'],
     tags: ['form', 'radio', 'selection'],
@@ -129,7 +116,6 @@ export const formAndSurfaceBottomSpecimens = [
   {
     id: 'forms-switch',
     preview: interactive.switchControl,
-    moduleId: 'forms',
     label: localized('Switch', '开关'),
     apiNames: ['UiSwitch'],
     tags: ['form', 'switch', 'selection'],
@@ -138,8 +124,7 @@ export const formAndSurfaceBottomSpecimens = [
   {
     id: 'forms-field-states',
     preview: interactive.field,
-    moduleId: 'forms',
-    label: localized('Field states', '字段状态'),
+    label: localized('Field', '字段'),
     apiNames: ['UiField'],
     tags: ['form', 'field', 'validation', 'readonly', 'message'],
     kind: 'component',
@@ -147,7 +132,6 @@ export const formAndSurfaceBottomSpecimens = [
   {
     id: 'data-display-table',
     preview: interactive.table,
-    moduleId: 'data-display',
     label: localized('Table', '表格'),
     apiNames: ['UiTable'],
     tags: ['data', 'table', 'overflow', 'content'],
@@ -156,7 +140,6 @@ export const formAndSurfaceBottomSpecimens = [
   {
     id: 'data-display-disclosure',
     preview: interactive.disclosure,
-    moduleId: 'data-display',
     label: localized('Disclosure', '渐进披露'),
     apiNames: ['UiDisclosure'],
     tags: ['disclosure', 'details', 'summary', 'content'],
@@ -165,8 +148,7 @@ export const formAndSurfaceBottomSpecimens = [
   {
     id: 'card-card',
     preview: interactive.card,
-    moduleId: 'card',
-    label: localized('Card surfaces', '卡片表面'),
+    label: localized('Card', '卡片'),
     apiNames: ['UiCard'],
     tags: ['card', 'surface', 'content'],
     kind: 'component',
@@ -174,8 +156,7 @@ export const formAndSurfaceBottomSpecimens = [
   {
     id: 'scrollbar-component',
     preview: foundations.scrollbar,
-    moduleId: 'scrollbar',
-    label: moduleCopy.scrollbar.preview.label,
+    label: localized('Scrollbar', '滚动条'),
     apiNames: ['UiScrollbar'],
     tags: ['scrollbar', 'navigation', 'overlay'],
     kind: 'component',

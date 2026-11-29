@@ -24,7 +24,7 @@ export const appCopy = {
   loadingPreview: localized('Loading preview…', '正在加载预览…'),
   navigation: {
     label: localized('Explorer', '资源浏览'),
-    modulesLabel: localized('Design Lab modules', '设计实验室模块'),
+    modulesLabel: localized('Design Lab components', '设计实验室组件'),
     open: localized('Open Explorer', '打开资源浏览'),
     close: localized('Close Explorer', '关闭资源浏览'),
     overview: localized('Overview', '总览'),

@@ -21,7 +21,7 @@ test.describe('playground shell navigation and links', () => {
     await page.getByRole('link', { name: 'Open isolated preview' }).click();
     await expect(page).toHaveURL(/\/frame\?theme=dark&lang=en#controls-button$/);
     await expect(page.locator('#controls-button')).toBeVisible();
-    await expect(page.locator('#controls-button [data-specimen-state-row]').first()).toBeVisible();
+    await expect(page.locator('#controls-button .ui-button').first()).toBeVisible();
     await expect(page.locator('[data-design-lab-region="specimen"]')).toHaveCount(0);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('[data-design-lab-workspace]')).toHaveCount(0);
@@ -87,15 +87,15 @@ test.describe('playground shell navigation and links', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/?theme=light&lang=en#controls', { waitUntil: 'domcontentloaded' });
+    await page.goto('/?theme=light&lang=en#controls-button', { waitUntil: 'domcontentloaded' });
     const explorer = page.locator('.playground-explorer');
     const groupLabel = page.locator('.playground-explorer__section-label').first();
-    const moduleLink = page.locator('.playground-explorer__module-link').first();
+    const pageLink = page.locator('.playground-explorer__leaf').first();
 
     // English shows one language; the Chinese interface adds an English line.
-    await expect(groupLabel).toHaveText('Foundations');
+    await expect(groupLabel).toHaveText('Color & typography');
     await expect(page.locator('.playground-catalogue-label__secondary')).toHaveCount(0);
-    await expect(moduleLink).toHaveText('Colors');
+    await expect(pageLink).toContainText('Primitive palettes');
     await expect(explorer).not.toContainText('（');
     expect(
       await explorer.evaluate((element) => element.scrollWidth - element.clientWidth),
@@ -115,9 +115,9 @@ test.describe('playground shell navigation and links', () => {
       .click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
 
-    await expect(groupLabel).toContainText('设计基础');
+    await expect(groupLabel).toContainText('色彩与排版');
     await expect(groupLabel.locator('.playground-catalogue-label__secondary')).toHaveText(
-      'Foundations',
+      'Color & typography',
     );
 
     const measureDisclosure = (id: string) =>
@@ -134,20 +134,17 @@ test.describe('playground shell navigation and links', () => {
         };
       });
     const disclosures = await Promise.all([
-      measureDisclosure('explorer-group-materials'),
-      measureDisclosure('explorer-module-shadow'),
+      measureDisclosure('explorer-family-foundations'),
+      measureDisclosure('explorer-family-actions'),
     ]);
     const [section, module] = disclosures;
     expect(Math.abs(section.countEnd - module.countEnd)).toBeLessThan(1);
     expect(Math.abs(section.iconCenter - module.iconCenter)).toBeLessThan(1);
     for (const { centerOffset } of disclosures) expect(Math.abs(centerOffset)).toBeLessThan(1);
 
-    await expect(moduleLink.locator('.playground-catalogue-label__secondary')).toHaveText('Colors');
-    expect(
-      await page
-        .locator('.playground-explorer__leaf .playground-catalogue-label__secondary')
-        .count(),
-    ).toBeGreaterThan(0);
+    await expect(pageLink.locator('.playground-catalogue-label__secondary')).toHaveText(
+      'Primitive palettes',
+    );
     await expect(explorer).not.toContainText('（');
     const measureLabel = (selector: string) =>
       explorer.locator(selector).evaluate((element) => {
@@ -172,8 +169,8 @@ test.describe('playground shell navigation and links', () => {
         };
       });
     const labels = await Promise.all([
-      measureLabel('#explorer-group-materials .playground-explorer__section-label'),
-      measureLabel('a[href="#materials"] .ui-navigation-item__label'),
+      measureLabel('#explorer-family-foundations .playground-explorer__section-label'),
+      measureLabel('#explorer-family-actions .playground-explorer__section-label'),
     ]);
     for (const label of labels) {
       expect(label.suffixSize).toBeLessThan(label.primarySize);
@@ -187,7 +184,7 @@ test.describe('playground shell navigation and links', () => {
     expect(
       await explorer.evaluate((element) => element.scrollWidth - element.clientWidth),
     ).toBeLessThanOrEqual(1);
-    await expect(page).toHaveURL(/theme=light&lang=zh#controls$/);
+    await expect(page).toHaveURL(/theme=light&lang=zh#controls-button$/);
     await expect(page.getByRole('complementary', { name: '检查器' })).toBeVisible();
     expect(await stage.boundingBox()).toEqual(original);
   });
@@ -240,7 +237,7 @@ test.describe('playground shell navigation and links', () => {
   });
 
   test('the Giscus module previews both widget themes with the shipped CSS', async ({ page }) => {
-    await page.goto('/?lang=en#giscus', { waitUntil: 'domcontentloaded' });
+    await page.goto('/frame?theme=light&lang=en#giscus', { waitUntil: 'domcontentloaded' });
     const section = page.locator('#giscus-themes');
     await expect(section).toBeVisible();
     await expect(page.locator('iframe[data-giscus-preview]')).toHaveCount(2);
@@ -270,46 +267,32 @@ test.describe('playground shell navigation and links', () => {
     page,
   }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile';
-    await page.goto('/?theme=light&lang=en#materials', { waitUntil: 'domcontentloaded' });
-    if (mobile) await page.getByRole('button', { name: 'Open Explorer' }).click();
-    const navigation = page.locator('[data-playground-navigation]');
-    const disclosure = navigation.locator('#explorer-module-materials');
-    if ((await disclosure.getAttribute('aria-expanded')) === 'false') await disclosure.click();
-    const leaf = navigation.locator('a[href="#materials-surface"]');
-    await expect(leaf).toBeVisible();
-
-    await leaf.click();
+    await page.goto('/?theme=light&lang=en#materials-surface', {
+      waitUntil: 'domcontentloaded',
+    });
     await expect(page).toHaveURL(/#materials-surface$/);
     const stage = page.locator('[data-design-lab-region="specimen"]');
-    await expect(stage.locator('[data-surface="glass-subtle"]')).toBeVisible();
+    await expect(stage.locator('[data-surface="auto"]')).toBeVisible();
 
     const inspector = await showInspector(page, mobile);
     await chooseOption(inspector, 'surface', 'Elevated');
     await expect(stage.locator('[data-surface="elevated"]')).toBeVisible();
-    await expect(stage.locator('[data-surface="glass-subtle"]')).toHaveCount(0);
+    await expect(stage.locator('[data-surface="auto"]')).toHaveCount(0);
     if (mobile) await page.keyboard.press('Escape');
     await expect(stage.locator('[data-surface="elevated"]')).toBeVisible();
   });
 
-  test('differently named single specimens stay direct Explorer leaves', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
-    for (const [moduleId, specimenId] of [
-      ['card', 'card-card'],
-      ['dock', 'dock-component'],
-      ['scrollbar', 'scrollbar-component'],
-      ['terminal', 'terminal-composition'],
+  test('component pages expose their owning family in the stage header', async ({ page }) => {
+    for (const [pageId, family] of [
+      ['card-card', 'Surfaces & containers'],
+      ['dock-component', 'Navigation'],
+      ['scrollbar-component', 'Surfaces & containers'],
+      ['terminal-composition', 'Terminal'],
     ] as const) {
-      await page.goto(`/?lang=en#${moduleId}`, { waitUntil: 'domcontentloaded' });
-      if (mobile) await page.getByRole('button', { name: 'Open Explorer' }).click();
-      const navigation = page.locator('[data-playground-navigation]');
-      await expect(navigation.locator(`#explorer-module-${moduleId}`)).toHaveCount(0);
-      const leaf = navigation.locator(`a[href="#${specimenId}"]`);
-      await expect(leaf).toBeVisible();
-      await leaf.click();
-      await expect(page).toHaveURL(new RegExp(`#${specimenId}$`));
-      await expect(page.locator(`#${specimenId}`)).toBeVisible();
+      await page.goto(`/?lang=en#${pageId}`, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('[data-design-lab-region="specimen"]')).toBeVisible();
+      await expect(page.locator(`#${pageId}`)).toBeVisible();
+      await expect(page.locator('.playground-stage__heading p')).toHaveText(family);
     }
   });
 
@@ -335,10 +318,50 @@ test.describe('playground shell navigation and links', () => {
       const returnLink = page.getByRole('link', {
         name: locale === 'zh' ? '返回设计实验室' : 'Back to Design Lab',
       });
-      await expect(returnLink).toHaveAttribute('href', `/?lang=${locale}#consumer-parity`);
+      await expect(returnLink).toHaveAttribute('href', `/?lang=${locale}#lab-consumer-parity`);
       await returnLink.click();
-      await expect(page).toHaveURL(new RegExp(`\\?lang=${locale}#consumer-parity$`));
+      await expect(page).toHaveURL(new RegExp(`\\?lang=${locale}#lab-consumer-parity$`));
       await expect(page.locator('[data-contract-runtime-entry]')).toBeVisible();
+    }
+  });
+
+  test('a deep link adapts the pre-paint shell before the app bundle loads', async ({
+    page,
+  }, testInfo) => {
+    await page.route('**/assets/playground.js', (route) => route.abort());
+    const desktop = testInfo.project.name === 'desktop';
+    for (const [hash, canvas, showsChrome] of [
+      ['#foundation-prose', 'docs', false],
+      ['#foundation-typography', 'docs', false],
+      ['#controls-button', 'stage', true],
+    ] as const) {
+      await page.goto(`/?lang=en&prepaint=${hash.slice(1)}${hash}`, {
+        waitUntil: 'domcontentloaded',
+      });
+      const startup = page.locator('[data-playground-startup]');
+      await expect(startup).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('data-startup-canvas', canvas);
+      if (canvas === 'docs') {
+        await expect(page.locator('html')).toHaveAttribute('data-startup-background', 'canvas');
+      }
+      if (showsChrome) {
+        await expect(startup.locator('.playground-stage__chrome')).toBeVisible();
+      } else {
+        await expect(startup.locator('.playground-stage__chrome')).not.toBeVisible();
+      }
+      if (desktop) {
+        if (showsChrome) {
+          await expect(startup.locator('.playground-shell__inspector')).toBeVisible();
+        } else {
+          await expect(startup.locator('.playground-shell__inspector')).not.toBeVisible();
+        }
+        expect(
+          await startup.evaluate(
+            (element) =>
+              getComputedStyle(element).gridTemplateColumns.split(/\s+/).filter(Boolean).length,
+          ),
+        ).toBe(showsChrome ? 3 : 2);
+      }
     }
   });
 });

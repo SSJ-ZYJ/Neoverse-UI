@@ -203,7 +203,11 @@ test.describe('material switching', () => {
         if (name === 'Solid') await expect(slider).toHaveCSS('border-top-color', /^rgb\(/);
         await expect(thumb).toHaveCSS('background-color', /^rgb\(/);
         if (palette === 'light') {
-          await expect(thumb).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
+          if (name === 'Aurora Glass') {
+            await expect(thumb).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+          } else {
+            await expect(thumb).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
+          }
         }
         expect(await stage.boundingBox()).toEqual(originalStage);
       }

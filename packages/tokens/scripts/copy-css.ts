@@ -39,6 +39,7 @@ const sourceFiles = [
   'components/overlays/context-menu.css',
   'semantic/effects.css',
   'semantic/surface-effects.css',
+  'semantic/prose-effects.css',
   'semantic/control-effects.css',
 ] as const;
 const lightSource = new URL('themes/light.css', sourceDirectory);

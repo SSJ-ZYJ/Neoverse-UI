@@ -34,7 +34,12 @@ const automaticGlassSelector = [
   '.ui-choice__control',
   '.neoverse-prose table',
   '.neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote))',
-  '.neoverse-prose pre',
+  '.neoverse-prose pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre))',
+  '.neoverse-code-block',
+  '.neoverse-prose figure[data-code-block]',
+  '.neoverse-callout',
+  '.neoverse-prose .markdown-alert',
+  '.neoverse-prose [data-callout]',
   '.ui-disclosure',
   '.neoverse-prose details',
 ].join(', ');

@@ -14,10 +14,11 @@
     --neoverse-table-header-background: var(--neoverse-surface-inset-header-background);
     --neoverse-table-stripe-background: var(--neoverse-surface-inset-alternate-fill);
     --neoverse-table-hover-background: var(--neoverse-surface-inset-hover-background);
+    --neoverse-table-elevated-shadow:
+      var(--neoverse-material-glass-elevated-shadow), var(--neoverse-material-glass-elevated-bloom);
     --neoverse-table-shadow:
       var(--neoverse-material-glass-subtle-edge-highlight),
-      var(--neoverse-material-glass-subtle-inner-glow), var(--neoverse-shadow-float),
-      var(--neoverse-material-glass-subtle-bloom);
+      var(--neoverse-material-glass-subtle-inner-glow), var(--neoverse-table-elevated-shadow);
     --neoverse-table-cell-shadow: var(--neoverse-material-inner-glow-subtle);
     --neoverse-table-header-shadow:
       var(--neoverse-material-inner-glow-elevated), var(--neoverse-surface-inset-active-highlight);

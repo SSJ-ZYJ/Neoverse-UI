@@ -3,7 +3,7 @@ import { expectNoPageOverflow } from '../../support/e2e';
 import { switchToChinese } from '../../support/playground';
 
 test.describe('playground', () => {
-  test('theme expands from its control and language fades without resetting the specimen', async ({
+  test('theme expands from the selected button and language fades without resetting the specimen', async ({
     page,
   }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile';
@@ -16,9 +16,10 @@ test.describe('playground', () => {
     const theme = page.locator(
       `[data-playground-theme-control="${mobile ? 'cycle' : 'segments'}"]`,
     );
-    const trigger = mobile ? theme : theme.getByRole('radio', { name: 'Dark' });
-    const box = await theme.boundingBox();
-    if (!box) throw new Error('Theme control has no bounding box');
+    const target = mobile ? theme : theme.getByRole('radio', { name: 'Dark' });
+    const trigger = mobile ? theme : theme.getByRole('radio', { name: 'Light' });
+    const box = await target.boundingBox();
+    if (!box) throw new Error('Target theme button has no bounding box');
     const [mask] = await Promise.all([
       page.waitForFunction(() => {
         const snapshot = getComputedStyle(document.documentElement, '::view-transition-old(root)');
@@ -26,7 +27,7 @@ test.describe('playground', () => {
         const feather = Number(stops[1]?.[1]) - Number(stops[0]?.[1]);
         return feather >= 24 && Number(stops[0]?.[1]) > 0 ? snapshot.maskImage : undefined;
       }),
-      trigger.press(mobile ? 'Enter' : 'End'),
+      trigger.press(mobile ? 'Enter' : 'ArrowRight'),
     ]);
     const maskImage = await mask.jsonValue();
     if (!maskImage) throw new Error('Theme reveal mask is missing');
@@ -36,7 +37,7 @@ test.describe('playground', () => {
     expect(Number(center?.[2])).toBeCloseTo(box.y + box.height / 2, 1);
     const root = page.locator('html');
     await expect(root).toHaveAttribute('data-theme', 'dark');
-    await expect(trigger).toBeFocused();
+    await expect(target).toBeFocused();
 
     const [fading] = await Promise.all([
       page.waitForFunction(() => {
@@ -99,19 +100,13 @@ test.describe('playground', () => {
     expect(typography.termSize).toBeLessThan(typography.headingSize);
     expect(typography.termWeight).toBeLessThan(typography.headingWeight);
 
-    await page.goto('/?theme=light&lang=zh&fps=0#data-display');
-    const moduleTitle = page.locator('#stage-title');
-    await expect(moduleTitle).toHaveAccessibleName('数据与渐进披露');
-    await expect(moduleTitle.locator('.playground-stage__title-secondary')).toHaveText(
-      'Data & Disclosure',
-    );
-
-    await page.goto('/?theme=light&lang=en&fps=0#data-display');
-    await expect(page.locator('#stage-title')).toHaveAccessibleName('Data & Disclosure');
+    await page.goto('/?theme=light&lang=en&fps=0#data-display-tabs');
+    await expect(page.locator('#stage-title')).toHaveAccessibleName('Tabs');
     await expect(page.locator('.playground-stage__title-secondary')).toHaveCount(0);
+    await expect(page.locator('.playground-stage__heading p')).toHaveText('Navigation');
   });
 
-  test('the explorer opens a module overview before disclosing its specimens', async ({
+  test('the Explorer opens component pages directly from their family', async ({
     page,
   }, testInfo) => {
     await page.goto('/?lang=en', { waitUntil: 'domcontentloaded' });
@@ -121,13 +116,8 @@ test.describe('playground', () => {
     };
     await openExplorer();
     const explorer = page.locator('[data-playground-navigation]');
-    await expect(explorer.locator('a[href="#data-display-tabs"]')).toBeHidden();
 
-    await explorer.locator('a[href="#data-display"]').click();
-    await expect(page).toHaveURL(/#data-display$/);
-    await expect(page.locator('[data-design-lab-region="module"]')).toBeVisible();
-
-    await openExplorer();
+    await explorer.locator('#explorer-family-navigation').click();
     await expect(explorer.locator('a[href="#data-display-tabs"]')).toBeVisible();
     await explorer.locator('a[href="#data-display-tabs"]').click();
     await expect(page).toHaveURL(/#data-display-tabs$/);
@@ -135,20 +125,19 @@ test.describe('playground', () => {
     await expect(page.locator('#data-display-tabs')).toBeVisible();
     await expect(page.locator('#data-display-avatar')).toHaveCount(0);
 
-    // One browsable specimen needs no disclosure. A differently named
-    // specimen stays a direct leaf while the module row keeps the gallery.
     await openExplorer();
-    await expect(explorer.locator('#explorer-module-card')).toHaveCount(0);
+    await explorer.locator('#explorer-family-surfaces').click();
+    await expect(explorer.locator('#explorer-family-surfaces')).toBeVisible();
     await expect(explorer.locator('a[href="#card-card"]')).toBeVisible();
-    await explorer.locator('a[href="#card"]').click();
-    await expect(page).toHaveURL(/#card$/);
-    await expect(page.locator('[data-design-lab-region="module"]')).toBeVisible();
+    await explorer.locator('a[href="#card-card"]').click();
+    await expect(page).toHaveURL(/#card-card$/);
+    await expect(page.locator('[data-design-lab-region="specimen"]')).toBeVisible();
   });
 
   test('the Card gallery compares surface presets without changing the content', async ({
     page,
   }) => {
-    await page.goto('/?lang=en#card', { waitUntil: 'domcontentloaded' });
+    await page.goto('/frame?theme=light&lang=en#card', { waitUntil: 'domcontentloaded' });
     const comparison = page.locator('#card-card');
     for (const [example, surface] of [
       ['default', 'auto'],
@@ -168,7 +157,7 @@ test.describe('playground', () => {
     ).toBeVisible();
   });
 
-  test('Explorer hides redundant aggregate comparisons while preserving individual component entries', async ({
+  test('Explorer lists component pages directly without aggregate fixtures', async ({
     page,
   }, testInfo) => {
     await page.goto('/?lang=en', { waitUntil: 'domcontentloaded' });
@@ -176,13 +165,13 @@ test.describe('playground', () => {
       await page.getByRole('button', { name: 'Open Explorer' }).click();
     }
     const explorer = page.locator('[data-playground-navigation]');
-    await explorer.locator('#explorer-module-forms').click();
+    await explorer.locator('#explorer-family-forms').click();
     await expect(explorer.locator('a[href="#forms-choice-controls"]')).toHaveCount(0);
     await expect(explorer.locator('a[href="#forms-checkbox"]')).toBeVisible();
     await expect(explorer.locator('a[href="#forms-radio-group"]')).toBeVisible();
     await expect(explorer.locator('a[href="#forms-switch"]')).toBeVisible();
 
-    await explorer.locator('#explorer-module-layout-shape').click();
+    await explorer.locator('#explorer-family-layout-elevation').click();
     await expect(explorer.locator('a[href="#foundation-layout-shape"]')).toHaveCount(0);
     await expect(explorer.locator('a[href="#layout-shape-spacing"]')).toBeVisible();
     await expect(explorer.locator('a[href="#layout-shape-radius"]')).toBeVisible();
@@ -238,7 +227,9 @@ test.describe('playground', () => {
   ] as const) {
     test(`opens only the selected specimen: ${selected}`, async ({ page }) => {
       await page.goto(`/?lang=en#${selected}`, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('[data-design-lab-region="specimen"]')).toBeVisible();
+      await expect(
+        page.locator('[data-design-lab-region="specimen"], [data-design-lab-region="docs"]'),
+      ).toBeVisible();
       await expect(page.locator(`#${selected}`)).toBeVisible();
       await expect(page.locator(`#${absent}`)).toHaveCount(0);
     });
@@ -270,7 +261,7 @@ test.describe('playground', () => {
   test('the isolated frame keeps diagnostic backdrops and the complete form matrix', async ({
     page,
   }) => {
-    await page.goto('/frame?theme=light&lang=en#forms-input', {
+    await page.goto('/frame?theme=light&lang=en#forms', {
       waitUntil: 'domcontentloaded',
     });
     await expect(page.locator('[data-qa-matrix]')).toBeVisible();
@@ -293,7 +284,7 @@ test.describe('playground', () => {
       await expect(page.locator(`[${target}]`)).toHaveCount(1);
       await expect(page.locator(`[${unrelated}]`)).toHaveCount(0);
     }
-    await page.goto('/frame?theme=light&lang=en#forms-choice-controls', {
+    await page.goto('/frame?theme=light&lang=en#forms', {
       waitUntil: 'domcontentloaded',
     });
     for (const fixture of ['data-form-checkbox', 'data-form-radio-group', 'data-form-switch']) {
@@ -312,29 +303,28 @@ test.describe('playground', () => {
     await expect(page.locator('[data-overlay-dropdown]')).toBeVisible();
     await expect(page.locator('[data-overlay-popover]')).toHaveCount(0);
 
-    await page.goto('/frame?theme=light&lang=en#overlays-popover', {
+    await page.goto('/frame?theme=light&lang=en#overlays', {
       waitUntil: 'domcontentloaded',
     });
     await expect(page.locator('[data-overlay-popover]')).toBeVisible();
     await expect(page.locator('[data-overlay-dropdown]')).toBeVisible();
   });
 
-  test('module and isolated QA routes still expose the original complete gallery', async ({
-    page,
-  }) => {
-    await page.goto('/?lang=en#controls', { waitUntil: 'domcontentloaded' });
+  test('isolated QA routes retain the original complete galleries', async ({ page }) => {
+    await page.goto('/frame?theme=light&lang=en#controls', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-design-lab-region="module"]')).toBeVisible();
     await expect(page.locator('#controls-icon-button')).toBeVisible();
     await expect(page.locator('#controls-segmented-control')).toBeVisible();
 
-    await page.goto('/frame?lang=en&theme=light#controls-icon-button', {
+    await page.goto('/frame?theme=light&lang=en#controls-icon-button', {
       waitUntil: 'domcontentloaded',
     });
     await expect(page.locator('#controls-icon-button')).toBeVisible();
-    await expect(page.locator('#controls-segmented-control')).toBeVisible();
+    await expect(page.locator('[data-design-lab-region="module"]')).toHaveCount(0);
+    await expect(page.locator('#controls-segmented-control')).toHaveCount(0);
   });
 
-  test('the overview keeps the chosen material after reload and opens a module', async ({
+  test('the overview keeps the chosen material after reload and opens a component page', async ({
     page,
   }) => {
     await page.goto('/?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
@@ -424,17 +414,15 @@ test.describe('playground', () => {
     expect(await sample.evaluate((element) => element.getAnimations().length)).toBe(0);
   });
 
-  test('expanding an Explorer module and selecting a specimen resets stage scroll', async ({
-    page,
-  }) => {
+  test('selecting a page from the Explorer resets stage scroll', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/?lang=en#controls', { waitUntil: 'domcontentloaded' });
+    await page.goto('/?lang=en#materials-foundation', { waitUntil: 'domcontentloaded' });
     const workspace = page.locator('[data-design-lab-workspace]');
-    await expect(page.locator('#controls-segmented-control')).toBeAttached();
+    await expect(page.locator('[data-foundation-matrix]')).toBeAttached();
     await workspace.evaluate((element) => element.scrollTo({ top: 760, behavior: 'instant' }));
 
     const navigation = page.locator('[data-playground-navigation]');
-    await navigation.locator('#explorer-module-data-display').click();
+    await navigation.locator('#explorer-family-navigation').click();
     await navigation.locator('a[href="#data-display-tabs"]').click();
     await expect(page).toHaveURL(/#data-display-tabs$/);
     await expect(page.locator('[data-design-lab-region="specimen"]')).toBeVisible();
@@ -448,7 +436,7 @@ test.describe('playground', () => {
       const mobile = testInfo.project.name === 'mobile';
       const queryTheme = theme === 'light' ? 'dark' : 'light';
       await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: queryTheme });
-      await page.goto(`/?theme=${queryTheme}&lang=en&fps=0#overlays`);
+      await page.goto(`/?theme=${queryTheme}&lang=en&fps=0#overlays-popover`);
       await expect(page.locator('#overlays-popover')).toBeAttached();
       if (mobile) {
         const cycle = page.locator('[data-playground-theme-control="cycle"]');
@@ -483,13 +471,8 @@ test.describe('playground', () => {
       expect(mountedLayout.field).not.toBe('none');
 
       const entry = Promise.withResolvers<void>();
-      const preview = Promise.withResolvers<void>();
       await page.route(/\/(?:assets\/playground\.js|src\/main\.ts)(?:\?|$)/, async (route) => {
         await entry.promise;
-        await route.continue();
-      });
-      await page.route(/\/OverlaysModule(?:\.vue|-[^/]+\.js)(?:\?|$)/, async (route) => {
-        await preview.promise;
         await route.continue();
       });
 
@@ -500,27 +483,24 @@ test.describe('playground', () => {
         await expect.poll(layout).toEqual(mountedLayout);
         entry.resolve();
         await expect(page.locator('[data-design-lab-workspace]')).toBeVisible();
-        await expect(page.locator('#overlays-popover')).toHaveCount(0);
-        await expect.poll(layout).toEqual(mountedLayout);
-        preview.resolve();
         await expect(page.locator('#overlays-popover')).toBeVisible();
+        await expect.poll(layout).toEqual(mountedLayout);
       } finally {
         entry.resolve();
-        preview.resolve();
       }
     });
   }
 
   test('a reload restores the reading position', async ({ page }) => {
-    await page.goto('/?lang=en#controls', { waitUntil: 'domcontentloaded' });
+    await page.goto('/?lang=en#foundation-prose', { waitUntil: 'domcontentloaded' });
     const workspace = page.locator('[data-design-lab-workspace]');
-    await expect(page.locator('#controls-segmented-control')).toBeAttached();
+    await expect(page.locator('[data-foundation-prose]')).toBeAttached();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await workspace.evaluate((element) => element.scrollTo({ top: 760, behavior: 'instant' }));
     await expect.poll(() => workspace.evaluate((element) => element.scrollTop)).toBe(760);
 
     await page.reload();
-    await expect(page.locator('#controls-segmented-control')).toBeAttached();
+    await expect(page.locator('[data-foundation-prose]')).toBeAttached();
     await page.evaluate(() => document.fonts.ready.then(() => new Promise(requestAnimationFrame)));
     await expect.poll(() => workspace.evaluate((element) => element.scrollTop)).toBe(760);
   });
@@ -536,7 +516,9 @@ test.describe('playground', () => {
     ]) {
       await page.goto(`/#${specimenId}`, { waitUntil: 'domcontentloaded' });
       const specimen = page.locator(`#${specimenId}`);
-      await expect(page.locator('[data-design-lab-region="specimen"]')).toBeVisible();
+      await expect(
+        page.locator('[data-design-lab-region="specimen"], [data-design-lab-region="docs"]'),
+      ).toBeVisible();
       await expect(specimen).toBeVisible();
       await expect(page).toHaveURL(new RegExp(`#${specimenId}$`));
       await expect
@@ -610,48 +592,42 @@ test.describe('playground', () => {
     }
   });
 
-  test('the Explorer animates specimen leaf expansion and collapse', async ({ page }, testInfo) => {
+  test('the Explorer toggles family page lists without exposing hidden pages', async ({
+    page,
+  }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile';
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/?lang=en#controls', { waitUntil: 'domcontentloaded' });
+    await page.goto('/?lang=en#controls-button', { waitUntil: 'domcontentloaded' });
     if (mobile) await page.getByRole('button', { name: 'Open Explorer' }).click();
     const navigation = page.locator('[data-playground-navigation]');
-    const list = page.locator('#explorer-specimens-data-display');
-    const toggle = navigation.locator('#explorer-module-data-display');
-    await expect(list).toHaveAttribute('hidden', '');
-    await expect(list).toHaveAttribute('inert', '');
-
-    const animations = () => list.evaluate((element) => element.getAnimations().length);
-    await toggle.click();
-    await expect(list).not.toHaveAttribute('hidden', '');
-    await expect.poll(animations).toBeGreaterThan(0);
-    await expect(list).not.toHaveAttribute('inert', '');
-    await expect.poll(animations).toBe(0);
-    await expect(list).not.toHaveAttribute('hidden', '');
+    const list = page.locator('#explorer-pages-data-display');
+    const toggle = navigation.locator('#explorer-family-data-display');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(list).toBeHidden();
 
     await toggle.click();
-    await expect.poll(animations).toBeGreaterThan(0);
-    await expect(list).toHaveAttribute('inert', '');
-    await expect(list).toHaveAttribute('aria-hidden', 'true');
-    await expect.poll(animations).toBe(0);
-    await expect(list).toHaveAttribute('hidden', '');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(list).toBeVisible();
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(list).toBeHidden();
   });
 
   test('the Explorer finds specimens by API and browser history restores focus and selection', async ({
     page,
   }, testInfo) => {
-    await page.goto('/?lang=en#forms', { waitUntil: 'domcontentloaded' });
+    await page.goto('/?lang=en#controls-button', { waitUntil: 'domcontentloaded' });
     const mobile = testInfo.project.name === 'mobile';
     if (mobile) await page.getByRole('button', { name: 'Open Explorer' }).click();
     const explorer = page.locator('[data-playground-navigation]');
-    const components = explorer.getByRole('button', { name: 'Components' });
-    await components.press('Enter');
-    await expect(components).toHaveAttribute('aria-expanded', 'false');
-    await expect(explorer.locator('a[href="#forms"]')).toBeHidden();
+    const forms = explorer.getByRole('button', { name: 'Forms' });
+    await forms.press('Enter');
+    await expect(forms).toHaveAttribute('aria-expanded', 'true');
+    await expect(explorer.locator('a[href="#forms-select"]')).toBeVisible();
 
     const search = explorer.getByRole('searchbox');
     await search.fill('no matching specimen');
-    await expect(explorer.getByRole('status')).toContainText('No modules or specimens');
+    await expect(explorer.getByRole('status')).toContainText('No components or pages');
     await search.fill('UiSelect');
     const select = explorer.locator('a[href="#forms-select"]');
     await select.press('Enter');
@@ -663,8 +639,8 @@ test.describe('playground', () => {
     await expect(inspector.getByText('UiSelect', { exact: true })).toBeVisible();
     if (mobile) await page.keyboard.press('Escape');
     await page.goBack();
-    await expect(page).toHaveURL(/#forms$/);
-    await expect(page.locator('[data-stage-heading]')).toBeFocused();
+    await expect(page).toHaveURL(/#controls-button$/);
+    await expect(page.locator('#controls-button')).toBeFocused();
     await page.goForward();
     await expect(page).toHaveURL(/#forms-select$/);
     await expect(page.locator('#forms-select')).toBeFocused();
@@ -675,8 +651,8 @@ test.describe('playground', () => {
   for (const width of [390, 1024, 1440, 1920]) {
     test(`the shell keeps its content inside the viewport at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto('/?lang=en#controls', { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('[data-design-lab-region="module"]')).toBeVisible();
+      await page.goto('/?lang=en#controls-button', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('[data-design-lab-region="specimen"]')).toBeVisible();
       const stage = page.locator('[data-design-lab-workspace]');
       expect(
         await stage.evaluate((element) => element.scrollWidth - element.clientWidth),

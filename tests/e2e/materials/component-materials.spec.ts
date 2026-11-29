@@ -214,12 +214,12 @@ test.describe('component material integration', () => {
         });
         expect(quoteRails.outer).not.toBeNull();
         expect(quoteRails.outer?.content).toBe('""');
-        expect(quoteRails.outer?.width).toBe('4px');
+        expect(quoteRails.outer?.width).toBe('3px');
         expect(quoteRails.outer?.radius).toBe('9999px');
         expect(quoteRails.outer?.background).not.toBe('rgba(0, 0, 0, 0)');
         expect(quoteRails.inner).not.toBeNull();
         expect(quoteRails.inner?.content).toBe('""');
-        expect(quoteRails.inner?.width).toBe('3px');
+        expect(quoteRails.inner?.width).toBe('2px');
         expect(quoteRails.inner?.radius).toBe('9999px');
         expect(quoteRails.inner?.background).not.toBe('rgba(0, 0, 0, 0)');
         expect(

@@ -1,32 +1,29 @@
 <script setup lang="ts">
+import { animateDisclosure, type DisclosureAnimation } from '@neoverse-ui/motion';
 import { glassMaterial } from '@neoverse-ui/tokens';
-import { UiIconButton, UiInput, UiNavigationItem } from '@neoverse-ui/vue';
-import { computed, reactive, ref, watch } from 'vue';
+import { UiIconButton, UiInput, UiNavigationItem, UiSegmentedControl } from '@neoverse-ui/vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import {
   appCopy,
   catalogueSecondary,
-  formatLocalized,
   type Locale,
   localize,
   localized,
 } from '../../content/playground-content';
 import {
-  browsableSpecimens,
-  type LabModule,
+  browsableSpecimensForFamily,
+  type DomainId,
+  type LabFamilyEntry,
   type LabSpecimen,
-  labModules,
-  type ModuleGroup,
-  moduleGroups,
+  labDomains,
+  labFamilies,
   type ResolvedLabHash,
 } from '../catalogue/lab-modules';
 import LabIcon from '../workspace/LabIcon.vue';
 import CatalogueLabel from './CatalogueLabel.vue';
-import LabDisclosureList from './LabDisclosureList.vue';
 
-type ExplorerModule = LabModule & { readonly specimens: readonly LabSpecimen[] };
-type ExplorerSection = ModuleGroup & { readonly modules: readonly ExplorerModule[] };
-type ResultModule = ExplorerModule & { readonly leaves: readonly LabSpecimen[] };
-type ResultSection = ModuleGroup & { readonly modules: readonly ResultModule[] };
+type ExplorerFamily = LabFamilyEntry & { readonly pages: readonly LabSpecimen[] };
+type DomainFilter = 'all' | DomainId;
 
 const props = defineProps<{
   locale: Locale;
@@ -36,28 +33,43 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: []; navigate: [event: MouseEvent, hash: string | null] }>();
 
-const searchLabel = localized('Search modules and specimens', '搜索模块与示例');
+const searchLabel = localized('Search components and pages', '搜索组件与页面');
 const searchHint = localized('Name, API, or tag…', '名称、API 或标签…');
+const filterLabel = localized('Filter by domain', '按领域筛选');
+const allFilterLabel = localized('All', '全部');
 const noResults = localized(
-  'No modules or specimens match your search.',
-  '没有与搜索匹配的模块或示例。',
+  'No components or pages match your search.',
+  '没有与搜索匹配的组件或页面。',
 );
-const toggleModuleLabel = localized(
-  '{module}: toggle {count} specimens',
-  '{module}：展开或收起 {count} 个示例',
+
+const domainTabs = [
+  { id: 'all' as const, label: allFilterLabel },
+  { id: 'foundations' as const, label: localized('Base', '基础') },
+  { id: 'components' as const, label: localized('UI', '组件') },
+  { id: 'compositions' as const, label: localized('Scenes', '场景') },
+  { id: 'lab' as const, label: localized('Lab', '实验') },
+] as const;
+
+const domainOptions = computed(() =>
+  domainTabs.map((tab) => ({
+    value: tab.id,
+    label: localize(tab.label, props.locale),
+  })),
 );
+
 const search = ref('');
+const activeDomain = ref<DomainFilter>('all');
 const terms = computed(() => search.value.toLowerCase().trim().split(/\s+/).filter(Boolean));
 const searching = computed(() => terms.value.length > 0);
-const collapsed = reactive(new Set<string>());
-const expandedModules = reactive(new Set<string>(props.route ? [props.route.moduleId] : []));
+const collapsed = reactive(
+  new Set<string>(
+    labFamilies.map((family) => family.id).filter((id) => id !== props.route?.familyId),
+  ),
+);
 
-const groups: ExplorerSection[] = moduleGroups.map((group) => ({
-  ...group,
-  modules: group.moduleIds.flatMap((id) => {
-    const module = labModules.find((entry) => entry.id === id);
-    return module === undefined ? [] : [{ ...module, specimens: browsableSpecimens(id) }];
-  }),
+const families: ExplorerFamily[] = labFamilies.map((family) => ({
+  ...family,
+  pages: browsableSpecimensForFamily(family.id),
 }));
 
 function matches(values: readonly string[]): boolean {
@@ -65,97 +77,137 @@ function matches(values: readonly string[]): boolean {
   return terms.value.every((term) => text.includes(term));
 }
 
-function specimenTerms(specimen: LabSpecimen): string[] {
+function pageTerms(page: LabSpecimen): string[] {
   return [
-    specimen.id,
-    specimen.label.en,
-    specimen.label.zh,
-    ...specimen.apiNames,
-    ...specimen.tags,
-    ...(specimen.tags.includes('glass') ? [glassMaterial.name.en, glassMaterial.name.zh] : []),
+    page.id,
+    page.label.en,
+    page.label.zh,
+    ...page.apiNames,
+    ...page.tags,
+    ...(page.tags.includes('glass') ? [glassMaterial.name.en, glassMaterial.name.zh] : []),
   ];
 }
 
-function repeatsModuleLabel(module: ExplorerModule): boolean {
-  const only = module.specimens[0];
-  return (
-    module.specimens.length === 1 &&
-    only !== undefined &&
-    only.label.en === module.label.en &&
-    only.label.zh === module.label.zh
-  );
-}
-
-function moduleTargetHash(module: ExplorerModule): string {
-  const sole = module.specimens[0];
-  if (repeatsModuleLabel(module) && sole !== undefined && typeof sole.preview === 'object') {
-    return sole.id;
-  }
-  return module.id;
-}
-
-function isModuleLinkActive(module: ExplorerModule): boolean {
-  if (props.route?.moduleId !== module.id) return false;
-  if (props.route.specimenId === undefined) return true;
-  const sole = module.specimens[0];
-  return repeatsModuleLabel(module) && sole !== undefined && props.route.specimenId === sole.id;
-}
-
-const results = computed<ResultSection[]>(() => {
-  return groups.flatMap((group) => {
-    const modules = group.modules.flatMap((module) => {
-      // A single specimen whose label matches the module is the module row
-      // itself. A differently named specimen stays a leaf so its editable
-      // session can be inspected without repeating the module label.
-      const direct = repeatsModuleLabel(module);
-      if (!searching.value) {
-        return [{ ...module, leaves: direct ? [] : module.specimens }];
-      }
-      const names = [module.id, module.label.en, module.label.zh, group.label.en, group.label.zh];
-      const leaves = module.specimens.filter((specimen) => matches(specimenTerms(specimen)));
-      if (leaves.length === 0 && !matches(names)) return [];
-      return [{ ...module, leaves: direct ? [] : leaves }];
-    });
-    return modules.length > 0 ? [{ ...group, modules }] : [];
+const results = computed<ExplorerFamily[]>(() => {
+  return families.flatMap((family) => {
+    if (!searching.value && activeDomain.value !== 'all' && family.domain !== activeDomain.value) {
+      return [];
+    }
+    const familyMatches = matches([family.id, family.label.en, family.label.zh]);
+    const pages = searching.value
+      ? familyMatches
+        ? family.pages
+        : family.pages.filter((page) => matches(pageTerms(page)))
+      : family.pages;
+    if (pages.length === 0) return [];
+    return [{ ...family, pages }];
   });
 });
 
-function groupCount(group: ResultSection): number {
-  // Counts describe the tree: a direct destination counts once, a family
-  // counts its visible specimens, which shrink to the matches while searching.
-  return group.modules.reduce(
-    (total, module) => total + (module.leaves.length > 0 ? module.leaves.length : 1),
-    0,
-  );
+const groupedResults = computed(() =>
+  labDomains.flatMap((domain) => {
+    const domainFamilies = results.value.filter((family) => family.domain === domain.id);
+    return domainFamilies.length === 0 ? [] : [{ ...domain, families: domainFamilies }];
+  }),
+);
+
+function familyActive(family: ExplorerFamily): boolean {
+  return family.id === props.route?.familyId;
 }
 
-function groupActive(group: ResultSection): boolean {
-  return group.modules.some((module) => module.id === props.route?.moduleId);
+function selectDomain(value: string): void {
+  if (
+    value !== 'all' &&
+    value !== 'foundations' &&
+    value !== 'components' &&
+    value !== 'compositions' &&
+    value !== 'lab'
+  ) {
+    return;
+  }
+  activeDomain.value = value;
+  if (value !== 'all') {
+    for (const family of families) {
+      if (family.domain === value) collapsed.delete(family.id);
+    }
+  }
 }
 
 watch(searching, (active) => {
   if (active) collapsed.clear();
 });
 watch(
-  () => props.route?.moduleId,
+  () => props.route?.familyId,
   (id) => {
-    const group = groups.find((entry) => entry.modules.some((module) => module.id === id));
-    if (group !== undefined) collapsed.delete(group.id);
-    if (id !== undefined) expandedModules.add(id);
+    if (id === undefined) return;
+    collapsed.delete(id);
+    const activeFamily = families.find((family) => family.id === id);
+    if (
+      activeFamily !== undefined &&
+      activeDomain.value !== 'all' &&
+      activeFamily.domain !== activeDomain.value
+    ) {
+      activeDomain.value = 'all';
+    }
   },
 );
+
+const listElements = new Map<string, HTMLElement>();
+const listAnimations = new Map<string, DisclosureAnimation>();
+const previousExpanded = new Map<string, boolean>();
+
+function isFamilyExpanded(id: string): boolean {
+  return searching.value || !collapsed.has(id);
+}
+
+function registerList(id: string, element: unknown): void {
+  if (element instanceof HTMLElement) {
+    const isNew = listElements.get(id) !== element;
+    listElements.set(id, element);
+    if (isNew) {
+      const expanded = isFamilyExpanded(id);
+      previousExpanded.set(id, expanded);
+      listAnimations.get(id)?.cancel();
+      listAnimations.set(id, animateDisclosure(element, expanded, { animate: false }));
+    }
+  } else {
+    listAnimations.get(id)?.cancel();
+    listAnimations.delete(id);
+    listElements.delete(id);
+    previousExpanded.delete(id);
+  }
+}
+
+function syncDisclosures(animate: boolean): void {
+  for (const [id, element] of listElements) {
+    const expanded = isFamilyExpanded(id);
+    if (animate && previousExpanded.get(id) === expanded) continue;
+    previousExpanded.set(id, expanded);
+    listAnimations.get(id)?.cancel();
+    listAnimations.set(id, animateDisclosure(element, expanded, { animate }));
+  }
+}
 
 function toggle(id: string): void {
   if (!collapsed.delete(id)) collapsed.add(id);
 }
 
-function moduleExpanded(id: string): boolean {
-  return searching.value || expandedModules.has(id);
-}
+watch(
+  () => [searching.value, activeDomain.value, [...collapsed].sort().join(',')],
+  () => syncDisclosures(true),
+  { flush: 'post' },
+);
 
-function toggleModule(id: string): void {
-  if (!expandedModules.delete(id)) expandedModules.add(id);
-}
+onMounted(() => {
+  syncDisclosures(false);
+});
+
+onBeforeUnmount(() => {
+  for (const animation of listAnimations.values()) animation.cancel();
+  listAnimations.clear();
+  listElements.clear();
+  previousExpanded.clear();
+});
 </script>
 
 <template>
@@ -182,6 +234,16 @@ function toggleModule(id: string): void {
       :aria-label="localize(searchLabel, locale)"
       :placeholder="localize(searchHint, locale)"
     />
+    <UiSegmentedControl
+      class="playground-explorer__domains"
+      data-explorer-domain-filter
+      size="sm"
+      surface="auto"
+      :aria-label="localize(filterLabel, locale)"
+      :model-value="activeDomain"
+      :options="domainOptions"
+      @update:model-value="selectDomain"
+    />
   </header>
 
   <nav
@@ -201,111 +263,88 @@ function toggleModule(id: string): void {
       <template #icon><LabIcon name="home" /></template>
     </UiNavigationItem>
 
-    <p v-if="results.length === 0" role="status" class="px-2 py-3 text-body-sm text-secondary">
+    <p
+      v-if="groupedResults.length === 0"
+      role="status"
+      class="px-2 py-3 text-body-sm text-secondary"
+    >
       {{ localize(noResults, locale) }}
     </p>
 
-    <section
-      v-for="group in results"
+    <div
+      v-for="group in groupedResults"
       :key="group.id"
-      class="playground-explorer__section"
-      :data-kind="group.kind"
-      :data-active="groupActive(group) || undefined"
-      :aria-labelledby="`explorer-group-${group.id}`"
+      class="playground-explorer__domain-group"
+      :data-domain="group.id"
     >
-      <h3 class="playground-explorer__heading">
-        <button
-          :id="`explorer-group-${group.id}`"
-          type="button"
-          class="playground-explorer__section-toggle"
-          :aria-controls="`explorer-items-${group.id}`"
-          :aria-expanded="!collapsed.has(group.id)"
-          @click="toggle(group.id)"
-        >
-          <CatalogueLabel
-            :label="group.label"
-            :locale="locale"
-            class="playground-explorer__section-label"
-          />
-          <span v-if="groupCount(group) > 0" class="playground-explorer__count" aria-hidden="true">
-            {{ groupCount(group) }}
-          </span>
-          <LabIcon name="chevron" class="playground-explorer__chevron" />
-        </button>
-      </h3>
+      <p
+        v-if="activeDomain === 'all'"
+        class="playground-explorer__domain-eyebrow"
+        :data-domain-eyebrow="group.id"
+      >
+        {{ localize(group.label, locale) }}
+      </p>
 
-      <ul v-show="!collapsed.has(group.id)" :id="`explorer-items-${group.id}`">
-        <li
-          v-for="module in group.modules"
-          :key="module.id"
-          class="playground-explorer__module"
-          :data-active="route?.moduleId === module.id || undefined"
+      <section
+        v-for="family in group.families"
+        :key="family.id"
+        class="playground-explorer__section"
+        :data-kind="family.kind"
+        :data-active="familyActive(family) || undefined"
+        :aria-labelledby="`explorer-family-${family.id}`"
+      >
+        <h3 class="playground-explorer__heading">
+          <button
+            :id="`explorer-family-${family.id}`"
+            type="button"
+            class="playground-explorer__section-toggle"
+            :aria-controls="`explorer-pages-${family.id}`"
+            :aria-expanded="searching || !collapsed.has(family.id)"
+            @click="toggle(family.id)"
+          >
+            <CatalogueLabel
+              :label="family.label"
+              :locale="locale"
+              class="playground-explorer__section-label"
+            />
+            <span
+              v-if="family.pages.length > 0"
+              class="playground-explorer__count"
+              aria-hidden="true"
+            >
+              {{ family.pages.length }}
+            </span>
+            <LabIcon name="chevron" class="playground-explorer__chevron" />
+          </button>
+        </h3>
+
+        <ul
+          v-if="family.pages.length > 0"
+          :id="`explorer-pages-${family.id}`"
+          :ref="(el) => registerList(family.id, el)"
+          class="playground-explorer__specimens"
         >
-          <div class="playground-explorer__module-row">
+          <li v-for="page in family.pages" :key="page.id">
             <UiNavigationItem
-              :href="`#${moduleTargetHash(module)}`"
+              :href="`#${page.id}`"
               tabindex="0"
-              :label="localize(module.label, locale)"
-              :active="isModuleLinkActive(module)"
+              :label="localize(page.label, locale)"
+              :active="route?.specimenId === page.id"
+              :aria-current="route?.specimenId === page.id ? 'location' : undefined"
               stretch
               indicator-placement="start"
-              class="playground-explorer__link playground-explorer__module-link"
-              @click="emit('navigate', $event, moduleTargetHash(module))"
+              class="playground-explorer__link playground-explorer__leaf"
+              @click="emit('navigate', $event, page.id)"
             >
-              <template v-if="catalogueSecondary(module.label, locale)" #suffix>
+              <template v-if="catalogueSecondary(page.label, locale)" #suffix>
                 <span class="playground-catalogue-label__secondary" lang="en" aria-hidden="true">
-                  {{ catalogueSecondary(module.label, locale) }}
+                  {{ catalogueSecondary(page.label, locale) }}
                 </span>
               </template>
             </UiNavigationItem>
-            <button
-              v-if="module.specimens.length > 1 && !searching"
-              :id="`explorer-module-${module.id}`"
-              type="button"
-              class="playground-explorer__disclosure"
-              :aria-controls="`explorer-specimens-${module.id}`"
-              :aria-expanded="moduleExpanded(module.id)"
-              :aria-label="
-                formatLocalized(toggleModuleLabel, locale, {
-                  module: localize(module.label, locale),
-                  count: module.specimens.length,
-                })
-              "
-              @click="toggleModule(module.id)"
-            >
-              <span class="playground-explorer__count">{{ module.specimens.length }}</span>
-              <LabIcon name="chevron" class="playground-explorer__chevron" />
-            </button>
-          </div>
-
-          <LabDisclosureList
-            v-if="module.leaves.length > 0"
-            :id="`explorer-specimens-${module.id}`"
-            :expanded="module.specimens.length === 1 || moduleExpanded(module.id)"
-            class="playground-explorer__specimens"
-          >
-            <li v-for="specimen in module.leaves" :key="specimen.id">
-              <UiNavigationItem
-                :href="`#${specimen.id}`"
-                tabindex="0"
-                :label="localize(specimen.label, locale)"
-                :active="route?.specimenId === specimen.id"
-                :aria-current="route?.specimenId === specimen.id ? 'location' : undefined"
-                stretch
-                indicator-placement="start"
-                class="playground-explorer__link playground-explorer__leaf"
-                @click="emit('navigate', $event, specimen.id)"
-              >
-                <template v-if="catalogueSecondary(specimen.label, locale)" #suffix>
-                  <span class="playground-catalogue-label__secondary" lang="en" aria-hidden="true">
-                    {{ catalogueSecondary(specimen.label, locale) }}
-                  </span>
-                </template>
-              </UiNavigationItem>
-            </li>
-          </LabDisclosureList>
-        </li>
-      </ul>
-    </section>
+          </li>
+        </ul>
+      </section>
+    </div>
   </nav>
 </template>

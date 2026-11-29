@@ -48,7 +48,11 @@
     cursor: pointer;
     font-weight: var(--neoverse-font-weight-semibold);
     list-style: none;
-    transition: color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+    -webkit-user-select: none;
+    user-select: none;
+    transition:
+      color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      background-color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
   }
 
   :where(.ui-disclosure__summary, .neoverse-prose summary)::-webkit-details-marker {
@@ -117,7 +121,6 @@
   }
 
   :where(.ui-disclosure, .neoverse-prose details)[open] > :where(.ui-disclosure__summary, summary) {
-    margin-block-end: var(--neoverse-disclosure-content-gap);
     color: var(--neoverse-disclosure-active-foreground);
     background: var(--neoverse-disclosure-open-summary-background);
   }
@@ -129,12 +132,21 @@
   }
 
   .ui-disclosure__content {
-    padding: 0 var(--neoverse-disclosure-content-padding-inline)
+    padding: var(--neoverse-disclosure-content-gap)
+      var(--neoverse-disclosure-content-padding-inline)
       var(--neoverse-disclosure-content-padding-block-end);
   }
 
   .neoverse-prose details:not(.ui-disclosure) > :not(summary) {
     margin-inline: var(--neoverse-disclosure-content-padding-inline);
+  }
+
+  .neoverse-prose details:not(.ui-disclosure) > summary + * {
+    margin-block-start: var(--neoverse-disclosure-content-gap);
+  }
+
+  .neoverse-prose details:not(.ui-disclosure) > :last-child:not(summary) {
+    margin-block-end: var(--neoverse-disclosure-content-padding-block-end);
   }
 
   /* Progressive disclosure unfolds from the summary edge: the content region
@@ -154,8 +166,8 @@
       translate: 0 calc(var(--neoverse-motion-distance-near) * -1);
       transition:
         block-size var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
-        opacity var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing),
-        translate var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing),
+        opacity var(--neoverse-motion-exit-duration) var(--neoverse-motion-spatial-easing),
+        translate var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
         content-visibility var(--neoverse-motion-spatial-duration) allow-discrete;
     }
 

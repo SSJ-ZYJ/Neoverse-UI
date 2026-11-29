@@ -43,6 +43,16 @@
     backdrop-filter: var(--neoverse-surface-inset-filter);
   }
 
+  /* Recessed material-aware well for tracks, curve plot frames, and embedded
+     preview stages inside cards or panels. Adapts cleanly across Glass, Solid,
+     and Frosted without duplicating backdrop blur passes. */
+  .ui-surface-well {
+    border: 0;
+    border-radius: var(--neoverse-radius-control);
+    background: var(--neoverse-surface-well-background);
+    box-shadow: var(--neoverse-surface-well-shadow);
+  }
+
   .ui-surface-interactive {
     transition:
       transform var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
@@ -79,6 +89,38 @@
 
     .ui-surface-interactive:is(:hover, :active) {
       transform: none;
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *).ui-surface-well {
+      background: var(--neoverse-material-solid-well);
+      box-shadow: inset 0 0 0 var(--neoverse-border-width-thin)
+        var(--neoverse-material-solid-field-edge);
+    }
+
+    @media (forced-colors: active) {
+      :where(:scope, :scope *).ui-surface-well {
+        background: Canvas;
+        box-shadow: inset 0 0 0 var(--neoverse-border-width-thin) CanvasText;
+      }
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *).ui-surface-well {
+      background: var(--neoverse-material-frosted-well-fill);
+      box-shadow: inset 0 0 0 var(--neoverse-border-width-thin)
+        var(--neoverse-material-frosted-border-strong);
+    }
+
+    @media (forced-colors: active) {
+      :where(:scope, :scope *).ui-surface-well {
+        background: Canvas;
+        box-shadow: inset 0 0 0 var(--neoverse-border-width-thin) CanvasText;
+      }
     }
   }
 }

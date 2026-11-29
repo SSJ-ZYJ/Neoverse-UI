@@ -6,9 +6,16 @@ import {
   supportsParticleCapture,
   supportsParticleDissolve,
 } from '@neoverse-ui/motion';
-import { UiButton, UiSegmentedControl, UiSurface, useLayoutWidthMotion } from '@neoverse-ui/vue';
+import {
+  UiButton,
+  UiCard,
+  UiSegmentedControl,
+  UiSurface,
+  useLayoutWidthMotion,
+} from '@neoverse-ui/vue';
 import { type Component, computed, ref, watch } from 'vue';
-import { localize, moduleCopy } from '../../content/playground-content';
+import { frameView } from '../../app/frame-state';
+import { localize, localized, moduleCopy } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 import MotionPagePresets from './MotionPagePresets.vue';
@@ -43,6 +50,29 @@ const props = withDefaults(
 );
 const pageCopy = moduleCopy.motion.page;
 const dissolveCopy = motionPageCopy.dissolve;
+const activeCategory = ref<'all' | 'standard' | 'dissolve'>(props.category);
+watch(
+  () => props.category,
+  (next) => {
+    activeCategory.value = next;
+  },
+);
+const categoryOptions = computed(() => [
+  { value: 'all', label: localize(localized('All transitions', '全部展示'), props.locale) },
+  {
+    value: 'standard',
+    label: localize(localized('Standard choreography', '标准页面切换'), props.locale),
+  },
+  {
+    value: 'dissolve',
+    label: localize(localized('Particle dissolve', '粒子消散'), props.locale),
+  },
+]);
+function setCategory(value: string): void {
+  if (value === 'all' || value === 'standard' || value === 'dissolve') {
+    activeCategory.value = value;
+  }
+}
 
 const webglAvailable = supportsParticleDissolve();
 const captureAvailable = supportsParticleCapture();
@@ -117,8 +147,20 @@ async function replayDissolve(): Promise<void> {
 <template>
   <component :is="props.frame ?? MotionPreviewFrame">
     <div class="grid min-w-0 gap-4">
+      <div v-if="props.inlineControls && !frameView" class="playground-scroll-strip">
+        <UiSegmentedControl
+          data-motion-page-category
+          size="sm"
+          surface="auto"
+          :aria-label="localize(localized('Transition category', '页面切换分类'), props.locale)"
+          :model-value="activeCategory"
+          :options="categoryOptions"
+          @update:model-value="setCategory"
+        />
+      </div>
+
       <MotionPagePresets
-        v-if="props.category !== 'dissolve'"
+        v-if="activeCategory !== 'dissolve'"
         :locale="props.locale"
         :variant="props.variant"
         :direction="props.direction"
@@ -128,11 +170,11 @@ async function replayDissolve(): Promise<void> {
       />
 
       <UiSurface
-        v-if="props.category !== 'standard'"
+        v-if="activeCategory !== 'standard'"
         surface="none"
-        class="playground-specimen-panel grid gap-3"
+        class="playground-specimen-panel grid min-w-0 gap-3"
       >
-        <div ref="dissolvePanel" class="grid gap-3">
+        <div ref="dissolvePanel" class="grid min-w-0 gap-3">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <LabSpecimenHeader
               :title="localize(dissolveCopy.label, props.locale)"
@@ -150,32 +192,35 @@ async function replayDissolve(): Promise<void> {
             </UiButton>
           </div>
 
-          <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+          <div class="grid min-w-0 gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
             <p
               class="min-h-5 min-w-0 self-center truncate text-caption text-secondary"
               :title="resolvedPipelineLabel"
             >
               {{ localize(pageCopy.pipeline, props.locale) }}: {{ resolvedPipelineLabel }}
             </p>
-            <UiSegmentedControl
+            <div
               v-if="props.inlineControls"
-              data-motion-page-width
-              class="justify-self-start md:justify-self-end"
-              :aria-label="localize(pageCopy.pipeline, props.locale)"
-              :options="pipelineOptions"
-              :model-value="pipelinePreference"
-              size="sm"
-              surface="glass-subtle"
-              @update:model-value="setPipeline"
-            />
+              class="playground-scroll-strip justify-self-start md:justify-self-end"
+            >
+              <UiSegmentedControl
+                data-motion-page-width
+                :aria-label="localize(pageCopy.pipeline, props.locale)"
+                :options="pipelineOptions"
+                :model-value="pipelinePreference"
+                size="sm"
+                surface="auto"
+                @update:model-value="setPipeline"
+              />
+            </div>
           </div>
         </div>
 
         <div ref="dissolveStage" class="playground-motion-stage">
-          <div
+          <UiCard
             v-if="dissolveDemo === 'alpha'"
             data-neoverse-dissolve=""
-            class="grid gap-1 p-4 text-center"
+            class="grid w-full max-w-reading gap-1 p-5 text-center"
           >
             <p class="text-title-sm font-title text-primary">
               {{ localize(pageCopy.panelAlpha, props.locale) }}
@@ -183,13 +228,17 @@ async function replayDissolve(): Promise<void> {
             <p class="text-body-sm text-secondary">
               startViewTransition(update, { dissolveSource })
             </p>
-          </div>
-          <div v-else data-neoverse-dissolve="" class="grid gap-1 p-4 text-center">
+          </UiCard>
+          <UiCard
+            v-else
+            data-neoverse-dissolve=""
+            class="grid w-full max-w-reading gap-1 p-5 text-center"
+          >
             <p class="text-title-sm font-title text-accent-primary">
               {{ localize(pageCopy.panelBeta, props.locale) }}
             </p>
             <p class="text-body-sm text-secondary">startViewTransition(update, { particle })</p>
-          </div>
+          </UiCard>
         </div>
       </UiSurface>
     </div>

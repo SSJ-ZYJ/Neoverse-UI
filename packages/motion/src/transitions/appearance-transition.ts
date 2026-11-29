@@ -1,3 +1,5 @@
+import { createAppearanceCutout } from './appearance-cutout.js';
+
 /** Select the document transition used for an appearance change */
 export type AppearanceTransitionKind = 'theme-reveal' | 'theme-fade' | 'locale' | 'material-fade';
 
@@ -19,6 +21,7 @@ type Update = () => void | Promise<void>;
 
 interface AppearanceRequest {
   readonly palette?: string | undefined;
+  readonly origin?: Element | undefined;
   readonly update: Update;
   committed?: Promise<void>;
 }
@@ -70,7 +73,7 @@ function commitRequest(request: AppearanceRequest, paletteDocument?: Document): 
 const active = new WeakMap<Document, AppearanceRun>();
 const ignoreCancellation = () => undefined;
 const outgoingPseudo = '::view-transition-old(root)';
-const snapshotAttribute = 'data-neoverse-theme-view-transitioning';
+export const appearanceSnapshotAttribute = 'data-neoverse-theme-view-transitioning';
 /**
  * Attribute set on `<html>` while a View Transition owns the page appearance.
  * Live motion inside the page is invisible until the reveal, so unrelated
@@ -78,6 +81,8 @@ const snapshotAttribute = 'data-neoverse-theme-view-transitioning';
  */
 export const appearanceMotionAttribute = 'data-neoverse-appearance-motion';
 const liveAttribute = 'data-neoverse-appearance-live';
+const localeLiveAttribute = 'data-neoverse-locale-live';
+const maxLocaleLiveControls = 4;
 const tokenFadeAttribute = 'data-neoverse-theme-transitioning';
 const revealCenter = '--neoverse-appearance-reveal-center';
 const revealRadius = '--neoverse-appearance-reveal-radius';
@@ -99,7 +104,7 @@ export async function animateAppearanceChange(
   const reduced = owner?.matchMedia('(prefers-reduced-motion: reduce)');
   const previous = active.get(document);
   const theme = options.kind === 'locale' ? undefined : options.theme;
-  let request: AppearanceRequest = { palette: theme?.next, update };
+  let request: AppearanceRequest = { palette: theme?.next, origin: options.origin, update };
   if (theme && !reduced?.matches) {
     const continued = previous?.retarget?.(request);
     if (continued) return continued;
@@ -138,6 +143,7 @@ export async function animateAppearanceChange(
     }
   }
 
+  let revealOrigin: { readonly x: number; readonly y: number } | undefined;
   if (kind === 'theme-reveal') {
     const box = options.origin?.getBoundingClientRect();
     if (!box?.width || !box.height || typeof view.CSS?.registerProperty !== 'function') {
@@ -149,26 +155,64 @@ export async function animateAppearanceChange(
         Math.max(x, view.innerWidth - x),
         Math.max(y, view.innerHeight - y),
       );
+      revealOrigin = { x, y };
       root.style.setProperty(revealCenter, `${x}px ${y}px`);
       root.style.setProperty(revealRadius, `${Math.ceil(radius)}px`);
     }
   }
 
+  const localeLiveControls: HTMLElement[] = [];
+  if (kind === 'locale') {
+    for (const element of document.querySelectorAll<HTMLElement>(
+      ".ui-segmented-control[data-variant='language']",
+    )) {
+      if (localeLiveControls.length >= maxLocaleLiveControls) break;
+      const box = element.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      const index = localeLiveControls.length;
+      element.setAttribute(localeLiveAttribute, '');
+      element.style.setProperty('view-transition-name', `nv-locale-live-${index}`);
+      localeLiveControls.push(element);
+    }
+  }
+  const releaseLocaleLiveControls = () => {
+    for (const element of localeLiveControls) {
+      element.removeAttribute(localeLiveAttribute);
+      element.style.removeProperty('view-transition-name');
+    }
+    localeLiveControls.length = 0;
+  };
+
+  const capturedOrigin = options.origin;
+  const originControl = theme
+    ? (options.origin?.closest?.<HTMLElement>('.ui-segmented-control') ?? undefined)
+    : undefined;
+  const cutout = createAppearanceCutout(document, view, root, kind, originControl, revealOrigin);
+
   root.setAttribute(appearanceMotionAttribute, kind);
-  root.setAttribute(snapshotAttribute, '');
+  root.setAttribute(appearanceSnapshotAttribute, '');
   let captureCommit: Promise<void> | undefined;
   let playback: Animation | undefined;
   let manualPlayback = false;
   let frame = 0;
   const paletteDocument = kind === 'locale' ? undefined : document;
   const apply = (next: AppearanceRequest) => commitRequest(next, paletteDocument);
+  const syncControlCutout = (next: AppearanceRequest) => {
+    const reversing = next.palette === outgoingPalette;
+    const control =
+      originControl ?? next.origin?.closest?.<HTMLElement>('.ui-segmented-control') ?? undefined;
+    const activeCutout = Boolean(control && (reversing || next.origin !== capturedOrigin));
+    const playing = !reversing && !manualPlayback;
+    cutout.sync(control, next.origin, activeCutout, playback, playing);
+  };
   const commit = () => {
     // A skipped capture can still invoke its update. Share one result with it.
     if (captureCommit === undefined) {
       // Capture only the outgoing page. Capturing the new root makes the
       // browser skip hit-testing its real DOM until the transition ends.
+      releaseLocaleLiveControls();
       root.setAttribute(liveAttribute, '');
-      root.removeAttribute(snapshotAttribute);
+      root.removeAttribute(appearanceSnapshotAttribute);
       captureCommit = apply(request);
     }
     return captureCommit;
@@ -186,8 +230,12 @@ export async function animateAppearanceChange(
     retarget(next) {
       if (!theme || (next.palette !== outgoingPalette && next.palette !== theme.next)) return;
       request = next;
-      if (!captureCommit && next.palette === outgoingPalette) stop();
-      else steer();
+      if (!captureCommit && next.palette === outgoingPalette) {
+        stop();
+      } else {
+        syncControlCutout(next);
+        steer();
+      }
       return completion;
     },
   };
@@ -198,7 +246,10 @@ export async function animateAppearanceChange(
     const animation = current;
     const next = request;
     const reversing = next.palette === outgoingPalette;
-    if (!reversing && !manualPlayback) return;
+    if (!reversing && !manualPlayback) {
+      cutout.syncTime(Number(animation.currentTime ?? 0), true);
+      return;
+    }
 
     // Seeking the existing effect keeps its original easing without handing
     // the View Transition layer back to the compositor at a negative rate.
@@ -209,6 +260,7 @@ export async function animateAppearanceChange(
     const end = reversing ? 0 : Number(current.effect.getComputedTiming().endTime);
     animation.pause();
     animation.currentTime = start;
+    cutout.syncTime(start, false);
 
     const release = () => {
       if (request !== next || active.get(document) !== run) return;
@@ -221,6 +273,7 @@ export async function animateAppearanceChange(
         const elapsed = Math.max(0, now - started);
         const time = reversing ? Math.max(end, start - elapsed) : Math.min(end, start + elapsed);
         animation.currentTime = time;
+        cutout.syncTime(time, false);
         if (time === end) void apply(next).then(release, release);
         else frame = view.requestAnimationFrame(tick);
       };
@@ -240,9 +293,11 @@ export async function animateAppearanceChange(
     if (active.get(document) !== run) return;
     view.cancelAnimationFrame(frame);
     active.delete(document);
+    releaseLocaleLiveControls();
+    cutout.clear();
     root.removeAttribute(appearanceMotionAttribute);
     root.removeAttribute(liveAttribute);
-    root.removeAttribute(snapshotAttribute);
+    root.removeAttribute(appearanceSnapshotAttribute);
     if (kind === 'theme-reveal') {
       root.style.removeProperty(revealCenter);
       root.style.removeProperty(revealRadius);

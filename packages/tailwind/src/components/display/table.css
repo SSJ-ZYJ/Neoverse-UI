@@ -10,16 +10,25 @@
        radius removes that footprint; the inset rim and the renderer edge stay
        inside the plate. */
     border-radius: var(--neoverse-table-radius);
+    /* Paint card-level outer elevation on the scroll port itself so overflow-x
+       never clips the table's floating shadow. */
+    box-shadow: var(--neoverse-table-elevated-shadow);
   }
 
   /* A caption occupies the port's top band, so the port keeps square top
      corners there: a rounded top-left would shave the label's first glyph. The
      plate's own top corners sit below that band, where the clip edge is still
-     far enough above them to leave the header cells' radius untouched. The
-     shorthand is deliberate; a logical longhand here loses to the shorthand
-     above because both describe the same physical corners. */
+     far enough above them to leave the header cells' radius untouched. Move
+     the outer shadow back to the table itself with inline and bottom clearance
+     so overflow-x never slices the floating card elevation on any side. */
   .ui-table-region:has(> .ui-table > caption.ui-table__caption) {
     border-radius: 0 0 var(--neoverse-table-radius) var(--neoverse-table-radius);
+    box-shadow: none;
+    padding-inline: var(--neoverse-space-4);
+    margin-inline: calc(var(--neoverse-space-4) * -1);
+    max-width: calc(100% + var(--neoverse-space-4) * 2);
+    padding-block-end: var(--neoverse-space-8);
+    margin-block-end: calc(var(--neoverse-space-8) * -1);
   }
 
   :where(.ui-table, .neoverse-prose table) {
@@ -39,6 +48,7 @@
     --neoverse-material-edge-refraction-chroma: var(
       --neoverse-material-edge-refraction-chroma-subtle
     );
+    position: relative;
     width: 100%;
     border: 0;
     border-collapse: separate;
@@ -53,6 +63,14 @@
     backdrop-filter: var(--neoverse-table-recipe-filter, none);
     font-size: var(--neoverse-table-font-size);
     line-height: var(--neoverse-table-line-height);
+  }
+
+  /* When the uncaptioned scroll port owns the outer card elevation, keep only
+     the table's own inner highlight so the shadow never paints twice. */
+  .ui-table-region:not(:has(> .ui-table > caption.ui-table__caption)) > .ui-table {
+    box-shadow:
+      var(--neoverse-material-glass-subtle-edge-highlight),
+      var(--neoverse-material-glass-subtle-inner-glow);
   }
   @scope (.material-glass-scope) {
     :where(.ui-table, .neoverse-prose table) {
@@ -112,7 +130,15 @@
         [data-neoverse-glass-renderer='webgl'] *,
         [data-neoverse-glass-renderer='native'] *
       ):not([data-neoverse-glass-edge-pass='css'], :is(:popover-open, :modal) *) {
-      box-shadow: var(--neoverse-surface-inset-ambient-shadow);
+      box-shadow: var(--neoverse-table-elevated-shadow);
+    }
+
+    .ui-table-region:not(:has(> .ui-table > caption.ui-table__caption))
+      > .ui-table:is(
+        [data-neoverse-glass-renderer='webgl'] *,
+        [data-neoverse-glass-renderer='native'] *
+      ):not([data-neoverse-glass-edge-pass='css'], :is(:popover-open, :modal) *) {
+      box-shadow: none;
     }
 
     :where(.ui-table, .neoverse-prose table):is(
@@ -279,11 +305,23 @@
       }
     }
 
-    :where(:scope, :scope *):is(.neoverse-prose table:not(.ui-table)) {
+    :where(:scope, :scope *).ui-table-region:not(:has(> .ui-table > caption.ui-table__caption)) {
+      box-shadow: var(--neoverse-material-solid-raised-shadow);
+    }
+
+    :where(:scope, :scope *).ui-table-region:not(:has(> .ui-table > caption.ui-table__caption))
+      > .ui-table.material-recipe-auto {
+      box-shadow: none;
+    }
+
+    :where(:scope, :scope *):is(.neoverse-prose table:not(.ui-table)),
+    :where(:scope, :scope *).ui-table-region:has(> .ui-table > caption.ui-table__caption)
+      > .ui-table.material-recipe-auto {
       box-shadow: var(--neoverse-material-solid-raised-shadow);
     }
 
     @media (forced-colors: active) {
+      :where(:scope, :scope *).ui-table-region,
       :where(:scope, :scope *):is(.ui-table.material-recipe-auto, .neoverse-prose table) {
         box-shadow: none;
 
@@ -297,6 +335,13 @@
   }
 
   @scope (.material-frosted-scope) {
+    :where(:scope, :scope *).ui-table-region:not(:has(> .ui-table > caption.ui-table__caption)) {
+      box-shadow: var(
+        --neoverse-frosted-nested-panel-shadow,
+        var(--neoverse-material-frosted-panel-shadow)
+      );
+    }
+
     :where(:scope, :scope *):is(.ui-table.material-recipe-auto, .neoverse-prose table) {
       position: relative;
       box-shadow: var(
@@ -361,6 +406,11 @@
         color: var(--neoverse-material-frosted-selection-text);
         background: var(--neoverse-material-frosted-selection);
       }
+    }
+
+    :where(:scope, :scope *).ui-table-region:not(:has(> .ui-table > caption.ui-table__caption))
+      > .ui-table.material-recipe-auto {
+      box-shadow: none;
     }
 
     @media (prefers-reduced-transparency: reduce) {

@@ -10,6 +10,36 @@ import {
 
 test.describe('modal and transient feedback', () => {
   for (const adapter of adapters) {
+    test(`${adapter.name}: dialog examples have equally sized triggers that fit the viewport`, async ({
+      page,
+    }) => {
+      const vue = adapter.name === 'Vue';
+      await page.goto(
+        vue ? '/?theme=dark&lang=zh&fps=0#overlays-dialog' : adapter.url('dark', 'overlays'),
+      );
+      const specimen = page.locator(vue ? '#overlays-dialog' : '[data-react-adapter="UiDialog"]');
+      const triggers = specimen.locator(
+        '[data-dialog-open], [data-dialog-open-form], [data-dialog-open-destructive], [data-dialog-open-scrollable]',
+      );
+      await expect(triggers).toHaveCount(4);
+      await expect(triggers.first()).toBeVisible();
+      const { boxes, viewportWidth } = await triggers.evaluateAll((buttons) => ({
+        boxes: buttons.map((button) => {
+          const { width, height, left, right } = button.getBoundingClientRect();
+          return { width, height, left, right };
+        }),
+        viewportWidth: document.documentElement.clientWidth,
+      }));
+      const [first] = boxes;
+      if (!first) throw new Error('No visible dialog triggers');
+      for (const box of boxes) {
+        expect(box.width).toBeCloseTo(first.width, 0);
+        expect(box.height).toBeCloseTo(first.height, 0);
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(viewportWidth);
+      }
+    });
+
     test(`${adapter.name}: Escape closes the modal and restores focus`, async ({ page }) => {
       await page.goto(adapter.url('light', 'overlays'));
       const trigger =
@@ -469,18 +499,18 @@ test.describe('overlays', () => {
   }
 
   test('the tooltip surface renders its message', async ({ page }) => {
-    await page.goto('/frame?theme=light&lang=en#status-feedback-tooltip');
-    const tooltip = page.locator('#status-feedback-tooltip .ui-tooltip-surface').first();
+    await page.goto('/frame?theme=light&lang=en#status-feedback');
+    const tooltip = page.locator('#status-feedback .ui-tooltip-surface').first();
     await expect(tooltip).toBeVisible();
     await expect(tooltip).not.toBeEmpty();
   });
 
   for (const theme of ['light', 'dark'] as const) {
     test(`tooltip variants stay distinct on a solid ${theme} backdrop`, async ({ page }) => {
-      await page.goto(`/frame?theme=${theme}&lang=en#status-feedback-tooltip`);
+      await page.goto(`/frame?theme=${theme}&lang=en#status-feedback`);
 
       for (const context of ['neutral', 'reduced']) {
-        const stage = page.locator(`#status-feedback-tooltip [data-qa-stage="${context}"]`);
+        const stage = page.locator(`#status-feedback [data-qa-stage="${context}"]`);
         await expect(stage.getByRole('tooltip').last()).toBeVisible();
         const surfaces = await stage.evaluate((element) => {
           const hasShape = CSS.supports('clip-path', 'shape(from 0 0, line to 100% 100%, close)');

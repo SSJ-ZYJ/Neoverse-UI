@@ -5,10 +5,10 @@ import { useId } from 'vue';
 import siteIcon from '../../assets/neoverse-site-icon.png';
 import { localize } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
-import ProseSyntax from './ProseSyntax.vue';
 import { proseCopy } from './prose-copy';
 
 const props = defineProps<LabModuleProps>();
+// biome-ignore lint/correctness/useHookAtTopLevel: Vue composables belong at <script setup> top level; Biome applies React hook rules because the playground also depends on React.
 const footnote = useId();
 const footnoteRef = `${footnote}-ref`;
 const markdownGuide = 'https://commonmark.org/';
@@ -22,9 +22,7 @@ const headingSizes = cssVariables.components.prose.headingSize;
     data-foundation-prose
     class="neoverse-prose mx-auto w-full max-w-reading"
   >
-    <ProseSyntax :locale="props.locale" example="heading1" />
     <h1>{{ localize(proseCopy.title, props.locale) }}</h1>
-    <ProseSyntax :locale="props.locale" example="paragraph" />
     <p>
       {{ localize(proseCopy.intro, props.locale) }}
       <strong>{{ localize(proseCopy.introStrong, props.locale) }}</strong>
@@ -32,22 +30,30 @@ const headingSizes = cssVariables.components.prose.headingSize;
       <em>{{ localize(proseCopy.introEmphasis, props.locale) }}</em>
       {{ localize(proseCopy.period, props.locale) }}
     </p>
-    <ProseSyntax :locale="props.locale" example="quotes" />
     <blockquote>
       <p>{{ localize(proseCopy.quote, props.locale) }}</p>
       <blockquote>{{ localize(proseCopy.quoteExample, props.locale) }}</blockquote>
     </blockquote>
 
-    <ProseSyntax :locale="props.locale" example="heading2" />
+    <div class="markdown-alert markdown-alert-note" data-callout="note">
+      <p class="markdown-alert-title" data-callout-title>
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path
+            d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"
+          />
+        </svg>
+        <span>{{ localize(proseCopy.noteTitle, props.locale) }}</span>
+      </p>
+      <p>{{ localize(proseCopy.noteBody, props.locale) }}</p>
+    </div>
+
     <h2>{{ localize(proseCopy.draftTitle, props.locale) }}</h2>
-    <ProseSyntax :locale="props.locale" example="inlineCodeAndStrike" />
     <p>
       {{ localize(proseCopy.draftStart, props.locale) }} <code>CHANGELOG.md</code>
       {{ localize(proseCopy.draftBridge, props.locale) }}
       <del>{{ localize(proseCopy.draftOld, props.locale) }}</del>
       {{ localize(proseCopy.draftEnd, props.locale) }}
     </p>
-    <ProseSyntax :locale="props.locale" example="lists" />
     <ol>
       <li>{{ localize(proseCopy.stepOutcome, props.locale) }}</li>
       <li>
@@ -58,17 +64,18 @@ const headingSizes = cssVariables.components.prose.headingSize;
         </ul>
       </li>
     </ol>
-    <ProseSyntax :locale="props.locale" example="hardBreak" />
     <p>
       {{ localize(proseCopy.shortFormat, props.locale) }}<br>
       {{ localize(proseCopy.shortFormatExample, props.locale) }}
     </p>
-    <ProseSyntax :locale="props.locale" example="fencedCode" />
-    <pre><code>{{ localize(proseCopy.releaseNote, props.locale) }}</code></pre>
+    <pre
+      data-language="markdown"
+      data-line-numbers
+    ><code><span class="line highlighted"><span data-token="keyword">##</span> {{ localize(proseCopy.releaseNoteTitle, props.locale) }}</span>
+<span class="line diff remove"><span data-token="deleted">- {{ localize(proseCopy.releaseNoteBefore, props.locale) }}</span></span>
+<span class="line diff add"><span data-token="inserted">+ {{ localize(proseCopy.releaseNoteAfter, props.locale) }}</span></span></code></pre>
 
-    <ProseSyntax :locale="props.locale" example="heading3" />
     <h3>{{ localize(proseCopy.reviewTitle, props.locale) }}</h3>
-    <ProseSyntax :locale="props.locale" example="emphasisAndFootnote" />
     <p>
       <strong><em>{{ localize(proseCopy.reviewLead, props.locale) }}</em></strong>
       {{ localize(proseCopy.reviewBody, props.locale)
@@ -82,7 +89,6 @@ const headingSizes = cssVariables.components.prose.headingSize;
         ></sup
       >
     </p>
-    <ProseSyntax :locale="props.locale" example="tasks" />
     <ul class="list-none">
       <li>
         <label
@@ -97,7 +103,6 @@ const headingSizes = cssVariables.components.prose.headingSize;
         >
       </li>
     </ul>
-    <ProseSyntax :locale="props.locale" example="table" />
     <table>
       <caption>
         {{ localize(proseCopy.tableCaption, props.locale) }}
@@ -122,7 +127,6 @@ const headingSizes = cssVariables.components.prose.headingSize;
       </tbody>
     </table>
 
-    <ProseSyntax :locale="props.locale" example="footnoteAndAutolink" />
     <section :aria-label="localize(proseCopy.footnotes, props.locale)" role="doc-endnotes">
       <ol>
         <li :id="footnote" tabindex="-1">
@@ -138,12 +142,9 @@ const headingSizes = cssVariables.components.prose.headingSize;
       </ol>
     </section>
 
-    <ProseSyntax :locale="props.locale" example="disclosure" />
     <details>
       <summary>{{ localize(proseCopy.appendix, props.locale) }}</summary>
-      <ProseSyntax :locale="props.locale" example="heading4" />
       <h4>{{ localize(proseCopy.assetTitle, props.locale) }}</h4>
-      <ProseSyntax :locale="props.locale" example="image" />
       <figure>
         <img
           :src="siteIcon"
@@ -153,32 +154,25 @@ const headingSizes = cssVariables.components.prose.headingSize;
         >
         <figcaption>{{ localize(proseCopy.imageCaption, props.locale) }}</figcaption>
       </figure>
-      <ProseSyntax :locale="props.locale" example="heading5" />
       <h5>{{ localize(proseCopy.filenameTitle, props.locale) }}</h5>
-      <ProseSyntax :locale="props.locale" example="boldCode" />
       <p>
         {{ localize(proseCopy.filenameLead, props.locale) }}
         <strong><code>release.png</code></strong>{{ localize(proseCopy.period, props.locale) }}
       </p>
-      <ProseSyntax :locale="props.locale" example="definitions" />
       <dl>
         <dt><abbr title="Portable Network Graphics">PNG</abbr></dt>
         <dd>{{ localize(proseCopy.imageFormat, props.locale) }}</dd>
         <dt>{{ localize(proseCopy.versionLabel, props.locale) }}</dt>
         <dd><mark>{{ localize(proseCopy.versionNotice, props.locale) }}</mark></dd>
       </dl>
-      <ProseSyntax :locale="props.locale" example="heading6" />
       <h6>{{ localize(proseCopy.keyboardTitle, props.locale) }}</h6>
-      <ProseSyntax :locale="props.locale" example="keyboard" />
       <p>
         {{ localize(proseCopy.keyboardLead, props.locale) }} <kbd>Enter</kbd> / <kbd>Space</kbd>
         {{ localize(proseCopy.period, props.locale) }}
       </p>
     </details>
 
-    <ProseSyntax :locale="props.locale" example="rule" />
     <hr>
-    <ProseSyntax :locale="props.locale" example="links" />
     <p>
       <a href="#foundation-typography">{{ localize(proseCopy.typeLink, props.locale) }}</a>
       ·
@@ -190,7 +184,7 @@ const headingSizes = cssVariables.components.prose.headingSize;
       <p :id="`${footnote}-heading-scale`" class="m-0 font-title text-title-md text-primary">
         {{ localize(proseCopy.headingScale, props.locale) }}
       </p>
-      <ol role="list" class="mt-3 grid list-none gap-3 ps-0">
+      <ol class="mt-3 grid list-none gap-3 ps-0">
         <li
           v-for="(size, tag, index) in headingSizes"
           :key="tag"
@@ -221,13 +215,5 @@ const headingSizes = cssVariables.components.prose.headingSize;
 
 .markdown-heading-row > :first-child {
   min-inline-size: 6ch;
-}
-
-.neoverse-prose [data-prose-syntax] + *:not(table) {
-  margin-block-start: 0;
-}
-
-.neoverse-prose [data-prose-syntax]:has(+ :is(h2, h3)) {
-  margin-block-start: var(--neoverse-space-8);
 }
 </style>

@@ -27,12 +27,12 @@ test.describe('surfaces', () => {
       );
 
       if (adapter === 'Vue') {
-        await page.goto('/frame?theme=light&lang=en#controls-surface');
+        await page.goto('/frame?theme=light&lang=en#controls');
       }
       const surface = page
         .locator(
           adapter === 'Vue'
-            ? '#controls-surface .ui-control-surface[data-surface="none"]'
+            ? '#controls .ui-control-surface[data-surface="none"]'
             : '[data-dock-section]',
         )
         .first();
@@ -47,7 +47,7 @@ test.describe('surfaces', () => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(
         adapter === 'Vue'
-          ? '/frame?theme=dark&lang=en#data-display-tabs'
+          ? '/frame?theme=dark&lang=en#data-display'
           : '/react-fixture?theme=dark&lang=en',
       );
       for (const [component, indicatorClass] of [
@@ -57,7 +57,7 @@ test.describe('surfaces', () => {
         const selector =
           adapter === 'Vue'
             ? component === 'UiTabs'
-              ? '#data-display-tabs [data-tabs-sample="glass"]'
+              ? '#data-display [data-tabs-sample="glass"]'
               : '#data-display-pagination'
             : `[data-react-adapter="${component}"]`;
         const indicator = page.locator(selector).locator(indicatorClass);
@@ -72,12 +72,12 @@ test.describe('surfaces', () => {
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         await page.goto(
           adapter === 'Vue'
-            ? `/frame?theme=${theme}&lang=en#data-display-tabs`
+            ? `/frame?theme=${theme}&lang=en#data-display`
             : `/react-fixture?theme=${theme}&lang=en`,
         );
         const tabs = page.locator(
           adapter === 'Vue'
-            ? '#data-display-tabs [data-tabs-sample="glass"]'
+            ? '#data-display [data-tabs-sample="glass"]'
             : '[data-react-adapter="UiTabs"]',
         );
         const indicator = tabs.locator('.ui-tabs__indicator');
@@ -140,7 +140,7 @@ test.describe('surfaces', () => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.goto(
           adapter === 'Vue'
-            ? `/frame?theme=${theme}&lang=en#data-display-tabs`
+            ? `/frame?theme=${theme}&lang=en#data-display`
             : `/react-fixture?theme=${theme}&lang=en`,
         );
         for (const variant of ['underline', 'pill'] as const) {
@@ -261,24 +261,22 @@ test.describe('surfaces', () => {
     }) => {
       await page.goto(
         adapter === 'Vue'
-          ? '/frame?theme=light&lang=en#data-display-avatar'
+          ? '/frame?theme=light&lang=en#data-display'
           : '/react-fixture?theme=light&lang=en',
       );
       const avatar = page
-        .locator(
-          adapter === 'Vue' ? '#data-display-avatar .ui-avatar' : '[data-react-adapter="UiAvatar"]',
-        )
+        .locator(adapter === 'Vue' ? '#data-display .ui-avatar' : '[data-react-adapter="UiAvatar"]')
         .first();
       await expect(avatar).toHaveRole('img');
       await expect(avatar).toHaveAttribute('aria-label', 'Shenshijun');
       await expect(avatar.locator('.ui-avatar__fallback')).toHaveText('SSJ');
       const circle =
         adapter === 'Vue'
-          ? page.locator('#data-display-avatar [data-avatar-sample]')
+          ? page.locator('#data-display [data-avatar-sample]')
           : page.locator('[data-avatar-sample]');
       const rounded =
         adapter === 'Vue'
-          ? page.locator('#data-display-avatar [data-avatar-rounded]')
+          ? page.locator('#data-display [data-avatar-rounded]')
           : page.locator('[data-react-adapter="UiAvatar"]');
       await expect(circle).toHaveClass(/ui-avatar--circle/);
       await expect(circle).toHaveCSS('border-radius', '9999px');
@@ -287,9 +285,7 @@ test.describe('surfaces', () => {
 
       // The placeholder icon is a centered neutral glyph, not initials.
       const iconAvatar = page
-        .locator(
-          adapter === 'Vue' ? '#data-display-avatar [data-avatar-icon]' : '[data-avatar-icon]',
-        )
+        .locator(adapter === 'Vue' ? '#data-display [data-avatar-icon]' : '[data-avatar-icon]')
         .first();
       await expect(iconAvatar.locator('.ui-avatar__icon svg')).toBeVisible();
       await expect(iconAvatar.locator('.ui-avatar__fallback')).toHaveCount(0);
@@ -525,7 +521,7 @@ test.describe('surfaces', () => {
   });
 
   test('Vue: document scrollbar follows scroll and releases its native class', async ({ page }) => {
-    await page.goto('/frame?theme=light&lang=en#scrollbar-component');
+    await page.goto('/frame?theme=light&lang=en#scrollbar');
     const track = page.locator('[data-ui-scrollbar-fixture]');
     await expect(page.locator('html')).toHaveClass(/ui-scrollbar-target/);
 

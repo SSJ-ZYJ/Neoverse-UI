@@ -144,8 +144,9 @@ Primary fill and foreground. Selection distinguishes transient feedback from
 the persistent active item. Selection plates use
 `--neoverse-color-blue-100` in Light and a soft azure mixed from the deep
 accent and the Raised surface in Dark; both carry the primary text role as ink.
-Solid SegmentedControl adds a primary-color outline to its selection plate so
-the selection stays distinct from the group track.
+Solid SegmentedControl lifts its selection plate with the shared Solid control
+shadow so the selection stays distinct from the group track without a harsh
+high-contrast border.
 Selection indicators keep the accent. Status badges keep their semantic hue in
 Solid: bright status ink on the dark tint, deep status ink on the light tint.
 Neutral badge and Notice text stays secondary in both materials. No separate
@@ -267,13 +268,13 @@ the upper-left and lower-right catches use the same inward falloff. The
 lighting eases from each straight edge into its arc, so the join does not
 create a second highlight. Dark surfaces share one moderate diagonal corner
 focus (`0.5`) across both wide panels and controls so straight button rims do
-not vanish and card corners stand out. Dark catches apply a neutral, covered-area
-lift and scale their corner weight, inward falloff, and coverage ceiling by
-surface size: compact controls and circular icon buttons remain restrained so
-bright fills do not clip to glaring brackets, while cards and larger surfaces
-extend stronger diagonal catches past the rounded arc onto the adjacent edge
-ends (scaled by short side and capped), keeping the straight middle fine and
-the outer contour unchanged.
+not vanish and card corners remain legible. Dark catches align their diagonal
+reach (`shortSide * 0.36`, capped) and tangential normal easing with light mode
+and apply a restrained, covered-area lift scaled by surface size (`64..144px`):
+compact controls and circular icon buttons stay confined to their diagonal arcs
+without blooming into bright brackets, while cards, tables, and larger surfaces
+extend soft, balanced diagonal catches onto adjacent edge ends without
+overpowering the continuous fine rim.
 Reduced transparency disables the renderer. The CSS fallback uses alpha-only
 gradient masks and backdrop brightness. The historical `backend: 'native'`
 option remains available for compatibility, but must not be used as the repair
@@ -318,6 +319,11 @@ runtime shadow, and the reduced-transparency fallback keeps it ahead of the
 material highlights. The stroke is geometry, not refraction: it does not track
 backdrop color, which is what keeps a nav bar's silhouette readable while it
 scrolls over both empty and content-heavy areas.
+
+Standard Glass Card and Surface boundaries use a softly painted inset hairline
+in normal transparency, keeping rounded corners smooth at fractional zoom.
+The hairline does not affect layout or replace the sampled rim or backdrop blur.
+Forced colors and reduced transparency retain the native border.
 
 Token and runtime tests guard tier optics, shader composition, frame scheduling,
 canvas ownership and reduced-transparency transitions. Chromium integration tests
@@ -545,7 +551,7 @@ when the table uses CSS edges.
 Timeline and StepFlow use `UiSurface` with the Light tier of Aurora Glass for their markers and content.
 Timeline dates precede each title; thin rails remain continuous between markers.
 StepFlow uses circular numbered markers, replacing completed numbers with a check.
-Current steps use a quiet accent contour and the shared info Badge for their status
+Current steps use a softly painted accent contour and the shared info Badge for their status
 label, with no full-height side accent inside the content card; other status labels
 remain text and future steps retain neutral markers. Container-based horizontal/vertical layout, native
 list/date semantics and consumer-owned state remain unchanged.
@@ -602,9 +608,14 @@ transparency restores the fully opaque field. A quiet top catch adds depth.
 The Switch keeps the same outer footprint, with a smaller thumb and even inset.
 Unchecked controls retain their neutral Aurora Glass plate with the shared 1px
 control silhouette; disabled controls use neutral plates and muted indicators.
-The unchecked Switch thumb uses muted ink on the pale Light Glass track and
-light neutral ink on the Dark Glass track. Frosted uses theme-aware muted ink
-in both themes instead of reusing the translucent matte border. The selection
+The unchecked Switch thumb keeps its porcelain white fill in Light Aurora Glass
+and light neutral fill in Dark Aurora Glass, while Solid and Frosted use muted
+ink so the thumb stays distinct on opaque and frosted tracks;
+checked Switch thumbs share white ink with the control shadow across all three
+materials. Filled semantic button variants (`danger`, `success`, `warning`,
+`accent`) share the same theme semantic status and accent tokens across all
+three materials, and Solid/Frosted shadows use clean outer elevation without
+top white inset bevel strokes. The selection
 field and keyboard focus are component tokens, independent of Button labels
 and secondary accent colors. Native state semantics remain unchanged.
 
@@ -658,6 +669,9 @@ geometry and selection tokens decoupled from `ControlSurface`, `Tabs`,
 inside the inner track, independently of the options' expanded touch hit areas,
 and omits outer shadow bleed or top stroke lines across both themes
 (`--neoverse-control-segmented-active-shadow: var(--neoverse-effect-choice-selected-inset-shadow)`).
+In dark mode, a low-opacity directional tint gives the Aurora Glass well tonal
+separation from plain dark backgrounds without adding an outline or replacing
+the sampled edge.
 
 On pointer down, the selection plate glides toward the pressed option, briefly
 stretches in transit, and compresses while held: capsule (`pill`) plates squish

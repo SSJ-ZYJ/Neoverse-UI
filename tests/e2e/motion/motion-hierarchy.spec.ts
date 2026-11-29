@@ -1,8 +1,7 @@
 import { expect, test } from '../../support/e2e';
-import { chooseOption, showInspector } from '../../support/playground';
 
 test.describe('motion hierarchy and distinct surfaces', () => {
-  test('distinct surface transitions cross-composite without enter delay gaps and Motion promotes to Explorer + Inspector', async ({
+  test('distinct surface transitions cross-composite without enter delay gaps and run inline on the page stage', async ({
     page,
   }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile';
@@ -13,18 +12,20 @@ test.describe('motion hierarchy and distinct surfaces', () => {
 
     if (mobile) await page.getByRole('button', { name: 'Open Explorer' }).click();
     const navSection = page.locator(
-      '[data-playground-navigation] section[aria-labelledby="explorer-group-motion"]',
+      '[data-playground-navigation] section[aria-labelledby="explorer-family-motion"]',
     );
     await expect(navSection).toBeVisible();
     await expect(navSection.locator('a[href="#foundation-motion-page"]')).toBeVisible();
     if (mobile) await page.keyboard.press('Escape');
 
-    const inspector = await showInspector(page, mobile);
-    await chooseOption(inspector, 'background', 'Distinct scenes');
-    await chooseOption(inspector, 'variant', 'Fade');
-    if (mobile) await page.keyboard.press('Escape');
+    const root = page.locator('#foundation-motion-page');
+    await root
+      .locator('[data-motion-page-background]')
+      .getByRole('radio', { name: 'Distinct' })
+      .click();
+    await root.locator('[data-motion-page-variant="fade"]').click();
 
-    const stage = page.locator('#foundation-motion-page [data-motion-page-stage]');
+    const stage = root.locator('[data-motion-page-stage]');
     await expect(stage.locator('[data-page-background="surface"]')).toBeVisible();
 
     if (
@@ -33,17 +34,17 @@ test.describe('motion hierarchy and distinct surfaces', () => {
     ) {
       const [surfaceFrame] = await Promise.all([
         page.waitForFunction(() => {
-          const root = document.documentElement;
-          if (root.getAttribute('data-neoverse-page-transition') !== 'glide') return;
-          const incoming = getComputedStyle(root, '::view-transition-new(nv-page)');
-          const outgoing = getComputedStyle(root, '::view-transition-old(nv-page)');
+          const doc = document.documentElement;
+          if (doc.getAttribute('data-neoverse-page-transition') !== 'glide') return;
+          const incoming = getComputedStyle(doc, '::view-transition-new(nv-page)');
+          const outgoing = getComputedStyle(doc, '::view-transition-old(nv-page)');
           return {
-            backgroundMode: root.getAttribute('data-neoverse-page-background'),
+            backgroundMode: doc.getAttribute('data-neoverse-page-background'),
             incomingDelay: incoming.animationDelay,
             outgoingAnimation: outgoing.animationName,
           };
         }),
-        chooseOption(inspector, 'variant', 'Glide'),
+        root.locator('[data-motion-page-variant="glide"]').click(),
       ]);
       expect(await surfaceFrame.jsonValue()).toMatchObject({
         backgroundMode: 'surface',
@@ -52,10 +53,11 @@ test.describe('motion hierarchy and distinct surfaces', () => {
       });
     }
 
-    if (mobile) await showInspector(page, true);
-    await chooseOption(inspector, 'category', 'Particle dissolve');
-    if (mobile) await page.keyboard.press('Escape');
-    await expect(page.locator('#foundation-motion-page [data-motion-page-dissolve]')).toBeVisible();
-    await expect(page.locator('#foundation-motion-page [data-motion-page-stage]')).toHaveCount(0);
+    await root
+      .locator('[data-motion-page-category]')
+      .getByRole('radio', { name: 'Particle dissolve' })
+      .click();
+    await expect(root.locator('[data-motion-page-dissolve]')).toBeVisible();
+    await expect(root.locator('[data-motion-page-stage]')).toHaveCount(0);
   });
 });

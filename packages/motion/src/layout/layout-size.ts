@@ -16,7 +16,12 @@ interface Size {
 }
 
 const tolerance = 0.5;
-const labelFrame: Keyframe = { whiteSpace: 'nowrap', overflow: 'clip', minWidth: '0px' };
+const labelFrame: Keyframe = {
+  whiteSpace: 'nowrap',
+  overflow: 'clip',
+  textOverflow: 'clip',
+  minWidth: '0px',
+};
 const labelFrames = [labelFrame, labelFrame];
 
 /**

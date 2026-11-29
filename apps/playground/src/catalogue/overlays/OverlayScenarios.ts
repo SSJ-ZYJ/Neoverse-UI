@@ -247,41 +247,54 @@ export const DialogPreview = defineComponent(
             ? localize(copy.scrollDialogDesc, locale)
             : undefined;
       return [
-        h('div', { class: 'flex flex-wrap items-center gap-2' }, [
+        h('div', { class: '@container w-full' }, [
           h(
-            UiButton,
-            { 'data-dialog-open': '', onClick: (event: MouseEvent) => launch('confirm', event) },
-            () => localize(copy.openDialog, locale),
-          ),
-          h(
-            UiButton,
+            'div',
             {
-              variant: 'secondary',
-              size: 'sm',
-              'data-dialog-open-form': '',
-              onClick: (event: MouseEvent) => launch('form', event),
+              class:
+                'mx-auto grid w-fit max-w-full auto-rows-fr grid-cols-1 gap-2 @xs:grid-cols-2 @3xl:grid-cols-4',
             },
-            () => localize(copy.openFormDialog, locale),
-          ),
-          h(
-            UiButton,
-            {
-              variant: 'secondary',
-              size: 'sm',
-              'data-dialog-open-destructive': '',
-              onClick: (event: MouseEvent) => launch('destructive', event),
-            },
-            () => localize(copy.openAlertDialog, locale),
-          ),
-          h(
-            UiButton,
-            {
-              variant: 'ghost',
-              size: 'sm',
-              'data-dialog-open-scrollable': '',
-              onClick: (event: MouseEvent) => launch('scrollable', event),
-            },
-            () => localize(copy.openScrollDialog, locale),
+            [
+              h(
+                UiButton,
+                {
+                  stretch: true,
+                  'data-dialog-open': '',
+                  onClick: (event: MouseEvent) => launch('confirm', event),
+                },
+                () => localize(copy.openDialog, locale),
+              ),
+              h(
+                UiButton,
+                {
+                  variant: 'secondary',
+                  stretch: true,
+                  'data-dialog-open-form': '',
+                  onClick: (event: MouseEvent) => launch('form', event),
+                },
+                () => localize(copy.openFormDialog, locale),
+              ),
+              h(
+                UiButton,
+                {
+                  variant: 'secondary',
+                  stretch: true,
+                  'data-dialog-open-destructive': '',
+                  onClick: (event: MouseEvent) => launch('destructive', event),
+                },
+                () => localize(copy.openAlertDialog, locale),
+              ),
+              h(
+                UiButton,
+                {
+                  variant: 'ghost',
+                  stretch: true,
+                  'data-dialog-open-scrollable': '',
+                  onClick: (event: MouseEvent) => launch('scrollable', event),
+                },
+                () => localize(copy.openScrollDialog, locale),
+              ),
+            ],
           ),
         ]),
         h(

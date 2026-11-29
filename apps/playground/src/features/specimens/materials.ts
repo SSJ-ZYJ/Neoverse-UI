@@ -12,6 +12,9 @@ const ReferenceCardContent = lazyComponent(
 export const CoreMaterialPreview = lazyComponent(
   () => import('../../catalogue/materials/CoreMaterialPreview.vue'),
 );
+const CoreMaterialComparison = lazyComponent(
+  () => import('../../catalogue/materials/CoreMaterialComparison.vue'),
+);
 
 const materialChoices = [
   { value: 'all', label: localized('Compare all three', '三材质并排对照') },
@@ -35,27 +38,15 @@ export const coreMaterials = withPreload(
       props: { mode: { kind: 'select', label: coreMaterialCopy.label, options: materialChoices } },
     },
     note: coreMaterialCopy.description,
-    render: ({ props, locale }) =>
-      h(
-        'div',
-        {
-          class: [
-            'grid w-full min-w-0 gap-3',
-            props.mode === 'all' && 'playground-core-material-grid',
-          ],
-        },
-        coreMaterialModes
-          .filter((mode) => props.mode === 'all' || props.mode === mode)
-          .map((mode) => h(CoreMaterialPreview, { key: mode, mode, locale })),
-      ),
+    render: ({ props, locale }) => h(CoreMaterialComparison, { mode: props.mode ?? 'all', locale }),
   }),
-  CoreMaterialPreview,
+  [CoreMaterialComparison, CoreMaterialPreview],
 );
 
 /** The editable Card specimen */
 export const card = withPreload(
   defineSpecimen<CardProps>()({
-    initialProps: { as: 'article' },
+    initialProps: { as: 'article', surface: 'auto' },
     initialState: () => ({}),
     controls: {
       props: { surface: { kind: 'select', label: surfaceLabel, options: surfaceOptions } },
@@ -96,7 +87,7 @@ const glassTierDescriptions = {
 
 /** The editable Surface specimen */
 export const surface = defineSpecimen<SurfaceProps>()({
-  initialProps: { surface: 'glass-subtle' },
+  initialProps: { surface: 'auto' },
   initialState: () => ({}),
   controls: {
     props: {

@@ -9,6 +9,7 @@ import {
   presence,
   UiBadge,
   UiButton,
+  UiCard,
   UiIconButton,
   UiPresence,
   UiSegmentedControl,
@@ -44,6 +45,7 @@ const props = withDefaults(
 );
 const presenceCopy = moduleCopy.motion.presence;
 const presenceOn = ref(props.visible);
+const selectedPreset = ref<PresenceVariant>(props.preset);
 
 /* Copy owned by this preview only: the shared content file is at its scale
    budget, and no other specimen describes these two execution paths. */
@@ -59,6 +61,7 @@ const pathCopy = {
     'UiPresence 自行控制子元素挂载与卸载，同一预设改由关键帧引擎播放，无需 Transition 包裹。',
   ),
   replay: localized('Replay {name}', '重播 {name}'),
+  presetPicker: localized('UiPresence preset', 'UiPresence 预设'),
 };
 
 const profile = ref<ProfileSelection>(props.fallback);
@@ -72,6 +75,14 @@ watch(
   () => props.visible,
   (next) => {
     presenceOn.value = next;
+  },
+);
+watch(
+  () => props.preset,
+  (next) => {
+    selectedPreset.value = next;
+    replayCounts[next] = (replayCounts[next] ?? 0) + 1;
+    replayCounts[ADAPTER_KEY] = (replayCounts[ADAPTER_KEY] ?? 0) + 1;
   },
 );
 const profileAttribute = computed(() => (profile.value === 'full' ? undefined : profile.value));
@@ -102,13 +113,10 @@ function setProfile(value: string): void {
 const ADAPTER_KEY = 'adapter';
 const replayCounts = reactive<Record<string, number>>({});
 
-watch(
-  () => props.preset,
-  (next) => {
-    replayCounts[next] = (replayCounts[next] ?? 0) + 1;
-    replayCounts[ADAPTER_KEY] = (replayCounts[ADAPTER_KEY] ?? 0) + 1;
-  },
-);
+function selectAdapterPreset(variant: PresenceVariant): void {
+  selectedPreset.value = variant;
+  replay(ADAPTER_KEY);
+}
 
 function replay(key: string): void {
   presenceOn.value = true;
@@ -159,7 +167,7 @@ function replayLabel(name: string): string {
           :options="profileOptions"
           :model-value="profile"
           size="sm"
-          surface="glass-subtle"
+          surface="auto"
           @update:model-value="setProfile"
         />
       </div>
@@ -186,11 +194,7 @@ function replayLabel(name: string): string {
             </p>
           </div>
           <div class="grid gap-3 md:grid-cols-3 xl:grid-cols-4">
-            <div
-              v-for="variant in props.category === 'helper' ? [props.preset] : presenceVariants"
-              :key="variant"
-              class="grid gap-2"
-            >
+            <div v-for="variant in presenceVariants" :key="variant" class="grid gap-2">
               <div class="flex min-w-0 items-center justify-between gap-2">
                 <code class="min-w-0 truncate text-code text-secondary">
                   presence('{{ variant }}')
@@ -206,7 +210,7 @@ function replayLabel(name: string): string {
                   <LabIcon name="replay" />
                 </UiIconButton>
               </div>
-              <div class="playground-motion-stage">
+              <UiCard class="playground-motion-stage">
                 <Transition :key="replayKey(variant)" appear name="nv">
                   <UiBadge
                     v-if="presenceOn"
@@ -218,7 +222,7 @@ function replayLabel(name: string): string {
                     {{ variant }}
                   </UiBadge>
                 </Transition>
-              </div>
+              </UiCard>
             </div>
           </div>
         </section>
@@ -236,11 +240,24 @@ function replayLabel(name: string): string {
               {{ localize(pathCopy.adapterHint, props.locale) }}
             </p>
           </div>
+          <fieldset class="m-0 flex flex-wrap gap-1.5 border-0 p-0">
+            <legend class="sr-only">{{ localize(pathCopy.presetPicker, props.locale) }}</legend>
+            <UiButton
+              v-for="variant in presenceVariants"
+              :key="variant"
+              size="sm"
+              :variant="selectedPreset === variant ? 'primary' : 'secondary'"
+              :aria-pressed="selectedPreset === variant"
+              @click="selectAdapterPreset(variant)"
+            >
+              {{ variant }}
+            </UiButton>
+          </fieldset>
           <div class="grid gap-3 md:grid-cols-3 xl:grid-cols-4">
             <div class="grid gap-2">
               <div class="flex min-w-0 items-center justify-between gap-2">
                 <code class="min-w-0 truncate text-code text-secondary">
-                  &lt;UiPresence show variant="{{ props.preset }}"&gt;
+                  &lt;UiPresence show variant="{{ selectedPreset }}"&gt;
                 </code>
                 <UiIconButton
                   :data-motion-presence-replay-specimen="ADAPTER_KEY"
@@ -253,16 +270,16 @@ function replayLabel(name: string): string {
                   <LabIcon name="replay" />
                 </UiIconButton>
               </div>
-              <div class="playground-motion-stage">
+              <UiCard class="playground-motion-stage">
                 <UiPresence
                   :key="replayKey(ADAPTER_KEY)"
                   :show="presenceOn"
                   data-motion-presence-adapter="vue"
-                  :variant="props.preset"
+                  :variant="selectedPreset"
                 >
                   <UiBadge size="md" variant="info">UiPresence</UiBadge>
                 </UiPresence>
-              </div>
+              </UiCard>
             </div>
           </div>
         </section>

@@ -23,6 +23,8 @@
       2
     );
     --neoverse-scrollbar-immersive-rail-inset: calc(var(--neoverse-space-1) / 2);
+    /* Keep vertical and horizontal scrollbar tracks inside rounded container corners. */
+    --neoverse-scrollbar-immersive-track-margin: var(--neoverse-scrollbar-overlay-inset-block);
     --neoverse-scrollbar-immersive-track: var(--neoverse-effect-rail-track);
     --neoverse-scrollbar-immersive-thumb: var(--neoverse-effect-rail-thumb);
     --neoverse-scrollbar-immersive-thumb-hover: var(--neoverse-effect-rail-thumb-hover);

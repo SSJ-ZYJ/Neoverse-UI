@@ -107,10 +107,15 @@ export const glassFragmentShader = `
     float volumeScale = lightSurface > 0.5
       ? smoothstep(64.0, 144.0, shortSide) * (1.0 - roundButton)
       : 0.0;
-    if (volumeScale > 0.0) {
+    bool darkSurface = lightSurface <= 0.5;
+    float darkSurfaceScale = darkSurface
+      ? smoothstep(64.0, 144.0, shortSide) * (1.0 - roundButton)
+      : 0.0;
+    float surfaceEase = max(volumeScale, darkSurfaceScale);
+    if (surfaceEase > 0.0) {
       // Ease the lighting normal near the axes so the catch leaves each
       // straight edge tangentially, without a kink at the start of the arc.
-      normal = normalize(mix(normal, normal * abs(normal), volumeScale));
+      normal = normalize(mix(normal, normal * abs(normal), surfaceEase));
     }
 
     float inside = 1.0 - smoothstep(-antiAlias, antiAlias, distance);
@@ -138,7 +143,6 @@ export const glassFragmentShader = `
       max(-normal.x, 0.0) * max(normal.y, 0.0)
     );
     float diagonalArc = 2.0 * (cornerCatch - opposingCornerCatch);
-    bool darkSurface = lightSurface <= 0.5;
 
     // Edge width controls light gain while the perimeter stays narrow.
     float thicknessScale = clamp(0.82 + (u_edge_width * 0.55), 0.9, 1.65);
@@ -202,17 +206,15 @@ export const glassFragmentShader = `
     float cornerReach = max(min(u_rect_size.x * 0.65, u_rect_size.y * 2.4), 16.0);
     float topLeftDistance = length(point + halfSize);
     float bottomRightDistance = length(point - halfSize);
-    float darkSurfaceScale = darkSurface
-      ? smoothstep(42.0, 72.0, shortSide) * (1.0 - roundButton)
-      : 0.0;
     float darkCorner = 0.0;
     if (darkSurface) {
-      // A wide, low surface makes an arc-only catch look like a bright dot.
-      // Carry that catch onto its adjacent edges, not across their middle.
-      float reach = min(shortSide * 0.48, 88.0);
+      // Match Light's exact diagonal reach (min(shortSide * 0.36, 96.0)) so dark
+      // catches taper smoothly onto adjacent edge ends without flooding straight
+      // sides or compact controls.
+      float reach = min(shortSide * 0.36, 96.0);
       float distanceToCorner = min(topLeftDistance, bottomRightDistance);
-      float extension = (1.0 - smoothstep(reach * 0.32, reach, distanceToCorner)) * (1.0 - roundButton);
-      darkCorner = mix(diagonalArc * diagonalArc, 1.0, extension);
+      float extension = (1.0 - smoothstep(reach * 0.25, reach, distanceToCorner)) * darkSurfaceScale;
+      darkCorner = mix(diagonalArc * diagonalArc, 1.0, extension * 0.85);
     }
     float topLeftFocus = 1.0 - smoothstep(cornerReach * 0.3, cornerReach, topLeftDistance);
     float bottomRightFocus = 1.0 - smoothstep(cornerReach * 0.3, cornerReach, bottomRightDistance);
@@ -239,9 +241,9 @@ export const glassFragmentShader = `
       directionalAlpha += 0.24 * abs(lighting) * diagonalVolume;
     }
     if (darkSurface) {
-      directionalAlpha += 0.18 * darkSurfaceScale * darkCorner;
-      // Broaden the dark catch inward without shifting the outer contour.
-      edgeFalloff += mix(0.16, 0.48, darkSurfaceScale) * darkCorner;
+      directionalAlpha += 0.12 * darkSurfaceScale * darkCorner;
+      // Keep the dark catch inward falloff restrained to match Light's fine rim.
+      edgeFalloff += mix(0.08, 0.28, darkSurfaceScale) * darkCorner;
     }
     float edge = 1.0 - smoothstep(0.0, u_edge_width + edgeFalloff, -distance);
     float alpha = inside * edge * u_opacity * directionalAlpha * thicknessScale;
@@ -268,7 +270,7 @@ export const glassFragmentShader = `
     }
     alpha *= occlusionMask;
     if (alpha <= 0.0001) discard;
-    float exposure = u_gain * (1.0 + mix(0.08, 0.20, darkSurfaceScale) * darkCorner);
+    float exposure = u_gain * (1.0 + mix(0.04, 0.1, darkSurfaceScale) * darkCorner);
     if (u_color_dodge > 0.5) {
       // Encode a proportional backdrop lift rather than raising its RGB floor.
       // Partial coverage retains the original backdrop near channel clipping.
@@ -291,13 +293,13 @@ export const glassFragmentShader = `
         coverage = mix(coverage, 0.8 * (1.0 - remaining * remaining), volumeScale);
       }
       if (darkSurface) {
-        // Keep compact controls restrained so bright fills do not blow out at
-        // diagonal corners, while giving larger dark surfaces enough corner
-        // contrast against their quieter straight rim.
-        float darkBaseScale = mix(2.0, 2.4, darkSurfaceScale);
-        float darkCornerWeight = mix(0.48, 0.68, darkSurfaceScale);
-        float darkCoverageCap = mix(0.38, 0.67 + 0.08 * darkCorner, darkSurfaceScale);
-        coverage = min(coverage + 0.08 * darkSurfaceScale * darkCorner, darkCoverageCap);
+        // Keep dark diagonal catches restrained across both compact controls and
+        // larger cards/panels so top-left and bottom-right lift matches Light's
+        // balanced presence instead of blooming into bright corner brackets.
+        float darkBaseScale = mix(1.35, 1.55, darkSurfaceScale);
+        float darkCornerWeight = mix(0.14, 0.34, darkSurfaceScale);
+        float darkCoverageCap = mix(0.32, 0.58 + 0.06 * darkCorner, darkSurfaceScale);
+        coverage = min(coverage + 0.06 * darkSurfaceScale * darkCorner, darkCoverageCap);
         lift = darkBaseScale * lift + darkCornerWeight * coverage * darkCorner;
       }
       if (lift <= 0.0) discard;
@@ -332,7 +334,7 @@ export const glassFragmentShader = `
       // The dark overlay fallback also lifts the backdrop without adding
       // palette chroma. Keep the luminance of the existing lighting profile.
       color = vec3(dot(color, vec3(0.2126, 0.7152, 0.0722)));
-      exposure *= 1.0 + mix(0.45, 1.0, darkSurfaceScale) * darkCorner;
+      exposure *= 1.0 + mix(0.22, 0.45, darkSurfaceScale) * darkCorner;
     }
     // Match the former release response at middle gray without adding RGB
     // independently of the backdrop. Gain scales the completed response.

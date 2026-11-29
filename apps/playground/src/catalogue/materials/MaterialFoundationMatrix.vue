@@ -17,12 +17,36 @@ import {
   UiTooltipSurface,
 } from '@neoverse-ui/vue';
 import { computed, reactive, ref } from 'vue';
+import { frameView } from '../../app/frame-state';
 import { type Locale, localize, localized } from '../../content/playground-content';
 import { comparisonMaterials, materialNames } from '../../runtime/preference-segments';
+
+type FoundationScene = 'roles' | 'backdrops' | 'nesting' | 'states';
 
 const props = defineProps<{ locale: Locale }>();
 const orderedMaterials = comparisonMaterials;
 const backdropKinds = ['solid', 'texture', 'image', 'text', 'animated'] as const;
+const activeScene = ref<FoundationScene>('roles');
+
+const sceneTabs = [
+  { value: 'roles' as const, label: localized('Surface roles', '表面角色与圆角') },
+  { value: 'backdrops' as const, label: localized('Backdrop stress', '多背景压力') },
+  { value: 'nesting' as const, label: localized('Nesting matrix', '嵌套矩阵') },
+  { value: 'states' as const, label: localized('States & scroll', '交互状态与滚动') },
+] as const;
+
+const sceneOptions = computed(() =>
+  sceneTabs.map((tab) => ({
+    value: tab.value,
+    label: localize(tab.label, props.locale),
+  })),
+);
+
+function selectScene(value: string): void {
+  if (value === 'roles' || value === 'backdrops' || value === 'nesting' || value === 'states') {
+    activeScene.value = value;
+  }
+}
 
 const copy = {
   rolesTitle: localized('Surface roles, geometry & elevation', '表面角色、圆角与空间层级'),
@@ -81,8 +105,24 @@ const segOptions = computed(() => [
 
 <template>
   <div class="grid min-w-0 gap-6" data-foundation-matrix>
+    <div v-if="!frameView" class="playground-scroll-strip">
+      <UiSegmentedControl
+        data-foundation-scene-tabs
+        size="sm"
+        surface="auto"
+        :aria-label="localize(localized('Material matrix scene', '材质基础场景'), props.locale)"
+        :model-value="activeScene"
+        :options="sceneOptions"
+        @update:model-value="selectScene"
+      />
+    </div>
+
     <!-- 1. All 7 Surface Roles + Geometry / Radii -->
-    <section class="grid min-w-0 gap-3" data-foundation-scene="roles">
+    <section
+      v-if="frameView || activeScene === 'roles'"
+      class="grid min-w-0 gap-3"
+      data-foundation-scene="roles"
+    >
       <h4 class="text-subtitle font-heading text-primary">
         {{ localize(copy.rolesTitle, props.locale) }}
       </h4>
@@ -186,7 +226,11 @@ const segOptions = computed(() => [
     </section>
 
     <!-- 2. Five Backdrop Stress Scenes -->
-    <section class="grid min-w-0 gap-3" data-foundation-scene="backdrops">
+    <section
+      v-if="frameView || activeScene === 'backdrops'"
+      class="grid min-w-0 gap-3"
+      data-foundation-scene="backdrops"
+    >
       <h4 class="text-subtitle font-heading text-primary">
         {{ localize(copy.backdropsTitle, props.locale) }}
       </h4>
@@ -269,7 +313,11 @@ const segOptions = computed(() => [
     </section>
 
     <!-- 3. Same-Material Deep Nesting & 3x3 Mixed-Material Nesting Matrix -->
-    <section class="grid min-w-0 gap-4" data-foundation-scene="nesting">
+    <section
+      v-if="frameView || activeScene === 'nesting'"
+      class="grid min-w-0 gap-4"
+      data-foundation-scene="nesting"
+    >
       <h4 class="text-subtitle font-heading text-primary">
         {{ localize(copy.nestingTitle, props.locale) }}
       </h4>
@@ -350,7 +398,11 @@ const segOptions = computed(() => [
     </section>
 
     <!-- 4. States, Selection & Scroll Clipping -->
-    <section class="grid min-w-0 gap-3" data-foundation-scene="states">
+    <section
+      v-if="frameView || activeScene === 'states'"
+      class="grid min-w-0 gap-3"
+      data-foundation-scene="states"
+    >
       <h4 class="text-subtitle font-heading text-primary">
         {{ localize(copy.statesTitle, props.locale) }}
       </h4>

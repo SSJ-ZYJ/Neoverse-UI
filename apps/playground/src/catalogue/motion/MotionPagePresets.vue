@@ -7,7 +7,6 @@ import {
   type PageTransitionDirection,
   type PageTransitionOrigin,
   type PageTransitionVariant,
-  pageTransitionDirections,
   pageTransitionVariants,
   startViewTransition,
 } from '@neoverse-ui/motion';
@@ -67,10 +66,14 @@ useLayoutWidthMotion({
   trigger: () => props.locale,
 });
 
-const directionOptions = computed(() =>
-  pageTransitionDirections.map((value) => ({
+const activeAxis = computed<'horizontal' | 'vertical'>(() =>
+  activeDirection.value === 'up' || activeDirection.value === 'down' ? 'vertical' : 'horizontal',
+);
+
+const axisOptions = computed(() =>
+  (['horizontal', 'vertical'] as const).map((value) => ({
     value,
-    label: localize(copy.directions[value], props.locale),
+    label: localize(copy.axes[value], props.locale),
   })),
 );
 
@@ -151,9 +154,11 @@ function selectVariant(variant: StandardVariant, event?: MouseEvent): void {
   void transitionToPage(activePageIndex.value + 1, { variant, origin });
 }
 
-function setDirection(value: string): void {
-  if (value === 'forward' || value === 'backward' || value === 'up' || value === 'down') {
-    activeDirection.value = value;
+function setAxis(value: string): void {
+  if (value === 'horizontal') {
+    activeDirection.value = 'forward';
+  } else if (value === 'vertical') {
+    activeDirection.value = 'up';
   }
 }
 
@@ -253,14 +258,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <UiSurface surface="none" class="playground-specimen-panel grid gap-4">
+  <UiSurface surface="none" class="playground-specimen-panel grid min-w-0 gap-4">
     <LabSpecimenHeader
       :title="localize(copy.label, props.locale)"
       :description="localize(copy.description, props.locale)"
     />
 
-    <div ref="controlsRoot" data-motion-page-controls class="grid gap-3">
-      <fieldset v-if="props.inlineControls" class="m-0 flex flex-wrap gap-1.5 border-0 p-0">
+    <div ref="controlsRoot" data-motion-page-controls class="grid min-w-0 gap-3">
+      <fieldset v-if="props.inlineControls" class="m-0 flex min-w-0 flex-wrap gap-1.5 border-0 p-0">
         <legend class="sr-only">{{ localize(copy.label, props.locale) }}</legend>
         <UiButton
           v-for="variant in standardVariants"
@@ -276,38 +281,47 @@ onBeforeUnmount(() => {
         </UiButton>
       </fieldset>
 
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div v-if="props.inlineControls" class="flex flex-wrap items-center gap-2">
-          <UiSegmentedControl
-            data-motion-page-direction
-            data-motion-page-width
-            :aria-label="localize(copy.directionLabel, props.locale)"
-            :model-value="activeDirection"
-            :options="directionOptions"
-            size="sm"
-            surface="glass-subtle"
-            @update:model-value="setDirection"
-          />
-          <UiSegmentedControl
-            data-motion-page-scope
-            data-motion-page-width
-            :aria-label="localize(copy.scopeLabel, props.locale)"
-            :model-value="activeScope"
-            :options="scopeOptions"
-            size="sm"
-            surface="glass-subtle"
-            @update:model-value="setScope"
-          />
-          <UiSegmentedControl
-            data-motion-page-background
-            data-motion-page-width
-            :aria-label="localize(copy.backgroundLabel, props.locale)"
-            :model-value="activeBackground"
-            :options="backgroundOptions"
-            size="sm"
-            surface="glass-subtle"
-            @update:model-value="setBackground"
-          />
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div
+          v-if="props.inlineControls"
+          class="flex min-w-0 max-w-full flex-wrap items-center gap-2"
+        >
+          <div class="playground-scroll-strip">
+            <UiSegmentedControl
+              data-motion-page-direction
+              data-motion-page-width
+              :aria-label="localize(copy.directionLabel, props.locale)"
+              :model-value="activeAxis"
+              :options="axisOptions"
+              size="sm"
+              surface="auto"
+              @update:model-value="setAxis"
+            />
+          </div>
+          <div class="playground-scroll-strip">
+            <UiSegmentedControl
+              data-motion-page-scope
+              data-motion-page-width
+              :aria-label="localize(copy.scopeLabel, props.locale)"
+              :model-value="activeScope"
+              :options="scopeOptions"
+              size="sm"
+              surface="auto"
+              @update:model-value="setScope"
+            />
+          </div>
+          <div class="playground-scroll-strip">
+            <UiSegmentedControl
+              data-motion-page-background
+              data-motion-page-width
+              :aria-label="localize(copy.backgroundLabel, props.locale)"
+              :model-value="activeBackground"
+              :options="backgroundOptions"
+              size="sm"
+              surface="auto"
+              @update:model-value="setBackground"
+            />
+          </div>
         </div>
         <div v-else class="flex flex-wrap items-center gap-2">
           <UiBadge size="sm" variant="info">{{
@@ -366,8 +380,7 @@ onBeforeUnmount(() => {
         :data-motion-page-card="currentPage.id"
         :data-page-background="activeBackground"
         :data-page-id="currentPage.id"
-        surface="solid"
-        class="playground-page-card shadow-card"
+        class="playground-page-card"
       >
         <div
           ref="pageContent"
@@ -407,7 +420,7 @@ onBeforeUnmount(() => {
               <div
                 data-neoverse-page-morph="stage-figure"
                 data-motion-page-figure
-                class="playground-page-card__figure"
+                class="playground-page-card__figure ui-surface-well"
                 :data-page="currentPage.id"
                 aria-hidden="true"
               >

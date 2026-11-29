@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
+import { Window } from 'happy-dom';
 
 import {
+  animateAppearanceChange,
   motionDistances,
   motionDurations,
   motionEasings,
@@ -269,4 +271,155 @@ test('replayPresence does nothing without a browsing context', () => {
     },
   } as unknown as HTMLElement;
   expect(() => replayPresence(element)).not.toThrow();
+});
+
+test('animateAppearanceChange expands from the origin center and cuts out a retargeted segmented control', async () => {
+  const win = new Window();
+  try {
+    const doc = win.document as unknown as Document;
+    const root = doc.documentElement;
+    class FakeKeyframeEffect {
+      readonly pseudoElement = '::view-transition-old(root)';
+      getComputedTiming() {
+        return { endTime: 640 };
+      }
+    }
+    const animation = {
+      animationName: 'nv-theme-reveal',
+      effect: new FakeKeyframeEffect(),
+      currentTime: 200,
+      pause: () => undefined,
+    };
+    const ready = Promise.withResolvers<void>();
+    const finished = Promise.withResolvers<void>();
+    const frames = new Map<number, (now: number) => void>();
+    let frameId = 0;
+    let currentPalette = 'light';
+
+    Object.defineProperty(win, 'innerWidth', { configurable: true, value: 1280 });
+    Object.defineProperty(win, 'innerHeight', { configurable: true, value: 800 });
+    Object.defineProperty(win, 'CSS', {
+      configurable: true,
+      value: { registerProperty: () => undefined },
+    });
+    Object.defineProperty(win, 'KeyframeEffect', {
+      configurable: true,
+      value: FakeKeyframeEffect,
+    });
+    Object.defineProperty(win, 'matchMedia', {
+      configurable: true,
+      value: () => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }),
+    });
+    Object.defineProperty(win, 'getComputedStyle', {
+      configurable: true,
+      value: () => ({ borderTopLeftRadius: '9999px' }),
+    });
+    Object.defineProperty(win, 'requestAnimationFrame', {
+      configurable: true,
+      value: (cb: (now: number) => void) => {
+        frameId += 1;
+        frames.set(frameId, cb);
+        return frameId;
+      },
+    });
+    Object.defineProperty(win, 'cancelAnimationFrame', {
+      configurable: true,
+      value: (id: number) => {
+        frames.delete(id);
+      },
+    });
+    (doc as unknown as FakeGlobal).getAnimations = () => [animation];
+    (doc as unknown as FakeGlobal).startViewTransition = (commit: () => Promise<void>) => {
+      void commit();
+      return {
+        ready: ready.promise,
+        finished: finished.promise,
+        skipTransition: () => finished.resolve(),
+      };
+    };
+
+    const control = doc.createElement('div');
+    control.className = 'ui-segmented-control';
+    control.setAttribute('data-playground-theme-control', 'segments');
+    control.getBoundingClientRect = () =>
+      ({ left: 820, top: 24, width: 108, height: 32, right: 928, bottom: 56 }) as DOMRect;
+    const makeButton = (left: number) => {
+      const button = doc.createElement('button');
+      button.setAttribute('role', 'radio');
+      button.getBoundingClientRect = () =>
+        ({ left, top: 24, width: 32, height: 32, right: left + 32, bottom: 56 }) as DOMRect;
+      control.append(button);
+      return button;
+    };
+    const lightButton = makeButton(856);
+    const darkButton = makeButton(891);
+    doc.body.append(control);
+
+    const first = animateAppearanceChange(
+      () => {
+        currentPalette = 'dark';
+      },
+      {
+        kind: 'theme-reveal',
+        origin: darkButton,
+        document: doc,
+        theme: { current: () => currentPalette, next: 'dark' },
+      },
+    );
+    expect(root.style.getPropertyValue('--neoverse-appearance-reveal-center')).toBe('907px 40px');
+    expect(root.hasAttribute('data-neoverse-appearance-cutout')).toBe(false);
+
+    ready.resolve();
+    await Promise.resolve();
+
+    const reversed = animateAppearanceChange(
+      () => {
+        currentPalette = 'light';
+      },
+      {
+        kind: 'theme-reveal',
+        origin: lightButton,
+        document: doc,
+        theme: { current: () => currentPalette, next: 'light' },
+      },
+    );
+    expect(root.hasAttribute('data-neoverse-appearance-cutout')).toBe(true);
+    expect(root.style.getPropertyValue('--neoverse-appearance-cutout-position')).toBe('820px 24px');
+    expect(root.style.getPropertyValue('--neoverse-appearance-cutout-size')).toBe('108px 32px');
+    expect(root.style.getPropertyValue('--neoverse-appearance-cutout-mask')).toContain(
+      'rx%3D%2216%22',
+    );
+    const mirror = doc.querySelector('[data-neoverse-appearance-mirror="theme-reveal"]');
+    expect(mirror?.getAttribute('aria-hidden')).toBe('true');
+    expect(mirror?.hasAttribute('inert')).toBe(true);
+    expect(doc.querySelectorAll('[data-playground-theme-control="segments"]').length).toBe(1);
+
+    // Advancing back to the originally captured dark button releases the cutout and mirror.
+    const resumed = animateAppearanceChange(
+      () => {
+        currentPalette = 'dark';
+      },
+      {
+        kind: 'theme-reveal',
+        origin: darkButton,
+        document: doc,
+        theme: { current: () => currentPalette, next: 'dark' },
+      },
+    );
+    expect(root.hasAttribute('data-neoverse-appearance-cutout')).toBe(false);
+    expect(doc.querySelector('[data-neoverse-appearance-mirror]')).toBeNull();
+
+    finished.resolve();
+    await Promise.all([first, reversed, resumed]);
+    expect(root.hasAttribute('data-neoverse-appearance-cutout')).toBe(false);
+    expect(doc.querySelector('[data-neoverse-appearance-mirror]')).toBeNull();
+    expect(root.style.getPropertyValue('--neoverse-appearance-cutout-mask')).toBe('');
+    expect(root.style.getPropertyValue('--neoverse-appearance-reveal-center')).toBe('');
+  } finally {
+    win.close();
+  }
 });

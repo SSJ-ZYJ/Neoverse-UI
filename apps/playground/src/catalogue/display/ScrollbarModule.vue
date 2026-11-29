@@ -104,11 +104,7 @@ const tokenRows = [
           {{ localize(fixtureCopy.description, props.locale) }}
         </p>
       </header>
-      <UiSurface
-        surface="glass-subtle"
-        class="grid gap-3 rounded-card p-4"
-        data-scrollbar-fixture-surface
-      >
+      <UiSurface surface="auto" class="grid gap-3 rounded-card p-4" data-scrollbar-fixture-surface>
         <p class="text-body text-secondary">
           {{ localize(fixtureCopy.hint, props.locale) }}
         </p>

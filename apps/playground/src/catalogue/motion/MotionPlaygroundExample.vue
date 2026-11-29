@@ -2,6 +2,7 @@
 import {
   type ButtonSize,
   UiButton,
+  UiCard,
   UiControlSurface,
   UiIconButton,
   UiNavigationItem,
@@ -111,9 +112,9 @@ function toggleTheme(event?: MouseEvent): void {
         data-motion-width-stage
         class="flex flex-col items-center gap-3 md:flex-row md:flex-wrap md:justify-center"
       >
-        <div
+        <UiCard
           data-motion-width-target
-          class="grid content-center gap-0.5 rounded-control border border-subtle px-3 py-1.5"
+          class="grid content-center gap-0.5 rounded-control px-3 py-1.5"
         >
           <p class="text-label font-label text-primary">
             {{ localize(copy.locale.brand, locale) }}
@@ -121,12 +122,8 @@ function toggleTheme(event?: MouseEvent): void {
           <p class="text-caption text-secondary">
             {{ localize(copy.locale.brandSubtitle, locale) }}
           </p>
-        </div>
-        <UiControlSurface
-          surface="none"
-          data-motion-width-target
-          class="rounded-control border border-subtle"
-        >
+        </UiCard>
+        <UiControlSurface data-motion-width-target>
           <UiNavigationItem
             v-for="(item, index) in widthNavItems"
             :key="item.id"
@@ -136,9 +133,9 @@ function toggleTheme(event?: MouseEvent): void {
             :active="index === 0"
           />
         </UiControlSurface>
-        <div
+        <UiCard
           data-motion-width-target
-          class="grid content-center gap-0.5 rounded-control border border-subtle px-3 py-1.5"
+          class="grid content-center gap-0.5 rounded-control px-3 py-1.5"
         >
           <p class="text-caption text-secondary">
             {{ localize(copy.locale.preferenceLabel, locale) }}
@@ -146,7 +143,7 @@ function toggleTheme(event?: MouseEvent): void {
           <p class="text-label font-label text-primary">
             {{ localize(copy.locale.preferenceValue, locale) }}
           </p>
-        </div>
+        </UiCard>
       </div>
       <UiButton
         data-motion-locale

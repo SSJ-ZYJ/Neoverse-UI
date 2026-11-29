@@ -2,6 +2,7 @@ export const scrollbarCssVariables = {
   immersive: {
     size: '--neoverse-scrollbar-immersive-size',
     railInset: '--neoverse-scrollbar-immersive-rail-inset',
+    trackMargin: '--neoverse-scrollbar-immersive-track-margin',
     thumbMinLength: '--neoverse-scrollbar-immersive-thumb-min-length',
     thumbBorderWidth: '--neoverse-scrollbar-immersive-thumb-border-width',
     thumbHoverBorderWidth: '--neoverse-scrollbar-immersive-thumb-hover-border-width',

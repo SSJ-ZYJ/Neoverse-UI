@@ -141,17 +141,22 @@ test.describe('layout', () => {
     expect(undersized).toEqual([]);
   });
 
-  test('module specimens render at their natural scale', async ({ page }) => {
-    for (const module of ['controls', 'forms', 'status-feedback', 'terminal'] as const) {
-      await page.goto(`/?lang=en#${module}`, { waitUntil: 'domcontentloaded' });
-      const region = page.locator('[data-design-lab-region="module"]');
+  test('component pages render at their natural scale', async ({ page }) => {
+    for (const pageId of [
+      'controls-button',
+      'forms-select',
+      'status-feedback-notice',
+      'terminal-composition',
+    ] as const) {
+      await page.goto(`/?lang=en#${pageId}`, { waitUntil: 'domcontentloaded' });
+      const region = page.locator('[data-design-lab-region="specimen"]');
       await expect(region).toBeVisible();
       const scale = await region.evaluate((element) => ({
         zoom: getComputedStyle(element).zoom,
         fontSize: getComputedStyle(document.documentElement).fontSize,
       }));
-      expect(scale.zoom, `${module} must not scale its specimens`).toBe('1');
-      expect(Number.parseFloat(scale.fontSize), `${module} root size`).toBeCloseTo(16, 1);
+      expect(scale.zoom, `${pageId} must not scale its specimen`).toBe('1');
+      expect(Number.parseFloat(scale.fontSize), `${pageId} root size`).toBeCloseTo(16, 1);
     }
   });
 
@@ -203,7 +208,7 @@ test.describe('layout', () => {
     for (const route of [
       '/?theme=light&lang=en#data-display-table',
       '/?theme=light&lang=en#composition-reading',
-      '/?theme=light&lang=en#consumer-parity',
+      '/?theme=light&lang=en#lab-consumer-parity',
     ]) {
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       const region = page.locator('.ui-table-region').first();
@@ -298,7 +303,7 @@ test('the extended button palette keeps green, amber, and purple distinct in bot
 test('control surface scales step smoothly from medium to large without altering dock scales', async ({
   page,
 }, testInfo) => {
-  await page.goto('/frame?theme=light&lang=en#controls-surface', {
+  await page.goto('/frame?theme=light&lang=en#controls', {
     waitUntil: 'domcontentloaded',
   });
   const frameSurfaces = page.locator('#controls-surface .ui-control-surface');

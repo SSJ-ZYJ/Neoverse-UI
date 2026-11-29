@@ -153,6 +153,20 @@ test('exposes canonical component token namespaces', () => {
   expect(cssVariables.components.prose.quoteNestedRuleWidth).toBe(
     '--neoverse-prose-quote-nested-rule-width',
   );
+  expect(cssVariables.components.prose.callout.noteAccent).toBe(
+    '--neoverse-prose-callout-note-accent',
+  );
+  expect(cssVariables.components.prose.callout.importantAccent).toBe(
+    '--neoverse-prose-callout-important-accent',
+  );
+  expect(cssVariables.components.prose.codeBlockHeaderBackground).toBe(
+    '--neoverse-prose-code-block-header-background',
+  );
+  expect(cssVariables.components.prose.codeToken.keyword).toBe(
+    '--neoverse-prose-code-token-keyword',
+  );
+  expect(cssVariables.components.prose.ruleFade).toBe('--neoverse-prose-rule-fade');
+  expect(cssVariables.components.prose.ruleDot).toBe('--neoverse-prose-rule-dot');
   expect(cssVariables.components.prose.inlineCodeFontFamily).toBe(
     '--neoverse-prose-inline-code-font-family',
   );
@@ -300,6 +314,9 @@ test('keeps high-traffic component recipes semantic instead of locally hardcoded
     'display/disclosure.css',
     'display/table.css',
     'prose/prose.css',
+    'prose/callout.css',
+    'prose/code-block.css',
+    'prose/divider.css',
     'feedback/badge.css',
     'feedback/notice.css',
     'feedback/status-indicator.css',

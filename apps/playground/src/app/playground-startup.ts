@@ -22,6 +22,7 @@ import {
   selectInitialThemeMode,
   themeModes,
 } from '../runtime/theme-runtime';
+import { docsCanvasHashes } from './startup-canvas';
 
 const desktopQuery = `(min-width: ${layoutBreakpoints.xl}px)`;
 const materialRegistry = JSON.stringify(materials);
@@ -55,10 +56,19 @@ export function renderWorkspaceStartupScript(
     );
     root.lang = locale === 'zh' ? 'zh-CN' : 'en';
     root.toggleAttribute('data-startup-persistent', matchMedia(${JSON.stringify(desktopQuery)}).matches);
+    const docsHashes = ${JSON.stringify(docsCanvasHashes)};
+    let hash = location.hash.slice(1);
+    try {
+      hash = decodeURIComponent(hash);
+    } catch {}
+    const docsCanvas = docsHashes.includes(hash);
+    root.dataset.startupCanvas = docsCanvas ? 'docs' : 'stage';
     const backgrounds = ${JSON.stringify(stageBackgrounds)};
-    root.dataset.startupBackground = backgrounds.includes(preferences.stageBackground)
-      ? preferences.stageBackground
-      : ${JSON.stringify(defaultStageBackground)};
+    root.dataset.startupBackground = docsCanvas
+      ? 'canvas'
+      : backgrounds.includes(preferences.stageBackground)
+        ? preferences.stageBackground
+        : ${JSON.stringify(defaultStageBackground)};
   })();
 </script>`;
 }

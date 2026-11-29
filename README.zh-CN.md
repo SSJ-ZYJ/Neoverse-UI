@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: 8edeecb667cb31b557dc0fe656d53a124847bb8b2bc179bd897fc45597bad67b -->
+<!-- Source-SHA256: 585d85cd65d6a9225f0957a35a1e49d46fcfddc198d0161d6a7f4ce17597ad54 -->
 
 ## 设计语言
 
@@ -139,6 +139,13 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 ```
 
 然后可以省略组件包的 `index.css` 导入。使用语义工具类，或通过 `--neoverse-*` 变量定制主题。
+
+## 接入注意事项
+
+- **圆角容器中的沉浸式滚动条**：在 `<html>`（或局部滚动容器）上添加 `class="scrollbar-immersive"`，即可让嵌套滚动容器统一使用组件库的沉浸式滚动条；`UiScrollbar` 仅用于文档级滚动。不要在 `@supports not selector(::-webkit-scrollbar)` 之外直接声明 `scrollbar-width` 或 `scrollbar-color`，否则 Chromium 会自动禁用 `::-webkit-scrollbar` 伪元素并退回原生细条。纵向与横向轨道默认通过 `--neoverse-scrollbar-immersive-track-margin` 向内退让以避开圆角，大圆角 `rounded-panel` 滚动容器可按需覆写为 `var(--neoverse-radius-card)`。
+- **优先复用材质容器与凹槽类**：优先使用 `UiCard`、`UiControlSurface` 与 `.ui-surface-well`（用于动效滑道、曲线画布与嵌入预览底槽，自动适配极光玻璃、实体与磨砂三种材质），避免手写边框和底色；不要在控件、表单、徽章或提示条顶部叠加白色内描边（`inset 0 1px 0`）。
+- **复用 `@neoverse-ui/motion` 动效原语**：展开收起、布局宽度与尺寸变化、动效轨道演示、形状切换及页面过渡请直接调用 `@neoverse-ui/motion`（`animateDisclosure`、`animateLayoutWidths`、`attachLayoutSizeMotion`、`animateMotionTrack`、`startViewTransition` 与 `--neoverse-motion-shape-transition`），不要硬编码 CSS 动画。注意 `motionDistances` 导出的是 CSS 变量名（`--neoverse-motion-distance-*`），在 CSS 中需通过 `var(...)` 引用，或在脚本中通过 `resolveMotionDistance()` 解析像素值。
+- **保留表格与过渡区域的悬浮阴影**：`UiTable` 与 `UiSegmentedControl` 在三种材质下均带有外层悬浮阴影，避免用紧贴的 `overflow: hidden` 包裹导致阴影被裁切；使用 `variant: 'dissolve'` 粒子消散时，应将 `data-neoverse-dissolve` 直接挂在待消散表面自身，而非额外嵌套一层带背景的容器。
 
 ## 软件包
 

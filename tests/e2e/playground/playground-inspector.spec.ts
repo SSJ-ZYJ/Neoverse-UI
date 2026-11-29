@@ -3,6 +3,17 @@ import { expectNoPageOverflow } from '../../support/e2e';
 import { chooseOption, showInspector, switchToChinese } from '../../support/playground';
 
 test.describe('playground', () => {
+  test('the Inspector shows the Vue and React package owners of a shared component', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/?lang=en#controls-button', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#controls-button')).toBeVisible();
+    const inspector = await showInspector(page, testInfo.project.name === 'mobile');
+    await expect(inspector.getByText('Packages', { exact: true })).toBeVisible();
+    await expect(inspector.getByText('@neoverse-ui/vue', { exact: true })).toBeVisible();
+    await expect(inspector.getByText('@neoverse-ui/react', { exact: true })).toBeVisible();
+  });
+
   test('empty-state Inspector filters scenarios and applies an independent appearance', async ({
     page,
   }, testInfo) => {
@@ -88,13 +99,11 @@ test.describe('playground', () => {
       await page.keyboard.press('Escape');
       await page.locator('[data-playground-nav-trigger]').click();
     }
-    await explorer.locator('#explorer-module-data-display').click();
+    await explorer.locator('#explorer-family-data-display').click();
     await explorer.locator('a[href="#data-display-timeline"]').click();
     await expect(live).toBeFocused();
     await showInspector(page, mobile);
-    await expect(
-      inspector.getByText('This specimen is read-only.', { exact: false }),
-    ).toBeVisible();
+    await expect(inspector.getByText('This page is read-only.', { exact: false })).toBeVisible();
     await expect(inspector.locator('[data-specimen-control]')).toHaveCount(0);
   });
 
@@ -219,18 +228,14 @@ test.describe('playground', () => {
     await checked.press('Space');
     await disabled.press('Space');
     if (mobile) await page.keyboard.press('Escape');
-    await page.goto(`${url}#forms-choice-controls`);
-    const aggregate = page.locator('#forms-choice-controls').getByRole('checkbox');
-    await expect(aggregate).toBeChecked();
-    await expect(aggregate).toBeEnabled();
-    await aggregate.press('Space');
-    await expect(aggregate).not.toBeChecked();
+    await page.goto(`${url}#forms-select`);
+    await expect(page.locator('#forms-select')).toBeVisible();
     await page.goBack();
     await expect(live).toBeFocused();
     await expect(checkbox).toBeChecked();
     await expect(checkbox).toBeEnabled();
     await page.goForward();
-    await expect(aggregate).toBeChecked();
+    await expect(page.locator('#forms-select')).toBeVisible();
   });
 
   test('Tabs keep keyboard selection, the panel and the indicator in sync with the Inspector', async ({
@@ -341,7 +346,7 @@ test.describe('playground', () => {
     await expect(panel).toHaveText('overview');
   });
 
-  test('Card surface edits keep the same card and restore its component default', async ({
+  test('Card surface edits keep the same card and restore its automatic surface', async ({
     page,
   }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile';
@@ -379,7 +384,7 @@ test.describe('playground', () => {
     await expect(card).toHaveAttribute('data-surface', 'none');
     expect(await measureCard()).toEqual(initialGeometry);
     expect(await content.evaluate((node, before) => node === before, initialContent)).toBe(true);
-    await chooseOption(inspector, 'surface', 'Component default');
+    await chooseOption(inspector, 'surface', 'Automatic');
     await expect(card).toHaveAttribute('data-surface', 'auto');
     if (mobile) await page.keyboard.press('Escape');
 

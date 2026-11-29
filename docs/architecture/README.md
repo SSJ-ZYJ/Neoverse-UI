@@ -235,7 +235,7 @@ real-device performance remain subject to manual acceptance.
 
 `@neoverse-ui/motion` is framework-agnostic. It owns the base duration/easing scale plus `feedback`, `state`, and `spatial` semantic roles. Shared component CSS consumes those roles directly, and the same stylesheet ships the presence engine: the `data-neoverse-motion` presets, the `.nv-*` enter/exit classes and top-layer `.nv-presence`. Every preset resolves to the same frame variables, so an exit returns along the path the entrance took. Declared fallback profiles (`data-neoverse-motion-fallback`) cover engines without the filter pass or individual transform properties, and `@supports not (filter: blur(1px))` applies the filter fallback automatically. It also owns the DOM behavior that CSS cannot express: page-change choreography in `startViewTransition` (eight standard View Transition presets with scoped `nv-page` region snapshots and WAAPI fallbacks, plus the optional WebGL particle `dissolve`), and the layout width primitives `captureLayoutWidths` / `animateLayoutWidths`, which reconcile a group of boxes whose content changes size. The width primitives sample every rendered box before the update, resolve all natural endpoints before the first animation starts, animate on the `spatial` role, and let an interrupted run continue from the frame it reached because the sample reads the animated style. Boxes that grow temporarily lock their copy to one line (`white-space: nowrap`, `overflow: clip`, restored on finish or cancellation); otherwise the longer replacement text wraps inside the still-narrow box and its height jumps mid-animation. Endpoint measurement assumes fonts have finished loading. Framework adapters stay in the component packages: Vue exposes `useLayoutWidthMotion`, which owns the pre/post update phases, viewport-resize and reduced-motion termination, and unmount cleanup. Reduced motion removes spatial distance and collapses durations so component state remains predictable.
 
-Mounted disclosure regions use the reusable `animateDisclosure()` primitive. It animates one region between zero and its natural height on the `state` role, applies `hidden`/`inert`/`aria-hidden` while closed, continues from the visible frame when reversed, and restores the consumer's inline `height` and `overflow` when it settles. The Explorer's specimen leaf lists use it, and the Motion module's Disclosure motion specimen demonstrates it; the animation is not owned by the shell.
+Mounted disclosure regions use the reusable `animateDisclosure()` primitive. It animates one region between zero and its natural height on the `state` role, applies `hidden`/`inert`/`aria-hidden` while closed, continues from the visible frame when reversed, and restores the consumer's inline `height` and `overflow` when it settles. The Motion Disclosure specimen demonstrates it; Explorer family lists toggle with plain visibility so search results stay immediately usable.
 
 In the Motion specimen, spacing that leaves with the list is inside the animated
 region, so applying `hidden` at the end of the exit does not shift the hint.
@@ -250,23 +250,23 @@ Controls retain compact painted dimensions on every viewport. Shared Button and 
 
 The Vite development server serves shared styles from a separate build cache. The CSS watcher serializes rebuilds and atomically replaces the served stylesheet only after compilation succeeds; package builds do not clear the development cache.
 
-Before the browser entry runs, the shell uses the workspace grid and chrome styles with noninteractive placeholders. A pre-paint script applies the same theme and language precedence as the mounted workspace, including the stored theme and stage background on reload. The toolbar, Explorer and Inspector mount independently of the initial preview. Scroll restoration waits for the preview to render so the stage has its full scroll height.
+Before the browser entry runs, the shell uses the workspace grid and chrome styles with noninteractive placeholders. A pre-paint script applies the same theme and language precedence as the mounted workspace, including the stored theme and stage background on reload. It also selects the docs canvas from the same deep-link hash: a docs entry paints the two-column reading shell immediately, while a stage entry keeps the third Inspector column and stage tools. The toolbar, Explorer and Inspector mount independently of the initial preview. Scroll restoration waits for the preview to render so the stage has its full scroll height.
 
-Design Lab 2.0 keeps its toolbar fixed above three independently scrollable areas: Explorer, Preview Stage, and Inspector. The Explorer orders the catalogue into Foundations, Materials & elevation, Components, Compositions, and a separated Lab tools section. A section states design intent, a module is a family that can be read on its own, and QA or theme tooling never mixes with design content. Search matches module or specimen names in either language, API names, and tags without maintaining another inventory.
+Design Lab 2.0 keeps its toolbar fixed above an Explorer and one centre canvas. Stage entries add an Inspector; docs entries use the centre column as a reading surface. `labFamilies` is the single Explorer taxonomy: Foundations, Actions, Forms, Navigation, Overlays, Feedback, Data display, Surfaces & materials, Motion, Terminal, Compositions, and a separated Lab tools family. A family is only a grouping; it owns no overview page. `familyPages` classifies every browsable page into exactly one family, and each page is one component or one deliberately composed scene. Foundations and Lab use the reading canvas; the other families use the stage canvas. Search matches family or page names in either language, API names, and tags without maintaining another inventory. Legacy module galleries remain frame-only QA fixtures and never re-enter the Explorer.
 
-Explorer section and module rows share a leading label inset and align their counts and chevrons in the same trailing columns. In the Chinese interface, section and module names display English below Chinese in smaller, muted text, with wrapping instead of truncation. Specimen names retain a compact inline English suffix. The reading aid is hidden from the accessible name; the English interface shows the English name alone. Module rows navigate to the module overview while a separate disclosure expands their specimens; a module with a single browsable specimen renders as one destination, so the tree never repeats the same label at a third level.
+Explorer family rows share a leading label inset and align their counts and chevrons in the same trailing columns. In the Chinese interface, family names display English below Chinese in smaller, muted text, with wrapping instead of truncation. Page names retain a compact inline English suffix. The reading aid is hidden from the accessible name; the English interface shows the English name alone. Family rows expand directly into their component pages; only the active family is open by default, a search expands every match, and an aggregate QA fixture never becomes a third level in the tree.
 
-The three shell scroll containers and the isolated frame document use a native
+The shell scroll containers and the isolated frame document use a native
 scroll-position hint. Offscreen rendering containment is confined to passive
 gallery content; interactive previews retain visible focus and overlay overflow.
 
-The ordinary Design Lab shell and its Stage use a flat semantic canvas by default. A persisted stage-background control repaints only the centre column with the existing Playground field tokens — solid, tint, gradient or optical — so a component can be judged against a coloured or textured backdrop without opening the isolated frame; every other shell contract keeps the flat default. The overview's Preview material choice uses the same preference record, so a reload keeps the selected tier. A specimen route mounts exactly the preview declared by that catalogue entry. The keyed Stage section owns the deep-link anchor and focus target; leaving the route unmounts the instance. A preview may be a single Vue adapter or a deliberately composed scene. It does not select children from a gallery or use CSS to hide sibling specimens.
+The ordinary Design Lab shell and its Stage use a flat semantic canvas by default. A persisted stage-background control repaints only the centre column with the existing Playground field tokens — solid, tint, gradient or optical — so a component can be judged against a coloured or textured backdrop without opening the isolated frame; every other shell contract keeps the flat default. Docs entries always paint the flat canvas: the background picker, zoom, move handle and Inspector belong to component inspection and are absent from the reading canvas. The centre column keeps its heading and description and scrolls as one document. The overview's Preview material choice uses the same preference record, so a reload keeps the selected tier. A stage specimen route mounts exactly the preview declared by that catalogue entry. The keyed Stage section owns the deep-link anchor and focus target; leaving the route unmounts the instance. A preview may be a single Vue adapter or a deliberately composed scene. It does not select children from a gallery or use CSS to hide sibling specimens.
 
 The Stage background picker uses the shared SegmentedControl with
 `surface="glass-elevated"`. The Playground defines the backdrop presets, not
 the selector's casing, selection plate, or interaction styles.
 
-Focus still moves to the stage for deep links and history, but the shell paints the visible ring only after keyboard input; pointer navigation and the initial load stay ring-free, and the module heading receives the same designed ring as a specimen title. Composition specimens frame their scene at a declared measure — the reading width by default, a narrower measure for sidebar scenes — and start below the heading, while single-component specimens remain centered on the stage.
+Focus still moves to the stage for deep links and history, but the shell paints the visible ring only after keyboard input; pointer navigation and the initial load stay ring-free, and the page heading receives the same designed ring as a specimen title. Composition specimens frame their scene at a declared measure — the reading width by default, a narrower measure for sidebar scenes — and start below the heading, while single-component specimens remain centered on the stage.
 
 Compositions sit directly on the selected Stage backdrop. They do not add a
 decorative card or an independent backdrop around the scene; a card or toolbar
@@ -292,21 +292,23 @@ sideways. Zoom does not change Inspector settings. Opening another specimen
 restores 100%. Fallback overlay panels inside a scaled preview convert the
 rendered scale when they position, so a Select still opens against its trigger.
 
-Every entry in `labSpecimens` declares a `FocusedPreview`: either a localized renderer for a read-only Inspector or a `SpecimenDefinition` that opens one editable `SpecimenSession`. A read-only preview can still support native interactions without exposing a session to the Inspector. Every component specimen whose public API exposes an appearance variant has an editable session: Button, IconButton, Action, SegmentedControl, NavigationItem, ControlSurface, Dock, Badge, StatusIndicator, Skeleton, Notice, Toast, TooltipSurface, Avatar, Table, Disclosure, EmptyState, StatCard, Surface (including the three Aurora Glass tiers), Card, Input, Textarea, Select, Checkbox, RadioGroup, Switch, Field, Tabs and Terminal. Every editable component and composition session also exposes a session-owned local Material Scope selector (`Inherit global`, `Solid`, `Frosted`, `Aurora Glass`) that applies `data-neoverse-material` on the focused preview wrapper without mutating global preferences or adding public component props; `Reset` restores it to `Inherit global` alongside edited props and state. Data-only specimens (Breadcrumb, Pagination, Timeline, StepFlow) and the four overlay specimens stay read-only; overlays own focus, placement and light dismiss, which an Inspector value cannot reproduce. To add a specimen, register its explicit renderer on the catalogue entry in `features/catalogue/` and retain its stable QA anchor in the owning `catalogue/<domain>/` module. Interactive definitions live in `features/specimens/` and are re-exported through `lab-interactive-specimens.ts`; they provide typed initial props, an initial state factory, and editable controls. The session rejects undeclared edits, invalid values, and edits to temporarily disabled fields.
+Every entry in `labSpecimens` declares a `FocusedPreview`: either a localized renderer for a read-only Inspector or a `SpecimenDefinition` that opens one editable `SpecimenSession`. A read-only preview can still support native interactions without exposing a session to the Inspector. Every component specimen whose public API exposes an appearance variant has an editable session: Button, IconButton, Action, SegmentedControl, NavigationItem, ControlSurface, Dock, Badge, StatusIndicator, Skeleton, Notice, Toast, TooltipSurface, Avatar, Table, Disclosure, EmptyState, StatCard, Surface (including the three Aurora Glass tiers), Card, Input, Textarea, Select, Checkbox, RadioGroup, Switch, Field, Tabs and Terminal. Every editable component and composition session also exposes a session-owned local Material Scope selector (`Inherit global`, `Solid`, `Frosted`, `Aurora Glass`) that applies `data-neoverse-material` on the focused preview wrapper without mutating global preferences or adding public component props; `Reset` restores it to `Inherit global` alongside edited props and state. Data-only specimens (Breadcrumb, Pagination, Timeline, StepFlow) and the four overlay specimens stay read-only; overlays own focus, placement and light dismiss, which an Inspector value cannot reproduce. To add a page, register its explicit renderer on the catalogue entry in `features/catalogue/` and add its id to one `familyPages` list. Interactive definitions live in `features/specimens/` and are re-exported through `lab-interactive-specimens.ts`; they provide typed initial props, an initial state factory, and editable controls. The session rejects undeclared edits, invalid values, and edits to temporarily disabled fields.
 
-The Stage provides a shared backdrop for module galleries and focused
-specimens. Materials also uses local comparison scenes: the module and its
-editable Core material comparison specimen render the same workspace under
+The Inspector Information section resolves a page's component API names against `contracts/component-matrix.json` and lists the owning packages, so a shared component shows both `@neoverse-ui/vue` and `@neoverse-ui/react` in one place. Pages without public API names, such as material matrices and composed scenes, show no package row.
+
+The Stage provides a shared backdrop for component pages and focused
+scenes. Surfaces & materials also uses local comparison pages: the material
+comparison page renders the same workspace under
 adjacent Solid, Frosted, and Aurora Glass scopes, and the Material foundation
-matrix (`#materials-foundation`) exercises all seven surface roles, five
+page (`#materials-foundation`) exercises all seven surface roles, five
 backdrop types, same-material and 3×3 mixed-material nesting, and interactive
 states. The Lab theme and theme-isolated `/frame` links expose the Light and
 Dark palettes without a second theme resolver.
 
-Module URLs and `/frame` render the full QA galleries, including fixed state matrices and optical fixtures. The Inspector opens the isolated gallery at the specimen anchor without transferring local edits. `/react-fixture` remains the React contract host. Neither isolated entry mounts the shell.
+Legacy module hashes remain frame-only QA routes and render the complete galleries, including fixed state matrices and optical fixtures. Page hashes render their single component page in both the shell and `/frame`; the isolated frame never combines pages back into a gallery. The Inspector opens the isolated page and anchors it directly without transferring local edits. `/react-fixture` remains the React contract host. Neither isolated entry mounts the shell.
 
 Colors provides separate Primitive palettes (`#foundation-colors`) and Semantic color roles
-(`#foundation-semantic-colors`) previews. Both sections are also available in the module gallery.
+(`#foundation-semantic-colors`) docs pages. Each page owns its heading; the preview components do not repeat it.
 
 `UiEmptyState` shares four `variant` values across Vue and React: `default`
 uses the centered layout and the standard Aurora Glass card preset (`glass-elevated`).
@@ -324,10 +326,10 @@ results, passive activity, and restricted access. The Inspector's Content
 group selects a scenario; its Appearance group uses that scenario's default
 variant or overrides it independently.
 
-The Card module has one editable Card specimen. Its Inspector changes the
-`surface` prop without replacing the card or its contents. The gallery compares
-default, elevated, and transparent surfaces using the same card content and
-keeps the backdrop QA matrix separate from the comparison.
+The Card page has one editable Card specimen. Its Inspector changes the
+`surface` prop without replacing the card or its contents. The frame-only Card
+QA gallery compares default, elevated, and transparent surfaces using the same
+card content and keeps the backdrop QA matrix separate from the comparison.
 
 ControlSurface previews and gallery specimens use automatic Aurora Glass edge
 rendering. Only the edge-mode comparison requests the local CSS edge explicitly.
@@ -335,21 +337,21 @@ rendering. Only the edge-mode comparison requests the local CSS edge explicitly.
 Focused compositions may reuse individual scenes from QA, but do not mount the
 gallery containing them. Aurora Glass mode shows one Atlas workspace composed
 of the control cluster and project card. The older `#foundation-layout-shape`
-link remains a read-only overview of the three focused geometry groups; the full
-token sets and comparison anchors remain in the layout and shape QA gallery.
+link remains a read-only overview of the three focused geometry groups; the
+independent spacing, radius, and border pages expose the full token sets.
 
-The focused Spacing specimen and its QA gallery share the same token-backed
+The Spacing docs page and its focused specimen share the same token-backed
 rulers and layout examples. The rulers compare lengths from a common origin
 and report rendered CSS pixels. The layout examples distinguish responsive
 container padding from the gap between grid items.
 
-The Colors module and focused specimen share a responsive gallery. Primitive
+The Colors docs pages share a responsive gallery. Primitive
 palettes group shade steps below one CSS variable pattern per family. Semantic
 colors use role lists with the theme swatch, CSS variable, and Tailwind utility
 together. Both layouts wrap instead of scrolling sideways and render without
 per-swatch backdrop filters or Glass edges.
 
-The Typography module separates interface type tokens from a single bilingual
+The Typography docs pages separate interface type tokens from a single bilingual
 Markdown reading sample. The interface scale groups samples by role, uses a
 single size for role labels, and keeps utility classes and CSS variables in
 a disclosure. Within each group only the sample takes the demonstrated size.
@@ -360,8 +362,11 @@ table columns, and linked footnotes. HTML additions show definition lists,
 abbreviations, highlights, keyboard keys, and a native disclosure. The
 article inherits the selected Playground material without adding a Markdown
 parser or mounting parallel material examples.
-The article puts syntax labels and source in a subordinate caption before
-each sample, distinguishing extensions and HTML from standard Markdown.
+The article puts syntax labels and source above each sample, then closes the
+caption with one complete accent underline whose both ends are fully rounded.
+An accent-ink label and primary-ink monospace source keep the annotation
+distinct from body prose without boxing it as another block.
+Labels distinguish common extensions and HTML from standard Markdown.
 The six heading sizes follow the article as one comparison with their
 source markers and size tokens.
 
@@ -426,7 +431,7 @@ leaves focus where it is. Inspector-driven changes therefore keep focus in the
 Inspector, while Reset keeps focus on a surviving scene control. The scenes do
 not poll focus or observe the document; the policy runs once per hide.
 
-At the shared `xl` / 1280px breakpoint, the Explorer and Inspector become persistent columns. Below it, the same panels open as native modal dialogs with the background inert, keyboard focus inside the dialog, and focus returned to the opening control on dismissal. Selecting an item closes the drawer and moves focus to the module heading or specimen without creating a history entry for the drawer itself.
+At the shared `xl` / 1280px breakpoint, the Explorer and Inspector become persistent columns. Below it, the same panels open as native modal dialogs with the background inert, keyboard focus inside the dialog, and focus returned to the opening control on dismissal. Selecting an item closes the drawer and moves focus to the page root without creating a history entry for the drawer itself.
 
 The native backdrop dims the page outside the drawer without filtering it.
 Its cutout moves with the panel so the drawer's Light-tier Glass blurs the
@@ -435,7 +440,7 @@ top-layer transition; inline controls borrow the panel's backdrop.
 
 Explorer and Inspector links explicitly join the tab order so the same navigation is available in WebKit when it skips links with implicit tab stops.
 
-Playground-only composition helpers keep specimen structure consistent without becoming consumer API. `LabSpecimenSection` owns section spacing and the header divider. `LabSpecimenHeader` owns specimen typography across module sections, nested examples and state rows: section headings use `title-lg` (20px) with `body-md` descriptions, and nested headings use `title-md` (18px) with `body-sm` descriptions. This does not change the type scale inside the examples. `playground-token-grid` and `playground-specimen-grid` use the available content width rather than fixed viewport column counts, while `playground-specimen-panel` and `playground-specimen-row` provide shared specimen geometry. Module specimens select material through `UiSurface surface="..."` instead of directly attaching Aurora Glass implementation classes; the toolbar and side panels are application chrome boundaries. `StateRow` exposes stable `data-specimen-state-row` markers only for Design Lab validation; these markers are not public component API.
+Playground-only composition helpers keep specimen structure consistent without becoming consumer API. `LabSpecimenSection` owns section spacing and the header divider for frame QA galleries. `LabSpecimenHeader` owns section typography across QA galleries, nested examples and state rows: section headings use `title-lg` (20px) with `body-md` descriptions, and nested headings use `title-md` (18px) with `body-sm` descriptions. This does not change the type scale inside the examples. `playground-token-grid` and `playground-specimen-grid` use the available content width rather than fixed viewport column counts, while `playground-specimen-panel` and `playground-specimen-row` provide shared specimen geometry. Page specimens select material through `UiSurface surface="..."` instead of directly attaching Aurora Glass implementation classes; the toolbar and side panels are application chrome boundaries. `StateRow` exposes stable `data-specimen-state-row` markers only for Design Lab validation; these markers are not public component API.
 
 Changing the shell language fades the outgoing snapshot over the live UI with
 the `state` role. The live UI keeps its DOM, focus, route, and specimen session.
@@ -467,7 +472,7 @@ ControlSurface and Dock also transition their `scale` through shared CSS in
 consumer applications. The zoom transition is disabled when reduced motion
 is requested.
 
-The Motion module's Transitions specimen (`foundation-motion-playground`) exposes the live
+The Motion Page transitions page (`foundation-motion-playground`) exposes the live
 theme reveal and crossfade side by side, the language crossfade with the layout
 width motion on the brand, navigation, and preference boxes, and a shared size
 control for a text button and an icon button. The width group stacks its boxes
@@ -511,10 +516,10 @@ the system default; on reload the stored choice takes priority. The engine
 owns `data-theme` and the `prefers-color-scheme` observer and reports resolved
 changes to subscribers, including the Vue `runtime/theme-state.ts` binding.
 
-The shell reveals the new palette from the center of the desktop theme
-control or the compact toggle to the farthest viewport corner. A feathered
-circular mask follows a 640ms symmetric curve. Pointer and keyboard activation
-use the same origin. `?theme-motion=fade` selects the original toolbar
+The shell reveals the new palette from the center of the newly selected theme
+button on desktop or the compact toggle to the farthest viewport corner. A
+feathered circular mask follows a 640ms symmetric curve. Pointer and keyboard
+activation use the same origin. `?theme-motion=fade` selects the original toolbar
 crossfade, also used for changes without a control origin. If view
 transitions are unavailable, the theme uses the existing token color
 transition. Reduced motion applies the palette immediately. The outgoing

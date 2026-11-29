@@ -170,6 +170,7 @@
     padding-inline: var(--neoverse-control-segmented-inset);
     background: var(--neoverse-control-surface-trailing-background);
     box-shadow: var(--neoverse-control-surface-trailing-shadow);
+    transition: var(--neoverse-motion-shape-transition);
   }
 
   .ui-control-surface__group--trailing:has(.ui-segmented-control--rounded),

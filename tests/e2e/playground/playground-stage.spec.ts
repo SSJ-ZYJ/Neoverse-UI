@@ -25,6 +25,16 @@ test.describe('playground stage', () => {
     }
   });
 
+  test('the dark stage background picker stays distinct while retaining its glass blur', async ({
+    page,
+  }) => {
+    await page.goto('/?theme=dark&material=glass&lang=en&fps=0#controls-button');
+    const control = page.getByRole('radiogroup', { name: 'Stage background' });
+    await expect(control).toBeVisible();
+    await expect(control).toHaveCSS('background-image', /^linear-gradient\(/);
+    await expect(control).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+  });
+
   test('the stage background switcher repaints the workspace and survives a reload', async ({
     page,
   }) => {
@@ -187,7 +197,7 @@ test.describe('playground stage', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/?theme=light&lang=en&fps=0#composition-reading', {
+    await page.goto('/?theme=light&lang=en&fps=0#composition-project-card', {
       waitUntil: 'domcontentloaded',
     });
     await page.locator('[data-stage-zoom="range"]').fill('900');

@@ -77,6 +77,34 @@ function computedStyleOf(element: Element): CSSStyleDeclaration | undefined {
  * border. Only expanding boxes need the lock; it is released when the run ends
  * or is canceled, so the consumer's own inline styles are never overwritten.
  */
+function lockDescendantEllipsis(element: Element): (() => void) | undefined {
+  if (typeof element.querySelectorAll !== 'function') return undefined;
+  const clippedDescendants: Array<{
+    style: CSSStyleDeclaration;
+    textOverflow: string;
+    priority: string;
+  }> = [];
+  for (const child of element.querySelectorAll<HTMLElement>(
+    '.ui-navigation-item__label, .ui-select__value',
+  )) {
+    const childStyle = child.style;
+    if (typeof childStyle?.setProperty !== 'function') continue;
+    clippedDescendants.push({
+      style: childStyle,
+      textOverflow: childStyle.getPropertyValue('text-overflow'),
+      priority: childStyle.getPropertyPriority('text-overflow'),
+    });
+    childStyle.setProperty('text-overflow', 'clip');
+  }
+  if (clippedDescendants.length === 0) return undefined;
+  return () => {
+    for (const entry of clippedDescendants) {
+      if (entry.textOverflow === '') entry.style.removeProperty('text-overflow');
+      else entry.style.setProperty('text-overflow', entry.textOverflow, entry.priority);
+    }
+  };
+}
+
 function lockContentWrapping(element: Element): (() => void) | undefined {
   const style = (element as HTMLElement).style;
   if (style === undefined || typeof style.setProperty !== 'function') return undefined;
@@ -84,13 +112,26 @@ function lockContentWrapping(element: Element): (() => void) | undefined {
   const whiteSpacePriority = style.getPropertyPriority('white-space');
   const overflow = style.getPropertyValue('overflow');
   const overflowPriority = style.getPropertyPriority('overflow');
+  const flexWrap = style.getPropertyValue('flex-wrap');
+  const flexWrapPriority = style.getPropertyPriority('flex-wrap');
+  const textOverflow = style.getPropertyValue('text-overflow');
+  const textOverflowPriority = style.getPropertyPriority('text-overflow');
   style.setProperty('white-space', 'nowrap');
   style.setProperty('overflow', 'clip');
+  style.setProperty('flex-wrap', 'nowrap');
+  style.setProperty('text-overflow', 'clip');
+  const restoreDescendants = lockDescendantEllipsis(element);
+
   return () => {
     if (whiteSpace === '') style.removeProperty('white-space');
     else style.setProperty('white-space', whiteSpace, whiteSpacePriority);
     if (overflow === '') style.removeProperty('overflow');
     else style.setProperty('overflow', overflow, overflowPriority);
+    if (flexWrap === '') style.removeProperty('flex-wrap');
+    else style.setProperty('flex-wrap', flexWrap, flexWrapPriority);
+    if (textOverflow === '') style.removeProperty('text-overflow');
+    else style.setProperty('text-overflow', textOverflow, textOverflowPriority);
+    restoreDescendants?.();
   };
 }
 
@@ -175,10 +216,12 @@ export function animateLayoutWidths(
 
   if (pending.length === 0) return idle();
 
-  // Lock every expanding box before the first animation changes the grid, so no
-  // box briefly lays out its new copy at a width it is about to grow out of.
+  // Lock wrapping on expanding boxes so replacement copy never wraps mid-flight;
+  // shrinking boxes keep their wrapping intact and only suppress ellipsis flashes.
   for (const target of pending) {
-    if (target.expanding) target.restore = lockContentWrapping(target.element);
+    target.restore = target.expanding
+      ? lockContentWrapping(target.element)
+      : lockDescendantEllipsis(target.element);
   }
 
   const animations: Animation[] = [];

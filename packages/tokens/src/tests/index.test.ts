@@ -3,6 +3,7 @@ import { cssVariables, layoutBreakpoints } from '../index.js';
 import { readTokenCss } from './css-helpers.test-support.js';
 
 test('exposes semantic color variables under the Neoverse namespace', () => {
+  expect(cssVariables.color.primitive.violet[500]).toBe('--neoverse-color-violet-500');
   expect(cssVariables.color.surface.canvas).toBe('--neoverse-color-surface-canvas');
   expect(cssVariables.color.text.primary).toBe('--neoverse-color-text-primary');
   expect(cssVariables.color.edgeLight).toBe('--neoverse-color-edge-light');
@@ -21,6 +22,13 @@ test('provides the complete four-pixel spacing grid', () => {
 
 test('exposes the shared geometry and typography contracts', () => {
   expect(cssVariables.radius['2xl']).toBe('--neoverse-radius-2xl');
+  expect(cssVariables.border.style).toEqual({
+    solid: '--neoverse-border-style-solid',
+    dashed: '--neoverse-border-style-dashed',
+    dotted: '--neoverse-border-style-dotted',
+    double: '--neoverse-border-style-double',
+    none: '--neoverse-border-style-none',
+  });
   expect(cssVariables.shadow.inset).toBe('--neoverse-shadow-inset');
   expect(cssVariables.shadow.float).toBe('--neoverse-shadow-float');
   expect(cssVariables.font.family.mono).toBe('--neoverse-font-family-mono');

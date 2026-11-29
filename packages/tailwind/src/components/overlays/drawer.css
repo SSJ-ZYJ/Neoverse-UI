@@ -19,6 +19,7 @@
     overscroll-behavior: contain;
     border: 0;
     border-radius: var(--neoverse-radius-panel);
+    --neoverse-scrollbar-immersive-track-margin: var(--neoverse-radius-card);
     padding: 0;
     color: var(--neoverse-color-text-primary);
   }

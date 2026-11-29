@@ -20,15 +20,40 @@
 }
 
 /* Keep named descendants in the outgoing root snapshot rather than capturing
-   them independently. The new UI stays live below that one snapshot. */
-:root[data-neoverse-appearance-motion] *,
-:root[data-neoverse-appearance-live] {
+   them independently. Locale language controls stay punched out of the old
+   root snapshot so their live sliding thumb stays visible during crossfades. */
+:root[data-neoverse-appearance-motion] :not([data-neoverse-locale-live]),
+:root[data-neoverse-appearance-live],
+:root[data-neoverse-appearance-live] * {
   view-transition-name: none !important;
+}
+
+:root[data-neoverse-appearance-motion='locale']::view-transition-group(nv-locale-live-0),
+:root[data-neoverse-appearance-motion='locale']::view-transition-group(nv-locale-live-1),
+:root[data-neoverse-appearance-motion='locale']::view-transition-group(nv-locale-live-2),
+:root[data-neoverse-appearance-motion='locale']::view-transition-group(nv-locale-live-3) {
+  display: none;
 }
 
 :root[data-neoverse-appearance-motion='theme-fade']::view-transition-old(root) {
   animation: nv-appearance-fade var(--neoverse-motion-theme-duration)
     var(--neoverse-motion-theme-easing) both;
+}
+
+@supports (mask-composite: subtract) {
+  :root[data-neoverse-appearance-motion='theme-fade'][data-neoverse-appearance-cutout]::view-transition-old(
+    root
+  ) {
+    mask-image: linear-gradient(black, black), var(--neoverse-appearance-cutout-mask);
+    mask-position:
+      0 0,
+      var(--neoverse-appearance-cutout-position);
+    mask-size:
+      100% 100%,
+      var(--neoverse-appearance-cutout-size);
+    mask-repeat: no-repeat, no-repeat;
+    mask-composite: subtract;
+  }
 }
 
 :root[data-neoverse-appearance-motion='theme-reveal']::view-transition-group(root) {
@@ -45,6 +70,33 @@
       max(0px, var(--neoverse-appearance-reveal-edge) - var(--neoverse-motion-theme-reveal-feather)),
     black var(--neoverse-appearance-reveal-edge)
   );
+}
+
+@supports (mask-composite: subtract) {
+  :root[data-neoverse-appearance-motion='theme-reveal'][data-neoverse-appearance-cutout]::view-transition-old(
+    root
+  ) {
+    mask-image:
+      radial-gradient(
+        circle at var(--neoverse-appearance-reveal-center),
+        transparent
+          max(
+            0px,
+            var(--neoverse-appearance-reveal-edge) -
+            var(--neoverse-motion-theme-reveal-feather)
+          ),
+        black var(--neoverse-appearance-reveal-edge)
+      ),
+      var(--neoverse-appearance-cutout-mask);
+    mask-position:
+      0 0,
+      var(--neoverse-appearance-cutout-position);
+    mask-size:
+      100% 100%,
+      var(--neoverse-appearance-cutout-size);
+    mask-repeat: no-repeat, no-repeat;
+    mask-composite: subtract;
+  }
 }
 
 @keyframes nv-theme-reveal {
@@ -74,4 +126,44 @@
   to {
     opacity: 0;
   }
+}
+
+[data-neoverse-appearance-mirror='theme-reveal'] {
+  animation: nv-theme-reveal-mirror var(--neoverse-motion-theme-reveal-duration)
+    var(--neoverse-motion-easing-symmetric) both;
+  mask-image: radial-gradient(
+    circle at var(--neoverse-appearance-mirror-center),
+    transparent
+      max(0px, var(--neoverse-appearance-reveal-edge) - var(--neoverse-motion-theme-reveal-feather)),
+    black var(--neoverse-appearance-reveal-edge)
+  );
+}
+
+@keyframes nv-theme-reveal-mirror {
+  from {
+    --neoverse-appearance-reveal-edge: 0px;
+  }
+
+  to {
+    --neoverse-appearance-reveal-edge: calc(
+      var(--neoverse-appearance-reveal-radius) +
+      var(--neoverse-motion-theme-reveal-feather)
+    );
+  }
+}
+
+[data-neoverse-appearance-mirror='theme-fade'] {
+  animation: nv-appearance-fade-mirror var(--neoverse-motion-theme-duration)
+    var(--neoverse-motion-theme-easing) both;
+}
+
+@keyframes nv-appearance-fade-mirror {
+  to {
+    opacity: 0;
+  }
+}
+
+[data-neoverse-appearance-mirror] .ui-segmented-control::before,
+[data-neoverse-appearance-mirror] .ui-segmented-control__slider::after {
+  display: none !important;
 }

@@ -67,7 +67,7 @@
     transform: scale(0.72);
     transition:
       opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-easing-spring-soft);
   }
 
   .ui-choice__content {
@@ -100,14 +100,15 @@
     stroke-width: var(--neoverse-border-width-strong);
     stroke-linecap: round;
     stroke-linejoin: round;
-    /* The check draws itself while the fill flows underneath. Opacity and
-       dash offset use the shared state timing; no spring or scale overshoot. */
-    stroke-dasharray: 24;
-    stroke-dashoffset: 24;
+    /* Normalized pathLength="1" lets stroke-dashoffset draw the check smoothly
+       from start to tip right as the active fill blooms underneath. */
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
     opacity: 0;
     transition:
       opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-      stroke-dashoffset var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+      stroke-dashoffset var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-easing-accelerate);
   }
 
   .ui-choice__native:is(:checked, .ui-checkbox :indeterminate) + .ui-choice__control::after {
@@ -125,6 +126,10 @@
     .ui-choice__indicator {
     stroke-dashoffset: 0;
     opacity: 1;
+    transition:
+      opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+      stroke-dashoffset var(--neoverse-motion-state-duration)
+      var(--neoverse-motion-easing-emphasized) var(--neoverse-choice-control-check-delay);
   }
 
   .ui-choice__native:not(:indeterminate) + .ui-choice__control .ui-checkbox__mixed-mark,
@@ -167,8 +172,7 @@
     opacity: var(--neoverse-choice-control-disabled-opacity);
   }
 
-  /* Press previews the same flowing fill at lower opacity. No shadow swap,
-     compression or spring overshoot: the state eases in on one continuous arc. */
+  /* Press previews the flowing active fill without compressing the outer plate. */
   .ui-choice:not([data-disabled='true'], [data-readonly='true']):active .ui-choice__control::after {
     opacity: var(--neoverse-effect-alpha-intense);
     transform: scale(0.88);
@@ -227,10 +231,10 @@
     border-radius: var(--neoverse-radius-pill);
     background: currentColor;
     stroke: none;
-    transform: scale(0.6);
+    transform: scale(0);
     transition:
       opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-easing-spring);
   }
 
   .ui-radio .ui-choice__native:checked + .ui-choice__control .ui-choice__indicator {
@@ -254,8 +258,13 @@
     background: var(--neoverse-switch-thumb-background);
     box-shadow: var(--neoverse-switch-thumb-shadow);
     transition:
-      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-easing-spring-soft),
+      width var(--neoverse-motion-feedback-duration) var(--neoverse-motion-easing-spring-soft),
       background var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+  }
+
+  .ui-switch:not([data-disabled='true'], [data-readonly='true']):active .ui-switch__thumb {
+    width: var(--neoverse-switch-thumb-press-width);
   }
 
   .ui-switch__native:checked + .ui-switch__control .ui-switch__thumb {
@@ -264,6 +273,19 @@
       calc(
         var(--neoverse-switch-inline-size) -
         var(--neoverse-switch-thumb-size) -
+        (var(--neoverse-switch-thumb-inset) * 2)
+      )
+    );
+  }
+
+  .ui-switch:not([data-disabled='true'], [data-readonly='true']):active
+    .ui-switch__native:checked
+    + .ui-switch__control
+    .ui-switch__thumb {
+    transform: translateX(
+      calc(
+        var(--neoverse-switch-inline-size) -
+        var(--neoverse-switch-thumb-press-width) -
         (var(--neoverse-switch-thumb-inset) * 2)
       )
     );

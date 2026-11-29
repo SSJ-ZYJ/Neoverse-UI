@@ -27,18 +27,30 @@
       var(--neoverse-surface-inset-outline-rest), var(--neoverse-surface-inset-edge-rest),
       var(--neoverse-material-inner-glow-subtle), var(--neoverse-surface-inset-ambient-shadow);
     --neoverse-prose-quote-filter: var(--neoverse-surface-inset-filter);
-    --neoverse-prose-quote-rule: color-mix(
-      in srgb,
-      var(--neoverse-prose-muted-foreground) 56%,
-      transparent
+    --neoverse-prose-quote-rule: var(--neoverse-effect-prose-quote-rule);
+    --neoverse-prose-quote-nested-rule: var(--neoverse-effect-prose-quote-nested-rule);
+    --neoverse-prose-quote-rule-width: calc(var(--neoverse-space-1) * 0.75);
+    --neoverse-prose-quote-nested-rule-width: var(--neoverse-border-width-strong);
+
+    --neoverse-prose-callout-foreground: var(--neoverse-color-text-secondary);
+    --neoverse-prose-callout-shadow: var(--neoverse-prose-quote-shadow);
+    --neoverse-prose-callout-filter: var(--neoverse-prose-quote-filter);
+    --neoverse-prose-callout-note-accent: var(--neoverse-effect-label-info-foreground);
+    --neoverse-prose-callout-note-background: var(--neoverse-effect-prose-callout-note-background);
+    --neoverse-prose-callout-tip-accent: var(--neoverse-effect-label-success-foreground);
+    --neoverse-prose-callout-tip-background: var(--neoverse-effect-prose-callout-tip-background);
+    --neoverse-prose-callout-important-accent: var(--neoverse-effect-label-important-foreground);
+    --neoverse-prose-callout-important-background: var(
+      --neoverse-effect-prose-callout-important-background
     );
-    --neoverse-prose-quote-nested-rule: color-mix(
-      in srgb,
-      var(--neoverse-prose-muted-foreground) 36%,
-      transparent
+    --neoverse-prose-callout-warning-accent: var(--neoverse-effect-label-warning-foreground);
+    --neoverse-prose-callout-warning-background: var(
+      --neoverse-effect-prose-callout-warning-background
     );
-    --neoverse-prose-quote-rule-width: var(--neoverse-space-1);
-    --neoverse-prose-quote-nested-rule-width: 0.1875rem;
+    --neoverse-prose-callout-caution-accent: var(--neoverse-effect-label-danger-foreground);
+    --neoverse-prose-callout-caution-background: var(
+      --neoverse-effect-prose-callout-caution-background
+    );
 
     --neoverse-prose-inline-code-foreground: var(--neoverse-color-text-primary);
     --neoverse-prose-inline-code-font-family: var(--neoverse-font-family-code-maple);
@@ -51,8 +63,45 @@
     --neoverse-prose-code-block-background: var(--neoverse-surface-inset-rest-background);
     --neoverse-prose-code-block-shadow: var(--neoverse-prose-quote-shadow);
     --neoverse-prose-code-block-filter: var(--neoverse-surface-inset-filter);
+    --neoverse-prose-code-block-header-background: var(
+      --neoverse-effect-prose-code-header-background
+    );
+    --neoverse-prose-code-block-header-border: var(--neoverse-prose-rule);
+    --neoverse-prose-code-block-meta-foreground: var(--neoverse-prose-muted-foreground);
+    --neoverse-prose-code-block-line-number-foreground: var(
+      --neoverse-effect-prose-code-line-number
+    );
+    --neoverse-prose-code-block-line-highlight-background: var(
+      --neoverse-effect-prose-code-highlight
+    );
+    --neoverse-prose-code-block-line-highlight-border: var(--neoverse-color-accent-primary);
+    --neoverse-prose-code-block-diff-add-background: var(--neoverse-effect-prose-code-diff-add);
+    --neoverse-prose-code-block-diff-add-border: var(--neoverse-color-status-success);
+    --neoverse-prose-code-block-diff-add-foreground: var(
+      --neoverse-effect-label-success-foreground
+    );
+    --neoverse-prose-code-block-diff-remove-background: var(
+      --neoverse-effect-prose-code-diff-remove
+    );
+    --neoverse-prose-code-block-diff-remove-border: var(--neoverse-color-status-danger);
+    --neoverse-prose-code-block-diff-remove-foreground: var(
+      --neoverse-effect-label-danger-foreground
+    );
+    --neoverse-prose-code-token-comment: var(--neoverse-prose-muted-foreground);
+    --neoverse-prose-code-token-keyword: var(--neoverse-color-accent-tertiary);
+    --neoverse-prose-code-token-string: var(--neoverse-effect-label-success-foreground);
+    --neoverse-prose-code-token-number: var(--neoverse-effect-label-warning-foreground);
+    --neoverse-prose-code-token-function: var(--neoverse-effect-label-info-foreground);
+    --neoverse-prose-code-token-type: var(--neoverse-color-accent-primary);
+    --neoverse-prose-code-token-operator: var(--neoverse-prose-foreground);
+    --neoverse-prose-code-token-punctuation: var(--neoverse-prose-muted-foreground);
+    --neoverse-prose-code-token-variable: var(--neoverse-color-text-primary);
+    --neoverse-prose-code-token-property: var(--neoverse-prose-link-foreground);
 
     --neoverse-prose-rule: var(--neoverse-surface-inset-grid-line);
+    --neoverse-prose-rule-strong: var(--neoverse-effect-prose-rule-strong);
+    --neoverse-prose-rule-fade: var(--neoverse-effect-prose-rule-fade);
+    --neoverse-prose-rule-dot: var(--neoverse-effect-prose-rule-dot);
     --neoverse-prose-media-background: var(--neoverse-color-surface-subtle);
     --neoverse-prose-kbd-background: var(--neoverse-prose-inline-code-background);
     --neoverse-prose-kbd-shadow: var(--neoverse-prose-inline-code-shadow);

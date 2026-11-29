@@ -63,6 +63,7 @@
 :root[data-neoverse-page-scope='region']::view-transition-group(nv-page) {
   overflow: clip;
   border-radius: var(--neoverse-page-transition-radius, 0px);
+  box-shadow: var(--neoverse-page-transition-shadow, none);
   animation-duration: var(--neoverse-motion-page-duration);
   animation-timing-function: var(--neoverse-motion-easing-emphasized);
 }

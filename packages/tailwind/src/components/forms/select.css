@@ -95,33 +95,37 @@
         z-index: 2;
       }
 
-      [data-neoverse-glass-renderer='webgl']
-        :where(.ui-select, .ui-choice__control, .ui-textarea-shell)::before {
+      :where(.ui-select, .ui-choice__control, .ui-textarea-shell):is(
+          [data-neoverse-glass-renderer='webgl'] *
+        )::before {
         display: none;
       }
 
-      [data-neoverse-glass-renderer='webgl']
-        :where(
-          :popover-open .ui-select,
-          :popover-open .ui-choice__control,
-          :popover-open .ui-textarea-shell,
-          :modal .ui-select,
-          :modal .ui-choice__control,
-          :modal .ui-textarea-shell,
-          .ui-select[data-neoverse-glass-edge-pass='css'],
-          .ui-choice__control[data-neoverse-glass-edge-pass='css'],
-          .ui-textarea-shell:has(> .ui-textarea[data-neoverse-glass-edge-pass='css'])
+      :where(.ui-select, .ui-choice__control, .ui-textarea-shell):is(
+          [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *,
+          [data-neoverse-glass-renderer='webgl'] [data-neoverse-glass-edge-pass='css']
+        )::before,
+      .ui-textarea-shell:is([data-neoverse-glass-renderer='webgl'] *):has(
+          > .ui-textarea[data-neoverse-glass-edge-pass='css']
         )::before {
         display: block;
       }
     }
-  }
 
-  @media (prefers-reduced-transparency: reduce) {
-    :where(.ui-select, .ui-choice__control, .ui-textarea-shell)::before,
-    [data-neoverse-glass-renderer='webgl']
-      :where(.ui-select, .ui-choice__control, .ui-textarea-shell)::before {
-      display: none;
+    @media (prefers-reduced-transparency: reduce) {
+      :where(.ui-select, .ui-choice__control, .ui-textarea-shell)::before,
+      :where(.ui-select, .ui-choice__control, .ui-textarea-shell):is(
+          [data-neoverse-glass-renderer='webgl'] *
+        )::before,
+      :where(.ui-select, .ui-choice__control, .ui-textarea-shell):is(
+          [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *,
+          [data-neoverse-glass-renderer='webgl'] [data-neoverse-glass-edge-pass='css']
+        )::before,
+      .ui-textarea-shell:is([data-neoverse-glass-renderer='webgl'] *):has(
+          > .ui-textarea[data-neoverse-glass-edge-pass='css']
+        )::before {
+        display: none;
+      }
     }
   }
 

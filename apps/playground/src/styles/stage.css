@@ -1,6 +1,7 @@
 .playground-shell__workspace {
   grid-area: stage;
   border-radius: var(--neoverse-radius-panel);
+  --neoverse-scrollbar-immersive-track-margin: var(--neoverse-radius-card);
   background: var(--neoverse-color-surface-canvas);
 }
 

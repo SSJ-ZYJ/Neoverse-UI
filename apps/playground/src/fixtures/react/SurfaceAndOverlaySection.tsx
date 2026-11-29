@@ -177,9 +177,10 @@ export default function SurfaceAndOverlaySection({
         {copy.notice}
       </UiNotice>
 
-      <div data-react-adapter="UiDialog">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="@container" data-react-adapter="UiDialog">
+        <div className="grid w-fit max-w-full auto-rows-fr grid-cols-1 gap-2 @xs:grid-cols-2 @3xl:grid-cols-4">
           <UiButton
+            stretch
             data-dialog-open
             onClick={(event) => launchDialog('confirm', event.currentTarget)}
           >
@@ -187,7 +188,7 @@ export default function SurfaceAndOverlaySection({
           </UiButton>
           <UiButton
             variant="secondary"
-            size="sm"
+            stretch
             data-dialog-open-form
             onClick={(event) => launchDialog('form', event.currentTarget)}
           >
@@ -195,7 +196,7 @@ export default function SurfaceAndOverlaySection({
           </UiButton>
           <UiButton
             variant="secondary"
-            size="sm"
+            stretch
             data-dialog-open-destructive
             onClick={(event) => launchDialog('destructive', event.currentTarget)}
           >
@@ -203,7 +204,7 @@ export default function SurfaceAndOverlaySection({
           </UiButton>
           <UiButton
             variant="ghost"
-            size="sm"
+            stretch
             data-dialog-open-scrollable
             onClick={(event) => launchDialog('scrollable', event.currentTarget)}
           >

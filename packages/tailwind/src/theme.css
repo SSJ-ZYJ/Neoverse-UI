@@ -298,6 +298,14 @@
 
 @layer utilities {
   @scope (.material-scopes) {
+    :is(
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ) {
+      --neoverse-material-shadow: var(--neoverse-material-tier-shadow);
+    }
+
     .material-recipe-glass-subtle {
       --neoverse-glass-tier: subtle;
       --neoverse-material-background: var(--neoverse-material-glass-subtle-background);
@@ -322,7 +330,7 @@
       --neoverse-material-inner-glow: var(--neoverse-material-glass-subtle-inner-glow);
       --neoverse-material-seam-glow: var(--neoverse-material-glass-subtle-seam-glow);
       --neoverse-material-bloom: var(--neoverse-material-glass-subtle-bloom);
-      --neoverse-material-shadow: var(--neoverse-material-glass-subtle-shadow);
+      --neoverse-material-tier-shadow: var(--neoverse-material-glass-subtle-shadow);
       --neoverse-material-hover-transparency: var(
         --neoverse-material-glass-subtle-hover-transparency
       );
@@ -370,7 +378,7 @@
       --neoverse-material-inner-glow: var(--neoverse-material-glass-elevated-inner-glow);
       --neoverse-material-seam-glow: var(--neoverse-material-glass-elevated-seam-glow);
       --neoverse-material-bloom: var(--neoverse-material-glass-elevated-bloom);
-      --neoverse-material-shadow: var(--neoverse-material-glass-elevated-shadow);
+      --neoverse-material-tier-shadow: var(--neoverse-material-glass-elevated-shadow);
       --neoverse-material-hover-transparency: var(
         --neoverse-material-glass-elevated-hover-transparency
       );
@@ -416,9 +424,9 @@
       );
       --neoverse-material-edge-highlight: var(--neoverse-material-glass-immersive-edge-highlight);
       --neoverse-material-inner-glow: var(--neoverse-material-glass-immersive-inner-glow);
-      --neoverse-material-seam-glow: var(--neoverse-material-glass-immersive-seam-glow);
+      --neoverse-material-seam-glow: var(--neoverse-material-seam-glow-immersive);
       --neoverse-material-bloom: var(--neoverse-material-glass-immersive-bloom);
-      --neoverse-material-shadow: var(--neoverse-material-glass-immersive-shadow);
+      --neoverse-material-tier-shadow: var(--neoverse-material-glass-immersive-shadow);
       --neoverse-material-hover-transparency: var(
         --neoverse-material-glass-immersive-hover-transparency
       );
@@ -551,6 +559,22 @@
         backdrop-filter: var(--neoverse-material-filter);
       }
 
+      @media not ((forced-colors: active) or (prefers-reduced-transparency: reduce)) {
+        :is(
+            .material-recipe-glass-subtle,
+            .material-recipe-glass-elevated,
+            .material-recipe-glass-immersive
+          ):is(.ui-card, .ui-surface):where(:not(.ui-button, [data-neoverse-glass-edge-stroke])) {
+          /* Keep the border box for sampling and layout. Feather only the static
+             hairline, not the directional optical edge or the body blur. */
+          border-color: transparent;
+          --neoverse-material-shadow:
+            inset 0 0 var(--neoverse-material-border-width) var(--neoverse-material-border-width)
+            var(--neoverse-material-border),
+            var(--neoverse-material-tier-shadow);
+        }
+      }
+
       @media (hover: hover) {
         :is(
             .material-recipe-glass-subtle,
@@ -678,12 +702,14 @@
     }
 
     /* The shared canvas cannot paint inside a native top layer. */
-    [data-neoverse-glass-renderer='webgl']
-      :is(
+    :is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
-      ):not(.ui-button):is(:popover-open, :modal)::before {
+      ):not(.ui-button):is(
+        [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal),
+        [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
+      )::before {
       display: block;
     }
 
@@ -721,7 +747,15 @@
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
-      ):not(.ui-button)[data-neoverse-glass-edge-pass='css']:not(:focus-visible) {
+      ):not(.ui-button)[data-neoverse-glass-edge-pass='css']:not(:focus-visible),
+    :is(
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button, .ui-overlay-panel):is(
+        [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal),
+        [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
+      ):not(:focus-visible) {
       box-shadow: var(--neoverse-material-bloom), var(--neoverse-material-shadow);
       -webkit-backdrop-filter: var(--neoverse-material-filter);
       backdrop-filter: var(--neoverse-material-filter);

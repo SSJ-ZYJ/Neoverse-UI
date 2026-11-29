@@ -54,8 +54,8 @@ export function UiCheckbox({
       />
       <span className="ui-choice__control" aria-hidden="true">
         <svg className="ui-choice__indicator" viewBox="0 0 24 24" aria-hidden="true">
-          <path className="ui-checkbox__mixed-mark" d="M5 12h14" />
-          <path className="ui-checkbox__check-mark" d="m5 12 4 4L19 6" />
+          <path className="ui-checkbox__mixed-mark" d="M5 12h14" pathLength={1} />
+          <path className="ui-checkbox__check-mark" d="m5 12 4 4L19 6" pathLength={1} />
         </svg>
       </span>
       <span className="ui-choice__content">{children}</span>

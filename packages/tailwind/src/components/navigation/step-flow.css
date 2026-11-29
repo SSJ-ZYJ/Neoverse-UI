@@ -3,6 +3,7 @@
     --ui-step-flow-marker-size: var(--neoverse-space-8);
     --ui-step-flow-gap: var(--neoverse-space-4);
     --ui-step-flow-connector-width: var(--neoverse-border-width-thin);
+    --ui-step-flow-current-ring: var(--neoverse-color-accent-primary);
 
     container-type: inline-size;
     container-name: ui-step-flow;
@@ -63,8 +64,36 @@
 
   .ui-step-flow__item--current .ui-step-flow__marker {
     color: var(--neoverse-color-accent-primary);
-    outline: var(--neoverse-border-width-thin) solid var(--neoverse-color-accent-primary);
-    outline-offset: var(--neoverse-border-width-strong);
+  }
+
+  /* Paint state independently of the marker's material and keyboard focus. */
+  .ui-step-flow__item--current::before {
+    --ui-step-flow-ring-outset: calc(
+      var(--neoverse-border-width-strong) +
+      var(--neoverse-border-width-thin)
+    );
+
+    position: absolute;
+    inset-block-start: calc(-1 * var(--ui-step-flow-ring-outset));
+    inset-inline-start: calc(-1 * var(--ui-step-flow-ring-outset));
+    inline-size: calc(var(--ui-step-flow-marker-size) + 2 * var(--ui-step-flow-ring-outset));
+    aspect-ratio: 1;
+    border-radius: var(--neoverse-radius-pill);
+    box-shadow: inset 0 0 var(--neoverse-border-width-thin) var(--neoverse-border-width-thin)
+      var(--ui-step-flow-current-ring);
+    pointer-events: none;
+    content: '';
+  }
+
+  @media (forced-colors: active) {
+    .ui-step-flow__item--current::before {
+      content: none;
+    }
+
+    .ui-step-flow__item--current .ui-step-flow__marker {
+      outline: var(--neoverse-border-width-thin) solid Highlight;
+      outline-offset: var(--neoverse-border-width-strong);
+    }
   }
 
   .ui-step-flow__item--complete .ui-step-flow__marker {
@@ -161,6 +190,10 @@
 
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
+    .ui-step-flow__item--current {
+      --ui-step-flow-current-ring: var(--neoverse-material-solid-focus);
+    }
+
     .ui-step-flow__item:not(:last-child, .ui-step-flow__item--complete)::after {
       background: var(--neoverse-material-solid-divider);
     }
@@ -168,19 +201,21 @@
     .ui-step-flow__item--current > .ui-step-flow__marker {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-selection);
       color: var(--neoverse-material-solid-selection-text);
-      outline-color: var(--neoverse-material-solid-focus);
     }
 
     @media (forced-colors: active) {
       .ui-step-flow__item--current > .ui-step-flow__marker {
         color: HighlightText;
         background-color: Highlight;
-        outline-color: Highlight;
       }
     }
   }
 
   @scope (.material-frosted-scope) {
+    .ui-step-flow__item--current {
+      --ui-step-flow-current-ring: var(--neoverse-material-frosted-focus);
+    }
+
     .ui-step-flow__item:not(:last-child, .ui-step-flow__item--complete)::after {
       background: var(--neoverse-material-frosted-divider);
     }
@@ -189,14 +224,12 @@
       --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-selection);
       --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-selection-fallback);
       color: var(--neoverse-material-frosted-selection-text);
-      outline-color: var(--neoverse-material-frosted-focus);
     }
 
     @media (forced-colors: active) {
       .ui-step-flow__item--current > .ui-step-flow__marker {
         color: HighlightText;
         background-color: Highlight;
-        outline-color: Highlight;
       }
     }
   }

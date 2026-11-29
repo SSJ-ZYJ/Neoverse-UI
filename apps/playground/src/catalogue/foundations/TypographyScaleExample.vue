@@ -14,6 +14,16 @@ const roleGroups = Object.entries(groups).map(([role, label]) => ({
       : className.startsWith(`text-${role}-`),
   ),
 }));
+
+function sampleFor(className: string): string {
+  if (className.startsWith('text-code ')) {
+    return localize(moduleCopy.typography.codeSample, props.locale);
+  }
+  if (className.startsWith('text-body-') || className.startsWith('text-caption ')) {
+    return localize(moduleCopy.typography.bodySample, props.locale);
+  }
+  return localize(moduleCopy.typography.sample, props.locale);
+}
 </script>
 
 <template>
@@ -34,7 +44,7 @@ const roleGroups = Object.entries(groups).map(([role, label]) => ({
             class="min-w-0 text-primary"
             :data-type-scale="token.label.en"
           >
-            {{ localize(moduleCopy.typography.sample, props.locale) }}
+            {{ sampleFor(token.className) }}
           </dd>
         </div>
       </dl>

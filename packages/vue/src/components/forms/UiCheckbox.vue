@@ -73,8 +73,8 @@ function onChange(event: Event) {
     >
     <span class="ui-choice__control" aria-hidden="true">
       <svg class="ui-choice__indicator" viewBox="0 0 24 24" aria-hidden="true">
-        <path class="ui-checkbox__mixed-mark" d="M5 12h14" />
-        <path class="ui-checkbox__check-mark" d="m5 12 4 4L19 6" />
+        <path class="ui-checkbox__mixed-mark" d="M5 12h14" pathLength="1" />
+        <path class="ui-checkbox__check-mark" d="m5 12 4 4L19 6" pathLength="1" />
       </svg>
     </span>
     <span :id="labelId" class="ui-choice__content"><slot /></span>

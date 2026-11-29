@@ -72,7 +72,11 @@ export const motionPageCopy = {
         ),
       },
     },
-    directionLabel: localized('Direction', '方向'),
+    directionLabel: localized('Axis', '切换方向'),
+    axes: {
+      horizontal: localized('Horizontal', '横向进退'),
+      vertical: localized('Vertical', '纵向升降'),
+    },
     directions: {
       forward: localized('Forward', '前进'),
       backward: localized('Backward', '后退'),

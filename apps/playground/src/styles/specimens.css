@@ -102,19 +102,22 @@
 }
 
 .playground-core-material-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
 }
 
-.playground-core-material[data-neoverse-material='glass'],
-.playground-core-material[data-neoverse-material='frosted'] {
+@container (min-width: 54rem) {
+  .playground-core-material-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.playground-core-material[data-neoverse-material='solid'],
+.playground-core-material[data-neoverse-material='frosted'],
+.playground-core-material[data-neoverse-material='glass'] {
   background:
     var(--neoverse-playground-stage-optical-field), var(--neoverse-playground-stage-underlay),
     var(--neoverse-color-surface-canvas);
   background-size: var(--neoverse-playground-stage-optical-size);
-}
-
-.playground-core-material[data-neoverse-material='solid'] {
-  background: var(--neoverse-material-solid-canvas);
 }
 
 [data-playground-view='frame'] .playground-material-backdrop {
@@ -137,7 +140,7 @@
   grid-column: 1 / -1;
 }
 
-[data-playground-view='frame'] .playground-refraction-scene {
+.playground-refraction-scene {
   /* Accent colours are tuned for foreground emphasis. Mix them into the
      themed canvas so the observation field stays pale in light mode and
      subdued in dark mode instead of reversing the surrounding contrast. */
