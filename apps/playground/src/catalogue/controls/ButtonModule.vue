@@ -8,8 +8,15 @@ import {
   UiSelect,
 } from '@neoverse-ui/vue';
 import { computed, onMounted, ref, watch } from 'vue';
-import { localize, localized, moduleCopy, tokenCopy } from '../../content/playground-content';
+import {
+  formatLocalized,
+  localize,
+  localized,
+  moduleCopy,
+  tokenCopy,
+} from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
+import LabCounter from '../../features/stage/LabCounter.vue';
 import QaPreviewMatrix from '../../features/stage/QaPreviewMatrix.vue';
 import StateRow from '../../features/stage/StateRow.vue';
 import LabIcon from '../../features/workspace/LabIcon.vue';
@@ -46,6 +53,7 @@ const customStyle = computed(() => ({
   [`--neoverse-material-${customTier.value}-transparency`]: `${Math.max(0, Math.min(100, Number(customAlpha.value)))}%`,
 }));
 const clicks = ref(0);
+const interactionCount = localized('Activations: {count}', '触发次数：{count}');
 const selection = ref('one');
 const options = [
   { value: 'one', label: 'One' },
@@ -165,12 +173,16 @@ const qaCopy = {
     "
     :locale="props.locale"
   >
-    <UiButton @click="clicks += 1"
-      >{{ props.locale === 'zh' ? '交互验证' : 'Interaction' }}
-      · {{ clicks }}</UiButton
-    >
-    <UiButton disabled>{{ props.locale === 'zh' ? '禁用' : 'Disabled' }}</UiButton>
-    <UiButton loading>{{ props.locale === 'zh' ? '加载中' : 'Loading' }}</UiButton>
+    <div class="grid justify-items-start gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <UiButton @click="clicks += 1">{{
+          props.locale === 'zh' ? '交互验证' : 'Interaction'
+        }}</UiButton>
+        <UiButton disabled>{{ props.locale === 'zh' ? '禁用' : 'Disabled' }}</UiButton>
+        <UiButton loading>{{ props.locale === 'zh' ? '加载中' : 'Loading' }}</UiButton>
+      </div>
+      <LabCounter :text="formatLocalized(interactionCount, props.locale, { count: clicks })" />
+    </div>
   </StateRow>
   <StateRow
     :label="copy.states.circular.label"

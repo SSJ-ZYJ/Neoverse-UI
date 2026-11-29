@@ -26,6 +26,7 @@ import {
 import { languageCodes, languageNames, languageSegments } from '../../runtime/preference-segments';
 import { themeModes } from '../../runtime/theme-runtime';
 import { themeSegments } from '../../runtime/vue-theme-segments';
+import LabCounter from '../stage/LabCounter.vue';
 import LabIcon from '../workspace/LabIcon.vue';
 import { defineSpecimen } from './lab-specimen-config';
 import {
@@ -107,14 +108,9 @@ export const button = defineSpecimen<ButtonProps & PreviewCorners, { clicks: num
           default: () => localize(example.label, locale),
         },
       ),
-      h(
-        'output',
-        {
-          class:
-            'rounded-pill border border-subtle bg-surface-subtle px-2.5 py-1 text-caption text-secondary tabular-nums',
-        },
-        formatLocalized(buttonClicks, locale, { count: state.clicks }),
-      ),
+      h(LabCounter, {
+        text: formatLocalized(buttonClicks, locale, { count: state.clicks }),
+      }),
     ]);
   },
 });
@@ -258,11 +254,9 @@ export const iconButton = defineSpecimen<IconButtonProps & PreviewCorners, { cli
         },
         () => h(LabIcon, { name: 'plus' }),
       ),
-      h(
-        'output',
-        { class: 'text-caption text-secondary' },
-        formatLocalized(iconButtonClicks, locale, { count: state.clicks }),
-      ),
+      h(LabCounter, {
+        text: formatLocalized(iconButtonClicks, locale, { count: state.clicks }),
+      }),
     ]),
 });
 
