@@ -38,16 +38,12 @@ export const paintBackdropChroma = (
   gain: number,
   boostLowerRight: boolean,
 ): void => {
-  const opacity = Math.min(style.opacity * 0.35 * gain, 0.28);
+  const opacity = Math.min(style.opacity * 0.7 * gain, 0.55);
   if (opacity <= 0) return;
-  // The saturation field belongs to the blurred plane behind the directional
-  // rim, never to the rim itself. A stroke on the silhouette saturates the
-  // blended plane the rim lifts instead of the pixels immediately under the
-  // edge, which reads as a colored fringe where a vivid backdrop meets the
-  // card. Keep a gap after the painted rim and spread a quieter field inward.
-  const rimWidth = Math.max(style.edgeWidth, 0.75);
-  const lineWidth = Math.max(rimWidth * 3, 3);
-  const inset = Math.max(0.65, rimWidth + lineWidth / 2 + 1);
+  const lineWidth = Math.max(style.edgeWidth, 0.75);
+  // Canvas centers the stroke on this path. Magnification must not push its
+  // outer half past the rounded contour that the surface paints.
+  const inset = Math.max(0.65, lineWidth / 2);
   const width = Math.max(style.width - inset * 2, 0);
   const height = Math.max(style.height - inset * 2, 0);
   if (width === 0 || height === 0) return;
@@ -125,7 +121,7 @@ export const paintBackdropChroma = (
     gradient.addColorStop(0, 'rgb(255 0 0)');
     if (lowerRight && cornerBoost > 0) {
       // Return to the original gradient beyond the arc's lighting footprint.
-      const boostedOpacity = Math.min(opacity * (1 + cornerBoost), 0.35);
+      const boostedOpacity = Math.min(opacity * (1 + cornerBoost), 0.68);
       context.globalAlpha = boostedOpacity;
       gradient.addColorStop(
         boostEnd,

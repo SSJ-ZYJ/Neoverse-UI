@@ -24,7 +24,7 @@ describe('Glass renderer optics and theme profiles', () => {
     expect(gl.drawArrays).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the saturation catch behind the rim inside a magnified rounded control', () => {
+  it('keeps the saturation catch inside a magnified rounded control', () => {
     const roundRect =
       vi.fn<(x: number, y: number, width: number, height: number, radii: number[]) => void>();
     vi.stubGlobal(
@@ -75,10 +75,7 @@ describe('Glass renderer optics and theme profiles', () => {
     const outerStrokeRadius = topLeft + context.lineWidth / 2;
     expect(left + topLeft).toBeCloseTo(72);
     expect(top + topLeft).toBeCloseTo(72);
-    // The painted rim occupies [radius - edgeWidth, radius]. The saturation
-    // band's outer edge has to stay behind it so the lift keeps the backdrop's
-    // own hue instead of a saturated fringe.
-    expect(outerStrokeRadius).toBeLessThanOrEqual(32 - 4);
+    expect(outerStrokeRadius).toBeLessThanOrEqual(32);
   });
 
   it('applies a consumer edge gain and refreshes it on the same canvas', () => {

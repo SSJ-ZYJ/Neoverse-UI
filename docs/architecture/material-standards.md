@@ -254,11 +254,7 @@ clip, with a softer shoulder on the largest surfaces. Only the light theme
 adds a saturation pass, with extra emphasis near the lower-right arc on large
 surfaces. Dark uses the proportional lift alone so it does not exaggerate the
 blue already present in a cool backdrop. Equal lighting does not require equal
-output on different underlying colors. The saturation pass stays behind the
-painted rim: it spreads over a wider, quieter band inside the edge field and
-never strokes the silhouette. The rim keeps the neutral proportional lift, so
-a vivid backdrop boundary cannot turn the fine edge into a saturated color
-fringe.
+output on different underlying colors.
 
 Browsers without color dodge keep the overlay transfer in either theme, using
 equal channel gain in dark. CSS still owns the body tint, blur, and shadows.

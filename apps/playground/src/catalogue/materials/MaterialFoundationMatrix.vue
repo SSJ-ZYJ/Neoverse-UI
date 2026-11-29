@@ -252,25 +252,66 @@ const segOptions = computed(() => [
             aria-hidden="true"
           >
             <defs>
-              <linearGradient :id="`nv-art-${backdrop}`" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.72" />
-                <stop offset="45%" stop-color="#14b8a6" stop-opacity="0.65" />
-                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.72" />
+              <linearGradient :id="`nv-art-base-${backdrop}`" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.85" />
+                <stop offset="45%" stop-color="#2dd4bf" stop-opacity="0.7" />
+                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.8" />
               </linearGradient>
+              <radialGradient :id="`nv-art-sky-${backdrop}`">
+                <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#60a5fa" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient :id="`nv-art-rose-${backdrop}`">
+                <stop offset="0%" stop-color="#fb7185" stop-opacity="0.5" />
+                <stop offset="100%" stop-color="#fb7185" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient :id="`nv-art-gold-${backdrop}`">
+                <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.55" />
+                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient :id="`nv-art-mint-${backdrop}`">
+                <stop offset="0%" stop-color="#5eead4" stop-opacity="0.5" />
+                <stop offset="100%" stop-color="#5eead4" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient :id="`nv-art-sun-${backdrop}`">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.6" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+              </radialGradient>
             </defs>
-            <rect width="800" height="280" :fill="`url(#nv-art-${backdrop})`" />
-            <circle cx="150" cy="95" r="110" fill="#2563eb" fill-opacity="0.55" />
-            <circle cx="430" cy="180" r="130" fill="#ec4899" fill-opacity="0.48" />
-            <polygon points="540,280 680,30 800,280" fill="#0f172a" fill-opacity="0.55" />
-            <rect
-              x="260"
-              y="36"
-              width="190"
-              height="44"
-              rx="22"
-              fill="#ffffff"
-              fill-opacity="0.7"
-            />
+            <rect width="800" height="280" :fill="`url(#nv-art-base-${backdrop})`" />
+            <ellipse cx="170" cy="90" rx="260" ry="170" :fill="`url(#nv-art-sky-${backdrop})`" />
+            <ellipse cx="380" cy="210" rx="280" ry="160" :fill="`url(#nv-art-rose-${backdrop})`" />
+            <ellipse cx="690" cy="160" rx="260" ry="190" :fill="`url(#nv-art-gold-${backdrop})`" />
+            <ellipse cx="480" cy="80" rx="230" ry="120" :fill="`url(#nv-art-mint-${backdrop})`" />
+            <ellipse cx="330" cy="70" rx="150" ry="60" :fill="`url(#nv-art-sun-${backdrop})`" />
+            <g fill="#ffffff" fill-opacity="0.3">
+              <circle cx="110" cy="210" r="14" />
+              <circle cx="225" cy="130" r="8" />
+              <circle cx="300" cy="240" r="10" />
+              <circle cx="455" cy="30" r="12" />
+              <circle cx="560" cy="200" r="16" />
+              <circle cx="640" cy="70" r="9" />
+              <circle cx="720" cy="240" r="12" />
+            </g>
+            <g fill="#fb7185" fill-opacity="0.28">
+              <circle cx="200" cy="60" r="10" />
+              <circle cx="350" cy="150" r="18" />
+              <circle cx="520" cy="250" r="12" />
+            </g>
+            <g fill="#fbbf24" fill-opacity="0.35">
+              <circle cx="600" cy="140" r="14" />
+              <circle cx="760" cy="200" r="18" />
+              <circle cx="680" cy="260" r="9" />
+            </g>
+            <g fill="#93c5fd" fill-opacity="0.3">
+              <circle cx="80" cy="120" r="9" />
+              <circle cx="150" cy="50" r="7" />
+              <circle cx="420" cy="200" r="10" />
+            </g>
+            <g fill="#5eead4" fill-opacity="0.3">
+              <circle cx="500" cy="100" r="11" />
+              <circle cx="280" cy="90" r="9" />
+            </g>
           </svg>
           <div
             v-if="backdrop === 'text'"
