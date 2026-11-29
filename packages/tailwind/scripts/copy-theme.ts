@@ -16,6 +16,14 @@ const tableSource = new URL('components/display/table.css', sourceDirectory);
 const disclosureSource = new URL('components/display/disclosure.css', sourceDirectory);
 const proseOutput = new URL('prose.css', outputDirectory);
 await mkdir(outputDirectory, { recursive: true });
+let themeCss = await Bun.file(source).text();
+// Inline private sources at their import position; only components.css ships separately.
+for (const [statement, fileName] of themeCss.matchAll(/^@import '\.\/([^']+\.css)';$/gm)) {
+  if (fileName === undefined || fileName === 'components.css') continue;
+  const css = await Bun.file(new URL(fileName, sourceDirectory)).text();
+  themeCss = themeCss.replace(statement, () => css.trimEnd());
+}
+
 const componentFacade = await Bun.file(componentsSource).text();
 const componentFiles = [
   ...componentFacade.matchAll(/^@import ['"]\.\/((?:materials|components)\/[^'"]+)['"];?$/gm),
@@ -32,7 +40,7 @@ const componentCss = (
 ).join('\n\n');
 
 await Promise.all([
-  Bun.write(output, materialRecipes(await Bun.file(source).text())),
+  Bun.write(output, materialRecipes(themeCss)),
   Bun.write(componentsOutput, `${materialRecipes(componentCss)}\n`),
   Bun.write(
     proseOutput,

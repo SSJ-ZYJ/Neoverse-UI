@@ -46,7 +46,8 @@ running every theme, width, and language combination.
 | `overlays/overlays.spec.ts` | Dialog, popover and dropdown lifecycle, dismissal, focus return, anchor tracking, tooltip and toast behavior, unified overlay typography and destructive confirmation |
 | `overlays/context-menu.spec.ts` | Cursor menu and submenu lifecycle, keyboard entry, hover wash, parent rim and positioning corrections, viewport clamping, touch and no-Popover fallback, native menu passthrough |
 | `overlays/overlay-layering.spec.ts` | Modal drawer and higher-layer toolbar hit testing, anchored fallback overlap and dismissal |
-| `components/navigation.spec.ts` | Breadcrumb, dock and step flow, shared navigation indicator inside a magnified preview |
+| `components/navigation.spec.ts` | Breadcrumb links and hover feedback, dock links and trailing content, step flow, navigation-item feedback and marker geometry |
+| `components/dock-indicator.spec.ts` | Shared indicator motion and settling in Vue and React, reduced motion, compact geometry and magnified preview |
 | `components/segmented-control.spec.ts` | Segmented control direction keys and roving tab stop, rejected and disabled reconciliation, held-drag preview and release commit, theme icon and language label geometry, Aurora Glass well |
 | `components/surfaces.spec.ts` | Grouped-control scale motion, tabs, pagination, disclosure, table, skeleton, timeline, stat card, scrollbar, avatar initials and placeholder icon |
 | `components/terminal.spec.ts` | Transcript composition, suggestions, IME guard, tail following, reader intent |

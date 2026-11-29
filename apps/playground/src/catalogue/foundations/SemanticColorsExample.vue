@@ -5,7 +5,7 @@ import { frameView } from '../../app/frame-state';
 import { localize, localized } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
 import ColorSwatchCell from './ColorSwatchCell.vue';
-import { type SemanticColorCategory, semanticColorGroups } from './colors-data';
+import { type SemanticColorCategory, semanticColorGroups } from './semantic-colors-data';
 
 type CategoryFilter = 'all' | SemanticColorCategory;
 

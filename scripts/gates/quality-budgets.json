@@ -11,10 +11,6 @@
   },
   "forbiddenDirectoryNames": ["utils", "helpers", "common", "misc"],
   "exceptions": {
-    "packages/tailwind/src/theme.css": {
-      "ceiling": 860,
-      "reason": "2026-11-26: Tailwind v4 theme mapping and @scope (.material-scopes) Glass utilities formatted by Biome; remove when the theme is generated from Tokens."
-    },
     "packages/tokens/src/foundation/fonts.css": {
       "ceiling": 1512,
       "reason": "2026-11-22: Font face declarations with embedded subsets; remove when font assets move to a generated sheet."

@@ -8,13 +8,6 @@ import {
 } from '../../content/playground-content';
 import type { LayoutPreviewRole } from '../../runtime/playground-types';
 
-export {
-  type ColorToken,
-  primitiveColorGroups,
-  semanticColorGroups,
-  type TokenGroup,
-} from './colors-data';
-
 export interface TypographyToken {
   label: LocalizedText;
   className: string;

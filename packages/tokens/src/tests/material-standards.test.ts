@@ -3,6 +3,8 @@ import { cssVariables } from '../index.js';
 import { readBuiltTokenCss } from './css-helpers.test-support.js';
 
 const source = (name: string) => Bun.file(new URL(`../${name}`, import.meta.url)).text();
+const glassSurfaces = () =>
+  Bun.file(new URL('../../../tailwind/src/materials/glass-surfaces.css', import.meta.url)).text();
 
 const collectValues = (record: unknown): string[] => {
   if (typeof record === 'string') return [record];
@@ -89,8 +91,8 @@ test('dependent recipes compose at local material owners for consumer overrides'
     expect(effects).toContain(`var(--neoverse-material-glass-${tier}-transparency)`);
   }
 
-  const theme = await Bun.file(new URL('../../../tailwind/src/theme.css', import.meta.url)).text();
-  expect(theme).toContain("[data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *");
+  const css = await glassSurfaces();
+  expect(css).toContain("[data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *");
 });
 
 test('semantic effects share one disabled and loading vocabulary', async () => {
@@ -111,7 +113,7 @@ test('semantic effects share one disabled and loading vocabulary', async () => {
 test('opted-in Glass strokes precede highlights without changing button edges', async () => {
   const material = await source('materials/glass.css');
   const dark = await source('themes/dark.css');
-  const css = await Bun.file(new URL('../../../tailwind/src/theme.css', import.meta.url)).text();
+  const css = await glassSurfaces();
 
   expect(material).toContain('--neoverse-material-edge-stroke: 0 0 transparent;');
   expect(dark).toMatch(/--neoverse-material-edge-stroke:\s*inset 0 0 0/);
@@ -139,7 +141,7 @@ test('disclosure boundaries use the shared directional inset edge in both themes
 });
 
 test('reduced transparency keeps the opted-in stroke ahead of the fallback shadow', async () => {
-  const css = await Bun.file(new URL('../../../tailwind/src/theme.css', import.meta.url)).text();
+  const css = await glassSurfaces();
   const reduced = css.slice(css.indexOf('@media (prefers-reduced-transparency: reduce)'));
 
   expect(reduced).toContain('-webkit-backdrop-filter: none;');

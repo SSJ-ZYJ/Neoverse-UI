@@ -22,6 +22,7 @@ export default defineConfig({
     '**/overlays/overlay-layering.spec.ts',
     '**/overlays/context-menu.spec.ts',
     '**/components/navigation.spec.ts',
+    '**/components/dock-indicator.spec.ts',
     '**/components/segmented-control.spec.ts',
     '**/components/surfaces.spec.ts',
     '**/motion/motion.spec.ts',

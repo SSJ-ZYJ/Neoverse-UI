@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { localize } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
-import { primitiveColorGroups } from './lab-data';
+import { primitiveColorGroups } from './primitive-colors-data';
 
 const props = defineProps<LabModuleProps>();
 </script>
