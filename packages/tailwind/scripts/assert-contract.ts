@@ -110,8 +110,11 @@ try {
     hardcodedGeometryLiterals.length > 0
       ? `Hard-coded rem/px geometry in component CSS: ${hardcodedGeometryLiterals.join(', ')}`
       : '',
-    flattenedComponentsCss.includes('@import')
-      ? 'Compiled component CSS still contains source imports'
+    !flattenedComponentsCss.startsWith("@import '@neoverse-ui/motion/css';")
+      ? 'Public component CSS entry does not load the Motion stylesheet'
+      : '',
+    flattenedComponentsCss.replace("@import '@neoverse-ui/motion/css';", '').includes('@import')
+      ? 'Public component CSS entry still contains unexpected imports'
       : '',
     !proseCss.includes('.neoverse-prose')
       ? 'Public prose CSS entry is missing .neoverse-prose'

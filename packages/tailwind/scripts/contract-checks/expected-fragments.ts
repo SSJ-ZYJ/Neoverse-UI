@@ -35,6 +35,7 @@ export const expectedFragments = [
   'transition-duration:var(--tw-duration)',
   'transition-timing-function:var(--tw-ease)',
   '@keyframes ui-skeleton-shimmer',
+  '@keyframes ui-caret-breathe',
   'grid-column:var(--segment-active-column,calc(var(--segment-index) + 1) / span 1)',
   'translate:var(--segment-active-offset,0)',
   'box-shadow:var(--neoverse-control-segmented-active-shadow)',

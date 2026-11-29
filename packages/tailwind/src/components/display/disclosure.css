@@ -1,5 +1,7 @@
 @layer components {
   :where(.ui-disclosure, .neoverse-prose details) {
+    --neoverse-disclosure-state-shadow: var(--neoverse-disclosure-shadow);
+    --neoverse-disclosure-rendered-shadow: var(--neoverse-disclosure-state-shadow);
     --neoverse-disclosure-recipe-filter: initial;
     --neoverse-material-edge-refraction-width: var(
       --neoverse-material-glass-subtle-edge-refraction-width
@@ -21,7 +23,7 @@
     padding: var(--neoverse-disclosure-padding);
     background-color: var(--neoverse-disclosure-fill);
     background-image: var(--neoverse-disclosure-background);
-    box-shadow: var(--neoverse-disclosure-shadow);
+    box-shadow: var(--neoverse-disclosure-rendered-shadow);
     -webkit-backdrop-filter: var(--neoverse-disclosure-recipe-filter, none);
     backdrop-filter: var(--neoverse-disclosure-recipe-filter, none);
     transition:
@@ -32,6 +34,16 @@
     :where(.ui-disclosure, .neoverse-prose details) {
       --neoverse-disclosure-recipe-filter: var(--neoverse-disclosure-filter);
       --neoverse-glass-tier: subtle;
+    }
+
+    /* The canvas paints the rim; CSS contributes ambient depth only. */
+    :where(.ui-disclosure, .neoverse-prose details):is(
+        [data-neoverse-glass-renderer='webgl'] *
+      ):not([data-neoverse-glass-edge-pass='css']):not(
+        :is(:popover-open, :modal),
+        :is(:popover-open, :modal) *
+      ) {
+      --neoverse-disclosure-rendered-shadow: var(--neoverse-surface-inset-ambient-shadow);
     }
   }
 
@@ -75,39 +87,19 @@
       transform var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing);
   }
 
-  @media (hover: hover) {
-    :where(.ui-disclosure, .neoverse-prose details):not([open]):has(
-        > :is(.ui-disclosure__summary, summary):hover:not(:active)
-      ) {
-      background-color: var(--neoverse-disclosure-hover-fill);
-      box-shadow: var(--neoverse-disclosure-hover-shadow);
-    }
-
-    :where(.ui-disclosure__summary, .neoverse-prose summary):hover {
-      color: var(--neoverse-disclosure-active-foreground);
-      background: transparent;
-    }
-
-    :where(.ui-disclosure, .neoverse-prose details)[open]:has(
-        > :is(.ui-disclosure__summary, summary):hover:not(:active)
-      ) {
-      background-color: var(--neoverse-disclosure-open-hover-fill);
-      box-shadow: var(--neoverse-disclosure-hover-shadow);
-    }
-  }
-
-  /* Press deepens the existing inset field and lets the chevron turn on the
-     same spatial curve. No shadow is removed or replaced on activation. */
-  :where(.ui-disclosure, .neoverse-prose details):has(
-    > :is(.ui-disclosure__summary, summary):active
-  ) {
-    background-color: var(--neoverse-disclosure-open-hover-fill);
-    box-shadow: var(--neoverse-disclosure-hover-shadow);
-  }
-
-  :where(.ui-disclosure__summary, .neoverse-prose summary):active {
+  :where(.ui-disclosure, .neoverse-prose details)[open] > :where(.ui-disclosure__summary, summary) {
     color: var(--neoverse-disclosure-active-foreground);
-    background: transparent;
+    background: var(--neoverse-disclosure-open-summary-background);
+  }
+
+  @media (hover: hover) {
+    :where(.ui-disclosure__summary, .neoverse-prose summary):hover:not(:active)::after {
+      color: var(--neoverse-disclosure-active-foreground);
+    }
+  }
+
+  :where(.ui-disclosure__summary, .neoverse-prose summary):active::after {
+    color: var(--neoverse-color-accent-primary);
   }
 
   :where(.ui-disclosure__summary, .neoverse-prose summary):focus-visible {
@@ -117,15 +109,10 @@
 
   :where(.ui-disclosure, .neoverse-prose details)[open] {
     background-color: var(--neoverse-disclosure-open-fill);
-    box-shadow: var(--neoverse-disclosure-open-shadow);
+    --neoverse-disclosure-state-shadow: var(--neoverse-disclosure-open-shadow);
   }
 
-  :where(.ui-disclosure, .neoverse-prose details)[open] > :where(.ui-disclosure__summary, summary) {
-    color: var(--neoverse-disclosure-active-foreground);
-    background: var(--neoverse-disclosure-open-summary-background);
-  }
-
-  :where(.ui-disclosure, .neoverse-prose details)[open]
+  :where(.ui-disclosure[open], .neoverse-prose details[open])
     > :where(.ui-disclosure__summary, summary)::after {
     color: var(--neoverse-disclosure-active-indicator-foreground);
     transform: rotate(225deg);
@@ -205,19 +192,9 @@
 
     :where(:scope, :scope *):is(.ui-disclosure__summary, .neoverse-prose summary) {
       --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
-
-      @media (hover: hover) {
-        &:hover:not(:active) {
-          background: var(--neoverse-material-solid-hover);
-        }
-      }
-
-      &:active {
-        background: var(--neoverse-material-solid-press);
-      }
     }
 
-    :is(.ui-disclosure, .neoverse-prose details)[open] > summary:not(:hover, :active) {
+    :is(.ui-disclosure, .neoverse-prose details)[open] > summary {
       background: var(--neoverse-material-solid-group);
     }
 
@@ -256,19 +233,9 @@
 
     :where(:scope, :scope *):is(.ui-disclosure__summary, .neoverse-prose summary) {
       --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
-
-      @media (hover: hover) {
-        &:hover:not(:active) {
-          background: var(--neoverse-material-frosted-hover);
-        }
-      }
-
-      &:active {
-        background: var(--neoverse-material-frosted-press);
-      }
     }
 
-    :is(.ui-disclosure, .neoverse-prose details)[open] > summary:not(:hover, :active) {
+    :is(.ui-disclosure, .neoverse-prose details)[open] > summary {
       background: var(--neoverse-material-frosted-group-nested-fill);
     }
 

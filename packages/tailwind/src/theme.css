@@ -1,6 +1,5 @@
 @layer theme, base, components, utilities, neoverse-glass-nesting, neoverse-material-mode;
 
-@import '@neoverse-ui/motion/css';
 @import './components.css';
 
 @import './theme-tokens.css';

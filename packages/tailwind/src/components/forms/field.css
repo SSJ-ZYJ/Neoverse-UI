@@ -3,6 +3,10 @@
     --neoverse-field-recipe-filter: initial;
   }
 
+  :where(.ui-input, .ui-textarea, .ui-select) {
+    --neoverse-field-interaction-fill: initial;
+  }
+
   :where(.ui-textarea-shell) {
     --neoverse-textarea-recipe-shadow: initial;
   }
@@ -25,6 +29,14 @@
       );
       --neoverse-material-edge-refraction-chroma: var(
         --neoverse-material-edge-refraction-chroma-subtle
+      );
+    }
+
+    :where(.ui-input, .ui-textarea, .ui-select) {
+      --neoverse-field-interaction-fill: color-mix(
+        in srgb,
+        var(--neoverse-form-control-background),
+        var(--neoverse-form-control-foreground) var(--neoverse-effect-alpha-faint)
       );
     }
 
@@ -78,7 +90,7 @@
     backdrop-filter: var(--neoverse-field-recipe-filter, none);
     outline: none;
     transition:
-      background var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      background-color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       box-shadow var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       var(--neoverse-motion-shape-transition);
@@ -96,13 +108,19 @@
         [readonly],
         [aria-readonly='true']
       ):hover {
-      background: var(--neoverse-form-control-hover-background);
+      background: var(
+        --neoverse-field-interaction-fill,
+        var(--neoverse-form-control-hover-background)
+      );
       --neoverse-form-control-current-shadow: var(--neoverse-form-control-effective-hover-shadow);
     }
   }
 
   :where(.ui-input, .ui-textarea, .ui-select):focus {
-    background: var(--neoverse-form-control-focus-background);
+    background: var(
+      --neoverse-field-interaction-fill,
+      var(--neoverse-form-control-focus-background)
+    );
     --neoverse-form-control-current-shadow: var(
       --neoverse-form-control-effective-focus-depth-shadow
     );
@@ -111,7 +129,6 @@
   :where(.ui-input, .ui-textarea, .ui-select):focus-visible:not(
     [data-neoverse-focus-origin='pointer']
   ) {
-    background: var(--neoverse-form-control-focus-background);
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
     --neoverse-form-control-current-shadow: var(--neoverse-form-control-effective-focus-shadow);
@@ -199,6 +216,8 @@
         --neoverse-choice-control-webgl-shadow,
         var(--neoverse-choice-control-shadow)
       );
+      --neoverse-choice-control-silhouette-shadow: 0 0 transparent;
+      --neoverse-choice-control-painted-active-shadow: var(--neoverse-choice-control-webgl-shadow);
     }
 
     :where(.ui-input, .ui-textarea, .ui-select):is(
@@ -216,6 +235,8 @@
         [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
       ) {
       --neoverse-choice-control-effective-shadow: var(--neoverse-choice-control-shadow);
+      --neoverse-choice-control-silhouette-shadow: var(--neoverse-choice-control-css-silhouette);
+      --neoverse-choice-control-painted-active-shadow: var(--neoverse-choice-control-active-shadow);
     }
 
     @media (prefers-reduced-transparency: reduce) {
@@ -234,6 +255,10 @@
           [data-neoverse-glass-edge-pass='css']
         ) {
         --neoverse-choice-control-effective-shadow: var(--neoverse-choice-control-shadow);
+        --neoverse-choice-control-silhouette-shadow: var(--neoverse-choice-control-css-silhouette);
+        --neoverse-choice-control-painted-active-shadow: var(
+          --neoverse-choice-control-active-shadow
+        );
       }
     }
   }

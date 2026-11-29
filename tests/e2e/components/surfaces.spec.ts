@@ -404,11 +404,17 @@ test.describe('surfaces', () => {
       const isOpen = () => disclosure.evaluate((element) => (element as HTMLDetailsElement).open);
       const initiallyOpen = await isOpen();
 
+      await disclosure.evaluate((element) =>
+        element.setAttribute('data-neoverse-glass-edge-pass', 'css'),
+      );
       const edge = await disclosure.evaluate((element) => getComputedStyle(element).boxShadow);
       // The disclosure shares the directional dark edge with other inset
       // glass; a uniform inset ring is the regression this guards.
       expect(edge).not.toContain('0px 0px 0px 1px inset');
       expect(edge).toContain('inset');
+      await disclosure.evaluate((element) =>
+        element.removeAttribute('data-neoverse-glass-edge-pass'),
+      );
 
       await summary.click();
       await expect.poll(isOpen).toBe(!initiallyOpen);

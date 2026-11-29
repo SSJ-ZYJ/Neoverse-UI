@@ -25,17 +25,19 @@ for (const [statement, fileName] of themeCss.matchAll(/^@import '\.\/([^']+\.css
 }
 
 const componentFacade = await Bun.file(componentsSource).text();
-const componentFiles = [
-  ...componentFacade.matchAll(/^@import ['"]\.\/((?:materials|components)\/[^'"]+)['"];?$/gm),
-].flatMap((match) => (match[1] === undefined ? [] : [match[1]]));
+const componentImports = [...componentFacade.matchAll(/^@import ['"]([^'"]+)['"];?$/gm)];
 
-if (componentFiles.length === 0) {
+if (!componentImports.some(([, specifier]) => specifier?.startsWith('./'))) {
   throw new Error('Tailwind component facade does not import any component stylesheets.');
 }
 
 const componentCss = (
   await Promise.all(
-    componentFiles.map((fileName) => Bun.file(new URL(fileName, sourceDirectory)).text()),
+    componentImports.map(([statement, specifier]) =>
+      specifier?.startsWith('./')
+        ? Bun.file(new URL(specifier, sourceDirectory)).text()
+        : statement,
+    ),
   )
 ).join('\n\n');
 

@@ -535,11 +535,13 @@ edge renderer mask the toast corner rim cleanly beneath the circular button.
 and action toasts auto-dismiss after four seconds by default unless dismissed
 earlier; `notification` and `duration` zero keep any Toast open.
 
-Disclosure panels use the shared directional inset edge roles in every state,
-together with the shared control shadow. The directional catches separate the
-panel from pale or textured backdrops without a uniform inset ring, and they do
-not change its dimensions, Aurora Glass fill or blur. Vue, React and prose
-`details` consume the same styles.
+Disclosure hover and press change only the summary chevron color. Hover
+requires a hover-capable pointer; hovering expanded content does not affect
+the chevron. Keyboard focus remains visible. Glass panels keep the Light-tier
+fill and backdrop blur: WebGL paints the rim and CSS paints the ambient shadow.
+Without WebGL, including in browser top layers and on explicit CSS edge
+passes, the panel retains its directional inset catches. Vue, React and
+prose `details` share this treatment.
 
 Inline code and keyboard keys in prose share a monospace treatment and a
 theme-aware chip, including inside bold text. Code blocks retain their own
@@ -756,17 +758,18 @@ top-layer popover or modal, so those retain their CSS material there. Reduced
 transparency disables the added edge fields. None of these paths adds per-cell
 background blur.
 
-With the WebGL edge active in either theme, form controls use the existing
-directional inset highlights without the additional dark lower inset shadow.
-Inputs, Select, Disclosure and the table add the shared
-`--neoverse-shadow-float` elevation: a close contact layer plus a short ambient
-falloff, paired with the Light-tier bloom so the plane reads as lifted instead
-of inset. A resizable Textarea applies the same outer shadow on its clipping
-shell. Choice plates keep the smaller shared control elevation.
-Hover, focus, validation and disabled states keep their own feedback. Explicit
-CSS edge passes, top-layer controls and reduced-transparency fallbacks retain
-their normal inset shadows. The `formControl.webgl*` token names allow the
-WebGL-state shadows to be customized independently in both themes.
+With the WebGL edge active in either theme, text inputs, Textarea, Select,
+Checkbox, RadioGroup and Switch leave perimeter shading to the canvas. CSS
+keeps shared floating elevation for text fields and compact elevation for
+choice plates. A resizable Textarea carries outer elevation on its clipping
+shell. Glass text fields and Select use the same subtle tint for hover and
+focus. Moving the pointer away while focused leaves the fill unchanged. The
+fill transitions back to rest only when the control is neither hovered nor focused.
+Pressing adds no tint. The editing caret or open options list provides
+pointer feedback; keyboard focus and validation remain visible.
+Explicit CSS edge passes, native top-layer controls and
+reduced-transparency modes retain their CSS fallback. The `formControl.webgl*`
+tokens still allow state-specific shadow customization.
 
 Run `bun run check:materials`, package tests, build, typecheck, style and semantic
 utility lint. The browser gate asserts that each tier wires its own blur,

@@ -52,10 +52,13 @@ const tokenCss = unwrap(read('../../../tokens/src/components/forms/form-control.
 const tableTokenCss = unwrap(read('../../../tokens/src/components/display/table.css'), '@layer');
 const disclosureCss = defaultGlassScope(
   unwrap(read('../../../tailwind/src/components/display/disclosure.css'), '@layer'),
-).replace(
-  ':where(.ui-disclosure, .neoverse-prose details) {',
-  ':where(.ui-disclosure), :where(.neoverse-prose) details {',
-);
+)
+  .replace(
+    ':where(.ui-disclosure, .neoverse-prose details) {',
+    ':where(.ui-disclosure), :where(.neoverse-prose) details {',
+  )
+  // The browser handles top-layer matching; happy-dom cannot parse this descendant exclusion.
+  .replace(/:not\(\s*:is\(:popover-open, :modal\),\s*:is\(:popover-open, :modal\) \*\s*\)/g, '');
 const disclosureTokenCss = unwrap(
   read('../../../tokens/src/components/display/disclosure.css'),
   '@layer',
@@ -223,7 +226,7 @@ describe('form control shadows with the shared Glass renderer', () => {
   );
 
   it.each(['ui-input', 'ui-textarea', 'ui-select'])(
-    'removes the conflicting lower inset shadow from light %s while retaining state feedback',
+    'keeps light %s free of a second CSS rim in rest, hover, and focus states',
     (className) => {
       installStyles('light', 'webgl');
       const element = document.createElement('div');
@@ -233,12 +236,15 @@ describe('form control shadows with the shared Glass renderer', () => {
       expect(property(element, '--neoverse-form-control-effective-shadow')).toBe(
         property(document.documentElement, '--neoverse-form-control-webgl-shadow'),
       );
-      expect(property(element, '--neoverse-form-control-effective-hover-shadow')).toContain('blue');
+      expect(property(element, '--neoverse-form-control-effective-hover-shadow')).not.toContain(
+        'inset',
+      );
       expect(property(element, '--neoverse-form-control-effective-focus-shadow')).toBe(
         property(document.documentElement, '--neoverse-form-control-webgl-focus-shadow'),
       );
-      expect(property(element, '--neoverse-form-control-effective-shadow')).not.toContain(
-        'inset 0 -1px 2px',
+      expect(property(element, '--neoverse-form-control-effective-shadow')).not.toContain('inset');
+      expect(property(element, '--neoverse-form-control-effective-focus-shadow')).not.toContain(
+        'inset',
       );
     },
   );
@@ -294,23 +300,23 @@ describe('form control shadows with the shared Glass renderer', () => {
   );
 
   it.each(['ui-input', 'ui-textarea', 'ui-select'])(
-    'keeps the dark WebGL edge free of the competing lower shadow for %s',
+    'keeps dark %s free of a second CSS rim without dropping elevation',
     (className) => {
       installStyles('dark', 'webgl');
       const element = document.createElement('div');
       element.className = className;
       document.body.append(element);
 
-      expect(property(element, '--neoverse-form-control-effective-shadow')).toContain(
-        property(document.documentElement, '--neoverse-material-edge-highlight-subtle'),
-      );
+      expect(property(element, '--neoverse-form-control-effective-shadow')).not.toContain('inset');
       expect(property(element, '--neoverse-form-control-effective-shadow')).toContain(
         property(document.documentElement, '--neoverse-shadow-float'),
       );
-      expect(property(element, '--neoverse-form-control-effective-shadow')).not.toContain(
-        'rgb(0 0 0 / 18%)',
+      expect(property(element, '--neoverse-form-control-effective-hover-shadow')).not.toContain(
+        'inset',
       );
-      expect(property(element, '--neoverse-form-control-effective-hover-shadow')).toContain('blue');
+      expect(property(element, '--neoverse-form-control-effective-focus-shadow')).not.toContain(
+        'inset',
+      );
       expect(property(element, '--neoverse-form-control-effective-focus-shadow')).toContain(
         property(document.documentElement, '--neoverse-shadow-float'),
       );
@@ -385,9 +391,7 @@ describe('form control shadows with the shared Glass renderer', () => {
     const choice = document.createElement('span');
     choice.className = 'ui-choice__control';
     document.body.append(choice);
-    expect(property(choice, '--neoverse-choice-control-effective-shadow')).toContain(
-      property(document.documentElement, '--neoverse-material-edge-highlight-subtle'),
-    );
+    expect(property(choice, '--neoverse-choice-control-effective-shadow')).not.toContain('inset');
     expect(property(choice, '--neoverse-choice-control-effective-shadow')).toContain(
       property(document.documentElement, '--neoverse-shadow-control'),
     );
@@ -494,17 +498,22 @@ describe('disclosure optics with the shared Glass renderer', () => {
     ['light', '0.16', '1'],
     ['dark', '0.5', '0.12'],
   ] as const)(
-    'uses the %s Light-tier optics without replacing disclosure shadows',
+    'uses the %s Light-tier optics without painting a second CSS rim',
     (theme, opacity, chroma) => {
       installStyles(theme, 'webgl');
       const details = document.createElement('details');
       details.className = 'ui-disclosure';
       details.style.setProperty('--neoverse-disclosure-shadow', 'inset 0 -1px 2px purple');
       details.style.setProperty('--neoverse-disclosure-filter', 'blur(12px)');
+      details.style.setProperty('--neoverse-surface-inset-ambient-shadow', '0 2px 6px black');
       document.body.append(details);
 
       expect(property(details, '--neoverse-material-edge-refraction-opacity')).toBe(opacity);
       expect(property(details, '--neoverse-material-edge-refraction-chroma')).toBe(chroma);
+      expect(property(details, 'box-shadow')).toBe('0 2px 6px black');
+      expect(property(details, 'backdrop-filter')).toBe('blur(12px)');
+
+      details.setAttribute('data-neoverse-glass-edge-pass', 'css');
       expect(property(details, 'box-shadow')).toContain('purple');
       expect(property(details, 'backdrop-filter')).toBe('blur(12px)');
     },

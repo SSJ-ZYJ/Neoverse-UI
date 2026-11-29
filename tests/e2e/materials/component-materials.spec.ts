@@ -301,6 +301,136 @@ test.describe('component material integration', () => {
     }
   });
 
+  for (const theme of themes) {
+    test(
+      `Glass disclosure highlights only its chevron on hover (${theme})`,
+      {
+        tag: '@chromium-materials',
+      },
+      async ({ page }, testInfo) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(`/frame?theme=${theme}&lang=en&material=glass#foundation-prose`);
+        await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+        const disclosure = page.locator('[data-foundation-prose] details');
+        await expect(disclosure).not.toHaveJSProperty('open', true);
+        await expect(disclosure).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+        const shadow = await disclosure.evaluate((element) => getComputedStyle(element).boxShadow);
+        expect(shadow).not.toBe('none');
+        expect(shadow).not.toContain('inset');
+        const summary = disclosure.locator('summary');
+        const readChevron = () =>
+          summary.evaluate((element) => getComputedStyle(element, '::after').color);
+        const readFill = () =>
+          disclosure.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return [style.backgroundColor, style.backgroundImage];
+          });
+        const closedFill = await readFill();
+        if (!testInfo.project.use.hasTouch) {
+          const restingChevron = await readChevron();
+          await summary.hover();
+          await expect.poll(readChevron).not.toBe(restingChevron);
+          expect(await readFill()).toEqual(closedFill);
+          await expect(summary).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          await expect(disclosure).toHaveCSS('box-shadow', shadow);
+        }
+
+        await summary.press('Enter');
+        await expect(disclosure).toHaveJSProperty('open', true);
+        await expect(disclosure).toHaveCSS('box-shadow', shadow);
+        await expect(disclosure).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+        if (!testInfo.project.use.hasTouch) {
+          const openFill = await readFill();
+          await disclosure.locator('h4').hover();
+          const restingChevron = await readChevron();
+          await summary.hover();
+          await expect.poll(readChevron).not.toBe(restingChevron);
+          expect(await readFill()).toEqual(openFill);
+          await expect(disclosure).toHaveCSS('box-shadow', shadow);
+        }
+
+        await disclosure.evaluate((element) =>
+          element.setAttribute('data-neoverse-glass-edge-pass', 'css'),
+        );
+        await expect(disclosure).toHaveCSS('box-shadow', /inset/);
+        await expect(disclosure).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+      },
+    );
+
+    test(`Glass form controls keep body blur without stacking CSS rims (${theme})`, {
+      tag: '@chromium-materials',
+    }, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`/react-fixture?theme=${theme}&lang=en&material=glass`);
+      await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+      for (const selector of [
+        '[data-react-adapter="UiInput"]',
+        '[data-react-adapter="UiTextarea"]',
+        '[data-react-adapter="UiSelect"] .ui-select, .ui-select[data-react-adapter="UiSelect"]',
+        '[data-react-adapter="UiRadioGroup"] .ui-choice__control',
+        '[data-react-adapter="UiCheckbox"] .ui-choice__control',
+        '[data-react-adapter="UiSwitch"] .ui-choice__control',
+      ]) {
+        const plates = page.locator(selector);
+        await expect(plates.first()).toBeVisible();
+        for (const plate of await plates.all()) {
+          await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+          await expect(plate).not.toHaveCSS('box-shadow', /inset/);
+        }
+      }
+
+      const checkbox = page.locator('[data-react-adapter="UiCheckbox"]');
+      const input = checkbox.getByRole('checkbox');
+      const checked = await input.isChecked();
+      await input.press('Space');
+      await expect(input).toBeChecked({ checked: !checked });
+      await expect(checkbox.locator('.ui-choice__control')).not.toHaveCSS('box-shadow', /inset/);
+    });
+
+    test(`focused Glass fields keep their hover fill when the pointer leaves (${theme})`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(testInfo.project.use.hasTouch, 'This scenario uses a mouse and hover');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`/react-fixture?theme=${theme}&lang=en&material=glass`);
+      for (const adapter of ['UiInput', 'UiTextarea', 'UiSelect']) {
+        const field = page.locator(`[data-react-adapter="${adapter}"]`);
+        await page.mouse.move(0, 0);
+        const rest = await field.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return { color: style.backgroundColor, image: style.backgroundImage };
+        });
+        await field.hover();
+        await expect(field).toHaveCSS('background-image', rest.image);
+        await expect(field).not.toHaveCSS('background-color', rest.color);
+        const hoverColor = await field.evaluate(
+          (element) => getComputedStyle(element).backgroundColor,
+        );
+
+        await page.mouse.down();
+        try {
+          await expect(field).toHaveCSS('background-image', rest.image);
+          await expect(field).toHaveCSS('background-color', hoverColor);
+        } finally {
+          await page.mouse.up();
+        }
+        await expect(field).toHaveCSS('background-image', rest.image);
+        await page.mouse.move(0, 0);
+        if (adapter === 'UiSelect') {
+          // Opening Select can transfer focus to its options.
+          await expect(field).toHaveAttribute('aria-expanded', 'true');
+          await expect(page.getByRole('listbox')).toBeVisible();
+        } else {
+          await expect(field).toBeFocused();
+          await expect(field).toHaveCSS('background-color', hoverColor);
+          await field.blur();
+          await expect(field).toHaveCSS('background-color', rest.color);
+        }
+        await expect(field).toHaveCSS('background-image', rest.image);
+      }
+    });
+  }
+
   test('a Glass prose table keeps one lower edge with the renderer or the CSS fallback', {
     tag: '@chromium-materials',
   }, async ({ page }) => {

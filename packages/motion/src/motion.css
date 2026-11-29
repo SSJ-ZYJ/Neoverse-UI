@@ -80,6 +80,25 @@
     }
   }
 
+  /* Shared blink for every mirrored caret: short soft ramps keep it calm while
+     staying unmistakably alive. Only opacity animates, so it also runs under
+     reduced motion like the native caret. */
+  @keyframes ui-caret-breathe {
+    0%,
+    40% {
+      opacity: 1;
+    }
+
+    54%,
+    88% {
+      opacity: 0;
+    }
+
+    100% {
+      opacity: 1;
+    }
+  }
+
   /* --------------------------------------------------------------------
      Presence engine - the one enter/exit contract for the whole library.
      Framework adapters apply the class names below (Vue does this natively

@@ -20,17 +20,16 @@
     --neoverse-form-control-shadow:
       var(--neoverse-shadow-inset), var(--neoverse-shadow-float),
       var(--neoverse-material-glass-subtle-bloom);
-    --neoverse-form-control-hover-shadow:
-      var(--neoverse-shadow-inset), var(--neoverse-surface-inset-active-highlight),
-      var(--neoverse-shadow-float), var(--neoverse-material-glass-subtle-bloom);
-    --neoverse-form-control-focus-depth-shadow:
-      var(--neoverse-shadow-inset), var(--neoverse-surface-inset-active-highlight),
-      var(--neoverse-shadow-float), var(--neoverse-material-glass-subtle-bloom);
+    --neoverse-form-control-hover-shadow: var(--neoverse-form-control-shadow);
+    --neoverse-form-control-focus-depth-shadow: var(--neoverse-form-control-shadow);
     --neoverse-form-control-focus-shadow: var(--neoverse-form-control-focus-depth-shadow);
-    --neoverse-form-control-webgl-shadow: initial;
-    --neoverse-form-control-webgl-hover-shadow: initial;
-    --neoverse-form-control-webgl-focus-depth-shadow: initial;
-    --neoverse-form-control-webgl-focus-shadow: initial;
+    /* The shared renderer owns the rim; CSS keeps only the ambient depth. */
+    --neoverse-form-control-webgl-shadow: var(--neoverse-surface-inset-ambient-shadow);
+    --neoverse-form-control-webgl-hover-shadow: var(--neoverse-form-control-webgl-shadow);
+    --neoverse-form-control-webgl-focus-depth-shadow: var(--neoverse-form-control-webgl-shadow);
+    --neoverse-form-control-webgl-focus-shadow: var(
+      --neoverse-form-control-webgl-focus-depth-shadow
+    );
     --neoverse-form-control-filter: var(--neoverse-surface-inset-filter);
     --neoverse-input-step-inline-size: var(--neoverse-space-7);
     --neoverse-input-step-inset: var(--neoverse-space-1);
@@ -59,7 +58,7 @@
     --neoverse-choice-control-active-background: var(--neoverse-effect-choice-filled-field);
     --neoverse-choice-control-active-foreground: var(--neoverse-effect-choice-filled-foreground);
     --neoverse-choice-control-shadow: var(--neoverse-shadow-inset), var(--neoverse-shadow-control);
-    --neoverse-choice-control-webgl-shadow: initial;
+    --neoverse-choice-control-webgl-shadow: var(--neoverse-shadow-control);
     --neoverse-choice-control-active-shadow: var(--neoverse-effect-choice-filled-shadow);
     --neoverse-choice-control-check-delay: calc(var(--neoverse-motion-feedback-duration) * 0.35);
     --neoverse-choice-control-press-scale: 0.92;

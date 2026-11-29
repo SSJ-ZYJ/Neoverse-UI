@@ -14,6 +14,7 @@ const motionFragments = [
   '--neoverse-motion-spatial-duration: var(--neoverse-motion-duration-expressive)',
   '--neoverse-motion-enter-duration: var(--neoverse-motion-duration-standard)',
   '--neoverse-motion-exit-duration: var(--neoverse-motion-duration-fast)',
+  '@keyframes ui-caret-breathe',
   /* Presence engine contract. */
   '.nv-enter-active',
   '.nv-leave-active',
