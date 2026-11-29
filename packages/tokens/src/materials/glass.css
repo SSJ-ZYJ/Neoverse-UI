@@ -491,10 +491,11 @@
     --neoverse-material-glass-immersive-refraction-gradient: var(
       --neoverse-material-refraction-gradient-immersive
     );
-    /* High-contrast recessed well for tracks, curve plots, and embedded preview stages. */
+    /* Recessed well for tracks, curve plots, and embedded preview stages.
+       Keep the ink tint soft; the rim and inset catch carry the depth. */
     --neoverse-surface-well-background: color-mix(
       in srgb,
-      var(--neoverse-color-text-primary) 12%,
+      var(--neoverse-color-text-primary) 4%,
       var(--neoverse-surface-inset-plane-background)
     );
     --neoverse-surface-well-shadow:
