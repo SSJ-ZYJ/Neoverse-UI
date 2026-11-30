@@ -3,7 +3,15 @@
     --neoverse-tabs-list-gap: var(--neoverse-space-1);
     --neoverse-tabs-list-padding: var(--neoverse-space-1);
     --neoverse-tabs-list-radius: var(--neoverse-control-corner-radius);
-    --neoverse-tabs-tab-radius: var(--neoverse-control-compact-radius);
+    --neoverse-tabs-list-boundary-width: var(--neoverse-border-width-thin);
+    --neoverse-tabs-tab-radius: max(
+      0px,
+      calc(
+        var(--neoverse-tabs-list-radius) -
+        var(--neoverse-tabs-list-boundary-width) -
+        var(--neoverse-tabs-list-padding)
+      )
+    );
     --neoverse-tabs-tab-height: var(--neoverse-control-surface-control-height);
     --neoverse-tabs-tab-padding: var(--neoverse-space-3);
     --neoverse-tabs-tab-font-size: var(--neoverse-font-size-sm);

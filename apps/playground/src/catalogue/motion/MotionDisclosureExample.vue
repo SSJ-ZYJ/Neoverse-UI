@@ -99,13 +99,11 @@ watch(
 
 function applyList(value: boolean, animate: boolean): void {
   if (list.value === null) return;
-  listAnimation?.cancel();
   listAnimation = animateDisclosure(list.value, value, { animate });
 }
 
 function applyDetail(value: boolean, animate: boolean): void {
   if (detailTray.value === null) return;
-  detailAnimation?.cancel();
   detailAnimation = animateDisclosure(detailTray.value, value, { animate });
 }
 
@@ -113,7 +111,6 @@ function applyAccordion(animate: boolean): void {
   extraCopy.accordionItems.forEach((item, index) => {
     const panel = accordionPanels.value[index];
     if (panel === null || panel === undefined) return;
-    accordionAnimations.get(item.id)?.cancel();
     accordionAnimations.set(
       item.id,
       animateDisclosure(panel, activeAccordion.value === item.id, { animate }),
@@ -285,7 +282,7 @@ onBeforeUnmount(() => {
   gap: var(--neoverse-space-2);
   padding: var(--neoverse-space-3) var(--neoverse-space-2);
   border: 0;
-  border-radius: var(--neoverse-radius-control-inner);
+  border-radius: var(--neoverse-radius-control-compact);
   background: transparent;
   text-align: start;
   cursor: pointer;

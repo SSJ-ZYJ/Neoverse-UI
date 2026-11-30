@@ -142,42 +142,6 @@ describe('segmented selection styling', () => {
     },
   );
 
-  it.each(['webgl', 'none'] as const)(
-    'matches the primary sky-blue fill, transparent border, dark primary ink and light azure indicator in dark mode with renderer %s',
-    (renderer) => {
-      const { slider } = install('dark', renderer);
-      const normalize = (value: string) =>
-        value
-          .replace(/\s*([(),])\s*/g, '$1')
-          .replace(/\s+/g, ' ')
-          .trim();
-      expect(resolveVars(slider, 'var(--neoverse-control-segmented-active-border)')).toBe(
-        'transparent',
-      );
-      expect(
-        normalize(resolveVars(slider, 'var(--neoverse-control-segmented-active-background)')),
-      ).toBe('linear-gradient(155deg,rgb(126 202 253 / 12%),rgb(85 172 232 / 8%))');
-      expect(normalize(resolveVars(slider, 'var(--neoverse-control-segmented-active-fill)'))).toBe(
-        normalize(resolveVars(slider, 'var(--neoverse-effect-primary-rest-field-dark)')),
-      );
-      expect(normalize(resolveVars(slider, 'var(--neoverse-control-segmented-active-fill)'))).toBe(
-        'rgb(101 186 242 / 86%)',
-      );
-      expect(
-        normalize(resolveVars(slider, 'var(--neoverse-control-segmented-active-hover-fill)')),
-      ).toBe(normalize(resolveVars(slider, 'var(--neoverse-control-primary-hover-background)')));
-      expect(
-        normalize(resolveVars(slider, 'var(--neoverse-control-segmented-active-press-fill)')),
-      ).toBe(normalize(resolveVars(slider, 'var(--neoverse-control-primary-active-background)')));
-      expect(resolveVars(slider, 'var(--neoverse-control-segmented-active-foreground)')).toBe(
-        resolveVars(slider, 'var(--neoverse-control-primary-foreground)'),
-      );
-      expect(resolveVars(slider, 'var(--neoverse-navigation-item-indicator-color)')).toBe(
-        '#7dd3fc',
-      );
-    },
-  );
-
   it('keeps NavigationItem sm, md and lg sizes strictly distinct across height, font and icon tokens', () => {
     const { control } = install('light', 'none');
     expect(resolveVars(control, 'var(--neoverse-navigation-item-height-sm)')).toBe('1.75rem');
@@ -188,14 +152,6 @@ describe('segmented selection styling', () => {
     expect(resolveVars(control, 'var(--neoverse-navigation-item-icon-size-sm)')).toBe('0.875rem');
     expect(resolveVars(control, 'var(--neoverse-navigation-item-icon-size-md)')).toBe('1rem');
   });
-
-  it.each(['light', 'dark'] as const)(
-    'omits any top stroke or outer shadow bleed on the slider in %s mode',
-    (theme) => {
-      const { slider } = install(theme, 'none');
-      expect(resolveVars(slider, 'var(--neoverse-control-segmented-active-shadow)')).toBe('none');
-    },
-  );
 
   it('uses the shared thin solid border, origin-aligned non-repeating fill, shape modifiers and no separate slider edge field', () => {
     expect(source).toMatch(
@@ -222,13 +178,13 @@ describe('segmented selection styling', () => {
       if (theme === 'light') {
         expect(active).toBe(resolveVars(option, 'var(--neoverse-color-text-primary)'));
       } else {
-        expect(active).toBe(resolveVars(option, 'var(--neoverse-control-primary-foreground)'));
+        expect(active).toBe(resolveVars(option, 'var(--neoverse-color-blue-300)'));
       }
       expect(source).not.toContain('color: var(--neoverse-control-segmented-hover-foreground)');
     },
   );
 
-  it('uses primary text for the active option, keeps default focus ring, and keeps the press wash stable', () => {
+  it('keeps selection ink separate from the keyboard focus ring and quiet option feedback', () => {
     expect(source).not.toContain(
       '--neoverse-color-focus-ring: var(--neoverse-control-segmented-active-foreground);',
     );

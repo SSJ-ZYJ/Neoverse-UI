@@ -110,6 +110,49 @@ function isTabbable(element: HTMLElement, view: Window | null): boolean {
   return style === undefined || (style.display !== 'none' && style.visibility !== 'hidden');
 }
 
+/** Preserve the trigger-relative Tab order of a non-modal panel mounted in a portal. */
+export function installAnchoredPortalTabOrder(
+  trigger: HTMLElement,
+  panel: HTMLElement,
+  onTabOut: () => void,
+): () => void {
+  const doc = panel.ownerDocument;
+  function edge(last: boolean) {
+    let result: HTMLElement | undefined;
+    let order = last ? -Infinity : Infinity;
+    for (const element of panel.querySelectorAll<HTMLElement>(focusableSelector)) {
+      if (!isTabbable(element, doc.defaultView) || element.getClientRects().length === 0) continue;
+      // Positive tabindex comes before the natural DOM order.
+      const index = element.tabIndex || Infinity;
+      if (result === undefined || (last ? index >= order : index < order)) {
+        result = element;
+        order = index;
+      }
+    }
+    return result;
+  }
+  function onTriggerKeyDown(event: KeyboardEvent) {
+    if (event.key !== 'Tab' || event.shiftKey || event.defaultPrevented) return;
+    const first = edge(false);
+    if (!first) return;
+    event.preventDefault();
+    focusElement(first, { modality: 'keyboard' });
+  }
+  function onPanelKeyDown(event: KeyboardEvent) {
+    if (event.key !== 'Tab' || event.defaultPrevented) return;
+    if (doc.activeElement !== edge(!event.shiftKey)) return;
+    focusElement(trigger, { modality: 'keyboard' });
+    if (event.shiftKey) event.preventDefault();
+    // The default Tab action now continues from the trigger, not the portal.
+    else onTabOut();
+  }
+  trigger.addEventListener('keydown', onTriggerKeyDown);
+  panel.addEventListener('keydown', onPanelKeyDown);
+  return () => {
+    trigger.removeEventListener('keydown', onTriggerKeyDown);
+    panel.removeEventListener('keydown', onPanelKeyDown);
+  };
+}
 /** Keeps `Tab` and `Shift+Tab` inside a non-top-layer modal dialog container. */
 export function trapModalTabKey(event: KeyboardEvent, container: HTMLElement): boolean {
   if (event.key !== 'Tab' || event.defaultPrevented) return false;

@@ -50,7 +50,7 @@
       2
     );
     box-sizing: border-box;
-    border-radius: var(--neoverse-radius-control-inner);
+    border-radius: var(--neoverse-radius-control-compact);
     pointer-events: none;
   }
 

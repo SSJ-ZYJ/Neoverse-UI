@@ -32,6 +32,7 @@ export interface DisclosureAnimation {
 interface ActiveDisclosure {
   readonly animation: Animation;
   readonly expanded: boolean;
+  readonly handle: DisclosureAnimation;
 }
 
 interface InlineSnapshot {
@@ -87,7 +88,11 @@ function resolveTiming(
   element: HTMLElement,
   options: DisclosureMotionOptions,
 ): { duration: number; easing: string } {
-  const style = typeof getComputedStyle === 'function' ? getComputedStyle(element) : undefined;
+  const style =
+    (options.duration === undefined || options.easing === undefined) &&
+    typeof getComputedStyle === 'function'
+      ? getComputedStyle(element)
+      : undefined;
   const durationValue =
     options.duration ??
     style?.getPropertyValue(motionRoles.state.duration) ??
@@ -98,7 +103,8 @@ function resolveTiming(
 }
 
 function visibleHeight(element: HTMLElement): number {
-  return element.getBoundingClientRect().height;
+  // CSS height uses local layout pixels, even inside a scaled specimen.
+  return element.offsetHeight;
 }
 
 const idle: DisclosureAnimation = {
@@ -120,6 +126,20 @@ export function animateDisclosure(
   options: DisclosureMotionOptions = {},
 ): DisclosureAnimation {
   const previous = active.get(element);
+  // Immediate updates do not need a style lookup or rendered-height read.
+  if (
+    options.animate === false ||
+    typeof element.animate !== 'function' ||
+    prefersReducedMotion()
+  ) {
+    if (previous) {
+      active.delete(element);
+      previous.animation.cancel();
+    }
+    settle(element, expanded);
+    return idle;
+  }
+  if (previous?.expanded === expanded) return previous.handle;
   const from = previous === undefined ? undefined : visibleHeight(element);
   if (previous !== undefined) {
     active.delete(element);
@@ -137,11 +157,7 @@ export function animateDisclosure(
   }
 
   const { duration, easing } = resolveTiming(element, options);
-  if (options.animate === false || duration <= 0 || typeof element.animate !== 'function') {
-    settle(element, expanded);
-    return idle;
-  }
-  if (prefersReducedMotion()) {
+  if (duration <= 0) {
     settle(element, expanded);
     return idle;
   }
@@ -149,8 +165,14 @@ export function animateDisclosure(
   if (expanded) {
     const start = from ?? (wasHidden ? 0 : visibleHeight(element));
     rememberInline(element);
+    // Read the natural content before writing any start height.
+    // Release a retained height from a canceled run first.
+    const snapshot = inlineStates.get(element);
+    if (snapshot !== undefined && element.style.getPropertyValue('height') !== snapshot.height) {
+      if (snapshot.height === '') element.style.removeProperty('height');
+      else element.style.setProperty('height', snapshot.height, snapshot.heightPriority);
+    }
     element.style.setProperty('overflow', 'hidden');
-    element.style.setProperty('height', `${start}px`);
     const target = element.scrollHeight;
     if (target <= 0 || Math.abs(target - start) < 0.5) {
       settle(element, true);
@@ -166,7 +188,6 @@ export function animateDisclosure(
 
   const current = from ?? visibleHeight(element);
   rememberInline(element);
-  element.style.setProperty('height', `${current}px`);
   element.style.setProperty('overflow', 'hidden');
   element.setAttribute('inert', '');
   element.setAttribute('aria-hidden', 'true');
@@ -183,8 +204,6 @@ export function animateDisclosure(
 }
 
 function track(element: HTMLElement, animation: Animation, expanded: boolean): DisclosureAnimation {
-  const record: ActiveDisclosure = { animation, expanded };
-  active.set(element, record);
   const finished = animation.finished.then(
     () => {
       if (active.get(element) !== record) return;
@@ -195,12 +214,18 @@ function track(element: HTMLElement, animation: Animation, expanded: boolean): D
     },
     () => undefined,
   );
-  return {
+  const handle: DisclosureAnimation = {
     finished,
     cancel() {
       if (active.get(element) !== record) return;
+      const current = visibleHeight(element);
       active.delete(element);
+      // Pin the visible frame before releasing the animation fill.
+      element.style.setProperty('height', `${current}px`);
       animation.cancel();
     },
   };
+  const record: ActiveDisclosure = { animation, expanded, handle };
+  active.set(element, record);
+  return handle;
 }

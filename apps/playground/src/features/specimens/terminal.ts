@@ -1,4 +1,9 @@
-import type { TerminalSegmentIcon, TerminalSurfaceProps, TerminalTitlebar } from '@neoverse-ui/vue';
+import type {
+  TerminalPromptPreset,
+  TerminalSegmentIcon,
+  TerminalSurfaceProps,
+  TerminalTitlebar,
+} from '@neoverse-ui/vue';
 import { h } from 'vue';
 import { lazyComponent, withPreload } from '../../app/lazy-component';
 import { localized } from '../../content/playground-content';
@@ -11,23 +16,27 @@ const TerminalTranscriptExample = lazyComponent(
 
 export interface TerminalSpecimenProps {
   titlebar: TerminalTitlebar;
+  preset: TerminalPromptPreset;
   hostIcon: TerminalSegmentIcon;
   density: NonNullable<TerminalSurfaceProps['density']>;
   surface: NonNullable<TerminalSurfaceProps['surface']>;
+}
+
+interface TerminalSpecimenState {
   maximized: boolean;
 }
 
 /** The editable Terminal composition specimen */
 export const terminal = withPreload(
-  defineSpecimen<TerminalSpecimenProps>()({
+  defineSpecimen<TerminalSpecimenProps, TerminalSpecimenState>()({
     initialProps: {
       titlebar: 'auto',
+      preset: 'tokyo-night',
       hostIcon: 'auto',
       density: 'compact',
       surface: 'auto',
-      maximized: false,
     },
-    initialState: () => ({}),
+    initialState: () => ({ maximized: false }),
     controls: {
       props: {
         titlebar: {
@@ -41,6 +50,16 @@ export const terminal = withPreload(
             { value: 'linux', label: localized('Linux / GNOME', 'Linux / GNOME') },
           ],
         },
+        preset: {
+          kind: 'select',
+          label: localized('Prompt preset', '提示行预设'),
+          options: [
+            { value: 'tokyo-night', label: localized('Tokyo Night', 'Tokyo Night') },
+            { value: 'powerline', label: localized('Powerline', 'Powerline') },
+            { value: 'capsule', label: localized('Capsule', 'Capsule') },
+            { value: 'minimal', label: localized('Minimal', 'Minimal') },
+          ],
+        },
         hostIcon: {
           kind: 'select',
           label: localized('Commandline icon', '命令行图标'),
@@ -50,6 +69,11 @@ export const terminal = withPreload(
             { value: 'windows', label: localized('Windows', 'Windows') },
             { value: 'linux', label: localized('Linux', 'Linux') },
             { value: 'ubuntu', label: localized('Ubuntu', 'Ubuntu') },
+            { value: 'debian', label: localized('Debian', 'Debian') },
+            { value: 'arch', label: localized('Arch Linux', 'Arch Linux') },
+            { value: 'fedora', label: localized('Fedora', 'Fedora') },
+            { value: 'android', label: localized('Android', 'Android') },
+            { value: 'ios', label: localized('iOS', 'iOS') },
             { value: 'windows-terminal', label: localized('Windows Terminal', 'Windows Terminal') },
             { value: 'powershell', label: localized('PowerShell', 'PowerShell') },
             { value: 'bash', label: localized('Bash', 'Bash') },
@@ -58,10 +82,6 @@ export const terminal = withPreload(
             { value: 'iterm2', label: localized('iTerm2', 'iTerm2') },
             { value: 'warp', label: localized('Warp', 'Warp') },
             { value: 'ghostty', label: localized('Ghostty', 'Ghostty') },
-            { value: 'chrome', label: localized('Chrome', 'Chrome') },
-            { value: 'edge', label: localized('Edge', 'Edge') },
-            { value: 'safari', label: localized('Safari', 'Safari') },
-            { value: 'firefox', label: localized('Firefox', 'Firefox') },
             { value: 'bun', label: localized('Bun', 'Bun') },
             { value: 'node', label: localized('Node.js', 'Node.js') },
           ],
@@ -79,15 +99,19 @@ export const terminal = withPreload(
           label: surfaceLabel,
           options: surfaceOptions,
         },
+      },
+      state: {
         maximized: {
           kind: 'boolean',
           label: localized('Maximized', '最大化'),
         },
       },
     },
-    render: ({ props, locale }) =>
+    render: ({ props, state, setState, locale }) =>
       h(TerminalTranscriptExample, {
         ...props,
+        maximized: state.maximized,
+        'onUpdate:maximized': (value: boolean) => setState('maximized', value),
         locale,
         inlineControls: false,
         class: 'w-full min-w-0',

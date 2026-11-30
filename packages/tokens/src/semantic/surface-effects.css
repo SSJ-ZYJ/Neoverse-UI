@@ -66,5 +66,65 @@
         var(--neoverse-color-accent-primary) var(--neoverse-effect-strength-54),
         transparent
       );
+    --neoverse-effect-meter-track: color-mix(
+      in srgb,
+      var(--neoverse-color-text-primary) 13%,
+      var(--neoverse-color-surface-canvas)
+    );
+    --neoverse-effect-meter-fill: color-mix(
+      in srgb,
+      var(--neoverse-color-accent-primary) 82%,
+      var(--neoverse-color-blue-300)
+    );
+    --neoverse-effect-meter-glass-track: color-mix(
+      in srgb,
+      var(--neoverse-color-text-primary) 12%,
+      var(--neoverse-material-glass-subtle-background)
+    );
+    --neoverse-effect-meter-glass-edge:
+      inset 0 0 0 var(--neoverse-border-width-thin)
+      color-mix(in srgb, var(--neoverse-color-text-primary) 8%, transparent),
+      var(--neoverse-material-edge-highlight-subtle);
+    --neoverse-effect-meter-fill-soft: color-mix(
+      in srgb,
+      var(--neoverse-effect-meter-fill) 32%,
+      transparent
+    );
+    --neoverse-effect-meter-fill-press: color-mix(
+      in srgb,
+      var(--neoverse-effect-meter-fill) 30%,
+      var(--neoverse-switch-thumb-background)
+    );
+    --neoverse-effect-slider-thumb: color-mix(
+      in srgb,
+      var(--neoverse-switch-thumb-background) 88%,
+      var(--neoverse-color-surface-canvas)
+    );
+    --neoverse-effect-slider-thumb-border: color-mix(
+      in srgb,
+      var(--neoverse-color-text-primary) 10%,
+      transparent
+    );
+    --neoverse-effect-slider-tick: color-mix(
+      in srgb,
+      var(--neoverse-color-text-primary) 28%,
+      transparent
+    );
+    --neoverse-effect-scroll-shadow: color-mix(
+      in srgb,
+      var(--neoverse-color-overlay-scrim) 32%,
+      transparent
+    );
+    --neoverse-effect-overlay-sheen: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--neoverse-color-accent-primary) 16%, transparent) 0%,
+      transparent 44%,
+      color-mix(in srgb, var(--neoverse-color-white) 8%, transparent) 100%
+    );
+    --neoverse-effect-meter-fill-sheen: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--neoverse-color-white) 16%, transparent),
+      transparent 72%
+    );
   }
 }

@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { glassRendererAttribute } from '../../index';
+import { isSceneMutation } from '../../rendering/mutation-filter';
 import { createFakeGl, installCanvasContext } from '../fake-webgl.test-support';
 import {
   createTestRenderer,
+  flushMutations,
   installReducedTransparencyMedia,
   registerGlassRendererSuiteHooks,
   setRect,
@@ -278,6 +280,78 @@ describe('Glass renderer transitions, mutations and reduced transparency', () =>
     await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
 
     expect(gl.drawArrays).not.toHaveBeenCalled();
+  });
+
+  it('updates slider paint and readout without redrawing the enclosing Glass edge', async () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const glass = document.createElement('article');
+    glass.className = 'material-glass-subtle';
+    setRect(glass, {});
+    const fill = document.createElement('div');
+    fill.className = 'ui-slider__fill';
+    const readout = document.createElement('span');
+    readout.className = 'ui-slider__readout';
+    readout.textContent = '20';
+    glass.append(fill, readout);
+    document.body.append(glass);
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      return 1;
+    });
+    const renderer = createTestRenderer();
+    renderer.mount();
+    gl.drawArrays.mockClear();
+    fill.style.setProperty('--ui-slider-fill-span', '0.75');
+    readout.textContent = '75';
+    await flushMutations();
+
+    expect(gl.drawArrays).not.toHaveBeenCalled();
+    const context = {
+      ownerDocument: document,
+      canvas: undefined,
+      chromaCanvas: undefined,
+      colorProbe: undefined,
+      observedGlassElements: new Set<HTMLElement>(),
+    };
+    for (const record of [
+      { target: fill, attributeName: 'style', type: 'attributes' },
+      { target: readout, attributeName: null, type: 'childList' },
+    ]) {
+      expect(isSceneMutation(record as unknown as MutationRecord, context)).toBe(false);
+    }
+  });
+
+  it('ignores text-only updates in fixed-size readouts but tracks structure and attributes', async () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const glass = document.createElement('article');
+    glass.className = 'material-glass-subtle';
+    setRect(glass, {});
+    const readout = document.createElement('span');
+    readout.setAttribute('data-neoverse-static-readout', '');
+    readout.textContent = '60';
+    glass.append(readout);
+    document.body.append(glass);
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      return 1;
+    });
+    const renderer = createTestRenderer();
+    renderer.mount();
+    gl.drawArrays.mockClear();
+    readout.textContent = '30';
+    await flushMutations();
+    expect(gl.drawArrays).not.toHaveBeenCalled();
+
+    readout.append(document.createElement('span'));
+    await flushMutations();
+    expect(gl.drawArrays).toHaveBeenCalled();
+    gl.drawArrays.mockClear();
+
+    readout.style.width = '100px';
+    await flushMutations();
+    expect(gl.drawArrays).toHaveBeenCalled();
   });
 
   it('still repaints for style mutations on a Glass surface and its descendants', async () => {

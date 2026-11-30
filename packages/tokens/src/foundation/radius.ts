@@ -9,6 +9,7 @@ export const radiusCssVariables = {
   pill: '--neoverse-radius-pill',
   control: '--neoverse-radius-control',
   controlInner: '--neoverse-radius-control-inner',
+  controlCompact: '--neoverse-radius-control-compact',
   card: '--neoverse-radius-card',
   panel: '--neoverse-radius-panel',
 } as const;

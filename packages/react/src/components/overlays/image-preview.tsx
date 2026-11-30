@@ -1,0 +1,393 @@
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { mergeClassNames } from '../../internal.js';
+
+export interface UiImagePreviewProps {
+  src: string;
+  alt: string;
+  caption?: string;
+  open?: boolean;
+  defaultOpen?: boolean;
+  minScale?: number;
+  maxScale?: number;
+  step?: number;
+  closeLabel?: string;
+  zoomInLabel?: string;
+  zoomOutLabel?: string;
+  resetLabel?: string;
+  className?: string;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function UiImagePreview({
+  src,
+  alt,
+  caption,
+  open,
+  defaultOpen = false,
+  minScale = 0.5,
+  maxScale = 4,
+  step = 0.5,
+  closeLabel = 'Close preview',
+  zoomInLabel = 'Zoom in',
+  zoomOutLabel = 'Zoom out',
+  resetLabel = 'Reset zoom',
+  className = '',
+  onOpenChange,
+}: UiImagePreviewProps) {
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
+  const resolvedOpen = open ?? internalOpen;
+  const [scale, setScale] = useState(1);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const imageRef = useRef<HTMLImageElement | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinchDistance = useRef(0);
+  const pinchScale = useRef(1);
+  const dragStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
+  const closing = useRef(false);
+  const panStep = 24;
+  const zoomPercent = Math.round(scale * 100);
+
+  function setOpen(value: boolean) {
+    if (open === undefined) setInternalOpen(value);
+    onOpenChange?.(value);
+  }
+
+  function clampScale(value: number) {
+    return Math.min(maxScale, Math.max(minScale, value));
+  }
+
+  function reset() {
+    setScale(1);
+    setOffset({ x: 0, y: 0 });
+  }
+
+  function imageFit() {
+    const stage = stageRef.current;
+    const image = imageRef.current;
+    if (stage === null || image === null || image.naturalWidth === 0) return null;
+    const styles = getComputedStyle(stage);
+    const paddingInline =
+      (Number.parseFloat(styles.paddingInlineStart) || 0) +
+      (Number.parseFloat(styles.paddingInlineEnd) || 0);
+    const paddingBlock =
+      (Number.parseFloat(styles.paddingBlockStart) || 0) +
+      (Number.parseFloat(styles.paddingBlockEnd) || 0);
+    const contentWidth = Math.max(1, stage.clientWidth - paddingInline);
+    const contentHeight = Math.max(1, stage.clientHeight - paddingBlock);
+    const fit = Math.min(1, contentWidth / image.naturalWidth, contentHeight / image.naturalHeight);
+    return {
+      width: image.naturalWidth * fit,
+      height: image.naturalHeight * fit,
+      contentWidth,
+      contentHeight,
+    };
+  }
+
+  function constrain(candidate: { x: number; y: number }, nextScale: number) {
+    if (nextScale <= 1) return { x: 0, y: 0 };
+    const fit = imageFit();
+    if (fit === null) return candidate;
+    const maxX = Math.max(0, (fit.width * nextScale - fit.contentWidth) / 2);
+    const maxY = Math.max(0, (fit.height * nextScale - fit.contentHeight) / 2);
+    return {
+      x: Math.min(maxX, Math.max(-maxX, candidate.x)),
+      y: Math.min(maxY, Math.max(-maxY, candidate.y)),
+    };
+  }
+
+  function clampOffset() {
+    setOffset((current) => constrain(current, scale));
+  }
+
+  function zoomAt(nextScale: number, clientX?: number, clientY?: number) {
+    const bounded = clampScale(nextScale);
+    if (bounded === scale) return;
+    const stage = stageRef.current;
+    let nextOffset = offset;
+    if (stage !== null) {
+      const rect = stage.getBoundingClientRect();
+      const centerX = (clientX ?? rect.left + rect.width / 2) - rect.left - rect.width / 2;
+      const centerY = (clientY ?? rect.top + rect.height / 2) - rect.top - rect.height / 2;
+      const ratio = bounded / scale;
+      nextOffset = {
+        x: offset.x - centerX * (ratio - 1),
+        y: offset.y - centerY * (ratio - 1),
+      };
+    }
+    setOffset(constrain(nextOffset, bounded));
+    setScale(bounded);
+  }
+
+  function zoomBy(direction: number) {
+    zoomAt(scale + direction * step);
+  }
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the wheel listener must capture the current scale and offset.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (stage === null) return;
+    const handler = (event: WheelEvent) => {
+      event.preventDefault();
+      zoomAt(scale * Math.exp(-event.deltaY * 0.0015), event.clientX, event.clientY);
+    };
+    stage.addEventListener('wheel', handler, { passive: false });
+    return () => stage.removeEventListener('wheel', handler);
+  }, [scale, minScale, maxScale]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a resolved-open change re-syncs the native dialog.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog === null) return;
+    if (resolvedOpen) {
+      closing.current = false;
+      reset();
+      if (typeof dialog.showModal === 'function') {
+        if (!dialog.open) dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+    } else if (typeof dialog.close === 'function') {
+      if (dialog.open) dialog.close();
+    } else {
+      dialog.removeAttribute('open');
+    }
+  }, [resolvedOpen]);
+
+  useEffect(
+    () => () => {
+      const dialog = dialogRef.current;
+      if (dialog?.open) dialog.close();
+    },
+    [],
+  );
+
+  function pointerDistance() {
+    const [first, second] = [...pointers.current.values()];
+    if (first === undefined || second === undefined) return 0;
+    return Math.hypot(first.x - second.x, first.y - second.y);
+  }
+
+  function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const stage = stageRef.current;
+    if (stage !== null && typeof stage.setPointerCapture === 'function') {
+      stage.setPointerCapture(event.pointerId);
+    }
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size === 1) {
+      dragStart.current = {
+        x: event.clientX,
+        y: event.clientY,
+        offsetX: offset.x,
+        offsetY: offset.y,
+      };
+      setDragging(scale > 1);
+    } else if (pointers.current.size === 2) {
+      pinchDistance.current = pointerDistance();
+      pinchScale.current = scale;
+      setDragging(false);
+    }
+  }
+
+  function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!pointers.current.has(event.pointerId)) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size === 2) {
+      const distance = pointerDistance();
+      if (pinchDistance.current > 0 && distance > 0) {
+        zoomAt(pinchScale.current * (distance / pinchDistance.current));
+      }
+      return;
+    }
+    if (!dragging) return;
+    setOffset(
+      constrain(
+        {
+          x: dragStart.current.offsetX + event.clientX - dragStart.current.x,
+          y: dragStart.current.offsetY + event.clientY - dragStart.current.y,
+        },
+        scale,
+      ),
+    );
+  }
+
+  function onPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    pointers.current.delete(event.pointerId);
+    if (pointers.current.size === 0) {
+      setDragging(false);
+      pinchDistance.current = 0;
+      return;
+    }
+    const remaining = [...pointers.current.values()][0];
+    if (remaining !== undefined) {
+      dragStart.current = {
+        x: remaining.x,
+        y: remaining.y,
+        offsetX: offset.x,
+        offsetY: offset.y,
+      };
+    }
+  }
+
+  function onDoubleClick(event: MouseEvent<HTMLDivElement>) {
+    if (scale > 1) {
+      reset();
+      return;
+    }
+    zoomAt(2, event.clientX, event.clientY);
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key === '+' || event.key === '=') {
+      event.preventDefault();
+      zoomBy(1);
+      return;
+    }
+    if (event.key === '-' || event.key === '_') {
+      event.preventDefault();
+      zoomBy(-1);
+      return;
+    }
+    if (event.key === '0') {
+      event.preventDefault();
+      reset();
+      return;
+    }
+    const movement = event.shiftKey ? panStep * 3 : panStep;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      setOffset((current) => constrain({ ...current, x: current.x - movement }, scale));
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      setOffset((current) => constrain({ ...current, x: current.x + movement }, scale));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setOffset((current) => constrain({ ...current, y: current.y - movement }, scale));
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setOffset((current) => constrain({ ...current, y: current.y + movement }, scale));
+    }
+  }
+
+  function requestClose() {
+    if (closing.current) return;
+    closing.current = true;
+    setOpen(false);
+    const dialog = dialogRef.current;
+    if (dialog?.open) dialog.close();
+    else dialog?.removeAttribute('open');
+  }
+
+  function onNativeClose() {
+    if (closing.current) {
+      closing.current = false;
+      return;
+    }
+    if (resolvedOpen) setOpen(false);
+  }
+
+  function onBackdropClick(event: MouseEvent<HTMLDialogElement>) {
+    if (event.target === dialogRef.current) requestClose();
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className={mergeClassNames('ui-image-preview nv-presence', className)}
+      data-neoverse-motion="fade"
+      aria-label={alt}
+      onCancel={(event) => {
+        event.preventDefault();
+        requestClose();
+      }}
+      onClose={onNativeClose}
+      onClick={onBackdropClick}
+      onKeyDown={onKeyDown}
+    >
+      <div
+        ref={stageRef}
+        className="ui-image-preview__stage"
+        role="application"
+        data-dragging={dragging ? '' : undefined}
+        onDoubleClick={onDoubleClick}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      >
+        <img
+          ref={imageRef}
+          className="ui-image-preview__image"
+          src={src}
+          alt={alt}
+          style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})` }}
+          draggable={false}
+          onLoad={clampOffset}
+        />
+      </div>
+
+      <div className="ui-image-preview__footer">
+        <div className="ui-image-preview__toolbar">
+          <button
+            className="ui-image-preview__button"
+            type="button"
+            aria-label={zoomOutLabel}
+            title={zoomOutLabel}
+            disabled={scale <= minScale}
+            onClick={() => zoomBy(-1)}
+          >
+            <svg className="ui-image-preview__glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14" />
+            </svg>
+          </button>
+          <span className="ui-image-preview__zoom">{zoomPercent}%</span>
+          <button
+            className="ui-image-preview__button"
+            type="button"
+            aria-label={zoomInLabel}
+            title={zoomInLabel}
+            disabled={scale >= maxScale}
+            onClick={() => zoomBy(1)}
+          >
+            <svg className="ui-image-preview__glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <button
+            className="ui-image-preview__button"
+            type="button"
+            aria-label={resetLabel}
+            title={resetLabel}
+            onClick={reset}
+          >
+            <svg className="ui-image-preview__glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5" />
+            </svg>
+          </button>
+          <button
+            className="ui-image-preview__button"
+            type="button"
+            aria-label={closeLabel}
+            title={closeLabel}
+            onClick={requestClose}
+          >
+            <svg className="ui-image-preview__glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        {caption ? <p className="ui-image-preview__caption">{caption}</p> : null}
+      </div>
+    </dialog>
+  );
+}

@@ -1,4 +1,5 @@
 export const dockCssVariables = {
+  radius: '--neoverse-dock-radius',
   navigationTypeFactor: '--neoverse-dock-navigation-type-factor',
   scale: {
     md: '--neoverse-dock-scale-md',

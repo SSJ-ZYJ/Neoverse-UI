@@ -2,6 +2,124 @@ import { adapters, disablePopoverApi, expect, test } from '../../support/e2e';
 
 test.describe('overlay layering', () => {
   for (const adapter of adapters) {
+    for (const mode of ['native', 'fallback'] as const) {
+      test(`${adapter.name}: a hover card stays usable over clipped content / ${mode}`, async ({
+        page,
+      }, testInfo) => {
+        if (mode === 'fallback') await disablePopoverApi(page);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(adapter.url('light', 'overlays-hover-card'));
+
+        const trigger = page
+          .locator('#overlays-hover-card, [data-react-adapter="UiHoverCard"]')
+          .locator('.ui-hover-card__trigger');
+        const panel = page.locator('.ui-hover-card');
+        await trigger.evaluate((button) => {
+          const host = button.parentElement;
+          if (!host) throw new Error('The hover card must have a containing element.');
+          host.setAttribute('data-neoverse-material', 'solid');
+          host.setAttribute('dir', 'rtl');
+          host.setAttribute('lang', 'ar');
+          host.style.setProperty('--neoverse-hover-card-padding', '19px');
+          Object.assign(host.style, {
+            height: `${(button as HTMLElement).offsetHeight}px`,
+            overflow: 'hidden',
+            transform: 'translateZ(0)',
+            zIndex: '0',
+          });
+          button.scrollIntoView({ block: 'center' });
+        });
+        await panel.evaluate((element) => {
+          const action = document.createElement('button');
+          action.type = 'button';
+          action.textContent = 'Profile action';
+          action.dataset.hoverCardAction = 'idle';
+          action.addEventListener('click', () => {
+            action.dataset.hoverCardAction = 'activated';
+          });
+          element.append(action);
+        });
+        const touch = Boolean(testInfo.project.use.hasTouch);
+        if (touch) await trigger.tap();
+        else await trigger.hover();
+        await expect(panel).toBeVisible();
+        if (!touch) await expect(trigger).not.toBeFocused();
+
+        const layer = await panel.evaluate((element) => ({
+          card: Number(getComputedStyle(element).zIndex),
+          toast: Number.parseFloat(
+            getComputedStyle(element.ownerDocument.documentElement).getPropertyValue(
+              '--neoverse-layout-layer-toast',
+            ),
+          ),
+        }));
+        expect(await panel.getAttribute('popover')).toBeNull();
+        expect(layer.card).toBeLessThan(layer.toast);
+        await expect(panel).toHaveClass(/material-role-overlay/);
+        const protectedPoint = await panel.locator('p').evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          const toolbar = document.createElement('div');
+          toolbar.id = 'hover-card-protected-toolbar';
+          Object.assign(toolbar.style, {
+            position: 'fixed',
+            left: `${rect.left - 16}px`,
+            top: `${rect.top - 8}px`,
+            width: `${rect.width + 32}px`,
+            height: `${rect.height + 16}px`,
+            zIndex: 'var(--neoverse-layout-layer-toast)',
+            borderRadius: '8px',
+          });
+          document.body.append(toolbar);
+          const x = rect.left + rect.width / 2;
+          const y = rect.top + rect.height / 2;
+          return { toolbarAbove: document.elementsFromPoint(x, y)[0] === toolbar };
+        });
+        expect(protectedPoint.toolbarAbove).toBe(true);
+        await page.locator('#hover-card-protected-toolbar').evaluate((element) => element.remove());
+
+        const action = panel.locator('[data-hover-card-action]');
+        const point = await action.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          const cover = document.createElement('div');
+          Object.assign(cover.style, {
+            position: 'fixed',
+            top: `${rect.top}px`,
+            left: `${rect.left}px`,
+            width: `${rect.width}px`,
+            height: `${rect.height}px`,
+            zIndex: '1',
+          });
+          document.body.append(cover);
+          const x = rect.left + rect.width / 2;
+          const y = rect.top + rect.height / 2;
+          return { x, y, hit: document.elementFromPoint(x, y) === element };
+        });
+        expect(point.hit).toBe(true);
+        await expect(panel).toHaveCSS('--neoverse-scope-material', 'solid');
+        await expect(panel).toHaveCSS('direction', 'rtl');
+        await expect(panel).toHaveCSS('padding-top', '19px');
+        await expect(panel).toHaveCSS('position', 'fixed');
+        await expect
+          .poll(() => panel.evaluate((element) => element.matches(':lang(ar)')))
+          .toBe(true);
+
+        await trigger.evaluate((button) => {
+          button.parentElement?.setAttribute('data-neoverse-material', 'frosted');
+        });
+        await expect(panel).toHaveCSS('--neoverse-scope-material', 'frosted');
+        if (touch) await page.touchscreen.tap(point.x, point.y);
+        else await page.mouse.click(point.x, point.y);
+        await expect(action).toHaveAttribute('data-hover-card-action', 'activated');
+
+        await trigger.focus();
+        await page.keyboard.press('Tab');
+        await expect(action).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(trigger).toBeFocused();
+      });
+    }
+
     for (const material of ['glass', 'solid', 'frosted'] as const) {
       test(`${adapter.name}: a ${material} drawer slides in and out`, async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'no-preference' });

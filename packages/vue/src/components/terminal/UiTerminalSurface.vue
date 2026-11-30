@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useAttrs } from 'vue';
+import { attachLayoutSizeMotion } from '@neoverse-ui/motion';
+import { computed, onBeforeUnmount, onMounted, ref, useAttrs } from 'vue';
 import type { TerminalSurfaceProps, TerminalWindowAction } from '../../types';
+import UiIconButton from '../actions/UiIconButton.vue';
 import UiSurface from '../surfaces/UiSurface.vue';
 import TerminalSegmentIconGlyph from './TerminalSegmentIconGlyph.vue';
 import TerminalWindowControls from './TerminalWindowControls.vue';
@@ -16,34 +18,40 @@ const props = withDefaults(defineProps<TerminalSurfaceProps>(), {
   density: 'compact',
   surface: 'auto',
   titlebar: 'default',
-  maximized: false,
-  closeLabel: 'Close window',
-  minimizeLabel: 'Minimize window',
-  maximizeLabel: 'Maximize window',
-  restoreLabel: 'Restore window',
+  maximized: undefined,
+  showExpand: true,
+  maximizeLabel: 'Expand terminal',
+  restoreLabel: 'Restore terminal',
 });
-const emit = defineEmits<{
-  windowAction: [action: TerminalWindowAction];
-}>();
-
+const emit = defineEmits<{ windowAction: [action: TerminalWindowAction] }>();
 const attrs = useAttrs();
-const browserHints = ref<TerminalNavigatorHints | undefined>(undefined);
-const hydrated = ref(false);
+const browserHints = ref<TerminalNavigatorHints>();
+const internalMaximized = ref(false);
+const expanded = computed(() => props.maximized ?? internalMaximized.value);
+const body = ref<HTMLElement>();
+let detachMotion: (() => void) | undefined;
 onMounted(() => {
-  // Resolve `auto` after mount so SSR HTML and initial hydration agree on `default`.
   browserHints.value = readTerminalNavigatorHints();
-  hydrated.value = true;
+  const root = body.value?.parentElement;
+  if (root) {
+    detachMotion = attachLayoutSizeMotion(root, {
+      targets: ':scope > .ui-terminal-surface__body',
+      attributes: ['data-maximized'],
+      rootAttributesOnly: true,
+      singleLineLabels: false,
+    });
+  }
 });
-
-const activeTitlebar = computed(() => {
-  if (props.titlebar === 'auto' && !hydrated.value) return 'default';
-  return resolveTerminalTitlebar(props.titlebar, browserHints.value);
-});
-
+onBeforeUnmount(() => detachMotion?.());
+const activeTitlebar = computed(() => resolveTerminalTitlebar(props.titlebar, browserHints.value));
 const forwardedAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs;
   return rest;
 });
+function toggleExpansion() {
+  if (props.maximized === undefined) internalMaximized.value = !expanded.value;
+  emit('windowAction', 'maximize');
+}
 </script>
 
 <template>
@@ -56,105 +64,55 @@ const forwardedAttrs = computed(() => {
     :aria-label="props.ariaLabel ?? props.title"
     :data-density="props.density"
     :data-titlebar="activeTitlebar"
-    :data-maximized="props.maximized ? 'true' : undefined"
+    :data-maximized="expanded ? 'true' : undefined"
   >
     <header class="ui-terminal-surface__header">
       <slot name="header">
-        <template v-if="activeTitlebar === 'default'">
+        <TerminalWindowControls v-if="activeTitlebar === 'macos'" />
+        <div class="ui-terminal-surface__title-group">
+          <span
+            v-if="activeTitlebar !== 'macos'"
+            class="ui-terminal-surface__app-icon"
+            aria-hidden="true"
+          >
+            <TerminalSegmentIconGlyph name="terminal" />
+          </span>
           <span class="ui-terminal-surface__title">{{ props.title }}</span>
           <div v-if="$slots.status" class="ui-terminal-surface__status"><slot name="status" /></div>
-          <div
-            v-if="$slots.actions"
-            class="ui-terminal-surface__actions"
-            role="toolbar"
-            :aria-label="`${props.title} actions`"
+        </div>
+        <div
+          v-if="$slots.actions || props.showExpand"
+          class="ui-terminal-surface__actions"
+          role="toolbar"
+          :aria-label="`${props.title} actions`"
+        >
+          <slot name="actions" />
+          <UiIconButton
+            v-if="props.showExpand"
+            variant="ghost"
+            size="sm"
+            :label="expanded ? props.restoreLabel : props.maximizeLabel"
+            :title="expanded ? props.restoreLabel : props.maximizeLabel"
+            :aria-expanded="expanded"
+            data-window-action="maximize"
+            @click="toggleExpansion"
           >
-            <slot name="actions" />
-          </div>
-        </template>
-        <template v-else-if="activeTitlebar === 'macos'">
-          <TerminalWindowControls
-            variant="macos"
-            :maximized="props.maximized"
-            :close-label="props.closeLabel"
-            :minimize-label="props.minimizeLabel"
-            :maximize-label="props.maximizeLabel"
-            :restore-label="props.restoreLabel"
-            :group-label="`${props.title} window controls`"
-            @action="emit('windowAction', $event)"
-          />
-          <div class="ui-terminal-surface__title-group">
-            <span class="ui-terminal-surface__title">{{ props.title }}</span>
-            <div v-if="$slots.status" class="ui-terminal-surface__status">
-              <slot name="status" />
-            </div>
-          </div>
-          <div
-            v-if="$slots.actions"
-            class="ui-terminal-surface__actions"
-            role="toolbar"
-            :aria-label="`${props.title} actions`"
-          >
-            <slot name="actions" />
-          </div>
-        </template>
-        <template v-else-if="activeTitlebar === 'windows'">
-          <div class="ui-terminal-surface__title-group">
-            <span class="ui-terminal-surface__app-icon" aria-hidden="true">
-              <TerminalSegmentIconGlyph name="windows-terminal" />
-            </span>
-            <span class="ui-terminal-surface__title">{{ props.title }}</span>
-            <div v-if="$slots.status" class="ui-terminal-surface__status">
-              <slot name="status" />
-            </div>
-          </div>
-          <div
-            v-if="$slots.actions"
-            class="ui-terminal-surface__actions"
-            role="toolbar"
-            :aria-label="`${props.title} actions`"
-          >
-            <slot name="actions" />
-          </div>
-          <TerminalWindowControls
-            variant="windows"
-            :maximized="props.maximized"
-            :close-label="props.closeLabel"
-            :minimize-label="props.minimizeLabel"
-            :maximize-label="props.maximizeLabel"
-            :restore-label="props.restoreLabel"
-            :group-label="`${props.title} window controls`"
-            @action="emit('windowAction', $event)"
-          />
-        </template>
-        <template v-else>
-          <div
-            v-if="$slots.actions"
-            class="ui-terminal-surface__actions"
-            role="toolbar"
-            :aria-label="`${props.title} actions`"
-          >
-            <slot name="actions" />
-          </div>
-          <div class="ui-terminal-surface__title-group">
-            <span class="ui-terminal-surface__title">{{ props.title }}</span>
-            <div v-if="$slots.status" class="ui-terminal-surface__status">
-              <slot name="status" />
-            </div>
-          </div>
-          <TerminalWindowControls
-            variant="linux"
-            :maximized="props.maximized"
-            :close-label="props.closeLabel"
-            :minimize-label="props.minimizeLabel"
-            :maximize-label="props.maximizeLabel"
-            :restore-label="props.restoreLabel"
-            :group-label="`${props.title} window controls`"
-            @action="emit('windowAction', $event)"
-          />
-        </template>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path v-if="expanded" d="M8 3v5H3m18 0h-5V3M3 16h5v5m8 0v-5h5" />
+              <path v-else d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />
+            </svg>
+          </UiIconButton>
+        </div>
       </slot>
     </header>
-    <div class="ui-terminal-surface__body"><slot /></div>
+    <div ref="body" class="ui-terminal-surface__body"><slot /></div>
   </UiSurface>
 </template>

@@ -206,7 +206,9 @@ const detach = attachLayoutSizeMotion(controlGroup);
 - `attachLayoutSizeMotion` animates the actual `width` and `height` of the same
   elements. Pass `targets` to select a scoped group, and `attributes` when
   data attributes drive its sizes. The default watches `class`, `style`, and
-  `hidden`, plus content changes. Keep the group small, use stable DOM nodes,
+  `hidden`, plus content changes. Use `rootAttributesOnly: true` to observe only
+  the root attributes, for example when a terminal expands independently of
+  streaming output. Keep the group small, use stable DOM nodes,
   and detach on unmount. New elements, viewport resizes, and native resize
   gestures do not animate. Explicit CSS `zoom` changes can use a `zoom`
   transition on the spatial role.
@@ -216,6 +218,10 @@ const detach = attachLayoutSizeMotion(controlGroup);
   does not yet fit. The label uses its normal typography and full text at rest
   without reserving space for other translations. Do not mark content intended
   to wrap, such as a description.
+  Set `singleLineLabels: false` for containers with no compact labels. Size
+  observation pauses during the animation and resumes after the fill is released.
+  Disclosure calls that repeat the active target reuse the current run; direct
+  state updates skip layout measurements.
 
 ### Keep translated actions on one line
 

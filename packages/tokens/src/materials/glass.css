@@ -302,11 +302,15 @@
     --neoverse-surface-inset-disabled-background: var(--neoverse-surface-inset-fill);
     --neoverse-surface-inset-active-highlight: inset 0 var(--neoverse-border-width-thin) 0
       color-mix(in srgb, var(--neoverse-color-edge-light) 16%, transparent);
-    --neoverse-surface-inset-danger-highlight: 0 0 0 var(--neoverse-border-width-thin)
+    --neoverse-form-control-validation-ring-width: calc(var(--neoverse-border-width-thin) * 1.5);
+    --neoverse-surface-inset-danger-highlight: 0 0 0
+      var(--neoverse-form-control-validation-ring-width)
       color-mix(in srgb, var(--neoverse-color-status-danger) 42%, transparent);
-    --neoverse-surface-inset-warning-highlight: 0 0 0 var(--neoverse-border-width-thin)
+    --neoverse-surface-inset-warning-highlight: 0 0 0
+      var(--neoverse-form-control-validation-ring-width)
       color-mix(in srgb, var(--neoverse-color-status-warning) 42%, transparent);
-    --neoverse-surface-inset-success-highlight: 0 0 0 var(--neoverse-border-width-thin)
+    --neoverse-surface-inset-success-highlight: 0 0 0
+      var(--neoverse-form-control-validation-ring-width)
       color-mix(in srgb, var(--neoverse-color-status-success) 42%, transparent);
     --neoverse-surface-inset-strong-hover-fill: var(--neoverse-material-glass-subtle-background);
     /* Prominent inset surfaces need a visible refractive silhouette without

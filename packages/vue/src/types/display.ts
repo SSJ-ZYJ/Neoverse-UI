@@ -1,4 +1,5 @@
 import type { PresenceOrigin, PresenceVariant } from '@neoverse-ui/motion';
+import type { TableOfContentsAppearance } from '@neoverse-ui/tokens';
 import type { SurfacePreset } from './controls';
 
 export type DialogSize = 'sm' | 'md' | 'lg';
@@ -55,10 +56,168 @@ export interface PaginationProps {
   pageLabel: string;
 }
 
+export interface SidebarProps {
+  collapsed?: boolean | undefined;
+  defaultCollapsed?: boolean;
+  /** Move one selected navigation background between active items. */
+  navigationIndicator?: boolean;
+  ariaLabel?: string;
+  expandLabel?: string;
+  collapseLabel?: string;
+}
+
+export type ScrollAreaOrientation = 'vertical' | 'horizontal' | 'both';
+
+export interface ScrollAreaProps {
+  orientation?: ScrollAreaOrientation;
+  maxHeight?: string | undefined;
+  ariaLabel?: string | undefined;
+}
+
+export type DataTableSortDirection = 'asc' | 'desc';
+
+export interface DataTableColumn<Row = Record<string, unknown>> {
+  key: string;
+  header: string;
+  sortable?: boolean;
+  align?: 'start' | 'center' | 'end';
+  format?: (value: unknown, row: Row) => string;
+}
+
+export interface DataTableProps<Row = Record<string, unknown>> {
+  columns: readonly DataTableColumn<Row>[];
+  rows: readonly Row[];
+  rowKey: string | ((row: Row, index: number) => string);
+  caption?: string | undefined;
+  ariaLabel?: string | undefined;
+  selectable?: boolean;
+  selectedKeys?: readonly string[] | undefined;
+  defaultSelectedKeys?: readonly string[];
+  pageSize?: number;
+  page?: number | undefined;
+  defaultPage?: number;
+  sortKey?: string | undefined;
+  sortDirection?: DataTableSortDirection | undefined;
+  defaultSortKey?: string;
+  defaultSortDirection?: DataTableSortDirection;
+  emptyLabel?: string;
+  stickyHeader?: boolean;
+  previousLabel?: string;
+  nextLabel?: string;
+  pageLabel?: string;
+  selectedLabel?: string;
+  selectAllLabel?: string;
+  selectRowLabel?: string;
+}
+
+export type ProseMeasure = 'reading' | 'wide' | 'none';
+
+export interface ProseProps {
+  as?: string;
+  measure?: ProseMeasure;
+}
+
+/** Presentation for the language switch; stacked only changes multi-variant headers. */
+export type CodeBlockAppearance = 'inline' | 'stacked';
+
+export interface CodeBlockVariant {
+  /** Unique language identifier within the code block. */
+  language: string;
+  code: string;
+  label?: string;
+}
+
+export interface CodeBlockProps {
+  /** Plain source; each line renders unstyled. Use the default slot for pre-tokenized markup. */
+  code?: string;
+  language?: string;
+  /** When nonempty, variants replace the single source and start on the first entry. */
+  variants?: readonly CodeBlockVariant[];
+  /** Stacked moves multi-variant tabs above the title and copy row. */
+  appearance?: CodeBlockAppearance;
+  languageLabel?: string;
+  title?: string;
+  showLineNumbers?: boolean;
+  highlight?: readonly number[];
+  startLine?: number;
+  wrap?: boolean;
+  collapsible?: boolean;
+  maxHeight?: string;
+  copyable?: boolean;
+  copyLabel?: string;
+  copiedLabel?: string;
+  expandLabel?: string;
+  collapseLabel?: string;
+}
+
+export interface TableOfContentsItem {
+  id: string;
+  label: string;
+  level?: number;
+}
+
+export interface TableOfContentsProps {
+  items: readonly TableOfContentsItem[];
+  activeId?: string | undefined;
+  ariaLabel: string;
+  /** Select the outline style without changing the links or their scroll tracking. */
+  appearance?: TableOfContentsAppearance;
+  offset?: number;
+  maxLevel?: number;
+}
+
 export interface EmptyStateProps {
   title: string;
   description?: string;
   variant?: 'default' | 'outlined' | 'compact' | 'subtle';
+}
+
+export type ProgressVariant = 'linear' | 'circular';
+export type ProgressTone = 'accent' | 'success' | 'warning' | 'danger';
+
+export interface ProgressProps {
+  value?: number;
+  max?: number;
+  variant?: ProgressVariant;
+  tone?: ProgressTone;
+  size?: 'sm' | 'md' | 'lg';
+  indeterminate?: boolean;
+  showValue?: boolean;
+  label?: string;
+  ariaLabel?: string;
+  disabled?: boolean;
+}
+
+export interface SpinnerProps {
+  size?: 'sm' | 'md' | 'lg';
+  label?: string;
+  ariaLabel?: string;
+  block?: boolean;
+}
+
+export type DividerOrientation = 'horizontal' | 'vertical';
+export type DividerVariant = 'solid' | 'dashed' | 'dotted' | 'strong' | 'double' | 'fade' | 'dots';
+export type DividerAlign = 'start' | 'center' | 'end';
+
+export interface DividerProps {
+  orientation?: DividerOrientation;
+  variant?: DividerVariant;
+  align?: DividerAlign;
+  label?: string;
+  decorative?: boolean;
+}
+
+export type TagVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+export type TagSize = 'sm' | 'md' | 'lg';
+
+export interface TagProps {
+  variant?: TagVariant;
+  size?: TagSize;
+  selected?: boolean;
+  interactive?: boolean;
+  removable?: boolean;
+  disabled?: boolean;
+  removeLabel?: string;
 }
 
 export interface ToastProps {
@@ -110,7 +269,7 @@ export interface StepFlowProps {
 }
 
 export interface TableProps {
-  caption?: string;
+  caption?: string | undefined;
   striped?: boolean;
   hoverable?: boolean;
 }

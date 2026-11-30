@@ -1,0 +1,38 @@
+@layer components {
+  .ui-hover-card__trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--neoverse-space-1);
+    padding: 0;
+    border: 0;
+    border-radius: var(--neoverse-hover-card-trigger-radius);
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    cursor: default;
+  }
+
+  .ui-hover-card__trigger:focus-visible {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: var(--neoverse-focus-ring-offset);
+  }
+
+  /* HoverCard stays in the document overlay layer. Floating toolbars, media
+   players, toasts, and modal surfaces at higher layers must remain above it;
+   do not add a local z-index boost or a top-layer popover here. */
+  .ui-overlay-panel.ui-hover-card {
+    max-inline-size: var(--neoverse-hover-card-max-inline-size);
+    padding: var(--neoverse-hover-card-padding);
+    border-radius: var(--neoverse-hover-card-radius);
+  }
+
+  /* Exit presence can keep the panel painted after it stops accepting input. */
+  .ui-hover-card:not(:is(:popover-open, .ui-overlay-panel--fallback-open)) {
+    pointer-events: none;
+  }
+
+  .ui-hover-card__content {
+    display: grid;
+    gap: var(--neoverse-hover-card-content-gap);
+  }
+}

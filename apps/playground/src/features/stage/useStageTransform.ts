@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue';
+import { computed, onScopeDispose, ref, watch } from 'vue';
 
 const interactive = [
   'a',
@@ -53,6 +53,8 @@ export function createStageTransform(specimenId: () => string | undefined) {
   const dragging = ref(false);
   const zoom = ref(defaultZoom);
   let dragOrigin: { pointerX: number; pointerY: number; x: number; y: number } | null = null;
+  let zoomFrame: number | undefined;
+  let pendingTrack = 0;
 
   const zoomTrack = computed(() => trackFromZoom(zoom.value));
   // Magnification is visual only: translate and scale are not backdrop roots,
@@ -119,19 +121,35 @@ export function createStageTransform(specimenId: () => string | undefined) {
     };
   }
 
+  function cancelTrackUpdate(): void {
+    if (zoomFrame === undefined) return;
+    cancelAnimationFrame(zoomFrame);
+    zoomFrame = undefined;
+  }
+
   function adjustZoom(ratio: number): void {
+    cancelTrackUpdate();
     zoom.value = Math.min(maxStageZoom, Math.max(minStageZoom, zoom.value * ratio));
   }
 
-  function updateZoom(event: Event): void {
-    const value = Number.parseFloat((event.target as HTMLInputElement).value);
-    if (!Number.isFinite(value)) return;
+  function updateZoom(value: number): void {
+    cancelTrackUpdate();
     zoom.value = zoomFromTrack(value);
+  }
+
+  function queueZoom(value: number): void {
+    pendingTrack = value;
+    if (zoomFrame !== undefined) return;
+    zoomFrame = requestAnimationFrame(() => {
+      zoomFrame = undefined;
+      zoom.value = zoomFromTrack(pendingTrack);
+    });
   }
 
   function zoomWithWheel(event: WheelEvent): void {
     if (!event.ctrlKey || event.deltaY === 0) return;
     event.preventDefault();
+    cancelTrackUpdate();
     const previous = zoom.value;
     const next = Math.min(
       maxStageZoom,
@@ -148,11 +166,13 @@ export function createStageTransform(specimenId: () => string | undefined) {
   }
 
   function resetZoom(): void {
+    cancelTrackUpdate();
     zoom.value = defaultZoom;
     resetPosition();
   }
 
   watch(specimenId, resetZoom);
+  onScopeDispose(cancelTrackUpdate);
 
   return {
     dragging,
@@ -166,6 +186,7 @@ export function createStageTransform(specimenId: () => string | undefined) {
     nudge,
     resetPosition,
     adjustZoom,
+    queueZoom,
     updateZoom,
     zoomWithWheel,
     resetZoom,

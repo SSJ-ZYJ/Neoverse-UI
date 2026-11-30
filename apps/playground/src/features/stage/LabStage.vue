@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiButton, UiIconButton, UiSegmentedControl } from '@neoverse-ui/vue';
+import { UiButton, UiIconButton, UiSegmentedControl, UiSlider } from '@neoverse-ui/vue';
 import { computed } from 'vue';
 import {
   appCopy,
@@ -80,10 +80,12 @@ const {
   nudge,
   resetPosition,
   adjustZoom,
+  queueZoom,
   updateZoom,
   zoomWithWheel,
   resetZoom,
 } = createStageTransform(() => props.specimen?.id);
+const zoomAria = computed(() => ({ ariaValueText: `${Math.round(zoom.value)}%` }));
 
 const backgroundOptions = computed(() =>
   stageBackgrounds.map((value) => ({
@@ -147,21 +149,18 @@ const overviewSummary = computed(() =>
           >
             <LabIcon name="minus" />
           </UiIconButton>
-          <input
+          <UiSlider
             data-stage-zoom="range"
             class="playground-stage__zoom-range"
-            type="range"
-            min="0"
+            :min="0"
             :max="stageZoomTrackSteps"
-            step="1"
-            :value="zoomTrack"
+            :step="1"
+            :model-value="zoomTrack"
             :aria-label="localize(copy.zoomRange, locale)"
-            :aria-valuetext="`${Math.round(zoom)}%`"
-            :style="{
-              '--ui-zoom-fill': `${(zoomTrack / stageZoomTrackSteps) * 100}%`,
-            }"
-            @input="updateZoom"
-          >
+            v-bind="zoomAria"
+            @update:model-value="typeof $event === 'number' && queueZoom($event)"
+            @change="typeof $event === 'number' && updateZoom($event)"
+          />
           <UiButton
             data-stage-zoom="reset"
             size="sm"

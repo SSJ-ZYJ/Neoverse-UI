@@ -3,6 +3,55 @@ import { expectNoPageOverflow } from '../../support/e2e';
 import { chooseOption, showInspector, switchToChinese } from '../../support/playground';
 
 test.describe('playground', () => {
+  test('Inspector uses precise numeric inputs for discrete parameters and sliders only for progress', async ({
+    page,
+  }, testInfo) => {
+    const mobile = testInfo.project.name === 'mobile';
+    await page.goto('/?theme=light&lang=en#content-code-block');
+    const inspector = await showInspector(page, mobile);
+    const highlight = inspector.locator('[data-specimen-control="highlightLine"]');
+    const number = highlight.getByRole('spinbutton', { name: 'Highlighted line' });
+    await expect(number).toHaveValue('3');
+    await expect(highlight.getByRole('slider')).toHaveCount(0);
+    const code = page.locator('[data-specimen-code-block] pre code');
+    await number.fill('5');
+    await number.press('Enter');
+    await expect(code.locator('.line.highlighted')).toHaveCount(1);
+    await expect(code.locator('.line').nth(4)).toHaveClass(/highlighted/);
+    await number.fill('2.5');
+    await expect(code.locator('.line').nth(4)).toHaveClass(/highlighted/);
+    await number.press('Enter');
+    await expect(number).toHaveValue('3');
+    await number.fill('99');
+    await number.press('Enter');
+    await expect(number).toHaveValue('6');
+    await expect(code.locator('.line').nth(5)).toHaveClass(/highlighted/);
+    await inspector.getByRole('button', { name: 'Reset specimen' }).click();
+    await expect(number).toHaveValue('3');
+
+    for (const [route, fields] of [
+      ['forms-number-input', ['precision']],
+      ['forms-otp-input', ['length', 'groupSize']],
+      ['navigation-toc', ['maxLevel', 'offset']],
+      ['overlays-hover-card', ['openDelay', 'closeDelay']],
+      ['overlays-image-preview', ['minScale', 'maxScale']],
+      ['forms-slider', ['single']],
+    ] as const) {
+      await page.goto('/?theme=light&lang=en#' + route);
+      await showInspector(page, mobile);
+      for (const field of fields) {
+        const control = inspector.locator('[data-specimen-control="' + field + '"]');
+        await expect(control.getByRole('spinbutton')).toBeVisible();
+        await expect(control.getByRole('slider')).toHaveCount(0);
+      }
+    }
+    await page.goto('/?theme=light&lang=en#status-feedback-progress');
+    await showInspector(page, mobile);
+    await expect(
+      inspector.locator('[data-specimen-control="value"]').getByRole('slider'),
+    ).toBeVisible();
+  });
+
   test('the Inspector shows the Vue and React package owners of a shared component', async ({
     page,
   }, testInfo) => {

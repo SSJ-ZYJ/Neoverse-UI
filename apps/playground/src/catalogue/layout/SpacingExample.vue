@@ -359,7 +359,7 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
   gap: var(--neoverse-layout-grid-gap);
-  border-radius: var(--neoverse-radius-control-inner);
+  border-radius: var(--neoverse-radius-control-compact);
   background: var(--neoverse-color-accent-soft);
   transition: background var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
 }

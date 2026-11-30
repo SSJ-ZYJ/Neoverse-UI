@@ -13,6 +13,52 @@ export interface PopoverProps {
   triggerSize?: ButtonSize;
 }
 
+/** The card renders in the document overlay layer; higher floating chrome stays above it. */
+export interface CommandItem {
+  id: string;
+  label: string;
+  description?: string;
+  group?: string;
+  shortcut?: string;
+  keywords?: readonly string[];
+  disabled?: boolean;
+}
+
+export interface CommandProps {
+  open?: boolean | undefined;
+  defaultOpen?: boolean;
+  items: readonly CommandItem[];
+  placeholder?: string;
+  emptyLabel?: string;
+  ariaLabel?: string;
+  closeLabel?: string;
+}
+
+export interface HoverCardProps {
+  open?: boolean | undefined;
+  defaultOpen?: boolean;
+  openDelay?: number;
+  closeDelay?: number;
+  disabled?: boolean;
+  placement?: OverlayPlacement;
+  ariaLabel?: string;
+}
+
+export interface ImagePreviewProps {
+  src: string;
+  alt: string;
+  caption?: string;
+  open?: boolean | undefined;
+  defaultOpen?: boolean;
+  minScale?: number;
+  maxScale?: number;
+  step?: number;
+  closeLabel?: string;
+  zoomInLabel?: string;
+  zoomOutLabel?: string;
+  resetLabel?: string;
+}
+
 /** Select the physical edge of the Drawer */
 export type DrawerSide = 'left' | 'right';
 

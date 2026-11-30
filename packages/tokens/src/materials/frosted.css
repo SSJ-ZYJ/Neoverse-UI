@@ -87,7 +87,10 @@
     --neoverse-material-frosted-group-filter: blur(var(--neoverse-material-frosted-blur-group))
       saturate(var(--neoverse-material-frosted-saturation-subtle));
 
-    --neoverse-material-frosted-field-fallback: var(--neoverse-material-frosted-base-inset);
+    --neoverse-material-frosted-field-fallback: var(
+      --neoverse-form-control-rest-tint,
+      var(--neoverse-material-frosted-base-inset)
+    );
     --neoverse-material-frosted-field-fill: color-mix(
       in srgb,
       var(--neoverse-material-frosted-field-fallback) var(--neoverse-material-frosted-opacity-field),

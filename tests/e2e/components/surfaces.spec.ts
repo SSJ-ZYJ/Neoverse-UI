@@ -88,6 +88,7 @@ test.describe('surfaces', () => {
         await expect(indicator).toHaveCSS('opacity', '1');
         await expect(indicator).not.toHaveCSS('background-image', 'none');
         await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+        if (theme === 'dark') await expect(indicator).toHaveCSS('box-shadow', /inset/);
         const activeTab = tabs.locator('[role="tab"][aria-selected="true"]');
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
         // Compare the final plate with the tab after any resize from font loading.
@@ -205,6 +206,7 @@ test.describe('surfaces', () => {
         await expect(indicator).toHaveCSS('opacity', '1');
         await expect(indicator).not.toHaveCSS('background-image', 'none');
         await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+        if (theme === 'dark') await expect(indicator).toHaveCSS('box-shadow', /inset/);
         const [paginationBox, parentBox, ellipsisBox, firstPageBox] = await Promise.all([
           pagination.boundingBox(),
           pagination.evaluate((element) => {
@@ -546,37 +548,130 @@ test.describe('surfaces', () => {
     await expect(statCard).not.toBeEmpty();
   });
 
-  test('Disclosure deepens its field on press without swapping to the press shadow', async ({
+  test('nested control corners stay geometrically concentric with their owner', async ({
     page,
   }) => {
+    const measure = (outerSelector: string, innerSelector: string) =>
+      page.evaluate(
+        ({ outerSelector, innerSelector }) => {
+          const outer = document.querySelector<HTMLElement>(outerSelector);
+          const inner = document.querySelector<HTMLElement>(innerSelector);
+          if (outer === null || inner === null) {
+            throw new Error(`Missing concentric pair: ${outerSelector} / ${innerSelector}`);
+          }
+          const outerStyle = getComputedStyle(outer);
+          const innerStyle = getComputedStyle(inner);
+          const zoom = Number.parseFloat(outerStyle.zoom) || 1;
+          const outerRect = outer.getBoundingClientRect();
+          const innerRect = inner.getBoundingClientRect();
+          const readCorners = (value: string) => {
+            const parts = value.split(/\s+/);
+            const x = Number.parseFloat(parts[0] ?? '0');
+            return { x, y: Number.parseFloat(parts[1] ?? parts[0] ?? '0') };
+          };
+          return {
+            outer: readCorners(outerStyle.borderTopLeftRadius),
+            inner: readCorners(innerStyle.borderTopLeftRadius),
+            gapX:
+              Math.min(innerRect.left - outerRect.left, outerRect.right - innerRect.right) / zoom,
+            gapY:
+              Math.min(innerRect.top - outerRect.top, outerRect.bottom - innerRect.bottom) / zoom,
+          };
+        },
+        { outerSelector, innerSelector },
+      );
+    const expectConcentric = async (outerSelector: string, innerSelector: string) => {
+      const geometry = await measure(outerSelector, innerSelector);
+      expect(geometry.inner.x, `${outerSelector} horizontal`).toBeCloseTo(
+        geometry.outer.x - geometry.gapX,
+        0,
+      );
+      expect(geometry.inner.y, `${outerSelector} vertical`).toBeCloseTo(
+        geometry.outer.y - geometry.gapY,
+        0,
+      );
+    };
+
+    await page.goto('/frame?theme=light&lang=en#controls-surface');
+    await expectConcentric(
+      '#controls-surface .ui-control-surface',
+      '#controls-surface .ui-navigation-item',
+    );
+
+    await page.goto('/frame?theme=light&lang=en#data-display-tabs');
+    await expectConcentric('#data-display-tabs .ui-tabs__list', '#data-display-tabs .ui-tabs__tab');
+
+    await page.goto('/frame?theme=light&lang=en#data-display-disclosure');
+    await expectConcentric(
+      '#data-display-disclosure .ui-disclosure',
+      '#data-display-disclosure .ui-disclosure > summary',
+    );
+
+    await page.goto('/frame?theme=light&lang=en#controls');
+    await expectConcentric(
+      '.ui-segmented-control[data-shape="rounded"]',
+      '.ui-segmented-control[data-shape="rounded"] .ui-segmented-control__option',
+    );
+
+    await page.goto('/frame?theme=light&lang=en#dock');
+    await expectConcentric(
+      '[data-dock-specimen="standard"] .ui-dock',
+      '[data-dock-specimen="standard"] .ui-navigation-item',
+    );
+    // A trailing tray that carries a segmented control is an independent shape
+    // island; navigation.spec.ts verifies the tray adopts the segmented shape.
+  });
+
+  test('Disclosure press keeps the hover chevron and reveals the open indicator color', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.use.hasTouch === true,
+      'Touch input has no hover state to distinguish from press',
+    );
     await page.goto('/frame?theme=light&lang=en#data-display-disclosure');
     const details = page.locator('#data-display-disclosure .ui-disclosure').first();
     const summary = details.locator('summary');
-    const shadow = () =>
+    const read = () =>
       summary.evaluate((element) => {
         const owner = element.closest('.ui-disclosure');
         if (!(owner instanceof HTMLElement)) throw new Error('The disclosure owner is missing');
-        return getComputedStyle(owner).boxShadow;
+        return {
+          chevron: getComputedStyle(element, '::after').color,
+          open: owner.hasAttribute('open'),
+          shadow: getComputedStyle(owner).boxShadow,
+        };
       });
-    const pressShadow = await page.evaluate(() => {
-      const probe = document.createElement('span');
-      probe.style.position = 'fixed';
-      probe.style.opacity = '0';
-      probe.style.boxShadow = 'var(--neoverse-effect-press-shadow)';
-      document.body.append(probe);
-      const value = getComputedStyle(probe).boxShadow;
-      probe.remove();
-      return value;
-    });
+    const colorFor = (property: string) =>
+      page.evaluate((property) => {
+        const probe = document.createElement('span');
+        probe.style.color = `var(${property})`;
+        document.body.append(probe);
+        const value = getComputedStyle(probe).color;
+        probe.remove();
+        return value;
+      }, property);
 
-    const rest = await shadow();
+    const rest = await read();
+    const hoverColor = await colorFor('--neoverse-disclosure-active-foreground');
+    const openColor = await colorFor('--neoverse-disclosure-active-indicator-foreground');
+
     await summary.hover();
+    await expect.poll(async () => (await read()).chevron).toBe(hoverColor);
+    const hovered = await read();
+
     await page.mouse.down();
     try {
-      await expect.poll(shadow).not.toBe(rest);
-      expect(await shadow()).not.toBe(pressShadow);
+      await page.waitForTimeout(250);
+      const pressed = await read();
+      expect(pressed.chevron).toBe(hovered.chevron);
+      expect(pressed.shadow).toBe(rest.shadow);
+      expect(pressed.open).toBe(false);
     } finally {
       await page.mouse.up();
     }
+
+    await expect.poll(async () => (await read()).open).toBe(true);
+    await expect.poll(async () => (await read()).chevron).toBe(openColor);
   });
 });

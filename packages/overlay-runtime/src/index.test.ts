@@ -579,6 +579,7 @@ test('native top-layer popovers ignore ancestor CSS scale while preserving CSS z
     parentElement: stageAncestor,
     showPopover: () => undefined,
     hidePopover: () => undefined,
+    hasAttribute: (name: string) => name === 'popover',
     matches: (selector: string) => selector === ':popover-open',
     classList: { contains: () => false },
     offsetWidth: 160,

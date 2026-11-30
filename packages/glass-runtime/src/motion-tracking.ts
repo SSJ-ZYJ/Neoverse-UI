@@ -8,6 +8,9 @@ export const motionStaticSelector = [
   '.ui-tabs__indicator',
   '.ui-pagination__indicator',
   '.ui-segmented-control__slider',
+  '.ui-slider__fill',
+  '.ui-slider__input',
+  '.ui-slider__readout',
 ].join(', ');
 
 const staticTransitionProperty =

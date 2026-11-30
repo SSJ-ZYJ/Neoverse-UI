@@ -37,7 +37,7 @@
   grid-template-rows: var(--neoverse-playground-layout-preview-header-height) minmax(0, 1fr);
   overflow: hidden;
   border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
-  border-radius: var(--neoverse-radius-control-inner);
+  border-radius: var(--neoverse-radius-control-compact);
   background: var(--neoverse-color-surface-subtle);
 }
 

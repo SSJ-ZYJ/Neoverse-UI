@@ -22,8 +22,8 @@ const copy = {
     '提供 macOS、Windows、Linux 与自动识别的多套标题栏样式，并在命令行片段中自动识别系统与应用图标。',
   ),
   galleryLabel: localized(
-    'Click any detected OS, terminal, browser or runtime chip to preview its command line icon:',
-    '点击下方系统、终端、浏览器或运行时图标即可预览命令行图标效果：',
+    'Click any detected OS, terminal or runtime chip to preview its command line icon:',
+    '点击下方系统、终端或运行时图标即可预览命令行图标效果：',
   ),
 };
 
@@ -37,6 +37,11 @@ const iconGallery: ReadonlyArray<{
   { value: 'windows', glyph: 'windows', label: 'Windows' },
   { value: 'linux', glyph: 'linux', label: 'Linux' },
   { value: 'ubuntu', glyph: 'ubuntu', label: 'Ubuntu' },
+  { value: 'debian', glyph: 'debian', label: 'Debian' },
+  { value: 'arch', glyph: 'arch', label: 'Arch Linux' },
+  { value: 'fedora', glyph: 'fedora', label: 'Fedora' },
+  { value: 'android', glyph: 'android', label: 'Android' },
+  { value: 'ios', glyph: 'ios', label: 'iOS' },
   { value: 'windows-terminal', glyph: 'windows-terminal', label: 'Windows Terminal' },
   { value: 'powershell', glyph: 'powershell', label: 'PowerShell' },
   { value: 'bash', glyph: 'bash', label: 'Bash' },
@@ -45,10 +50,6 @@ const iconGallery: ReadonlyArray<{
   { value: 'iterm2', glyph: 'iterm2', label: 'iTerm2' },
   { value: 'warp', glyph: 'warp', label: 'Warp' },
   { value: 'ghostty', glyph: 'ghostty', label: 'Ghostty' },
-  { value: 'chrome', glyph: 'chrome', label: 'Chrome' },
-  { value: 'edge', glyph: 'edge', label: 'Edge' },
-  { value: 'safari', glyph: 'safari', label: 'Safari' },
-  { value: 'firefox', label: 'Firefox', glyph: 'firefox' },
   { value: 'bun', glyph: 'bun', label: 'Bun' },
   { value: 'node', glyph: 'node', label: 'Node.js' },
 ];

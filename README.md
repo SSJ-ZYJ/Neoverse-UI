@@ -97,19 +97,20 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 
 ## Components
 
-The current source exposes the same **37 components** in both frameworks:
+The current source exposes the same **64 components** in both frameworks:
 
 | Group | Components |
 | --- | --- |
 | Actions | `UiButton`, `UiIconButton`, `UiAction` |
 | Surfaces | `UiSurface`, `UiCard`, `UiControlSurface` |
-| Navigation | `UiDock`, `UiNavigationItem`, `UiBreadcrumb`, `UiSegmentedControl` |
-| Forms | `UiField`, `UiInput`, `UiTextarea`, `UiSelect`, `UiCheckbox`, `UiRadioGroup`, `UiSwitch` |
-| Overlays | `UiPopover`, `UiDropdownMenu`, `UiContextMenu` |
-| Feedback | `UiBadge`, `UiStatusIndicator`, `UiNotice`, `UiTooltipSurface`, `UiSkeleton` |
-| Data | `UiTable`, `UiDisclosure`, `UiStatCard`, `UiTimeline`, `UiStepFlow` |
+| Navigation | `UiDock`, `UiNavigationItem`, `UiBreadcrumb`, `UiSegmentedControl`, `UiTableOfContents`, `UiSidebar` |
+| Forms | `UiField`, `UiInput`, `UiTextarea`, `UiSelect`, `UiCheckbox`, `UiRadioGroup`, `UiSwitch`, `UiNumberInput`, `UiSlider`, `UiInputGroup`, `UiOTPInput`, `UiCombobox`, `UiMultiSelect`, `UiDatePicker` |
+| Overlays | `UiPopover`, `UiDropdownMenu`, `UiContextMenu`, `UiHoverCard`, `UiImagePreview`, `UiCommand` |
+| Feedback | `UiBadge`, `UiStatusIndicator`, `UiNotice`, `UiTooltipSurface`, `UiSkeleton`, `UiProgress`, `UiSpinner`, `UiTag` |
+| Data | `UiTable`, `UiDisclosure`, `UiStatCard`, `UiTimeline`, `UiStepFlow`, `UiDivider`, `UiDataTable` |
+| Content | `UiProse`, `UiCodeBlock` |
 | Terminal | `UiTerminalSurface`, `UiTerminalTranscript`, `UiTerminalLine`, `UiTerminalPrompt`, `UiTerminalEcho` |
-| Scroll and presence | `UiScrollbar`, `UiPresence` |
+| Scroll and presence | `UiScrollbar`, `UiScrollArea`, `UiPresence` |
 
 Buttons use `primary`, `secondary` and `ghost`; sizes are `sm`, `md` and `lg`. Forms support disabled, read-only and validation states. Menus and segmented controls support keyboard navigation.
 
@@ -143,6 +144,8 @@ Then omit the component package's `index.css` import. Use semantic utilities or 
 - **Reuse shared surfaces and recessed wells**: Use `UiCard`, `UiControlSurface`, and `.ui-surface-well` (for recessed tracks, plots, and embedded preview stages) instead of custom borders or backgrounds so surfaces adapt across Aurora Glass, Solid, and Frosted automatically. Do not add top white inset strokes (`inset 0 1px 0`) over controls, form fields, badges, or notices.
 - **Reuse `@neoverse-ui/motion` primitives**: Drive disclosure panels, layout width/size changes, motion tracks, shape changes, and route/content swaps with `@neoverse-ui/motion` (`animateDisclosure`, `animateLayoutWidths`, `attachLayoutSizeMotion`, `animateMotionTrack`, `startViewTransition`, and `--neoverse-motion-shape-transition`) rather than hardcoded CSS animations. Note that `motionDistances` exports CSS custom-property names (`--neoverse-motion-distance-*`), so wrap them in `var(...)` in CSS or resolve pixel lengths with `resolveMotionDistance()`.
 - **Preserve floating elevation around scroll and transition regions**: `UiTable` and `UiSegmentedControl` carry floating outer shadows across all three materials; avoid wrapping them in tight `overflow: hidden` boxes without shadow clearance. When using `variant: 'dissolve'`, place `data-neoverse-dissolve` directly on the dissolving surface rather than on a separate painted wrapper.
+- **Keep segmented shape and inner corners paired**: `UiSegmentedControl` `shape` is one geometry contract. `pill` keeps the outer shell, options and slider pill; `rounded` keeps a rounded-rectangle outer shell and derives the option and slider radius from the same outer radius and inset. Never pair a rounded-rectangle shell with pill options/slider, never pair a pill shell with rounded options, and never override only the shell or only the inner layer. The selected slider is part of that contract, not a separate style. A host trailing tray that carries a segmented control adopts the same shape: never force a rounded tray around a pill segmented control.
+- **Use a project icon library for Code Block language logos**: The built-in `TS` mark is a fallback. See [Code Block language icons](docs/architecture/README.md#code-block-language-icons) for Vue and React examples using Simple Icons.
 
 ## Packages
 

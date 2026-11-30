@@ -15,7 +15,7 @@ export function showAnchoredOverlay(options: AnchoredOverlayOptions): void {
     } else positionAnchoredOverlay(options);
   } else {
     openOverlayWithMotion(overlay, options.trigger ?? options.point, () => {
-      if (supportsPopover(overlay)) overlay.showPopover();
+      if (options.topLayer !== false && supportsPopover(overlay)) overlay.showPopover();
       else overlay.classList.add(fallbackOpenClass);
       positionAnchoredOverlay(options);
     });
@@ -52,7 +52,7 @@ function releaseOverlayFocus(options: AnchoredOverlayOptions): void {
 }
 
 export function hideAnchoredOverlay(options: AnchoredOverlayOptions): void {
-  if (supportsPopover(options.overlay)) {
+  if (options.topLayer !== false && supportsPopover(options.overlay)) {
     if (options.overlay.matches(':popover-open')) options.overlay.hidePopover();
   } else {
     refreshOverlayExit(options.overlay);

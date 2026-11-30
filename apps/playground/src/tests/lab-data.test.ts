@@ -259,6 +259,24 @@ test('routes only family pages and keeps old module hashes for the frame', () =>
   expect(resolveGalleryHash('foundation-prose')).toBeNull();
 });
 
+test('registers Divider only on its canonical inspection page', () => {
+  const dividers = labSpecimens.filter((specimen) =>
+    specimen.apiNames.some((apiName) => apiName === 'UiDivider'),
+  );
+  expect(dividers.map((specimen) => specimen.id)).toEqual(['content-divider']);
+  expect(resolveLabHash('content-divider')?.canvas).toBe('stage');
+  expect(resolveLabHash('data-display-divider')).toBeNull();
+});
+
+test('registers Code Block only on its canonical inspection page', () => {
+  const codeBlocks = labSpecimens.filter((specimen) =>
+    specimen.apiNames.some((apiName) => apiName === 'UiCodeBlock'),
+  );
+  expect(codeBlocks.map((specimen) => specimen.id)).toEqual(['content-code-block']);
+  expect(resolveLabHash('content-code-block')?.canvas).toBe('stage');
+  expect(resolveLabHash('data-display-code-block')).toBeNull();
+});
+
 test('keeps the pre-paint docs hash cache equal to the docs catalogue', () => {
   const docsPages = labFamilies
     .flatMap((family) => specimensForFamily(family.id))

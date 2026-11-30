@@ -7,7 +7,36 @@
     max-width: 100%;
     min-height: 0;
     isolation: isolate;
-    border-radius: var(--neoverse-radius-control);
+    border-radius: var(--neoverse-dock-radius);
+    /* The navigation plate's visible inset is the navigation edge inset on
+       every side. A full-height trailing tray sits at the block inset; the
+       shorter segmented tray overrides its vertical radius in its own rule. */
+    --neoverse-control-surface-inner-radius: max(
+      var(--neoverse-space-0),
+      calc(
+        var(--neoverse-dock-radius) -
+        var(--neoverse-control-surface-boundary-width) -
+        var(--neoverse-control-surface-navigation-edge-inset)
+      )
+    );
+    --neoverse-control-surface-trailing-radius:
+      max(
+        var(--neoverse-space-0),
+        calc(
+          var(--neoverse-dock-radius) -
+          var(--neoverse-control-surface-boundary-width) -
+          var(--neoverse-control-surface-navigation-edge-inset)
+        )
+      )
+      /
+      max(
+        var(--neoverse-space-0),
+        calc(
+          var(--neoverse-dock-radius) -
+          var(--neoverse-control-surface-boundary-width) -
+          var(--neoverse-control-surface-padding-block)
+        )
+      );
     --neoverse-control-surface-gap: var(--neoverse-space-0);
     --neoverse-control-surface-divider-gap: var(--neoverse-space-2);
   }

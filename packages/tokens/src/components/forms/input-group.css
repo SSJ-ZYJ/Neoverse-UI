@@ -1,0 +1,17 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-input-group-radius: var(--neoverse-form-control-radius);
+    --neoverse-input-group-min-height: var(--neoverse-form-control-min-height);
+    --neoverse-input-group-addon-padding-inline: var(--neoverse-space-3);
+    --neoverse-input-group-addon-background: var(--neoverse-surface-inset-rest-background);
+    --neoverse-input-group-addon-foreground: var(--neoverse-color-text-secondary);
+    --neoverse-input-group-addon-hover-background: var(--neoverse-surface-inset-hover-background);
+    --neoverse-input-group-addon-disabled-foreground: var(
+      --neoverse-form-control-disabled-foreground
+    );
+    --neoverse-input-group-divider: var(--neoverse-color-border-subtle);
+    --neoverse-input-group-focus-shadow: 0 0 0 var(--neoverse-focus-ring-width)
+      var(--neoverse-color-focus-ring);
+    --neoverse-input-group-gap: var(--neoverse-space-1);
+  }
+}

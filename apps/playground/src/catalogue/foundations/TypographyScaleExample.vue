@@ -50,7 +50,7 @@ function sampleFor(className: string): string {
       </dl>
     </section>
 
-    <details class="border-t border-subtle pt-3">
+    <details class="nv-disclosure border-t border-subtle pt-3">
       <summary class="cursor-pointer text-label-md text-primary">
         {{ localize(moduleCopy.typography.scale.reference, props.locale) }}
       </summary>

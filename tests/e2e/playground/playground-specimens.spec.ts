@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { chooseOption, showInspector } from '../../support/playground';
 
 test('every Explorer specimen opens a nonempty, independently sized preview', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -62,9 +63,7 @@ test('foundation and comparison entries open the docs canvas without stage inspe
     '#materials-core',
     '#materials-foundation',
     '#materials-presets',
-    '#content-code-block',
     '#content-callout',
-    '#content-divider',
   ] as const) {
     await page.goto(`/?theme=system&lang=en${hash}`, { waitUntil: 'domcontentloaded' });
     const docs = page.locator(`[data-design-lab-region="docs"]${hash}`);
@@ -507,7 +506,241 @@ test('the Disclosure specimen uses the reading measure in the Design Lab', async
   expect(geometry.specimen).toBeGreaterThan(300);
 });
 
-test('violet primitive palette, GFM callouts, code blocks, dividers, and 3-column material comparisons render directly', async ({
+test('Code Block switches languages beside the existing fenced examples in the shell and frame', async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?theme=light&lang=en#content-code-block', { waitUntil: 'domcontentloaded' });
+  const stage = page.locator('[data-design-lab-region="specimen"]#content-code-block');
+  const interactive = stage.locator('[data-specimen-code-block]');
+  const tabs = interactive.getByRole('tab');
+  await expect(tabs).toHaveCount(3);
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(interactive.locator('pre')).toHaveAttribute('data-language', 'ts');
+  await expect(interactive.locator('pre')).toHaveAttribute('role', 'tabpanel');
+  await expect(interactive).toHaveCSS('margin-top', '0px');
+
+  const indicator = interactive.locator('.ui-code-block__tab-indicator');
+  const indicatorAlignment = () =>
+    interactive.evaluate((figure) => {
+      const marker = figure.querySelector('.ui-code-block__tab-indicator');
+      const active = figure.querySelector('[role="tab"][aria-selected="true"]');
+      if (!marker || !active) return Number.POSITIVE_INFINITY;
+      const markerBox = marker.getBoundingClientRect();
+      const activeBox = active.getBoundingClientRect();
+      return Math.max(
+        Math.abs(markerBox.left - activeBox.left),
+        Math.abs(markerBox.width - activeBox.width),
+      );
+    });
+  await expect(indicator).toHaveAttribute('data-ready', 'true');
+  const indicatorMotion = await indicator.evaluate((element) => ({
+    duration: getComputedStyle(element).transitionDuration,
+    offset: element.style.getPropertyValue('--neoverse-selection-offset'),
+  }));
+  expect(indicatorMotion.duration).not.toBe('0s');
+  expect(indicatorMotion.offset).not.toBe('');
+  await expect.poll(indicatorAlignment).toBeLessThanOrEqual(1);
+  await tabs.nth(1).click();
+  await expect
+    .poll(() =>
+      indicator.evaluate((element) =>
+        element.style.getPropertyValue('--neoverse-selection-offset'),
+      ),
+    )
+    .not.toBe(indicatorMotion.offset);
+  await expect.poll(indicatorAlignment).toBeLessThanOrEqual(1);
+  await expect(interactive.locator('pre')).toHaveAttribute('data-language', 'py');
+  await expect(interactive.locator('code')).toContainText('def count_words');
+  await expect(interactive.locator('[data-language-icon="py"]')).toBeVisible();
+
+  const copy = interactive.locator('.ui-code-block__copy');
+  await copy.click();
+  await expect(copy).toHaveAttribute('data-copied', '');
+  await expect(copy.locator('path')).toHaveAttribute('d', 'm5 12 4 4L19 6');
+  await expect(interactive.getByRole('status')).toHaveText('Copied');
+  const copied = await copy.evaluate((element) => ({
+    color: getComputedStyle(element).color,
+    background: getComputedStyle(element).backgroundColor,
+    animation: element.querySelector('svg')?.getAnimations().length ?? 0,
+  }));
+  expect(copied.background).not.toBe('rgba(0, 0, 0, 0)');
+  expect(copied.color).not.toBe(copied.background);
+  expect(copied.animation).toBeGreaterThan(0);
+
+  await expect(interactive).toHaveAttribute('data-appearance', 'stacked');
+  const stacked = await interactive.evaluate((figure) => {
+    const tablist = figure.querySelector('[role="tablist"]');
+    const title = figure.querySelector('.neoverse-code-block__title');
+    const copyControl = figure.querySelector('.ui-code-block__copy');
+    const marker = figure.querySelector('.ui-code-block__tab-indicator');
+    if (!tablist || !title || !copyControl || !marker) throw new Error('Missing stacked header');
+    const box = (element: Element) => {
+      const rect = element.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, width: rect.width };
+    };
+    const copyBox = box(copyControl);
+    return {
+      tabs: box(tablist),
+      title: box(title),
+      copyCenter: (copyBox.top + copyBox.bottom) / 2,
+      markerWidth: box(marker).width,
+      markerBackground: getComputedStyle(marker).backgroundColor,
+    };
+  });
+  expect(stacked.tabs.bottom).toBeLessThanOrEqual(stacked.title.top + 1);
+  expect(stacked.copyCenter).toBeGreaterThanOrEqual(stacked.title.top - 1);
+  expect(stacked.copyCenter).toBeLessThanOrEqual(stacked.title.bottom + 1);
+  expect(stacked.markerWidth).toBeGreaterThan(0);
+  expect(stacked.markerBackground).not.toBe('rgba(0, 0, 0, 0)');
+
+  const inspector = await showInspector(page, testInfo.project.name === 'mobile');
+  await chooseOption(inspector, 'appearance', 'Inline');
+  await expect(interactive).not.toHaveAttribute('data-appearance');
+  await expect.poll(indicatorAlignment).toBeLessThanOrEqual(1);
+  const inline = await indicator.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return {
+      width: rect.width,
+      height: rect.height,
+      background: style.backgroundColor,
+      duration: style.transitionDuration,
+    };
+  });
+  expect(inline.width).toBeGreaterThan(0);
+  expect(inline.height).toBeGreaterThan(4);
+  expect(inline.background).not.toBe('rgba(0, 0, 0, 0)');
+  expect(inline.duration).not.toBe('0s');
+  await chooseOption(inspector, 'appearance', 'Stacked');
+  await expect(interactive).toHaveAttribute('data-appearance', 'stacked');
+
+  const legacy = stage.locator('[data-content-code-block]');
+  await expect(legacy.locator('[data-code-block]')).toHaveCount(2);
+  const caption = legacy.locator('figcaption[data-code-block-header]').first();
+  await expect(caption).toHaveCSS('margin-top', '0px');
+  await expect(caption).toHaveCSS('text-align', 'start');
+  const fence = legacy.locator('pre[data-language="bash"]');
+  await expect(fence).toBeVisible();
+  expect(await fence.evaluate((pre) => getComputedStyle(pre, '::after').content)).toBe('"bash"');
+
+  await page.goto('/frame?theme=light&lang=en#content-code-block', {
+    waitUntil: 'domcontentloaded',
+  });
+  await expect(page.locator('[data-specimen-code-block]').getByRole('tab')).toHaveCount(3);
+  await expect(page.locator('[data-content-code-block] [data-code-block]')).toHaveCount(2);
+});
+
+test('Code Block language headers remain anchored during horizontal code scrolling', async ({
+  page,
+}) => {
+  for (const theme of ['light', 'dark'] as const) {
+    await page.goto('/?theme=' + theme + '&lang=en#content-code-block', {
+      waitUntil: 'domcontentloaded',
+    });
+    const legacy = page.locator('[data-content-code-block]');
+    const fence = legacy.locator('pre[data-language="bash"]');
+    await expect(fence).toBeVisible();
+    const standalone = await fence.evaluate((pre) => {
+      const code = pre.querySelector('code');
+      if (!code) throw new Error('Missing code scrollport');
+      if (!(pre instanceof HTMLElement)) throw new Error('Invalid fence');
+      pre.style.maxInlineSize = 'min(100%, 280px)';
+      const before = pre.getBoundingClientRect();
+      const header = getComputedStyle(pre, '::after');
+      const content = header.content;
+      const alignment = header.textAlign;
+      code.scrollLeft = code.scrollWidth;
+      return {
+        content,
+        alignment,
+        outerWidth: pre.clientWidth,
+        outerScrollWidth: pre.scrollWidth,
+        outerScroll: pre.scrollLeft,
+        codeScroll: code.scrollLeft,
+        rightBefore: before.right,
+        rightAfter: pre.getBoundingClientRect().right,
+      };
+    });
+    expect(standalone.content).toBe('"bash"');
+    expect(standalone.alignment).toBe('end');
+    expect(standalone.outerScrollWidth).toBe(standalone.outerWidth);
+    expect(standalone.outerScroll).toBe(0);
+    expect(standalone.codeScroll).toBeGreaterThan(0);
+    expect(standalone.rightAfter).toBe(standalone.rightBefore);
+
+    // Measure text glyph ranges, not the line box or the scrollbar position.
+    const endpoints = await fence.evaluate((pre) => {
+      const code = pre.querySelector('code');
+      if (!code) throw new Error('Missing code scrollport');
+      const measure = (first: Text, last: Text, lastOffset: number) => {
+        const start = document.createRange();
+        start.setStart(first, 0);
+        start.setEnd(first, 1);
+        const end = document.createRange();
+        end.setStart(last, lastOffset - 1);
+        end.setEnd(last, lastOffset);
+        const bounds = pre.getBoundingClientRect();
+        code.scrollLeft = 0;
+        const left = start.getBoundingClientRect().left - bounds.left;
+        code.scrollLeft = code.scrollWidth;
+        const right = bounds.right - end.getBoundingClientRect().right;
+        return { left, right, scroll: code.scrollLeft };
+      };
+      const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+      const textNodes: Text[] = [];
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (node instanceof Text && node.data.trim()) textNodes.push(node);
+      }
+      const first = textNodes[0];
+      const last = textNodes.at(-1);
+      if (!first || !last) throw new Error('Missing source text');
+      const highlighted = measure(first, last, last.length);
+      const longest = code.textContent ?? '';
+      code.textContent = longest + '\nshort';
+      const raw = code.firstChild;
+      if (!(raw instanceof Text)) throw new Error('Missing plain source');
+      const plain = measure(raw, raw, longest.length);
+      return {
+        highlighted,
+        plain,
+        startPadding: Number.parseFloat(getComputedStyle(code).paddingInlineStart),
+        endPadding: Number.parseFloat(getComputedStyle(code).paddingInlineEnd),
+      };
+    });
+    expect(endpoints.endPadding).toBe(endpoints.startPadding * 2);
+    for (const endpoint of [endpoints.highlighted, endpoints.plain]) {
+      expect(endpoint.scroll).toBeGreaterThan(0);
+      expect(endpoint.left).toBeGreaterThanOrEqual(endpoints.startPadding - 1);
+      expect(endpoint.right).toBeGreaterThanOrEqual(endpoints.endPadding - 1);
+      expect(endpoint.right).toBeLessThanOrEqual(endpoints.endPadding + 1);
+    }
+
+    const structured = legacy.locator('figure[data-code-block]').first();
+    const position = await structured.evaluate((figure) => {
+      const pre = figure.querySelector('pre');
+      const label = figure.querySelector('.neoverse-code-block__language');
+      if (!pre || !label) throw new Error('Missing code header');
+      if (!(figure instanceof HTMLElement)) throw new Error('Invalid figure');
+      figure.style.maxInlineSize = 'min(100%, 280px)';
+      const before = label.getBoundingClientRect();
+      pre.scrollLeft = pre.scrollWidth;
+      const after = label.getBoundingClientRect();
+      return {
+        scroll: pre.scrollLeft,
+        before: before.right,
+        after: after.right,
+        edge: figure.getBoundingClientRect().right,
+      };
+    });
+    expect(position.scroll).toBeGreaterThan(0);
+    expect(position.after).toBeCloseTo(position.before, 1);
+    expect(position.after).toBeLessThanOrEqual(position.edge);
+  }
+});
+
+test('violet primitive palette, GFM callouts, dividers, and 3-column material comparisons render directly', async ({
   page,
 }, testInfo) => {
   await page.goto('/?theme=light&lang=en#foundation-colors', { waitUntil: 'domcontentloaded' });
@@ -522,12 +755,27 @@ test('violet primitive palette, GFM callouts, code blocks, dividers, and 3-colum
     await expect(page.locator(`[data-callout="${tone}"]`)).toBeVisible();
   }
 
-  await page.goto('/?theme=light&lang=en#content-code-block', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('[data-content-code-block] [data-code-block]')).toHaveCount(2);
-
   await page.goto('/?theme=light&lang=en#content-divider', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('[data-content-divider] hr')).toHaveCount(7);
-  await expect(page.locator('[data-content-divider] .ui-divider--label')).toBeVisible();
+  const divider = page.locator('#content-divider [data-content-divider]');
+  await expect(divider.locator('hr')).toHaveCount(7);
+  await expect(divider.locator('[data-specimen-divider]')).toBeVisible();
+  await expect(divider.locator('[data-specimen-divider]')).toHaveAttribute(
+    'aria-orientation',
+    'horizontal',
+  );
+  const inspector = await showInspector(page, testInfo.project.name === 'mobile');
+  await chooseOption(inspector, 'orientation', 'Vertical');
+  await expect(divider.locator('[data-specimen-divider]')).toHaveAttribute(
+    'aria-orientation',
+    'vertical',
+  );
+
+  await page.goto('/frame?theme=light&lang=en#content-divider', { waitUntil: 'domcontentloaded' });
+  await expect(divider.locator('hr')).toHaveCount(7);
+  await expect(divider.locator('[data-specimen-divider]')).toHaveAttribute(
+    'aria-orientation',
+    'horizontal',
+  );
 
   if (testInfo.project.name === 'desktop') {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -545,5 +793,127 @@ test('violet primitive palette, GFM callouts, code blocks, dividers, and 3-colum
       expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThanOrEqual(2);
       expect(Math.abs(boxes[1].y - boxes[2].y)).toBeLessThanOrEqual(2);
     }
+  }
+});
+
+test('labeled dividers keep the paint off the caption without flattening their variants', async ({
+  page,
+}) => {
+  await page.goto('/?theme=light&lang=en#content-divider', { waitUntil: 'domcontentloaded' });
+  const comparisons = page.locator('[data-divider-labeled]');
+  await expect(comparisons).toHaveCount(7);
+
+  const variants = await comparisons.evaluateAll((dividers) =>
+    dividers.map((divider) => {
+      const caption = document.createRange();
+      caption.selectNodeContents(divider);
+      const box = divider.getBoundingClientRect();
+      const text = caption.getBoundingClientRect();
+      const row = getComputedStyle(divider);
+      const side = getComputedStyle(divider, '::before');
+      return {
+        name: divider.getAttribute('data-divider-labeled'),
+        fits: text.height > 0 && text.top >= box.top && text.bottom <= box.bottom,
+        background: row.backgroundImage,
+        border: row.borderBlockStartWidth,
+        line: side.borderBlockStartStyle,
+        weight: Number.parseFloat(side.borderBlockStartWidth),
+        image: side.backgroundImage,
+      };
+    }),
+  );
+
+  expect(
+    variants.every(
+      ({ fits, background, border }) => fits && background === 'none' && border === '0px',
+    ),
+  ).toBe(true);
+  const byName = new Map(variants.map((variant) => [variant.name, variant]));
+  expect(byName.get('dashed')?.line).toBe('dashed');
+  expect(byName.get('dotted')?.line).toBe('dotted');
+  expect(byName.get('double')?.line).toBe('double');
+  expect(byName.get('strong')?.weight).toBeGreaterThan(byName.get('solid')?.weight ?? 0);
+  expect(byName.get('fade')?.image).toContain('linear-gradient');
+  expect(byName.get('dots')?.image.match(/radial-gradient/g)).toHaveLength(3);
+});
+
+test('readers can compare distinct contents outlines and follow the same current section', async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?theme=light&lang=en#navigation-toc');
+  const stage = page.locator('#navigation-toc');
+  const outlines = stage.locator('[data-specimen-contents]');
+  const rail = stage.locator('[data-specimen-contents="rail"]');
+  await expect(outlines).toHaveCount(1);
+  await expect(rail.getByRole('list')).toHaveCSS('border-inline-start-width', '0px');
+  const current = rail.locator('a[aria-current="location"]');
+  await expect(current).toHaveCount(1);
+  expect(await current.evaluate((link) => getComputedStyle(link, '::before').content)).toBe('none');
+  const geometry = await rail.getByRole('link').evaluateAll((links) => ({
+    rootIndent: Number.parseFloat(getComputedStyle(links[0]!).paddingInlineStart),
+    childIndent: Number.parseFloat(getComputedStyle(links[2]!).paddingInlineStart),
+  }));
+  expect(geometry.childIndent).toBeGreaterThan(geometry.rootIndent);
+
+  const mobile = testInfo.project.name === 'mobile';
+  const inspector = await showInspector(page, mobile);
+  await chooseOption(inspector, 'appearance', 'Compare all three');
+  if (mobile) await page.keyboard.press('Escape');
+  await expect(outlines).toHaveCount(3);
+
+  const bulleted = stage.locator('[data-specimen-contents="bulleted"]');
+  const markers = await bulleted
+    .getByRole('link')
+    .evaluateAll((links) =>
+      links.slice(1, 3).map((link) => getComputedStyle(link, '::before').backgroundColor),
+    );
+  expect(markers[0]).not.toBe(markers[1]);
+  const numbered = stage.locator('[data-specimen-contents="numbered"]');
+  const numberedChild = numbered.getByRole('link', { name: 'Adapters', exact: true });
+  await expect(numberedChild).toContainText('5');
+
+  await stage.locator('[data-specimen-reading-pane]').evaluate((pane) => {
+    const heading = pane.querySelector('#spec-toc-adapters');
+    if (heading === null) throw new Error('The reading section is missing');
+    pane.scrollTop += heading.getBoundingClientRect().top - pane.getBoundingClientRect().top - 48;
+  });
+  for (const outline of [rail, bulleted, numbered]) {
+    await expect(outline.locator('a[aria-current="location"]')).toHaveAttribute(
+      'href',
+      '#spec-toc-adapters',
+    );
+    const marker = outline.locator('.ui-toc__indicator');
+    await expect
+      .poll(() =>
+        outline.evaluate((root) => {
+          const indicator = root.querySelector('.ui-toc__indicator');
+          const active = root.querySelector('a[aria-current="location"]');
+          if (!indicator || !active) return Number.POSITIVE_INFINITY;
+          const indicatorBox = indicator.getBoundingClientRect();
+          const activeBox = active.getBoundingClientRect();
+          return Math.max(
+            Math.abs(indicatorBox.left - activeBox.left),
+            Math.abs(indicatorBox.top - activeBox.top),
+            Math.abs(indicatorBox.width - activeBox.width),
+            Math.abs(indicatorBox.height - activeBox.height),
+          );
+        }),
+      )
+      .toBeLessThanOrEqual(1);
+    const paint = await marker.evaluate((indicator) => {
+      const style = getComputedStyle(indicator);
+      const rect = indicator.getBoundingClientRect();
+      return {
+        fill: style.backgroundColor,
+        radius: Number.parseFloat(style.borderRadius),
+        width: rect.width,
+        duration: style.transitionDuration,
+      };
+    });
+    expect(paint.fill).not.toBe('rgba(0, 0, 0, 0)');
+    expect(paint.radius).toBeGreaterThan(0);
+    expect(paint.width).toBeGreaterThan(0);
+    expect(paint.duration).not.toBe('0s');
   }
 });

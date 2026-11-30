@@ -56,7 +56,7 @@ const props = defineProps<ColorSwatchCellProps>();
   block-size: var(--neoverse-space-8);
   overflow: hidden;
   border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-default);
-  border-radius: var(--neoverse-radius-control-inner);
+  border-radius: var(--neoverse-radius-control-compact);
   background-color: var(--neoverse-color-surface-canvas);
   contain: strict;
 }

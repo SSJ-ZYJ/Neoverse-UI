@@ -177,7 +177,21 @@
 
   .ui-input-number__step:disabled {
     color: var(--neoverse-form-control-disabled-foreground);
+    cursor: not-allowed;
+  }
+
+  .ui-input-number:has(> .ui-input:disabled) {
+    cursor: not-allowed;
+  }
+
+  .ui-input-number[data-readonly]:not(:has(> .ui-input:disabled)) .ui-input-number__step:disabled {
     cursor: default;
+  }
+
+  @media (forced-colors: active) {
+    .ui-input-number__step:disabled {
+      color: GrayText;
+    }
   }
 
   .ui-input-number__indicator {

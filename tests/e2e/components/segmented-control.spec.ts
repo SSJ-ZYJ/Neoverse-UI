@@ -395,11 +395,12 @@ test.describe('segmented control', () => {
 
     test(`segmented control preserves the Aurora Glass well and pill/rounded geometry in ${theme}`, async ({
       page,
+      browserName,
     }, testInfo) => {
-      await page.goto(`/frame?theme=${theme}&lang=en#controls-segmented-control`, {
+      await page.goto(`/frame?theme=${theme}&lang=en#controls`, {
         waitUntil: 'domcontentloaded',
       });
-      const gallery = page.locator('#controls-segmented-control');
+      const gallery = page.locator('#controls');
       const pill = gallery
         .locator('[role="radiogroup"][data-shape="pill"][data-surface="auto"]')
         .first();
@@ -412,11 +413,15 @@ test.describe('segmented control', () => {
       const pillMetrics = await pill.evaluate((element) => {
         const style = getComputedStyle(element);
         const slider = element.querySelector<HTMLElement>('.ui-segmented-control__slider');
+        const option = element.querySelector<HTMLElement>('.ui-segmented-control__option');
         const sliderStyle = slider ? getComputedStyle(slider) : null;
         return {
           radius: Number.parseFloat(style.borderTopLeftRadius),
           bg: style.backgroundColor,
           backdrop: style.backdropFilter,
+          optionRadius: option
+            ? Number.parseFloat(getComputedStyle(option).borderTopLeftRadius)
+            : 0,
           sliderRadius: sliderStyle ? Number.parseFloat(sliderStyle.borderTopLeftRadius) : 0,
           sliderBgColor: sliderStyle?.backgroundColor ?? '',
           sliderBgImage: sliderStyle?.backgroundImage ?? '',
@@ -427,6 +432,7 @@ test.describe('segmented control', () => {
         };
       });
       expect(pillMetrics.radius).toBeGreaterThanOrEqual(999);
+      expect(pillMetrics.optionRadius).toBeGreaterThanOrEqual(999);
       expect(pillMetrics.sliderRadius).toBeGreaterThanOrEqual(999);
       expect(pillMetrics.bg).toContain('/ 0.15');
       expect(pillMetrics.backdrop).toContain('blur(12px)');
@@ -436,42 +442,77 @@ test.describe('segmented control', () => {
       expect(pillMetrics.sliderBgImage).toContain('linear-gradient');
       expect(pillMetrics.sliderBgOrigin).toContain('border-box');
       expect(pillMetrics.sliderBgRepeat).toContain('no-repeat');
-      expect(pillMetrics.sliderBoxShadow).toBe('none');
+      if (theme === 'dark') expect(pillMetrics.sliderBoxShadow).toContain('inset');
+      else expect(pillMetrics.sliderBoxShadow).toBe('none');
 
       const roundedMetrics = await rounded.evaluate((element) => {
         const style = getComputedStyle(element);
         const slider = element.querySelector<HTMLElement>('.ui-segmented-control__slider');
+        const option = element.querySelector<HTMLElement>('.ui-segmented-control__option');
         const sliderStyle = slider ? getComputedStyle(slider) : null;
         return {
           radius: Number.parseFloat(style.borderTopLeftRadius),
+          boundary: Number.parseFloat(style.borderTopWidth),
+          padding: Number.parseFloat(style.paddingTop),
+          optionRadius: option
+            ? Number.parseFloat(getComputedStyle(option).borderTopLeftRadius)
+            : 0,
           sliderRadius: sliderStyle ? Number.parseFloat(sliderStyle.borderTopLeftRadius) : 0,
           sliderBoxShadow: sliderStyle?.boxShadow ?? '',
         };
       });
       expect(roundedMetrics.radius).toBeCloseTo(12, 0);
-      expect(roundedMetrics.sliderRadius).toBeLessThan(roundedMetrics.radius);
-      expect(roundedMetrics.sliderRadius).toBeGreaterThan(6);
-      expect(roundedMetrics.sliderBoxShadow).toBe('none');
+      expect(roundedMetrics.sliderRadius).toBeCloseTo(
+        roundedMetrics.radius - roundedMetrics.boundary - roundedMetrics.padding,
+        2,
+      );
+      expect(roundedMetrics.optionRadius).toBe(roundedMetrics.sliderRadius);
+      expect(roundedMetrics.sliderBoxShadow).toBe(pillMetrics.sliderBoxShadow);
+
+      const activeOption = pill.getByRole('radio', { checked: true });
+      const slider = pill.locator('.ui-segmented-control__slider');
+      if (theme === 'dark') {
+        const { ink, plate } = await activeOption.evaluate((option, fill) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 1;
+          const context = canvas.getContext('2d');
+          if (!context) throw new Error('A 2D canvas context is required');
+          const luminanceOnWhite = (color: string) => {
+            context.fillStyle = 'white';
+            context.fillRect(0, 0, 1, 1);
+            context.fillStyle = color;
+            context.fillRect(0, 0, 1, 1);
+            const pixel = context.getImageData(0, 0, 1, 1).data;
+            const linear = (channel: number) => {
+              const value = (pixel[channel] ?? 0) / 255;
+              return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * linear(0) + 0.7152 * linear(1) + 0.0722 * linear(2);
+          };
+          return {
+            ink: luminanceOnWhite(getComputedStyle(option).color),
+            plate: luminanceOnWhite(fill),
+          };
+        }, pillMetrics.sliderBgColor);
+        // The base plate must stay dark enough for light labels even over a pale backdrop.
+        expect((ink + 0.05) / (plate + 0.05)).toBeGreaterThanOrEqual(4.5);
+      }
 
       if (!testInfo.project.use.hasTouch) {
-        const activeOption = pill.locator('.ui-segmented-control__option--active');
-        const slider = pill.locator('.ui-segmented-control__slider');
-        const restColor = await slider.evaluate((el) => getComputedStyle(el).backgroundColor);
         await activeOption.hover();
-        await expect
-          .poll(() => slider.evaluate((el) => getComputedStyle(el).backgroundColor))
-          .not.toBe(restColor);
+        await expect(slider).not.toHaveCSS('background-color', pillMetrics.sliderBgColor);
         if (theme === 'dark') {
-          const primaryHover = await slider.evaluate((el) => {
-            const probe = document.createElement('span');
-            probe.style.backgroundColor = 'var(--neoverse-control-primary-hover-background)';
-            el.parentElement?.append(probe);
-            const value = getComputedStyle(probe).backgroundColor;
-            probe.remove();
-            return value;
-          });
-          await expect(slider).toHaveCSS('background-color', primaryHover);
+          await expect(slider).toHaveCSS('background-image', pillMetrics.sliderBgImage);
         }
+      }
+
+      if (theme === 'dark' && browserName === 'chromium') {
+        const client = await page.context().newCDPSession(page);
+        await client.send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+        });
+        await expect(slider).toHaveCSS('backdrop-filter', 'none');
+        await expect(slider).toHaveCSS('background-color', /^(?:rgb\(|color\(srgb )[^/)]*\)$/);
       }
     });
   }

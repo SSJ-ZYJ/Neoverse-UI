@@ -6,6 +6,7 @@ export {
   type Material,
   type SurfacePreset,
   type SurfaceRole,
+  type TableOfContentsAppearance,
 } from '@neoverse-ui/tokens';
 export {
   type ActionClassNameOptions,
@@ -30,15 +31,43 @@ export {
   UiBadge,
   type UiBadgeProps,
 } from './components/display/badge.js';
+export {
+  UiCodeBlock,
+  type UiCodeBlockAppearance,
+  type UiCodeBlockProps,
+  type UiCodeBlockVariant,
+} from './components/display/code-block.js';
+export {
+  type DataTableSortDirection,
+  UiDataTable,
+  type UiDataTableColumn,
+  type UiDataTableProps,
+} from './components/display/data-table.js';
 export { UiDisclosure, type UiDisclosureProps } from './components/display/disclosure.js';
+export {
+  type DividerAlign,
+  type DividerOrientation,
+  type DividerVariant,
+  UiDivider,
+  type UiDividerProps,
+} from './components/display/divider.js';
 export { UiEmptyState, type UiEmptyStateProps } from './components/display/empty-state.js';
 export { type NoticeVariant, UiNotice, type UiNoticeProps } from './components/display/notice.js';
+export {
+  type ProgressSize,
+  type ProgressTone,
+  type ProgressVariant,
+  UiProgress,
+  type UiProgressProps,
+} from './components/display/progress.js';
+export { type ProseMeasure, UiProse, type UiProseProps } from './components/display/prose.js';
 export {
   type SkeletonEffect,
   type SkeletonVariant,
   UiSkeleton,
   type UiSkeletonProps,
 } from './components/display/skeleton.js';
+export { type SpinnerSize, UiSpinner, type UiSpinnerProps } from './components/display/spinner.js';
 export { UiStatCard, type UiStatCardProps } from './components/display/stat-card.js';
 export {
   type StatusIndicatorSize,
@@ -47,21 +76,42 @@ export {
   type UiStatusIndicatorProps,
 } from './components/display/status-indicator.js';
 export { UiTable, type UiTableProps } from './components/display/table.js';
+export { type TagSize, type TagVariant, UiTag, type UiTagProps } from './components/display/tag.js';
 export {
   type TimelineItem,
   UiTimeline,
   type UiTimelineProps,
 } from './components/display/timeline.js';
 export { UiCheckbox, type UiCheckboxProps } from './components/forms/checkbox.js';
+export {
+  UiCombobox,
+  type UiComboboxOption,
+  type UiComboboxProps,
+} from './components/forms/combobox.js';
+export { UiDatePicker, type UiDatePickerProps } from './components/forms/date-picker.js';
 export { UiField, type UiFieldControlAttrs, type UiFieldProps } from './components/forms/field.js';
 export type { FormControlValidation, FormControlValue } from './components/forms/form-control.js';
 export { UiInput, type UiInputProps } from './components/forms/input.js';
+export { UiInputGroup, type UiInputGroupProps } from './components/forms/input-group.js';
+export { UiMultiSelect, type UiMultiSelectProps } from './components/forms/multiselect.js';
+export { UiNumberInput, type UiNumberInputProps } from './components/forms/number-input.js';
+export {
+  type OTPInputMode,
+  UiOTPInput,
+  type UiOTPInputProps,
+} from './components/forms/otp-input.js';
 export {
   UiRadioGroup,
   type UiRadioGroupOption,
   type UiRadioGroupProps,
 } from './components/forms/radio-group.js';
 export { UiSelect, type UiSelectOption, type UiSelectProps } from './components/forms/select.js';
+export {
+  type SliderOrientation,
+  type SliderValue,
+  UiSlider,
+  type UiSliderProps,
+} from './components/forms/slider.js';
 export { UiSwitch, type UiSwitchProps } from './components/forms/switch.js';
 export { UiTextarea, type UiTextareaProps } from './components/forms/textarea.js';
 export {
@@ -91,6 +141,7 @@ export {
   UiSegmentedControl,
   type UiSegmentedControlProps,
 } from './components/navigation/segmented-control.js';
+export { UiSidebar, type UiSidebarProps } from './components/navigation/sidebar.js';
 export {
   type StepFlowItem,
   type StepFlowStatus,
@@ -103,6 +154,16 @@ export {
   type UiTabsProps,
   type UiTabsVariant,
 } from './components/navigation/tabs.js';
+export {
+  type TableOfContentsItem,
+  UiTableOfContents,
+  type UiTableOfContentsProps,
+} from './components/navigation/toc.js';
+export {
+  UiCommand,
+  type UiCommandItem,
+  type UiCommandProps,
+} from './components/overlays/command.js';
 export { UiContextMenu } from './components/overlays/context-menu.js';
 export {
   checkableState,
@@ -128,6 +189,8 @@ export {
   type UiDropdownMenuItemTone,
   type UiDropdownMenuProps,
 } from './components/overlays/dropdown-menu.js';
+export { UiHoverCard, type UiHoverCardProps } from './components/overlays/hover-card.js';
+export { UiImagePreview, type UiImagePreviewProps } from './components/overlays/image-preview.js';
 export { UiPopover, type UiPopoverProps } from './components/overlays/popover.js';
 export { UiToast, type UiToastProps } from './components/overlays/toast.js';
 export {
@@ -143,6 +206,11 @@ export {
   UiControlSurface,
   type UiControlSurfaceProps,
 } from './components/surfaces/control-surface.js';
+export {
+  type ScrollAreaOrientation,
+  UiScrollArea,
+  type UiScrollAreaProps,
+} from './components/surfaces/scroll-area.js';
 export { UiScrollbar, type UiScrollbarProps } from './components/surfaces/scrollbar.js';
 export { UiSurface, type UiSurfaceProps } from './components/surfaces/surface.js';
 export { UiTerminalEcho, type UiTerminalEchoProps } from './components/terminal/terminal-echo.js';
@@ -170,6 +238,7 @@ export {
   type UiTerminalPromptProps,
 } from './components/terminal/terminal-prompt.js';
 export type {
+  TerminalPromptPreset,
   TerminalPromptSegment,
   TerminalPromptTone,
 } from './components/terminal/terminal-prompt-context.js';

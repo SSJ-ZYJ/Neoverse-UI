@@ -7,7 +7,11 @@ import {
   useState,
 } from 'react';
 import { useCaretMotion } from '../motion/caret-motion.js';
-import { TerminalPromptContext, type TerminalPromptSegment } from './terminal-prompt-context.js';
+import {
+  TerminalPromptContext,
+  type TerminalPromptPreset,
+  type TerminalPromptSegment,
+} from './terminal-prompt-context.js';
 
 export interface UiTerminalPromptProps
   extends Omit<
@@ -20,6 +24,7 @@ export interface UiTerminalPromptProps
   suggestion?: string;
   type?: 'text' | 'password' | 'search';
   symbol?: string;
+  preset?: TerminalPromptPreset;
   segments?: readonly TerminalPromptSegment[];
   error?: boolean;
   context?: ReactNode;
@@ -36,6 +41,7 @@ export function UiTerminalPrompt({
   type = 'text',
   symbol = '❯',
   segments = [],
+  preset = 'tokyo-night',
   disabled = false,
   readOnly = false,
   error = false,
@@ -133,6 +139,7 @@ export function UiTerminalPrompt({
     <div
       className={`ui-terminal-prompt ${className}`}
       style={style}
+      data-preset={preset}
       data-error={error ? 'true' : 'false'}
       data-disabled={disabled ? 'true' : 'false'}
       data-caret={drawsCaret ? 'overlay' : 'native'}

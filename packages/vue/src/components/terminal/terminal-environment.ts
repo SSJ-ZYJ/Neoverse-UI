@@ -212,7 +212,7 @@ export function detectTerminalEnvironment(hints?: TerminalNavigatorHints): Termi
   }
 
   const icon: ResolvedTerminalSegmentIcon =
-    app ?? (os !== 'unknown' ? os : undefined) ?? browser ?? 'terminal';
+    (os !== 'unknown' ? os : undefined) ?? app ?? 'terminal';
 
   return { os, browser, app, titlebar, icon };
 }

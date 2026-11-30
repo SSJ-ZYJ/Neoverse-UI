@@ -54,85 +54,9 @@
 }
 
 .playground-stage__zoom-range {
-  /* The native accent fill paints the track at full strength, which reads as a
-     heavy blue bar. Draw a pale sky-blue fill instead, sized by the value. */
-  --ui-zoom-fill: 20%;
-  --ui-zoom-track: color-mix(
-    in srgb,
-    var(--neoverse-color-blue-300) var(--neoverse-effect-strength-24),
-    var(--neoverse-color-surface-raised)
-  );
-  --ui-zoom-fill-color: color-mix(
-    in srgb,
-    var(--neoverse-color-blue-300) var(--neoverse-effect-strength-72),
-    var(--neoverse-color-surface-raised)
-  );
-  --ui-zoom-thumb: color-mix(in srgb, var(--neoverse-color-blue-300) 84%, white);
   inline-size: clamp(7rem, 22vw, 12rem);
-  block-size: var(--neoverse-space-5);
   flex: none;
   margin-inline: var(--neoverse-space-1);
-  background: transparent;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-}
-
-.playground-stage__zoom-range::-webkit-slider-runnable-track {
-  block-size: var(--neoverse-space-1);
-  border-radius: var(--neoverse-radius-pill);
-  background:
-    linear-gradient(var(--ui-zoom-fill-color), var(--ui-zoom-fill-color)) 0 / var(--ui-zoom-fill)
-    100% no-repeat,
-    var(--ui-zoom-track);
-}
-
-.playground-stage__zoom-range::-webkit-slider-thumb {
-  inline-size: var(--neoverse-space-4);
-  block-size: var(--neoverse-space-4);
-  margin-block-start: calc((var(--neoverse-space-1) - var(--neoverse-space-4)) / 2);
-  border: var(--neoverse-border-width-thin) solid
-    color-mix(in srgb, var(--neoverse-color-blue-500) 30%, transparent);
-  border-radius: var(--neoverse-radius-pill);
-  background: var(--ui-zoom-thumb);
-  box-shadow: var(--neoverse-shadow-xs);
-  appearance: none;
-  -webkit-appearance: none;
-}
-
-.playground-stage__zoom-range::-moz-range-track {
-  block-size: var(--neoverse-space-1);
-  border-radius: var(--neoverse-radius-pill);
-  background: var(--ui-zoom-track);
-}
-
-.playground-stage__zoom-range::-moz-range-progress {
-  block-size: var(--neoverse-space-1);
-  border-radius: var(--neoverse-radius-pill);
-  background: var(--ui-zoom-fill-color);
-}
-
-.playground-stage__zoom-range::-moz-range-thumb {
-  inline-size: var(--neoverse-space-4);
-  block-size: var(--neoverse-space-4);
-  border: var(--neoverse-border-width-thin) solid
-    color-mix(in srgb, var(--neoverse-color-blue-500) 30%, transparent);
-  border-radius: var(--neoverse-radius-pill);
-  background: var(--ui-zoom-thumb);
-  box-shadow: var(--neoverse-shadow-xs);
-}
-
-.playground-stage__zoom-range:focus-visible {
-  outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-  outline-offset: var(--neoverse-focus-ring-offset);
-}
-
-@media (forced-colors: active) {
-  .playground-stage__zoom-range {
-    appearance: auto;
-    -webkit-appearance: auto;
-    accent-color: auto;
-  }
 }
 
 .playground-stage__zoom-value {

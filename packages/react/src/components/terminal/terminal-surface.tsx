@@ -1,5 +1,7 @@
+import { attachLayoutSizeMotion } from '@neoverse-ui/motion';
 import type { SurfacePreset } from '@neoverse-ui/tokens';
-import type { HTMLAttributes, ReactNode } from 'react';
+import { type HTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
+import { UiIconButton } from '../actions/icon-button.js';
 import { UiSurface } from '../surfaces/surface.js';
 import {
   resolveTerminalTitlebar,
@@ -17,8 +19,7 @@ export interface UiTerminalSurfaceProps extends HTMLAttributes<HTMLElement> {
   surface?: SurfacePreset;
   titlebar?: TerminalTitlebar;
   maximized?: boolean;
-  closeLabel?: string;
-  minimizeLabel?: string;
+  showExpand?: boolean;
   maximizeLabel?: string;
   restoreLabel?: string;
   header?: ReactNode;
@@ -33,11 +34,10 @@ export function UiTerminalSurface({
   density = 'compact',
   surface = 'auto',
   titlebar = 'default',
-  maximized = false,
-  closeLabel = 'Close window',
-  minimizeLabel = 'Minimize window',
-  maximizeLabel = 'Maximize window',
-  restoreLabel = 'Restore window',
+  maximized,
+  showExpand = true,
+  maximizeLabel = 'Expand terminal',
+  restoreLabel = 'Restore terminal',
   header,
   status,
   actions,
@@ -46,85 +46,77 @@ export function UiTerminalSurface({
   children,
   ...rest
 }: UiTerminalSurfaceProps) {
-  const navigatorHints = useTerminalNavigatorHints();
-  const activeTitlebar = resolveTerminalTitlebar(
-    titlebar,
-    titlebar === 'auto' ? navigatorHints : undefined,
-  );
-  const actionsNode =
-    actions != null ? (
-      <div className="ui-terminal-surface__actions" role="toolbar" aria-label={`${title} actions`}>
-        {actions}
-      </div>
-    ) : null;
-  const statusNode =
-    status != null ? <div className="ui-terminal-surface__status">{status}</div> : null;
-
-  const defaultChrome =
-    activeTitlebar === 'default' ? (
-      <>
-        <span className="ui-terminal-surface__title">{title}</span>
-        {statusNode}
-        {actionsNode}
-      </>
-    ) : activeTitlebar === 'macos' ? (
-      <>
-        <TerminalWindowControls
-          variant="macos"
-          maximized={maximized}
-          closeLabel={closeLabel}
-          minimizeLabel={minimizeLabel}
-          maximizeLabel={maximizeLabel}
-          restoreLabel={restoreLabel}
-          groupLabel={`${title} window controls`}
-          onAction={onWindowAction}
-        />
-        <div className="ui-terminal-surface__title-group">
-          <span className="ui-terminal-surface__title">{title}</span>
-          {statusNode}
-        </div>
-        {actionsNode}
-      </>
-    ) : activeTitlebar === 'windows' ? (
-      <>
-        <div className="ui-terminal-surface__title-group">
+  const hints = useTerminalNavigatorHints();
+  const activeTitlebar = resolveTerminalTitlebar(titlebar, hints);
+  const [internalMaximized, setInternalMaximized] = useState(false);
+  const expanded = maximized ?? internalMaximized;
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = body.current?.parentElement;
+    if (!root) return;
+    return attachLayoutSizeMotion(root, {
+      targets: ':scope > .ui-terminal-surface__body',
+      attributes: ['data-maximized'],
+      rootAttributesOnly: true,
+      singleLineLabels: false,
+    });
+  }, []);
+  const toggleExpansion = () => {
+    if (maximized === undefined) setInternalMaximized(!expanded);
+    onWindowAction?.('maximize');
+  };
+  const defaultChrome = (
+    <>
+      {activeTitlebar === 'macos' ? <TerminalWindowControls /> : null}
+      <div className="ui-terminal-surface__title-group">
+        {activeTitlebar !== 'macos' ? (
           <span className="ui-terminal-surface__app-icon" aria-hidden="true">
-            <TerminalSegmentIconGlyph name="windows-terminal" />
+            <TerminalSegmentIconGlyph name="terminal" />
           </span>
-          <span className="ui-terminal-surface__title">{title}</span>
-          {statusNode}
+        ) : null}
+        <span className="ui-terminal-surface__title">{title}</span>
+        {status != null ? <div className="ui-terminal-surface__status">{status}</div> : null}
+      </div>
+      {actions != null || showExpand ? (
+        <div
+          className="ui-terminal-surface__actions"
+          role="toolbar"
+          aria-label={`${title} actions`}
+        >
+          {actions}
+          {showExpand ? (
+            <UiIconButton
+              variant="ghost"
+              size="sm"
+              label={expanded ? restoreLabel : maximizeLabel}
+              title={expanded ? restoreLabel : maximizeLabel}
+              aria-expanded={expanded}
+              data-window-action="maximize"
+              onClick={toggleExpansion}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d={
+                    expanded
+                      ? 'M8 3v5H3m18 0h-5V3M3 16h5v5m8 0v-5h5'
+                      : 'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5'
+                  }
+                />
+              </svg>
+            </UiIconButton>
+          ) : null}
         </div>
-        {actionsNode}
-        <TerminalWindowControls
-          variant="windows"
-          maximized={maximized}
-          closeLabel={closeLabel}
-          minimizeLabel={minimizeLabel}
-          maximizeLabel={maximizeLabel}
-          restoreLabel={restoreLabel}
-          groupLabel={`${title} window controls`}
-          onAction={onWindowAction}
-        />
-      </>
-    ) : (
-      <>
-        {actionsNode}
-        <div className="ui-terminal-surface__title-group">
-          <span className="ui-terminal-surface__title">{title}</span>
-          {statusNode}
-        </div>
-        <TerminalWindowControls
-          variant="linux"
-          maximized={maximized}
-          closeLabel={closeLabel}
-          minimizeLabel={minimizeLabel}
-          maximizeLabel={maximizeLabel}
-          restoreLabel={restoreLabel}
-          groupLabel={`${title} window controls`}
-          onAction={onWindowAction}
-        />
-      </>
-    );
+      ) : null}
+    </>
+  );
 
   return (
     <UiSurface
@@ -134,11 +126,13 @@ export function UiTerminalSurface({
       aria-label={ariaLabel ?? rest['aria-label'] ?? title}
       data-density={density}
       data-titlebar={activeTitlebar}
-      data-maximized={maximized ? 'true' : undefined}
+      data-maximized={expanded ? 'true' : undefined}
       className={`ui-terminal-surface ${className}`}
     >
       <header className="ui-terminal-surface__header">{header ?? defaultChrome}</header>
-      <div className="ui-terminal-surface__body">{children}</div>
+      <div ref={body} className="ui-terminal-surface__body">
+        {children}
+      </div>
     </UiSurface>
   );
 }

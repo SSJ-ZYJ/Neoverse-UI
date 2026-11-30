@@ -1,0 +1,9 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-hover-card-max-inline-size: calc(var(--neoverse-space-32) * 4);
+    --neoverse-hover-card-padding: var(--neoverse-space-4);
+    --neoverse-hover-card-radius: var(--neoverse-radius-card);
+    --neoverse-hover-card-trigger-radius: var(--neoverse-radius-control-compact);
+    --neoverse-hover-card-content-gap: var(--neoverse-space-2);
+  }
+}

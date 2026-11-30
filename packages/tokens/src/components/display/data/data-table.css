@@ -1,0 +1,14 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-data-table-toolbar-gap: var(--neoverse-space-2);
+    --neoverse-data-table-selection-width: var(--neoverse-space-12);
+    --neoverse-data-table-sort-glyph-size: var(--neoverse-space-4);
+    --neoverse-data-table-sticky-background: var(--neoverse-surface-inset-rest-background);
+    --neoverse-data-table-empty-padding-block: var(--neoverse-space-16);
+    --neoverse-data-table-footer-gap: var(--neoverse-space-2);
+    --neoverse-data-table-page-size: var(--neoverse-space-8);
+    --neoverse-data-table-page-radius: var(--neoverse-radius-control-inner);
+    --neoverse-data-table-page-hover-background: var(--neoverse-control-ghost-hover-background);
+    --neoverse-data-table-summary-foreground: var(--neoverse-color-text-secondary);
+  }
+}

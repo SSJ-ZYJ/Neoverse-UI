@@ -6,7 +6,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--neoverse-action-gap);
-    border-radius: var(--neoverse-radius-control-inner);
+    border-radius: var(--neoverse-radius-control-compact);
     cursor: pointer;
     user-select: none;
     font-family: var(--neoverse-font-family-sans);

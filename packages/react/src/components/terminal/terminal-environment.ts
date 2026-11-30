@@ -7,7 +7,7 @@ export type TerminalTitlebar = 'default' | 'auto' | 'macos' | 'windows' | 'linux
 export type ResolvedTerminalTitlebar = Exclude<TerminalTitlebar, 'auto'>;
 
 /** Window caption control actions emitted by non-default terminal titlebars. */
-export type TerminalWindowAction = 'close' | 'minimize' | 'maximize';
+export type TerminalWindowAction = 'maximize';
 
 /** Supported operating-system, shell, browser, runtime and context icons for prompt segments. */
 export type TerminalSegmentIcon =
@@ -259,7 +259,7 @@ export function detectTerminalEnvironment(hints?: TerminalNavigatorHints): Termi
   }
 
   const icon: ResolvedTerminalSegmentIcon =
-    app ?? (os !== 'unknown' ? os : undefined) ?? browser ?? 'terminal';
+    (os !== 'unknown' ? os : undefined) ?? app ?? 'terminal';
 
   return { os, browser, app, titlebar, icon };
 }

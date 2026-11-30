@@ -49,8 +49,9 @@ running every theme, width, and language combination.
 | `overlays/overlay-layering.spec.ts` | Modal drawer and higher-layer toolbar hit testing, anchored fallback overlap and dismissal |
 | `components/navigation.spec.ts` | Breadcrumb links and hover feedback, dock links and trailing content, step flow, navigation-item feedback and marker geometry |
 | `components/dock-indicator.spec.ts` | Shared indicator motion and settling in Vue and React, reduced motion, compact geometry and magnified preview |
-| `components/segmented-control.spec.ts` | Segmented control direction keys and roving tab stop, rejected and disabled reconciliation, held-drag preview and release commit, theme icon and language label geometry, Aurora Glass well |
+| `components/segmented-control.spec.ts` | Segmented control direction keys and roving tab stop, rejected and disabled reconciliation, held-drag preview and release commit, theme icon and language label geometry, Aurora Glass well, and pill/rounded outer-inner shape pairing |
 | `components/surfaces.spec.ts` | Grouped-control scale motion, tabs, pagination, disclosure, table, skeleton, timeline, stat card, scrollbar, avatar initials and placeholder icon |
+| `components/tag.spec.ts` | Tag semantic frame colors, neutral ink across variants, and selected-border deepening |
 | `components/terminal.spec.ts` | Transcript composition, suggestions, IME guard, tail following, reader intent |
 | `motion/motion.spec.ts` | List reorder, entrance replay, page transitions, page dissolve, disclosure expansion and collapse, React presence exit, reduced motion, layout width on a language switch, theme reveal reversal and thumb color continuity |
 | `motion/motion-hierarchy.spec.ts` | Promoted Motion section, right-hand Inspector category switching, distinct-scene zero-flash transitions |

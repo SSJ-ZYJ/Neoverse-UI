@@ -1,0 +1,93 @@
+import {
+  UiButton,
+  UiCodeBlock,
+  UiHoverCard,
+  UiImagePreview,
+  UiProse,
+  UiTableOfContents,
+} from '@neoverse-ui/react';
+import { useState } from 'react';
+import sampleImage from '../../assets/image-preview-sample.svg';
+
+const code = [
+  'export function Article() {',
+  '  return (',
+  '    <UiProse measure="reading">',
+  '      <h2>Shared contracts</h2>',
+  '    </UiProse>',
+  '  );',
+  '}',
+  '',
+  'export function Guide() {',
+  '  return (',
+  '    <main>',
+  '      <Article />',
+  '      <footer>Neoverse UI</footer>',
+  '    </main>',
+  '  );',
+  '}',
+].join('\n');
+
+const sections = [
+  { id: 'fixture-toc-overview', label: 'Overview', level: 1 },
+  { id: 'fixture-toc-contracts', label: 'Contracts', level: 1 },
+  { id: 'fixture-toc-tokens', label: 'Tokens', level: 2 },
+];
+
+export default function ReadingSection() {
+  const [previewOpen, setPreviewOpen] = useState(false);
+
+  return (
+    <section className="grid gap-4" data-reading-fixture>
+      <h2 className="text-title-md font-title text-primary">Reading adapters</h2>
+
+      <div data-react-adapter="UiProse">
+        <UiProse measure="reading">
+          <h3>Shared contracts</h3>
+          <p>Typography, spacing and optics come from one vocabulary.</p>
+        </UiProse>
+      </div>
+
+      <div data-react-adapter="UiCodeBlock">
+        <UiCodeBlock
+          variants={[
+            { language: 'tsx', label: 'React', code },
+            {
+              language: 'html',
+              label: 'HTML',
+              code: '<article>\n  <h2>Shared contracts</h2>\n</article>',
+            },
+          ]}
+          title="Shared contracts"
+          showLineNumbers
+          highlight={[4]}
+          collapsible
+        />
+      </div>
+
+      <div data-react-adapter="UiTableOfContents">
+        <UiTableOfContents items={sections} ariaLabel="Reading sections" />
+      </div>
+
+      <div data-react-adapter="UiHoverCard">
+        <UiHoverCard ariaLabel="Contributor profile" trigger={<span>@ada</span>}>
+          <strong>Ada Lovelace</strong>
+          <p>Systems and notation.</p>
+        </UiHoverCard>
+      </div>
+
+      <div data-react-adapter="UiImagePreview" className="grid justify-items-start gap-3">
+        <UiButton type="button" variant="secondary" onClick={() => setPreviewOpen(true)}>
+          Open image preview
+        </UiButton>
+        <UiImagePreview
+          src={sampleImage}
+          alt="Aurora over a calm mountain lake"
+          caption="Aurora over a calm mountain lake"
+          open={previewOpen}
+          onOpenChange={setPreviewOpen}
+        />
+      </div>
+    </section>
+  );
+}

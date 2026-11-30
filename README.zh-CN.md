@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: 585d85cd65d6a9225f0957a35a1e49d46fcfddc198d0161d6a7f4ce17597ad54 -->
+<!-- Source-SHA256: fecae49c87fb41cb310c5b176b327aa39f39041f9ebe63c51b03551056fbb9a8 -->
 
 ## 设计语言
 
@@ -100,19 +100,20 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 
 ## 组件
 
-当前源码在 Vue 与 React 中都提供相同的 **37 个组件**：
+当前源码在 Vue 与 React 中都提供相同的 **64 个组件**：
 
 | 分组 | 组件 |
 | --- | --- |
 | 操作 | `UiButton`、`UiIconButton`、`UiAction` |
 | 表面 | `UiSurface`、`UiCard`、`UiControlSurface` |
-| 导航 | `UiDock`、`UiNavigationItem`、`UiBreadcrumb`、`UiSegmentedControl` |
-| 表单 | `UiField`、`UiInput`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch` |
-| 浮层 | `UiPopover`、`UiDropdownMenu`、`UiContextMenu` |
-| 反馈 | `UiBadge`、`UiStatusIndicator`、`UiNotice`、`UiTooltipSurface`、`UiSkeleton` |
-| 数据 | `UiTable`、`UiDisclosure`、`UiStatCard`、`UiTimeline`、`UiStepFlow` |
+| 导航 | `UiDock`、`UiNavigationItem`、`UiBreadcrumb`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar` |
+| 表单 | `UiField`、`UiInput`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker` |
+| 浮层 | `UiPopover`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand` |
+| 反馈 | `UiBadge`、`UiStatusIndicator`、`UiNotice`、`UiTooltipSurface`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag` |
+| 数据 | `UiTable`、`UiDisclosure`、`UiStatCard`、`UiTimeline`、`UiStepFlow`、`UiDivider`、`UiDataTable` |
+| 内容 | `UiProse`、`UiCodeBlock` |
 | 终端 | `UiTerminalSurface`、`UiTerminalTranscript`、`UiTerminalLine`、`UiTerminalPrompt`、`UiTerminalEcho` |
-| 滚动与出入场 | `UiScrollbar`、`UiPresence` |
+| 滚动与出入场 | `UiScrollbar`、`UiScrollArea`、`UiPresence` |
 
 按钮提供 `primary`、`secondary` 与 `ghost`，尺寸为 `sm`、`md` 与 `lg`。表单支持禁用、只读与校验状态。菜单与分段控件支持键盘导航。
 
@@ -146,6 +147,8 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 - **优先复用材质容器与凹槽类**：优先使用 `UiCard`、`UiControlSurface` 与 `.ui-surface-well`（用于动效滑道、曲线画布与嵌入预览底槽，自动适配极光玻璃、实体与磨砂三种材质），避免手写边框和底色；不要在控件、表单、徽章或提示条顶部叠加白色内描边（`inset 0 1px 0`）。
 - **复用 `@neoverse-ui/motion` 动效原语**：展开收起、布局宽度与尺寸变化、动效轨道演示、形状切换及页面过渡请直接调用 `@neoverse-ui/motion`（`animateDisclosure`、`animateLayoutWidths`、`attachLayoutSizeMotion`、`animateMotionTrack`、`startViewTransition` 与 `--neoverse-motion-shape-transition`），不要硬编码 CSS 动画。注意 `motionDistances` 导出的是 CSS 变量名（`--neoverse-motion-distance-*`），在 CSS 中需通过 `var(...)` 引用，或在脚本中通过 `resolveMotionDistance()` 解析像素值。
 - **保留表格与过渡区域的悬浮阴影**：`UiTable` 与 `UiSegmentedControl` 在三种材质下均带有外层悬浮阴影，避免用紧贴的 `overflow: hidden` 包裹导致阴影被裁切；使用 `variant: 'dissolve'` 粒子消散时，应将 `data-neoverse-dissolve` 直接挂在待消散表面自身，而非额外嵌套一层带背景的容器。
+- **分段控件的外框与内部按钮必须同形**：`UiSegmentedControl` 的 `shape` 是一套完整几何契约。`pill` 时外框、选项与滑块都保持胶囊；`rounded` 时外框保持圆角矩形，并由同一外半径与内缩推导内部选项和滑块。禁止圆角矩形外框搭配胶囊选项/滑块，禁止胶囊外框搭配圆角矩形选项，也禁止只覆写外框或只覆写内层圆角。选中滑块属于该契约，不是独立样式。承载分段控件的外部托盘也必须采用相同形状：禁止用圆角矩形托盘包住胶囊分段控件。
+- **代码块的语言标志使用项目图标库**：内置 `TS` 字母标记仅作回退。参见 [代码块语言图标接入示例](docs/architecture/README.md#code-block-language-icons)，其中包含 Vue 和 React 使用 Simple Icons 的写法。
 
 ## 软件包
 

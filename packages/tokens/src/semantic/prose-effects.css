@@ -37,6 +37,16 @@
       var(--neoverse-color-status-danger) 14%,
       transparent
     );
+    --neoverse-effect-code-copy-success-field: color-mix(
+      in srgb,
+      var(--neoverse-effect-status-success-text) 16%,
+      transparent
+    );
+    --neoverse-effect-code-copy-success-ring: color-mix(
+      in srgb,
+      var(--neoverse-effect-status-success-text) 42%,
+      transparent
+    );
     --neoverse-effect-prose-rule-strong: color-mix(
       in srgb,
       var(--neoverse-color-text-muted) 44%,
@@ -45,8 +55,7 @@
     --neoverse-effect-prose-rule-fade: linear-gradient(
       90deg,
       transparent,
-      var(--neoverse-divider-color, var(--neoverse-prose-rule)) 18%,
-      var(--neoverse-divider-color, var(--neoverse-prose-rule)) 82%,
+      var(--neoverse-divider-color, var(--neoverse-effect-prose-rule-strong)),
       transparent
     );
     --neoverse-effect-prose-rule-dot: color-mix(

@@ -4,8 +4,8 @@
   .neoverse-code-block,
   .neoverse-prose figure[data-code-block] {
     position: relative;
-    margin-block: var(--neoverse-space-5);
     max-width: 100%;
+    min-inline-size: 0;
     overflow: hidden;
     border: 0;
     border-radius: var(--neoverse-radius-card);
@@ -16,9 +16,14 @@
     backdrop-filter: var(--neoverse-prose-code-block-filter);
   }
 
+  :is(.neoverse-code-block, .neoverse-prose figure[data-code-block]):not(:where(.ui-code-block)) {
+    margin-block: var(--neoverse-space-5);
+  }
+
   :where(.neoverse-code-block, .neoverse-prose figure[data-code-block])
     :where(.neoverse-code-block__header, figcaption[data-code-block-header]) {
     display: flex;
+    min-inline-size: 0;
     align-items: center;
     justify-content: space-between;
     gap: var(--neoverse-space-3);
@@ -55,9 +60,15 @@
     user-select: none;
   }
 
+  :where(.neoverse-code-block__header, figcaption[data-code-block-header])
+    > .neoverse-code-block__language {
+    margin-inline-start: auto;
+  }
+
   :is(.neoverse-code-block, .neoverse-prose figure[data-code-block]) > pre {
     --neoverse-glass-tier: initial;
     max-width: 100%;
+    min-inline-size: 0;
     overflow: auto;
     margin: 0;
     border: 0;
@@ -78,16 +89,24 @@
     }
   }
 
-  /* Standalone GFM <pre data-language="..."> exposes a quiet top-right language label. */
+  /* Standalone GFM fences keep the language row outside the inner code scrollport. */
   .neoverse-prose
     pre[data-language]:not(:where(.neoverse-code-block pre, figure[data-code-block] pre)) {
     position: relative;
-    padding-block-start: var(--neoverse-space-8);
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    overflow: hidden;
+    padding-block-start: var(--neoverse-space-2);
 
     &::after {
-      position: absolute;
-      inset-block-start: var(--neoverse-space-2);
-      inset-inline-end: var(--neoverse-space-4);
+      flex: none;
+      min-inline-size: 0;
+      order: -1;
+      margin-block-end: var(--neoverse-space-2);
+      overflow: hidden;
+      text-align: end;
+      text-overflow: ellipsis;
       color: var(--neoverse-prose-code-block-meta-foreground);
       font-family: var(--neoverse-typography-code-font-family);
       font-size: var(--neoverse-font-size-2xs);
@@ -98,6 +117,35 @@
       content: attr(data-language);
       pointer-events: none;
       user-select: none;
+    }
+
+    > code {
+      min-inline-size: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+      margin-inline: calc(var(--neoverse-space-4) * -1);
+      padding-inline: var(--neoverse-space-4) var(--neoverse-space-8);
+
+      /* Keep a generous trailing gutter at the end of the scrollable code. */
+      > :where(.line, [data-line]) {
+        box-sizing: border-box;
+        inline-size: max-content;
+        min-inline-size: calc(100% + var(--neoverse-space-4) + var(--neoverse-space-8));
+        margin-inline-end: calc(var(--neoverse-space-8) * -1);
+        padding-inline-end: var(--neoverse-space-8);
+      }
+
+      /* A plain text fence needs an intrinsic anonymous grid item so its
+         longest line contributes the trailing padding to the scroll extent. */
+      &:not(:has(> *)) {
+        display: grid;
+        grid-template-columns: minmax(min-content, 1fr);
+      }
+
+      @supports not selector(::-webkit-scrollbar) {
+        scrollbar-color: var(--neoverse-scrollbar-thumb) transparent;
+        scrollbar-width: thin;
+      }
     }
   }
 
@@ -268,7 +316,10 @@
       .neoverse-code-block,
       .neoverse-prose figure[data-code-block] {
         --neoverse-glass-tier: initial;
-        background: var(--neoverse-material-glass-subtle-background-fallback);
+        background: var(
+          --neoverse-reading-plate-tint,
+          var(--neoverse-material-glass-subtle-background-fallback)
+        );
       }
     }
   }
@@ -277,6 +328,7 @@
     .neoverse-code-block,
     .neoverse-prose figure[data-code-block] {
       --neoverse-glass-tier: initial;
+      --neoverse-code-block-language-tabs-divider: CanvasText;
       background: Canvas;
       box-shadow: none;
       -webkit-backdrop-filter: none;
@@ -296,7 +348,8 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     :where(:scope, :scope *):is(.neoverse-code-block, .neoverse-prose figure[data-code-block]) {
-      background: var(--neoverse-material-solid-inset);
+      --neoverse-code-block-language-tabs-divider: var(--neoverse-material-solid-divider);
+      background: var(--neoverse-reading-plate-tint, var(--neoverse-material-solid-inset));
       box-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
@@ -323,6 +376,7 @@
 
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *):is(.neoverse-code-block, .neoverse-prose figure[data-code-block]) {
+      --neoverse-code-block-language-tabs-divider: var(--neoverse-material-frosted-divider);
       background: var(--neoverse-material-frosted-field-fallback);
       border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
         var(--neoverse-frosted-nested-border, var(--neoverse-material-frosted-border));

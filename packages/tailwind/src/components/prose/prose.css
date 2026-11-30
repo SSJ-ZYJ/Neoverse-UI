@@ -296,7 +296,7 @@
 
   .neoverse-prose :is(code, kbd):not(pre *) {
     border: 0;
-    border-radius: var(--neoverse-radius-control-inner);
+    border-radius: var(--neoverse-radius-control-compact);
     padding: var(--neoverse-space-1) var(--neoverse-space-2);
     color: var(--neoverse-prose-inline-code-foreground);
     background: var(--neoverse-prose-inline-code-background);
@@ -354,7 +354,13 @@
     margin-inline: 0;
   }
 
-  .neoverse-prose figcaption {
+  .neoverse-prose
+    figcaption:not(
+      :where(
+        :is(.neoverse-code-block, figure[data-code-block])
+          :is(.neoverse-code-block__header, [data-code-block-header])
+      )
+    ) {
     margin-block-start: var(--neoverse-space-2);
     color: var(--neoverse-prose-muted-foreground);
     font-size: var(--neoverse-typography-caption-size);
@@ -436,7 +442,10 @@
           blockquote:not(:where(.neoverse-prose blockquote blockquote))
         ) {
         --neoverse-glass-tier: initial;
-        background: var(--neoverse-material-glass-subtle-background-fallback);
+        background: var(
+          --neoverse-reading-plate-tint,
+          var(--neoverse-material-glass-subtle-background-fallback)
+        );
       }
     }
   }
@@ -448,7 +457,7 @@
         .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
         .neoverse-prose pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre))
       ) {
-      background: var(--neoverse-material-solid-inset);
+      background: var(--neoverse-reading-plate-tint, var(--neoverse-material-solid-inset));
       box-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;

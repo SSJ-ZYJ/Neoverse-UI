@@ -34,7 +34,7 @@ or scaled containing-block support to the fallback contract.
 
 ## Top-layer behavior
 
-The preferred browser path uses `popover="auto"`. This supplies native top-layer stacking and light dismiss. The fallback path keeps the same runtime-computed `position: fixed`, `top`, and `left` contract and only changes visibility through the fallback class.
+Popover, DropdownMenu, Select, and ContextMenu use `popover="auto"` in the preferred browser path. This supplies native top-layer stacking and light dismiss; HoverCard is the exception below. The fallback path keeps the same runtime-computed `position: fixed`, `top`, and `left` contract and only changes visibility through the fallback class.
 
 The fixed fallback is not a top layer. Its layer token orders panels within
 their stacking context; it cannot promote them above a sibling of a lower
@@ -44,6 +44,36 @@ contexts where possible. If a composition intentionally isolates its layers,
 keep the overlay-bearing host unclipped and order it above the siblings it
 must cover. Raising individual panel layer values does not resolve an ancestor
 conflict.
+
+HoverCard deliberately uses the document overlay layer in every browser. It
+teleports to the body and never calls `showPopover`, so a floating toolbar,
+media player, toast, or modal surface at a higher layer still paints above it.
+The card remains above ordinary page content, and the portal still escapes the
+trigger's clipped or transformed ancestors. A HoverCard triggered from inside a
+native modal or popover therefore needs that surface's own layer; the default
+document layer sits below it.
+
+### Layering diagnosis
+
+An overlay that covers a floating toolbar instead of staying below it is a
+layer-selection error, not a fill or shadow problem.
+
+1. Read `panel.getAttribute('popover')` and `panel.matches(':popover-open')`.
+   A top-layer panel is above every page `z-index`, so raising or lowering
+   `--neoverse-overlay-layer` cannot change the result. Remove the top-layer
+   path for the surface that must stay below floating chrome, or compose the
+   card in that surface's own layer.
+2. Compare `getComputedStyle(panel).zIndex` with the competing control's
+   computed `z-index` and with the `--neoverse-layout-layer-*` tokens.
+3. Call `document.elementsFromPoint(x, y)` at the overlap. The first entry is
+   the painted top. A `pointer-events: none` element is absent from this list,
+   so confirm decorative canvases separately.
+4. If the panel should be above and is not, inspect the portal host and every
+   ancestor stacking context; a `z-index` inside a lower context cannot escape
+   it.
+5. After changing the layer, confirm the material class remains
+   (`material-role-overlay`) with its Glass filter and rim. Do not repair
+   layering by making the overlay opaque or by removing its material.
 
 Generic Aurora Glass material helpers must not replace top-layer positioning with `position: relative`. Overlay panels and Select popovers therefore own their positioning context directly.
 

@@ -371,6 +371,8 @@ test('keeps ControlSurface scale steps distinct from unscaled controls while pre
   expect(controlSurfaceTokens).toContain('--neoverse-control-surface-scale-lg: 1.18;');
   expect(controlSurfaceTokens).toContain('--neoverse-dock-scale-md: 1.1;');
   expect(controlSurfaceTokens).toContain('--neoverse-dock-scale-lg: 1.3;');
+  expect(controlSurfaceTokens).toContain('--neoverse-dock-radius: var(--neoverse-radius-card);');
+  expect(cssVariables.components.dock.radius).toBe('--neoverse-dock-radius');
 
   const largeRule = controlSurfaceStyles.match(
     /\.ui-control-surface--scale-lg\s*\{[\s\S]*?\}/,
@@ -379,12 +381,10 @@ test('keeps ControlSurface scale steps distinct from unscaled controls while pre
   expect(largeRule).toContain('var(--neoverse-font-size-xs)');
   expect(largeRule).toContain('var(--neoverse-icon-size-sm)');
 
-  const genericNavEdgeRule = controlSurfaceStyles.match(
-    /\.ui-control-surface:has\([^)]+\)\s*\{[\s\S]*?\}/,
-  )?.[0];
-  expect(genericNavEdgeRule).toContain(
-    '--neoverse-control-surface-padding-inline: var(--neoverse-control-surface-padding-block);',
+  expect(controlSurfaceTokens).toContain(
+    '--neoverse-control-surface-padding-inline: var(--neoverse-control-surface-padding);',
   );
+  expect(controlSurfaceStyles).not.toContain('.ui-control-surface:has(');
   const dockNavEdgeRule = controlSurfaceStyles.match(/\.ui-dock:has\([^)]+\)\s*\{[\s\S]*?\}/)?.[0];
   expect(dockNavEdgeRule).toMatch(
     /--neoverse-control-surface-padding-inline:\s*var\(\s*--neoverse-control-surface-navigation-edge-inset\s*\);/,

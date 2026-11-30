@@ -67,12 +67,8 @@
     zoom: var(--neoverse-control-surface-scale-lg);
   }
 
-  /* Generic navigation surfaces match their block inset so all four outer edges
-     stay concentric and balanced; Dock keeps its taller group edge inset. */
-  .ui-control-surface:has(.ui-control-surface__group--primary .ui-navigation-item) {
-    --neoverse-control-surface-padding-inline: var(--neoverse-control-surface-padding-block);
-  }
-
+  /* Dock keeps its taller group edge inset so the navigation plate aligns with
+     the visible top inset rather than the unpainted group box. */
   .ui-dock:has(.ui-control-surface__group--primary .ui-navigation-item) {
     --neoverse-control-surface-padding-inline: var(
       --neoverse-control-surface-navigation-edge-inset
@@ -151,8 +147,9 @@
     box-shadow: var(--neoverse-control-surface-trailing-shadow);
   }
 
-  /* Keep embedded segmented controls aligned with their shape while borrowing
-     the parent Dock/ControlSurface glass plate and grouping tray. */
+  /* A trailing tray that carries a segmented control adopts that control's
+     shape: pill with pill options, rounded with rounded options. A rounded
+     tray must never wrap a pill segmented control. */
   .ui-control-surface__group--trailing:has(.ui-segmented-control),
   .ui-dock > .ui-control-surface__group--trailing:has(.ui-segmented-control) {
     --neoverse-control-segmented-option-height-sm: var(--neoverse-control-surface-segmented-height);

@@ -8,7 +8,7 @@
 
     /* Compact grouped controls still need readable labels at a 16px root. */
     --neoverse-control-compact-height: var(--neoverse-space-8);
-    --neoverse-control-compact-radius: var(--neoverse-radius-control-inner);
+    --neoverse-control-compact-radius: var(--neoverse-radius-control-compact);
     --neoverse-control-compact-line-height: normal;
 
     /* Secondary and segmented controls share tier optics in both themes.

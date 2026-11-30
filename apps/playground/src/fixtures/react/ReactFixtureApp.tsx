@@ -16,6 +16,10 @@ const FormContractSection = lazy(() => import('./FormContractSection'));
 const DataAndNavigationSection = lazy(() => import('./DataAndNavigationSection'));
 const ParityFixturesSection = lazy(() => import('./ParityFixturesSection'));
 const ContractOnlySection = lazy(() => import('./ContractOnlySection'));
+const ExpansionSection = lazy(() => import('./ExpansionSection'));
+const ReadingSection = lazy(() => import('./ReadingSection'));
+const SelectionSection = lazy(() => import('./SelectionSection'));
+const LayoutSection = lazy(() => import('./LayoutSection'));
 
 export default function ReactFixtureApp({
   locale,
@@ -85,6 +89,10 @@ export default function ReactFixtureApp({
           onIncrement={incrementCount}
         />
         <ParityFixturesSection locale={locale} contractMode={contractMode} copy={copy} />
+        <ExpansionSection />
+        <ReadingSection />
+        <SelectionSection />
+        <LayoutSection />
         {contractMode ? (
           <ContractOnlySection
             onIncrement={incrementCount}

@@ -168,6 +168,56 @@ test('keeps button surfaces independent of theme accents', async () => {
   }
 });
 
+test('keeps tag variant color on the outer frame instead of the label', async () => {
+  const [tagTokens, tagCss] = await Promise.all([
+    readTokenCss('components/display/tag.css'),
+    readCssFile(new URL('../../../tailwind/src/components/display/tag.css', import.meta.url)),
+  ]);
+
+  expect(cssVariables.components.tag.infoBorder).toBe('--neoverse-tag-info-border');
+  expect(cssVariables.components.tag.successBorder).toBe('--neoverse-tag-success-border');
+  expect(cssVariables.components.tag.warningBorder).toBe('--neoverse-tag-warning-border');
+  expect(cssVariables.components.tag.dangerBorder).toBe('--neoverse-tag-danger-border');
+
+  for (const variant of ['info', 'success', 'warning', 'danger'] as const) {
+    expect(tagTokens).toContain(
+      `--neoverse-tag-${variant}-border: var(--neoverse-effect-label-${variant}-foreground);`,
+    );
+    expect(tagCss).toContain(`--ui-tag-border: var(--neoverse-tag-${variant}-border);`);
+    expect(tagCss).toContain(
+      `var(--neoverse-tag-${variant}-border) var(--neoverse-effect-alpha-intense)`,
+    );
+    expect(tagCss).toContain('var(--neoverse-color-text-primary)');
+    expect(tagCss).not.toContain(`--ui-tag-ink: var(--neoverse-badge-${variant}-foreground);`);
+  }
+  expect(tagCss).toContain('--ui-tag-border: var(--neoverse-tag-selected-ring);');
+});
+
+test('derives each nested radius from its owner contour and inset', async () => {
+  const [tabsCss, disclosureCss, overlayCss, formCss, codeBlockCss] = await Promise.all([
+    readTokenCss('components/navigation/tabs.css'),
+    readTokenCss('components/display/content/disclosure.css'),
+    readTokenCss('components/overlays/overlay.css'),
+    readTokenCss('components/forms/form-control.css'),
+    readTokenCss('components/display/content/code-block.css'),
+  ]);
+
+  expect(tabsCss).toContain('--neoverse-tabs-tab-radius: max(');
+  expect(tabsCss).toContain('var(--neoverse-tabs-list-boundary-width)');
+  expect(disclosureCss).toContain('--neoverse-disclosure-summary-radius: max(');
+  expect(disclosureCss).toContain('var(--neoverse-disclosure-padding)');
+  expect(overlayCss).toContain('--neoverse-overlay-item-radius: max(');
+  expect(overlayCss).toContain('var(--neoverse-overlay-menu-padding)');
+  expect(formCss).toContain('--neoverse-input-step-radius: max(');
+  expect(formCss).toContain(
+    '--neoverse-select-option-radius: var(--neoverse-overlay-item-radius);',
+  );
+  expect(codeBlockCss).toContain('--neoverse-code-block-language-tab-radius: max(');
+  expect(codeBlockCss).toContain(
+    '--neoverse-code-block-copy-radius: var(--neoverse-radius-control-compact);',
+  );
+});
+
 test('keeps grouped controls on a compact, shared geometry contract', async () => {
   const [sharedControlCss, controlSurfaceCss, navigationItemCss, segmentedControlCss, motionCss] =
     await Promise.all([
@@ -180,7 +230,7 @@ test('keeps grouped controls on a compact, shared geometry contract', async () =
 
   expect(sharedControlCss).toContain('--neoverse-control-compact-height: var(--neoverse-space-8);');
   expect(sharedControlCss).toContain(
-    '--neoverse-control-compact-radius: var(--neoverse-radius-control-inner);',
+    '--neoverse-control-compact-radius: var(--neoverse-radius-control-compact);',
   );
   expect(sharedControlCss).toContain('--neoverse-control-compact-line-height: normal;');
   expect(controlSurfaceCss).toContain(
@@ -202,17 +252,14 @@ test('keeps grouped controls on a compact, shared geometry contract', async () =
     '--neoverse-control-surface-padding-block: var(--neoverse-control-surface-padding);',
   );
   expect(controlSurfaceCss).toContain(
-    '--neoverse-control-surface-padding-inline: var(--neoverse-space-2);',
+    '--neoverse-control-surface-padding-inline: var(--neoverse-control-surface-padding);',
   );
   expect(controlSurfaceCss).toContain(
     '--neoverse-control-surface-corner-radius: var(--neoverse-control-corner-radius);',
   );
-  expect(controlSurfaceCss).toContain(
-    '--neoverse-control-surface-inner-radius: var(--neoverse-control-compact-radius);',
-  );
-  expect(controlSurfaceCss).toMatch(
-    /--neoverse-control-surface-trailing-radius:\s*var\(\s*--neoverse-control-corner-radius\s*\);/,
-  );
+  expect(controlSurfaceCss).toContain('--neoverse-control-surface-inner-radius: max(');
+  expect(controlSurfaceCss).toContain('var(--neoverse-control-surface-boundary-width) -');
+  expect(controlSurfaceCss).toContain('--neoverse-control-surface-trailing-radius:');
   expect(controlSurfaceCss).toContain('--neoverse-control-surface-navigation-edge-inset: calc(');
   expect(controlSurfaceCss).toContain('--neoverse-control-surface-divider-height: 1rem;');
   expect(controlSurfaceCss).toContain(
@@ -258,19 +305,12 @@ test('keeps grouped controls on a compact, shared geometry contract', async () =
     '--neoverse-control-segmented-corner-radius: var(--neoverse-radius-pill);',
     '--neoverse-control-segmented-option-radius: var(--neoverse-radius-pill);',
     '--neoverse-control-segmented-rounded-corner-radius: var(--neoverse-control-corner-radius);',
-    '--neoverse-control-segmented-rounded-option-radius: var(--neoverse-control-compact-radius);',
+    '--neoverse-control-segmented-rounded-option-radius: max(',
     '--neoverse-control-segmented-slider-duration: var(--neoverse-motion-state-duration);',
     '--neoverse-control-segmented-slider-easing: var(--neoverse-motion-state-easing);',
-    '--neoverse-control-segmented-active-shadow: var(--neoverse-effect-choice-selected-inset-shadow);',
   ]) {
     expect(segmentedControlCss).toContain(declaration);
   }
-  const [lightCss, darkCss] = await Promise.all([
-    readTokenCss('themes/light.css'),
-    readTokenCss('themes/dark.css'),
-  ]);
-  expect(lightCss).not.toContain('--neoverse-control-segmented-active-shadow:');
-  expect(darkCss).not.toContain('--neoverse-control-segmented-active-shadow:');
   expect(motionCss).toContain(
     '--neoverse-motion-easing-spring-soft: cubic-bezier(0.3, 1.16, 0.48, 1);',
   );

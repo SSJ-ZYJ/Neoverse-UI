@@ -6,8 +6,12 @@
  */
 export * from './controls';
 export * from './data-display';
+export * from './expansion';
 export * from './forms';
+export * from './layout';
 export * from './materials';
 export * from './motion';
+export * from './reading';
+export * from './selection';
 export * from './status';
 export * from './terminal';

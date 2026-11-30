@@ -14,8 +14,107 @@ export interface InputProps extends FormControlStateProps {
   decrementLabel?: string;
 }
 
+export type SliderValue = number | [number, number];
+export type SliderOrientation = 'horizontal' | 'vertical';
+
+export interface SliderProps extends FormControlStateProps {
+  modelValue?: SliderValue;
+  min?: number;
+  max?: number;
+  step?: number | 'any';
+  orientation?: SliderOrientation;
+  showTicks?: boolean;
+  showValue?: boolean;
+  label?: string;
+  ariaLabel?: string;
+  ariaValueText?: string;
+  inputId?: string;
+  rangeStartLabel?: string;
+  rangeEndLabel?: string;
+  name?: string;
+}
+
+export interface NumberInputProps extends FormControlStateProps {
+  modelValue?: number | null;
+  min?: number;
+  max?: number;
+  step?: number;
+  precision?: number;
+  placeholder?: string;
+  ariaLabel?: string;
+  incrementLabel?: string;
+  decrementLabel?: string;
+  name?: string;
+}
+
+export interface InputGroupProps {
+  disabled?: boolean;
+  validation?: FormControlValidation;
+  ariaLabel?: string;
+}
+
+export type OTPInputMode = 'numeric' | 'alphanumeric';
+
+export interface OTPInputProps extends FormControlStateProps {
+  modelValue?: string;
+  length?: number;
+  mode?: OTPInputMode;
+  groupSize?: number;
+  separator?: string;
+  ariaLabel?: string;
+  digitLabel?: string;
+  name?: string;
+}
+
 export interface TextareaProps extends FormControlStateProps {
   modelValue?: string;
+}
+
+export interface DatePickerProps extends FormControlStateProps {
+  modelValue?: string | null;
+  min?: string;
+  max?: string;
+  name?: string;
+  placeholder?: string;
+  ariaLabel?: string;
+  firstDayOfWeek?: 0 | 1;
+  previousMonthLabel?: string;
+  nextMonthLabel?: string;
+  todayLabel?: string;
+  clearLabel?: string;
+  locale?: string;
+}
+
+export interface ComboboxOption {
+  value: FormControlValue;
+  label: string;
+  description?: string;
+  keywords?: readonly string[];
+  disabled?: boolean;
+}
+
+export interface ComboboxProps extends FormControlStateProps {
+  modelValue?: FormControlValue | null;
+  options: readonly ComboboxOption[];
+  placeholder?: string;
+  emptyLabel?: string;
+  allowCustom?: boolean;
+  name?: string;
+  ariaLabel?: string;
+  toggleLabel?: string;
+}
+
+export interface MultiSelectProps extends FormControlStateProps {
+  modelValue?: readonly FormControlValue[];
+  options: readonly ComboboxOption[];
+  placeholder?: string;
+  emptyLabel?: string;
+  maxSelected?: number;
+  name?: string;
+  ariaLabel?: string;
+  clearLabel?: string;
+  removeLabel?: string;
+  toggleLabel?: string;
 }
 
 export interface SelectOption {

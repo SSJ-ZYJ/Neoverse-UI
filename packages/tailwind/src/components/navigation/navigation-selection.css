@@ -1,0 +1,128 @@
+@layer components {
+  .ui-navigation-selection-track {
+    position: relative;
+  }
+
+  .ui-navigation-selection-track .ui-navigation-item {
+    z-index: 1;
+  }
+
+  .ui-navigation-selection {
+    position: absolute;
+    z-index: 0;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    width: var(--neoverse-selection-width, 0);
+    height: var(--neoverse-selection-height, 0);
+    border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
+      var(--neoverse-navigation-item-active-border);
+    border-radius: var(
+      --neoverse-navigation-selection-radius,
+      var(--neoverse-radius-control-compact)
+    );
+    background-image: var(--neoverse-navigation-item-active-background);
+    background-color: var(--neoverse-navigation-item-active-fill);
+    background-origin: padding-box;
+    background-repeat: no-repeat;
+    background-clip: padding-box;
+    box-shadow: var(--neoverse-navigation-item-active-shadow);
+    -webkit-backdrop-filter: var(--neoverse-navigation-item-filter);
+    backdrop-filter: var(--neoverse-navigation-item-filter);
+    transform: translate(
+      var(--neoverse-selection-offset, 0),
+      var(--neoverse-selection-block-offset, 0)
+    );
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ui-navigation-selection--flat {
+    border-color: transparent;
+    background-image: none;
+    background-color: var(--neoverse-navigation-item-active-fill);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .ui-navigation-selection[data-ready='true'] {
+    opacity: 1;
+    transition:
+      transform var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
+      width var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
+      height var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
+      background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-navigation-selection[data-ready='true'][data-instant] {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-navigation-selection[data-ready='true'] {
+      transition: none;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .ui-navigation-selection {
+      background-color: var(--neoverse-navigation-item-active-fill-opaque);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    .ui-navigation-selection {
+      border-color: transparent;
+      background-image: none;
+      background-color: var(--neoverse-material-solid-selection);
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    .ui-navigation-selection {
+      border-color: var(--neoverse-material-frosted-border-subtle);
+      background-image: none;
+      background-color: var(--neoverse-material-frosted-selection-fallback);
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+
+      @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
+        background-color: var(--neoverse-material-frosted-selection);
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .ui-navigation-selection {
+        background-color: var(--neoverse-material-frosted-selection-fallback);
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ui-navigation-selection {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: none) {
+    .ui-navigation-selection-track:has(.ui-navigation-selection[data-ready='true'])
+      :is(.ui-navigation-item--active.ui-button--ghost) {
+      background-image: none;
+      background-color: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}

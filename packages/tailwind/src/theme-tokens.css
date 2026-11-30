@@ -233,6 +233,7 @@
   --radius-pill: var(--neoverse-radius-pill);
   --radius-control: var(--neoverse-radius-control);
   --radius-control-inner: var(--neoverse-radius-control-inner);
+  --radius-control-compact: var(--neoverse-radius-control-compact);
   --radius-card: var(--neoverse-radius-card);
   --radius-panel: var(--neoverse-radius-panel);
 

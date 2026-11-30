@@ -1,82 +1,68 @@
 <script setup lang="ts">
-import { localize, localized } from '../../content/playground-content';
-import type { LabModuleProps } from '../../features/catalogue/types';
+import { type DividerProps, type DividerVariant, UiDivider } from '@neoverse-ui/vue';
+import {
+  type Locale,
+  type LocalizedText,
+  localize,
+  localized,
+} from '../../content/playground-content';
 
-const props = defineProps<LabModuleProps>();
+const props = defineProps<{
+  locale: Locale;
+  configuration: Pick<DividerProps, 'orientation' | 'variant' | 'align'>;
+  variants: readonly { value: DividerVariant; label: LocalizedText }[];
+}>();
 
-const variants = [
-  {
-    id: 'solid',
-    label: localized('Solid (default)', '实线（默认）'),
-    usage: '<hr> / .ui-divider',
-    attr: undefined,
-  },
-  {
-    id: 'dashed',
-    label: localized('Dashed', '虚线'),
-    usage: 'hr[data-divider="dashed"] / .ui-divider--dashed',
-    attr: 'dashed',
-  },
-  {
-    id: 'dotted',
-    label: localized('Dotted', '点线'),
-    usage: 'hr[data-divider="dotted"] / .ui-divider--dotted',
-    attr: 'dotted',
-  },
-  {
-    id: 'strong',
-    label: localized('Strong', '加粗'),
-    usage: 'hr[data-divider="strong"] / .ui-divider--strong',
-    attr: 'strong',
-  },
-  {
-    id: 'double',
-    label: localized('Double', '双线'),
-    usage: 'hr[data-divider="double"] / .ui-divider--double',
-    attr: 'double',
-  },
-  {
-    id: 'fade',
-    label: localized('Fade', '渐变淡出'),
-    usage: 'hr[data-divider="fade"] / .ui-divider--fade',
-    attr: 'fade',
-  },
-  {
-    id: 'dots',
-    label: localized('Ornamental dots', '三点饰线'),
-    usage: 'hr[data-divider="dots"] / .ui-divider--dots',
-    attr: 'dots',
-  },
-] as const;
-
-const labeledCopy = {
+const copy = {
   label: localized('Labeled divider', '带文字标签分隔线'),
-  usage: '.ui-divider.ui-divider--label',
   text: localized('Section break', '章节分隔'),
+  before: localized('Before', '之前'),
+  after: localized('After', '之后'),
 } as const;
 </script>
 
 <template>
-  <div class="neoverse-prose grid min-w-0 gap-5" data-content-divider>
-    <div v-for="variant in variants" :key="variant.id" class="divider-row">
-      <div class="divider-row__meta">
-        <span class="text-label font-label text-primary">
-          {{ localize(variant.label, props.locale) }}
-        </span>
-        <code class="text-caption text-muted">{{ variant.usage }}</code>
-      </div>
-      <hr :data-divider="variant.attr" class="divider-row__rule">
-    </div>
-
+  <div class="mx-auto grid w-full max-w-container-sm min-w-0 gap-5" data-content-divider>
     <div class="divider-row">
       <div class="divider-row__meta">
         <span class="text-label font-label text-primary">
-          {{ localize(labeledCopy.label, props.locale) }}
+          {{ localize(copy.label, props.locale) }}
         </span>
-        <code class="text-caption text-muted">{{ labeledCopy.usage }}</code>
+        <code class="text-caption text-muted">UiDivider</code>
       </div>
-      <div class="ui-divider ui-divider--label divider-row__rule">
-        {{ localize(labeledCopy.text, props.locale) }}
+      <div :class="props.configuration.orientation === 'vertical' && 'flex items-center'">
+        <p class="m-0 text-body-sm text-secondary">{{ localize(copy.before, props.locale) }}</p>
+        <UiDivider
+          v-bind="props.configuration"
+          :label="localize(copy.text, props.locale)"
+          data-specimen-divider
+        />
+        <p class="m-0 text-body-sm text-secondary">{{ localize(copy.after, props.locale) }}</p>
+      </div>
+    </div>
+
+    <div class="neoverse-prose grid min-w-0 gap-5">
+      <div v-for="variant in props.variants" :key="variant.value" class="divider-row">
+        <div class="divider-row__meta">
+          <span class="text-label font-label text-primary">
+            {{ localize(variant.label, props.locale) }}
+          </span>
+          <code class="text-caption text-muted">{{
+            variant.value === 'solid' ? '<hr>' : `<hr data-divider="${variant.value}">`
+          }}</code>
+        </div>
+        <div class="divider-row__comparison">
+          <hr
+            :data-divider="variant.value === 'solid' ? undefined : variant.value"
+            class="divider-row__rule"
+          >
+          <UiDivider
+            :variant="variant.value"
+            :label="localize(copy.text, props.locale)"
+            class="divider-row__rule"
+            :data-divider-labeled="variant.value"
+          />
+        </div>
       </div>
     </div>
   </div>
@@ -95,6 +81,13 @@ const labeledCopy = {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--neoverse-space-2);
+}
+
+.divider-row__comparison {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--neoverse-space-4);
 }
 
 .divider-row__rule {

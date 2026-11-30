@@ -16,6 +16,10 @@
     white-space: nowrap;
   }
 
+  .ui-badge--neutral {
+    --ui-badge-status: var(--neoverse-color-text-secondary);
+  }
+
   .ui-badge--md {
     font-size: var(--neoverse-badge-font-size-md);
     line-height: var(--neoverse-badge-line-height-md);

@@ -29,6 +29,7 @@ React 的原生事件名称、`className`、`htmlFor` 和 ref 遵循 React 约�
 
 - `UiNavigationItem`：Vue 的 `#suffix`、`#decoration` 对应 React 的 `suffix`、`decoration`。后缀位于标签内部，装饰内容位于内置指示器之前；`trailing` 仍是独立位置。
 - `UiBreadcrumb`：Vue 的 `#separator="{ index }"` 对应 React 的 `renderSeparator({ index })`。索引是分隔符后方条目的从零开始的索引。未提供渲染函数时使用 `separator`；函数返回 `null` 时保留位置，不渲染分隔符内容。
+- `UiTableOfContents`：两端共用 `appearance`，提供 `rail`（默认，简约无竖线目录，保留既有取值）、`bulleted`（用实心和空心圆点区分层级）、`numbered`（显示条目序号）。三种样式均保留层级缩进、原生锚点和 `aria-current="location"`。当前项随滚动更新，Vue 使用 `update:activeId`，React 使用 `onActiveChange`。
 - `UiPresence` 和 `UiNotice` 的 `as` 接受标签名。`UiDock` 和 `UiControlSurface` 也可使用自定义组件；组件须把收到的属性和内容转交给根元素。
 
 ## 本次补齐

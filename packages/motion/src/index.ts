@@ -40,6 +40,8 @@ export {
 } from './layout/motion-track.js';
 export { attachSegmentedControlSlider } from './layout/segmented-control-slider.js';
 export { attachSelectionIndicator } from './layout/selection-indicator.js';
+export type { SelectionPlateOptions } from './layout/selection-plate.js';
+export { attachSelectionPlate } from './layout/selection-plate.js';
 export type {
   ParticleDissolveDebugState,
   ParticleDissolveHandle,

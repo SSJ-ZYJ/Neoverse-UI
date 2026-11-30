@@ -39,6 +39,10 @@
     color: var(--neoverse-select-check-color);
   }
 
+  .ui-select[aria-disabled='true'] .ui-select__indicator {
+    color: inherit;
+  }
+
   .ui-select__value {
     min-width: 0;
     overflow: hidden;

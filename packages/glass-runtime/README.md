@@ -40,6 +40,11 @@ remain locked to every display refresh. Element `ResizeObserver` callbacks
 repaint synchronously before paint, and one final settle frame is always drawn
 when motion ends.
 
+Fixed-size, single-line text-only readouts may opt in to the
+`data-neoverse-static-readout` attribute. Text node replacement does not wake
+edge rendering; structural and attribute changes remain tracked. Only use it
+where text cannot change the surrounding geometry or occlusion.
+
 Surface geometry tracks 2D CSS transforms (`rotate`, `scale`, `zoom`, `transform`
 matrices) via oriented basis vectors rather than an inflated axis-aligned bounding
 box, resolves percentage and CSS §4.5 proportionally clamped border radii,

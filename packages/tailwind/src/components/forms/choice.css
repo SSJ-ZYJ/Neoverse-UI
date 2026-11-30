@@ -46,16 +46,32 @@
     isolation: isolate;
     border-radius: var(--neoverse-choice-control-radius);
     color: var(--neoverse-choice-control-active-foreground);
-    background: var(--neoverse-choice-control-background);
-    /* Keep the unchecked glass plate readable on the pale canvas via an inset ring. */
+    background: var(--choice-rest-fill, var(--neoverse-choice-control-background));
+    /* A functional boundary can stay visible independently of the sampled Glass edge. */
     box-shadow:
       var(--neoverse-choice-control-effective-shadow), var(--neoverse-choice-validation-shadow),
-      var(--neoverse-choice-control-silhouette-shadow);
+      var(--choice-rest-outline, var(--neoverse-choice-control-silhouette-shadow));
     -webkit-backdrop-filter: var(--neoverse-field-recipe-filter, none);
     backdrop-filter: var(--neoverse-field-recipe-filter, none);
     transition:
       background var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       box-shadow var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+  }
+
+  @media (forced-colors: none) {
+    :where(.ui-checkbox, .ui-radio):not([data-readonly='true'])
+      > .ui-choice__native:not(:checked, :indeterminate, :disabled)
+      + .ui-choice__control {
+      --choice-rest-tint: var(--neoverse-form-control-rest-tint);
+      --choice-rest-fill: var(--neoverse-form-control-rest-fill);
+      --choice-rest-hover-fill: color-mix(
+        in srgb,
+        var(--choice-rest-fill),
+        var(--neoverse-form-control-foreground) var(--neoverse-effect-alpha-faint)
+      );
+      --choice-rest-outline: inset 0 0 0 var(--neoverse-border-width-thin)
+        var(--neoverse-choice-control-rest-edge);
+    }
   }
 
   /* State fills flow from centre on ::after because the Glass edge owns ::before. */
@@ -146,17 +162,17 @@
   }
 
   @media (hover: hover) {
-    .ui-choice:not([data-disabled='true'], [data-readonly='true']):hover .ui-choice__control {
-      background: var(--neoverse-choice-control-hover-background);
+    .ui-choice:not(:has(> :disabled), [data-readonly='true']):hover .ui-choice__control {
+      background: var(--choice-rest-hover-fill, var(--neoverse-choice-control-hover-background));
     }
   }
 
-  .ui-choice[data-disabled='true'] {
+  .ui-choice:has(> :disabled) {
     cursor: not-allowed;
     color: var(--neoverse-form-control-disabled-foreground);
   }
 
-  .ui-choice[data-disabled='true'] .ui-choice__control {
+  .ui-choice:has(> :disabled) .ui-choice__control {
     color: var(--neoverse-form-control-disabled-foreground);
     background: var(--neoverse-form-control-disabled-background);
     box-shadow:
@@ -164,23 +180,23 @@
       var(--neoverse-choice-control-silhouette-shadow);
   }
 
-  .ui-choice[data-disabled='true'] .ui-choice__control::after {
+  .ui-choice:has(> :disabled) .ui-choice__control::after {
     opacity: 0;
     transform: scale(0.72);
   }
 
-  :where(.ui-choice[data-disabled='true'])
+  :where(.ui-choice:has(> :disabled))
     :where(.ui-choice__content, .ui-choice__indicator, .ui-switch__thumb) {
     opacity: var(--neoverse-choice-control-disabled-opacity);
   }
 
   /* Press previews the flowing active fill without compressing the outer plate. */
-  .ui-choice:not([data-disabled='true'], [data-readonly='true']):active .ui-choice__control::after {
+  .ui-choice:not(:has(> :disabled), [data-readonly='true']):active .ui-choice__control::after {
     opacity: var(--neoverse-effect-alpha-intense);
     transform: scale(0.88);
   }
 
-  .ui-choice[data-readonly='true'] {
+  .ui-choice[data-readonly='true']:not(:has(> :disabled)) {
     cursor: default;
     color: var(--neoverse-form-control-readonly-foreground);
   }
@@ -265,7 +281,7 @@
       background var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
   }
 
-  .ui-switch:not([data-disabled='true'], [data-readonly='true']):active .ui-switch__thumb {
+  .ui-switch:not(:has(> :disabled), [data-readonly='true']):active .ui-switch__thumb {
     width: var(--neoverse-switch-thumb-press-width);
   }
 
@@ -280,7 +296,7 @@
     );
   }
 
-  .ui-switch:not([data-disabled='true'], [data-readonly='true']):active
+  .ui-switch:not(:has(> :disabled), [data-readonly='true']):active
     .ui-switch__native:checked
     + .ui-switch__control
     .ui-switch__thumb {
@@ -293,7 +309,7 @@
     );
   }
 
-  .ui-switch[data-disabled='true'] .ui-switch__control .ui-switch__thumb {
+  .ui-switch:has(> :disabled) .ui-switch__control .ui-switch__thumb {
     background: var(--neoverse-form-control-disabled-foreground);
   }
 

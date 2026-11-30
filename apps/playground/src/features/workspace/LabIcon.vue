@@ -24,8 +24,10 @@ type LabIconName =
   | 'plus'
   | 'replay'
   | 'search'
+  | 'sliders'
   | 'spark'
   | 'target'
+  | 'users'
   | keyof typeof themeGlyphPaths;
 
 interface LabIconProps {
@@ -60,8 +62,11 @@ const paths: Record<LabIconName, string> = {
   plus: 'M12 5v14M5 12h14',
   replay: 'M4 10a8 8 0 1 1 2.3 6.2M4 4v6h6',
   search: 'M16 10a6 6 0 1 0-12 0 6 6 0 0 0 12 0Zm-1.8 4.2L20 20',
+  sliders: 'M4 7h4m4 0h8M4 17h8m4 0h4M8 4v6m4 4v6',
   spark: 'm12 3 1.6 6.4L20 11l-6.4 1.6L12 19l-1.6-6.4L4 11l6.4-1.6L12 3Z',
   target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0-4h.01',
+  users:
+    'M16 20v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.9M13 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3-3a3 3 0 0 1 0 6',
 };
 </script>
 

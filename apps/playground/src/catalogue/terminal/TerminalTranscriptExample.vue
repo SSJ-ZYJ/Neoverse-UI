@@ -3,13 +3,12 @@ import {
   detectTerminalEnvironment,
   readTerminalNavigatorHints,
   type TerminalEnvironmentInfo,
-  type TerminalNavigatorHints,
+  type TerminalPromptPreset,
   type TerminalPromptSegment,
   type TerminalSegmentIcon,
   type TerminalSurfaceProps,
   type TerminalTitlebar,
   type TerminalWindowAction,
-  UiButton,
   UiSelect,
   UiTerminalEcho,
   UiTerminalLine,
@@ -25,6 +24,7 @@ const props = withDefaults(
   defineProps<
     LabModuleProps & {
       titlebar?: TerminalTitlebar;
+      preset?: TerminalPromptPreset;
       hostIcon?: TerminalSegmentIcon;
       density?: TerminalSurfaceProps['density'];
       surface?: TerminalSurfaceProps['surface'];
@@ -34,6 +34,7 @@ const props = withDefaults(
   >(),
   {
     titlebar: 'auto',
+    preset: 'tokyo-night',
     hostIcon: 'auto',
     density: 'compact',
     surface: 'auto',
@@ -44,24 +45,17 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'update:titlebar': [value: TerminalTitlebar];
+  'update:preset': [value: TerminalPromptPreset];
+  'update:maximized': [value: boolean];
   'update:hostIcon': [value: TerminalSegmentIcon];
 }>();
 
 const copy = {
   titlebarLabel: localized('Titlebar style', '标题栏样式'),
   hostIconLabel: localized('Commandline icon', '命令行图标'),
-  focusCommand: localized('Focus command', '聚焦命令'),
-  restoreBody: localized('Restore view', '恢复视图'),
-  reopen: localized('Reopen terminal', '重新打开终端'),
-  closedNotice: localized(
-    'Terminal window closed from titlebar action.',
-    '终端窗口已通过标题栏按钮关闭。',
-  ),
   label: localized('Terminal command', '终端命令'),
   placeholder: localized('type a command…', '输入命令…'),
-  closeWindow: localized('Close window', '关闭窗口'),
-  minimizeWindow: localized('Minimize window', '最小化窗口'),
-  maximizeWindow: localized('Maximize window', '最大化窗口'),
+  maximizeWindow: localized('Expand terminal', '展开终端'),
   restoreWindow: localized('Restore window', '还原窗口'),
 };
 
@@ -92,10 +86,6 @@ const hostIconOptions = computed(() => [
   { value: 'warp', label: 'Warp' },
   { value: 'ghostty', label: 'Ghostty' },
   { value: 'vscode', label: 'VS Code' },
-  { value: 'chrome', label: 'Google Chrome' },
-  { value: 'edge', label: 'Microsoft Edge' },
-  { value: 'safari', label: 'Safari' },
-  { value: 'firefox', label: 'Firefox' },
   { value: 'bun', label: 'Bun' },
   { value: 'node', label: 'Node.js' },
   { value: 'terminal', label: props.locale === 'zh' ? '通用终端' : 'Generic terminal' },
@@ -104,9 +94,19 @@ const hostIconOptions = computed(() => [
 const localTitlebar = ref<TerminalTitlebar>(props.titlebar);
 const localHostIcon = ref<TerminalSegmentIcon>(props.hostIcon);
 const localMaximized = ref(props.maximized);
-const minimized = ref(false);
-const closed = ref(false);
-const navigatorHints = ref<TerminalNavigatorHints | undefined>(undefined);
+const localPreset = ref<TerminalPromptPreset>(props.preset);
+const presetOptions = [
+  { value: 'tokyo-night', label: 'Tokyo Night' },
+  { value: 'powerline', label: 'Powerline' },
+  { value: 'capsule', label: 'Capsule' },
+  { value: 'minimal', label: 'Minimal' },
+];
+watch(
+  () => props.preset,
+  (value) => {
+    localPreset.value = value;
+  },
+);
 const detectedEnvironment = ref<TerminalEnvironmentInfo | null>(null);
 
 watch(
@@ -130,7 +130,6 @@ watch(
 
 onMounted(() => {
   const hints = readTerminalNavigatorHints();
-  navigatorHints.value = hints;
   detectedEnvironment.value = detectTerminalEnvironment(hints);
 });
 
@@ -147,17 +146,14 @@ function selectHostIcon(value: string | number) {
 }
 
 function handleWindowAction(action: TerminalWindowAction) {
-  if (action === 'maximize') {
-    minimized.value = false;
-    localMaximized.value = !localMaximized.value;
-    return;
-  }
-  if (action === 'minimize') {
-    minimized.value = !minimized.value;
-    return;
-  }
-  closed.value = true;
-  minimized.value = false;
+  if (action !== 'maximize') return;
+  localMaximized.value = !localMaximized.value;
+  emit('update:maximized', localMaximized.value);
+}
+
+function selectPreset(value: string | number) {
+  localPreset.value = String(value) as TerminalPromptPreset;
+  emit('update:preset', localPreset.value);
 }
 
 type OutputLine = {
@@ -178,7 +174,7 @@ const hostLabel = computed(() => {
   if (localHostIcon.value !== 'auto') return localHostIcon.value;
   const environment = detectedEnvironment.value;
   if (!environment) return 'neoverse';
-  return environment.app ?? (environment.os !== 'unknown' ? environment.os : 'neoverse');
+  return environment.os !== 'unknown' ? environment.os : (environment.app ?? 'neoverse');
 });
 
 const segments = computed<readonly TerminalPromptSegment[]>(() => [
@@ -263,68 +259,52 @@ function focusOnBackground(event: MouseEvent) {
           @update:model-value="selectHostIcon"
         />
       </div>
+      <UiSelect
+        :model-value="localPreset"
+        :options="presetOptions"
+        :aria-label="locale === 'zh' ? '提示行预设' : 'Prompt preset'"
+        @update:model-value="selectPreset"
+      />
     </div>
 
     <UiTerminalSurface
-      v-if="!closed"
       title="neoverse / session"
       class="w-full"
       :titlebar="localTitlebar"
       :maximized="localMaximized"
       :density="props.density"
       :surface="props.surface"
-      :close-label="localize(copy.closeWindow, locale)"
-      :minimize-label="localize(copy.minimizeWindow, locale)"
       :maximize-label="localize(copy.maximizeWindow, locale)"
       :restore-label="localize(copy.restoreWindow, locale)"
       @window-action="handleWindowAction"
       @click="focusOnBackground"
     >
-      <template #actions>
-        <UiButton
-          v-if="minimized"
-          data-terminal-restore
-          variant="ghost"
-          size="sm"
-          @click="minimized = false"
+      <div class="flex min-w-0 flex-col gap-2">
+        <UiTerminalTranscript
+          label="Terminal history"
+          :style="{ maxHeight: localMaximized ? 'none' : '9rem' }"
         >
-          {{ localize(copy.restoreBody, locale) }}
-        </UiButton>
-        <UiButton variant="ghost" size="sm" @click="prompt?.focus()">
-          {{ localize(copy.focusCommand, locale) }}
-        </UiButton>
-      </template>
-
-      <UiTerminalTranscript v-show="!minimized" label="Terminal history" style="max-height: 9rem">
-        <template v-for="(line, index) in lines" :key="index">
-          <UiTerminalEcho
-            v-if="line.kind === 'command'"
-            :text="line.text"
-            :segments="line.segments"
-          />
-          <UiTerminalLine v-else :text="line.text" :kind="line.kind" :tone="line.tone" />
-        </template>
-      </UiTerminalTranscript>
-      <UiTerminalPrompt
-        v-show="!minimized"
-        ref="prompt"
-        v-model="command"
-        :suggestion="suggestion"
-        :label="localize(copy.label, locale)"
-        :segments="segments"
-        :placeholder="localize(copy.placeholder, locale)"
-        @keydown="submit"
-      />
+          <template v-for="(line, index) in lines" :key="index">
+            <UiTerminalEcho
+              v-if="line.kind === 'command'"
+              :text="line.text"
+              :segments="line.segments"
+              :preset="localPreset"
+            />
+            <UiTerminalLine v-else :text="line.text" :kind="line.kind" :tone="line.tone" />
+          </template>
+        </UiTerminalTranscript>
+        <UiTerminalPrompt
+          ref="prompt"
+          v-model="command"
+          :suggestion="suggestion"
+          :label="localize(copy.label, locale)"
+          :segments="segments"
+          :preset="localPreset"
+          :placeholder="localize(copy.placeholder, locale)"
+          @keydown="submit"
+        />
+      </div>
     </UiTerminalSurface>
-
-    <div
-      v-else
-      class="flex flex-wrap items-center justify-between gap-3 text-caption text-secondary"
-    >
-      <span>{{ localize(copy.closedNotice, locale) }}</span>
-      <UiButton data-terminal-reopen variant="secondary" size="sm" @click="closed = false">
-        {{ localize(copy.reopen, locale) }}
-      </UiButton>
-    </div>
   </div>
 </template>

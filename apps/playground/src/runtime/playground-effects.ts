@@ -11,8 +11,46 @@ const controls = `:is(
   .playground-overview-hero__sample
 ):not([data-motion-width-stage] *, .playground-explorer__link, .playground-explorer__section-toggle)`;
 
-export function mountPlaygroundEffects(root: HTMLElement): void {
-  attachLayoutSizeMotion(root, {
+// Keep the modal-only blur workaround out of a root :has() descendant rule.
+// Text replacement during a drag must not invalidate every shell style.
+function mountDialogBackdropState(root: HTMLElement): () => void {
+  const doc = root.ownerDocument;
+  const html = doc.documentElement;
+  if (html.dataset.playgroundView !== 'shell') return () => undefined;
+  const selector = '.ui-dialog__backdrop';
+  const sync = () => {
+    html.toggleAttribute(
+      'data-playground-dialog-open',
+      doc.querySelector(`${selector}[data-open="true"]`) !== null,
+    );
+  };
+  const hasBackdrop = (node: Node) =>
+    node instanceof Element && (node.matches(selector) || node.querySelector(selector) !== null);
+  const observer = new MutationObserver((records) => {
+    if (
+      records.some((record) =>
+        record.type === 'attributes'
+          ? record.target instanceof Element && record.target.matches(selector)
+          : [...record.addedNodes, ...record.removedNodes].some(hasBackdrop),
+      )
+    )
+      sync();
+  });
+  observer.observe(doc.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['data-open'],
+  });
+  sync();
+  return () => {
+    observer.disconnect();
+    html.removeAttribute('data-playground-dialog-open');
+  };
+}
+
+export function mountPlaygroundEffects(root: HTMLElement): () => void {
+  const detachSizeMotion = attachLayoutSizeMotion(root, {
     targets: controls,
     singleLineLabels: [
       '.ui-button__content',
@@ -32,5 +70,10 @@ export function mountPlaygroundEffects(root: HTMLElement): void {
       'hidden',
     ],
   });
+  const detachDialogState = mountDialogBackdropState(root);
   mountPlaygroundGlass();
+  return () => {
+    detachSizeMotion();
+    detachDialogState();
+  };
 }

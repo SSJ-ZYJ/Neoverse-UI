@@ -1,0 +1,28 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-toc-gap: var(--neoverse-space-1);
+    --neoverse-toc-link-padding-block: var(--neoverse-space-1);
+    --neoverse-toc-link-padding-inline: var(--neoverse-space-3);
+    --neoverse-toc-indent: var(--neoverse-space-4);
+    --neoverse-toc-radius: var(--neoverse-radius-control);
+    --neoverse-toc-foreground: var(--neoverse-color-text-secondary);
+    --neoverse-toc-hover-foreground: var(--neoverse-color-text-primary);
+    --neoverse-toc-hover-background: var(--neoverse-control-ghost-hover-background);
+    --neoverse-toc-active-foreground: var(--neoverse-navigation-item-active-foreground);
+    --neoverse-toc-active-background: var(--neoverse-navigation-item-active-fill);
+    /* Legacy outline tokens remain available to consumers; the default no longer draws a rail. */
+    --neoverse-toc-guide-color: var(--neoverse-color-border-strong);
+    --neoverse-toc-rail-width: var(--neoverse-border-width-strong);
+    --neoverse-toc-marker-width: var(--neoverse-border-width-strong);
+    --neoverse-toc-active-marker-width: 3px;
+    --neoverse-toc-active-marker-color: var(--neoverse-color-accent-primary);
+    --neoverse-toc-bullet-size: calc(var(--neoverse-space-1) * 1.5);
+    --neoverse-toc-bullet-ring-width: var(--neoverse-space-1);
+    --neoverse-toc-number-size: var(--neoverse-space-6);
+    --neoverse-toc-number-badge-size: var(--neoverse-space-5);
+    --neoverse-toc-number-active-background: transparent;
+    --neoverse-toc-number-active-color: var(--neoverse-color-accent-primary);
+    --neoverse-toc-font-size: var(--neoverse-typography-body-sm-size);
+    --neoverse-toc-line-height: var(--neoverse-typography-body-sm-line-height);
+  }
+}

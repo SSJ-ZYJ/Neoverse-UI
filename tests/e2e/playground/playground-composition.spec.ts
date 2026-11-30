@@ -135,13 +135,15 @@ test('Project Card presets change the rendered content and keep progress accessi
   await expect(progress).toHaveJSProperty('position', 0.4);
   await expect(printed).toHaveText('40%');
 
-  const slider = inspector.getByRole('slider', { name: 'Delivery progress' });
+  const slider = inspector.getByRole('slider', { name: 'Delivery progress', exact: true });
   await slider.press('Home');
   await expect(progress).toHaveJSProperty('position', 0);
   await expect(printed).toHaveText('0%');
   await slider.press('End');
   await expect(progress).toHaveJSProperty('position', 1);
   await expect(printed).toHaveText('100%');
+  await slider.fill('62.5');
+  await expect(progress).toHaveJSProperty('position', 0.625);
   await chooseOption(inspector, 'content', 'Detailed');
   await chooseOption(inspector, 'status', 'Blocked');
   await expect(actions).toBeVisible();
@@ -570,4 +572,43 @@ test('a focused overlay stays anchored and unmounts on navigation without mounti
   await page.goBack();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await expect(menu).toHaveCount(0);
+});
+
+test('the docs navigation scene moves one selection plate between links', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?theme=light&lang=en#composition-docs-navigation-group');
+  const nav = page.locator('#composition-docs-navigation-group [data-composition-surface]');
+  const indicator = nav.locator('.ui-navigation-selection');
+  const alignment = () =>
+    nav.evaluate((root) => {
+      const marker = root.querySelector('.ui-navigation-selection');
+      const active = root.querySelector('.ui-navigation-item--active');
+      if (!marker || !active) return Number.POSITIVE_INFINITY;
+      const markerBox = marker.getBoundingClientRect();
+      const activeBox = active.getBoundingClientRect();
+      return Math.max(
+        Math.abs(markerBox.left - activeBox.left),
+        Math.abs(markerBox.top - activeBox.top),
+        Math.abs(markerBox.width - activeBox.width),
+        Math.abs(markerBox.height - activeBox.height),
+      );
+    });
+
+  await expect(indicator).toHaveAttribute('data-ready', 'true');
+  const initial = await indicator.evaluate((element) =>
+    element.style.getPropertyValue('--neoverse-selection-block-offset'),
+  );
+  expect(initial).not.toBe('');
+  await expect.poll(alignment).toBeLessThanOrEqual(1);
+
+  await nav.getByRole('link', { name: 'Tokens', exact: true }).click();
+  await expect(nav.locator('.ui-navigation-item--active')).toContainText('Tokens');
+  await expect
+    .poll(() =>
+      indicator.evaluate((element) =>
+        element.style.getPropertyValue('--neoverse-selection-block-offset'),
+      ),
+    )
+    .not.toBe(initial);
+  await expect.poll(alignment).toBeLessThanOrEqual(1);
 });

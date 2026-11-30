@@ -88,10 +88,14 @@ UiAction
 UiBreadcrumb
 UiNavigationItem
 UiSegmentedControl
+UiTableOfContents
+UiSidebar
 UiControlSurface
 UiDock
 UiSurface
 UiCard
+UiProse
+UiCodeBlock
 UiCheckbox
 UiRadioGroup
 UiSwitch
@@ -99,11 +103,21 @@ UiField
 UiInput
 UiTextarea
 UiSelect
+UiNumberInput
+UiSlider
+UiInputGroup
+UiOTPInput
+UiCombobox
+UiMultiSelect
+UiDatePicker
 UiPopover
 UiDialog
 UiDrawer
 UiToast
 UiDropdownMenu
+UiHoverCard
+UiImagePreview
+UiCommand
 UiContextMenu
 UiTable
 UiDisclosure
@@ -116,7 +130,13 @@ UiStatusIndicator
 UiNotice
 UiTooltipSurface
 UiSkeleton
+UiProgress
+UiSpinner
+UiTag
+UiDivider
+UiDataTable
 UiScrollbar
+UiScrollArea
 UiPresence
 UiTerminalSurface
 UiTerminalLine
@@ -154,6 +174,31 @@ React adapters share the same Tailwind component selectors, Surface presets, nat
 
 Framework parity is declared in `contracts/framework-parity.json` and validated by `scripts/gates/check-framework-parity.ts`. The contract covers public components, shared option/item structures, and shared literal unions, including Consumer Driven adapters. Framework-native binding names are normalized explicitly—for example Vue `modelValue` maps to React `value`/`checked`, while Vue `readonly` maps to React `readOnly`. This parity does not promote maturity or replace real consumer evidence. The React Runtime Fixture is checked against `component-matrix.json` rather than a handwritten component list, so a newly runtime-validated adapter cannot silently miss browser coverage.
 
+### Table of contents appearance
+
+`UiTableOfContents` shares one `appearance` prop in Vue and React. `rail`
+(default, retained as the compatibility identifier) presents an unmarked,
+minimal outline without vertical rules. `bulleted` uses compact filled root
+bullets, hollow nested bullets, and a filled current bullet. `numbered`
+presents a numeric index. All variants use the shared rounded navigation
+selection fill without extra indicator bars or underlines. The fill is one
+plate that moves between entries with the shared spatial motion while the
+current link keeps its foreground. All three keep level indentation, native
+anchors, and `aria-current="location"`; `maxLevel` and scroll tracking are
+unchanged.
+
+### Sidebar navigation selection
+
+`UiSidebar` aligns expanded navigation rows to the start and centers compact
+icons in the collapsed rail. The collapse button stays reachable below the
+brand when space is narrow. `navigationIndicator` (default true) moves one
+selected background between active `UiNavigationItem` children. Mark category
+wrappers with `data-neoverse-selection-group`; a selection that crosses one of
+those boundaries resets at the destination instead of travelling over group
+headers. Setting it to `false` restores the per-item selected paint. Both
+adapters share the same layout and preserve the static selection under reduced
+motion or forced colors.
+
 ### Tabs appearance
 
 `UiTabs` accepts the same `variant` values in Vue and React:
@@ -169,6 +214,111 @@ The underline variant uses the standard compact tab radius for hover feedback.
 
 Changing the variant changes only the presentation. The selected value,
 keyboard navigation, and tab-to-panel associations use the same contract.
+
+## Code Block language icons
+
+The built-in letter marks are fallbacks, not brand icons. For production, use
+the application's icon library, such as [Simple Icons](https://simpleicons.org/),
+and import only the SVG icons the application uses. `UiCodeBlock` does not
+require an icon library or fetch icon assets.
+
+The Vue `language-icon` slot and React `renderLanguageIcon` prop receive the
+active language identifier exactly as supplied in `language` or `variants`.
+Leave the Vue slot empty for an unsupported language, or return `null` in
+React, to keep the built-in mark. The icon is decorative; the visible language
+label remains the accessible text. Pass an unfocusable SVG or image.
+
+Vue, using the `simple-icons` package:
+
+```vue
+<script setup>
+import { UiCodeBlock } from '@neoverse-ui/vue';
+import { siTypescript } from 'simple-icons';
+</script>
+
+<template>
+  <UiCodeBlock language="ts" code="const count: number = 2;">
+    <template #language-icon="{ language }">
+      <svg v-if="language === 'ts'" viewBox="0 0 24 24" focusable="false">
+        <path :d="siTypescript.path" fill="currentColor" />
+      </svg>
+    </template>
+  </UiCodeBlock>
+</template>
+```
+
+React, using the same icon path:
+
+```tsx
+import { UiCodeBlock } from '@neoverse-ui/react';
+import { siTypescript } from 'simple-icons';
+
+<UiCodeBlock
+  language="ts"
+  code="const count: number = 2;"
+  renderLanguageIcon={(language) =>
+    language === 'ts' ? (
+      <svg viewBox="0 0 24 24" focusable="false">
+        <path d={siTypescript.path} fill="currentColor" />
+      </svg>
+    ) : null
+  }
+/>;
+```
+
+## Code block syntax tokens
+
+`UiCodeBlock` and the `.neoverse-code-block` / `figure[data-code-block]`
+selectors do not include a syntax highlighter. The block owns the frame,
+header, copy control, line numbers, focus lines, diff rows, and token colors;
+the caller supplies already-tokenized markup through the Vue default slot or
+React `children`. The plain `code` prop renders one unstyled line per source
+line, while a slot or `children` value bypasses line generation entirely.
+
+The language badge, title, variant tabs and copy control belong to the
+non-scrolling header. Structured blocks scroll their `pre` content; bare
+Markdown `pre[data-language]` fences keep the generated language row outside
+the horizontal scrollport by scrolling the direct `code` child instead.
+
+| Feature | Markup |
+| --- | --- |
+| Line wrapper | `<span class="line">` or `[data-line]`; required for line numbers, focus lines, and diff rows |
+| Focused line | `.line.highlighted` or `[data-highlighted-line]` |
+| Diff row | `.line.diff.add` / `[data-diff="add"]` and `.line.diff.remove` / `[data-diff="remove"]` |
+| Token | `data-token="<role>"` or the Prism-compatible `.token.<role>` |
+
+Token roles are `comment`, `keyword`, `string`, `number`, `function`, `type`,
+`operator`, `punctuation`, `variable`, `property`, `inserted`, and `deleted`.
+Each role resolves to a `--neoverse-prose-code-token-*` variable in Tokens, so
+token colors follow the selected theme and material. Inline highlighter colors
+override those variables and stay fixed across theme or material changes.
+
+Line numbers come from CSS counters driven by `showLineNumbers` and
+`startLine`. The `highlight` prop applies only to lines generated from `code`;
+it does not mark slot or `children` lines. The copy action reads rendered
+text, so pre-tokenized markup copies as source without its elements.
+
+A highlighter used with these components must emit the markup above:
+
+- Shiki already wraps each line in `<span class="line">`, and its highlight and
+  diff transformers emit the matching `highlighted` and `diff add` / `diff
+  remove` classes. Pass only the inner `<code>` content, because the block
+  renders its own `<pre>` and `<code>`. Map Shiki scopes to `data-token` when
+  token colors must follow the theme; the default inline `style` colors do not.
+- Prism emits `.token.*` names that match the selector aliases, except that
+  `class-name` must map to `type`. Prism does not wrap lines, so add line
+  wrappers after highlighting; splitting source before highlighting breaks
+  tokens that span lines.
+- highlight.js emits `hljs-*` classes that these styles do not target. Remap
+  them to `data-token` or use another highlighter.
+
+```vue
+<UiCodeBlock title="tier.ts" :show-line-numbers="true" :highlight="[3]">
+  <span v-html="highlightedLines" />
+</UiCodeBlock>
+```
+
+The slot renders HTML, so sanitize any source that is not trusted.
 
 ## Adapter source layout
 
@@ -391,6 +541,25 @@ Markdown elements share the `.neoverse-prose` layer. Its heading roles remain
 independent of the interface title scale; links reveal a rounded underline on
 hover or keyboard focus. Reduced motion removes the fade, and forced colors
 keep a native underline.
+
+Both `UiCodeBlock` adapters accept `variants`, a list of `{ language, code, label? }`
+entries with unique language identifiers. An empty or omitted list keeps `code`,
+`language`, and custom slot or children behavior. A nonempty list replaces the
+single source and selects its first entry by default. With multiple entries,
+each language is a tab in a `tablist` named by `languageLabel`; Arrow keys,
+Home, and End move selection between tabs, and only the active tab enters the
+Tab order. Rendering and copying use the selected source. The active tab and
+the single-language badge show a decorative language icon when recognized and a
+generic code icon otherwise; the text label remains visible in either case.
+After a copy, the copy button switches to a success field, a green check with a
+short scale-in, and a polite status message. Set `appearance="stacked"` to move
+the variant tabs into their own underline strip above a second row carrying the
+title and copy control; the default `inline` keeps one compact header row. Both
+appearances move the active marker between tabs with the shared spatial motion,
+and reduced motion keeps a static marker. The appearance applies only when
+multiple variants are present, so a single language keeps the inline badge.
+The Code Block inspection page combines this editable specimen with the legacy
+fenced Markdown examples.
 
 The focused Scrollbar specimen demonstrates `scrollbar-immersive` on a local scroll container. The document-bound `UiScrollbar` and its ownership checks stay in the frame; the focused renderer does not bind the shell document to demonstrate a container scrollbar.
 

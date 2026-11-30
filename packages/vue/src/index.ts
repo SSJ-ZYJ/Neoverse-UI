@@ -4,6 +4,7 @@ export {
   isGlassSurface,
   type Material,
   type SurfaceRole,
+  type TableOfContentsAppearance,
 } from '@neoverse-ui/tokens';
 export { updateButtonPointerGlow } from './components/actions/button-pointer-glow';
 export {
@@ -20,19 +21,33 @@ export { default as UiButton } from './components/actions/UiButton.vue';
 export { default as UiIconButton } from './components/actions/UiIconButton.vue';
 export { default as UiAvatar } from './components/display/UiAvatar.vue';
 export { default as UiBadge } from './components/display/UiBadge.vue';
+export { default as UiCodeBlock } from './components/display/UiCodeBlock.vue';
+export { default as UiDataTable } from './components/display/UiDataTable.vue';
 export { default as UiDisclosure } from './components/display/UiDisclosure.vue';
+export { default as UiDivider } from './components/display/UiDivider.vue';
 export { default as UiEmptyState } from './components/display/UiEmptyState.vue';
 export { default as UiNotice } from './components/display/UiNotice.vue';
+export { default as UiProgress } from './components/display/UiProgress.vue';
+export { default as UiProse } from './components/display/UiProse.vue';
 export { default as UiSkeleton } from './components/display/UiSkeleton.vue';
+export { default as UiSpinner } from './components/display/UiSpinner.vue';
 export { default as UiStatCard } from './components/display/UiStatCard.vue';
 export { default as UiStatusIndicator } from './components/display/UiStatusIndicator.vue';
 export { default as UiTable } from './components/display/UiTable.vue';
+export { default as UiTag } from './components/display/UiTag.vue';
 export { default as UiTimeline } from './components/display/UiTimeline.vue';
 export { default as UiCheckbox } from './components/forms/UiCheckbox.vue';
+export { default as UiCombobox } from './components/forms/UiCombobox.vue';
+export { default as UiDatePicker } from './components/forms/UiDatePicker.vue';
 export { default as UiField } from './components/forms/UiField.vue';
 export { default as UiInput } from './components/forms/UiInput.vue';
+export { default as UiInputGroup } from './components/forms/UiInputGroup.vue';
+export { default as UiMultiSelect } from './components/forms/UiMultiSelect.vue';
+export { default as UiNumberInput } from './components/forms/UiNumberInput.vue';
+export { default as UiOTPInput } from './components/forms/UiOTPInput.vue';
 export { default as UiRadioGroup } from './components/forms/UiRadioGroup.vue';
 export { default as UiSelect } from './components/forms/UiSelect.vue';
+export { default as UiSlider } from './components/forms/UiSlider.vue';
 export { default as UiSwitch } from './components/forms/UiSwitch.vue';
 export { default as UiTextarea } from './components/forms/UiTextarea.vue';
 export type {
@@ -48,17 +63,23 @@ export { default as UiDock } from './components/navigation/UiDock.vue';
 export { default as UiNavigationItem } from './components/navigation/UiNavigationItem.vue';
 export { default as UiPagination } from './components/navigation/UiPagination.vue';
 export { default as UiSegmentedControl } from './components/navigation/UiSegmentedControl.vue';
+export { default as UiSidebar } from './components/navigation/UiSidebar.vue';
 export { default as UiStepFlow } from './components/navigation/UiStepFlow.vue';
+export { default as UiTableOfContents } from './components/navigation/UiTableOfContents.vue';
 export { default as UiTabs } from './components/navigation/UiTabs.vue';
+export { default as UiCommand } from './components/overlays/UiCommand.vue';
 export { default as UiContextMenu } from './components/overlays/UiContextMenu.vue';
 export { default as UiDialog } from './components/overlays/UiDialog.vue';
 export { default as UiDrawer } from './components/overlays/UiDrawer.vue';
 export { default as UiDropdownMenu } from './components/overlays/UiDropdownMenu.vue';
+export { default as UiHoverCard } from './components/overlays/UiHoverCard.vue';
+export { default as UiImagePreview } from './components/overlays/UiImagePreview.vue';
 export { default as UiPopover } from './components/overlays/UiPopover.vue';
 export { default as UiToast } from './components/overlays/UiToast.vue';
 export { default as UiTooltipSurface } from './components/overlays/UiTooltipSurface.vue';
 export { default as UiCard } from './components/surfaces/UiCard.vue';
 export { default as UiControlSurface } from './components/surfaces/UiControlSurface.vue';
+export { default as UiScrollArea } from './components/surfaces/UiScrollArea.vue';
 export { default as UiScrollbar } from './components/surfaces/UiScrollbar.vue';
 export { default as UiSurface } from './components/surfaces/UiSurface.vue';
 export {
@@ -99,6 +120,13 @@ export type {
   ButtonVariant,
   CardProps,
   CheckboxProps,
+  CodeBlockAppearance,
+  CodeBlockProps,
+  CodeBlockVariant,
+  ComboboxOption,
+  ComboboxProps,
+  CommandItem,
+  CommandProps,
   ContextMenuEntry,
   ContextMenuHeading,
   ContextMenuItem,
@@ -108,10 +136,18 @@ export type {
   ControlSurfacePreset,
   ControlSurfaceProps,
   ControlSurfaceScale,
+  DataTableColumn,
+  DataTableProps,
+  DataTableSortDirection,
+  DatePickerProps,
   DialogProps,
   DialogRole,
   DialogSize,
   DisclosureProps,
+  DividerAlign,
+  DividerOrientation,
+  DividerProps,
+  DividerVariant,
   DockProps,
   DrawerProps,
   DrawerSide,
@@ -125,17 +161,31 @@ export type {
   FormControlValidation,
   FormControlValue,
   GlassNestingMode,
+  HoverCardProps,
   IconButtonProps,
+  ImagePreviewProps,
+  InputGroupProps,
   InputProps,
+  MultiSelectProps,
   NavigationIndicatorPlacement,
   NavigationItemProps,
   NoticeProps,
   NoticeVariant,
+  NumberInputProps,
+  OTPInputMode,
+  OTPInputProps,
   PaginationProps,
   PopoverProps,
   PresenceProps,
+  ProgressProps,
+  ProgressTone,
+  ProgressVariant,
+  ProseMeasure,
+  ProseProps,
   RadioGroupProps,
   RadioOption,
+  ScrollAreaOrientation,
+  ScrollAreaProps,
   ScrollbarProps,
   SegmentedControlProps,
   SegmentedControlShape,
@@ -144,9 +194,14 @@ export type {
   SegmentOption,
   SelectOption,
   SelectProps,
+  SidebarProps,
   SkeletonEffect,
   SkeletonProps,
   SkeletonVariant,
+  SliderOrientation,
+  SliderProps,
+  SliderValue,
+  SpinnerProps,
   StatCardProps,
   StatusIndicatorProps,
   StatusIndicatorSize,
@@ -160,12 +215,18 @@ export type {
   SurfacePreset,
   SurfaceProps,
   SwitchProps,
+  TableOfContentsItem,
+  TableOfContentsProps,
   TableProps,
   TabOption,
   TabsProps,
   TabsVariant,
+  TagProps,
+  TagSize,
+  TagVariant,
   TerminalEchoProps,
   TerminalLineProps,
+  TerminalPromptPreset,
   TerminalPromptProps,
   TerminalPromptSegment,
   TerminalPromptTone,

@@ -1,0 +1,132 @@
+@layer components {
+  /* A layout-only composition: inputs keep their own material and state paint,
+     while the group supplies shared radius, focus ring, and addon geometry. */
+  .ui-input-group {
+    display: flex;
+    align-items: stretch;
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    gap: var(--neoverse-space-0);
+    border-radius: var(--neoverse-input-group-radius);
+    box-shadow: var(--neoverse-form-control-shadow);
+  }
+
+  .ui-input-group :where(.ui-input) {
+    box-shadow: none;
+  }
+
+  @media (hover: hover) {
+    .ui-input-group:not([data-disabled]):hover {
+      box-shadow: var(--neoverse-form-control-hover-shadow);
+    }
+  }
+
+  .ui-input-group:focus-within {
+    box-shadow: var(--neoverse-form-control-focus-shadow);
+  }
+
+  .ui-input-group[data-validation='error'] {
+    box-shadow:
+      var(--neoverse-form-control-shadow), var(--neoverse-form-control-validation-error-shadow);
+  }
+
+  .ui-input-group[data-validation='warning'] {
+    box-shadow:
+      var(--neoverse-form-control-shadow), var(--neoverse-form-control-validation-warning-shadow);
+  }
+
+  .ui-input-group[data-validation='success'] {
+    box-shadow:
+      var(--neoverse-form-control-shadow), var(--neoverse-form-control-validation-success-shadow);
+  }
+
+  .ui-input-group__control {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: stretch;
+    min-inline-size: 0;
+  }
+
+  .ui-input-group__control > :where(.ui-input, .ui-input-shell, .ui-number, .ui-select-shell) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  .ui-input-group__control > .ui-input-shell {
+    border-radius: 0;
+  }
+
+  .ui-input-group__control > .ui-input-shell > .ui-input {
+    border-radius: 0;
+  }
+
+  .ui-input-group > :first-child,
+  .ui-input-group__control:first-child > :first-child,
+  .ui-input-group__control:first-child > .ui-input-shell > .ui-input {
+    border-start-start-radius: var(--neoverse-input-group-radius);
+    border-end-start-radius: var(--neoverse-input-group-radius);
+  }
+
+  .ui-input-group > :last-child,
+  .ui-input-group__control:last-child > :last-child,
+  .ui-input-group__control:last-child > .ui-input-shell > .ui-input {
+    border-start-end-radius: var(--neoverse-input-group-radius);
+    border-end-end-radius: var(--neoverse-input-group-radius);
+  }
+
+  .ui-input-group__addon {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--neoverse-space-1);
+    flex: 0 0 auto;
+    min-height: var(--neoverse-input-group-min-height);
+    padding-inline: var(--neoverse-input-group-addon-padding-inline);
+    border-radius: var(--neoverse-input-group-radius);
+    color: var(--neoverse-input-group-addon-foreground);
+    background: var(--neoverse-input-group-addon-background);
+    box-shadow: none;
+    -webkit-backdrop-filter: var(--neoverse-form-control-filter, none);
+    backdrop-filter: var(--neoverse-form-control-filter, none);
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .ui-input-group__addon--prefix {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .ui-input-group__addon--suffix {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  .ui-input-group[data-disabled] {
+    cursor: not-allowed;
+  }
+
+  .ui-input-group[data-disabled] .ui-input-group__addon {
+    color: var(--neoverse-input-group-addon-disabled-foreground);
+  }
+
+  .ui-input-group[data-validation='error']:not([data-disabled]) .ui-input-group__addon {
+    color: var(--neoverse-form-control-validation-error);
+  }
+
+  .ui-input-group[data-validation='warning']:not([data-disabled]) .ui-input-group__addon {
+    color: var(--neoverse-form-control-validation-warning);
+  }
+
+  .ui-input-group[data-validation='success']:not([data-disabled]) .ui-input-group__addon {
+    color: var(--neoverse-form-control-validation-success);
+  }
+
+  @media (forced-colors: active) {
+    .ui-input-group[data-disabled] .ui-input-group__addon {
+      color: GrayText;
+    }
+  }
+}

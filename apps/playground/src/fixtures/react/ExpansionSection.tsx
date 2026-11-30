@@ -1,0 +1,97 @@
+import {
+  UiDivider,
+  UiInput,
+  UiInputGroup,
+  UiNumberInput,
+  UiOTPInput,
+  UiProgress,
+  UiSlider,
+  UiSpinner,
+  UiTag,
+} from '@neoverse-ui/react';
+import { useState } from 'react';
+
+export default function ExpansionSection() {
+  const [range, setRange] = useState<[number, number]>([24, 72]);
+  const [number, setNumber] = useState<number | null>(6);
+  const [code, setCode] = useState('');
+  const [tags, setTags] = useState(['Design', 'Motion']);
+
+  return (
+    <section className="grid gap-4" data-expansion-fixture>
+      <h2 className="text-title-md font-title text-primary">Expansion adapters</h2>
+
+      <div data-react-adapter="UiSlider">
+        <UiSlider
+          value={range}
+          min={0}
+          max={100}
+          step={4}
+          showTicks
+          showValue
+          label="Visible range"
+          ariaLabel="Visible range"
+          rangeStartLabel="Start"
+          rangeEndLabel="End"
+          onValueChange={(value) => setRange(value as [number, number])}
+        />
+      </div>
+
+      <div data-react-adapter="UiNumberInput">
+        <UiNumberInput
+          value={number}
+          min={0}
+          max={24}
+          precision={0}
+          ariaLabel="Seat count"
+          onValueChange={setNumber}
+        />
+      </div>
+
+      <div data-react-adapter="UiInputGroup">
+        <UiInputGroup prefix="https://" suffix=".dev" ariaLabel="Project address">
+          <UiInput defaultValue="neoverse" aria-label="Project name" />
+        </UiInputGroup>
+      </div>
+
+      <div data-react-adapter="UiOTPInput">
+        <UiOTPInput
+          value={code}
+          length={6}
+          separator="-"
+          groupSize={3}
+          ariaLabel="Access code"
+          onValueChange={setCode}
+        />
+      </div>
+
+      <div data-react-adapter="UiProgress" className="grid gap-3">
+        <UiProgress value={64} label="Build progress" showValue ariaLabel="Build progress" />
+        <UiProgress variant="circular" value={42} showValue ariaLabel="Circular progress" />
+        <UiProgress indeterminate ariaLabel="Preparing" />
+      </div>
+
+      <div data-react-adapter="UiSpinner">
+        <UiSpinner label="Loading adapters" />
+      </div>
+
+      <div data-react-adapter="UiDivider">
+        <UiDivider label="Adapter boundary" />
+      </div>
+
+      <div data-react-adapter="UiTag" className="flex flex-wrap gap-2">
+        {tags.map((tag) => (
+          <UiTag
+            key={tag}
+            variant="info"
+            removable
+            removeLabel={`Remove ${tag}`}
+            onRemove={() => setTags((current) => current.filter((entry) => entry !== tag))}
+          >
+            {tag}
+          </UiTag>
+        ))}
+      </div>
+    </section>
+  );
+}

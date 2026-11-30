@@ -6,6 +6,8 @@ import {
 } from './terminal-environment.js';
 import { TerminalSegmentIconGlyph } from './terminal-segment-icon-glyph.js';
 
+export type TerminalPromptPreset = 'tokyo-night' | 'powerline' | 'capsule' | 'minimal';
+
 export type TerminalPromptTone = 'host' | 'path' | 'branch' | 'runtime' | 'time';
 
 export interface TerminalPromptSegment {

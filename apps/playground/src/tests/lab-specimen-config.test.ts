@@ -53,7 +53,7 @@ test('a session rejects undeclared and invalid edits without changing the previe
   expect(session.edit('props', 'size', undefined)).toBe(false);
   expect(session.edit('props', 'variant', 'ghost')).toBe(false);
   expect(session.edit('props', 'constructor', 'ghost')).toBe(false);
-  for (const value of [-1, 11, Number.NaN, Infinity, '', '3']) {
+  for (const value of [-1, 11, 2.5, Number.NaN, Infinity, '', '3']) {
     expect(session.edit('state', 'presses', value)).toBe(false);
   }
   expect(session.render('en').props).toMatchObject({ size: 'sm', disabled: false });

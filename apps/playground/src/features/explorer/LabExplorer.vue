@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { animateDisclosure, type DisclosureAnimation } from '@neoverse-ui/motion';
+import {
+  animateDisclosure,
+  attachSelectionPlate,
+  type DisclosureAnimation,
+} from '@neoverse-ui/motion';
 import { glassMaterial } from '@neoverse-ui/tokens';
 import { UiIconButton, UiInput, UiNavigationItem, UiSegmentedControl } from '@neoverse-ui/vue';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
@@ -59,6 +63,9 @@ const domainOptions = computed(() =>
 
 const search = ref('');
 const activeDomain = ref<DomainFilter>('all');
+const navRef = ref<HTMLElement | null>(null);
+const selectionRef = ref<HTMLElement | null>(null);
+let disposeSelection: (() => void) | undefined;
 const terms = computed(() => search.value.toLowerCase().trim().split(/\s+/).filter(Boolean));
 const searching = computed(() => terms.value.length > 0);
 const collapsed = reactive(
@@ -183,7 +190,9 @@ function syncDisclosures(animate: boolean): void {
     const expanded = isFamilyExpanded(id);
     if (animate && previousExpanded.get(id) === expanded) continue;
     previousExpanded.set(id, expanded);
-    listAnimations.get(id)?.cancel();
+    if (!expanded && element.contains(element.ownerDocument.activeElement)) {
+      element.ownerDocument.getElementById(`explorer-family-${id}`)?.focus({ preventScroll: true });
+    }
     listAnimations.set(id, animateDisclosure(element, expanded, { animate }));
   }
 }
@@ -200,9 +209,18 @@ watch(
 
 onMounted(() => {
   syncDisclosures(false);
+  if (navRef.value && selectionRef.value) {
+    disposeSelection = attachSelectionPlate(
+      navRef.value,
+      selectionRef.value,
+      '.ui-navigation-item--active',
+      { groupSelector: '[data-neoverse-selection-group]' },
+    );
+  }
 });
 
 onBeforeUnmount(() => {
+  disposeSelection?.();
   for (const animation of listAnimations.values()) animation.cancel();
   listAnimations.clear();
   listElements.clear();
@@ -247,9 +265,16 @@ onBeforeUnmount(() => {
   </header>
 
   <nav
-    class="playground-shell__panel-body playground-explorer scrollbar-immersive"
+    ref="navRef"
+    class="playground-shell__panel-body playground-explorer ui-navigation-selection-track scrollbar-immersive"
     :aria-label="localize(appCopy.navigation.modulesLabel, locale)"
   >
+    <span
+      ref="selectionRef"
+      class="ui-navigation-selection"
+      aria-hidden="true"
+      data-ready="false"
+    />
     <UiNavigationItem
       :href="homeHref"
       tabindex="0"
@@ -290,6 +315,7 @@ onBeforeUnmount(() => {
         :key="family.id"
         class="playground-explorer__section"
         :data-kind="family.kind"
+        data-neoverse-selection-group=""
         :data-active="familyActive(family) || undefined"
         :aria-labelledby="`explorer-family-${family.id}`"
       >

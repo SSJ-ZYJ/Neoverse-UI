@@ -53,6 +53,6 @@ onBeforeUnmount(() => {
 <template>
   <span data-playground-fps aria-live="off" class="playground-shell__fps text-code text-secondary">
     <span>FPS</span>
-    <span class="playground-shell__fps-value">{{ fps ?? '—' }}</span>
+    <span class="playground-shell__fps-value" data-neoverse-static-readout>{{ fps ?? '—' }}</span>
   </span>
 </template>

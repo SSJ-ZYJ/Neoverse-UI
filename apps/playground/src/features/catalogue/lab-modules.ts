@@ -5,6 +5,7 @@ import type { FocusedPreview } from '../specimens/lab-specimen-config';
 import { compositionSpecimens } from './composition-specimens';
 import { contentSpecimens } from './content-specimens';
 import { controlOverlaySpecimens } from './control-overlay-specimens';
+import { expansionSpecimens } from './expansion-specimens';
 import { familyPages } from './family-pages';
 import { foundationSpecimens } from './foundation-specimens';
 import { dataDisplayTopSpecimens, formAndSurfaceBottomSpecimens } from './input-display-specimens';
@@ -15,7 +16,10 @@ import {
   type LabFamilyEntry,
   labFamilies,
 } from './lab-families';
+import { layoutSpecimens } from './layout-specimens';
 import { motionModules, motionSpecimens } from './motion-specimens';
+import { readingSpecimens } from './reading-specimens';
+import { selectionSpecimens } from './selection-specimens';
 
 export { familyPages } from './family-pages';
 export {
@@ -214,6 +218,10 @@ export const labSpecimens = [
   ...dataDisplayTopSpecimens,
   ...foundationSpecimens,
   ...contentSpecimens,
+  ...expansionSpecimens,
+  ...readingSpecimens,
+  ...selectionSpecimens,
+  ...layoutSpecimens,
   ...motionSpecimens,
   ...controlOverlaySpecimens,
   ...formAndSurfaceBottomSpecimens,

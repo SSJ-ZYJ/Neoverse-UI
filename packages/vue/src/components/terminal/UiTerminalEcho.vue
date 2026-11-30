@@ -8,6 +8,7 @@ defineOptions({ name: 'UiTerminalEcho', inheritAttrs: false });
 const props = withDefaults(defineProps<TerminalEchoProps>(), {
   symbol: '❯',
   segments: () => [],
+  preset: 'tokyo-night',
   error: false,
 });
 defineSlots<{ segment?: (props: { segment: TerminalPromptSegment }) => unknown }>();
@@ -19,6 +20,7 @@ const attrs = useAttrs();
     v-bind="attrs"
     :class="['ui-terminal-echo', attrs.class]"
     :style="attrs.style"
+    :data-preset="props.preset"
     :data-error="props.error ? 'true' : 'false'"
     data-readonly="true"
   >

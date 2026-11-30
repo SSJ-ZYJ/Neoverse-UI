@@ -92,6 +92,7 @@ export const projectCard = withPreload(
         status: projectStatusControl,
         progress: {
           kind: 'number',
+          editor: 'slider',
           group: 'content',
           label: localized('Delivery progress', '交付进度'),
           min: 0,

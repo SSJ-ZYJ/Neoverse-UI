@@ -55,6 +55,7 @@ const classes = computed(() => [
     :type="props.type"
     :disabled="props.disabled || props.loading"
     :aria-busy="ariaBusy"
+    :data-loading="props.loading && !props.disabled ? '' : undefined"
     :data-surface="props.surface"
     :class="[classes, attrs.class]"
   >

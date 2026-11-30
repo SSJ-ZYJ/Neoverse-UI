@@ -210,16 +210,28 @@
     --neoverse-surface-inset-strong-background: var(--neoverse-surface-inset-fill);
     --neoverse-surface-inset-disabled-background: var(--neoverse-surface-inset-fill);
     --neoverse-surface-inset-filter: var(--neoverse-material-glass-subtle-filter);
-    --neoverse-form-control-background: var(--neoverse-surface-inset-fill);
-    --neoverse-form-control-hover-background: var(--neoverse-surface-inset-fill);
-    --neoverse-form-control-focus-background: var(--neoverse-surface-inset-fill);
+    --neoverse-form-control-background: var(
+      --neoverse-form-control-rest-fill,
+      var(--neoverse-surface-inset-fill)
+    );
+    --neoverse-form-control-hover-background: var(--neoverse-form-control-background);
+    --neoverse-form-control-focus-background: var(--neoverse-form-control-background);
     --neoverse-form-control-disabled-background: var(--neoverse-surface-inset-fill);
     --neoverse-form-control-readonly-background: var(--neoverse-surface-inset-fill);
     --neoverse-form-control-filter: var(--neoverse-surface-inset-filter);
-    --neoverse-disclosure-fill: var(--neoverse-surface-inset-fill);
-    --neoverse-disclosure-hover-fill: var(--neoverse-surface-inset-fill);
-    --neoverse-disclosure-open-fill: var(--neoverse-surface-inset-fill);
-    --neoverse-disclosure-open-hover-fill: var(--neoverse-surface-inset-fill);
+    --neoverse-glass-field-interaction-fill: color-mix(
+      in srgb,
+      var(--neoverse-form-control-background),
+      var(--neoverse-form-control-foreground) var(--neoverse-effect-alpha-faint)
+    );
+    --neoverse-reading-plate-fill: var(
+      --neoverse-reading-plate-glass-fill,
+      var(--neoverse-surface-inset-fill)
+    );
+    --neoverse-disclosure-fill: var(--neoverse-reading-plate-fill);
+    --neoverse-disclosure-hover-fill: var(--neoverse-reading-plate-fill);
+    --neoverse-disclosure-open-fill: var(--neoverse-reading-plate-fill);
+    --neoverse-disclosure-open-hover-fill: var(--neoverse-reading-plate-fill);
     --neoverse-disclosure-filter: var(--neoverse-surface-inset-filter);
     --neoverse-table-background: var(--neoverse-surface-inset-fill);
     --neoverse-table-header-background: var(--neoverse-surface-inset-fill);
@@ -231,9 +243,9 @@
     --neoverse-overlay-filter: var(--neoverse-material-glass-elevated-filter);
     --neoverse-select-popover-background: var(--neoverse-material-glass-elevated-background);
     --neoverse-select-popover-filter: var(--neoverse-material-glass-elevated-filter);
-    --neoverse-prose-quote-background: var(--neoverse-surface-inset-fill);
+    --neoverse-prose-quote-background: var(--neoverse-reading-plate-fill);
     --neoverse-prose-quote-filter: var(--neoverse-surface-inset-filter);
-    --neoverse-prose-code-block-background: var(--neoverse-surface-inset-fill);
+    --neoverse-prose-code-block-background: var(--neoverse-reading-plate-fill);
     --neoverse-prose-code-block-filter: var(--neoverse-surface-inset-filter);
     --neoverse-effect-label-neutral-background: color-mix(
       in srgb,

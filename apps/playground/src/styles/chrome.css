@@ -7,15 +7,15 @@
    modal scrim when several backdrop-filter planes are sampled at once. The
    dimmed background is inert, so stop sampling it while the dialog is open.
    The portaled dialog keeps its own blur. */
-html[data-theme='light'][data-neoverse-material='glass']:has(.ui-dialog__backdrop[data-open='true'])
+html[data-theme='light'][data-neoverse-material='glass'][data-playground-dialog-open]
   .playground-shell,
-html[data-theme='light'][data-neoverse-material='glass']:has(.ui-dialog__backdrop[data-open='true'])
+html[data-theme='light'][data-neoverse-material='glass'][data-playground-dialog-open]
   .playground-shell
   *,
-html[data-theme='light'][data-neoverse-material='glass']:has(.ui-dialog__backdrop[data-open='true'])
+html[data-theme='light'][data-neoverse-material='glass'][data-playground-dialog-open]
   .playground-shell
   *::before,
-html[data-theme='light'][data-neoverse-material='glass']:has(.ui-dialog__backdrop[data-open='true'])
+html[data-theme='light'][data-neoverse-material='glass'][data-playground-dialog-open]
   .playground-shell
   *::after {
   -webkit-backdrop-filter: none !important;
@@ -23,23 +23,15 @@ html[data-theme='light'][data-neoverse-material='glass']:has(.ui-dialog__backdro
 }
 
 @media (prefers-color-scheme: light) {
-  html[data-theme='system'][data-neoverse-material='glass']:has(
-      .ui-dialog__backdrop[data-open='true']
-    )
+  html[data-theme='system'][data-neoverse-material='glass'][data-playground-dialog-open]
     .playground-shell,
-  html[data-theme='system'][data-neoverse-material='glass']:has(
-      .ui-dialog__backdrop[data-open='true']
-    )
+  html[data-theme='system'][data-neoverse-material='glass'][data-playground-dialog-open]
     .playground-shell
     *,
-  html[data-theme='system'][data-neoverse-material='glass']:has(
-      .ui-dialog__backdrop[data-open='true']
-    )
+  html[data-theme='system'][data-neoverse-material='glass'][data-playground-dialog-open]
     .playground-shell
     *::before,
-  html[data-theme='system'][data-neoverse-material='glass']:has(
-      .ui-dialog__backdrop[data-open='true']
-    )
+  html[data-theme='system'][data-neoverse-material='glass'][data-playground-dialog-open]
     .playground-shell
     *::after {
     -webkit-backdrop-filter: none !important;
@@ -113,7 +105,10 @@ html[data-startup-persistent] [data-playground-startup] {
 }
 
 .playground-shell__fps-value {
-  min-inline-size: 3ch;
+  inline-size: 4ch;
+  flex: none;
+  overflow: hidden;
+  white-space: nowrap;
   text-align: end;
 }
 
@@ -254,7 +249,7 @@ html[data-startup-persistent] [data-playground-startup] {
   align-items: center;
   gap: var(--neoverse-space-1);
   border: 0;
-  border-radius: var(--neoverse-radius-control-inner);
+  border-radius: var(--neoverse-radius-control-compact);
   padding-inline: var(--neoverse-navigation-item-padding-inline-md);
   background: none;
   color: var(--neoverse-color-text-muted);
@@ -348,7 +343,8 @@ html[data-startup-persistent] [data-playground-startup] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .playground-explorer__section-toggle {
+  .playground-explorer__section-toggle,
+  .playground-explorer__chevron {
     transition: none;
   }
 }
@@ -425,6 +421,23 @@ html[lang='en'] .playground-explorer__link .ui-navigation-item__label {
 .playground-inspector section {
   padding-block: var(--neoverse-space-3);
   border-block-start: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
+}
+
+.playground-inspector__numeric-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--neoverse-space-1);
+}
+
+.playground-inspector__numeric-status {
+  flex: none;
+  inline-size: 9ch;
+  max-inline-size: 45%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: end;
+  text-overflow: ellipsis;
 }
 
 .playground-inspector__label {

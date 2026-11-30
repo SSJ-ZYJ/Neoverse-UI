@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/form-control-contract.md)
 
 <!-- Source: docs/architecture/form-control-contract.md -->
-<!-- Source-SHA256: 35a863936c50f84528ca4a753b1dd426eb905c23995053b27c5c8110e42abbbe -->
+<!-- Source-SHA256: 38f21f7ab6f797495dea5c7b9f9df71b27b8d4201f067cd0bf419cbe6ba0ba1b -->
 
 Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障碍与样式规则。原生 HTML 控件仍是交互语义的来源；组件层增加 Neoverse 材质、几何、状态语言与框架绑定。
 
@@ -23,6 +23,7 @@ Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障�
 | `readonly` / `readOnly` | 保持控件可聚焦、可提交，同时阻止值变化。 |
 
 消费项目显式提供的 `aria-invalid` 始终优先于由校验状态推导的默认值。
+错误、警告和成功状态默认绘制 1.5 px 外描边，不改变字段尺寸，也不取代键盘焦点指示。
 
 ## 共享控件
 
@@ -30,6 +31,7 @@ Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障�
 
 - `UiInput`、`UiTextarea` 与 `UiSelect` 用于文本和选择输入。`UiInput` 与 `UiTextarea` 在极光玻璃输入层之上同步绘制光标；选择、IME 组合、掩码、email、number 等没有文本选择的类型，以及强制颜色模式，继续使用浏览器光标。只读与禁用的文本框不绘制插入光标。消费项目提供的 `class` 与 `style` 落在多行文本外壳上，因此宽度约束会让缩放手柄、边缘处理与阴影始终跟随可见输入区域。
 - `UiCheckbox`、`UiRadioGroup` 与 `UiSwitch` 用于选择输入。
+- `UiNumberInput`、`UiSlider`、`UiInputGroup` 与 `UiOTPInput` 用于步进、范围、组合与分段输入，复用同一套校验词汇、禁用/只读阻止规则与 `aria-invalid` 优先级。`UiInputGroup` 只负责布局组合，不持有值。
 - `UiField` 用于标签、描述、必填标记、控件放置与校验消息组合。
 
 文本未改动时，光标在同一行水平拉伸，在多行文本框中则沿两行之间的直线路径拉伸。前缘先到，尾缘随后收拢，光标恢复原有形状与闪烁。连续移动从当前绘制的形状继续。滑行时长受 glide 变量限制；编辑文本、滚动控件或启用减少动态效果偏好时，光标直接落在插入位置。
@@ -37,6 +39,8 @@ Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障�
 选择控件保留原生 `input` 元素。Checkbox 与 Switch 使用原生 checkbox 状态；RadioGroup 使用按 `name` 分组的原生 radio 输入。视觉控件是相邻的展示层，不替代浏览器语义。
 
 透明的选择输入显式填满其视觉行；在 WebKit 中，单独使用 `inset: 0` 不会拉伸替换型 checkbox 输入。这样既让可见选择文本位于原生命中区域内，又不改变已绘制控件的尺寸。鼠标聚焦策略仍归浏览器所有；键盘聚焦与空格激活与指针激活分开测试。
+
+Slider 的每个滑块均使用原生范围输入。单值滑块以 `ariaLabel` 或可见的 `label` 为无障碍名称；区间滑块在名称后附加各端点的标签。`inputId` 可将外部标签关联到首个输入，`ariaValueText` 可为单值补充单位。`step="any"` 保留小数，不按步长取整，也不显示刻度。Slider 与 Progress 共用中性胶囊轨道与主题色填充。Glass 可使用克制的内部高光，Solid 与 Frosted 保持纯色填充。滑块采用紧凑圆片手柄（无常驻光环）、短线刻度，并保留键盘焦点环。滑块填充条即时跟随原生手柄，不加过渡延迟。三种材质均使用不透明的中性手柄，不叠加材质专属渐变或背景滤镜。
 
 ## 框架绑定
 

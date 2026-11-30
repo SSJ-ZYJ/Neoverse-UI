@@ -20,9 +20,8 @@ interface FakeElement {
   readonly scrollHeight: number;
   readonly style: CSSStyleDeclaration;
   readonly attributes: Set<string>;
-  rectHeight: number;
+  offsetHeight: number;
   readonly animations: FakeAnimation[];
-  readonly getBoundingClientRect: () => { height: number };
   readonly animate: (keyframes: Keyframe[], timing: KeyframeAnimationOptions) => Animation;
   readonly setAttribute: (name: string, value?: string) => void;
   readonly removeAttribute: (name: string) => void;
@@ -68,7 +67,7 @@ function createElement(
   const fake: FakeElement = {
     hidden: options.hidden ?? false,
     scrollHeight: options.height ?? 120,
-    rectHeight: options.height ?? 120,
+    offsetHeight: options.height ?? 120,
     attributes,
     animations: [],
     style: {
@@ -77,7 +76,6 @@ function createElement(
       setProperty: (name: string, next: string) => value.set(name, next),
       removeProperty: (name: string) => value.delete(name),
     } as unknown as CSSStyleDeclaration,
-    getBoundingClientRect: () => ({ height: fake.hidden ? 0 : fake.rectHeight }),
     animate: (keyframes: Keyframe[], timing: KeyframeAnimationOptions) => {
       const settled = Promise.withResolvers<void>();
       const animation: FakeAnimation = {
@@ -152,7 +150,7 @@ test('continues an interrupted run from the height currently on screen', () => {
   installTiming();
   const { element, fake } = createElement({ hidden: true, height: 120 });
   animateDisclosure(element, true);
-  fake.rectHeight = 42;
+  fake.offsetHeight = 42;
   animateDisclosure(element, false);
 
   expect(recorded[1]?.keyframes).toEqual([{ height: '42px' }, { height: '0px' }]);
@@ -188,4 +186,52 @@ test('restores the inline height the consumer already set', async () => {
   await animation.finished;
 
   expect(fake.style.getPropertyValue('height')).toBe('12rem');
+});
+
+test('immediate updates skip computed styles and layout reads even during interruption', async () => {
+  installTiming();
+  const { element, fake } = createElement({ hidden: true });
+  animateDisclosure(element, true);
+  let reads = 0;
+  (globalThis as FakeGlobal).getComputedStyle = () => {
+    reads++;
+    throw new Error('Unexpected style read');
+  };
+  for (const name of ['offsetHeight', 'scrollHeight']) {
+    Object.defineProperty(fake, name, {
+      get() {
+        reads++;
+        throw new Error('Unexpected layout read');
+      },
+    });
+  }
+  await animateDisclosure(element, false, { animate: false }).finished;
+  expect(reads).toBe(0);
+  expect(fake.hidden).toBe(true);
+  expect(recorded).toHaveLength(1);
+});
+
+test('repeated requests for the active disclosure state reuse the current animation', () => {
+  installTiming();
+  const { element } = createElement({ hidden: true });
+  const first = animateDisclosure(element, true);
+  const second = animateDisclosure(element, true);
+  expect(second).toBe(first);
+  expect(recorded).toHaveLength(1);
+});
+
+test('cancel pins the current frame and reopening releases the temporary height', async () => {
+  installTiming();
+  const { element, fake } = createElement({ height: 120 });
+  const closing = animateDisclosure(element, false);
+  fake.offsetHeight = 37;
+  closing.cancel();
+  expect(fake.style.getPropertyValue('height')).toBe('37px');
+  const opening = animateDisclosure(element, true);
+  expect(recorded[1]?.keyframes).toEqual([{ height: '37px' }, { height: '120px' }]);
+  fake.animations[1]?.settle();
+  await opening.finished;
+  expect(fake.style.getPropertyValue('height')).toBe('');
+  expect(fake.hidden).toBe(false);
+  expect(fake.getAttribute('inert')).toBeNull();
 });

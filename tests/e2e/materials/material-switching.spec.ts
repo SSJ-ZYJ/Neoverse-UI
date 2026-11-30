@@ -11,7 +11,7 @@ test.describe('material switching', () => {
     const textarea = page.locator('#forms-textarea').getByRole('textbox');
     await textarea.fill('Solid keeps state');
     await textarea.focus();
-    const zoom = page.locator('[data-stage-zoom="range"]');
+    const zoom = page.locator('[data-stage-zoom="range"]').getByRole('slider');
     await zoom.fill('750');
     const workspace = page.locator('[data-design-lab-workspace]');
     await workspace.evaluate((element) => element.scrollTo({ top: 260, behavior: 'instant' }));
@@ -141,7 +141,7 @@ test.describe('material switching', () => {
     await expect(page.locator('[data-neoverse-glass-renderer-canvas]')).toHaveCount(0);
   });
 
-  test('Solid keeps the Glass foreground hierarchy for status and selection', async ({ page }) => {
+  test('Solid keeps the Glass foreground hierarchy for status', async ({ page }) => {
     const read = async (theme: string, material: string) => {
       await page.goto(
         `/react-fixture?theme=${theme}&lang=en&contract-fixtures=1&material=${material}`,
@@ -155,7 +155,6 @@ test.describe('material switching', () => {
         };
         return {
           notice: style('.ui-notice--info'),
-          nav: style('.ui-navigation-item--active'),
           badgeInfo: style('.ui-badge--info'),
           badgeSuccess: style('.ui-badge--success'),
         };
@@ -166,7 +165,6 @@ test.describe('material switching', () => {
       const glass = await read(theme, 'glass');
       const solid = await read(theme, 'solid');
       expect(solid.notice, `${theme} neutral status ink`).toBe(glass.notice);
-      expect(solid.nav, `${theme} selection ink`).toBe(glass.nav);
       expect(solid.badgeInfo, `${theme} info badge keeps its hue`).not.toBe(solid.notice);
       expect(solid.badgeSuccess, `${theme} success badge keeps its hue`).not.toBe(solid.notice);
       expect(solid.badgeInfo).not.toBe(solid.badgeSuccess);

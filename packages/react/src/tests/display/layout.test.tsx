@@ -1,0 +1,82 @@
+import { expect, test } from 'bun:test';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { UiDataTable, UiDatePicker, UiScrollArea, UiSidebar } from '../../index.js';
+
+const rows = [
+  { id: 'a', name: 'Alpha', score: 3 },
+  { id: 'b', name: 'Beta', score: 1 },
+  { id: 'c', name: 'Gamma', score: 2 },
+];
+const columns = [
+  { key: 'name', header: 'Name', sortable: true },
+  { key: 'score', header: 'Score', sortable: true, align: 'end' as const },
+];
+
+test('sidebar exposes its toggle and collapsed semantics', () => {
+  const html = renderToStaticMarkup(
+    <UiSidebar ariaLabel="Workspace" header={<strong>N</strong>} footer="Account">
+      <a href="/overview">Home</a>
+    </UiSidebar>,
+  );
+  expect(html).toContain('<aside class="ui-sidebar" aria-label="Workspace">');
+  expect(html).toContain('aria-expanded="true"');
+  expect(html).toContain('aria-label="Collapse sidebar"');
+  expect(html).toContain('ui-sidebar__nav');
+  expect(html).toContain('ui-navigation-selection');
+  expect(html).toContain('ui-sidebar__footer');
+
+  const plain = renderToStaticMarkup(
+    <UiSidebar ariaLabel="Workspace" navigationIndicator={false}>
+      <a href="/overview">Home</a>
+    </UiSidebar>,
+  );
+  expect(plain).not.toContain('<span class="ui-navigation-selection"');
+});
+
+test('scroll area exposes a labelled section, a sticky header, and shadows', () => {
+  const html = renderToStaticMarkup(
+    <UiScrollArea ariaLabel="Release notes" maxHeight="12rem" header="Changelog">
+      <p>Long content</p>
+    </UiScrollArea>,
+  );
+  expect(html).toContain('data-orientation="vertical"');
+  expect(html).toContain('<section class="ui-scroll-area__viewport" aria-label="Release notes"');
+  expect(html).toContain('max-block-size:12rem');
+  expect(html).toContain('ui-scroll-area__header');
+  expect(html.match(/<span class="ui-scroll-area__shadow/g)).toHaveLength(2);
+});
+
+test('data table renders sortable headers, rows, pagination, and selection', () => {
+  const html = renderToStaticMarkup(
+    <UiDataTable
+      rows={rows}
+      columns={columns}
+      rowKey="id"
+      pageSize={2}
+      selectable
+      sortKey="score"
+      sortDirection="asc"
+      ariaLabel="Scores"
+    />,
+  );
+  expect(html).toContain('aria-label="Scores"');
+  expect(html).toContain('aria-sort="ascending"');
+  expect(html).toContain('Beta');
+  expect(html).toContain('Gamma');
+  expect(html).not.toContain('Alpha');
+  expect(html).toContain('Page 1 / 2');
+  expect(html).toContain('aria-label="Select all rows"');
+  expect(html).toContain('aria-label="Next page"');
+});
+
+test('date picker renders the field and a native calendar grid', () => {
+  const html = renderToStaticMarkup(
+    <UiDatePicker value="2026-11-15" ariaLabel="Start date" locale="en-US" min="2026-11-10" />,
+  );
+  expect(html).toContain('aria-haspopup="dialog"');
+  expect(html).toContain('Nov 15, 2026');
+  expect(html).toContain('ui-date-picker__grid');
+  expect(html.match(/ui-date-picker__day/g)).toHaveLength(42);
+  expect(html).toContain('aria-pressed="true"');
+  expect(html).toContain('aria-label="Clear date"');
+});

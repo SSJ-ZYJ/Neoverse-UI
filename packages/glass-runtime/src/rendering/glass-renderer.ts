@@ -1,7 +1,11 @@
 import { NativeGlassRenderer, supportsNativeRefraction } from '../native.js';
 import type { GlassRenderer, GlassRendererOptions } from '../types.js';
 import { GlassFrameScheduler, glassMotionEvents } from './frame-scheduler.js';
-import { glassRendererAttribute, isRelevantScrollTarget } from './mutation-filter.js';
+import {
+  glassRendererAttribute,
+  isDecorativeMotionMutation,
+  isRelevantScrollTarget,
+} from './mutation-filter.js';
 import { maxOccluders, type OcclusionCandidate } from './occlusion.js';
 import { OcclusionCache } from './occlusion-cache.js';
 import { SceneColorCache } from './scene-colors.js';
@@ -146,6 +150,9 @@ class GlassRendererImpl implements GlassRenderer {
   };
 
   private readonly handleMutations = (records: MutationRecord[]): void => {
+    // Drag readouts and fill transforms cannot wake an edge animation. Avoid
+    // flushing style through document.getAnimations() for decorative-only batches.
+    if (records.every(isDecorativeMotionMutation)) return;
     if (records.some((record) => record.target === this.resources?.canvas)) {
       syncChromaCanvasVisibility(
         getWindow(this.ownerDocument),

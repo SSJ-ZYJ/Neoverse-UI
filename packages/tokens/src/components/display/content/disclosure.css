@@ -3,7 +3,10 @@
     --neoverse-disclosure-radius: var(--neoverse-radius-card);
     --neoverse-disclosure-padding: var(--neoverse-space-1);
     --neoverse-disclosure-summary-min-height: var(--neoverse-control-surface-control-height);
-    --neoverse-disclosure-summary-radius: var(--neoverse-radius-control-inner);
+    --neoverse-disclosure-summary-radius: max(
+      0px,
+      calc(var(--neoverse-disclosure-radius) - var(--neoverse-disclosure-padding))
+    );
     --neoverse-disclosure-summary-padding-block: var(--neoverse-space-2);
     --neoverse-disclosure-summary-padding-inline: var(--neoverse-space-3);
     --neoverse-disclosure-summary-gap: var(--neoverse-space-3);

@@ -239,7 +239,7 @@ test.describe('navigation', () => {
       const surface = page.locator('#controls-surface .ui-control-surface');
       const indicator = surface.locator('.ui-control-surface__indicator');
       await expect(indicator).toHaveAttribute('data-ready', 'true');
-      await page.locator('[data-stage-zoom="range"]').fill('750');
+      await page.locator('[data-stage-zoom="range"]').getByRole('slider').fill('750');
       const stage = await surface.boundingBox();
       if (!stage) throw new Error('Missing navigation geometry');
 

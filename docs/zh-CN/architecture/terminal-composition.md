@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/terminal-composition.md)
 
 <!-- Source: docs/architecture/terminal-composition.md -->
-<!-- Source-SHA256: b1405297b31cabb4271fa65ec37cad3fe16516fcd4bccf2bccb81b900cd170db -->
+<!-- Source-SHA256: 564f4e2d695dfa7b8a06608098dc21db0f8f196c2d96b9a77e30518603b0acb7 -->
 
 Neoverse-UI 提供的是**终端展示**，不是 Shell 模拟器或命令运行时。提示行是文本行，不是表单字段表面：半透明极光玻璃留在外层 `UiTerminalSurface` 上；编辑器本身没有边框、填充、阴影或圆角盒子。
 
@@ -66,31 +66,53 @@ function submit(event: KeyboardEvent) {
 - 所有终端基础组件都使用 `--neoverse-font-family-code-maple`，它优先使用已安装的 **Maple Mono NF CN** 处理中文与拉丁文本。常规 Maple Mono 拉丁 webfont 是回退，不是 NF CN 字体的替代。未安装 NF CN 字体的消费项目可为该字体族提供 `@font-face`；否则字体栈显式包含共享中文无衬线字体。终端之外的默认代码字体角色仍可独立配置。
 - 既有的 `UiInput appearance="terminal"` 方案已移除。普通表单输入保留常规表单外观。
 
-### 消费项目自有页头
+### 窗口标题栏与展开
 
-Vue 的 `#header` 插槽与 React 的可选 `header` ReactNode 只替换既有 `UiTerminalSurface` 页头的内容。没有 Vue header 插槽，或 React `header` 为 nullish 时，`UiTerminalSurface` 会根据 `titlebar`（`'default' | 'auto' | 'macos' | 'windows' | 'linux'`）、`maximized` 以及可选无障碍标签（`closeLabel`、`minimizeLabel`、`maximizeLabel`、`restoreLabel`）渲染默认 Neoverse 标题栏或内置系统窗口控制栏，并在 Vue 中触发 `windowAction`（`'close' | 'minimize' | 'maximize'`）事件或在 React 中调用 `onWindowAction`。`titlebar="auto"` 会把 `navigator` 检测推迟到挂载之后，使 SSR HTML 保持 `'default'` 并无失配水合；关闭、最小化与最大化等窗口状态变化仍归消费项目持有。自定义 header 会替换全部内置标题、状态、操作与窗口按钮：请保留 `title`（及必要的 `ariaLabel`），并使用 `UiButton` / `UiIconButton` 构建自定义控件。
+`titlebar` 支持 `default`、`auto`、`macos`、`windows` 和 `linux`。自动识别在挂载后进行，保持 SSR 水合一致。macOS 的三个圆点仅作装饰，不可点击或聚焦。其他样式使用通用终端图标。终端暂不提供关闭和最小化操作。
+
+默认标题栏右侧包含无障碍的展开与还原 `UiIconButton`。省略 `maximized` 时由组件管理原位展开状态；传入该属性时由消费端处理 Vue 的 `windowAction` 或 React 的 `onWindowAction`，唯一事件值为 `maximize`。原位展开与还原通过 Motion 的 `attachLayoutSizeMotion` 和空间动画时长、缓动曲线插值正文区实际尺寸。仅 `data-maximized` 变化触发该动画，流式输出不触发。反向切换从当前尺寸继续，减少动画或视口变化时释放动画。视口展开、其动画和焦点恢复由消费端管理，同一个终端会话保持挂载。通过 `showExpand=false` 隐藏按钮，通过 `maximizeLabel` 和 `restoreLabel` 本地化无障碍名称。自定义 `header` 插槽或属性会完整替换默认标题栏。
 
 ```vue
-<UiTerminalSurface title="Workspace terminal" titlebar="macos" @window-action="onWindowAction">
+<UiTerminalSurface
+  title="Workspace terminal"
+  titlebar="auto"
+  :maximized="expanded"
+  @window-action="expanded = !expanded"
+>
   <p>Ready</p>
 </UiTerminalSurface>
 ```
 
-提示词与回显片段（`TerminalPromptSegment`）支持可选 `icon?: TerminalSegmentIcon` 与 `iconOnly?: boolean`，可渲染内置 16×16 单色 SVG 图标（操作系统、发行版、Shell/终端、浏览器、运行时及提示语境，如 `macos`、`windows`、`linux`、`ubuntu`、`windows-terminal`、`powershell`、`bash`、`zsh`、`iterm2`、`warp`、`ghostty`、`vscode`、`chrome`、`edge`、`safari`、`firefox`、`bun`、`node`），也可设 `icon: 'auto'` 从片段标签、tone 或挂载后的浏览器环境自动识别。`iconOnly` 通过 `.sr-only` 保留片段文本的屏幕阅读器标签与工具提示；自定义 `#segment`（Vue）或 `renderSegment`（React）插槽仍具最高优先级。两套适配器均导出 `detectTerminalEnvironment`、`resolveTerminalTitlebar`、`matchTerminalSegmentIcon`、`resolveTerminalSegmentIcon`、`terminalSegmentIconNames` 与 `terminalSegmentGlyphs`。
+### 提示行预设与图标库接入
+
+`UiTerminalPrompt` 与 `UiTerminalEcho` 可设置相同的 `preset`。`tokyo-night` 为默认的圆弧拼接样式，`powerline` 使用尖角连接，`capsule` 使用独立胶囊，`minimal` 去掉片段背景。预设只影响展示，保留原生编辑、选区、输入法和历史行为。
+
+片段支持 `icon` 和 `iconOnly`。使用 `icon: 'auto'` 时优先识别显式标签和语义，再按操作系统、终端宿主和通用终端图标回退。浏览器图标仍可显式使用，但不参与自动环境回退。优先选用系统与发行版图标（如 `macos`、`windows`、`linux`、`ubuntu`、`debian`、`arch`、`fedora`、`android`、`ios`），按需选用 Shell、运行时或上下文图标。内置图标无需安装其他依赖。
+
+真实项目使用已有图标库时，保留片段数据结构，通过 Vue 的 `#segment` 或 React 的 `renderSegment` 替换片段内容。插槽替换整个片段内容，因此需要保留文本标签；当 `iconOnly` 为真时，使用 `sr-only` 视觉隐藏文本。
 
 ```vue
-<UiTerminalSurface title="Workspace terminal">
-  <template #header>
-    <span>Workspace terminal</span>
-    <UiButton @click="closeTerminal">Close terminal</UiButton>
+<UiTerminalPrompt label="Command" :segments="segments" preset="capsule">
+  <template #segment="{ segment }">
+    <component :is="icons[segment.id]" aria-hidden="true" />
+    <span :class="{ 'sr-only': segment.iconOnly }">{{ segment.label }}</span>
   </template>
-  <p>Ready</p>
-</UiTerminalSurface>
+</UiTerminalPrompt>
 ```
 
-等价的 React 组合是
-`<UiTerminalSurface title="Workspace terminal" header={<UiButton onClick={closeTerminal}>Close terminal</UiButton>}><p>Ready</p></UiTerminalSurface>`。
-两种 API 都不改变终端输出、transcript 或提示行行为。
+```tsx
+<UiTerminalEcho
+  text="git status"
+  segments={segments}
+  preset="capsule"
+  renderSegment={(segment) => {
+    const Icon = icons[segment.id];
+    return <>{Icon && <Icon aria-hidden="true" />}<span className={segment.iconOnly ? 'sr-only' : undefined}>{segment.label}</span></>;
+  }}
+/>
+```
+
+示例的 `icons` 是消费端维护的片段 ID 与图标组件映射。使用 Iconify 的项目可以在消费端安装 `@iconify/vue` 或 `@iconify/react`，导入 `Icon` 并维护如 `{ host: 'mdi:linux', path: 'mdi:folder-outline' }` 的图标名映射。Vue 插槽中在映射存在时渲染 `<Icon :icon="iconNames[segment.id]" aria-hidden="true" />`，React 中对应 `<Icon icon={iconNames[segment.id]} aria-hidden="true" />`。需要离线或服务端图标时提供本地图标数据。实时输入和历史回显应复用同一套渲染逻辑。两套适配器都导出 `detectTerminalEnvironment`、`resolveTerminalTitlebar`、`matchTerminalSegmentIcon`、`resolveTerminalSegmentIcon`、`terminalSegmentIconNames` 和 `terminalSegmentGlyphs`，环境识别只用于展示，不代表远端 Shell 的真实环境或授权。
 
 可选 `suggestion` prop 是完整建议值。共享提示行只显示匹配的后缀，使用弱化斜体文本，不改变输入值。它仅在聚焦于末尾、没有选择或 IME 组合时出现，并在 password、只读与禁用输入中隐藏。覆盖层跟随原生横向滚动，并被排除在无障碍与文本选择之外。候选选择、关闭与接受键由消费项目负责。XCA 使用会话补全/历史与 ArrowRight 接受。
 

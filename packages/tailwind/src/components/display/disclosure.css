@@ -93,13 +93,9 @@
   }
 
   @media (hover: hover) {
-    :where(.ui-disclosure__summary, .neoverse-prose summary):hover:not(:active)::after {
+    :where(.ui-disclosure__summary, .neoverse-prose summary):hover::after {
       color: var(--neoverse-disclosure-active-foreground);
     }
-  }
-
-  :where(.ui-disclosure__summary, .neoverse-prose summary):active::after {
-    color: var(--neoverse-color-accent-primary);
   }
 
   :where(.ui-disclosure__summary, .neoverse-prose summary):focus-visible {
@@ -112,8 +108,8 @@
     --neoverse-disclosure-state-shadow: var(--neoverse-disclosure-open-shadow);
   }
 
-  :where(.ui-disclosure[open], .neoverse-prose details[open])
-    > :where(.ui-disclosure__summary, summary)::after {
+  :is(.ui-disclosure, .neoverse-prose details)[open]
+    > :is(.ui-disclosure__summary, summary)::after {
     color: var(--neoverse-disclosure-active-indicator-foreground);
     transform: rotate(225deg);
   }
@@ -141,14 +137,14 @@
      into place. Browsers without interpolate-size/::details-content keep the
      instant open, which is the correct graceful degradation. */
   @supports (interpolate-size: allow-keywords) and (selector(::details-content)) {
-    :where(.ui-disclosure, .neoverse-prose details) {
+    :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure)::details-content {
       interpolate-size: allow-keywords;
-    }
-
-    :where(.ui-disclosure, .neoverse-prose details)::details-content {
       display: flow-root;
       block-size: 0;
       overflow: clip;
+      pointer-events: none;
+      /* biome-ignore lint/correctness/noUnknownProperty: CSS interactivity is the standardized inert-subtree property. */
+      interactivity: inert;
       opacity: 0;
       translate: 0 calc(var(--neoverse-motion-distance-near) * -1);
       transition:
@@ -158,8 +154,11 @@
         content-visibility var(--neoverse-motion-spatial-duration) allow-discrete;
     }
 
-    :where(.ui-disclosure, .neoverse-prose details)[open]::details-content {
+    :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure)[open]::details-content {
       block-size: auto;
+      pointer-events: inherit;
+      /* biome-ignore lint/correctness/noUnknownProperty: CSS interactivity is the standardized inert-subtree property. */
+      interactivity: inherit;
       opacity: 1;
       translate: 0 0;
       transition:
@@ -177,7 +176,7 @@
       transition: none;
     }
 
-    :where(.ui-disclosure, .neoverse-prose details)::details-content {
+    :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure)::details-content {
       transition: none;
     }
   }
@@ -186,7 +185,7 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     :where(:scope, :scope *):is(.ui-disclosure, .neoverse-prose details) {
-      background: var(--neoverse-material-solid-inset);
+      background: var(--neoverse-reading-plate-tint, var(--neoverse-material-solid-inset));
       box-shadow: none;
     }
 

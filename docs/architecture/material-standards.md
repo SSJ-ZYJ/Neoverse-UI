@@ -427,10 +427,11 @@ and their TypeScript exports are removed. Customize the selected Aurora Glass ti
 material and `--neoverse-control-surface-*` for grouping geometry instead.
 The `inset` preset on Surface and Card keeps the Light-tier filter and soft
 inset shadow. A translucent, theme-aware fill separates it from the canvas
-without a border. Top-level prose quotes and code blocks instead share the
-Light-tier tint, blur, and ambient depth of tables and disclosures. Both use
-the optional optical edge renderer and fall back to a fine outline and
-directional CSS catches. All three materials identify the outer quote with an
+without a border. Top-level prose quotes, code blocks, and disclosures share a
+slightly brighter blue-gray reading plate in Dark Glass and Solid so they
+separate from the canvas without brightening tables or inset cards. Glass
+quotes and code blocks keep the Light-tier blur, optional optical edge
+renderer, and CSS fallback. All three materials identify the outer quote with an
 inset rounded vertical rail inside the card and body-sized secondary prose text,
 avoiding curved leading borders on rounded corners. Nested quotes share their
 parent's plane in all three materials; indentation and a thinner, softer vertical
@@ -511,6 +512,12 @@ through the per-variant `--neoverse-badge-*-foreground` tokens. The shared
 Reduced transparency, forced colors, and browsers without backdrop-filter use
 an opaque semantic field with no background filter.
 
+Tag reuses the quiet status fields but not Badge's semantic ink: every variant
+keeps secondary text, and info, success, warning and danger move their hue to
+the 1px outer frame through the `--neoverse-tag-*-border` roles. Selecting a
+semantic tag deepens that same frame instead of replacing it with the accent;
+the neutral variant keeps the accent selection ring.
+
 Light semantic status colors are pale blue, mint, yellow and pink across the
 library, not Badge-only overrides. Their `*-foreground` roles provide contrasting
 ink on these fields. Text-only validation, terminal feedback and destructive menu
@@ -539,10 +546,11 @@ edge renderer mask the toast corner rim cleanly beneath the circular button.
 and action toasts auto-dismiss after four seconds by default unless dismissed
 earlier; `notification` and `duration` zero keep any Toast open.
 
-Disclosure hover and press change only the summary chevron color. Hover
-requires a hover-capable pointer; hovering expanded content does not affect
-the chevron. Keyboard focus remains visible. Glass panels keep the Light-tier
-fill and backdrop blur: WebGL paints the rim and CSS paints the ambient shadow.
+Disclosure hover and open state change only the summary chevron color.
+Pressing adds no separate color or shadow. Hover requires a hover-capable
+pointer; hovering expanded content does not affect the chevron. Keyboard focus
+remains visible. Glass panels keep their translucent reading plate and
+Light-tier backdrop blur: WebGL paints the rim and CSS paints the ambient shadow.
 Without WebGL, including in browser top layers and on explicit CSS edge
 passes, the panel retains its directional inset catches. Vue, React and
 prose `details` share this treatment.
@@ -562,23 +570,13 @@ label, with no full-height side accent inside the content card; other status lab
 remain text and future steps retain neutral markers. Container-based horizontal/vertical layout, native
 list/date semantics and consumer-owned state remain unchanged.
 
-A selected SegmentedControl slider and a selected navigation item use a frosted
-translucent ice-azure selection plate in Light (`--neoverse-color-blue-100` to
-`--neoverse-color-accent-primary` over `--neoverse-color-blue-300` with primary
-text `--neoverse-color-text-primary`) and the primary sky-blue selection fill in
-Dark (`--neoverse-effect-primary-rest-field-dark` paired with
-`--neoverse-control-primary-foreground`), resolved through
-`--neoverse-effect-choice-selected-foreground` with Light-tier backdrop blur
-(`12px`), keeping selection vivid, borderless, and legible across both Aurora
-Glass and solid surfaces. Dock trailing groups retain a local
-grouping wash and match the embedded SegmentedControl shape.
-These plates sample and soften the backdrop beneath them while transient hover
-and press shift smoothly onto Primary-matched selection feedback
-(`--neoverse-effect-choice-selected-hover-*` / `-press-*`, pixel-matched to
-Primary button hover/press in Dark and Primary-hue azure intensifies in Light)
-rather than stacking a dull neutral ghost wash onto the active plate. The
-surrounding Aurora Glass well keeps its tier alpha/filter and shared outer
-glass edge.
+SegmentedControl, Tabs, Pagination, and NavigationItem share a persistent
+selection palette. Light uses the ice-azure plate and Primary-matched feedback.
+Dark uses a low-chroma blue-gray plate, sky-blue labels, and restrained inset
+depth on the glass selections. Hover brightens the base and press or drag
+darkens it without replacing the gradient. Reduced transparency uses opaque
+blue-gray fills. Dock trailing groups retain a local grouping wash and match
+the embedded SegmentedControl shape.
 Unselected segmented options, navigation items, tabs, pagination buttons, menu
 items, toast dismiss buttons, and number steppers share the quiet button wash
 (`--neoverse-quiet-control-feedback`). Hover adds the wash; press uses a deeper
@@ -595,7 +593,7 @@ A navigation surface owns one accent: a surface that retunes its indicator
 retunes the start rail and the bottom bar together, and the placement alias
 resolves on the item rather than at the document root. Light pairs the frosted
 ice-azure selection plate with `--neoverse-color-accent-primary`, while Dark
-pairs the deep navy selection plate (`--neoverse-navigation-item-active-fill`)
+pairs the muted blue-gray selection plate (`--neoverse-navigation-item-active-fill`)
 with light azure (`--neoverse-color-blue-300`) on
 `--neoverse-navigation-item-indicator-color` so the active bar keeps its
 separation from both the plate and the dark canvas.
@@ -612,8 +610,10 @@ shows through, and every mark keeps at least 3:1 non-text contrast on the fill.
 Dark uses a deeper azure and keeps the fine illuminated edge. Reduced
 transparency restores the fully opaque field. A quiet top catch adds depth.
 The Switch keeps the same outer footprint, with a smaller thumb and even inset.
-Unchecked controls retain their neutral Aurora Glass plate with the shared 1px
-control silhouette; disabled controls use neutral plates and muted indicators.
+Dark input and select plates use a shared blue-gray tint to separate them
+from passive inset surfaces. Unchecked checkboxes and radios use the same
+tint and a 1px functional outline, including when WebGL draws the Aurora Glass
+edge. Materials retain their own backdrop filters and opaque fallbacks.
 The unchecked Switch thumb keeps its porcelain white fill in Light Aurora Glass
 and light neutral fill in Dark Aurora Glass, while Solid and Frosted use muted
 ink so the thumb stays distinct on opaque and frosted tracks;
@@ -666,15 +666,16 @@ Reduced motion commits the target geometry directly without a flight.
 
 SegmentedControl renders a translucent Aurora Glass outer shell with its tier-owned
 backdrop blur and shared WebGL/CSS outer glass edge, framing an embedded
-selection slider (frosted translucent ice-azure in Light and primary sky-blue in
-Dark, `--neoverse-control-segmented-active-filter` at Light-tier `12px` backdrop
-blur), paired with `--neoverse-effect-choice-selected-foreground` ink contrast. It
+selection slider with its own Light-tier `12px` backdrop blur. The control
 defaults to the `pill` shape and also supports `rounded` via `shape`, with its
 geometry and selection tokens decoupled from `ControlSurface`, `Tabs`,
-`Pagination`, and `NavigationItem`. The plate shares the well's shape and clips
-inside the inner track, independently of the options' expanded touch hit areas,
-and omits outer shadow bleed or top stroke lines across both themes
-(`--neoverse-control-segmented-active-shadow: var(--neoverse-effect-choice-selected-inset-shadow)`).
+`Pagination`, and `NavigationItem`. `shape` is one geometry contract: the well,
+options and slider switch together. A rounded well must not contain pill
+options or a pill slider, and a pill well must not contain rounded options.
+A host trailing tray that carries the segmented control adopts the same shape;
+a rounded tray must never wrap a pill segmented control. The plate shares the
+well's shape and clips inside the inner track, independently of the options'
+expanded touch hit areas, without casting an outer shadow.
 In dark mode, a low-opacity directional tint gives the Aurora Glass well tonal
 separation from plain dark backgrounds without adding an outline or replacing
 the sampled edge.
@@ -709,9 +710,9 @@ or alter shared Aurora Glass Dock depth.
 | Component | Preserved visual role | Shared role / source |
 | --- | --- | --- |
 | Button, Action, IconButton, Toast dismiss | Translucent primary and secondary tints, unified quiet Ghost feedback across ghost buttons, icon dismiss, steppers, and menus | `command-*`, `primary-*`, `quiet-command-*` in `control-effects.css` |
-| SegmentedControl | Translucent Aurora Glass outer shell, shared outer glass edge, borderless frosted ice-azure (Light) / primary sky-blue (Dark) selection plate with backdrop blur, Primary-matched selection hover/press, and `pill` / `rounded` shapes | `choice-rest-shadow`, `choice-selected-field`, `choice-selected-fill`, `choice-selected-hover-*`, `choice-selected-press-*`, `choice-selected-border`, `choice-selected-inset-shadow`, `choice-selected-filter`, `choice-selected-foreground` |
+| SegmentedControl | Translucent Aurora Glass outer shell and an embedded selection plate with backdrop blur, in `pill` or `rounded` shapes | `choice-rest-shadow`, `choice-selected-*` |
 | Dock, ControlSurface | Selected Aurora Glass tier depth/boundary and local trailing group contrast | Aurora Glass material tokens, `control-surface-*`, `grouped-inset-*` |
-| NavigationItem | Persistent selection matching Primary selection hover/press while unselected items keep the quiet button wash | `choice-selected-*`, `choice-selected-hover-*`, `choice-selected-press-*`, `quiet-command-*` |
+| NavigationItem, Tabs, Pagination | Persistent selection follows the theme's selection palette; unselected items keep the quiet button wash | `choice-selected-*`, `quiet-command-*` |
 | Skeleton, Badge, Tooltip, Scrollbar | Skeleton highlight and pulse without an edge, plus badge/tooltip accent depth and scrollbar thumb state | `placeholder-*`, `label-edge`, `accent-*`, `rail-*` |
 | StatusIndicator | Established 42% glow, 88% pulse and separate glow/pulse spread | Status roles in `effects.css` |
 

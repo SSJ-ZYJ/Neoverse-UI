@@ -1,0 +1,118 @@
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
+import UiCombobox from '../components/forms/UiCombobox.vue';
+import UiMultiSelect from '../components/forms/UiMultiSelect.vue';
+import UiCommand from '../components/overlays/UiCommand.vue';
+
+const options = [
+  { value: 'design', label: 'Design', description: 'Visual systems' },
+  { value: 'motion', label: 'Motion', description: 'Timing and easing' },
+  { value: 'code', label: 'Code', description: 'Implementation' },
+];
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.innerHTML = '';
+});
+
+describe('combobox selection', () => {
+  it('UiCombobox filters options and commits the active result', async () => {
+    const wrapper = mount(UiCombobox, {
+      props: { options, modelValue: 'design', ariaLabel: 'Discipline' },
+    });
+    const input = wrapper.get('input[role="combobox"]');
+    expect((input.element as HTMLInputElement).value).toBe('Design');
+    expect(wrapper.get('.ui-combobox__popover').attributes('role')).toBe('listbox');
+
+    await input.trigger('focus');
+    await input.setValue('motion');
+    expect(wrapper.findAll('.ui-combobox__option')).toHaveLength(1);
+    await input.trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('update:modelValue')).toEqual([['motion']]);
+    expect(wrapper.emitted('change')).toEqual([['motion']]);
+  });
+
+  it('UiCombobox supports a custom value and Escape dismissal', async () => {
+    const wrapper = mount(UiCombobox, {
+      props: { options, allowCustom: true, ariaLabel: 'Discipline' },
+    });
+    const input = wrapper.get('input[role="combobox"]');
+    await input.trigger('focus');
+    await input.setValue('editorial');
+    await input.trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('update:modelValue')).toEqual([['editorial']]);
+
+    await input.trigger('focus');
+    await input.trigger('keydown', { key: 'Escape' });
+    expect(input.attributes('aria-expanded')).toBe('false');
+  });
+});
+
+describe('multi-select selection', () => {
+  it('UiMultiSelect renders removable tags and toggles options', async () => {
+    const wrapper = mount(UiMultiSelect, {
+      props: { options, modelValue: ['design'], ariaLabel: 'Disciplines' },
+    });
+    const tags = wrapper.findAll('.ui-multiselect__tag');
+    expect(tags).toHaveLength(1);
+    expect(tags[0]?.text()).toContain('Design');
+    expect(wrapper.get('[role="listbox"]').attributes('aria-multiselectable')).toBe('true');
+
+    const optionButtons = wrapper.findAll('.ui-combobox__option');
+    const motion = optionButtons[1];
+    expect(motion).toBeDefined();
+    await motion?.trigger('click');
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([['design', 'motion']]);
+
+    await wrapper.get('.ui-multiselect__tag .ui-tag__remove').trigger('click');
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([[]]);
+  });
+
+  it('UiMultiSelect enforces the selection limit and clears on request', async () => {
+    const wrapper = mount(UiMultiSelect, {
+      props: { options, modelValue: ['design'], maxSelected: 1, ariaLabel: 'Disciplines' },
+    });
+    const optionButtons = wrapper.findAll('.ui-combobox__option');
+    expect(optionButtons[1]?.attributes('disabled')).toBeDefined();
+    await wrapper.get('.ui-multiselect__clear').trigger('click');
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([[]]);
+  });
+});
+
+describe('command palette', () => {
+  it('UiCommand filters commands and reports selection', async () => {
+    const wrapper = mount(UiCommand, {
+      props: {
+        open: true,
+        items: [
+          { id: 'settings', label: 'Open settings', group: 'Navigate', shortcut: 'G S' },
+          { id: 'theme', label: 'Toggle theme', group: 'Appearance' },
+          { id: 'docs', label: 'Search docs', group: 'Navigate' },
+        ],
+      },
+    });
+    expect(wrapper.element.tagName).toBe('DIALOG');
+    expect(wrapper.findAll('.ui-command__option')).toHaveLength(3);
+    expect(wrapper.findAll('.ui-command__group-label')).toHaveLength(3);
+
+    const input = wrapper.get('.ui-command__input');
+    await input.setValue('theme');
+    expect(wrapper.findAll('.ui-command__option')).toHaveLength(1);
+    await input.trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({ id: 'theme' });
+    expect(wrapper.emitted('update:open')).toEqual([[false]]);
+  });
+
+  it('UiCommand shows the empty state and closes on Escape', async () => {
+    const wrapper = mount(UiCommand, {
+      props: { open: true, items: [{ id: 'settings', label: 'Open settings' }] },
+    });
+    const input = wrapper.get('.ui-command__input');
+    await input.setValue('missing');
+    await nextTick();
+    expect(wrapper.get('.ui-command__empty').text()).toBe('No matching commands');
+    await input.trigger('keydown', { key: 'Escape' });
+    expect(wrapper.emitted('update:open')).toEqual([[false]]);
+  });
+});

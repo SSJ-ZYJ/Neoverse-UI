@@ -33,7 +33,10 @@
     --neoverse-form-control-filter: var(--neoverse-surface-inset-filter);
     --neoverse-input-step-inline-size: var(--neoverse-space-7);
     --neoverse-input-step-inset: var(--neoverse-space-1);
-    --neoverse-input-step-radius: var(--neoverse-radius-control-inner);
+    --neoverse-input-step-radius: max(
+      0px,
+      calc(var(--neoverse-form-control-radius) - var(--neoverse-input-step-inset))
+    );
     --neoverse-input-step-foreground: var(--neoverse-color-text-secondary);
     --neoverse-input-step-hover-background: var(--neoverse-control-ghost-hover-background);
     --neoverse-input-step-active-background: var(--neoverse-control-ghost-active-background);
@@ -102,7 +105,7 @@
     --neoverse-select-popover-background: var(--neoverse-overlay-background);
     --neoverse-select-popover-shadow: var(--neoverse-overlay-shadow);
     --neoverse-select-popover-filter: var(--neoverse-overlay-filter);
-    --neoverse-select-option-radius: var(--neoverse-radius-control-inner);
+    --neoverse-select-option-radius: var(--neoverse-overlay-item-radius);
     --neoverse-select-option-padding-block: var(--neoverse-space-2);
     --neoverse-select-option-padding-inline: var(--neoverse-space-3);
     --neoverse-select-option-hover-background: var(--neoverse-control-ghost-hover-background);

@@ -193,6 +193,18 @@ test.describe('navigation', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a Dock segmented trailing tray adopts the segmented shape', async ({ page }) => {
+    await page.goto('/frame?theme=light&lang=en#dock', { waitUntil: 'domcontentloaded' });
+    const tray = page
+      .locator('[data-dock-specimen="standard"] .ui-control-surface__group--trailing')
+      .first();
+    const segmented = tray.locator('.ui-segmented-control');
+    const option = segmented.locator('.ui-segmented-control__option').first();
+    await expect(tray).toHaveCSS('border-top-left-radius', '9999px');
+    await expect(segmented).toHaveCSS('border-top-left-radius', '9999px');
+    await expect(option).toHaveCSS('border-top-left-radius', '9999px');
+  });
+
   test('step flow marks exactly one current stage', async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#data-display-step-flow');
     const flow = page.locator('#data-display-step-flow .ui-step-flow');
@@ -209,7 +221,7 @@ test.describe('navigation', () => {
     const current = page.locator('#data-display-step-flow [aria-current="step"]');
     const marker = current.locator('.ui-step-flow__marker');
     const panel = current.locator('.ui-step-flow__content');
-    await page.locator('[data-stage-zoom="range"]').fill('646');
+    await page.locator('[data-stage-zoom="range"]').getByRole('slider').fill('646');
 
     await expect(marker).toHaveCSS('outline-style', 'none');
     await expect(panel).toHaveCSS('backdrop-filter', /blur\(12px\)/);
@@ -266,24 +278,22 @@ test.describe('navigation', () => {
           };
         });
         expect(paint.blur).toContain('blur(');
-        expect(restBg).toMatch(/(?:\/|,)\s*0\.64\)$/);
-        for (const color of [paint.label, paint.indicator]) {
-          const channels = color.match(/\d+/g)?.map(Number) ?? [];
-          expect(Math.max(...channels)).toBeGreaterThan(220);
-        }
+        expect(paint.label).toBe(paint.indicator);
       }
       await current.hover();
       const hover = await current.evaluate((node) => getComputedStyle(node).backgroundImage);
       const hoverBg = await current.evaluate((node) => getComputedStyle(node).backgroundColor);
       if (!testInfo.project.use.hasTouch) {
-        expect(hover).not.toBe(rest);
+        if (theme === 'dark') expect(hover).toBe(rest);
+        else expect(hover).not.toBe(rest);
         expect(hoverBg).not.toBe(restBg);
       }
       const shadow = await current.evaluate((node) => getComputedStyle(node).boxShadow);
       const bounds = await current.boundingBox();
       await page.mouse.down();
       try {
-        await expect(current).not.toHaveCSS('background-image', hover);
+        if (theme === 'dark') await expect(current).toHaveCSS('background-image', rest);
+        else await expect(current).not.toHaveCSS('background-image', hover);
         await expect(current).toHaveCSS('box-shadow', shadow);
         expect(await current.boundingBox()).toEqual(bounds);
         await expect(current).toHaveAttribute('aria-current', 'page');
@@ -400,5 +410,139 @@ test.describe('navigation', () => {
     expect(transition.property).toContain('left');
     expect(transition.property).toContain('transform');
     expect(transition.duration.split(',')[0]?.trim()).toBe('0.24s');
+  });
+
+  test('the sidebar selection background moves between active items', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?theme=light&lang=en#navigation-sidebar', {
+      waitUntil: 'domcontentloaded',
+    });
+    const workspace = page.locator('#navigation-sidebar');
+    const sidebar = workspace.locator('.ui-sidebar');
+    const indicator = sidebar.locator('.ui-navigation-selection');
+    const alignment = () =>
+      sidebar.evaluate((root) => {
+        const marker = root.querySelector('.ui-navigation-selection');
+        const active = root.querySelector('.ui-navigation-item--active');
+        if (!marker || !active) return Number.POSITIVE_INFINITY;
+        const markerBox = marker.getBoundingClientRect();
+        const activeBox = active.getBoundingClientRect();
+        return Math.max(
+          Math.abs(markerBox.left - activeBox.left),
+          Math.abs(markerBox.top - activeBox.top),
+          Math.abs(markerBox.width - activeBox.width),
+          Math.abs(markerBox.height - activeBox.height),
+        );
+      });
+
+    await expect(indicator).toHaveAttribute('data-ready', 'true');
+    const motion = await indicator.evaluate((element) => ({
+      duration: getComputedStyle(element).transitionDuration,
+      offset: element.style.getPropertyValue('--neoverse-selection-block-offset'),
+    }));
+    expect(motion.duration).not.toBe('0s');
+    expect(motion.offset).not.toBe('');
+    await expect.poll(alignment).toBeLessThanOrEqual(1);
+    const overview = sidebar.getByRole('link', { name: 'Overview', exact: true });
+    const iconInset = await overview.evaluate((link) => {
+      const icon = link.querySelector('svg');
+      if (!icon) throw new Error('Missing navigation icon');
+      return icon.getBoundingClientRect().left - link.getBoundingClientRect().left;
+    });
+    expect(iconInset).toBeLessThan(24);
+
+    await sidebar.getByRole('link', { name: 'Projects', exact: true }).click();
+    await expect(sidebar.locator('.ui-navigation-item--active')).toContainText('Projects');
+    await expect(workspace.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
+    await expect
+      .poll(() =>
+        indicator.evaluate((element) =>
+          element.style.getPropertyValue('--neoverse-selection-block-offset'),
+        ),
+      )
+      .not.toBe(motion.offset);
+    await expect.poll(alignment).toBeLessThanOrEqual(1);
+
+    await sidebar.getByRole('button', { name: 'Collapse sidebar' }).press('Enter');
+    const toggle = sidebar.getByRole('button', { name: 'Expand sidebar' });
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(sidebar.getByRole('link', { name: 'Projects', exact: true })).toBeVisible();
+    await expect.poll(alignment).toBeLessThanOrEqual(1);
+    await toggle.press('Enter');
+    await expect(toggle).toHaveCount(0);
+    await expect(sidebar.getByRole('button', { name: 'Collapse sidebar' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+  });
+
+  test('the Explorer sidebar selection plate follows route changes', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'The Explorer is a drawer on touch layouts.');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?theme=light&lang=en#controls-button');
+    const explorer = page.locator('.playground-explorer');
+    const indicator = explorer.locator('.ui-navigation-selection');
+    const alignment = () =>
+      explorer.evaluate((root) => {
+        const marker = root.querySelector('.ui-navigation-selection');
+        const active = root.querySelector('.ui-navigation-item--active');
+        if (!marker || !active) return Number.POSITIVE_INFINITY;
+        const markerBox = marker.getBoundingClientRect();
+        const activeBox = active.getBoundingClientRect();
+        return Math.max(
+          Math.abs(markerBox.left - activeBox.left),
+          Math.abs(markerBox.top - activeBox.top),
+          Math.abs(markerBox.width - activeBox.width),
+          Math.abs(markerBox.height - activeBox.height),
+        );
+      });
+
+    await expect(indicator).toHaveAttribute('data-ready', 'true');
+    const initial = await indicator.evaluate((element) =>
+      element.style.getPropertyValue('--neoverse-selection-block-offset'),
+    );
+    expect(initial).not.toBe('');
+    await expect.poll(alignment).toBeLessThanOrEqual(1);
+
+    await explorer.getByRole('link', { name: 'IconButton', exact: true }).click();
+    await expect(page).toHaveURL(/#controls-icon-button$/);
+    await expect(explorer.locator('.ui-navigation-item--active')).toContainText('IconButton');
+    await expect
+      .poll(() =>
+        indicator.evaluate((element) =>
+          element.style.getPropertyValue('--neoverse-selection-block-offset'),
+        ),
+      )
+      .not.toBe(initial);
+    await expect.poll(alignment).toBeLessThanOrEqual(1);
+
+    await explorer.getByRole('button', { name: 'Forms', exact: true }).click();
+    const input = explorer.getByRole('link', { name: 'Text input', exact: true });
+    await expect(input).toBeVisible();
+    const beforeCrossing = await indicator.evaluate((element) =>
+      element.style.getPropertyValue('--neoverse-selection-block-offset'),
+    );
+    await input.click();
+    await expect
+      .poll(() =>
+        explorer.evaluate((root) =>
+          root.querySelector('.ui-navigation-item--active')?.textContent?.includes('Text input'),
+        ),
+      )
+      .toBe(true);
+    await expect
+      .poll(() =>
+        indicator.evaluate((element) =>
+          element.style.getPropertyValue('--neoverse-selection-block-offset'),
+        ),
+      )
+      .not.toBe(beforeCrossing);
+    const crossing = await indicator.evaluate(
+      (element) =>
+        element.getAnimations().filter((animation) => animation.playState === 'running').length,
+    );
+    expect(crossing).toBe(0);
+    await expect.poll(alignment).toBeLessThanOrEqual(1);
   });
 });

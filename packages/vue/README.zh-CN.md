@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/vue/README.md -->
-<!-- Source-SHA256: 224e40a4ce9ad9b5d583383d67fc22514102409c1f9f4dc7a16c39f2861dbdea -->
+<!-- Source-SHA256: caf2849bba71b5bd6be892a8acc2303078a8d3a249b2b7a6e0cca9a778f3fe2b -->
 
 Neoverse-UI 设计系统的 Vue 3 组件，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.zh-CN.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -27,15 +27,19 @@ Vue `>=3.5 <4` 是必需的 peer dependency。Field 与选择控件的 ID 使用
 
 ## 公开组件
 
-`UiButton`、`UiIconButton`、`UiAction`、`UiBreadcrumb`、`UiNavigationItem`、`UiSegmentedControl`、`UiControlSurface`、`UiDock`、`UiSurface`、`UiCard`、`UiInput`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiField`、`UiPopover`、`UiDropdownMenu`、`UiContextMenu`、`UiTable`、`UiDisclosure`、`UiBadge`、`UiStatusIndicator`、`UiSkeleton`、`UiScrollbar`、`UiNotice`、`UiTooltipSurface`、`UiPresence`、`UiTerminalSurface`、`UiTerminalLine`、`UiTerminalTranscript`、`UiTerminalPrompt`、`UiTerminalEcho`、`UiStatCard`、`UiTimeline` 与 `UiStepFlow` 从包根导出。
+`UiButton`、`UiIconButton`、`UiAction`、`UiBreadcrumb`、`UiNavigationItem`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiControlSurface`、`UiDock`、`UiSurface`、`UiCard`、`UiProse`、`UiCodeBlock`、`UiInput`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiField`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiPopover`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiTable`、`UiDisclosure`、`UiBadge`、`UiStatusIndicator`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag`、`UiDivider`、`UiDataTable`、`UiScrollbar`、`UiScrollArea`、`UiNotice`、`UiTooltipSurface`、`UiPresence`、`UiTerminalSurface`、`UiTerminalLine`、`UiTerminalTranscript`、`UiTerminalPrompt`、`UiTerminalEcho`、`UiStatCard`、`UiTimeline` 与 `UiStepFlow` 从包根导出。
 
 `UiTooltipSurface` 为标签做动画，同时从第一帧起完整应用材质板与背景模糊。不要把不透明度与滤镜动画放在它的根节点上：它们会把材质板与真实背景隔离，使模糊只在入场结束后出现。定位、触发状态与展开语义仍归消费项目负责。
 
 `UiBadge` 的 `sm` / `md` / `lg` 尺寸共享 `--neoverse-badge-font-family` 与 `--neoverse-badge-font-weight`。字号遵循共享标签尺度（16px 根字号下为 13 / 14 / 16px）；各尺寸的行高与内边距保留既有几何。
 
-终端组合（极光玻璃窗口、多套标题栏预设、命令行系统与应用图标识别、输出行、滚动历史与原生终端输入）记录在[终端组合](../../docs/zh-CN/architecture/terminal-composition.md)。`UiTerminalSurface` 支持 `titlebar`（`default`、`auto`、`macos`、`windows`、`linux`）、`maximized` 与 `@window-action`，`TerminalPromptSegment` 支持内置系统/终端/浏览器/运行时 `icon` 识别（`auto` 或显式图标名）与 `iconOnly`。内嵌 transcript 使用 `scrollbar-immersive`；`UiScrollbar` 保留给文档滚动。服务端渲染的 `UiScrollbar` 会发布 `data-hide-native`，因此原生滚动条在首次绘制时消失，而不是等到水合后；用 `ClientOnly` 包裹则保留旧的挂载后切换行为。
+终端组合（极光玻璃窗口、多套标题栏预设、命令行系统与应用图标识别、输出行、滚动历史与原生终端输入）记录在[终端组合](../../docs/zh-CN/architecture/terminal-composition.md)。`UiTerminalSurface` 支持 `titlebar`（`default`、`auto`、`macos`、`windows`、`linux`）、`maximized` 与 `@window-action`，`TerminalPromptSegment` 支持内置系统优先、Shell 与运行时 `icon` 识别（`auto` 或显式图标名）与 `iconOnly`。实时提示行与历史回显支持相同的 `preset`，外部图标库接入方式见终端组合文档。内嵌 transcript 使用 `scrollbar-immersive`；`UiScrollbar` 保留给文档滚动。服务端渲染的 `UiScrollbar` 会发布 `data-hide-native`，因此原生滚动条在首次绘制时消失，而不是等到水合后；用 `ClientOnly` 包裹则保留旧的挂载后切换行为。
 
 `UiTerminalEcho` 显示已记录命令的 `text`，沿用实时提示的 `segments`、`symbol`、`error` 状态与内置或 `#segment` 渲染，但没有输入或 Tab 停靠点。提交历史时捕获 segment 值；不要把旧命令绑定到当前目录。
+
+## 分段选择
+
+`UiSegmentedControl` 使用 `options`，包含 `value`、`label`、可选 `disabled` 与 `ariaLabel`。绑定 `v-model`，或使用 `defaultValue` 作为内部状态。ArrowLeft/ArrowRight 在启用选项间循环；Home/End 选择端点。`shape` 是一套完整几何契约：`pill` 时外框、选项与滑块都保持胶囊；`rounded` 时外框保持圆角矩形，并由同一外半径与内缩推导内部选项和滑块。禁止圆角矩形外框搭配胶囊选项/滑块、胶囊外框搭配圆角矩形选项，或只覆写其中一层圆角。承载分段控件的外部托盘同样采用该形状。
 
 ## 指标、里程碑与步骤
 

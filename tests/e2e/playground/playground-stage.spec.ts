@@ -100,7 +100,8 @@ test.describe('playground stage', () => {
 
   test('preview zoom resizes the live specimen without scaling the stage controls', async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const touch = testInfo.project.use.hasTouch === true;
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?theme=light&lang=en&fps=0#controls-button', {
       waitUntil: 'domcontentloaded',
@@ -109,9 +110,10 @@ test.describe('playground stage', () => {
     const button = specimen.getByRole('button');
     const zoomIn = page.locator('[data-stage-zoom="in"]');
     const zoomOut = page.locator('[data-stage-zoom="out"]');
-    const range = page.locator('[data-stage-zoom="range"]');
+    const range = page.getByRole('slider', { name: 'Preview zoom', exact: true });
     const reset = page.locator('[data-stage-zoom="reset"]');
     await expect(reset).toHaveText('100%');
+    await expect(range).toHaveAttribute('aria-valuetext', '100%');
     const original = await button.boundingBox();
     const control = await zoomIn.boundingBox();
     if (!original || !control) throw new Error('Missing preview geometry');
@@ -119,6 +121,7 @@ test.describe('playground stage', () => {
     // The track is logarithmic: 500 is 100%, 613 is about 137%.
     await range.fill('613');
     await expect(reset).toHaveText('137%');
+    await expect(range).toHaveAttribute('aria-valuetext', '137%');
     const enlarged = await button.boundingBox();
     expect((enlarged?.width ?? 0) / original.width).toBeCloseTo(1.37, 1);
     expect((await zoomIn.boundingBox())?.width).toBe(control.width);
@@ -134,6 +137,14 @@ test.describe('playground stage', () => {
     const shrunk = await button.boundingBox();
     expect((shrunk?.width ?? 0) / original.width).toBeCloseTo(0.91, 1);
     await expect(specimen.locator('output')).toHaveText('Activations: 1');
+
+    if (touch) {
+      const track = await range.boundingBox();
+      if (!track) throw new Error('Missing zoom track geometry');
+      await range.tap({ position: { x: track.width * 0.75, y: track.height / 2 } });
+      await expect(range).toHaveAttribute('aria-valuetext', /^[12]\d\d%$/);
+      await expect(reset).toHaveText((await range.getAttribute('aria-valuetext')) ?? '');
+    }
   });
 
   test('magnified action controls keep their hover feedback on the same outline', async ({
@@ -152,7 +163,7 @@ test.describe('playground stage', () => {
       const control = page.locator(`#${id}[data-design-lab-region="specimen"]`).getByRole(role);
       await expect(control).toBeVisible();
       const original = await control.boundingBox();
-      await page.locator('[data-stage-zoom="range"]').fill('900');
+      await page.locator('[data-stage-zoom="range"]').getByRole('slider').fill('900');
       const magnified = await control.boundingBox();
       if (!original || !magnified) throw new Error(`Missing ${id} geometry`);
       expect(magnified.width / original.width).toBeGreaterThan(3);
@@ -200,7 +211,7 @@ test.describe('playground stage', () => {
     await page.goto('/?theme=light&lang=en&fps=0#composition-project-card', {
       waitUntil: 'domcontentloaded',
     });
-    await page.locator('[data-stage-zoom="range"]').fill('900');
+    await page.locator('[data-stage-zoom="range"]').getByRole('slider').fill('900');
     const topmost = await page.evaluate(() => {
       const owner = (selector: string) => {
         const element = document.querySelector(selector);
@@ -230,7 +241,7 @@ test.describe('playground stage', () => {
     const original = await skeleton.boundingBox();
     if (!original) throw new Error('Missing preview geometry');
     // The track is logarithmic: 750 is 200%.
-    await page.locator('[data-stage-zoom="range"]').fill('750');
+    await page.locator('[data-stage-zoom="range"]').getByRole('slider').fill('750');
     const stage = await content.boundingBox();
     const before = await root.boundingBox();
     if (!stage || !before) throw new Error('Missing preview geometry');
@@ -255,4 +266,104 @@ test.describe('playground stage', () => {
     const dragged = await root.boundingBox();
     expect(dragged?.x ?? 0).toBeLessThan((panned?.x ?? 0) - 60);
   });
+});
+
+test('the Slider fill stays aligned with native pointer and keyboard values', async ({
+  page,
+}, testInfo) => {
+  await page.goto('/?theme=light&lang=en&material=glass#forms-slider');
+  const specimen = page.locator('#forms-slider');
+  const input = specimen.getByRole('slider');
+  const box = await input.boundingBox();
+  if (box === null) throw new Error('Missing Slider input geometry');
+  const point = { x: box.width * 0.72, y: box.height / 2 };
+  if (testInfo.project.use.hasTouch) await input.tap({ position: point });
+  else await input.click({ position: point });
+  expect(Number(await input.inputValue())).toBeGreaterThan(60);
+  await input.press('ArrowLeft');
+
+  const geometry = await input.evaluate((element: HTMLInputElement) => {
+    const rail = element.parentElement?.querySelector('.ui-slider__rail');
+    const fill = rail?.firstElementChild;
+    if (!rail || !fill) throw new Error('Missing Slider paint');
+    return {
+      fillRatio: fill.getBoundingClientRect().width / rail.getBoundingClientRect().width,
+      valueRatio:
+        (element.valueAsNumber - Number(element.min)) / (Number(element.max) - Number(element.min)),
+    };
+  });
+  expect(geometry.fillRatio).toBeCloseTo(geometry.valueRatio, 2);
+});
+
+test('Slider and Progress share a quiet meter geometry across themes and materials', async ({
+  page,
+}) => {
+  for (const theme of ['light', 'dark'] as const) {
+    for (const material of ['solid', 'frosted', 'glass'] as const) {
+      const query = '?theme=' + theme + '&lang=en&material=' + material;
+      await page.goto('/' + query + '#forms-slider');
+      const slider = page.locator('#forms-slider .ui-slider');
+      const rail = slider.locator('.ui-slider__rail');
+      const input = slider.getByRole('slider');
+      const tick = slider.locator('.ui-slider__tick').first();
+      await expect(rail).toBeVisible();
+      const geometry = await rail.evaluate((element) => {
+        const track = getComputedStyle(element, '::before');
+        const fill = getComputedStyle(element.firstElementChild!);
+        return {
+          height: getComputedStyle(element).height,
+          background: track.backgroundColor,
+          fill: fill.backgroundColor,
+          sheen: fill.backgroundImage,
+        };
+      });
+      expect(geometry.background).not.toBe(geometry.fill);
+      expect(Number.parseFloat(geometry.height)).toBeGreaterThan(6);
+      if (material !== 'glass') expect(geometry.sheen).toBe('none');
+      await expect(tick).toBeVisible();
+      const tickSize = await tick.evaluate((element) => ({
+        width: element.getBoundingClientRect().width,
+        height: element.getBoundingClientRect().height,
+      }));
+      expect(tickSize.height).toBeGreaterThan(tickSize.width);
+      const thumb = await input.evaluate((element) => {
+        const probe = document.createElement('span');
+        probe.style.width = 'var(--neoverse-slider-thumb-size)';
+        probe.style.height = 'var(--neoverse-slider-thumb-block-size)';
+        probe.style.position = 'absolute';
+        element.parentElement?.append(probe);
+        const size = { width: probe.offsetWidth, height: probe.offsetHeight };
+        probe.remove();
+        return size;
+      });
+      expect(thumb.width).toBe(thumb.height);
+      expect(thumb.width).toBeGreaterThan(15);
+      expect(thumb.width).toBeLessThan(20);
+      await expect(slider).toHaveCSS('contain', 'layout style');
+      const thumbPaint = await input.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          color: style.getPropertyValue('--ui-slider-thumb-color').trim(),
+          background: style.getPropertyValue('--neoverse-slider-thumb-background').trim(),
+          shadow: style.getPropertyValue('--neoverse-slider-thumb-shadow').trim(),
+          defaultShadow: style.getPropertyValue('--neoverse-shadow-xs').trim(),
+        };
+      });
+      expect(thumbPaint.color).toBe(thumbPaint.background);
+      expect(thumbPaint.shadow).toBe(thumbPaint.defaultShadow);
+      await input.focus();
+      await input.press('ArrowRight');
+      await expect(input).toBeFocused();
+      expect(Number(await input.inputValue())).toBeGreaterThan(42);
+      await page.goto('/' + query + '#status-feedback-progress');
+      const progress = page.locator('#status-feedback-progress .ui-progress');
+      const progressTrack = progress.locator('.ui-progress__track');
+      await expect(progressTrack).toBeVisible();
+      expect(await progressTrack.evaluate((element) => getComputedStyle(element).height)).toBe(
+        geometry.height,
+      );
+      if (material !== 'glass')
+        await expect(progress.locator('.ui-progress__fill')).toHaveCSS('background-image', 'none');
+    }
+  }
 });

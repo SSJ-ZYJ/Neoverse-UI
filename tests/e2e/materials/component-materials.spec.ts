@@ -274,7 +274,35 @@ test.describe('component material integration', () => {
             await expect(surface).toHaveCSS('backdrop-filter', /blur\(12px\)/);
             await expect(surface).toHaveCSS('--neoverse-glass-tier', 'subtle');
           }
-          await expect(table.getByRole('cell').first()).toHaveCSS('background-color', fill);
+          const tableCell = table.getByRole('cell').first();
+          if (theme === 'light') {
+            await expect(tableCell).toHaveCSS('background-color', fill);
+          } else {
+            const cellFill = await tableCell.evaluate(
+              (node) => getComputedStyle(node).backgroundColor,
+            );
+            const lift = await prose.evaluate(
+              (element, [reading, cell]) => {
+                const canvas = document.createElement('canvas');
+                canvas.width = canvas.height = 1;
+                const context = canvas.getContext('2d');
+                if (!context) throw new Error('A 2D canvas context is required');
+                const backdrop = getComputedStyle(element).backgroundColor;
+                const brightness = (fill: string) => {
+                  context.fillStyle = backdrop;
+                  context.fillRect(0, 0, 1, 1);
+                  context.fillStyle = fill;
+                  context.fillRect(0, 0, 1, 1);
+                  const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
+                  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                };
+                return brightness(reading) - brightness(cell);
+              },
+              [fill, cellFill] as const,
+            );
+            expect(lift).toBeGreaterThanOrEqual(5);
+            expect(lift).toBeLessThan(20);
+          }
           await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
         }
       }

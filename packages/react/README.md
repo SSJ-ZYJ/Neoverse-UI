@@ -121,7 +121,7 @@ Consumers without their own Tailwind build can import `@neoverse-ui/react/index.
 
 `UiControlSurface` groups arbitrary controls with optional `trailing` content. `UiNavigationItem` supplies accessible `label`, `icon`, `active`, `compact`, `indicatorPlacement`, and disabled link/button semantics. It supports `asChild` with a routed element, like `UiAction`.
 
-`UiSegmentedControl` uses `options` with `value`, `label`, optional `disabled` and `ariaLabel`. Bind `value/onValueChange`, or use `defaultValue` for internal state. ArrowLeft/ArrowRight wrap through enabled choices; Home/End select the endpoints. Loading and disabled states prevent changes. A controlled parent can reject updates without changing the selected value.
+`UiSegmentedControl` uses `options` with `value`, `label`, optional `disabled` and `ariaLabel`. Bind `value/onValueChange`, or use `defaultValue` for internal state. ArrowLeft/ArrowRight wrap through enabled choices; Home/End select the endpoints. Loading and disabled states prevent changes. A controlled parent can reject updates without changing the selected value. `shape` is one geometry contract: `pill` keeps the well, options and slider pill; `rounded` keeps a rounded-rectangle well and derives the options and slider concentrically. Never pair a rounded well with pill options/slider, a pill well with rounded options, or override only one layer's radius. A host trailing tray that carries the segmented control adopts the same shape.
 
 ## Feedback and presentation
 
@@ -137,7 +137,7 @@ Consumers without their own Tailwind build can import `@neoverse-ui/react/index.
 
 [Terminal composition](../../docs/architecture/terminal-composition.md) includes a React example. `UiTerminalSurface` accepts `titlebar` (`default | auto | macos | windows | linux`), `maximized`, `onWindowAction`, `status` and `actions` content. `UiTerminalTranscript` follows output only while the reader is at the tail, and retains a nested accessible log. `UiTerminalLine` renders escaped text or children.
 
-`UiTerminalPrompt` uses `value/defaultValue/onValueChange` and preserves native `onChange`, keyboard/composition events and an input ref. `suggestion` displays only a matching ghost suffix while focused at the end. `TerminalPromptSegment` `icon` (`auto` or OS/shell/browser/runtime preset) and `iconOnly` render built-in SVG glyphs automatically, while `context` and `renderSegment(segment)` customize context content. Command execution and accepting suggestions belong to the application.
+`UiTerminalPrompt` uses `value/defaultValue/onValueChange` and preserves native `onChange`, keyboard/composition events and an input ref. `suggestion` displays only a matching ghost suffix while focused at the end. `TerminalPromptSegment` `icon` (`auto` or OS-first, shell or runtime preset) and `iconOnly` render built-in SVG glyphs automatically, while `context` and `renderSegment(segment)` customize context content. The live prompt and echo accept the same `preset`; see the terminal composition guide for external icon libraries. Command execution and accepting suggestions belong to the application.
 
 `UiTerminalEcho` displays escaped recorded `text` with the same `segments`, `symbol`, `error` state and built-in or `renderSegment` chrome as the live prompt, without an input or tab stop. Capture segment values when committing history so later directory changes do not rewrite old prompts.
 

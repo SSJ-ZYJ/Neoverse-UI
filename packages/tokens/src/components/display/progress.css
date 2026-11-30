@@ -1,0 +1,25 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-progress-track-size-sm: var(--neoverse-space-1);
+    --neoverse-progress-track-size-md: var(--neoverse-space-2);
+    --neoverse-progress-track-size-lg: calc(var(--neoverse-space-2) * 1.5);
+    --neoverse-progress-track-radius: var(--neoverse-radius-pill);
+    --neoverse-progress-track-background: var(--neoverse-effect-meter-track);
+    --neoverse-progress-track-shadow: none;
+    --neoverse-progress-fill-background: var(--neoverse-effect-meter-fill);
+    --neoverse-progress-fill-success: var(--neoverse-color-status-success);
+    --neoverse-progress-fill-warning: var(--neoverse-color-status-warning);
+    --neoverse-progress-fill-danger: var(--neoverse-color-status-danger);
+    --neoverse-progress-indeterminate-duration: 1.4s;
+    --neoverse-progress-indeterminate-easing: var(--neoverse-motion-easing-standard);
+    --neoverse-progress-circular-size-sm: var(--neoverse-space-10);
+    --neoverse-progress-circular-size-md: var(--neoverse-space-14);
+    --neoverse-progress-circular-size-lg: var(--neoverse-space-18);
+    --neoverse-progress-circular-stroke-sm: calc(var(--neoverse-border-width-strong) * 2);
+    --neoverse-progress-circular-stroke-md: calc(var(--neoverse-border-width-strong) * 2.5);
+    --neoverse-progress-circular-stroke-lg: calc(var(--neoverse-border-width-strong) * 3);
+    --neoverse-progress-label-gap: var(--neoverse-space-2);
+    --neoverse-progress-label-foreground: var(--neoverse-color-text-primary);
+    --neoverse-progress-disabled-opacity: var(--neoverse-effect-disabled-content-opacity);
+  }
+}

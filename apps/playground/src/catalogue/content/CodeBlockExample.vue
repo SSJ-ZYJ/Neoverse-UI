@@ -23,8 +23,8 @@ const copy = {
     '独立围栏代码块 pre[data-language]',
   ),
   standaloneDesc: localized(
-    'Bare fenced code blocks inside .neoverse-prose automatically render a quiet corner language label and scroll locally on overflow.',
-    '.neoverse-prose 内的独立 <pre data-language> 自动展示右上角语言标识，并在超宽时局部横向滚动。',
+    'Bare fenced code blocks inside .neoverse-prose keep the language label fixed above the independently scrolling code.',
+    '.neoverse-prose 内的独立 <pre data-language> 将语言标识固定在顶部，仅代码内容在超宽时横向滚动。',
   ),
 } as const;
 </script>

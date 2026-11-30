@@ -38,6 +38,14 @@ Neoverse 当前显式使用 `scale="md"`，Playground 标准、紧凑及消费�
 组件省略 `scale` 时仍使用 lg。
 嵌入项不随独立分段控件的 32px / 14px 基线放大，背景和交互继续使用共享玻璃材质。
 
+## 圆角几何
+
+嵌套可见表面使用几何同心半径：内半径等于外半径减去可见边界与实际内缩。默认 12px 控制外壳带 1px 边界和 4px 内缩，内层为 7px；无边界菜单的 4px 内缩给出 8px；16px Disclosure 外壳的 4px 内缩给出 12px。ControlSurface 的横向与纵向内缩统一为 4px，Dock 使用 16px 外半径并保留 6px 的导航边缘内缩。独立紧凑控件没有需要追随的外轮廓，统一使用 8px 的 `--neoverse-radius-control-compact`。
+
+Dock 导航项的可见内缩为 6px，16px 外半径因此给出 9px 内半径。承载分段控件的 Dock 尾部托盘必须采用该分段控件的 `shape`：`pill` 托盘搭配 `pill` 选项与滑块，`rounded` 托盘搭配 `rounded` 内层，禁止圆角矩形托盘包住胶囊分段按钮。非分段的完整高度托盘仍按 Dock 轮廓使用 `9px / 11px`；嵌入式语言托盘是 pill 岛屿，不再使用 `9px / 8px` 的圆角矩形。分段控件自身的 pill 仍按外高与等距内缩自然得到同心内角，选中滑块属于该形状契约。
+
+SegmentedControl 的 `shape` 同时决定外框、选项与滑块：`pill` 时三层都保持胶囊；`rounded` 时外框保持圆角矩形，内部按钮和滑块由同一外半径减边界与内缩推导。禁止圆角矩形外框搭配胶囊内部按钮/滑块，也禁止只覆写外框或只覆写内层圆角；浏览器测试会比较外壳、边界、内缩与滑块半径。
+
 ## 本地 file: 包同步
 
 Bun 的 `file:` 依赖可能是旧构建产物的物理副本或硬链接。只构建 Neoverse-UI，再从消费项目的 `node_modules` 复制 CSS，不能保证获得最新组件。
@@ -79,6 +87,8 @@ Doc 的官方 `react@0.1.0`、`giscus-theme@0.1.0` 返回 404；官方 `tailwind
 - Neoverse-Slides 的 `bun run test:ui-size` 检查真实 `/slides` 页面在桌面/手机、深浅主题下的导航、按钮、输入框、选择框尺寸和横向溢出。
 
 尺寸几何由 `tests/e2e/layout.spec.ts` 在真实浏览器中断言：28 / 36 / 44px 按钮与圆形控件、40px 输入框、13 / 14 / 16px 徽标字号、24px 最小点击区，以及各模块不被隐式放大。几何规则同时由 Token 单测、消费 CSS 测试和真实消费项目检查承担；`tests/e2e/playground.spec.ts` 覆盖响应式横向溢出。
+
+圆角同心由 `tests/e2e/components/surfaces.spec.ts` 在真实浏览器中测量外壳与内层的边界框和计算圆角，覆盖 ControlSurface、Tabs、Disclosure、rounded SegmentedControl、Dock 导航项与 Dock 尾部托盘；Token 单测锁定每层公式，SegmentedControl 浏览器测试比较外壳、边界、内缩与滑块圆角。
 
 ### 2026-10-16 Dock 尺寸验证
 

@@ -6,8 +6,10 @@ export interface LayoutSizeMotionOptions {
   readonly targets?: string;
   /** Attributes that can resize the targets. Defaults to `class`, `style`, and `hidden`. */
   readonly attributes?: readonly string[];
-  /** Label boxes that stay on one line while resizing. Defaults to `[data-neoverse-size-motion-label]`. */
-  readonly singleLineLabels?: string;
+  /** Observe only the root attribute changes, not streaming content or descendant mutations. */
+  readonly rootAttributesOnly?: boolean;
+  /** Label selector; false skips label discovery for targets with no compact labels. */
+  readonly singleLineLabels?: string | false;
 }
 
 interface Size {
@@ -34,6 +36,7 @@ export function attachLayoutSizeMotion(
   {
     targets = '[data-neoverse-size-motion]',
     attributes = ['class', 'style', 'hidden'],
+    rootAttributesOnly = false,
     singleLineLabels = '[data-neoverse-size-motion-label]',
   }: LayoutSizeMotionOptions = {},
 ): () => void {
@@ -57,12 +60,13 @@ export function attachLayoutSizeMotion(
     observer.observe(element, { box: 'border-box' });
   }
 
-  function cancel(element: Element): void {
+  function cancel(element: Element, resumeObservation = true): void {
     const animation = active.get(element);
     if (!animation) return;
     active.delete(element);
     animation.size.cancel();
     for (const label of animation.labels) label.cancel();
+    if (resumeObservation) observer.observe(element, { box: 'border-box' });
   }
 
   function cancelAll(): void {
@@ -98,13 +102,16 @@ export function attachLayoutSizeMotion(
       const width = element.offsetWidth;
       const height = element.offsetHeight;
       if (!width || !height) continue;
+      const widthChanged = Math.abs(width - old.inlineSize) > tolerance;
+      const heightChanged = Math.abs(height - old.blockSize) > tolerance;
+      if (!widthChanged && !heightChanged) continue;
       const css = view.getComputedStyle(element);
       const from: Keyframe = {};
       const to: Keyframe = {};
       // Keep fixed component min/max sizes from clamping the animated axis.
       // Computed width/height use the element's own box sizing (native inputs
       // can be content-box); offset dimensions are the untransformed border box.
-      if (Math.abs(width - old.inlineSize) > tolerance) {
+      if (widthChanged) {
         const end = Number.parseFloat(css.width);
         if (Number.isFinite(end)) {
           const start = Math.max(0, end + old.inlineSize - width);
@@ -112,7 +119,7 @@ export function attachLayoutSizeMotion(
           to.width = to.minWidth = to.maxWidth = `${end}px`;
         }
       }
-      if (Math.abs(height - old.blockSize) > tolerance) {
+      if (heightChanged) {
         const end = Number.parseFloat(css.height);
         if (Number.isFinite(end)) {
           const start = Math.max(0, end + old.blockSize - height);
@@ -129,13 +136,18 @@ export function attachLayoutSizeMotion(
     const timing: KeyframeAnimationOptions = { duration, easing, fill: 'both' };
     for (const { element, from, to } of pending) {
       const labels: Animation[] = [];
-      for (const label of element.querySelectorAll(singleLineLabels)) {
+      for (const label of singleLineLabels === false
+        ? []
+        : element.querySelectorAll(singleLineLabels)) {
         if (lockedLabels.has(label)) continue;
         lockedLabels.add(label);
         // Keep the live copy on one line while the label's viewport changes.
         // Do not clip the control itself: its focus and material stay visible.
         labels.push(label.animate(labelFrames, timing));
       }
+      // WAAPI owns the size while running. Intermediate frames cannot update
+      // the natural-size cache, so resume observation only after releasing the fill.
+      observer.unobserve(element);
       const animation = element.animate([from, to], timing);
       active.set(element, { size: animation, labels });
       void animation.finished.then(
@@ -153,6 +165,22 @@ export function attachLayoutSizeMotion(
   root.querySelectorAll(targets).forEach(observe);
   const mutations = new view.MutationObserver((records) => {
     const changed = new Set<HTMLElement>();
+    if (rootAttributesOnly) {
+      // Scan the group once for the whole root attribute batch.
+      for (const element of root.querySelectorAll<HTMLElement>(targets)) {
+        if (sizes.has(element)) changed.add(element);
+        else observe(element);
+      }
+      for (const element of sizes.keys()) {
+        if (root.contains(element)) continue;
+        cancel(element, false);
+        sizes.delete(element);
+        observer.unobserve(element);
+      }
+      animate(changed);
+      return;
+    }
+    const scanned = new Set<Element>();
     for (const { target, type, addedNodes, removedNodes } of records) {
       const element = target instanceof view.Element ? target : target.parentElement;
       if (!element || !root.contains(element)) continue;
@@ -165,7 +193,11 @@ export function attachLayoutSizeMotion(
         }
         candidate = candidate.parentElement?.closest(targets) ?? null;
       }
-      if (type === 'attributes' || addedNodes.length > 0 || removedNodes.length > 0) {
+      if (
+        !scanned.has(element) &&
+        (type === 'attributes' || addedNodes.length > 0 || removedNodes.length > 0)
+      ) {
+        scanned.add(element);
         element.querySelectorAll<HTMLElement>(targets).forEach((child) => {
           if (sizes.has(child)) changed.add(child);
           else observe(child);
@@ -175,7 +207,7 @@ export function attachLayoutSizeMotion(
     if (records.some(({ removedNodes }) => removedNodes.length > 0)) {
       for (const element of sizes.keys()) {
         if (root.contains(element)) continue;
-        cancel(element);
+        cancel(element, false);
         sizes.delete(element);
         observer.unobserve(element);
       }
@@ -183,9 +215,9 @@ export function attachLayoutSizeMotion(
     animate(changed);
   });
   mutations.observe(root, {
-    subtree: true,
-    childList: true,
-    characterData: true,
+    subtree: !rootAttributesOnly,
+    childList: !rootAttributesOnly,
+    characterData: !rootAttributesOnly,
     attributes: true,
     attributeFilter: [...attributes],
   });
@@ -197,7 +229,7 @@ export function attachLayoutSizeMotion(
     observer.disconnect();
     view.removeEventListener('resize', cancelAll);
     reduced.removeEventListener('change', cancelAll);
-    cancelAll();
+    for (const element of active.keys()) cancel(element, false);
     sizes.clear();
   };
 }

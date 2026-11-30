@@ -78,5 +78,7 @@ export interface AnchoredOverlayOptions {
   manual?: boolean;
   /** Extra elements that count as inside the overlay for dismissal and focus guards. */
   containedElements?: () => Array<HTMLElement | null | undefined>;
+  /** Keep the overlay in the document layer instead of the native top layer. */
+  topLayer?: boolean;
   onDismiss?: (reason: OverlayDismissReason) => void;
 }

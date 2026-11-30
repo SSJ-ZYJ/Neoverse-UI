@@ -53,6 +53,25 @@ export interface SceneMutationContext {
   observedGlassElements: ReadonlySet<HTMLElement>;
 }
 
+export const isDecorativeMotionMutation = (record: MutationRecord): boolean => {
+  const target = record.target;
+  if (
+    record.type === 'childList' &&
+    target.nodeType === 1 &&
+    (target as Element).matches('[data-neoverse-static-readout]')
+  ) {
+    // Opt-in is limited to text replacement in a fixed-size readout.
+    // Structural changes and attribute changes still invalidate the scene.
+    const nodes = [...record.addedNodes, ...record.removedNodes];
+    if (nodes.length > 0 && nodes.every((node) => node.nodeType === 3)) return true;
+  }
+  return (
+    record.attributeName !== materialModeAttribute &&
+    target.nodeType === 1 &&
+    (target as Element).closest(motionStaticSelector) !== null
+  );
+};
+
 /** Decorative attribute churn cannot change edge geometry; only scene-bearing
  * mutations raise the revision and schedule a repaint. */
 export const isSceneMutation = (record: MutationRecord, context: SceneMutationContext): boolean => {
@@ -65,7 +84,7 @@ export const isSceneMutation = (record: MutationRecord, context: SceneMutationCo
     (record.attributeName === glassRendererAttribute &&
       element === context.ownerDocument?.documentElement) ||
     element?.closest('[data-neoverse-particle-capture]') ||
-    (record.attributeName !== materialModeAttribute && element?.closest(motionStaticSelector))
+    isDecorativeMotionMutation(record)
   ) {
     return false;
   }

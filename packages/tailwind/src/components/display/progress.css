@@ -1,0 +1,232 @@
+@layer components {
+  .ui-progress {
+    display: grid;
+    gap: var(--neoverse-progress-label-gap);
+    inline-size: 100%;
+    min-inline-size: 0;
+    color: var(--neoverse-progress-label-foreground);
+    font-family: var(--neoverse-typography-label-font-family);
+    font-size: var(--neoverse-typography-caption-size);
+    line-height: var(--neoverse-typography-caption-line-height);
+  }
+
+  .ui-progress__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--neoverse-space-2);
+  }
+
+  .ui-progress__label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--neoverse-font-weight-medium);
+  }
+
+  .ui-progress__readout {
+    flex: 0 0 auto;
+    color: var(--neoverse-color-text-secondary);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--neoverse-font-weight-medium);
+  }
+
+  .ui-progress__track {
+    position: relative;
+    overflow: hidden;
+    inline-size: 100%;
+    block-size: var(--neoverse-progress-track-size-md);
+    border-radius: var(--neoverse-progress-track-radius);
+    background: var(--neoverse-progress-track-background);
+    box-shadow: var(--neoverse-progress-track-shadow);
+  }
+
+  .ui-progress--sm .ui-progress__track {
+    block-size: var(--neoverse-progress-track-size-sm);
+  }
+
+  .ui-progress--lg .ui-progress__track {
+    block-size: var(--neoverse-progress-track-size-lg);
+  }
+
+  .ui-progress__fill {
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--neoverse-progress-fill-background);
+    background-image: var(--ui-progress-fill-sheen, none);
+    transition: inline-size var(--neoverse-motion-spatial-duration)
+      var(--neoverse-motion-spatial-easing);
+  }
+
+  .ui-progress--success .ui-progress__fill {
+    background-color: var(--neoverse-progress-fill-success);
+  }
+
+  .ui-progress--warning .ui-progress__fill {
+    background-color: var(--neoverse-progress-fill-warning);
+  }
+
+  .ui-progress--danger .ui-progress__fill {
+    background-color: var(--neoverse-progress-fill-danger);
+  }
+
+  .ui-progress--indeterminate .ui-progress__fill {
+    inline-size: 40%;
+    animation: ui-progress-sweep var(--neoverse-progress-indeterminate-duration)
+      var(--neoverse-progress-indeterminate-easing) infinite;
+  }
+
+  @keyframes ui-progress-sweep {
+    from {
+      transform: translateX(-100%);
+    }
+
+    to {
+      transform: translateX(250%);
+    }
+  }
+
+  .ui-progress--circular {
+    display: inline-grid;
+    inline-size: max-content;
+    gap: var(--neoverse-space-1);
+    justify-items: center;
+  }
+
+  .ui-progress__circular {
+    inline-size: var(--neoverse-progress-circular-size-md);
+    block-size: var(--neoverse-progress-circular-size-md);
+    transform: rotate(-90deg);
+  }
+
+  .ui-progress--sm .ui-progress__circular {
+    inline-size: var(--neoverse-progress-circular-size-sm);
+    block-size: var(--neoverse-progress-circular-size-sm);
+  }
+
+  .ui-progress--lg .ui-progress__circular {
+    inline-size: var(--neoverse-progress-circular-size-lg);
+    block-size: var(--neoverse-progress-circular-size-lg);
+  }
+
+  .ui-progress__circular-track {
+    fill: none;
+    stroke: var(--neoverse-progress-track-background);
+    stroke-width: var(--neoverse-progress-circular-stroke-md);
+  }
+
+  .ui-progress--sm .ui-progress__circular-track,
+  .ui-progress--sm .ui-progress__circular-fill {
+    stroke-width: var(--neoverse-progress-circular-stroke-sm);
+  }
+
+  .ui-progress--lg .ui-progress__circular-track,
+  .ui-progress--lg .ui-progress__circular-fill {
+    stroke-width: var(--neoverse-progress-circular-stroke-lg);
+  }
+
+  .ui-progress__circular-fill {
+    fill: none;
+    stroke: var(--neoverse-progress-fill-background);
+    stroke-linecap: round;
+    stroke-width: var(--neoverse-progress-circular-stroke-md);
+    transition: stroke-dashoffset var(--neoverse-motion-spatial-duration)
+      var(--neoverse-motion-spatial-easing);
+  }
+
+  .ui-progress--success .ui-progress__circular-fill {
+    stroke: var(--neoverse-progress-fill-success);
+  }
+
+  .ui-progress--warning .ui-progress__circular-fill {
+    stroke: var(--neoverse-progress-fill-warning);
+  }
+
+  .ui-progress--danger .ui-progress__circular-fill {
+    stroke: var(--neoverse-progress-fill-danger);
+  }
+
+  .ui-progress--circular.ui-progress--indeterminate .ui-progress__circular {
+    animation: ui-progress-rotate var(--neoverse-progress-indeterminate-duration)
+      var(--neoverse-motion-easing-linear) infinite;
+  }
+
+  .ui-progress--circular.ui-progress--indeterminate .ui-progress__circular-fill {
+    stroke-dasharray: 28 100;
+    stroke-dashoffset: 0;
+  }
+
+  @keyframes ui-progress-rotate {
+    to {
+      transform: rotate(270deg);
+    }
+  }
+
+  .ui-progress__value {
+    color: var(--neoverse-progress-label-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ui-progress[data-disabled] {
+    opacity: var(--neoverse-progress-disabled-opacity);
+  }
+
+  @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
+    @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+      @scope (.material-glass-scope) {
+        .ui-progress__track {
+          --neoverse-progress-track-background: var(--neoverse-effect-meter-glass-track);
+          --neoverse-progress-track-shadow: var(--neoverse-effect-meter-glass-edge);
+          --ui-progress-fill-sheen: var(--neoverse-effect-meter-fill-sheen);
+          -webkit-backdrop-filter: var(--neoverse-material-glass-subtle-filter);
+          backdrop-filter: var(--neoverse-material-glass-subtle-filter);
+        }
+
+        .ui-progress__circular-track {
+          stroke: var(--neoverse-effect-meter-glass-track);
+        }
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-progress__fill,
+    .ui-progress__circular-fill {
+      transition: none;
+    }
+
+    .ui-progress--indeterminate .ui-progress__fill,
+    .ui-progress--circular.ui-progress--indeterminate .ui-progress__circular {
+      animation: none;
+    }
+
+    .ui-progress--indeterminate .ui-progress__fill {
+      inline-size: 100%;
+      transform: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ui-progress__track {
+      border: var(--neoverse-border-width-thin) solid CanvasText;
+      background: Canvas;
+      box-shadow: none;
+    }
+
+    .ui-progress__fill {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
+
+    .ui-progress__circular-track {
+      forced-color-adjust: none;
+      stroke: CanvasText;
+    }
+
+    .ui-progress .ui-progress__circular-fill {
+      forced-color-adjust: none;
+      stroke: Highlight;
+    }
+  }
+}

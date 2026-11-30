@@ -54,7 +54,7 @@ const buttonClicks = localized('Activations: {count}', '触发次数：{count}')
 
 const cornerRadii = {
   square: 'var(--neoverse-radius-none)',
-  standard: 'var(--neoverse-radius-control-inner)',
+  standard: 'var(--neoverse-radius-control-compact)',
   pill: 'var(--neoverse-radius-pill)',
 };
 type PreviewCorners = { corner?: keyof typeof cornerRadii };

@@ -5,8 +5,7 @@
     --neoverse-control-segmented-background-image: none;
     --neoverse-control-segmented-background-color: var(--neoverse-material-glass-subtle-background);
     --neoverse-control-segmented-foreground: var(--neoverse-color-text-secondary);
-    /* The active option lifts onto the shared selection plate and selected choice
-       ink. Hover and press mirror the Primary choice response. */
+    /* Persistent selection shares the navigation plate, with inset depth only. */
     --neoverse-control-segmented-active-foreground: var(
       --neoverse-effect-choice-selected-foreground
     );
@@ -56,7 +55,14 @@
     --neoverse-control-segmented-corner-radius: var(--neoverse-radius-pill);
     --neoverse-control-segmented-option-radius: var(--neoverse-radius-pill);
     --neoverse-control-segmented-rounded-corner-radius: var(--neoverse-control-corner-radius);
-    --neoverse-control-segmented-rounded-option-radius: var(--neoverse-control-compact-radius);
+    --neoverse-control-segmented-rounded-option-radius: max(
+      0px,
+      calc(
+        var(--neoverse-control-segmented-rounded-corner-radius) -
+        var(--neoverse-control-segmented-boundary-width) -
+        var(--neoverse-control-segmented-inset)
+      )
+    );
     --neoverse-control-segmented-internal-inset: var(--neoverse-control-segmented-inset);
     --neoverse-control-segmented-boundary-width: var(--neoverse-border-width-thin);
     --neoverse-control-segmented-gap: 0.2rem;

@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/react/README.md -->
-<!-- Source-SHA256: d474de3a479becd211c98507b79eb199a9d2b7c4c0a7d0ece2b6816fa380186f -->
+<!-- Source-SHA256: 4ef4387313aa423940dc7b933cb8461e94725df47f4c666e47d451bac6a32410 -->
 
 Neoverse-UI 的 React 适配器，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -126,7 +126,7 @@ import { UiPresence } from '@neoverse-ui/react';
 
 `UiControlSurface` 将任意控件分组，并可带 `trailing` 内容。`UiNavigationItem` 提供无障碍 `label`、`icon`、`active`、`compact`、`indicatorPlacement` 以及禁用链接/按钮语义。它像 `UiAction` 一样支持与路由元素配合的 `asChild`。
 
-`UiSegmentedControl` 使用 `options`，包含 `value`、`label`、可选 `disabled` 与 `ariaLabel`。绑定 `value/onValueChange`，或使用 `defaultValue` 作为内部状态。ArrowLeft/ArrowRight 在启用选项间循环；Home/End 选择端点。加载与禁用状态阻止变化。受控父级可以拒绝更新而不改变选中值。
+`UiSegmentedControl` 使用 `options`，包含 `value`、`label`、可选 `disabled` 与 `ariaLabel`。绑定 `value/onValueChange`，或使用 `defaultValue` 作为内部状态。ArrowLeft/ArrowRight 在启用选项间循环；Home/End 选择端点。加载与禁用状态阻止变化。受控父级可以拒绝更新而不改变选中值。`shape` 是一套完整几何契约：`pill` 时外框、选项与滑块都保持胶囊；`rounded` 时外框保持圆角矩形，并由同一外半径与内缩推导内部选项和滑块。禁止圆角矩形外框搭配胶囊选项/滑块、胶囊外框搭配圆角矩形选项，或只覆写其中一层圆角。承载分段控件的外部托盘同样采用该形状。
 
 ## 反馈与展示
 
@@ -142,7 +142,7 @@ import { UiPresence } from '@neoverse-ui/react';
 
 [终端组合](../../docs/zh-CN/architecture/terminal-composition.md)包含 React 示例。`UiTerminalSurface` 接受 `titlebar`（`default | auto | macos | windows | linux`）、`maximized`、`onWindowAction`、`status` 与 `actions` 内容。`UiTerminalTranscript` 仅在读者位于尾部时跟随输出，并保留嵌套的无障碍日志。`UiTerminalLine` 渲染转义文本或子节点。
 
-`UiTerminalPrompt` 使用 `value/defaultValue/onValueChange`，保留原生 `onChange`、键盘/组合事件与输入 ref。`suggestion` 仅在光标位于末尾且聚焦时显示匹配的残影后缀。`TerminalPromptSegment` 的 `icon`（`auto` 或系统/终端/浏览器/运行时预设）与 `iconOnly` 会自动渲染内置 SVG 图标，同时 `context` 与 `renderSegment(segment)` 仍可定制上下文内容。命令执行与接受建议归应用负责。
+`UiTerminalPrompt` 使用 `value/defaultValue/onValueChange`，保留原生 `onChange`、键盘/组合事件与输入 ref。`suggestion` 仅在光标位于末尾且聚焦时显示匹配的残影后缀。`TerminalPromptSegment` 的 `icon`（`auto` 或系统优先、Shell 与运行时预设）与 `iconOnly` 会自动渲染内置 SVG 图标，同时 `context` 与 `renderSegment(segment)` 仍可定制上下文内容。实时提示行与历史回显支持相同的 `preset`，外部图标库接入方式见终端组合文档。命令执行与接受建议归应用负责。
 
 `UiTerminalEcho` 显示转义后的记录 `text`，其 `segments`、`symbol`、`error` 状态与内置或 `renderSegment` 外观和实时提示一致，但没有输入或 Tab 停靠点。提交历史时捕获 segment 值，避免后续目录变化改写旧提示。
 

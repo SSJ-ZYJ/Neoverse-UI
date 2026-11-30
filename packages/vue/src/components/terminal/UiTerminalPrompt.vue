@@ -10,6 +10,7 @@ const props = withDefaults(defineProps<TerminalPromptProps>(), {
   type: 'text',
   symbol: '❯',
   segments: () => [],
+  preset: 'tokyo-night',
   disabled: false,
   readonly: false,
   error: false,
@@ -162,6 +163,7 @@ defineExpose({ focus });
   <div
     :class="['ui-terminal-prompt', attrs.class]"
     :style="attrs.style"
+    :data-preset="props.preset"
     :data-error="props.error ? 'true' : 'false'"
     :data-disabled="props.disabled ? 'true' : 'false'"
     :data-caret="drawsCaret ? 'overlay' : 'native'"

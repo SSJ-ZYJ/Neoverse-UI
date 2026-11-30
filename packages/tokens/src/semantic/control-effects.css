@@ -232,16 +232,20 @@
       )
     );
     --neoverse-effect-choice-selected-field-dark: linear-gradient(
-      155deg,
-      rgb(126 202 253 / var(--neoverse-effect-strength-12)),
-      rgb(85 172 232 / var(--neoverse-effect-strength-8))
+      145deg,
+      color-mix(in srgb, var(--neoverse-color-blue-200) 5%, transparent),
+      transparent 82%
     );
     --neoverse-effect-choice-selected-fill-light: color-mix(
       in srgb,
       var(--neoverse-color-blue-300) var(--neoverse-effect-strength-28),
       transparent
     );
-    --neoverse-effect-choice-selected-fill-dark: var(--neoverse-effect-primary-rest-field-dark);
+    --neoverse-effect-choice-selected-fill-dark: color-mix(
+      in srgb,
+      var(--neoverse-effect-choice-selected-fill-dark-opaque) 92%,
+      transparent
+    );
     --neoverse-effect-choice-selected-fill-light-opaque: color-mix(
       in srgb,
       var(--neoverse-color-blue-200) var(--neoverse-effect-strength-68),
@@ -249,8 +253,8 @@
     );
     --neoverse-effect-choice-selected-fill-dark-opaque: color-mix(
       in srgb,
-      rgb(101 186 242) var(--neoverse-effect-strength-86),
-      var(--neoverse-color-neutral-900)
+      var(--neoverse-material-solid-raised),
+      var(--neoverse-material-solid-selection) 22%
     );
     --neoverse-effect-choice-selected-hover-field-light: linear-gradient(
       155deg,
@@ -265,18 +269,18 @@
         transparent
       )
     );
-    --neoverse-effect-choice-selected-hover-field-dark: linear-gradient(
-      155deg,
-      rgb(156 218 255 / var(--neoverse-effect-strength-16)),
-      rgb(108 190 245 / var(--neoverse-effect-strength-8))
+    --neoverse-effect-choice-selected-hover-field-dark: var(
+      --neoverse-effect-choice-selected-field-dark
     );
     --neoverse-effect-choice-selected-hover-fill-light: color-mix(
       in srgb,
       var(--neoverse-effect-primary-hover-field-light) var(--neoverse-effect-strength-64),
       transparent
     );
-    --neoverse-effect-choice-selected-hover-fill-dark: var(
-      --neoverse-effect-primary-hover-field-dark
+    --neoverse-effect-choice-selected-hover-fill-dark: color-mix(
+      in srgb,
+      var(--neoverse-effect-choice-selected-hover-fill-dark-opaque) 92%,
+      transparent
     );
     --neoverse-effect-choice-selected-hover-fill-light-opaque: color-mix(
       in srgb,
@@ -285,17 +289,14 @@
     );
     --neoverse-effect-choice-selected-hover-fill-dark-opaque: color-mix(
       in srgb,
-      rgb(126 202 253) var(--neoverse-effect-strength-88),
-      var(--neoverse-color-neutral-900)
+      var(--neoverse-effect-choice-selected-fill-dark-opaque),
+      var(--neoverse-color-blue-300) 6%
     );
     --neoverse-effect-choice-selected-hover-wash-light: rgb(
       137 195 250 /
       var(--neoverse-effect-strength-6)
     );
-    --neoverse-effect-choice-selected-hover-wash-dark: rgb(
-      126 202 253 /
-      var(--neoverse-effect-strength-6)
-    );
+    --neoverse-effect-choice-selected-hover-wash-dark: transparent;
     --neoverse-effect-choice-selected-press-field-light: linear-gradient(
       155deg,
       color-mix(
@@ -309,18 +310,18 @@
         transparent
       )
     );
-    --neoverse-effect-choice-selected-press-field-dark: linear-gradient(
-      155deg,
-      rgb(101 186 242 / var(--neoverse-effect-strength-14)),
-      rgb(64 154 220 / var(--neoverse-effect-strength-12))
+    --neoverse-effect-choice-selected-press-field-dark: var(
+      --neoverse-effect-choice-selected-field-dark
     );
     --neoverse-effect-choice-selected-press-fill-light: color-mix(
       in srgb,
       var(--neoverse-effect-primary-press-field-light) var(--neoverse-effect-strength-72),
       transparent
     );
-    --neoverse-effect-choice-selected-press-fill-dark: var(
-      --neoverse-effect-primary-press-field-dark
+    --neoverse-effect-choice-selected-press-fill-dark: color-mix(
+      in srgb,
+      var(--neoverse-effect-choice-selected-press-fill-dark-opaque) 92%,
+      transparent
     );
     --neoverse-effect-choice-selected-press-fill-light-opaque: color-mix(
       in srgb,
@@ -329,23 +330,27 @@
     );
     --neoverse-effect-choice-selected-press-fill-dark-opaque: color-mix(
       in srgb,
-      rgb(85 172 232) var(--neoverse-effect-strength-86),
-      var(--neoverse-color-neutral-900)
+      var(--neoverse-effect-choice-selected-fill-dark-opaque),
+      var(--neoverse-color-neutral-950) 14%
     );
     --neoverse-effect-choice-selected-press-wash-light: rgb(
       127 183 240 /
       var(--neoverse-effect-strength-9)
     );
-    --neoverse-effect-choice-selected-press-wash-dark: rgb(
-      85 172 232 /
-      var(--neoverse-effect-strength-9)
-    );
+    --neoverse-effect-choice-selected-press-wash-dark: transparent;
     --neoverse-effect-choice-selected-border-light: var(--neoverse-color-transparent);
-    --neoverse-effect-choice-selected-border-dark: var(--neoverse-color-transparent);
+    --neoverse-effect-choice-selected-border-dark: color-mix(
+      in srgb,
+      var(--neoverse-color-blue-200) 5%,
+      transparent
+    );
     --neoverse-effect-choice-selected-shadow-light: var(--neoverse-shadow-control);
-    --neoverse-effect-choice-selected-shadow-dark: var(--neoverse-shadow-control);
+    --neoverse-effect-choice-selected-shadow-dark: var(
+      --neoverse-effect-choice-selected-inset-shadow-dark
+    );
     --neoverse-effect-choice-selected-inset-shadow-light: var(--neoverse-shadow-none);
-    --neoverse-effect-choice-selected-inset-shadow-dark: var(--neoverse-shadow-none);
+    --neoverse-effect-choice-selected-inset-shadow-dark: inset 0 1px 1px -1px
+      color-mix(in srgb, var(--neoverse-color-blue-200) 14%, transparent);
     /* Filled selection for compact checkboxes, radios and switch tracks. A
        selected control carries its own azure field over any backdrop. Light
        keeps 46% transparency and a deep azure mark; Dark keeps 28% and a white

@@ -49,7 +49,7 @@ export function attachSelectionIndicator(
     resize.observe(track);
     for (const button of track.querySelectorAll('button')) resize.observe(button);
   };
-  const changes = new MutationObserver((records) => {
+  const changes = new view.MutationObserver((records) => {
     if (records.some((record) => record.type === 'childList')) observeSizes();
     schedule();
   });

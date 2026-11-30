@@ -1,0 +1,336 @@
+<script setup lang="ts">
+import {
+  type AnchoredOverlayOptions,
+  focusElement,
+  hideAnchoredOverlay,
+  isOverlayOpen,
+  showAnchoredOverlay,
+  stopOverlayTracking,
+} from '@neoverse-ui/overlay-runtime';
+import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
+import type { ComboboxOption, ComboboxProps, FormControlValue } from '../../types';
+import { presence } from '../motion/presence';
+import { resolveAriaInvalid } from './form-control';
+
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(defineProps<ComboboxProps>(), {
+  modelValue: null,
+  validation: 'none',
+  disabled: false,
+  readonly: false,
+  placeholder: '',
+  emptyLabel: 'No results',
+  allowCustom: false,
+  toggleLabel: 'Toggle options',
+});
+const emit = defineEmits<{
+  'update:modelValue': [value: FormControlValue | null];
+  change: [value: FormControlValue | null];
+}>();
+
+const attrs = useAttrs();
+const inputRef = ref<HTMLInputElement | null>(null);
+const controlRef = ref<HTMLElement | null>(null);
+const popoverRef = ref<HTMLElement | null>(null);
+const open = ref(false);
+const query = ref('');
+const activeIndex = ref(-1);
+const listboxId = `${useId()}-listbox`;
+const popoverSurfaceClass = getSurfaceClass('auto', 'overlay');
+
+const blocked = computed(() => props.disabled || props.readonly);
+const selected = computed(() =>
+  props.options.find((option) => String(option.value) === String(props.modelValue ?? '')),
+);
+const filtered = computed<ComboboxOption[]>(() => {
+  const term = query.value.trim().toLocaleLowerCase();
+  const matches = term
+    ? props.options.filter((option) =>
+        [option.label, option.description ?? '', ...(option.keywords ?? [])]
+          .join(' ')
+          .toLocaleLowerCase()
+          .includes(term),
+      )
+    : [...props.options];
+  if (
+    props.allowCustom &&
+    term !== '' &&
+    !matches.some((option) => option.label.toLocaleLowerCase() === term)
+  ) {
+    matches.push({ value: query.value.trim(), label: query.value.trim() });
+  }
+  return matches;
+});
+const inputValue = computed(() => (open.value ? query.value : (selected.value?.label ?? '')));
+const ariaInvalid = computed(() => resolveAriaInvalid(attrs['aria-invalid'], props.validation));
+const activeId = computed(() =>
+  activeIndex.value >= 0 ? `${listboxId}-option-${activeIndex.value}` : undefined,
+);
+const forwardedAttrs = computed(() => {
+  const {
+    class: _class,
+    style: _style,
+    id,
+    name: _name,
+    'aria-invalid': _ariaInvalid,
+    ...rest
+  } = attrs;
+  return { ...rest, id: typeof id === 'string' ? id : undefined };
+});
+
+function overlayOptions(): AnchoredOverlayOptions | undefined {
+  const trigger = controlRef.value;
+  const overlay = popoverRef.value;
+  if (trigger === null || overlay === null) return undefined;
+  return {
+    trigger,
+    overlay,
+    gapVariable: '--neoverse-combobox-popover-gap',
+    leftVariable: '--neoverse-combobox-popover-left',
+    topVariable: '--neoverse-combobox-popover-top',
+    inlineSizeVariable: '--neoverse-combobox-popover-inline-size',
+    matchTriggerWidth: true,
+    placement: 'bottom-start',
+    fallbackOpenClass: 'ui-combobox__popover--fallback-open',
+    manual: true,
+    onDismiss: () => close(),
+  };
+}
+
+async function syncOverlay(value: boolean) {
+  await nextTick();
+  const options = overlayOptions();
+  if (options === undefined) return;
+  if (value && !blocked.value) showAnchoredOverlay(options);
+  else hideAnchoredOverlay(options);
+}
+
+function firstEnabledIndex() {
+  return filtered.value.findIndex((option) => !option.disabled);
+}
+
+function openList() {
+  if (blocked.value || open.value) return;
+  open.value = true;
+  query.value = '';
+  activeIndex.value = selected.value
+    ? filtered.value.findIndex((option) => String(option.value) === String(props.modelValue))
+    : firstEnabledIndex();
+  if (activeIndex.value < 0) activeIndex.value = firstEnabledIndex();
+  void syncOverlay(true);
+}
+
+function close(focus = false) {
+  if (!open.value) return;
+  open.value = false;
+  query.value = '';
+  activeIndex.value = -1;
+  void syncOverlay(false);
+  if (focus) {
+    focusElement(inputRef.value, { preventScroll: true, modality: 'keyboard' });
+  }
+}
+
+function commit(option: ComboboxOption) {
+  if (blocked.value || option.disabled) return;
+  emit('update:modelValue', option.value);
+  emit('change', option.value);
+  close(true);
+}
+
+function scrollActiveIntoView() {
+  void nextTick().then(() => {
+    const option = document.getElementById(activeId.value ?? '');
+    option?.scrollIntoView({ block: 'nearest' });
+  });
+}
+
+function moveActive(direction: 1 | -1) {
+  if (filtered.value.length === 0) return;
+  let index = activeIndex.value;
+  for (let step = 0; step < filtered.value.length; step += 1) {
+    index = (index + direction + filtered.value.length) % filtered.value.length;
+    if (!filtered.value[index]?.disabled) {
+      activeIndex.value = index;
+      scrollActiveIntoView();
+      return;
+    }
+  }
+}
+
+function onInput(event: Event) {
+  query.value = (event.target as HTMLInputElement).value;
+  if (!open.value) {
+    open.value = true;
+    void syncOverlay(true);
+  }
+  activeIndex.value = firstEnabledIndex();
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (blocked.value) return;
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    if (!open.value) {
+      openList();
+      return;
+    }
+    moveActive(event.key === 'ArrowDown' ? 1 : -1);
+    return;
+  }
+  if (event.key === 'Enter') {
+    if (!open.value) {
+      event.preventDefault();
+      openList();
+      return;
+    }
+    const option = filtered.value[activeIndex.value];
+    if (option !== undefined && !option.disabled) {
+      event.preventDefault();
+      commit(option);
+    } else if (props.allowCustom && query.value.trim() !== '') {
+      event.preventDefault();
+      commit({ value: query.value.trim(), label: query.value.trim() });
+    }
+    return;
+  }
+  if (event.key === 'Escape' && open.value) {
+    event.preventDefault();
+    close(true);
+    return;
+  }
+  if (event.key === 'Home' && open.value) {
+    event.preventDefault();
+    activeIndex.value = firstEnabledIndex();
+    scrollActiveIntoView();
+    return;
+  }
+  if (event.key === 'End' && open.value) {
+    event.preventDefault();
+    for (let index = filtered.value.length - 1; index >= 0; index -= 1) {
+      if (!filtered.value[index]?.disabled) {
+        activeIndex.value = index;
+        scrollActiveIntoView();
+        return;
+      }
+    }
+    return;
+  }
+  if (event.key === 'Tab') {
+    queueMicrotask(() => close());
+  }
+}
+
+function onPopoverToggle(event: Event) {
+  const popover = event.currentTarget as HTMLElement;
+  const newState = (event as Event & { newState?: 'open' | 'closed' }).newState;
+  if (newState !== 'closed') return;
+  if (isOverlayOpen(popover, 'ui-combobox__popover--fallback-open')) return;
+  stopOverlayTracking(popover);
+  open.value = false;
+}
+
+function onToggleClick() {
+  if (blocked.value) return;
+  if (open.value) close(true);
+  else openList();
+}
+
+watch(blocked, (value) => {
+  if (value) close();
+});
+
+onBeforeUnmount(() => {
+  const options = overlayOptions();
+  if (options !== undefined) hideAnchoredOverlay(options);
+});
+</script>
+
+<template>
+  <div class="ui-combobox" :class="attrs.class" :style="attrs.style">
+    <div ref="controlRef" class="ui-combobox__control">
+      <input
+        ref="inputRef"
+        v-bind="forwardedAttrs"
+        class="ui-input ui-combobox__input"
+        type="text"
+        role="combobox"
+        autocomplete="off"
+        :value="inputValue"
+        :placeholder="props.placeholder"
+        :disabled="props.disabled"
+        :readonly="props.readonly"
+        :aria-label="props.ariaLabel"
+        :aria-expanded="open"
+        :aria-controls="listboxId"
+        :aria-activedescendant="activeId"
+        :aria-autocomplete="'list'"
+        :aria-invalid="ariaInvalid"
+        :data-validation="props.validation"
+        @focus="openList"
+        @input="onInput"
+        @keydown="onKeydown"
+      >
+      <button
+        class="ui-combobox__toggle"
+        type="button"
+        tabindex="-1"
+        :aria-label="props.toggleLabel"
+        :disabled="props.disabled || props.readonly"
+        @mousedown.prevent
+        @click="onToggleClick"
+      >
+        <svg class="ui-combobox__toggle-glyph" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+    </div>
+
+    <div
+      :id="listboxId"
+      ref="popoverRef"
+      class="ui-overlay-panel ui-combobox__popover nv-presence"
+      :class="popoverSurfaceClass"
+      data-surface="auto"
+      role="listbox"
+      popover="manual"
+      v-bind="presence('pop', 'top')"
+      @toggle="onPopoverToggle"
+    >
+      <button
+        v-for="(option, index) in filtered"
+        :id="`${listboxId}-option-${index}`"
+        :key="`${String(option.value)}-${index}`"
+        class="ui-combobox__option"
+        type="button"
+        tabindex="-1"
+        role="option"
+        :disabled="option.disabled"
+        :aria-selected="String(option.value) === String(props.modelValue ?? '')"
+        :data-active="index === activeIndex ? '' : undefined"
+        @mousedown.prevent
+        @click="commit(option)"
+      >
+        <span class="ui-combobox__option-copy">
+          <span>{{ option.label }}</span>
+          <span v-if="option.description" class="ui-combobox__option-description">{{
+            option.description
+          }}</span>
+        </span>
+        <svg
+          v-if="String(option.value) === String(props.modelValue ?? '')"
+          class="ui-combobox__check"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path d="m5 12 4 4L19 6" />
+        </svg>
+      </button>
+      <p v-if="filtered.length === 0" class="ui-combobox__empty">{{ props.emptyLabel }}</p>
+    </div>
+
+    <input v-if="props.name" type="hidden" :name="props.name" :value="props.modelValue ?? ''">
+  </div>
+</template>

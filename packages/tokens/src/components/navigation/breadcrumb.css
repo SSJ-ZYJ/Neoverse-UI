@@ -16,7 +16,7 @@
     --neoverse-breadcrumb-focus-color: var(--neoverse-color-focus-ring);
     --neoverse-breadcrumb-focus-width: var(--neoverse-focus-ring-width);
     --neoverse-breadcrumb-focus-offset: var(--neoverse-focus-ring-offset);
-    --neoverse-breadcrumb-focus-radius: var(--neoverse-radius-control-inner);
+    --neoverse-breadcrumb-focus-radius: var(--neoverse-radius-control-compact);
 
     /* The link grows its own box by these insets and pulls the same amount back
        with negative margins, so the hit area and the hover plate both reach

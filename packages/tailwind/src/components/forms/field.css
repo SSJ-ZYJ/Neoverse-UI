@@ -33,11 +33,7 @@
     }
 
     :where(.ui-input, .ui-textarea, .ui-select) {
-      --neoverse-field-interaction-fill: color-mix(
-        in srgb,
-        var(--neoverse-form-control-background),
-        var(--neoverse-form-control-foreground) var(--neoverse-effect-alpha-faint)
-      );
+      --neoverse-field-interaction-fill: var(--neoverse-glass-field-interaction-fill);
     }
 
     :where(.ui-textarea-shell) {
@@ -143,7 +139,9 @@
     opacity: 1;
   }
 
-  :where(.ui-input, .ui-textarea, .ui-select):is([readonly], [aria-readonly='true']) {
+  :where(.ui-input, .ui-textarea, .ui-select):is([readonly], [aria-readonly='true']):not(
+    :where(:disabled, [aria-disabled='true'])
+  ) {
     cursor: default;
     color: var(--neoverse-form-control-readonly-foreground);
     background: var(--neoverse-form-control-readonly-background);
@@ -284,6 +282,24 @@
     font-size: var(--neoverse-typography-label-sm-size);
     line-height: var(--neoverse-typography-label-sm-line-height);
     font-weight: var(--neoverse-typography-label-sm-weight);
+  }
+
+  .ui-field:is([data-disabled='true'], [aria-disabled='true']) > .ui-field__label-row {
+    cursor: not-allowed;
+  }
+
+  .ui-field:is([data-disabled='true'], [aria-disabled='true'])
+    > .ui-field__label-row
+    > :is(.ui-field__label, .ui-field__required) {
+    color: var(--neoverse-form-control-disabled-foreground);
+  }
+
+  @media (forced-colors: active) {
+    .ui-field:is([data-disabled='true'], [aria-disabled='true'])
+      > .ui-field__label-row
+      > :is(.ui-field__label, .ui-field__required) {
+      color: GrayText;
+    }
   }
 
   .ui-field__required,

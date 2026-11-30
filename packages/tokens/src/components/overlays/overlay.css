@@ -17,7 +17,10 @@
     --neoverse-overlay-filter: var(--neoverse-material-glass-elevated-filter);
     --neoverse-overlay-foreground: var(--neoverse-color-text-primary);
     --neoverse-overlay-layer: var(--neoverse-layout-layer-overlay);
-    --neoverse-overlay-item-radius: var(--neoverse-radius-control-inner);
+    --neoverse-overlay-item-radius: max(
+      0px,
+      calc(var(--neoverse-overlay-radius) - var(--neoverse-overlay-menu-padding))
+    );
     --neoverse-overlay-item-padding-block: var(--neoverse-space-2);
     --neoverse-overlay-item-padding-inline: var(--neoverse-space-3);
     --neoverse-overlay-item-gap: var(--neoverse-space-2);

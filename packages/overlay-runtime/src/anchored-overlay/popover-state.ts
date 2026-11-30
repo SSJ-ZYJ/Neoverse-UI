@@ -1,5 +1,9 @@
 export function supportsPopover(element: HTMLElement): boolean {
-  return typeof element.showPopover === 'function' && typeof element.hidePopover === 'function';
+  return (
+    typeof element.showPopover === 'function' &&
+    typeof element.hidePopover === 'function' &&
+    element.hasAttribute('popover')
+  );
 }
 
 export function isOverlayOpen(element: HTMLElement, fallbackOpenClass: string): boolean {

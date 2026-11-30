@@ -20,6 +20,8 @@ All canonical form controls use the same validation vocabulary:
 | `readonly` / `readOnly` | Keeps the control focusable and form-submittable while preventing value mutation. |
 
 An explicit consumer-provided `aria-invalid` always wins over the validation-derived default.
+Error, warning, and success draw a 1.5 px outer ring at the default token size.
+It does not change field geometry or replace the keyboard focus indicator.
 
 ## Shared controls
 
@@ -27,6 +29,7 @@ The canonical control set is:
 
 - `UiInput`, `UiTextarea`, and `UiSelect` for text and selection input. `UiInput` and `UiTextarea` mirror the caret above their Glass fields; selection, IME composition, masked, email, number and other types without a text selection, and forced colors keep the browser caret. Readonly and disabled controls do not paint an insertion caret. The host `class` and `style` land on the textarea shell, so a width constraint keeps the resize handle, edge treatment and shadow attached to the visible field.
 - `UiCheckbox`, `UiRadioGroup`, and `UiSwitch` for choice input.
+- `UiNumberInput`, `UiSlider`, `UiInputGroup`, and `UiOTPInput` for stepped, ranged, composed, and segmented entry. They reuse the same validation vocabulary, disabled/readonly blocking, and `aria-invalid` precedence. `UiInputGroup` is layout-only: it composes existing controls and never owns a value.
 - `UiField` for label, description, required marker, control placement, and validation message composition.
 
 When the insertion point moves without a text edit, the mirrored caret stretches toward it horizontally on the same row and along the direct path between rows in a textarea. The leading edge arrives first; the trailing edge catches up, restoring the normal bar and its blink. Retargeting starts from the currently painted shape. The glide token caps the duration, and text changes, control scrolling, and reduced motion place the caret directly at the insertion point.
@@ -38,6 +41,17 @@ does not stretch replaced checkbox inputs in WebKit. This keeps visible choice
 text inside the native hit area without changing the painted control's size.
 Mouse-focus policy remains browser-owned; keyboard focus and Space activation
 are tested separately from pointer activation.
+
+Slider keeps a native range input for each handle. A scalar slider uses
+`ariaLabel` or its visible `label` as the input name; a range appends the
+endpoint labels to that name. `inputId` associates an external label with the
+first input, and `ariaValueText` can describe a scalar value with its unit.
+Use `step="any"` to preserve fractional changes without fixed-step rounding or
+tick marks. Slider and Progress share a neutral capsule track and accent fill.
+Glass may add a quiet inset highlight; Solid and Frosted keep the meter fill flat.
+The Slider uses a compact circular thumb without a persistent halo, short ticks, and a visible keyboard focus
+ring. Its fill follows the native handle without a transition delay. The thumb remains opaque and neutral across all three materials, without
+material-specific gradients or backdrop filters.
 
 ## Framework bindings
 

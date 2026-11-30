@@ -1,5 +1,6 @@
 export {
   focusElement,
+  installAnchoredPortalTabOrder,
   installFocusModality,
   isKeyboardModality,
   markPointerModality,
@@ -26,5 +27,9 @@ export type {
 } from './anchored-overlay/types.js';
 export { ownsDocumentModalKeyboard } from './document-modal.js';
 export { createDrawerController, type DrawerController } from './drawer.js';
-export { bridgeDialogMaterialScope, bridgePortalMaterialScope } from './material-scope.js';
+export {
+  bridgeAnchoredPortalScope,
+  bridgeDialogMaterialScope,
+  bridgePortalMaterialScope,
+} from './material-scope.js';
 export { acquireNativeScrollbarHiding } from './scrollbar/scrollbar-owner.js';

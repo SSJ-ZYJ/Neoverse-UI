@@ -126,6 +126,7 @@ export function UiIconButton(props: UiIconButtonProps) {
         aria-label={label}
         aria-disabled={isDisabled || undefined}
         aria-busy={ariaBusy}
+        data-loading={loading && !disabled ? '' : undefined}
         tabIndex={isDisabled ? -1 : anchorProps.tabIndex}
         data-surface={surface}
         className={classes}
@@ -149,6 +150,7 @@ export function UiIconButton(props: UiIconButtonProps) {
       disabled={isDisabled}
       aria-label={label}
       aria-busy={ariaBusy}
+      data-loading={loading && !disabled ? '' : undefined}
       data-surface={surface}
       className={classes}
     >

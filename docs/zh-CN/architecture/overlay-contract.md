@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: b95c1e806652e7044e34a43882e0402f5b6e7835097180301cbf0430de531976 -->
+<!-- Source-SHA256: d986e19cc9b6454295caa5a88547b0dcd3e9925dcc79d8842c0b0988ae3a4d0a -->
 
 Neoverse-UI 对锚定的顶层界面使用同一套浮层行为规则。Popover、DropdownMenu 与 Select 共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。原生顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 
@@ -30,9 +30,21 @@ Neoverse-UI 对锚定的顶层界面使用同一套浮层行为规则。Popover�
 
 ## 顶层行为
 
-首选浏览器路径使用 `popover="auto"`。它提供原生顶层堆叠与轻触关闭。回退路径保持相同的运行时计算 `position: fixed`、`top` 与 `left` 规则，仅通过回退类改变可见性。
+Popover、DropdownMenu、Select 与 ContextMenu 在首选浏览器路径使用 `popover="auto"`，提供原生顶层堆叠与轻触关闭；悬浮卡是下述例外。回退路径保持相同的运行时计算 `position: fixed`、`top` 与 `left` 规则，仅通过回退类改变可见性。
 
 固定定位回退不是浏览器顶层。层级变量只能在所在的层叠上下文内排序，无法把面板抬到较低祖先上下文的兄弟元素之上。此规则适用于所有锚定面板，包括 Select 和 ContextMenu 子菜单。应避免让浮层祖先落入较低的层叠上下文；组合明确隔离层级时，应避免裁剪浮层宿主，并把宿主放在它要覆盖的兄弟元素之上。单独调高面板层级无法解决祖先层级冲突。
+
+悬浮卡在所有浏览器中刻意使用文档浮层：它传送到 body，且不调用 `showPopover`，因此更高层的浮动工具栏、媒体播放器、Toast 与模态表面仍绘制在它之上。卡片仍高于普通页面内容，并通过 Portal 脱离触发器被裁剪或变换的祖先。因此，从原生模态或 Popover 内部触发的悬浮卡需要该表面自身的层级；默认文档浮层位于其下。
+
+### 层级诊断
+
+浮层盖住浮动工具栏而不是位于其下时，这是层级选择错误，不是填充或阴影问题。
+
+1. 读取 `panel.getAttribute('popover')` 与 `panel.matches(':popover-open')`。顶层面板高于页面所有 `z-index`，调高或调低 `--neoverse-overlay-layer` 都不会改变结果。对需要位于浮动界面之下的表面移除顶层路径，或把卡片组合到该表面自身的层级。
+2. 把 `getComputedStyle(panel).zIndex` 与竞争控件的计算 `z-index`、`--neoverse-layout-layer-*` 令牌对照。
+3. 在重叠处调用 `document.elementsFromPoint(x, y)`，第一个条目就是最上层绘制。`pointer-events: none` 元素不会出现在列表里，装饰画布需另行确认。
+4. 如果面板应在上方却不在，检查 Portal 宿主与每一级祖先层叠上下文；较低上下文内的 `z-index` 无法逃逸。
+5. 调整层级后，确认材质类仍在（`material-role-overlay`），玻璃滤镜与边缘完整。不要用不透明覆盖或移除材质来修复层级。
 
 通用极光玻璃材质辅助类不得用 `position: relative` 替换顶层定位。因此浮层面板与 Select 弹出层直接拥有自己的定位上下文。
 

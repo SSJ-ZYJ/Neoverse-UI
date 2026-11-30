@@ -1,10 +1,12 @@
 import type { SurfacePreset } from './controls';
 
+export type TerminalPromptPreset = 'tokyo-night' | 'powerline' | 'capsule' | 'minimal';
+
 export type TerminalPromptTone = 'host' | 'path' | 'branch' | 'runtime' | 'time';
 
 export type TerminalTitlebar = 'default' | 'auto' | 'macos' | 'windows' | 'linux';
 
-export type TerminalWindowAction = 'close' | 'minimize' | 'maximize';
+export type TerminalWindowAction = 'maximize';
 
 export type TerminalSegmentIcon =
   | 'auto'
@@ -53,6 +55,7 @@ export interface TerminalPromptProps {
   suggestion?: string;
   type?: 'text' | 'password' | 'search';
   symbol?: string;
+  preset?: TerminalPromptPreset;
   segments?: readonly TerminalPromptSegment[];
   disabled?: boolean;
   readonly?: boolean;
@@ -63,6 +66,7 @@ export interface TerminalEchoProps {
   /** Recorded command text. Rendered as plain text; never interpreted. */
   text: string;
   symbol?: string;
+  preset?: TerminalPromptPreset;
   segments?: readonly TerminalPromptSegment[];
   error?: boolean;
 }
@@ -73,9 +77,8 @@ export interface TerminalSurfaceProps {
   density?: 'compact' | 'expanded';
   surface?: SurfacePreset;
   titlebar?: TerminalTitlebar;
-  maximized?: boolean;
-  closeLabel?: string;
-  minimizeLabel?: string;
+  maximized?: boolean | undefined;
+  showExpand?: boolean;
   maximizeLabel?: string;
   restoreLabel?: string;
 }

@@ -49,6 +49,7 @@ export function UiButton({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading ? true : rest['aria-busy']}
+      data-loading={loading && !disabled ? '' : undefined}
       data-surface={surface}
       className={mergeClassNames(
         'ui-button',

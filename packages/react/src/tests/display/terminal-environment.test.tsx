@@ -139,37 +139,30 @@ describe('terminal environment detection and icon recognition in React', () => {
 
         const macos = container.querySelector('[data-titlebar="macos"]');
         expect(macos?.getAttribute('data-maximized')).toBe('true');
-        const macosButtons = Array.from(
-          macos?.querySelectorAll('.ui-terminal-surface__window-button') ?? [],
-        ) as unknown as HTMLButtonElement[];
-        expect(macosButtons.map((button) => button.getAttribute('data-window-action'))).toEqual([
-          'close',
-          'minimize',
-          'maximize',
-        ]);
-        expect(macosButtons[2]?.getAttribute('aria-pressed')).toBe('true');
-        expect(macosButtons[2]?.getAttribute('aria-label')).toBe('Restore macOS window');
-
+        expect(macos?.querySelectorAll('.ui-terminal-surface__window-light')).toHaveLength(3);
+        expect(
+          macos
+            ?.querySelector('.ui-terminal-surface__window-controls')
+            ?.getAttribute('aria-hidden'),
+        ).toBe('true');
+        expect(macos?.querySelector('.ui-terminal-surface__window-controls button')).toBeNull();
+        const expand = macos?.querySelector(
+          '[data-window-action="maximize"]',
+        ) as unknown as HTMLButtonElement;
+        expect(expand.getAttribute('aria-expanded')).toBe('true');
+        expect(expand.getAttribute('aria-label')).toBe('Restore macOS window');
         await act(async () => {
-          for (const button of macosButtons) button.click();
+          expand.click();
         });
-        expect(actions).toEqual(['close', 'minimize', 'maximize']);
+        expect(actions).toEqual(['maximize']);
 
         const windows = container.querySelector('[data-titlebar="windows"]');
         expect(windows?.querySelector('.ui-terminal-surface__app-icon svg')).not.toBeNull();
-        expect(
-          Array.from(windows?.querySelectorAll('.ui-terminal-surface__window-button') ?? []).map(
-            (button) => button.getAttribute('data-window-action'),
-          ),
-        ).toEqual(['minimize', 'maximize', 'close']);
+        expect(windows?.querySelectorAll('[data-window-action]')).toHaveLength(1);
 
         const linux = container.querySelector('[data-titlebar="linux"]');
-        expect(linux?.querySelector('.ui-terminal-surface__app-icon')).toBeNull();
-        expect(
-          Array.from(linux?.querySelectorAll('.ui-terminal-surface__window-button') ?? []).map(
-            (button) => button.getAttribute('data-window-action'),
-          ),
-        ).toEqual(['minimize', 'maximize', 'close']);
+        expect(linux?.querySelector('.ui-terminal-surface__app-icon')).not.toBeNull();
+        expect(linux?.querySelectorAll('[data-window-action]')).toHaveLength(1);
       } finally {
         await act(async () => {
           root.unmount();
@@ -184,12 +177,14 @@ describe('terminal environment detection and icon recognition in React', () => {
         <UiTerminalSurface title="Auto terminal" titlebar="auto">
           <UiTerminalEcho
             text="bun test"
+            preset="capsule"
             segments={[
               { id: 'host', label: 'neoverse', tone: 'host', icon: 'auto', iconOnly: true },
             ]}
           />
           <UiTerminalPrompt
             label="Command input"
+            preset="minimal"
             defaultValue=""
             segments={[
               { id: 'host', label: 'neoverse', tone: 'host', icon: 'auto', iconOnly: true },
@@ -225,10 +220,16 @@ describe('terminal environment detection and icon recognition in React', () => {
           const surface = container.querySelector('.ui-terminal-surface');
           expect(surface?.getAttribute('data-titlebar')).toBe('windows');
 
+          expect(container.querySelector('.ui-terminal-prompt')?.getAttribute('data-preset')).toBe(
+            'minimal',
+          );
+          expect(container.querySelector('.ui-terminal-echo')?.getAttribute('data-preset')).toBe(
+            'capsule',
+          );
           const segments = container.querySelectorAll(
             '.ui-terminal-prompt .ui-terminal-prompt__segment',
           );
-          expect(segments[0]?.getAttribute('data-icon')).toBe('vscode');
+          expect(segments[0]?.getAttribute('data-icon')).toBe('windows');
           expect(segments[0]?.querySelector('svg')).not.toBeNull();
           expect(segments[0]?.querySelector('.sr-only')?.textContent).toBe('neoverse');
           expect(segments[1]?.getAttribute('data-icon')).toBe('bun');
@@ -239,7 +240,7 @@ describe('terminal environment detection and icon recognition in React', () => {
             container
               .querySelector('.ui-terminal-echo .ui-terminal-prompt__segment')
               ?.getAttribute('data-icon'),
-          ).toBe('vscode');
+          ).toBe('windows');
         } finally {
           await act(async () => {
             root?.unmount();

@@ -16,7 +16,7 @@
 
     .ui-skeleton--text {
       min-height: var(--neoverse-skeleton-text-min-height);
-      border-radius: var(--neoverse-radius-control-inner);
+      border-radius: var(--neoverse-radius-control-compact);
     }
 
     /* Aurora Glass ancestors already filter the backdrop. Dense grids must not create

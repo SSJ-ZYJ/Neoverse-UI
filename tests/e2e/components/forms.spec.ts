@@ -7,6 +7,7 @@ import {
   formValues,
   test,
 } from '../../support/e2e';
+import { showInspector } from '../../support/playground';
 
 async function sampleCaretFlight(glyph: Locator, progress: number, finish = false) {
   return glyph.evaluate(
@@ -56,6 +57,73 @@ function measureCaret(glyph: Locator) {
 }
 
 test.describe('forms', () => {
+  for (const material of ['glass', 'solid', 'frosted'] as const) {
+    test(`dark form plates stay distinct from the table and inspector on ${material}`, async ({
+      page,
+    }, testInfo) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`/?theme=dark&material=${material}&lang=en#data-display-data-table`);
+      const table = page.locator('#data-display-data-table table');
+      const checkboxes = table.getByRole('checkbox');
+      const plates = table.locator('.ui-checkbox .ui-choice__control');
+      await expect(checkboxes).toHaveCount(4);
+      const measurePaint = (elements: Element[]) => {
+        const context = document.createElement('canvas').getContext('2d');
+        if (!context) throw new Error('A 2D canvas context is required');
+        const luminance = (surface: string, fill?: string) => {
+          context.fillStyle = 'black';
+          context.fillRect(0, 0, 1, 1);
+          context.fillStyle = surface;
+          context.fillRect(0, 0, 1, 1);
+          if (fill) {
+            context.fillStyle = fill;
+            context.fillRect(0, 0, 1, 1);
+          }
+          const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+          const linear = (byte: number) => {
+            const value = byte / 255;
+            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * linear(r ?? 0) + 0.7152 * linear(g ?? 0) + 0.0722 * linear(b ?? 0);
+        };
+        return elements.map((element) => {
+          const style = getComputedStyle(element);
+          const shadow = style.boxShadow;
+          const edge = shadow.match(/(?:rgba?|color)\([^)]*\)/g)?.at(-1);
+          const surface = style.getPropertyValue('--neoverse-color-surface-raised').trim();
+          const baseline = luminance(surface) + 0.05;
+          return {
+            shadow,
+            edgeRatio: edge ? (luminance(surface, edge) + 0.05) / baseline : 0,
+            fillRatio: (luminance(surface, style.backgroundColor) + 0.05) / baseline,
+          };
+        });
+      };
+      const paints = await plates.evaluateAll(measurePaint);
+      expect(paints).toHaveLength(4);
+      for (const { edgeRatio, fillRatio } of paints) {
+        expect(edgeRatio).toBeGreaterThanOrEqual(3);
+        expect(fillRatio).toBeGreaterThanOrEqual(1.2);
+      }
+
+      await checkboxes.nth(1).press('Space');
+      await expect(checkboxes.nth(1)).toBeChecked();
+      await expect(plates.nth(1)).not.toHaveCSS('box-shadow', paints[1]?.shadow ?? '');
+      await checkboxes.nth(1).press('Space');
+      await expect(checkboxes.nth(1)).not.toBeChecked();
+      await expect(plates.nth(1)).toHaveCSS('box-shadow', paints[1]?.shadow ?? '');
+
+      const inspector = await showInspector(page, testInfo.project.name === 'mobile');
+      const fields = inspector.locator(
+        '[data-specimen-control="materialScope"] .ui-select, [data-specimen-control="pageSize"] .ui-input, [data-specimen-control="caption"] .ui-input',
+      );
+      await expect(fields).toHaveCount(3);
+      for (const { fillRatio } of await fields.evaluateAll(measurePaint)) {
+        expect(fillRatio).toBeGreaterThanOrEqual(1.2);
+      }
+    });
+  }
+
   for (const adapter of adapters) {
     test(`${adapter.name}: field wires its label, description and validation state`, async ({
       page,

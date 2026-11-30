@@ -1,0 +1,73 @@
+@layer components {
+  .ui-scroll-area {
+    position: relative;
+    min-inline-size: 0;
+    min-block-size: 0;
+    border-radius: var(--neoverse-scroll-area-radius);
+  }
+
+  .ui-scroll-area__viewport {
+    position: relative;
+    max-block-size: var(--neoverse-scroll-area-max-block-size);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    border-radius: inherit;
+  }
+
+  .ui-scroll-area[data-orientation='horizontal'] .ui-scroll-area__viewport {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .ui-scroll-area[data-orientation='both'] .ui-scroll-area__viewport {
+    overflow: auto;
+  }
+
+  .ui-scroll-area__viewport:focus-visible {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
+  }
+
+  .ui-scroll-area__header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    padding-block: var(--neoverse-scroll-area-header-padding-block);
+    padding-inline: var(--neoverse-scroll-area-header-padding-inline);
+    border-block-end: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
+      var(--neoverse-color-border-subtle);
+    background: var(--neoverse-scroll-area-header-background);
+  }
+
+  .ui-scroll-area__content {
+    min-inline-size: 0;
+  }
+
+  .ui-scroll-area__shadow {
+    position: absolute;
+    inset-inline: 0;
+    z-index: 3;
+    block-size: var(--neoverse-scroll-area-shadow-size);
+    pointer-events: none;
+  }
+
+  .ui-scroll-area__shadow--start {
+    inset-block-start: 0;
+    background: linear-gradient(to bottom, var(--neoverse-scroll-area-shadow-color), transparent);
+  }
+
+  .ui-scroll-area__shadow--end {
+    inset-block-end: 0;
+    background: linear-gradient(to top, var(--neoverse-scroll-area-shadow-color), transparent);
+  }
+
+  .ui-scroll-area[data-at-start='true'] .ui-scroll-area__shadow--start,
+  .ui-scroll-area[data-at-end='true'] .ui-scroll-area__shadow--end {
+    display: none;
+  }
+
+  .ui-scroll-area[data-orientation='horizontal'] .ui-scroll-area__shadow {
+    display: none;
+  }
+}

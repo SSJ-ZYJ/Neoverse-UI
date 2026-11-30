@@ -80,12 +80,13 @@ test('exposes semantic geometry and focus aliases', () => {
   expect(cssVariables.focus.ringOffsetColor).toBe('--neoverse-focus-ring-offset-color');
 });
 
-test('derives compact-control inner corners from the shared outer radius and inset', async () => {
+test('derives nested control corners from the outer radius, boundary and inset', async () => {
   const geometryCss = await readTokenCss('foundation/geometry.css');
 
-  expect(geometryCss).toContain('--neoverse-control-inset: 0.22rem;');
-  expect(geometryCss).toContain(
-    '--neoverse-radius-control-inner-offset: var(--neoverse-control-inset);',
+  expect(cssVariables.radius.controlCompact).toBe('--neoverse-radius-control-compact');
+  expect(geometryCss).toContain('--neoverse-control-inset: var(--neoverse-space-1);');
+  expect(geometryCss).toMatch(
+    /var\(--neoverse-border-width-thin\)\s*\+\s*var\(--neoverse-control-inset\)/,
   );
   expect(geometryCss).toContain(
     '--neoverse-control-corner-radius: var(--neoverse-radius-control);',
@@ -93,7 +94,8 @@ test('derives compact-control inner corners from the shared outer radius and ins
   expect(geometryCss).toMatch(
     /--neoverse-radius-control-inner:\s*max\(\s*0px,\s*calc\(var\(--neoverse-control-corner-radius\) - var\(--neoverse-radius-control-inner-offset\)\)\s*\);/,
   );
-  expect(geometryCss).not.toContain('--neoverse-radius-control-inner-offset: 0.18rem;');
+  expect(geometryCss).toContain('--neoverse-radius-control-compact: var(--neoverse-radius-sm);');
+  expect(geometryCss).not.toContain('0.22rem');
 });
 
 test('exposes shared Surface and Glass material contracts', () => {

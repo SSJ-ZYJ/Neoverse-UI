@@ -14,6 +14,7 @@
     transition: var(--neoverse-motion-shape-transition);
   }
 
+  /* `shape` is one geometry contract: the well, option and slider switch together. */
   .ui-segmented-control--pill {
     --neoverse-control-segmented-corner-radius: var(--neoverse-radius-pill);
     --neoverse-control-segmented-option-radius: var(--neoverse-radius-pill);
@@ -252,14 +253,18 @@
 
   .ui-segmented-control__option:disabled {
     cursor: not-allowed;
-  }
-
-  .ui-segmented-control[aria-disabled='true'] .ui-segmented-control__option {
     opacity: var(--neoverse-control-segmented-disabled-opacity);
   }
 
   .ui-segmented-control[aria-disabled='true'] {
-    color: var(--neoverse-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  @media (forced-colors: active) {
+    .ui-segmented-control .ui-segmented-control__option:disabled {
+      color: GrayText;
+      opacity: 1;
+    }
   }
 
   @media (pointer: coarse) {
@@ -297,7 +302,10 @@
 
   @media (prefers-reduced-transparency: reduce) {
     .ui-segmented-control__slider {
-      background-color: var(--neoverse-effect-choice-selected-fill-opaque);
+      background-color: var(
+        --neoverse-control-segmented-active-opaque-fill,
+        var(--neoverse-effect-choice-selected-fill-opaque)
+      );
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
@@ -307,7 +315,10 @@
           .ui-segmented-control__option--active:hover:not(:active, :disabled)
         )
         .ui-segmented-control__slider:not([data-pressed], [data-dragging]) {
-        background-color: var(--neoverse-effect-choice-selected-hover-fill-opaque);
+        background-color: var(
+          --neoverse-control-segmented-active-opaque-fill,
+          var(--neoverse-effect-choice-selected-hover-fill-opaque)
+        );
       }
     }
 
@@ -315,7 +326,10 @@
       .ui-segmented-control__slider,
     .ui-segmented-control__options
       .ui-segmented-control__slider:is([data-pressed], [data-dragging]) {
-      background-color: var(--neoverse-effect-choice-selected-press-fill-opaque);
+      background-color: var(
+        --neoverse-control-segmented-active-opaque-fill,
+        var(--neoverse-effect-choice-selected-press-fill-opaque)
+      );
     }
   }
 }
@@ -367,9 +381,7 @@
       --neoverse-control-segmented-active-press-background: none;
       --neoverse-control-segmented-active-press-fill: var(--neoverse-material-solid-selection);
       --neoverse-control-segmented-active-press-wash: var(--neoverse-material-solid-press);
-      --neoverse-effect-choice-selected-fill-opaque: var(--neoverse-material-solid-selection);
-      --neoverse-effect-choice-selected-hover-fill-opaque: var(--neoverse-material-solid-selection);
-      --neoverse-effect-choice-selected-press-fill-opaque: var(--neoverse-material-solid-selection);
+      --neoverse-control-segmented-active-opaque-fill: var(--neoverse-material-solid-selection);
       --neoverse-control-segmented-active-foreground: var(--neoverse-material-solid-selection-text);
     }
 
@@ -400,13 +412,7 @@
       --neoverse-control-segmented-active-press-background: none;
       --neoverse-control-segmented-active-press-fill: var(--neoverse-material-frosted-selection);
       --neoverse-control-segmented-active-press-wash: var(--neoverse-material-frosted-press);
-      --neoverse-effect-choice-selected-fill-opaque: var(
-        --neoverse-material-frosted-selection-fallback
-      );
-      --neoverse-effect-choice-selected-hover-fill-opaque: var(
-        --neoverse-material-frosted-selection-fallback
-      );
-      --neoverse-effect-choice-selected-press-fill-opaque: var(
+      --neoverse-control-segmented-active-opaque-fill: var(
         --neoverse-material-frosted-selection-fallback
       );
       --neoverse-control-segmented-active-foreground: var(
@@ -439,13 +445,7 @@
       --neoverse-control-segmented-active-press-background: none;
       --neoverse-control-segmented-active-press-fill: var(--neoverse-material-frosted-selection);
       --neoverse-control-segmented-active-press-wash: var(--neoverse-material-frosted-press);
-      --neoverse-effect-choice-selected-fill-opaque: var(
-        --neoverse-material-frosted-selection-fallback
-      );
-      --neoverse-effect-choice-selected-hover-fill-opaque: var(
-        --neoverse-material-frosted-selection-fallback
-      );
-      --neoverse-effect-choice-selected-press-fill-opaque: var(
+      --neoverse-control-segmented-active-opaque-fill: var(
         --neoverse-material-frosted-selection-fallback
       );
       --neoverse-control-segmented-active-foreground: var(

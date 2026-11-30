@@ -1,0 +1,415 @@
+import {
+  type AnchoredOverlayOptions,
+  hideAnchoredOverlay,
+  isOverlayOpen,
+  showAnchoredOverlay,
+  stopOverlayTracking,
+} from '@neoverse-ui/overlay-runtime';
+import { getSurfaceClass } from '@neoverse-ui/tokens';
+import {
+  type ComponentPropsWithRef,
+  type KeyboardEvent,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { mergeClassNames } from '../../internal.js';
+import { UiTag } from '../display/tag.js';
+import type { UiComboboxOption } from './combobox.js';
+import {
+  type FormControlValidation,
+  type FormControlValue,
+  resolveAriaInvalid,
+} from './form-control.js';
+
+export interface UiMultiSelectProps
+  extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'onChange' | 'children' | 'size'> {
+  value?: readonly FormControlValue[];
+  options: readonly UiComboboxOption[];
+  placeholder?: string;
+  emptyLabel?: string;
+  maxSelected?: number;
+  validation?: FormControlValidation;
+  ariaLabel?: string;
+  clearLabel?: string;
+  removeLabel?: string;
+  toggleLabel?: string;
+  onValueChange?: (value: FormControlValue[]) => void;
+}
+
+export function UiMultiSelect({
+  value = [],
+  options,
+  placeholder = '',
+  emptyLabel = 'No results',
+  maxSelected = 0,
+  validation = 'none',
+  ariaLabel,
+  clearLabel = 'Clear selection',
+  removeLabel = 'Remove',
+  toggleLabel = 'Toggle options',
+  onValueChange,
+  className = '',
+  disabled = false,
+  readOnly = false,
+  name,
+  id,
+  'aria-invalid': ariaInvalid,
+  ...props
+}: UiMultiSelectProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [exiting, setExiting] = useState<UiComboboxOption[]>([]);
+  const exitTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const fieldRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const listboxId = `${useId()}-listbox`;
+  const blocked = disabled || readOnly;
+  const selectedOptions = value
+    .map((entry) => options.find((option) => String(option.value) === String(entry)))
+    .filter((option): option is UiComboboxOption => option !== undefined);
+  const atLimit = maxSelected > 0 && value.length >= maxSelected;
+  const filtered = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase();
+    if (term === '') return [...options];
+    return options.filter((option) =>
+      [option.label, option.description ?? '', ...(option.keywords ?? [])]
+        .join(' ')
+        .toLocaleLowerCase()
+        .includes(term),
+    );
+  }, [options, query]);
+  const activeId = activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined;
+
+  const isSelected = (entry: FormControlValue) =>
+    value.some((current) => String(current) === String(entry));
+  const optionDisabled = (option: UiComboboxOption) =>
+    Boolean(option.disabled) || (atLimit && !isSelected(option.value));
+  const firstEnabled = () => filtered.findIndex((option) => !optionDisabled(option));
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tag changes resize the trigger and require a reposition.
+  useEffect(() => {
+    const trigger = fieldRef.current;
+    const overlay = popoverRef.current;
+    if (trigger === null || overlay === null) return;
+    const overlayOptions: AnchoredOverlayOptions = {
+      trigger,
+      overlay,
+      gapVariable: '--neoverse-combobox-popover-gap',
+      leftVariable: '--neoverse-combobox-popover-left',
+      topVariable: '--neoverse-combobox-popover-top',
+      inlineSizeVariable: '--neoverse-combobox-popover-inline-size',
+      matchTriggerWidth: true,
+      placement: 'bottom-start',
+      fallbackOpenClass: 'ui-combobox__popover--fallback-open',
+      manual: true,
+      onDismiss: () => setOpen(false),
+    };
+    if (open && !blocked) showAnchoredOverlay(overlayOptions);
+    else hideAnchoredOverlay(overlayOptions);
+  }, [open, blocked, value]);
+
+  useEffect(
+    () => () => {
+      for (const timer of exitTimers.current.values()) clearTimeout(timer);
+      exitTimers.current.clear();
+      if (popoverRef.current === null) return;
+      hideAnchoredOverlay({
+        overlay: popoverRef.current,
+        gapVariable: '--neoverse-combobox-popover-gap',
+        leftVariable: '--neoverse-combobox-popover-left',
+        topVariable: '--neoverse-combobox-popover-top',
+        fallbackOpenClass: 'ui-combobox__popover--fallback-open',
+      });
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (blocked) setOpen(false);
+  }, [blocked]);
+
+  function openList() {
+    if (blocked || open) return;
+    setOpen(true);
+    setQuery('');
+    setActiveIndex(firstEnabled());
+  }
+
+  function close(focus = false) {
+    setOpen(false);
+    setQuery('');
+    setActiveIndex(-1);
+    if (focus) inputRef.current?.focus({ preventScroll: true });
+  }
+
+  function commitSelection(next: FormControlValue[]) {
+    onValueChange?.(next);
+  }
+
+  function toggleValue(option: UiComboboxOption) {
+    if (blocked || optionDisabled(option)) return;
+    if (isSelected(option.value)) {
+      commitSelection(value.filter((entry) => String(entry) !== String(option.value)));
+    } else {
+      commitSelection([...value, option.value]);
+      const key = String(option.value);
+      const timer = exitTimers.current.get(key);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        exitTimers.current.delete(key);
+        setExiting((current) => current.filter((entry) => String(entry.value) !== key));
+      }
+    }
+    setQuery('');
+    setActiveIndex(firstEnabled());
+    inputRef.current?.focus({ preventScroll: true });
+  }
+
+  function animateExit(optionsToExit: UiComboboxOption[]) {
+    if (optionsToExit.length === 0) return;
+    setExiting((current) => [
+      ...current.filter(
+        (option) => !optionsToExit.some((next) => String(next.value) === String(option.value)),
+      ),
+      ...optionsToExit,
+    ]);
+    for (const option of optionsToExit) {
+      const key = String(option.value);
+      const existing = exitTimers.current.get(key);
+      if (existing !== undefined) clearTimeout(existing);
+      exitTimers.current.set(
+        key,
+        setTimeout(() => {
+          setExiting((current) => current.filter((entry) => String(entry.value) !== key));
+          exitTimers.current.delete(key);
+        }, 180),
+      );
+    }
+  }
+
+  function removeValue(entry: FormControlValue) {
+    if (blocked) return;
+    const option = selectedOptions.find(
+      (entryOption) => String(entryOption.value) === String(entry),
+    ) ?? {
+      value: entry,
+      label: String(entry),
+    };
+    animateExit([option]);
+    commitSelection(value.filter((current) => String(current) !== String(entry)));
+  }
+
+  function moveActive(direction: 1 | -1) {
+    if (filtered.length === 0) return;
+    let index = activeIndex;
+    for (let step = 0; step < filtered.length; step += 1) {
+      index = (index + direction + filtered.length) % filtered.length;
+      if (!optionDisabled(filtered[index] as UiComboboxOption)) {
+        setActiveIndex(index);
+        requestAnimationFrame(() =>
+          document.getElementById(`${listboxId}-option-${index}`)?.scrollIntoView({
+            block: 'nearest',
+          }),
+        );
+        return;
+      }
+    }
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (blocked) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) {
+        openList();
+        return;
+      }
+      moveActive(event.key === 'ArrowDown' ? 1 : -1);
+      return;
+    }
+    if (event.key === 'Enter') {
+      if (!open) {
+        event.preventDefault();
+        openList();
+        return;
+      }
+      const option = filtered[activeIndex];
+      if (option !== undefined) {
+        event.preventDefault();
+        toggleValue(option);
+      }
+      return;
+    }
+    if (event.key === 'Backspace' && query === '' && value.length > 0) {
+      event.preventDefault();
+      const last = value[value.length - 1];
+      if (last !== undefined) removeValue(last);
+      return;
+    }
+    if (event.key === 'Escape' && open) {
+      event.preventDefault();
+      close(true);
+      return;
+    }
+    if (event.key === 'Tab') {
+      queueMicrotask(() => close());
+    }
+  }
+
+  return (
+    <div className={mergeClassNames('ui-multiselect', className)}>
+      <div ref={fieldRef} className="ui-input ui-multiselect__field" data-validation={validation}>
+        {selectedOptions.map((option) => (
+          <UiTag
+            key={String(option.value)}
+            className="ui-multiselect__tag"
+            size="sm"
+            variant="neutral"
+            removable
+            removeLabel={`${removeLabel}: ${option.label}`}
+            onRemove={() => removeValue(option.value)}
+          >
+            {option.label}
+          </UiTag>
+        ))}
+        {exiting.map((option) => (
+          <UiTag
+            key={`exit-${String(option.value)}`}
+            className="ui-multiselect__tag"
+            data-exiting=""
+            size="sm"
+            variant="neutral"
+            removable
+            removeLabel={`${removeLabel}: ${option.label}`}
+          >
+            {option.label}
+          </UiTag>
+        ))}
+        <input
+          {...props}
+          ref={inputRef}
+          id={id}
+          className="ui-multiselect__input"
+          type="text"
+          role="combobox"
+          autoComplete="off"
+          value={query}
+          placeholder={selectedOptions.length === 0 ? placeholder : ''}
+          disabled={disabled}
+          readOnly={readOnly}
+          aria-label={ariaLabel}
+          aria-expanded={open}
+          aria-controls={listboxId}
+          aria-activedescendant={activeId}
+          aria-autocomplete="list"
+          aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
+          onFocus={openList}
+          onInput={(event) => {
+            setQuery(event.currentTarget.value);
+            if (!open) setOpen(true);
+            setActiveIndex(firstEnabled());
+          }}
+          onKeyDown={onKeyDown}
+        />
+        {value.length > 0 && !blocked ? (
+          <button
+            className="ui-multiselect__clear"
+            type="button"
+            aria-label={clearLabel}
+            title={clearLabel}
+            onClick={(event) => {
+              event.stopPropagation();
+              commitSelection([]);
+            }}
+          >
+            <svg className="ui-multiselect__clear-glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        ) : null}
+        <button
+          className="ui-combobox__toggle"
+          type="button"
+          tabIndex={-1}
+          aria-label={toggleLabel}
+          disabled={blocked}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (open) close(true);
+            else {
+              openList();
+              inputRef.current?.focus({ preventScroll: true });
+            }
+          }}
+        >
+          <svg className="ui-combobox__toggle-glyph" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </div>
+
+      <div
+        ref={popoverRef}
+        id={listboxId}
+        className={mergeClassNames(
+          'ui-overlay-panel ui-combobox__popover nv-presence',
+          getSurfaceClass('auto', 'overlay'),
+        )}
+        data-surface="auto"
+        role="listbox"
+        aria-multiselectable="true"
+        popover="manual"
+        data-neoverse-motion="pop"
+        data-neoverse-motion-origin="top"
+        onToggle={(event) => {
+          const newState = (event.nativeEvent as Event & { newState?: 'open' | 'closed' }).newState;
+          if (newState !== 'closed') return;
+          if (isOverlayOpen(event.currentTarget, 'ui-combobox__popover--fallback-open')) return;
+          stopOverlayTracking(event.currentTarget);
+          setOpen(false);
+        }}
+      >
+        {filtered.map((option, index) => (
+          <button
+            key={`${String(option.value)}-${option.label}`}
+            id={`${listboxId}-option-${index}`}
+            className="ui-combobox__option"
+            type="button"
+            tabIndex={-1}
+            role="option"
+            disabled={optionDisabled(option)}
+            aria-selected={isSelected(option.value)}
+            data-active={index === activeIndex ? '' : undefined}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => toggleValue(option)}
+          >
+            <span className="ui-combobox__option-copy">
+              <span>{option.label}</span>
+              {option.description ? (
+                <span className="ui-combobox__option-description">{option.description}</span>
+              ) : null}
+            </span>
+            {isSelected(option.value) ? (
+              <svg className="ui-combobox__check" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 12 4 4L19 6" />
+              </svg>
+            ) : null}
+          </button>
+        ))}
+        {filtered.length === 0 ? <p className="ui-combobox__empty">{emptyLabel}</p> : null}
+      </div>
+
+      {name
+        ? value.map((entry) => (
+            <input key={String(entry)} type="hidden" name={name} value={entry} />
+          ))
+        : null}
+    </div>
+  );
+}

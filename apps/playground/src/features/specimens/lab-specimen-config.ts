@@ -12,7 +12,15 @@ export function isMaterialScopeOverride(value: unknown): value is MaterialScopeO
 type Choice = { readonly value: string; readonly label: LocalizedText };
 type BooleanControl = { readonly kind: 'boolean' };
 type TextControl = { readonly kind: 'text' };
-type NumberControl = { readonly kind: 'number'; readonly min: number; readonly max: number };
+type NumberControl = {
+  readonly kind: 'number';
+  readonly min: number;
+  readonly max: number;
+  /** Numeric input is the default; opt in to a slider for continuous visual adjustment. */
+  readonly editor?: 'input' | 'slider';
+  readonly step?: number;
+  readonly precision?: number;
+};
 type SelectControl = { readonly kind: 'select'; readonly options: readonly Choice[] };
 type ControlLabel = {
   readonly label: LocalizedText;
@@ -97,7 +105,8 @@ function accepts(control: Control, value: unknown): boolean {
         typeof value === 'number' &&
         Number.isFinite(value) &&
         value >= control.min &&
-        value <= control.max
+        value <= control.max &&
+        (control.editor === 'slider' || (control.precision ?? 0) !== 0 || Number.isInteger(value))
       );
     case 'select':
       return control.options.some((option) => option.value === value);

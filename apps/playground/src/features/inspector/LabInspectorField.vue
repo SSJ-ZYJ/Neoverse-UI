@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { type FormControlValue, UiButton, UiInput, UiSelect, UiSwitch } from '@neoverse-ui/vue';
+import {
+  type FormControlValue,
+  UiButton,
+  UiInput,
+  UiNumberInput,
+  UiSelect,
+  UiSlider,
+  UiSwitch,
+} from '@neoverse-ui/vue';
 import { computed } from 'vue';
 import { type Locale, localize, localized } from '../../content/playground-content';
 import type { SpecimenField } from '../specimens/lab-specimen-config';
@@ -12,6 +20,8 @@ const copy = {
   default: localized('Component default', '组件默认值'),
   modified: localized('Modified', '已修改'),
   inherit: localized('Use component default', '使用组件默认值'),
+  increase: localized('Increase value', '增加数值'),
+  decrease: localized('Decrease value', '减少数值'),
 };
 const label = computed(() => localize(props.field.label, props.locale));
 const options = computed(() => {
@@ -29,12 +39,6 @@ const options = computed(() => {
 function choose(value: FormControlValue): void {
   emit('edit', value === inheritOption ? undefined : value);
 }
-
-function updateNumber(event: Event): void {
-  if (event.currentTarget instanceof HTMLInputElement) {
-    emit('edit', event.currentTarget.valueAsNumber);
-  }
-}
 </script>
 
 <template>
@@ -48,7 +52,21 @@ function updateNumber(event: Event): void {
       {{ label }}
     </UiSwitch>
     <template v-else>
-      <label :for="id" class="text-body-sm text-primary">{{ label }}</label>
+      <div
+        v-if="field.kind === 'number' && !field.inherits"
+        class="playground-inspector__numeric-label"
+      >
+        <span class="min-w-0 truncate text-body-sm text-primary">{{ label }}</span>
+        <span
+          class="playground-inspector__numeric-status text-caption text-secondary"
+          data-neoverse-static-readout
+          >{{
+            field.edited ? localize(copy.modified, locale) : '\u00a0'
+          }}</span
+        >
+      </div>
+      <span v-else-if="field.kind === 'number'" class="text-body-sm text-primary">{{ label }}</span>
+      <label v-else :for="id" class="text-body-sm text-primary">{{ label }}</label>
       <UiSelect
         v-if="field.kind === 'select'"
         :id="id"
@@ -66,19 +84,37 @@ function updateNumber(event: Event): void {
         :disabled="field.disabled"
         @update:model-value="emit('edit', $event)"
       />
-      <input
-        v-else
-        :id="id"
-        type="range"
+      <UiNumberInput
+        v-else-if="field.kind === 'number' && field.editor !== 'slider'"
+        :aria-label="label"
         :min="field.min"
         :max="field.max"
-        step="any"
-        :value="typeof field.value === 'number' ? field.value : undefined"
+        :step="field.step ?? 1"
+        :precision="field.precision ?? 0"
+        :model-value="typeof field.value === 'number' ? field.value : null"
+        :placeholder="field.inherits ? localize(copy.default, locale) : ''"
+        :increment-label="localize(copy.increase, locale)"
+        :decrement-label="localize(copy.decrease, locale)"
         :disabled="field.disabled"
-        @input="updateNumber"
-      >
+        class="w-full min-w-0"
+        @update:model-value="typeof $event === 'number' && emit('edit', $event)"
+      />
+      <UiSlider
+        v-else
+        :input-id="id"
+        :aria-label="label"
+        :min="field.min"
+        :max="field.max"
+        :step="field.step ?? 'any'"
+        :model-value="typeof field.value === 'number' ? field.value : (field.min + field.max) / 2"
+        :disabled="field.disabled"
+        @update:model-value="typeof $event === 'number' && emit('edit', $event)"
+      />
     </template>
-    <p v-if="field.edited" class="text-caption text-secondary">
+    <p
+      v-if="field.edited && (field.kind !== 'number' || field.inherits)"
+      class="text-caption text-secondary"
+    >
       {{ localize(copy.modified, locale) }}
     </p>
     <template v-if="field.inherits && field.kind !== 'select'">

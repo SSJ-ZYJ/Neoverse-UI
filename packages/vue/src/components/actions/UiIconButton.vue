@@ -81,6 +81,7 @@ function handleDisabledClick(event: MouseEvent): void {
     v-bind="{ ...forwardedAttrs, ...targetProps }"
     :aria-label="props.label"
     :aria-busy="ariaBusy"
+    :data-loading="props.loading && !props.disabled ? '' : undefined"
     :data-surface="props.surface"
     :class="[classes, attrs.class]"
     :style="attrs.style"

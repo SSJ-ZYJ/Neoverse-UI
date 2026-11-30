@@ -65,50 +65,53 @@ function submit(event: KeyboardEvent) {
 - All terminal primitives use `--neoverse-font-family-code-maple`, which prefers the installed **Maple Mono NF CN** for both Chinese and Latin text. The regular Maple Mono Latin webfont is a fallback, not a replacement for the NF CN font. Consumers without an installed NF CN font can supply an `@font-face` for that family; otherwise the stack explicitly includes the shared Chinese sans fonts. The default code-font role outside the terminal remains independently configurable.
 - The previous `UiInput appearance="terminal"` approach was removed. Regular form inputs retain the regular form appearance.
 
-### Consumer-owned headers
+### Window chrome and expansion
 
-Vue's `#header` slot and React's optional `header` ReactNode replace only the contents
-of the existing `UiTerminalSurface` header. Without a Vue header slot, or with a
-nullish React `header`, `UiTerminalSurface` renders either the default Neoverse header or
-built-in window chrome controlled by `titlebar` (`'default' | 'auto' | 'macos' | 'windows' | 'linux'`),
-`maximized`, and optional accessible labels (`closeLabel`, `minimizeLabel`, `maximizeLabel`,
-`restoreLabel`), emitting `windowAction` (`'close' | 'minimize' | 'maximize'`) in Vue or calling
-`onWindowAction` in React. `titlebar="auto"` defers `navigator` inspection until mount so SSR HTML
-keeps `'default'` and hydrates without mismatch; consumers still own close, minimize and maximize
-window state. A custom header replaces all built-in chrome (title, status, actions and window
-controls): preserve `title` (and `ariaLabel` when needed) and build custom controls with
-`UiButton` / `UiIconButton`.
+`titlebar` accepts `default`, `auto`, `macos`, `windows` and `linux`. Automatic resolution waits until mount to preserve SSR hydration. macOS renders three decorative, non-focusable lights; other presets use a generic terminal icon. Closing and minimizing are not terminal operations.
+
+The default header includes an accessible expand/restore `UiIconButton`. Omit `maximized` for an internal inline expansion, or control it and handle `windowAction` (Vue) / `onWindowAction` (React), whose only action is `maximize`. Inline expansion and restoration animate the actual body dimensions through Motion's `attachLayoutSizeMotion` and its spatial duration and easing. Only changes to `data-maximized` trigger this motion; streaming output does not. Interrupted transitions resume from the current dimensions, and reduced motion or viewport resize releases the animation. Consumers own viewport expansion, its animation and focus restoration; the same session remains mounted. `showExpand=false` hides the control. Use `maximizeLabel` and `restoreLabel` for localized accessible names. The `header` slot/property replaces the built-in header completely.
 
 ```vue
-<UiTerminalSurface title="Workspace terminal" titlebar="macos" @window-action="onWindowAction">
+<UiTerminalSurface
+  title="Workspace terminal"
+  titlebar="auto"
+  :maximized="expanded"
+  @window-action="expanded = !expanded"
+>
   <p>Ready</p>
 </UiTerminalSurface>
 ```
 
-Prompt and echo segments (`TerminalPromptSegment`) accept optional `icon?: TerminalSegmentIcon`
-and `iconOnly?: boolean` to render built-in 16×16 monochrome SVG glyphs (OS, distro, shell/terminal,
-browser, runtime and prompt roles such as `macos`, `windows`, `linux`, `ubuntu`, `windows-terminal`,
-`powershell`, `bash`, `zsh`, `iterm2`, `warp`, `ghostty`, `vscode`, `chrome`, `edge`, `safari`,
-`firefox`, `bun`, `node`), or `icon: 'auto'` to recognize the label, segment tone or browser
-environment safely after mount. `iconOnly` visually hides the segment text with `.sr-only` while
-keeping the tooltip and accessible name; custom `#segment` (Vue) or `renderSegment` (React) overrides
-take precedence. Both adapters export `detectTerminalEnvironment`, `resolveTerminalTitlebar`,
-`matchTerminalSegmentIcon`, `resolveTerminalSegmentIcon`, `terminalSegmentIconNames` and
-`terminalSegmentGlyphs`.
+### Prompt presets and icon integration
+
+Set the same `preset` on `UiTerminalPrompt` and `UiTerminalEcho`. `tokyo-night` is the default rounded Powerline-inspired composition; `powerline` uses angular joins, `capsule` separates rounded segments, and `minimal` removes filled segments. These are presentation variants, not shell configuration or material overrides. Native editing, selection, IME and history behavior remain unchanged.
+
+A segment accepts `icon` and `iconOnly`. Use `icon: 'auto'` for system identification; explicit labels and semantic tones are recognized first, then the OS, terminal host, and generic terminal fallback. Browser glyphs remain available by explicit name but are not automatic environment fallbacks. Prefer OS and distribution icons (`macos`, `windows`, `linux`, `ubuntu`, `debian`, `arch`, `fedora`, `android`, `ios`), then shell, runtime and context icons when useful. The built-in glyphs require no icon dependency.
+
+To use an existing icon library, keep the segment data and override the segment contents via Vue's `#segment` or React's `renderSegment`. Resolve the icon with the library's helpers, then map it to an icon component from your own icon library. The slot replaces the complete segment contents: preserve the label or render it as visually hidden text when `iconOnly` is true.
 
 ```vue
-<UiTerminalSurface title="Workspace terminal">
-  <template #header>
-    <span>Workspace terminal</span>
-    <UiButton @click="closeTerminal">Close terminal</UiButton>
+<UiTerminalPrompt label="Command" :segments="segments" preset="capsule">
+  <template #segment="{ segment }">
+    <component :is="icons[segment.id]" aria-hidden="true" />
+    <span :class="{ 'sr-only': segment.iconOnly }">{{ segment.label }}</span>
   </template>
-  <p>Ready</p>
-</UiTerminalSurface>
+</UiTerminalPrompt>
 ```
 
-The equivalent React composition is
-`<UiTerminalSurface title="Workspace terminal" header={<UiButton onClick={closeTerminal}>Close terminal</UiButton>}><p>Ready</p></UiTerminalSurface>`.
-Neither API changes terminal output, transcript or prompt behavior.
+```tsx
+<UiTerminalEcho
+  text="git status"
+  segments={segments}
+  preset="capsule"
+  renderSegment={(segment) => {
+    const Icon = icons[segment.id];
+    return <>{Icon && <Icon aria-hidden="true" />}<span className={segment.iconOnly ? 'sr-only' : undefined}>{segment.label}</span></>;
+  }}
+/>
+```
+
+Here `icons` is a consumer-owned mapping from segment IDs to imported icon components. For an Iconify-based project, install `@iconify/vue` or `@iconify/react` in the consumer (not Neoverse-UI), import `Icon` and use an icon-name mapping such as `{ host: 'mdi:linux', path: 'mdi:folder-outline' }`. In the Vue slot render `<Icon :icon="iconNames[segment.id]" aria-hidden="true" />` when a mapping exists; in React use `<Icon icon={iconNames[segment.id]} aria-hidden="true" />` with the same guard. Supply local icon data when offline or server-rendered icons are required. Use the same rendering function for live prompts and recorded echoes. Both adapters export `detectTerminalEnvironment`, `resolveTerminalTitlebar`, `matchTerminalSegmentIcon`, `resolveTerminalSegmentIcon`, `terminalSegmentIconNames` and `terminalSegmentGlyphs`. Environment information is presentation-only; it does not identify the actual remote shell or grant capabilities.
 
 The optional `suggestion` prop is a full proposed value. The shared prompt displays only its
 matching suffix in muted italic text, without changing the input value. It appears only while

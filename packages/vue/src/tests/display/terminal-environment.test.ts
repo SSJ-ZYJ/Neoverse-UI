@@ -154,7 +154,7 @@ describe('terminal environment detection and icon recognition', () => {
       os: 'windows',
       app: 'windows-terminal',
       titlebar: 'windows',
-      icon: 'windows-terminal',
+      icon: 'windows',
     });
 
     expect(
@@ -167,7 +167,7 @@ describe('terminal environment detection and icon recognition', () => {
       os: 'macos',
       app: 'vscode',
       titlebar: 'macos',
-      icon: 'vscode',
+      icon: 'macos',
     });
 
     expect(resolveTerminalTitlebar('auto', { platform: 'Win32' })).toBe('windows');
@@ -235,6 +235,11 @@ describe('UiTerminalSurface titlebars and segment icons in Vue', () => {
     });
     expect(defaultSurface.attributes('data-titlebar')).toBe('default');
     expect(defaultSurface.find('.ui-terminal-surface__window-controls').exists()).toBe(false);
+    const defaultExpand = defaultSurface.get('[data-window-action="maximize"]');
+    await defaultExpand.trigger('click');
+    expect(defaultSurface.attributes('data-maximized')).toBe('true');
+    await defaultExpand.trigger('click');
+    expect(defaultSurface.attributes('data-maximized')).toBeUndefined();
     defaultSurface.unmount();
 
     const macosSurface = mount(UiTerminalSurface, {
@@ -249,18 +254,17 @@ describe('UiTerminalSurface titlebars and segment icons in Vue', () => {
     });
     expect(macosSurface.attributes('data-titlebar')).toBe('macos');
     expect(macosSurface.attributes('data-maximized')).toBe('true');
-    const macosButtons = macosSurface.findAll('.ui-terminal-surface__window-button');
-    expect(macosButtons.map((button) => button.attributes('data-window-action'))).toEqual([
-      'close',
-      'minimize',
-      'maximize',
-    ]);
-    expect(macosButtons[2]?.attributes('aria-pressed')).toBe('true');
-    expect(macosButtons[2]?.attributes('aria-label')).toBe('Restore macOS window');
-    for (const button of macosButtons) {
-      await button.trigger('click');
-    }
-    expect(actions).toEqual(['close', 'minimize', 'maximize']);
+    const lights = macosSurface.findAll('.ui-terminal-surface__window-light');
+    expect(lights).toHaveLength(3);
+    expect(
+      macosSurface.get('.ui-terminal-surface__window-controls').attributes('aria-hidden'),
+    ).toBe('true');
+    expect(macosSurface.find('.ui-terminal-surface__window-controls button').exists()).toBe(false);
+    const expand = macosSurface.get('[data-window-action="maximize"]');
+    expect(expand.attributes('aria-expanded')).toBe('true');
+    expect(expand.attributes('aria-label')).toBe('Restore macOS window');
+    await expand.trigger('click');
+    expect(actions).toEqual(['maximize']);
     macosSurface.unmount();
 
     const windowsSurface = mount(UiTerminalSurface, {
@@ -269,11 +273,7 @@ describe('UiTerminalSurface titlebars and segment icons in Vue', () => {
     });
     expect(windowsSurface.attributes('data-titlebar')).toBe('windows');
     expect(windowsSurface.find('.ui-terminal-surface__app-icon svg').exists()).toBe(true);
-    expect(
-      windowsSurface
-        .findAll('.ui-terminal-surface__window-button')
-        .map((button) => button.attributes('data-window-action')),
-    ).toEqual(['minimize', 'maximize', 'close']);
+    expect(windowsSurface.findAll('[data-window-action]')).toHaveLength(1);
     windowsSurface.unmount();
 
     const linuxSurface = mount(UiTerminalSurface, {
@@ -281,12 +281,8 @@ describe('UiTerminalSurface titlebars and segment icons in Vue', () => {
       slots: { default: '<p>Body</p>' },
     });
     expect(linuxSurface.attributes('data-titlebar')).toBe('linux');
-    expect(linuxSurface.find('.ui-terminal-surface__app-icon').exists()).toBe(false);
-    expect(
-      linuxSurface
-        .findAll('.ui-terminal-surface__window-button')
-        .map((button) => button.attributes('data-window-action')),
-    ).toEqual(['minimize', 'maximize', 'close']);
+    expect(linuxSurface.find('.ui-terminal-surface__app-icon').exists()).toBe(true);
+    expect(linuxSurface.findAll('[data-window-action]')).toHaveLength(1);
     linuxSurface.unmount();
   });
 
@@ -318,6 +314,7 @@ describe('UiTerminalSurface titlebars and segment icons in Vue', () => {
       props: {
         label: 'Command input',
         modelValue: '',
+        preset: 'powerline',
         segments: [
           { id: 'host', label: 'neoverse', tone: 'host', icon: 'auto', iconOnly: true },
           { id: 'runtime', label: 'bun v1.4.0', tone: 'runtime', icon: 'auto' },
@@ -327,8 +324,9 @@ describe('UiTerminalSurface titlebars and segment icons in Vue', () => {
     });
     await nextTick();
 
+    expect(promptWrapper.attributes('data-preset')).toBe('powerline');
     const segments = promptWrapper.findAll('.ui-terminal-prompt__segment');
-    expect(segments[0]?.attributes('data-icon')).toBe('windows-terminal');
+    expect(segments[0]?.attributes('data-icon')).toBe('windows');
     expect(segments[0]?.find('svg').exists()).toBe(true);
     expect(segments[0]?.find('.sr-only').text()).toBe('neoverse');
     expect(segments[1]?.attributes('data-icon')).toBe('bun');
@@ -341,10 +339,12 @@ describe('UiTerminalSurface titlebars and segment icons in Vue', () => {
     const echoWrapper = mount(UiTerminalEcho, {
       props: {
         text: 'bun run test',
+        preset: 'capsule',
         segments: [{ id: 'host', label: 'PowerShell', tone: 'host', icon: 'auto', iconOnly: true }],
       },
     });
     await nextTick();
+    expect(echoWrapper.attributes('data-preset')).toBe('capsule');
     expect(echoWrapper.find('.ui-terminal-prompt__segment').attributes('data-icon')).toBe(
       'powershell',
     );

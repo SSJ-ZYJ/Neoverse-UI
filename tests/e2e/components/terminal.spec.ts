@@ -171,7 +171,130 @@ test.describe('terminal', () => {
     });
   }
 
-  test('Vue terminal switches macOS, Windows, Linux and auto titlebar styles with interactive window controls', async ({
+  test('terminal size motion avoids per-frame ResizeObserver deliveries', async ({ page }) => {
+    await page.addInitScript(() => {
+      const metrics = { bodyDeliveries: 0 };
+      Object.defineProperty(window, '__terminalMotionMetrics', { value: metrics });
+      const Native = window.ResizeObserver;
+      window.ResizeObserver = class extends Native {
+        constructor(callback: ResizeObserverCallback) {
+          super((entries, observer) => {
+            metrics.bodyDeliveries += entries.filter(({ target }) =>
+              target.matches('.ui-terminal-surface__body'),
+            ).length;
+            callback(entries, observer);
+          });
+        }
+      };
+    });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/frame?theme=light&lang=en#terminal', { waitUntil: 'domcontentloaded' });
+    const body = page.locator('.ui-terminal-surface__body');
+    const expand = page.locator('.ui-terminal-surface [data-window-action="maximize"]');
+    await body.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+    const metrics = () =>
+      page.evaluate(
+        () =>
+          (Reflect.get(window, '__terminalMotionMetrics') as { bodyDeliveries: number })
+            .bodyDeliveries,
+      );
+    const before = await metrics();
+    await expand.click();
+    const duration = await body.evaluate(async (element) => {
+      const animation = element.getAnimations()[0];
+      if (!animation?.effect) throw new Error('Missing size motion');
+      const duration = Number(animation.effect.getTiming().duration);
+      await animation.finished;
+      return duration;
+    });
+    await body.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+    const deliveries = (await metrics()) - before;
+    console.log('terminal size motion: duration', duration, 'ms; observer deliveries', deliveries);
+    expect(duration).toBeGreaterThan(0);
+    expect(deliveries).toBeLessThanOrEqual(2);
+  });
+
+  for (const adapter of ['Vue', 'React'] as const) {
+    test(`${adapter}: terminal expansion uses interruptible spatial size motion`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(
+        adapter === 'Vue'
+          ? '/frame?theme=light&lang=en#terminal'
+          : '/react-fixture?theme=light&contract-fixtures=1',
+        { waitUntil: 'domcontentloaded' },
+      );
+      const terminal = page.locator('.ui-terminal-surface');
+      const body = terminal.locator('.ui-terminal-surface__body');
+      const expand = terminal.locator('[data-window-action="maximize"]');
+      const input = terminal.locator('.ui-terminal-prompt__editor');
+      await input.fill('preserved draft');
+      // Allow the initial ResizeObserver geometry to be cached before changing state.
+      await body.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          }),
+      );
+      const initialHeight = await body.evaluate((element) => (element as HTMLElement).offsetHeight);
+      await expand.click();
+      await expect(terminal).toHaveAttribute('data-maximized', 'true');
+      await expect.poll(() => body.evaluate((element) => element.getAnimations().length)).toBe(1);
+
+      const interrupted = await body.evaluate((element) => {
+        const animation = element.getAnimations()[0];
+        if (!animation?.effect) throw new Error('Missing size animation');
+        animation.pause();
+        animation.currentTime = Number(animation.effect.getTiming().duration) * 0.25;
+        return (element as HTMLElement).offsetHeight;
+      });
+      expect(interrupted).toBeGreaterThan(initialHeight);
+      await expand.click();
+      await expect(expand).toHaveAttribute('aria-expanded', 'false');
+      // The reverse run must start at the interrupted geometry, not at the fully expanded endpoint.
+      await expect
+        .poll(() =>
+          body.evaluate((element) => {
+            const effect = element.getAnimations()[0]?.effect;
+            if (!(effect instanceof KeyframeEffect)) return null;
+            const [from, to] = effect.getKeyframes();
+            if (!from || !to) return null;
+            return Math.abs(
+              Number.parseFloat(String(from.height)) - Number.parseFloat(String(to.height)),
+            ) > 0
+              ? Number.parseFloat(String(from.height))
+              : null;
+          }),
+        )
+        .toBeCloseTo(interrupted, 0);
+      await expect.poll(() => body.evaluate((element) => element.getAnimations().length)).toBe(0);
+      await expect
+        .poll(() => body.evaluate((element) => (element as HTMLElement).offsetHeight))
+        .toBe(initialHeight);
+      await expect(input).toHaveValue('preserved draft');
+
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expand.click();
+      await expect(expand).toHaveAttribute('aria-expanded', 'true');
+      expect(await body.evaluate((element) => element.getAnimations().length)).toBe(0);
+      expect(
+        await body.evaluate((element) => (element as HTMLElement).offsetHeight),
+      ).toBeGreaterThan(initialHeight);
+    });
+  }
+
+  test('Vue terminal switches macOS, Windows, Linux and auto titlebar styles with decorative lights and expand/restore', async ({
     page,
   }) => {
     await page.goto('/frame?theme=light&lang=en#terminal', { waitUntil: 'domcontentloaded' });
@@ -190,39 +313,45 @@ test.describe('terminal', () => {
 
     await selectTitlebar('macOS');
     await expect(terminal).toHaveAttribute('data-titlebar', 'macos');
-    await expect(terminal.locator('.ui-terminal-surface__window-button')).toHaveCount(3);
-    const macosOrder = await terminal
-      .locator('.ui-terminal-surface__window-button')
-      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('data-window-action')));
-    expect(macosOrder).toEqual(['close', 'minimize', 'maximize']);
-
+    await expect(terminal.locator('.ui-terminal-surface__window-light')).toHaveCount(3);
+    await expect(terminal.locator('.ui-terminal-surface__window-controls button')).toHaveCount(0);
+    await expect(terminal.locator('.ui-terminal-surface__window-controls')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
     const maximizeButton = terminal.locator('[data-window-action="maximize"]');
     await maximizeButton.click();
     await expect(terminal).toHaveAttribute('data-maximized', 'true');
-    await expect(maximizeButton).toHaveAttribute('aria-pressed', 'true');
-
-    await terminal.locator('[data-window-action="minimize"]').click();
-    await expect(terminal.locator('.ui-terminal-transcript')).toBeHidden();
-    await terminal.locator('[data-terminal-restore]').click();
+    await expect(maximizeButton).toHaveAttribute('aria-expanded', 'true');
     await expect(terminal.locator('.ui-terminal-transcript')).toBeVisible();
+    await maximizeButton.click();
+    await expect(maximizeButton).toHaveAttribute('aria-expanded', 'false');
 
     await selectTitlebar('Windows');
     await expect(terminal).toHaveAttribute('data-titlebar', 'windows');
     await expect(terminal.locator('.ui-terminal-surface__app-icon svg')).toBeVisible();
-    const windowsOrder = await terminal
-      .locator('.ui-terminal-surface__window-button')
-      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('data-window-action')));
-    expect(windowsOrder).toEqual(['minimize', 'maximize', 'close']);
+    await expect(terminal.locator('[data-window-action]')).toHaveCount(1);
 
     await selectTitlebar('Linux / GNOME');
     await expect(terminal).toHaveAttribute('data-titlebar', 'linux');
-    await expect(terminal.locator('.ui-terminal-surface__app-icon')).toHaveCount(0);
+    await expect(terminal.locator('.ui-terminal-surface__app-icon')).toBeVisible();
+    await expect(terminal.locator('[data-window-action]')).toHaveCount(1);
 
-    await terminal.locator('[data-window-action="close"]').click();
-    await expect(terminal).toHaveCount(0);
-    await page.locator('[data-terminal-reopen]').click();
-    await expect(terminal).toHaveCount(1);
-    await expect(terminal).toHaveAttribute('data-titlebar', 'linux');
+    const preset = page.getByRole('combobox', { name: 'Prompt preset' });
+    for (const [label, value] of [
+      ['Powerline', 'powerline'],
+      ['Capsule', 'capsule'],
+      ['Minimal', 'minimal'],
+      ['Tokyo Night', 'tokyo-night'],
+    ] as const) {
+      await preset.click();
+      await preset.locator('xpath=..').getByRole('option', { name: label, exact: true }).click();
+      await expect(terminal.locator('.ui-terminal-prompt')).toHaveAttribute('data-preset', value);
+      await expect(terminal.locator('.ui-terminal-echo').first()).toHaveAttribute(
+        'data-preset',
+        value,
+      );
+    }
   });
 
   test('Vue terminal commandline recognizes OS, shell, browser and runtime icons', async ({
