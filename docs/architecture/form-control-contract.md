@@ -22,6 +22,8 @@ All canonical form controls use the same validation vocabulary:
 An explicit consumer-provided `aria-invalid` always wins over the validation-derived default.
 Error, warning, and success draw a 1.5 px outer ring at the default token size.
 It does not change field geometry or replace the keyboard focus indicator.
+Pointer focus remains editable without the keyboard focus ring. Tab navigation
+retains a visible ring.
 
 ## Shared controls
 
@@ -29,7 +31,7 @@ The canonical control set is:
 
 - `UiInput`, `UiTextarea`, and `UiSelect` for text and selection input. `UiInput` and `UiTextarea` mirror the caret above their Glass fields; selection, IME composition, masked, email, number and other types without a text selection, and forced colors keep the browser caret. Readonly and disabled controls do not paint an insertion caret. The host `class` and `style` land on the textarea shell, so a width constraint keeps the resize handle, edge treatment and shadow attached to the visible field.
 - `UiCheckbox`, `UiRadioGroup`, and `UiSwitch` for choice input.
-- `UiNumberInput`, `UiSlider`, `UiInputGroup`, and `UiOTPInput` for stepped, ranged, composed, and segmented entry. They reuse the same validation vocabulary, disabled/readonly blocking, and `aria-invalid` precedence. `UiInputGroup` is layout-only: it composes existing controls and never owns a value.
+- `UiNumberInput`, `UiSlider`, `UiInputGroup`, and `UiOTPInput` for stepped, ranged, composed, and segmented entry. They reuse the same validation vocabulary, disabled/readonly blocking, and `aria-invalid` precedence. `UiInputGroup` paints one shared field surface behind the control, prefix, and suffix. It never owns a value.
 - `UiField` for label, description, required marker, control placement, and validation message composition.
 
 When the insertion point moves without a text edit, the mirrored caret stretches toward it horizontally on the same row and along the direct path between rows in a textarea. The leading edge arrives first; the trailing edge catches up, restoring the normal bar and its blink. Retargeting starts from the currently painted shape. The glide token caps the duration, and text changes, control scrolling, and reduced motion place the caret directly at the insertion point.
@@ -82,8 +84,10 @@ selection or hidden submitted value. ArrowDown/ArrowUp on the trigger open the
 listbox and focus its selected enabled option, falling back to its first/last
 enabled option. Arrow keys, Home and End navigate enabled options; Escape closes
 and restores trigger focus. Disabled/readonly controls do not accept changes.
-SSR-stable IDs associate the combobox and listbox through `aria-controls`; native
-Popover and fallback paths keep the same keyboard contract.
+SSR-stable IDs associate the combobox and listbox through `aria-controls`.
+
+Form popovers follow the [document overlay layer](overlay-contract.md#top-layer-behavior).
+Newly selected MultiSelect tags animate in unless reduced motion is enabled.
 
 ## Field composition
 

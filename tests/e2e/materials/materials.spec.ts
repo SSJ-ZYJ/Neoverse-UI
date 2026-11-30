@@ -632,7 +632,7 @@ for (const theme of themes) {
     await scene.evaluate((el) => el.setAttribute('data-neoverse-material', 'glass'));
     await expect(vueSelect).toHaveCSS('backdrop-filter', 'none');
     await vueSelect.press('Enter');
-    const listbox = scene.getByRole('listbox');
+    const listbox = page.getByRole('listbox');
     await expect(listbox).toBeVisible();
     await expect(listbox).toHaveCSS('backdrop-filter', 'none');
     const overlayFill = await listbox.evaluate(

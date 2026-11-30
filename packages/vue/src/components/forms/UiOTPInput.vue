@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { focusElement, markPointerModality } from '@neoverse-ui/overlay-runtime';
 import { computed, nextTick, ref } from 'vue';
 import type { OTPInputProps } from '../../types';
 
@@ -39,7 +40,7 @@ function setInput(element: unknown, index: number): void {
 async function focusCell(index: number): Promise<void> {
   await nextTick();
   const target = inputs.value[Math.min(cellCount.value - 1, Math.max(0, index))];
-  target?.focus({ preventScroll: true });
+  focusElement(target);
   target?.select();
 }
 
@@ -139,6 +140,16 @@ function onKeydown(index: number, event: KeyboardEvent): void {
 function onFocus(event: FocusEvent): void {
   (event.currentTarget as HTMLInputElement).select();
 }
+
+function onPointerDown(event: PointerEvent): void {
+  const input = event.currentTarget as HTMLInputElement;
+  markPointerModality(input.ownerDocument);
+  input.dataset.neoverseFocusOrigin = 'pointer';
+}
+
+function onBlur(event: FocusEvent): void {
+  delete (event.currentTarget as HTMLInputElement).dataset.neoverseFocusOrigin;
+}
 </script>
 
 <template>
@@ -178,6 +189,8 @@ function onFocus(event: FocusEvent): void {
         @paste="onPaste(index, $event)"
         @keydown="onKeydown(index, $event)"
         @focus="onFocus"
+        @pointerdown="onPointerDown"
+        @blur="onBlur"
       >
     </template>
     <input v-if="props.name" type="hidden" :name="props.name" :value="digits.join('')">

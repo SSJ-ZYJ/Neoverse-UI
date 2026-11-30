@@ -147,6 +147,7 @@ describe('form controls', () => {
   it('renders the library select surface and emits option changes', async () => {
     const wrapper = mount(UiSelect, {
       attrs: { name: 'runtime', 'aria-label': 'Runtime' },
+      global: { stubs: { teleport: true } },
       props: {
         modelValue: 'native',
         options: [
@@ -159,7 +160,7 @@ describe('form controls', () => {
     expect(wrapper.classes()).toContain('ui-select-shell');
     expect(wrapper.get('.ui-select').attributes('aria-label')).toBe('Runtime');
     expect(wrapper.findAll('.ui-select__option')).toHaveLength(2);
-    expect(wrapper.get('.ui-select__popover').attributes('popover')).toBe('auto');
+    expect(wrapper.get('.ui-select__popover').attributes('popover')).toBeUndefined();
     expect(wrapper.get('input[type="hidden"]').attributes('name')).toBe('runtime');
     await wrapper.get('.ui-select').trigger('pointerdown');
     expect(wrapper.get('.ui-select').attributes('data-neoverse-focus-origin')).toBe('pointer');

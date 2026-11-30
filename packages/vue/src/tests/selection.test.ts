@@ -20,6 +20,7 @@ describe('combobox selection', () => {
   it('UiCombobox filters options and commits the active result', async () => {
     const wrapper = mount(UiCombobox, {
       props: { options, modelValue: 'design', ariaLabel: 'Discipline' },
+      global: { stubs: { teleport: true } },
     });
     const input = wrapper.get('input[role="combobox"]');
     expect((input.element as HTMLInputElement).value).toBe('Design');

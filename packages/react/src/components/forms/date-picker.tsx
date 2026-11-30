@@ -2,14 +2,15 @@ import {
   type AnchoredOverlayOptions,
   focusElement,
   hideAnchoredOverlay,
-  isOverlayOpen,
+  markPointerModality,
   showAnchoredOverlay,
-  stopOverlayTracking,
 } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import { type FormControlValidation, resolveAriaInvalid } from './form-control.js';
+import { FormOverlayPortal } from './form-overlay-portal.js';
+import { useFormOverlayPortal } from './use-form-overlay-portal.js';
 
 export interface UiDatePickerProps {
   value?: string | null;
@@ -90,6 +91,7 @@ export function UiDatePicker({
   });
   const fieldRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const { portalTarget, portalHost, bind, release } = useFormOverlayPortal(popoverRef);
   const dialogId = `${useId()}-date-picker`;
   const blocked = disabled || readOnly;
   const selectedParts = parseIso(value);
@@ -143,23 +145,31 @@ export function UiDatePicker({
       leftVariable: '--neoverse-date-picker-popover-left',
       topVariable: '--neoverse-date-picker-popover-top',
       placement: 'bottom-start',
-      fallbackOpenClass: 'ui-date-picker__popover--fallback-open',
+      fallbackOpenClass: 'ui-overlay-panel--fallback-open',
       manual: true,
+      topLayer: false,
       onDismiss: () => close(false),
     };
-    if (open) showAnchoredOverlay(options);
-    else hideAnchoredOverlay(options);
+    if (open) {
+      showAnchoredOverlay(options);
+      bind(trigger, true, () => close());
+    } else {
+      release();
+      hideAnchoredOverlay(options);
+    }
   }, [open]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: The binding is released once on unmount.
   useEffect(
     () => () => {
+      release();
       if (popoverRef.current === null) return;
       hideAnchoredOverlay({
         overlay: popoverRef.current,
         gapVariable: '--neoverse-date-picker-popover-gap',
         leftVariable: '--neoverse-date-picker-popover-left',
         topVariable: '--neoverse-date-picker-popover-top',
-        fallbackOpenClass: 'ui-date-picker__popover--fallback-open',
+        fallbackOpenClass: 'ui-overlay-panel--fallback-open',
       });
     },
     [],
@@ -172,10 +182,7 @@ export function UiDatePicker({
 
   function focusDay(iso: string) {
     requestAnimationFrame(() => {
-      focusElement(document.getElementById(`${dialogId}-day-${iso}`), {
-        preventScroll: true,
-        modality: 'keyboard',
-      });
+      focusElement(document.getElementById(`${dialogId}-day-${iso}`));
     });
   }
 
@@ -190,7 +197,7 @@ export function UiDatePicker({
 
   function close(focusField = true) {
     setOpen(false);
-    if (focusField) fieldRef.current?.focus({ preventScroll: true });
+    if (focusField) focusElement(fieldRef.current);
   }
 
   function select(iso: string) {
@@ -274,6 +281,13 @@ export function UiDatePicker({
         aria-invalid={resolveAriaInvalid(undefined, validation)}
         data-validation={validation}
         disabled={disabled}
+        onPointerDown={(event) => {
+          event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
+          markPointerModality(event.currentTarget.ownerDocument);
+        }}
+        onBlur={(event) => {
+          delete event.currentTarget.dataset.neoverseFocusOrigin;
+        }}
         onClick={() => {
           if (open) close();
           else openCalendar();
@@ -299,116 +313,109 @@ export function UiDatePicker({
         </svg>
       </button>
 
-      <div
-        ref={popoverRef}
-        id={dialogId}
-        className={mergeClassNames(
-          'ui-overlay-panel ui-date-picker__popover nv-presence',
-          getSurfaceClass('auto', 'overlay'),
-        )}
-        data-surface="auto"
-        role="dialog"
-        aria-label={monthLabel}
-        popover="manual"
-        data-neoverse-motion="pop"
-        data-neoverse-motion-origin="top"
-        onToggle={(event) => {
-          const newState = (event.nativeEvent as Event & { newState?: 'open' | 'closed' }).newState;
-          if (newState !== 'closed') return;
-          if (isOverlayOpen(event.currentTarget, 'ui-date-picker__popover--fallback-open')) return;
-          stopOverlayTracking(event.currentTarget);
-          setOpen(false);
-        }}
-      >
-        <div className="ui-date-picker__header">
-          <button
-            className="ui-date-picker__nav"
-            type="button"
-            aria-label={previousMonthLabel}
-            title={previousMonthLabel}
-            onClick={() => changeMonth(-1)}
-          >
-            <svg className="ui-date-picker__nav-glyph" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m15 6-6 6 6 6" />
-            </svg>
-          </button>
-          <span className="ui-date-picker__month" aria-live="polite">
-            {monthLabel}
-          </span>
-          <button
-            className="ui-date-picker__nav"
-            type="button"
-            aria-label={nextMonthLabel}
-            title={nextMonthLabel}
-            onClick={() => changeMonth(1)}
-          >
-            <svg className="ui-date-picker__nav-glyph" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m9 6 6 6-6 6" />
-            </svg>
-          </button>
-        </div>
+      <FormOverlayPortal target={portalTarget} hostRef={portalHost}>
+        <div
+          ref={popoverRef}
+          id={dialogId}
+          className={mergeClassNames(
+            'ui-overlay-panel ui-date-picker__popover nv-presence',
+            getSurfaceClass('auto', 'overlay'),
+          )}
+          data-surface="auto"
+          role="dialog"
+          aria-label={monthLabel}
+          data-neoverse-overlay-motion="local"
+        >
+          <div className="ui-date-picker__header">
+            <button
+              className="ui-date-picker__nav"
+              type="button"
+              aria-label={previousMonthLabel}
+              title={previousMonthLabel}
+              onClick={() => changeMonth(-1)}
+            >
+              <svg className="ui-date-picker__nav-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m15 6-6 6 6 6" />
+              </svg>
+            </button>
+            <span className="ui-date-picker__month" aria-live="polite">
+              {monthLabel}
+            </span>
+            <button
+              className="ui-date-picker__nav"
+              type="button"
+              aria-label={nextMonthLabel}
+              title={nextMonthLabel}
+              onClick={() => changeMonth(1)}
+            >
+              <svg className="ui-date-picker__nav-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </button>
+          </div>
 
-        <table className="ui-date-picker__grid" onKeyDown={onGridKeyDown}>
-          <thead>
-            <tr>
-              {weekdayLabels.map((label) => (
-                <th key={label} className="ui-date-picker__weekday" scope="col">
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {Array.from({ length: 6 }, (_, week) => (
-              <tr key={cells[week * 7]?.iso ?? week}>
-                {cells.slice(week * 7, week * 7 + 7).map((cell) => (
-                  <td key={cell.iso}>
-                    <button
-                      id={`${dialogId}-day-${cell.iso}`}
-                      className="ui-date-picker__day"
-                      type="button"
-                      tabIndex={cell.iso === activeIso ? 0 : -1}
-                      aria-label={cell.label}
-                      aria-pressed={cell.selected}
-                      aria-current={cell.today ? 'date' : undefined}
-                      data-outside={cell.outside ? '' : undefined}
-                      data-today={cell.today ? '' : undefined}
-                      data-selected={cell.selected ? '' : undefined}
-                      disabled={cell.disabled}
-                      onClick={() => select(cell.iso)}
-                      onFocus={() => setActiveIso(cell.iso)}
-                    >
-                      {cell.day}
-                    </button>
-                  </td>
+          <table className="ui-date-picker__grid" onKeyDown={onGridKeyDown}>
+            <thead>
+              <tr>
+                {weekdayLabels.map((label) => (
+                  <th key={label} className="ui-date-picker__weekday" scope="col">
+                    {label}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {Array.from({ length: 6 }, (_, week) => (
+                <tr key={cells[week * 7]?.iso ?? week}>
+                  {cells.slice(week * 7, week * 7 + 7).map((cell) => (
+                    <td key={cell.iso}>
+                      <button
+                        id={`${dialogId}-day-${cell.iso}`}
+                        className="ui-date-picker__day"
+                        type="button"
+                        tabIndex={cell.iso === activeIso ? 0 : -1}
+                        aria-label={cell.label}
+                        aria-pressed={cell.selected}
+                        aria-current={cell.today ? 'date' : undefined}
+                        data-outside={cell.outside ? '' : undefined}
+                        data-today={cell.today ? '' : undefined}
+                        data-selected={cell.selected ? '' : undefined}
+                        disabled={cell.disabled}
+                        onClick={() => select(cell.iso)}
+                        onFocus={() => setActiveIso(cell.iso)}
+                      >
+                        {cell.day}
+                      </button>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
 
-        <div className="ui-date-picker__footer">
-          <button
-            className="ui-date-picker__action"
-            type="button"
-            disabled={todayDisabled}
-            onClick={() => select(todayIso)}
-          >
-            {todayLabel}
-          </button>
-          {value ? (
+          <div className="ui-date-picker__footer">
             <button
-              className="ui-date-picker__action ui-date-picker__action--muted"
+              className="ui-date-picker__action"
               type="button"
-              aria-label={clearLabel}
-              title={clearLabel}
-              onClick={clear}
+              disabled={todayDisabled}
+              onClick={() => select(todayIso)}
             >
-              {clearLabel}
+              {todayLabel}
             </button>
-          ) : null}
+            {value ? (
+              <button
+                className="ui-date-picker__action ui-date-picker__action--muted"
+                type="button"
+                aria-label={clearLabel}
+                title={clearLabel}
+                onClick={clear}
+              >
+                {clearLabel}
+              </button>
+            ) : null}
+          </div>
         </div>
-      </div>
+      </FormOverlayPortal>
 
       {name ? <input type="hidden" name={name} value={value ?? ''} /> : null}
     </div>

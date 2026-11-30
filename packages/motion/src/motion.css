@@ -335,7 +335,6 @@
     :modal,
     :where(.ui-dialog[open]),
     .ui-overlay-panel--fallback-open,
-    .ui-select__popover--fallback-open,
     .ui-context-menu__submenu--open
   ) {
     transition:
@@ -364,7 +363,6 @@
       :popover-open,
       :where(.ui-dialog[open]),
       .ui-overlay-panel--fallback-open,
-      .ui-select__popover--fallback-open,
       .ui-context-menu__submenu--open
     )
   ) {
@@ -377,7 +375,6 @@
         :modal,
         :where(.ui-dialog[open]),
         .ui-overlay-panel--fallback-open,
-        .ui-select__popover--fallback-open,
         .ui-context-menu__submenu--open
       ) {
       opacity: 0;
@@ -402,6 +399,15 @@
     filter: var(--neoverse-motion-from-filter, blur(0));
   }
 
+  /* Form panels fade at their final geometry. Don't transform their contents
+     or add a filter that creates another backdrop root for the glass edge. */
+  .nv-presence[data-neoverse-overlay-motion='local'] {
+    translate: none;
+    scale: none;
+    rotate: none;
+    filter: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .nv-presence:where([data-neoverse-overlay-motion]) {
       --neoverse-motion-from-translate: none;
@@ -417,7 +423,6 @@
         :modal,
         :where(.ui-dialog[open]),
         .ui-overlay-panel--fallback-open,
-        .ui-select__popover--fallback-open,
         .ui-context-menu__submenu--open
       ) {
       transition-duration: 1ms;

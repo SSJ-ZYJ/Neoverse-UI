@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/form-control-contract.md)
 
 <!-- Source: docs/architecture/form-control-contract.md -->
-<!-- Source-SHA256: 38f21f7ab6f797495dea5c7b9f9df71b27b8d4201f067cd0bf419cbe6ba0ba1b -->
+<!-- Source-SHA256: fc9fc0478ceae6913e08fb456ffff3fc56524be74ebfe584229cf712e760045b -->
 
 Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障碍与样式规则。原生 HTML 控件仍是交互语义的来源；组件层增加 Neoverse 材质、几何、状态语言与框架绑定。
 
@@ -24,6 +24,7 @@ Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障�
 
 消费项目显式提供的 `aria-invalid` 始终优先于由校验状态推导的默认值。
 错误、警告和成功状态默认绘制 1.5 px 外描边，不改变字段尺寸，也不取代键盘焦点指示。
+指针聚焦后可直接编辑，不显示键盘焦点环；使用 Tab 导航时保留清晰的焦点环。
 
 ## 共享控件
 
@@ -31,7 +32,7 @@ Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障�
 
 - `UiInput`、`UiTextarea` 与 `UiSelect` 用于文本和选择输入。`UiInput` 与 `UiTextarea` 在极光玻璃输入层之上同步绘制光标；选择、IME 组合、掩码、email、number 等没有文本选择的类型，以及强制颜色模式，继续使用浏览器光标。只读与禁用的文本框不绘制插入光标。消费项目提供的 `class` 与 `style` 落在多行文本外壳上，因此宽度约束会让缩放手柄、边缘处理与阴影始终跟随可见输入区域。
 - `UiCheckbox`、`UiRadioGroup` 与 `UiSwitch` 用于选择输入。
-- `UiNumberInput`、`UiSlider`、`UiInputGroup` 与 `UiOTPInput` 用于步进、范围、组合与分段输入，复用同一套校验词汇、禁用/只读阻止规则与 `aria-invalid` 优先级。`UiInputGroup` 只负责布局组合，不持有值。
+- `UiNumberInput`、`UiSlider`、`UiInputGroup` 与 `UiOTPInput` 用于步进、范围、组合与分段输入，复用同一套校验词汇、禁用/只读阻止规则与 `aria-invalid` 优先级。`UiInputGroup` 为控件、前缀和后缀绘制同一个字段表面，不持有值。
 - `UiField` 用于标签、描述、必填标记、控件放置与校验消息组合。
 
 文本未改动时，光标在同一行水平拉伸，在多行文本框中则沿两行之间的直线路径拉伸。前缘先到，尾缘随后收拢，光标恢复原有形状与闪烁。连续移动从当前绘制的形状继续。滑行时长受 glide 变量限制；编辑文本、滚动控件或启用减少动态效果偏好时，光标直接落在插入位置。
@@ -57,7 +58,9 @@ Slider 的每个滑块均使用原生范围输入。单值滑块以 `ariaLabel` 
 
 Vue 的 Input 与 Textarea 使用感知组合输入的原生 `v-model` 行为：未完成的 IME 文本不会提交到模型，也不会被无关的消费项目重渲染覆盖。数字输入的模型更新保留字符串值事件规则。React 文本输入保留原生 `value/defaultValue/onChange` 与组合事件；消费项目应使用框架自身的组合输入约定。Vue 模型状态归消费项目所有；省略模型不是独立的非受控/默认值 API。React 原生 Input/Textarea 支持非受控 `defaultValue` 与原生表单重置。
 
-Select 在两套适配器中都是受控选择组件：Vue 使用 `modelValue`/`update:modelValue`，React 使用 `value`/`onValueChange`。两者都不承诺非受控 `defaultValue` 模式。被拒绝的更新不会改变显示的选择或隐藏的提交值。触发器上的 ArrowDown/ArrowUp 打开列表框并聚焦当前选中的启用项，无法聚焦时回退到第一个/最后一个启用项。方向键、Home 与 End 在启用项之间导航；Escape 关闭并恢复触发器焦点。禁用/只读控件不接受变化。SSR 稳定 ID 通过 `aria-controls` 关联 combobox 与 listbox；原生 Popover 与回退路径保持相同键盘行为。
+Select 在两套适配器中都是受控选择组件：Vue 使用 `modelValue`/`update:modelValue`，React 使用 `value`/`onValueChange`。两者都不承诺非受控 `defaultValue` 模式。被拒绝的更新不会改变显示的选择或隐藏的提交值。触发器上的 ArrowDown/ArrowUp 打开列表框并聚焦当前选中的启用项，无法聚焦时回退到第一个/最后一个启用项。方向键、Home 与 End 在启用项之间导航；Escape 关闭并恢复触发器焦点。禁用/只读控件不接受变化。SSR 稳定 ID 通过 `aria-controls` 关联 combobox 与 listbox。
+
+表单弹层遵循[文档浮层](overlay-contract.md)。未启用减少动态效果偏好时，MultiSelect 新选中的标签播放入场动画。
 
 ## Field 组合
 

@@ -25,7 +25,6 @@ const motionFragments = [
   "data-neoverse-motion-replay='from'",
   ':popover-open',
   '.ui-overlay-panel--fallback-open',
-  '.ui-select__popover--fallback-open',
   '.ui-context-menu__submenu--open',
   '@starting-style',
   'allow-discrete',

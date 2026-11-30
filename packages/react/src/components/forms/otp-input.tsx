@@ -1,3 +1,4 @@
+import { focusElement, markPointerModality } from '@neoverse-ui/overlay-runtime';
 import {
   type ChangeEvent,
   type ClipboardEvent,
@@ -63,7 +64,7 @@ export function UiOTPInput({
   function focusCell(index: number) {
     queueMicrotask(() => {
       const target = cells.current[Math.min(cellCount - 1, Math.max(0, index))];
-      target?.focus({ preventScroll: true });
+      focusElement(target);
       target?.select();
     });
   }
@@ -194,6 +195,13 @@ export function UiOTPInput({
             onPaste={(event) => handlePaste(index, event)}
             onKeyDown={(event) => handleKeyDown(index, event)}
             onFocus={(event) => event.currentTarget.select()}
+            onPointerDown={(event) => {
+              markPointerModality(event.currentTarget.ownerDocument);
+              event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
+            }}
+            onBlur={(event) => {
+              delete event.currentTarget.dataset.neoverseFocusOrigin;
+            }}
           />
         </Fragment>
       ))}

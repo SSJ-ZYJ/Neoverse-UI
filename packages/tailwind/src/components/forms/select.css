@@ -8,6 +8,11 @@
     z-index: var(--neoverse-select-popover-layer);
   }
 
+  /* Let the panel retain its exit frame when the native disclosure closes. */
+  .ui-select-shell::details-content {
+    content-visibility: visible;
+  }
+
   .ui-select {
     position: relative;
     display: flex;
@@ -63,10 +68,7 @@
     padding: var(--neoverse-select-popover-padding);
   }
 
-  .ui-select__popover:popover-open,
-  .ui-overlay-panel.ui-select__popover:popover-open,
-  .ui-select__popover--fallback-open,
-  .ui-overlay-panel.ui-select__popover--fallback-open {
+  .ui-overlay-panel.ui-select__popover.ui-overlay-panel--fallback-open {
     display: grid;
   }
 

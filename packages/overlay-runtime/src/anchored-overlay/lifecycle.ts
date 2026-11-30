@@ -9,12 +9,15 @@ import type { AnchoredOverlayOptions } from './types.js';
 export function showAnchoredOverlay(options: AnchoredOverlayOptions): void {
   installFocusModality(options.overlay.ownerDocument);
   const { overlay, fallbackOpenClass } = options;
+  const localMotion = overlay.dataset?.neoverseOverlayMotion === 'local';
+  if (localMotion) overlay.inert = false;
   if (isOverlayOpen(overlay, fallbackOpenClass)) {
     if (options.point !== undefined && options.trigger === undefined) {
       moveOverlayToPoint(overlay, options.point, () => positionAnchoredOverlay(options));
     } else positionAnchoredOverlay(options);
   } else {
-    openOverlayWithMotion(overlay, options.trigger ?? options.point, () => {
+    const source = localMotion ? undefined : (options.trigger ?? options.point);
+    openOverlayWithMotion(overlay, source, () => {
       if (options.topLayer !== false && supportsPopover(overlay)) overlay.showPopover();
       else overlay.classList.add(fallbackOpenClass);
       positionAnchoredOverlay(options);
@@ -60,4 +63,5 @@ export function hideAnchoredOverlay(options: AnchoredOverlayOptions): void {
   }
   stopOverlayTracking(options.overlay);
   releaseOverlayFocus(options);
+  if (options.overlay.dataset?.neoverseOverlayMotion === 'local') options.overlay.inert = true;
 }

@@ -1,9 +1,9 @@
 import {
   type AnchoredOverlayOptions,
+  focusElement,
   hideAnchoredOverlay,
-  isOverlayOpen,
+  markPointerModality,
   showAnchoredOverlay,
-  stopOverlayTracking,
 } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import {
@@ -21,6 +21,8 @@ import {
   type FormControlValue,
   resolveAriaInvalid,
 } from './form-control.js';
+import { FormOverlayPortal } from './form-overlay-portal.js';
+import { useFormOverlayPortal } from './use-form-overlay-portal.js';
 
 export interface UiComboboxOption {
   value: FormControlValue;
@@ -58,6 +60,9 @@ export function UiCombobox({
   readOnly = false,
   name,
   id,
+  onBlur,
+  onFocus,
+  onPointerDown,
   'aria-invalid': ariaInvalid,
   ...props
 }: UiComboboxProps) {
@@ -66,7 +71,9 @@ export function UiCombobox({
   const [activeIndex, setActiveIndex] = useState(-1);
   const controlRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const restoringInputFocus = useRef(false);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const { portalTarget, portalHost, bind, release } = useFormOverlayPortal(popoverRef);
   const listboxId = `${useId()}-listbox`;
   const blocked = disabled || readOnly;
   const selected = options.find((option) => String(option.value) === String(value ?? ''));
@@ -93,12 +100,15 @@ export function UiCombobox({
 
   const firstEnabled = () => filtered.findIndex((option) => !option.disabled);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: The portal binding follows the open state.
   useEffect(() => {
     const trigger = controlRef.current;
     const overlay = popoverRef.current;
-    if (trigger === null || overlay === null) return;
+    const focusReturn = inputRef.current;
+    if (trigger === null || overlay === null || focusReturn === null) return;
     const options: AnchoredOverlayOptions = {
       trigger,
+      focusReturn,
       overlay,
       gapVariable: '--neoverse-combobox-popover-gap',
       leftVariable: '--neoverse-combobox-popover-left',
@@ -106,23 +116,31 @@ export function UiCombobox({
       inlineSizeVariable: '--neoverse-combobox-popover-inline-size',
       matchTriggerWidth: true,
       placement: 'bottom-start',
-      fallbackOpenClass: 'ui-combobox__popover--fallback-open',
+      fallbackOpenClass: 'ui-overlay-panel--fallback-open',
       manual: true,
+      topLayer: false,
       onDismiss: () => setOpen(false),
     };
-    if (open && !blocked) showAnchoredOverlay(options);
-    else hideAnchoredOverlay(options);
+    if (open && !blocked) {
+      showAnchoredOverlay(options);
+      bind(trigger);
+    } else {
+      release();
+      hideAnchoredOverlay(options);
+    }
   }, [open, blocked]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: The binding is released once on unmount.
   useEffect(
     () => () => {
+      release();
       if (popoverRef.current === null) return;
       hideAnchoredOverlay({
         overlay: popoverRef.current,
         gapVariable: '--neoverse-combobox-popover-gap',
         leftVariable: '--neoverse-combobox-popover-left',
         topVariable: '--neoverse-combobox-popover-top',
-        fallbackOpenClass: 'ui-combobox__popover--fallback-open',
+        fallbackOpenClass: 'ui-overlay-panel--fallback-open',
       });
     },
     [],
@@ -142,11 +160,17 @@ export function UiCombobox({
     setActiveIndex(index >= 0 ? index : firstEnabled());
   }
 
+  function focusInput() {
+    restoringInputFocus.current = true;
+    focusElement(inputRef.current);
+    restoringInputFocus.current = false;
+  }
+
   function close(focus = false) {
     setOpen(false);
     setQuery('');
     setActiveIndex(-1);
-    if (focus) inputRef.current?.focus({ preventScroll: true });
+    if (focus) focusInput();
   }
 
   function commit(option: UiComboboxOption) {
@@ -246,7 +270,19 @@ export function UiCombobox({
           aria-autocomplete="list"
           aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
           data-validation={validation}
-          onFocus={openList}
+          onFocus={(event) => {
+            onFocus?.(event);
+            if (!restoringInputFocus.current) openList();
+          }}
+          onBlur={(event) => {
+            delete event.currentTarget.dataset.neoverseFocusOrigin;
+            onBlur?.(event);
+          }}
+          onPointerDown={(event) => {
+            event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
+            markPointerModality(event.currentTarget.ownerDocument);
+            onPointerDown?.(event);
+          }}
           onInput={(event) => {
             setQuery(event.currentTarget.value);
             if (!open) setOpen(true);
@@ -260,12 +296,13 @@ export function UiCombobox({
           tabIndex={-1}
           aria-label={toggleLabel}
           disabled={blocked}
+          onPointerDown={(event) => markPointerModality(event.currentTarget.ownerDocument)}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
             if (open) close(true);
             else {
               openList();
-              inputRef.current?.focus({ preventScroll: true });
+              focusInput();
             }
           }}
         >
@@ -275,55 +312,48 @@ export function UiCombobox({
         </button>
       </div>
 
-      <div
-        ref={popoverRef}
-        id={listboxId}
-        className={mergeClassNames(
-          'ui-overlay-panel ui-combobox__popover nv-presence',
-          getSurfaceClass('auto', 'overlay'),
-        )}
-        data-surface="auto"
-        role="listbox"
-        popover="manual"
-        data-neoverse-motion="pop"
-        data-neoverse-motion-origin="top"
-        onToggle={(event) => {
-          const newState = (event.nativeEvent as Event & { newState?: 'open' | 'closed' }).newState;
-          if (newState !== 'closed') return;
-          if (isOverlayOpen(event.currentTarget, 'ui-combobox__popover--fallback-open')) return;
-          stopOverlayTracking(event.currentTarget);
-          setOpen(false);
-        }}
-      >
-        {filtered.map((option, index) => (
-          <button
-            key={`${String(option.value)}-${option.label}`}
-            id={`${listboxId}-option-${index}`}
-            className="ui-combobox__option"
-            type="button"
-            tabIndex={-1}
-            role="option"
-            disabled={option.disabled}
-            aria-selected={String(option.value) === String(value ?? '')}
-            data-active={index === activeIndex ? '' : undefined}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => commit(option)}
-          >
-            <span className="ui-combobox__option-copy">
-              <span>{option.label}</span>
-              {option.description ? (
-                <span className="ui-combobox__option-description">{option.description}</span>
+      <FormOverlayPortal target={portalTarget} hostRef={portalHost}>
+        <div
+          ref={popoverRef}
+          id={listboxId}
+          className={mergeClassNames(
+            'ui-overlay-panel ui-combobox__popover nv-presence',
+            getSurfaceClass('auto', 'overlay'),
+          )}
+          data-surface="auto"
+          role="listbox"
+          data-neoverse-overlay-motion="local"
+        >
+          {filtered.map((option, index) => (
+            <button
+              key={`${String(option.value)}-${option.label}`}
+              id={`${listboxId}-option-${index}`}
+              className="ui-combobox__option"
+              type="button"
+              tabIndex={-1}
+              role="option"
+              disabled={option.disabled}
+              aria-selected={String(option.value) === String(value ?? '')}
+              data-active={index === activeIndex ? '' : undefined}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => commit(option)}
+            >
+              <span className="ui-combobox__option-copy">
+                <span>{option.label}</span>
+                {option.description ? (
+                  <span className="ui-combobox__option-description">{option.description}</span>
+                ) : null}
+              </span>
+              {String(option.value) === String(value ?? '') ? (
+                <svg className="ui-combobox__check" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
               ) : null}
-            </span>
-            {String(option.value) === String(value ?? '') ? (
-              <svg className="ui-combobox__check" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m5 12 4 4L19 6" />
-              </svg>
-            ) : null}
-          </button>
-        ))}
-        {filtered.length === 0 ? <p className="ui-combobox__empty">{emptyLabel}</p> : null}
-      </div>
+            </button>
+          ))}
+          {filtered.length === 0 ? <p className="ui-combobox__empty">{emptyLabel}</p> : null}
+        </div>
+      </FormOverlayPortal>
 
       {name ? <input type="hidden" name={name} value={value ?? ''} /> : null}
     </div>

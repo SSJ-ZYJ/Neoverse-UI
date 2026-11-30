@@ -58,7 +58,7 @@ test('expansion adapters render their shared semantics on the server', () => {
   expect(html).toContain('aria-valuetext="64%"');
   expect(html).toContain('aria-pressed="true"');
   expect(html).toContain('aria-label="Remove Design"');
-  expect(html).toContain('<fieldset class="ui-input-group"');
+  expect(html).toMatch(/<fieldset[^>]* aria-label="Address"/);
   expect(html).toContain('ui-input-group__addon--prefix');
   expect(html).toContain('ui-input-group__addon--suffix');
   expect(html.match(/type="range"/g)).toHaveLength(2);

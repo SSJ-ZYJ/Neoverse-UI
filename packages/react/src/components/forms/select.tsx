@@ -1,7 +1,6 @@
 import {
   focusElement,
   installFocusModality,
-  isOverlayOpen,
   markPointerModality,
   stopOverlayTracking,
 } from '@neoverse-ui/overlay-runtime';
@@ -20,11 +19,13 @@ import {
   type FormControlValue,
   resolveAriaInvalid,
 } from './form-control.js';
+import { FormOverlayPortal } from './form-overlay-portal.js';
 import {
   closeSelectPopover,
   focusSelectKeyboardTarget,
   openSelectPopover,
 } from './select-overlay.js';
+import { useFormOverlayPortal } from './use-form-overlay-portal.js';
 
 const popoverClasses = `ui-overlay-panel ui-select__popover ${getSurfaceClass('auto', 'overlay')} nv-presence`;
 
@@ -74,7 +75,7 @@ export function UiSelect({
     const details = detailsRef.current;
     if (details !== null) {
       details.open = false;
-      closeSelectPopover(details);
+      closeSelectPopover(details, overlayRef.current);
     }
     setOpen(false);
   }, [blocked]);
@@ -85,21 +86,15 @@ export function UiSelect({
   // by the overlay element, so hold that element rather than re-resolving it
   // from a ref that React has already detached.
   const overlayRef = useRef<HTMLElement | null>(null);
-  // WebKit dismisses the native popover between pointerdown and click, so the
-  // press itself commits an option. The click belonging to that gesture is
-  // ignored, while a click dispatched without a pointer pair still selects.
-  const pointerCommitAt = useRef(Number.NEGATIVE_INFINITY);
-  const restoreTriggerFocus = useRef(false);
+  const { portalTarget, portalHost, bind, release } = useFormOverlayPortal(overlayRef);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: The binding is released once on unmount.
   useEffect(() => {
     installFocusModality(document);
     return () => {
       const overlay = overlayRef.current;
+      release();
       if (overlay === null) return;
       stopOverlayTracking(overlay);
-      if (typeof overlay.showPopover === 'function' && overlay.matches(':popover-open')) {
-        overlay.hidePopover();
-      }
-      overlay.classList.remove('ui-select__popover--fallback-open');
     };
   }, []);
   const selected = options.find((option) => String(option.value) === String(value ?? ''));
@@ -123,12 +118,12 @@ export function UiSelect({
   const onOptionKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'Tab') {
       const closeOnShift = event.shiftKey;
-      const details = event.currentTarget.closest('details');
+      const details = detailsRef.current;
       queueMicrotask(() => {
         if (closeOnShift || !overlayRef.current?.contains(document.activeElement)) {
           if (details !== null) {
             details.open = false;
-            closeSelectPopover(details);
+            closeSelectPopover(details, overlayRef.current);
           }
           setOpen(false);
         }
@@ -157,24 +152,23 @@ export function UiSelect({
 
     if (event.key === 'Escape') {
       event.preventDefault();
-      const details = event.currentTarget.closest('details');
+      const details = detailsRef.current;
       if (details !== null) {
         details.open = false;
-        closeSelectPopover(details);
+        closeSelectPopover(details, overlayRef.current);
         focusElement(details.querySelector<HTMLElement>('.ui-select'), { modality: 'keyboard' });
       }
       setOpen(false);
     }
   };
 
-  const commitOption = (option: UiSelectOption, element: HTMLElement) => {
+  const commitOption = (option: UiSelectOption) => {
     if (option.disabled || disabled || readOnly) return;
     onValueChange?.(option.value);
-    const details = element.closest('details');
-    restoreTriggerFocus.current = details?.open === true;
+    const details = detailsRef.current;
     if (details !== null) {
       details.open = false;
-      closeSelectPopover(details);
+      closeSelectPopover(details, overlayRef.current);
     }
     setOpen(false);
     focusElement(details?.querySelector<HTMLElement>('.ui-select'), { preventScroll: true });
@@ -198,17 +192,11 @@ export function UiSelect({
         }
         setOpen(details.open);
         if (details.open) {
-          openSelectPopover(details);
+          openSelectPopover(details, overlayRef.current);
+          bind(details.querySelector<HTMLElement>('.ui-select'));
         } else {
-          closeSelectPopover(details);
-          // Closing the popover lets the engine move focus to the surrounding
-          // dialog after the commit. Restore the trigger once it has settled.
-          if (restoreTriggerFocus.current) {
-            restoreTriggerFocus.current = false;
-            focusElement(details.querySelector<HTMLElement>('.ui-select'), {
-              preventScroll: true,
-            });
-          }
+          release();
+          closeSelectPopover(details, overlayRef.current);
         }
       }}
     >
@@ -239,8 +227,10 @@ export function UiSelect({
           if (details === null) return;
           details.open = true;
           setOpen(true);
-          openSelectPopover(details);
-          focusSelectKeyboardTarget(details, event.key);
+          openSelectPopover(details, overlayRef.current);
+          if (overlayRef.current !== null) {
+            focusSelectKeyboardTarget(overlayRef.current, event.key);
+          }
         }}
         onPointerDown={(event) => {
           event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
@@ -265,69 +255,53 @@ export function UiSelect({
         </svg>
       </summary>
 
-      <div
-        id={listboxId}
-        ref={(element) => {
-          // Keep the last attached element: React detaches refs before passive
-          // effect cleanup, and the runtime cleanup needs the element identity.
-          if (element !== null) overlayRef.current = element;
-        }}
-        className={popoverClasses}
-        role="listbox"
-        popover="auto"
-        data-neoverse-motion="pop"
-        data-neoverse-motion-origin="top"
-        onToggle={(event) => {
-          const popover = event.currentTarget;
-          if (isOverlayOpen(popover, 'ui-select__popover--fallback-open')) return;
-          stopOverlayTracking(popover);
-          const details = popover.closest('details');
-          if (details?.open) details.open = false;
-          setOpen(false);
-        }}
-      >
-        {options.map((option) => {
-          const selectedOption = String(option.value) === String(value ?? '');
-          return (
-            <button
-              key={String(option.value)}
-              className="ui-select__option"
-              type="button"
-              tabIndex={-1}
-              role="option"
-              disabled={option.disabled}
-              aria-selected={selectedOption}
-              onPointerDown={(event) => {
-                const trigger = event.currentTarget
-                  .closest('details')
-                  ?.querySelector<HTMLElement>('.ui-select');
-                if (trigger) trigger.dataset.neoverseFocusOrigin = 'pointer';
-                markPointerModality(event.currentTarget.ownerDocument);
-                if (!event.isPrimary || event.button !== 0) return;
-                pointerCommitAt.current = performance.now();
-                commitOption(option, event.currentTarget);
-              }}
-              onClick={(event) => {
-                if (performance.now() - pointerCommitAt.current < 500) return;
-                commitOption(option, event.currentTarget);
-              }}
-              onKeyDown={onOptionKeyDown}
-            >
-              <span>{option.label}</span>
-              {selectedOption ? (
-                <svg
-                  className="ui-select__check nv-appear"
-                  data-neoverse-motion="pop"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path d="m5 12 4 4L19 6" />
-                </svg>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
+      <FormOverlayPortal target={portalTarget} hostRef={portalHost}>
+        <div
+          id={listboxId}
+          ref={(element) => {
+            // Keep the last attached element: React detaches refs before passive
+            // effect cleanup, and the runtime cleanup needs the element identity.
+            if (element !== null) overlayRef.current = element;
+          }}
+          className={popoverClasses}
+          role="listbox"
+          data-neoverse-overlay-motion="local"
+        >
+          {options.map((option) => {
+            const selectedOption = String(option.value) === String(value ?? '');
+            return (
+              <button
+                key={String(option.value)}
+                className="ui-select__option"
+                type="button"
+                tabIndex={-1}
+                role="option"
+                disabled={option.disabled}
+                aria-selected={selectedOption}
+                onPointerDown={(event) => {
+                  const trigger = detailsRef.current?.querySelector<HTMLElement>('.ui-select');
+                  if (trigger) trigger.dataset.neoverseFocusOrigin = 'pointer';
+                  markPointerModality(event.currentTarget.ownerDocument);
+                }}
+                onClick={() => commitOption(option)}
+                onKeyDown={onOptionKeyDown}
+              >
+                <span>{option.label}</span>
+                {selectedOption ? (
+                  <svg
+                    className="ui-select__check nv-appear"
+                    data-neoverse-motion="pop"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path d="m5 12 4 4L19 6" />
+                  </svg>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </FormOverlayPortal>
 
       {name ? <input type="hidden" name={name} value={value ?? ''} disabled={disabled} /> : null}
     </details>

@@ -22,7 +22,8 @@ test('combobox exposes a labelled listbox and its selected value', () => {
   expect(html).toContain('aria-autocomplete="list"');
   expect(html).toContain('value="Design"');
   expect(html).toContain('role="listbox"');
-  expect(html).toContain('popover="manual"');
+  expect(html).not.toContain('popover="manual"');
+  expect(html).toContain('data-neoverse-overlay-motion="local"');
   expect(html).toContain('aria-label="Toggle options"');
 });
 

@@ -108,7 +108,7 @@ test('form controls preserve native props and compose canonical classes', () => 
   expect(selectHtml).toContain('aria-expanded="false"');
   expect(selectHtml).toContain('class="ui-select__indicator"');
   expect(selectHtml).toContain('role="listbox"');
-  expect(selectHtml).toContain('popover="auto"');
+  expect(selectHtml).not.toContain('popover="auto"');
   expect(selectHtml).toContain('type="hidden" name="runtime" value="native"');
 });
 

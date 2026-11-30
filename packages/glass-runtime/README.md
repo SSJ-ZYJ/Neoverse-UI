@@ -22,8 +22,8 @@ and Disclosure classes, plus `UiTable`, prose tables and prose details. It draws
 visible internal cell borders on the same canvas, while CSS keeps the table's
 single backdrop filter. The final row's local lower catch stays on the CSS edge
 path only, so the renderer's perimeter is not doubled by a second mint line.
-A Select panel in the browser top layer uses a local CSS
-edge field because the shared canvas cannot paint above that layer. The optional
+Form panels use the shared CSS edge field described in the
+[Overlay Contract](../../docs/architecture/overlay-contract.md). The optional
 historical `native` backend does not extend its displacement filters to these
 implicit control, disclosure and table surfaces. Native text inputs, disclosures and table grids inside
 top-layer popovers or modals retain their existing inset styling because the

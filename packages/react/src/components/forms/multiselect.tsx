@@ -1,9 +1,9 @@
 import {
   type AnchoredOverlayOptions,
+  focusElement,
   hideAnchoredOverlay,
-  isOverlayOpen,
+  markPointerModality,
   showAnchoredOverlay,
-  stopOverlayTracking,
 } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import {
@@ -23,6 +23,8 @@ import {
   type FormControlValue,
   resolveAriaInvalid,
 } from './form-control.js';
+import { FormOverlayPortal } from './form-overlay-portal.js';
+import { useFormOverlayPortal } from './use-form-overlay-portal.js';
 
 export interface UiMultiSelectProps
   extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'onChange' | 'children' | 'size'> {
@@ -56,6 +58,9 @@ export function UiMultiSelect({
   readOnly = false,
   name,
   id,
+  onBlur,
+  onFocus,
+  onPointerDown,
   'aria-invalid': ariaInvalid,
   ...props
 }: UiMultiSelectProps) {
@@ -63,10 +68,11 @@ export function UiMultiSelect({
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
   const [exiting, setExiting] = useState<UiComboboxOption[]>([]);
-  const exitTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const restoringInputFocus = useRef(false);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const { portalTarget, portalHost, bind, release } = useFormOverlayPortal(popoverRef);
   const listboxId = `${useId()}-listbox`;
   const blocked = disabled || readOnly;
   const selectedOptions = value
@@ -95,9 +101,11 @@ export function UiMultiSelect({
   useEffect(() => {
     const trigger = fieldRef.current;
     const overlay = popoverRef.current;
-    if (trigger === null || overlay === null) return;
+    const focusReturn = inputRef.current;
+    if (trigger === null || overlay === null || focusReturn === null) return;
     const overlayOptions: AnchoredOverlayOptions = {
       trigger,
+      focusReturn,
       overlay,
       gapVariable: '--neoverse-combobox-popover-gap',
       leftVariable: '--neoverse-combobox-popover-left',
@@ -105,25 +113,31 @@ export function UiMultiSelect({
       inlineSizeVariable: '--neoverse-combobox-popover-inline-size',
       matchTriggerWidth: true,
       placement: 'bottom-start',
-      fallbackOpenClass: 'ui-combobox__popover--fallback-open',
+      fallbackOpenClass: 'ui-overlay-panel--fallback-open',
       manual: true,
+      topLayer: false,
       onDismiss: () => setOpen(false),
     };
-    if (open && !blocked) showAnchoredOverlay(overlayOptions);
-    else hideAnchoredOverlay(overlayOptions);
+    if (open && !blocked) {
+      showAnchoredOverlay(overlayOptions);
+      bind(trigger);
+    } else {
+      release();
+      hideAnchoredOverlay(overlayOptions);
+    }
   }, [open, blocked, value]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: The binding is released once on unmount.
   useEffect(
     () => () => {
-      for (const timer of exitTimers.current.values()) clearTimeout(timer);
-      exitTimers.current.clear();
+      release();
       if (popoverRef.current === null) return;
       hideAnchoredOverlay({
         overlay: popoverRef.current,
         gapVariable: '--neoverse-combobox-popover-gap',
         leftVariable: '--neoverse-combobox-popover-left',
         topVariable: '--neoverse-combobox-popover-top',
-        fallbackOpenClass: 'ui-combobox__popover--fallback-open',
+        fallbackOpenClass: 'ui-overlay-panel--fallback-open',
       });
     },
     [],
@@ -140,11 +154,17 @@ export function UiMultiSelect({
     setActiveIndex(firstEnabled());
   }
 
+  function focusInput() {
+    restoringInputFocus.current = true;
+    focusElement(inputRef.current);
+    restoringInputFocus.current = false;
+  }
+
   function close(focus = false) {
     setOpen(false);
     setQuery('');
     setActiveIndex(-1);
-    if (focus) inputRef.current?.focus({ preventScroll: true });
+    if (focus) focusInput();
   }
 
   function commitSelection(next: FormControlValue[]) {
@@ -154,20 +174,15 @@ export function UiMultiSelect({
   function toggleValue(option: UiComboboxOption) {
     if (blocked || optionDisabled(option)) return;
     if (isSelected(option.value)) {
-      commitSelection(value.filter((entry) => String(entry) !== String(option.value)));
+      removeValue(option.value);
     } else {
       commitSelection([...value, option.value]);
       const key = String(option.value);
-      const timer = exitTimers.current.get(key);
-      if (timer !== undefined) {
-        clearTimeout(timer);
-        exitTimers.current.delete(key);
-        setExiting((current) => current.filter((entry) => String(entry.value) !== key));
-      }
+      setExiting((current) => current.filter((entry) => String(entry.value) !== key));
     }
     setQuery('');
     setActiveIndex(firstEnabled());
-    inputRef.current?.focus({ preventScroll: true });
+    focusInput();
   }
 
   function animateExit(optionsToExit: UiComboboxOption[]) {
@@ -178,29 +193,13 @@ export function UiMultiSelect({
       ),
       ...optionsToExit,
     ]);
-    for (const option of optionsToExit) {
-      const key = String(option.value);
-      const existing = exitTimers.current.get(key);
-      if (existing !== undefined) clearTimeout(existing);
-      exitTimers.current.set(
-        key,
-        setTimeout(() => {
-          setExiting((current) => current.filter((entry) => String(entry.value) !== key));
-          exitTimers.current.delete(key);
-        }, 180),
-      );
-    }
   }
 
   function removeValue(entry: FormControlValue) {
     if (blocked) return;
-    const option = selectedOptions.find(
-      (entryOption) => String(entryOption.value) === String(entry),
-    ) ?? {
-      value: entry,
-      label: String(entry),
-    };
-    animateExit([option]);
+    const option = selectedOptions.find((selected) => String(selected.value) === String(entry));
+    if (option !== undefined) animateExit([option]);
+    if (fieldRef.current?.contains(fieldRef.current.ownerDocument.activeElement)) focusInput();
     commitSelection(value.filter((current) => String(current) !== String(entry)));
   }
 
@@ -267,7 +266,8 @@ export function UiMultiSelect({
         {selectedOptions.map((option) => (
           <UiTag
             key={String(option.value)}
-            className="ui-multiselect__tag"
+            className="ui-multiselect__tag nv-appear"
+            data-neoverse-motion="fade"
             size="sm"
             variant="neutral"
             removable
@@ -277,19 +277,25 @@ export function UiMultiSelect({
             {option.label}
           </UiTag>
         ))}
-        {exiting.map((option) => (
-          <UiTag
-            key={`exit-${String(option.value)}`}
-            className="ui-multiselect__tag"
-            data-exiting=""
-            size="sm"
-            variant="neutral"
-            removable
-            removeLabel={`${removeLabel}: ${option.label}`}
-          >
-            {option.label}
-          </UiTag>
-        ))}
+        {exiting
+          .filter((option) => !isSelected(option.value))
+          .map((option) => (
+            <UiTag
+              key={`exit-${String(option.value)}`}
+              className="ui-multiselect__tag nv-vanish"
+              data-neoverse-motion="fade"
+              size="sm"
+              variant="neutral"
+              removable
+              inert
+              onAnimationEnd={(event) => {
+                if (event.target !== event.currentTarget) return;
+                setExiting((current) => current.filter((entry) => entry !== option));
+              }}
+            >
+              {option.label}
+            </UiTag>
+          ))}
         <input
           {...props}
           ref={inputRef}
@@ -308,7 +314,19 @@ export function UiMultiSelect({
           aria-activedescendant={activeId}
           aria-autocomplete="list"
           aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
-          onFocus={openList}
+          onFocus={(event) => {
+            onFocus?.(event);
+            if (!restoringInputFocus.current) openList();
+          }}
+          onBlur={(event) => {
+            delete event.currentTarget.dataset.neoverseFocusOrigin;
+            onBlur?.(event);
+          }}
+          onPointerDown={(event) => {
+            event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
+            markPointerModality(event.currentTarget.ownerDocument);
+            onPointerDown?.(event);
+          }}
           onInput={(event) => {
             setQuery(event.currentTarget.value);
             if (!open) setOpen(true);
@@ -324,6 +342,10 @@ export function UiMultiSelect({
             title={clearLabel}
             onClick={(event) => {
               event.stopPropagation();
+              animateExit(selectedOptions);
+              if (event.currentTarget === event.currentTarget.ownerDocument.activeElement) {
+                focusInput();
+              }
               commitSelection([]);
             }}
           >
@@ -338,13 +360,14 @@ export function UiMultiSelect({
           tabIndex={-1}
           aria-label={toggleLabel}
           disabled={blocked}
+          onPointerDown={(event) => markPointerModality(event.currentTarget.ownerDocument)}
           onMouseDown={(event) => event.preventDefault()}
           onClick={(event) => {
             event.stopPropagation();
             if (open) close(true);
             else {
               openList();
-              inputRef.current?.focus({ preventScroll: true });
+              focusInput();
             }
           }}
         >
@@ -354,56 +377,49 @@ export function UiMultiSelect({
         </button>
       </div>
 
-      <div
-        ref={popoverRef}
-        id={listboxId}
-        className={mergeClassNames(
-          'ui-overlay-panel ui-combobox__popover nv-presence',
-          getSurfaceClass('auto', 'overlay'),
-        )}
-        data-surface="auto"
-        role="listbox"
-        aria-multiselectable="true"
-        popover="manual"
-        data-neoverse-motion="pop"
-        data-neoverse-motion-origin="top"
-        onToggle={(event) => {
-          const newState = (event.nativeEvent as Event & { newState?: 'open' | 'closed' }).newState;
-          if (newState !== 'closed') return;
-          if (isOverlayOpen(event.currentTarget, 'ui-combobox__popover--fallback-open')) return;
-          stopOverlayTracking(event.currentTarget);
-          setOpen(false);
-        }}
-      >
-        {filtered.map((option, index) => (
-          <button
-            key={`${String(option.value)}-${option.label}`}
-            id={`${listboxId}-option-${index}`}
-            className="ui-combobox__option"
-            type="button"
-            tabIndex={-1}
-            role="option"
-            disabled={optionDisabled(option)}
-            aria-selected={isSelected(option.value)}
-            data-active={index === activeIndex ? '' : undefined}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => toggleValue(option)}
-          >
-            <span className="ui-combobox__option-copy">
-              <span>{option.label}</span>
-              {option.description ? (
-                <span className="ui-combobox__option-description">{option.description}</span>
+      <FormOverlayPortal target={portalTarget} hostRef={portalHost}>
+        <div
+          ref={popoverRef}
+          id={listboxId}
+          className={mergeClassNames(
+            'ui-overlay-panel ui-combobox__popover nv-presence',
+            getSurfaceClass('auto', 'overlay'),
+          )}
+          data-surface="auto"
+          role="listbox"
+          aria-multiselectable="true"
+          data-neoverse-overlay-motion="local"
+        >
+          {filtered.map((option, index) => (
+            <button
+              key={`${String(option.value)}-${option.label}`}
+              id={`${listboxId}-option-${index}`}
+              className="ui-combobox__option"
+              type="button"
+              tabIndex={-1}
+              role="option"
+              disabled={optionDisabled(option)}
+              aria-selected={isSelected(option.value)}
+              data-active={index === activeIndex ? '' : undefined}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => toggleValue(option)}
+            >
+              <span className="ui-combobox__option-copy">
+                <span>{option.label}</span>
+                {option.description ? (
+                  <span className="ui-combobox__option-description">{option.description}</span>
+                ) : null}
+              </span>
+              {isSelected(option.value) ? (
+                <svg className="ui-combobox__check" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
               ) : null}
-            </span>
-            {isSelected(option.value) ? (
-              <svg className="ui-combobox__check" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m5 12 4 4L19 6" />
-              </svg>
-            ) : null}
-          </button>
-        ))}
-        {filtered.length === 0 ? <p className="ui-combobox__empty">{emptyLabel}</p> : null}
-      </div>
+            </button>
+          ))}
+          {filtered.length === 0 ? <p className="ui-combobox__empty">{emptyLabel}</p> : null}
+        </div>
+      </FormOverlayPortal>
 
       {name
         ? value.map((entry) => (

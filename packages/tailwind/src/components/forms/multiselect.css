@@ -17,39 +17,8 @@
     cursor: text;
   }
 
-  .ui-multiselect__field:focus-within {
-    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-    outline-offset: var(--neoverse-focus-ring-offset);
-  }
-
   .ui-multiselect__tag {
     max-inline-size: var(--neoverse-multiselect-tag-max-inline-size);
-    transition:
-      opacity var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing),
-      scale var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing),
-      translate var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing);
-  }
-
-  @starting-style {
-    .ui-multiselect__tag {
-      opacity: 0;
-      scale: var(--neoverse-motion-scale-near);
-      translate: 0 var(--neoverse-motion-distance-near);
-    }
-  }
-
-  .ui-multiselect__tag[data-exiting] {
-    pointer-events: none;
-    animation: ui-multiselect-tag-out var(--neoverse-motion-exit-duration)
-      var(--neoverse-motion-exit-easing) forwards;
-  }
-
-  @keyframes ui-multiselect-tag-out {
-    to {
-      opacity: 0;
-      scale: var(--neoverse-motion-scale-near);
-      translate: 0 calc(var(--neoverse-motion-distance-near) * -1);
-    }
   }
 
   .ui-multiselect__input {

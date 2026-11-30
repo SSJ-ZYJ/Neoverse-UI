@@ -5,9 +5,9 @@ Status: adopted
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: d986e19cc9b6454295caa5a88547b0dcd3e9925dcc79d8842c0b0988ae3a4d0a -->
+<!-- Source-SHA256: d79fc3f09b9bc4e2f659824981b9639fd669fd3075f951e4aa59c0f804fc2c9c -->
 
-Neoverse-UI 对锚定的顶层界面使用同一套浮层行为规则。Popover、DropdownMenu 与 Select 共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。原生顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
+Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、DropdownMenu 与四种表单面板共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 
 ## 运行时归属
 
@@ -30,9 +30,11 @@ Neoverse-UI 对锚定的顶层界面使用同一套浮层行为规则。Popover�
 
 ## 顶层行为
 
-Popover、DropdownMenu、Select 与 ContextMenu 在首选浏览器路径使用 `popover="auto"`，提供原生顶层堆叠与轻触关闭；悬浮卡是下述例外。回退路径保持相同的运行时计算 `position: fixed`、`top` 与 `left` 规则，仅通过回退类改变可见性。
+Popover、DropdownMenu 与 ContextMenu 在首选浏览器路径使用 `popover="auto"`，提供原生顶层堆叠与轻触关闭。回退路径保持相同的运行时计算 `position: fixed`、`top` 与 `left` 规则，仅通过回退类改变可见性。
 
-固定定位回退不是浏览器顶层。层级变量只能在所在的层叠上下文内排序，无法把面板抬到较低祖先上下文的兄弟元素之上。此规则适用于所有锚定面板，包括 Select 和 ContextMenu 子菜单。应避免让浮层祖先落入较低的层叠上下文；组合明确隔离层级时，应避免裁剪浮层宿主，并把宿主放在它要覆盖的兄弟元素之上。单独调高面板层级无法解决祖先层级冲突。
+Select、Combobox、MultiSelect 与 DatePicker 在所有浏览器中都使用文档浮层。面板挂载到文档 body，高于普通内容但低于更高的浮动界面，并通过 Portal 桥接保留调用位置的材质作用域。共享运行时负责定位、外部关闭与焦点。
+
+文档中的固定面板不是浏览器顶层。层级变量只能在所在的层叠上下文内排序，无法把面板抬到较低祖先上下文的兄弟元素之上。此规则适用于所有文档浮层锚定面板。应避免让浮层祖先落入较低的层叠上下文；组合明确隔离层级时，应避免裁剪浮层宿主，并把宿主放在它要覆盖的兄弟元素之上。单独调高面板层级无法解决祖先层级冲突。
 
 悬浮卡在所有浏览器中刻意使用文档浮层：它传送到 body，且不调用 `showPopover`，因此更高层的浮动工具栏、媒体播放器、Toast 与模态表面仍绘制在它之上。卡片仍高于普通页面内容，并通过 Portal 脱离触发器被裁剪或变换的祖先。因此，从原生模态或 Popover 内部触发的悬浮卡需要该表面自身的层级；默认文档浮层位于其下。
 
@@ -46,7 +48,7 @@ Popover、DropdownMenu、Select 与 ContextMenu 在首选浏览器路径使用 `
 4. 如果面板应在上方却不在，检查 Portal 宿主与每一级祖先层叠上下文；较低上下文内的 `z-index` 无法逃逸。
 5. 调整层级后，确认材质类仍在（`material-role-overlay`），玻璃滤镜与边缘完整。不要用不透明覆盖或移除材质来修复层级。
 
-通用极光玻璃材质辅助类不得用 `position: relative` 替换顶层定位。因此浮层面板与 Select 弹出层直接拥有自己的定位上下文。
+通用极光玻璃材质辅助类不得用 `position: relative` 替换运行时定位。因此浮层面板与表单弹出层直接拥有自己的定位上下文。
 
 原生与回退浮层都在面板本地绘制玻璃细边。圆角透明度遮罩将材质的背景提亮限制在轮廓上，左上与右下的覆盖率更高。面板本体仍使用独立的模糊；共享 WebGL 画布不重复绘制这些边缘。
 
@@ -62,7 +64,7 @@ Popover、DropdownMenu、Select 与 ContextMenu 在首选浏览器路径使用 `
 
 ## 共享元素动画
 
-Popover、DropdownMenu 与 Select 从触发器的视口矩形展开，关闭时收回触发器。ContextMenu 以唤出位置为起点，子菜单以父菜单行为起点。切换菜单行会从新行播放展开动画，再次激活同一行不会重播。
+Popover 与 DropdownMenu 从触发器的视口矩形展开，关闭时收回触发器。ContextMenu 以唤出位置为起点，子菜单以父菜单行为起点。切换菜单行会从新行播放展开动画，再次激活同一行不会重播。表单面板原地淡入淡出，不改变内容尺寸。
 
 Dialog 默认以打开前聚焦的元素为起点。Vue 和 React 都可通过 `motionSource` 指定另一元素，例如指针事件的 `event.currentTarget`；传 `null` 则保留默认出入场动画。此属性不改变焦点归还目标。打开时选定来源，关闭时重新测量；如果触发器移动，面板会收回其当前位置。来源隐藏、离开文档或不存在时，回退到默认出入场动画。
 
@@ -105,7 +107,7 @@ Dialog 在遮罩上使用专用的半透明底色 `--neoverse-dialog-background`
 
 ## Select 复用
 
-`UiSelect` 保留既有 combobox/listbox 行为，但面板定位与跟踪委托给同一个浮层运行时。Select 不得重新引入独立的 fixed/absolute 定位实现。
+`UiSelect` 保留既有 combobox/listbox 行为，但面板定位与跟踪委托给同一个浮层运行时，并使用文档浮层层级。Select 不得重新引入独立的 fixed/absolute 定位实现。
 
 ## 验证
 
@@ -113,7 +115,7 @@ Dialog 在遮罩上使用专用的半透明底色 `--neoverse-dialog-background`
 
 1. 放置、翻转、限制与超大面板的运行时单测；
 2. Vue/React 组件接口测试，覆盖角色、属性与禁用状态；
-3. Playwright 浏览器测试，覆盖真实 Popover 行为、Escape、轻触关闭、焦点恢复、键盘导航、视口包含以及既有 Select 顶层回归。
+3. Playwright 浏览器测试，覆盖真实 Popover 行为、Escape、轻触关闭、焦点恢复、键盘导航、视口包含，以及更高浮动界面覆盖表单面板的重叠回归。
 
 专门的交互测试还会在挂载 Vue/React 测试组件前禁用 `HTMLElement.prototype.showPopover` / `hidePopover`，强制固定定位回退，而不是依赖浏览器默认支持。额外的受控/只读/重置场景通过 `contract-fixtures=1` 选择启用；它们不改变默认 Design Lab 布局。
 

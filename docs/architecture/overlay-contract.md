@@ -4,7 +4,7 @@ Status: adopted
 
 [Chinese](../zh-CN/architecture/overlay-contract.md)
 
-Neoverse-UI uses one overlay contract for anchored top-layer UI. Popover, DropdownMenu, and Select share the same framework-agnostic positioning runtime and resolve their Overlay recipe from the local material scope.
+Neoverse-UI uses one overlay contract for anchored UI. Popover, DropdownMenu, and the four form panels share the same framework-agnostic positioning runtime and resolve their Overlay recipe from the local material scope.
 
 ## Runtime ownership
 
@@ -34,15 +34,16 @@ or scaled containing-block support to the fallback contract.
 
 ## Top-layer behavior
 
-Popover, DropdownMenu, Select, and ContextMenu use `popover="auto"` in the preferred browser path. This supplies native top-layer stacking and light dismiss; HoverCard is the exception below. The fallback path keeps the same runtime-computed `position: fixed`, `top`, and `left` contract and only changes visibility through the fallback class.
+Popover, DropdownMenu, and ContextMenu use `popover="auto"` in the preferred browser path. This supplies native top-layer stacking and light dismiss. Their fallback path keeps the same runtime-computed `position: fixed`, `top`, and `left` contract and uses a class to control visibility.
 
-The fixed fallback is not a top layer. Its layer token orders panels within
-their stacking context; it cannot promote them above a sibling of a lower
-ancestor context. This applies to every anchored panel, including Select and
-ContextMenu submenus. Keep overlay-bearing ancestors out of lower stacking
-contexts where possible. If a composition intentionally isolates its layers,
-keep the overlay-bearing host unclipped and order it above the siblings it
-must cover. Raising individual panel layer values does not resolve an ancestor
+Select, Combobox, MultiSelect, and DatePicker use the document overlay layer in every browser. Their panels mount at the document body, stay above ordinary content but below higher floating chrome, and retain the invocation's material scope through the portal bridge. The shared runtime owns their positioning, outside dismissal, and focus.
+
+A fixed panel in the document is not a top-layer element. Its layer token orders
+panels within their stacking context; it cannot promote them above a sibling of
+a lower ancestor context. This applies to every document-layer anchored panel.
+Keep overlay-bearing ancestors out of lower stacking contexts where possible.
+If a composition intentionally isolates its layers, keep the overlay-bearing
+host unclipped and order it above the siblings it must cover. Raising individual panel layer values does not resolve an ancestor
 conflict.
 
 HoverCard deliberately uses the document overlay layer in every browser. It
@@ -75,7 +76,7 @@ layer-selection error, not a fill or shadow problem.
    (`material-role-overlay`) with its Glass filter and rim. Do not repair
    layering by making the overlay opaque or by removing its material.
 
-Generic Aurora Glass material helpers must not replace top-layer positioning with `position: relative`. Overlay panels and Select popovers therefore own their positioning context directly.
+Generic Aurora Glass material helpers must not replace runtime positioning with `position: relative`. Overlay panels and form popovers therefore own their positioning context directly.
 
 A native top-layer element keeps its DOM ancestry. On a real portal, the shared
 bridge mirrors the invocation's CSS-resolved material to the destination host,
@@ -97,7 +98,7 @@ A dismiss is a request to change controlled `open`. After the parent update, ada
 
 ## Shared-element motion
 
-Popover, DropdownMenu, and Select expand from their trigger's viewport rectangle and collapse back to it. A ContextMenu uses the invocation point; its submenu uses the parent row. Switching rows replays the entrance from the new row, but reactivating the same row does not restart it.
+Popover and DropdownMenu expand from their trigger's viewport rectangle and collapse back to it. A ContextMenu uses the invocation point; its submenu uses the parent row. Switching rows replays the entrance from the new row, but reactivating the same row does not restart it. Form panels fade in place without changing the size of their contents.
 
 Dialog uses the element focused immediately before opening. Pass `motionSource` in Vue or React to use a different element, such as `event.currentTarget` from a pointer handler, or pass `null` to keep the default presence effect. This prop does not change where focus returns. The source is selected at open time and measured again on dismissal, so a moved trigger remains the destination. A hidden, disconnected, or missing source falls back to the default presence effect.
 
@@ -164,7 +165,7 @@ The contract is covered at three levels:
 
 1. runtime unit tests for placement, flip, clamp, and oversized panels;
 2. Vue/React component contract tests for roles, attributes, and disabled state;
-3. Playwright browser tests for real Popover behavior, Escape, light dismiss, focus restoration, keyboard navigation, viewport containment, and the existing Select top-layer regression.
+3. Playwright browser tests for real Popover behavior, Escape, light dismiss, focus restoration, keyboard navigation, viewport containment, and higher chrome overlapping a form panel.
 
 Dedicated interaction tests also disable `HTMLElement.prototype.showPopover` / `hidePopover` before mounting the Vue/React fixtures, forcing the fixed-position fallback rather than relying on the browser's default support. Additional controlled/readonly/reset scenarios are opt-in through `contract-fixtures=1`; they do not alter the default Design Lab layout.
 

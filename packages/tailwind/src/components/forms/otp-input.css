@@ -29,7 +29,7 @@
     letter-spacing: normal;
   }
 
-  .ui-otp__input.ui-input:focus-visible {
+  .ui-otp__input.ui-input:focus-visible:not([data-neoverse-focus-origin='pointer']) {
     box-shadow: var(--neoverse-otp-cell-focus-shadow);
   }
 

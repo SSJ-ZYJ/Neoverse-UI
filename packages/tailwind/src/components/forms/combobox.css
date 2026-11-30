@@ -66,22 +66,8 @@
     padding: var(--neoverse-space-1);
   }
 
-  .ui-combobox__popover:popover-open,
-  .ui-combobox__popover--fallback-open {
+  .ui-overlay-panel.ui-combobox__popover.ui-overlay-panel--fallback-open {
     display: grid;
-  }
-
-  .ui-combobox__popover::after,
-  .ui-date-picker__popover::after {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
-      var(--neoverse-color-border-subtle);
-    border-radius: inherit;
-    background-image: var(--neoverse-effect-overlay-sheen);
-    pointer-events: none;
-    content: '';
   }
 
   .ui-combobox__option {

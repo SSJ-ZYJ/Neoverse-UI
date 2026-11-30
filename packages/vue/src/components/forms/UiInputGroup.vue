@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { useSlots } from 'vue';
 import type { InputGroupProps } from '../../types';
 
@@ -7,11 +8,13 @@ const props = withDefaults(defineProps<InputGroupProps>(), {
   validation: 'none',
 });
 const slots = useSlots();
+const surfaceClass = getSurfaceClass('auto', 'field');
 </script>
 
 <template>
   <fieldset
     class="ui-input-group"
+    :class="surfaceClass"
     :aria-label="props.ariaLabel"
     :data-disabled="props.disabled ? '' : undefined"
     :data-validation="props.validation"

@@ -1,3 +1,4 @@
+import { getSurfaceClass } from '@neoverse-ui/tokens';
 import type { FieldsetHTMLAttributes, ReactNode } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import type { FormControlValidation } from './form-control.js';
@@ -25,7 +26,7 @@ export function UiInputGroup({
   return (
     <fieldset
       {...rest}
-      className={mergeClassNames('ui-input-group', className)}
+      className={mergeClassNames('ui-input-group', getSurfaceClass('auto', 'field'), className)}
       aria-label={ariaLabel}
       data-disabled={disabled ? '' : undefined}
       data-validation={validation}

@@ -25,10 +25,7 @@
 
 /* Each frame section is a glass stacking context. Lift the section, not its
    descendants, so an inline panel stays above the next specimen without hover or focus. */
-[data-playground-view='frame']
-  .playground-specimen-section:has(
-    :is(.ui-overlay-panel--fallback-open, .ui-select__popover--fallback-open)
-  ) {
+[data-playground-view='frame'] .playground-specimen-section:has(.ui-overlay-panel--fallback-open) {
   z-index: var(--neoverse-layout-layer-overlay);
 }
 

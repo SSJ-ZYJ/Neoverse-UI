@@ -3,16 +3,15 @@ import {
   type AnchoredOverlayOptions,
   focusElement,
   hideAnchoredOverlay,
-  isOverlayOpen,
+  markPointerModality,
   showAnchoredOverlay,
-  stopOverlayTracking,
 } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
 import type { ComboboxOption, FormControlValue, MultiSelectProps } from '../../types';
 import UiTag from '../display/UiTag.vue';
-import { presence } from '../motion/presence';
 import { resolveAriaInvalid } from './form-control';
+import { useFormOverlayPortal } from './form-overlay-portal';
 
 defineOptions({ inheritAttrs: false });
 
@@ -37,9 +36,12 @@ const attrs = useAttrs();
 const fieldRef = ref<HTMLElement | null>(null);
 const inputRef = ref<HTMLInputElement | null>(null);
 const popoverRef = ref<HTMLElement | null>(null);
+// biome-ignore lint/correctness/noUnusedVariables: portalHost is the template ref.
+const { portalHost, portalTarget, bind, release } = useFormOverlayPortal(popoverRef);
 const open = ref(false);
 const query = ref('');
 const activeIndex = ref(-1);
+let restoringInputFocus = false;
 const listboxId = `${useId()}-listbox`;
 const popoverSurfaceClass = getSurfaceClass('auto', 'overlay');
 
@@ -89,9 +91,11 @@ function optionDisabled(option: ComboboxOption) {
 function overlayOptions(): AnchoredOverlayOptions | undefined {
   const trigger = fieldRef.value;
   const overlay = popoverRef.value;
-  if (trigger === null || overlay === null) return undefined;
+  const focusReturn = inputRef.value;
+  if (trigger === null || overlay === null || focusReturn === null) return undefined;
   return {
     trigger,
+    focusReturn,
     overlay,
     gapVariable: '--neoverse-combobox-popover-gap',
     leftVariable: '--neoverse-combobox-popover-left',
@@ -99,8 +103,9 @@ function overlayOptions(): AnchoredOverlayOptions | undefined {
     inlineSizeVariable: '--neoverse-combobox-popover-inline-size',
     matchTriggerWidth: true,
     placement: 'bottom-start',
-    fallbackOpenClass: 'ui-combobox__popover--fallback-open',
+    fallbackOpenClass: 'ui-overlay-panel--fallback-open',
     manual: true,
+    topLayer: false,
     onDismiss: () => close(),
   };
 }
@@ -109,8 +114,13 @@ async function syncOverlay(value: boolean) {
   await nextTick();
   const options = overlayOptions();
   if (options === undefined) return;
-  if (value && !blocked.value) showAnchoredOverlay(options);
-  else hideAnchoredOverlay(options);
+  if (value && !blocked.value) {
+    showAnchoredOverlay(options);
+    bind(options.trigger);
+  } else {
+    release();
+    hideAnchoredOverlay(options);
+  }
 }
 
 function firstEnabledIndex() {
@@ -125,13 +135,35 @@ function openList() {
   void syncOverlay(true);
 }
 
+function focusInput() {
+  restoringInputFocus = true;
+  focusElement(inputRef.value);
+  restoringInputFocus = false;
+}
+
+function markInputPointerFocus(event: PointerEvent) {
+  const input = event.currentTarget as HTMLInputElement;
+  input.dataset.neoverseFocusOrigin = 'pointer';
+  markPointerModality(input.ownerDocument);
+}
+
+function clearInputFocusOrigin(event: FocusEvent) {
+  delete (event.currentTarget as HTMLInputElement).dataset.neoverseFocusOrigin;
+}
+
+function releaseChipFocus(element: Element) {
+  if (!(element instanceof HTMLElement)) return;
+  if (element.contains(element.ownerDocument.activeElement)) focusInput();
+  element.inert = true;
+}
+
 function close(focus = false) {
   if (!open.value) return;
   open.value = false;
   query.value = '';
   activeIndex.value = -1;
   void syncOverlay(false);
-  if (focus) focusElement(inputRef.value, { preventScroll: true, modality: 'keyboard' });
+  if (focus) focusInput();
 }
 
 function commitSelection(next: FormControlValue[]) {
@@ -148,7 +180,7 @@ function toggleValue(option: ComboboxOption) {
   }
   query.value = '';
   activeIndex.value = firstEnabledIndex();
-  void nextTick().then(() => inputRef.value?.focus({ preventScroll: true }));
+  focusInput();
 }
 
 function removeValue(value: FormControlValue) {
@@ -156,8 +188,9 @@ function removeValue(value: FormControlValue) {
   commitSelection(props.modelValue.filter((entry) => String(entry) !== String(value)));
 }
 
-function clearAll() {
+function clearAll(event: MouseEvent) {
   if (blocked.value) return;
+  if (event.currentTarget === inputRef.value?.ownerDocument.activeElement) focusInput();
   commitSelection([]);
 }
 
@@ -229,19 +262,13 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-function onPopoverToggle(event: Event) {
-  const popover = event.currentTarget as HTMLElement;
-  const newState = (event as Event & { newState?: 'open' | 'closed' }).newState;
-  if (newState !== 'closed') return;
-  if (isOverlayOpen(popover, 'ui-combobox__popover--fallback-open')) return;
-  stopOverlayTracking(popover);
-  open.value = false;
-}
-
 function onToggleClick() {
   if (blocked.value) return;
   if (open.value) close(true);
-  else openList();
+  else {
+    openList();
+    focusInput();
+  }
 }
 
 watch(blocked, (value) => {
@@ -257,6 +284,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  release();
   const options = overlayOptions();
   if (options !== undefined) hideAnchoredOverlay(options);
 });
@@ -265,11 +293,12 @@ onBeforeUnmount(() => {
 <template>
   <div class="ui-multiselect" :class="attrs.class" :style="attrs.style">
     <div ref="fieldRef" class="ui-input ui-multiselect__field" :data-validation="props.validation">
-      <TransitionGroup name="nv" tag="span" class="contents">
+      <TransitionGroup name="nv" tag="span" class="contents" @before-leave="releaseChipFocus">
         <UiTag
           v-for="option in selectedOptions"
           :key="String(option.value)"
           class="ui-multiselect__tag"
+          data-neoverse-motion="fade"
           size="sm"
           variant="neutral"
           removable
@@ -297,7 +326,9 @@ onBeforeUnmount(() => {
         :aria-activedescendant="activeId"
         :aria-autocomplete="'list'"
         :aria-invalid="ariaInvalid"
-        @focus="openList"
+        @focus="!restoringInputFocus && openList()"
+        @blur="clearInputFocusOrigin"
+        @pointerdown="markInputPointerFocus"
         @input="onInput"
         @keydown="onKeydown"
       >
@@ -319,6 +350,7 @@ onBeforeUnmount(() => {
         tabindex="-1"
         :aria-label="props.toggleLabel"
         :disabled="blocked"
+        @pointerdown="markPointerModality(inputRef?.ownerDocument)"
         @mousedown.prevent
         @click.stop="onToggleClick"
       >
@@ -328,49 +360,51 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <div
-      :id="listboxId"
-      ref="popoverRef"
-      class="ui-overlay-panel ui-combobox__popover nv-presence"
-      :class="popoverSurfaceClass"
-      data-surface="auto"
-      role="listbox"
-      aria-multiselectable="true"
-      popover="manual"
-      v-bind="presence('pop', 'top')"
-      @toggle="onPopoverToggle"
-    >
-      <button
-        v-for="(option, index) in filtered"
-        :id="`${listboxId}-option-${index}`"
-        :key="`${String(option.value)}-${index}`"
-        class="ui-combobox__option"
-        type="button"
-        tabindex="-1"
-        role="option"
-        :disabled="optionDisabled(option)"
-        :aria-selected="isSelected(option.value)"
-        :data-active="index === activeIndex ? '' : undefined"
-        @mousedown.prevent
-        @click="toggleValue(option)"
-      >
-        <span class="ui-combobox__option-copy">
-          <span>{{ option.label }}</span>
-          <span v-if="option.description" class="ui-combobox__option-description">{{
-            option.description
-          }}</span>
-        </span>
-        <svg
-          v-if="isSelected(option.value)"
-          class="ui-combobox__check"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
+    <Teleport :to="portalTarget ?? 'body'" :disabled="portalTarget === null">
+      <div ref="portalHost" class="ui-overlay-portal">
+        <div
+          :id="listboxId"
+          ref="popoverRef"
+          class="ui-overlay-panel ui-combobox__popover nv-presence"
+          :class="popoverSurfaceClass"
+          data-surface="auto"
+          role="listbox"
+          aria-multiselectable="true"
+          data-neoverse-overlay-motion="local"
         >
-          <path d="m5 12 4 4L19 6" />
-        </svg>
-      </button>
-      <p v-if="filtered.length === 0" class="ui-combobox__empty">{{ props.emptyLabel }}</p>
-    </div>
+          <button
+            v-for="(option, index) in filtered"
+            :id="`${listboxId}-option-${index}`"
+            :key="`${String(option.value)}-${index}`"
+            class="ui-combobox__option"
+            type="button"
+            tabindex="-1"
+            role="option"
+            :disabled="optionDisabled(option)"
+            :aria-selected="isSelected(option.value)"
+            :data-active="index === activeIndex ? '' : undefined"
+            @mousedown.prevent
+            @click="toggleValue(option)"
+          >
+            <span class="ui-combobox__option-copy">
+              <span>{{ option.label }}</span>
+              <span v-if="option.description" class="ui-combobox__option-description">{{
+                option.description
+              }}</span>
+            </span>
+            <svg
+              v-if="isSelected(option.value)"
+              class="ui-combobox__check"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+          </button>
+          <p v-if="filtered.length === 0" class="ui-combobox__empty">{{ props.emptyLabel }}</p>
+        </div>
+      </div>
+    </Teleport>
 
     <template v-if="props.name">
       <input

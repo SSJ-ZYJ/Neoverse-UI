@@ -18,6 +18,7 @@ export default defineConfig({
     '**/materials/component-materials.spec.ts',
     '**/materials/material-switching.spec.ts',
     '**/components/forms.spec.ts',
+    '**/components/form-feedback.spec.ts',
     '**/overlays/overlays.spec.ts',
     '**/overlays/overlay-layering.spec.ts',
     '**/overlays/context-menu.spec.ts',

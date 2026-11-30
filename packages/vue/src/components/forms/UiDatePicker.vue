@@ -3,15 +3,14 @@ import {
   type AnchoredOverlayOptions,
   focusElement,
   hideAnchoredOverlay,
-  isOverlayOpen,
+  markPointerModality,
   showAnchoredOverlay,
-  stopOverlayTracking,
 } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue';
 import type { DatePickerProps } from '../../types';
-import { presence } from '../motion/presence';
 import { resolveAriaInvalid } from './form-control';
+import { useFormOverlayPortal } from './form-overlay-portal';
 
 defineOptions({ inheritAttrs: false });
 
@@ -41,6 +40,8 @@ interface DateParts {
 const attrs = useAttrs();
 const fieldRef = ref<HTMLButtonElement | null>(null);
 const popoverRef = ref<HTMLElement | null>(null);
+// biome-ignore lint/correctness/noUnusedVariables: portalHost is the template ref.
+const { portalHost, portalTarget, bind, release } = useFormOverlayPortal(popoverRef);
 const open = ref(false);
 const activeIso = ref('');
 const view = ref({ year: new Date().getFullYear(), month: new Date().getMonth() });
@@ -147,8 +148,9 @@ function overlayOptions(): AnchoredOverlayOptions | undefined {
     leftVariable: '--neoverse-date-picker-popover-left',
     topVariable: '--neoverse-date-picker-popover-top',
     placement: 'bottom-start',
-    fallbackOpenClass: 'ui-date-picker__popover--fallback-open',
+    fallbackOpenClass: 'ui-overlay-panel--fallback-open',
     manual: true,
+    topLayer: false,
     onDismiss: () => close(false),
   };
 }
@@ -157,17 +159,29 @@ async function syncOverlay(value: boolean) {
   await nextTick();
   const options = overlayOptions();
   if (options === undefined) return;
-  if (value) showAnchoredOverlay(options);
-  else hideAnchoredOverlay(options);
+  if (value) {
+    showAnchoredOverlay(options);
+    bind(options.trigger, true, () => close());
+  } else {
+    release();
+    hideAnchoredOverlay(options);
+  }
 }
 
 function focusDay(iso: string) {
   void nextTick().then(() => {
-    focusElement(document.getElementById(`${dialogId}-day-${iso}`), {
-      preventScroll: true,
-      modality: 'keyboard',
-    });
+    focusElement(document.getElementById(`${dialogId}-day-${iso}`));
   });
+}
+
+function markTriggerPointerFocus(event: PointerEvent) {
+  const field = event.currentTarget as HTMLButtonElement;
+  field.dataset.neoverseFocusOrigin = 'pointer';
+  markPointerModality(field.ownerDocument);
+}
+
+function clearTriggerFocusOrigin(event: FocusEvent) {
+  delete (event.currentTarget as HTMLButtonElement).dataset.neoverseFocusOrigin;
 }
 
 function openCalendar() {
@@ -184,7 +198,7 @@ function close(focusField = true) {
   if (!open.value) return;
   open.value = false;
   void syncOverlay(false);
-  if (focusField) fieldRef.value?.focus({ preventScroll: true });
+  if (focusField) focusElement(fieldRef.value);
 }
 
 function select(iso: string) {
@@ -267,15 +281,6 @@ function clear() {
   close();
 }
 
-function onPopoverToggle(event: Event) {
-  const popover = event.currentTarget as HTMLElement;
-  const newState = (event as Event & { newState?: 'open' | 'closed' }).newState;
-  if (newState !== 'closed') return;
-  if (isOverlayOpen(popover, 'ui-date-picker__popover--fallback-open')) return;
-  stopOverlayTracking(popover);
-  open.value = false;
-}
-
 watch(
   () => props.modelValue,
   (value) => {
@@ -290,6 +295,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  release();
   const options = overlayOptions();
   if (options !== undefined) hideAnchoredOverlay(options);
 });
@@ -309,6 +315,8 @@ onBeforeUnmount(() => {
       :aria-invalid="ariaInvalid"
       :data-validation="props.validation"
       :disabled="props.disabled"
+      @pointerdown="markTriggerPointerFocus"
+      @blur="clearTriggerFocusOrigin"
       @click="openCalendar"
       @keydown.down.prevent="openCalendar"
       @keydown.enter.prevent="openCalendar"
@@ -327,103 +335,105 @@ onBeforeUnmount(() => {
       </svg>
     </button>
 
-    <div
-      :id="dialogId"
-      ref="popoverRef"
-      class="ui-overlay-panel ui-date-picker__popover nv-presence"
-      :class="popoverSurfaceClass"
-      data-surface="auto"
-      role="dialog"
-      :aria-label="monthLabel"
-      popover="manual"
-      v-bind="presence('pop', 'top')"
-      @toggle="onPopoverToggle"
-    >
-      <div class="ui-date-picker__header">
-        <button
-          class="ui-date-picker__nav"
-          type="button"
-          :aria-label="props.previousMonthLabel"
-          :title="props.previousMonthLabel"
-          @click="changeMonth(-1)"
+    <Teleport :to="portalTarget ?? 'body'" :disabled="portalTarget === null">
+      <div ref="portalHost" class="ui-overlay-portal">
+        <div
+          :id="dialogId"
+          ref="popoverRef"
+          class="ui-overlay-panel ui-date-picker__popover nv-presence"
+          :class="popoverSurfaceClass"
+          data-surface="auto"
+          role="dialog"
+          :aria-label="monthLabel"
+          data-neoverse-overlay-motion="local"
         >
-          <svg class="ui-date-picker__nav-glyph" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m15 6-6 6 6 6" />
-          </svg>
-        </button>
-        <span class="ui-date-picker__month" aria-live="polite">{{ monthLabel }}</span>
-        <button
-          class="ui-date-picker__nav"
-          type="button"
-          :aria-label="props.nextMonthLabel"
-          :title="props.nextMonthLabel"
-          @click="changeMonth(1)"
-        >
-          <svg class="ui-date-picker__nav-glyph" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m9 6 6 6-6 6" />
-          </svg>
-        </button>
-      </div>
-
-      <table class="ui-date-picker__grid" @keydown="onGridKeydown">
-        <thead>
-          <tr>
-            <th
-              v-for="(label, index) in weekdayLabels"
-              :key="`${label}-${index}`"
-              class="ui-date-picker__weekday"
-              scope="col"
+          <div class="ui-date-picker__header">
+            <button
+              class="ui-date-picker__nav"
+              type="button"
+              :aria-label="props.previousMonthLabel"
+              :title="props.previousMonthLabel"
+              @click="changeMonth(-1)"
             >
-              {{ label }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="week in 6" :key="cells[(week - 1) * 7]?.iso ?? week">
-            <td v-for="cell in cells.slice((week - 1) * 7, week * 7)" :key="cell.iso">
-              <button
-                :id="`${dialogId}-day-${cell.iso}`"
-                class="ui-date-picker__day"
-                type="button"
-                :tabindex="cell.iso === activeIso ? 0 : -1"
-                :aria-label="cell.label"
-                :aria-pressed="cell.selected"
-                :aria-current="cell.today ? 'date' : undefined"
-                :data-outside="cell.outside ? '' : undefined"
-                :data-today="cell.today ? '' : undefined"
-                :data-selected="cell.selected ? '' : undefined"
-                :disabled="cell.disabled"
-                @click="select(cell.iso)"
-                @focus="activeIso = cell.iso"
-              >
-                {{ cell.day }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+              <svg class="ui-date-picker__nav-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m15 6-6 6 6 6" />
+              </svg>
+            </button>
+            <span class="ui-date-picker__month" aria-live="polite">{{ monthLabel }}</span>
+            <button
+              class="ui-date-picker__nav"
+              type="button"
+              :aria-label="props.nextMonthLabel"
+              :title="props.nextMonthLabel"
+              @click="changeMonth(1)"
+            >
+              <svg class="ui-date-picker__nav-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </button>
+          </div>
 
-      <div class="ui-date-picker__footer">
-        <button
-          class="ui-date-picker__action"
-          type="button"
-          :disabled="todayDisabled"
-          @click="selectToday"
-        >
-          {{ props.todayLabel }}
-        </button>
-        <button
-          v-if="props.modelValue"
-          class="ui-date-picker__action ui-date-picker__action--muted"
-          type="button"
-          :aria-label="props.clearLabel"
-          :title="props.clearLabel"
-          @click="clear"
-        >
-          {{ props.clearLabel }}
-        </button>
+          <table class="ui-date-picker__grid" @keydown="onGridKeydown">
+            <thead>
+              <tr>
+                <th
+                  v-for="(label, index) in weekdayLabels"
+                  :key="`${label}-${index}`"
+                  class="ui-date-picker__weekday"
+                  scope="col"
+                >
+                  {{ label }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="week in 6" :key="cells[(week - 1) * 7]?.iso ?? week">
+                <td v-for="cell in cells.slice((week - 1) * 7, week * 7)" :key="cell.iso">
+                  <button
+                    :id="`${dialogId}-day-${cell.iso}`"
+                    class="ui-date-picker__day"
+                    type="button"
+                    :tabindex="cell.iso === activeIso ? 0 : -1"
+                    :aria-label="cell.label"
+                    :aria-pressed="cell.selected"
+                    :aria-current="cell.today ? 'date' : undefined"
+                    :data-outside="cell.outside ? '' : undefined"
+                    :data-today="cell.today ? '' : undefined"
+                    :data-selected="cell.selected ? '' : undefined"
+                    :disabled="cell.disabled"
+                    @click="select(cell.iso)"
+                    @focus="activeIso = cell.iso"
+                  >
+                    {{ cell.day }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="ui-date-picker__footer">
+            <button
+              class="ui-date-picker__action"
+              type="button"
+              :disabled="todayDisabled"
+              @click="selectToday"
+            >
+              {{ props.todayLabel }}
+            </button>
+            <button
+              v-if="props.modelValue"
+              class="ui-date-picker__action ui-date-picker__action--muted"
+              type="button"
+              :aria-label="props.clearLabel"
+              :title="props.clearLabel"
+              @click="clear"
+            >
+              {{ props.clearLabel }}
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
+    </Teleport>
 
     <input v-if="props.name" type="hidden" :name="props.name" :value="props.modelValue ?? ''">
   </div>

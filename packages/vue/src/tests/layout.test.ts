@@ -107,6 +107,7 @@ describe('date picker', () => {
   it('UiDatePicker opens a calendar and commits a selected day', async () => {
     const wrapper = mount(UiDatePicker, {
       props: { modelValue: '2026-11-15', ariaLabel: 'Start date', locale: 'en-US' },
+      global: { stubs: { teleport: true } },
     });
     const field = wrapper.get('.ui-date-picker__field');
     expect(field.text()).toContain('Nov 15, 2026');
@@ -129,6 +130,7 @@ describe('date picker', () => {
         ariaLabel: 'Start date',
         locale: 'en-US',
       },
+      global: { stubs: { teleport: true } },
     });
     await wrapper.get('.ui-date-picker__field').trigger('click');
     const days = wrapper.findAll('.ui-date-picker__day');
@@ -144,6 +146,7 @@ describe('date picker', () => {
   it('UiDatePicker moves between months with the calendar controls', async () => {
     const wrapper = mount(UiDatePicker, {
       props: { modelValue: '2026-11-15', ariaLabel: 'Start date', locale: 'en-US' },
+      global: { stubs: { teleport: true } },
     });
     await wrapper.get('.ui-date-picker__field').trigger('click');
     expect(wrapper.get('.ui-date-picker__month').text()).toBe('November 2026');

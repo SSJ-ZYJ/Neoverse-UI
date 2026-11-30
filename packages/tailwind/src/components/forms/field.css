@@ -13,7 +13,7 @@
 
   @scope (.material-glass-scope) {
     /* These inset controls own Light optics even inside a different Glass tier. */
-    :where(.ui-input, .ui-textarea, .ui-select, .ui-choice__control) {
+    :where(.ui-input, .ui-textarea, .ui-select, .ui-choice__control, .ui-input-group) {
       --neoverse-field-recipe-filter: var(--neoverse-form-control-filter);
       --neoverse-material-edge-refraction-width: var(
         --neoverse-material-glass-subtle-edge-refraction-width
@@ -32,8 +32,14 @@
       );
     }
 
-    :where(.ui-input, .ui-textarea, .ui-select) {
+    :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group) {
       --neoverse-field-interaction-fill: var(--neoverse-glass-field-interaction-fill);
+    }
+
+    .ui-input-group {
+      --neoverse-glass-tier: subtle;
+      -webkit-backdrop-filter: var(--neoverse-field-recipe-filter, none);
+      backdrop-filter: var(--neoverse-field-recipe-filter, none);
     }
 
     :where(.ui-textarea-shell) {
@@ -60,7 +66,7 @@
     }
   }
 
-  :where(.ui-input, .ui-textarea, .ui-select) {
+  :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group) {
     --neoverse-form-control-effective-shadow: var(--neoverse-form-control-shadow);
     --neoverse-form-control-effective-hover-shadow: var(--neoverse-form-control-hover-shadow);
     --neoverse-form-control-effective-focus-depth-shadow: var(
@@ -69,6 +75,9 @@
     --neoverse-form-control-effective-focus-shadow: var(--neoverse-form-control-focus-shadow);
     --neoverse-form-control-current-shadow: var(--neoverse-form-control-effective-shadow);
     --neoverse-form-control-validation-shadow: 0 0 0 var(--neoverse-border-width-none) transparent;
+  }
+
+  :where(.ui-input, .ui-textarea, .ui-select) {
     width: 100%;
     min-height: var(--neoverse-form-control-min-height);
     border: 0;
@@ -98,8 +107,9 @@
   }
 
   @media (hover: hover) {
-    :where(.ui-input, .ui-textarea, .ui-select):not(
+    :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):not(
         :disabled,
+        [data-disabled],
         [aria-disabled='true'],
         [readonly],
         [aria-readonly='true']
@@ -112,7 +122,8 @@
     }
   }
 
-  :where(.ui-input, .ui-textarea, .ui-select):focus {
+  :where(.ui-input, .ui-textarea, .ui-select):focus,
+  .ui-input-group:not([data-disabled]):focus-within {
     background: var(
       --neoverse-field-interaction-fill,
       var(--neoverse-form-control-focus-background)
@@ -128,6 +139,13 @@
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
     --neoverse-form-control-current-shadow: var(--neoverse-form-control-effective-focus-shadow);
+  }
+
+  .ui-multiselect__field:has(
+    > .ui-multiselect__input:focus-visible:not([data-neoverse-focus-origin='pointer'])
+  ) {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: var(--neoverse-focus-ring-offset);
   }
 
   :where(.ui-input, .ui-textarea, .ui-select):is(:disabled, [aria-disabled='true']) {
@@ -186,7 +204,9 @@
 
   /* A native top layer and an explicit CSS edge pass cannot use the document canvas. */
   @scope (.material-glass-scope) {
-    :where(.ui-input, .ui-textarea, .ui-select):is([data-neoverse-glass-renderer='webgl'] *):not(
+    :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):is(
+        [data-neoverse-glass-renderer='webgl'] *
+      ):not(
         [data-neoverse-glass-edge-pass='css']
       ) {
       --neoverse-form-control-effective-shadow: var(
@@ -218,7 +238,7 @@
       --neoverse-choice-control-painted-active-shadow: var(--neoverse-choice-control-webgl-shadow);
     }
 
-    :where(.ui-input, .ui-textarea, .ui-select):is(
+    :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):is(
         [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
       ) {
       --neoverse-form-control-effective-shadow: var(--neoverse-form-control-shadow);
@@ -238,7 +258,9 @@
     }
 
     @media (prefers-reduced-transparency: reduce) {
-      :where(.ui-input, .ui-textarea, .ui-select):is([data-neoverse-glass-renderer='webgl'] *):not(
+      :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):is(
+          [data-neoverse-glass-renderer='webgl'] *
+        ):not(
           [data-neoverse-glass-edge-pass='css']
         ) {
         --neoverse-form-control-effective-shadow: var(--neoverse-form-control-shadow);

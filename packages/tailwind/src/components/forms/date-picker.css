@@ -42,12 +42,10 @@
   .ui-overlay-panel.ui-date-picker__popover {
     top: var(--neoverse-date-picker-popover-top, var(--neoverse-overlay-top));
     left: var(--neoverse-date-picker-popover-left, var(--neoverse-overlay-left));
-    display: grid;
     gap: var(--neoverse-date-picker-header-gap);
     inline-size: var(--neoverse-date-picker-popover-inline-size);
     max-inline-size: calc(100vw - var(--neoverse-space-8));
     padding: var(--neoverse-date-picker-popover-padding);
-    border-radius: var(--neoverse-radius-card);
   }
 
   .ui-date-picker__header {
@@ -140,7 +138,7 @@
     background: var(--neoverse-date-picker-day-hover-background);
   }
 
-  .ui-date-picker__day:focus-visible {
+  .ui-date-picker__day:focus-visible:not([data-neoverse-focus-origin='pointer']) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
@@ -199,8 +197,7 @@
     color: var(--neoverse-color-text-secondary);
   }
 
-  .ui-date-picker__popover:popover-open,
-  .ui-date-picker__popover--fallback-open {
+  .ui-overlay-panel.ui-date-picker__popover.ui-overlay-panel--fallback-open {
     display: grid;
   }
 }

@@ -8,7 +8,7 @@ function isTopmostDocumentModal(dialog: HTMLDialogElement): boolean {
 function hasOpenNestedPopover(dialog: HTMLDialogElement): boolean {
   return (
     dialog.querySelector(
-      ':is(:popover-open, .ui-overlay-panel--fallback-open, .ui-select__popover--fallback-open)',
+      ':is(:popover-open, .ui-overlay-panel--fallback-open)',
     ) !== null
   );
 }

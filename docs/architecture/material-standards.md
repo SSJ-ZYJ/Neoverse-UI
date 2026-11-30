@@ -750,9 +750,9 @@ The optional WebGL renderer also draws the Light edge around Input, Textarea,
 Select, Checkbox, RadioGroup, Switch and Disclosure, and around tables and their
 existing internal grid lines. Table grid geometry follows visible cell borders, including
 spanning cells and horizontal clipping; captions remain outside the table rim.
-The Select panel uses the Standard edge. The existing CSS edge field supplies a
-local fallback for the Select panel in the browser top layer, and for Select,
-choice controls and the Textarea shell when the shared canvas is unavailable.
+Form panels use the Standard edge on the shared CSS overlay surface. Select,
+choice controls and the Textarea shell use the CSS edge field when the shared
+canvas is unavailable.
 Native text inputs and disclosures retain their existing inset shadows without
 the optional renderer; tables retain their grid lines and cell fills. While the
 shared renderer owns the table perimeter, CSS retains the table's outer shadow

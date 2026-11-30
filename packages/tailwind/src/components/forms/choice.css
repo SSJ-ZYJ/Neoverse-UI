@@ -41,7 +41,6 @@
     height: var(--neoverse-choice-control-size);
     flex: 0 0 auto;
     place-items: center;
-    overflow: hidden;
     /* Keep the negative-z fill inside the plate without a backdrop filter. */
     isolation: isolate;
     border-radius: var(--neoverse-choice-control-radius);
@@ -74,7 +73,7 @@
     }
   }
 
-  /* State fills flow from centre on ::after because the Glass edge owns ::before. */
+  /* The fill owns its rounded edge; a second overflow clip hardens the same curve. */
   .ui-choice__control::after {
     position: absolute;
     z-index: -1;
@@ -83,10 +82,10 @@
     background: var(--neoverse-choice-control-active-background);
     content: '';
     opacity: 0;
-    transform: scale(0.72);
+    scale: 0.72;
     transition:
       opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-easing-spring-soft);
+      scale var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
   }
 
   .ui-choice__content {
@@ -132,7 +131,7 @@
 
   .ui-choice__native:is(:checked, .ui-checkbox :indeterminate) + .ui-choice__control::after {
     opacity: 1;
-    transform: scale(1);
+    scale: none;
   }
 
   .ui-choice__native:is(:checked, .ui-checkbox :indeterminate) + .ui-choice__control {
@@ -182,7 +181,7 @@
 
   .ui-choice:has(> :disabled) .ui-choice__control::after {
     opacity: 0;
-    transform: scale(0.72);
+    scale: 0.72;
   }
 
   :where(.ui-choice:has(> :disabled))
@@ -193,7 +192,7 @@
   /* Press previews the flowing active fill without compressing the outer plate. */
   .ui-choice:not(:has(> :disabled), [data-readonly='true']):active .ui-choice__control::after {
     opacity: var(--neoverse-effect-alpha-intense);
-    transform: scale(0.88);
+    scale: 0.88;
   }
 
   .ui-choice[data-readonly='true']:not(:has(> :disabled)) {
@@ -249,14 +248,14 @@
     border-radius: var(--neoverse-radius-pill);
     background: currentColor;
     stroke: none;
-    transform: scale(0);
+    scale: 0;
     transition:
       opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-easing-spring);
+      scale var(--neoverse-motion-state-duration) var(--neoverse-motion-easing-spring);
   }
 
   .ui-radio .ui-choice__native:checked + .ui-choice__control .ui-choice__indicator {
-    transform: scale(1);
+    scale: none;
   }
 
   .ui-switch .ui-choice__control {
