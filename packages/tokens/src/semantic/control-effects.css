@@ -252,11 +252,7 @@
       var(--neoverse-color-blue-200) var(--neoverse-effect-strength-68),
       var(--neoverse-color-blue-50)
     );
-    --neoverse-effect-choice-selected-fill-dark-opaque: color-mix(
-      in srgb,
-      var(--neoverse-material-solid-raised),
-      var(--neoverse-material-solid-selection) 22%
-    );
+    --neoverse-effect-choice-selected-fill-dark-opaque: color-mix(in srgb, #142034, #123352 22%);
     --neoverse-effect-choice-selected-hover-field-light: linear-gradient(
       155deg,
       color-mix(

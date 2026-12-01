@@ -457,7 +457,7 @@
         .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
         .neoverse-prose pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre))
       ) {
-      background: var(--neoverse-reading-plate-tint, var(--neoverse-material-solid-inset));
+      background: var(--neoverse-material-solid-control);
       box-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
@@ -496,8 +496,7 @@
         .neoverse-prose pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre))
       ) {
       background: var(--neoverse-material-frosted-field-fallback);
-      border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
-        var(--neoverse-frosted-nested-border, var(--neoverse-material-frosted-border));
+      border: 0;
       box-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
@@ -520,8 +519,7 @@
 
     :where(:scope, :scope *):is(.neoverse-prose :is(code, kbd):not(pre *)) {
       background: var(--neoverse-material-frosted-group-fallback);
-      border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
-        var(--neoverse-material-frosted-border-subtle);
+      border: 0;
       box-shadow: none;
 
       @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {

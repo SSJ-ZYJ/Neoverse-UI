@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import type { CommandItem, CommandProps } from '../../types';
+
+const overlaySurfaceClass = getSurfaceClass('auto', 'overlay');
 
 const props = withDefaults(defineProps<CommandProps>(), {
   open: undefined,
@@ -180,7 +183,7 @@ onBeforeUnmount(() => {
     @click="onBackdropClick"
     @keydown.esc.self.prevent="requestClose"
   >
-    <div class="ui-command__panel">
+    <div class="ui-command__panel" :class="overlaySurfaceClass">
       <div class="ui-command__search">
         <svg class="ui-command__search-glyph" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="11" cy="11" r="6" />

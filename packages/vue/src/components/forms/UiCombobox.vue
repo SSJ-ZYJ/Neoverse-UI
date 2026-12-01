@@ -14,6 +14,8 @@ import { useFormOverlayPortal } from './form-overlay-portal';
 
 defineOptions({ inheritAttrs: false });
 
+const fieldSurfaceClass = getSurfaceClass('auto', 'field');
+
 const props = withDefaults(defineProps<ComboboxProps>(), {
   modelValue: null,
   validation: 'none',
@@ -274,6 +276,7 @@ onBeforeUnmount(() => {
         ref="inputRef"
         v-bind="forwardedAttrs"
         class="ui-input ui-combobox__input"
+        :class="fieldSurfaceClass"
         type="text"
         role="combobox"
         autocomplete="off"

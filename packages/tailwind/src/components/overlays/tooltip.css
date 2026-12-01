@@ -219,9 +219,6 @@
 
   @scope (.material-scopes) {
     .ui-tooltip-surface.material-recipe-frosted-compact-overlay {
-      /* Keep body and pointer borderless at the join so Frosted matches the seamless silhouette. */
-      --neoverse-frosted-plate-border: transparent;
-
       &.ui-tooltip-surface--accent {
         --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-selection);
         --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-selection-fallback);
@@ -239,7 +236,6 @@
 
     @media (forced-colors: active) {
       .ui-tooltip-surface.material-recipe-frosted-compact-overlay {
-        --neoverse-frosted-plate-border: CanvasText;
         border-color: CanvasText;
         color: CanvasText;
       }

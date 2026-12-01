@@ -251,44 +251,66 @@
   .ui-tabs:is([data-variant='underline'], [data-variant='card']) > .ui-tabs__list {
     border-color: transparent;
   }
-  /* Material recipes paint their hairline in the utilities layer. Its width
-     would leave a 1px sliver of track colour under the flush card plate, so the
-     card track drops the border box entirely. */
+  /* The card track drops the border box so the plate ends on its squared bottom edge. */
   .ui-tabs[data-variant='card'] > .ui-tabs__list {
     border-width: 0;
   }
 
   @scope (.material-solid-scope) {
     :where(:scope, :scope *).ui-tabs__list {
-      --neoverse-tabs-selected-foreground: var(--neoverse-material-solid-selection-text);
+      --neoverse-tabs-selected-foreground: var(--neoverse-control-neutral-selection-ink);
       --neoverse-tabs-selected-border: transparent;
       --neoverse-tabs-selected-background-image: none;
-      --neoverse-tabs-selected-background-color: var(--neoverse-material-solid-selection);
-      --neoverse-tabs-selected-hover-background-color: var(--neoverse-material-solid-selection);
-      --neoverse-tabs-selected-press-background-color: var(--neoverse-material-solid-selection);
-      --neoverse-tabs-selected-hover-background-image: var(--neoverse-solid-hover-wash);
-      --neoverse-tabs-selected-press-background-image: var(--neoverse-solid-press-wash);
+      --neoverse-tabs-selected-background-color: var(--neoverse-control-neutral-selection-fill);
+      --neoverse-tabs-selected-hover-background-color: var(
+        --neoverse-control-neutral-selection-fill
+      );
+      --neoverse-tabs-selected-press-background-color: var(
+        --neoverse-control-neutral-selection-fill
+      );
+      --neoverse-tabs-selected-hover-background-image: linear-gradient(
+        var(--neoverse-control-selection-neutral-hover-wash),
+        var(--neoverse-control-selection-neutral-hover-wash)
+      );
+      --neoverse-tabs-selected-press-background-image: linear-gradient(
+        var(--neoverse-control-selection-neutral-press-wash),
+        var(--neoverse-control-selection-neutral-press-wash)
+      );
       --neoverse-tabs-selected-shadow: none;
       --neoverse-tabs-selected-filter: none;
+
+      & > .ui-tabs__tab:not(.ui-tabs__tab--active) {
+        color: var(--neoverse-control-selection-rest-ink);
+      }
     }
   }
 
   @scope (.material-frosted-scope) {
-    :where(:scope, :scope *).ui-tabs__list {
-      --neoverse-tabs-frosted-selection: var(--neoverse-material-frosted-selection);
-      --neoverse-tabs-selected-foreground: var(--neoverse-material-frosted-selection-text);
-      --neoverse-tabs-selected-border: var(--neoverse-material-frosted-border-subtle);
+    .ui-tabs__list.material-recipe-frosted-group {
+      --neoverse-frosted-plate-fill: var(--neoverse-control-frosted-selection-track);
+      --neoverse-tabs-selected-foreground: var(--neoverse-control-neutral-selection-ink);
+      --neoverse-tabs-selected-border: transparent;
       --neoverse-tabs-selected-background-image: none;
-      --neoverse-tabs-selected-background-color: var(--neoverse-tabs-frosted-selection);
-      --neoverse-tabs-selected-hover-background-color: var(--neoverse-tabs-frosted-selection);
-      --neoverse-tabs-selected-press-background-color: var(--neoverse-tabs-frosted-selection);
-      --neoverse-tabs-selected-hover-background-image: var(--neoverse-frosted-hover-wash);
-      --neoverse-tabs-selected-press-background-image: var(--neoverse-frosted-press-wash);
+      --neoverse-tabs-selected-background-color: var(--neoverse-control-neutral-selection-fill);
+      --neoverse-tabs-selected-hover-background-color: var(
+        --neoverse-control-neutral-selection-fill
+      );
+      --neoverse-tabs-selected-press-background-color: var(
+        --neoverse-control-neutral-selection-fill
+      );
+      --neoverse-tabs-selected-hover-background-image: linear-gradient(
+        var(--neoverse-control-selection-neutral-hover-wash),
+        var(--neoverse-control-selection-neutral-hover-wash)
+      );
+      --neoverse-tabs-selected-press-background-image: linear-gradient(
+        var(--neoverse-control-selection-neutral-press-wash),
+        var(--neoverse-control-selection-neutral-press-wash)
+      );
       --neoverse-tabs-selected-shadow: none;
       --neoverse-tabs-selected-filter: none;
 
-      @media (prefers-reduced-transparency: reduce) {
-        --neoverse-tabs-frosted-selection: var(--neoverse-material-frosted-selection-fallback);
+      & > .ui-tabs__tab:not(.ui-tabs__tab--active) {
+        color: var(--neoverse-control-selection-rest-ink);
       }
     }
   }

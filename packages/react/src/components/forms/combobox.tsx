@@ -255,7 +255,10 @@ export function UiCombobox({
           {...props}
           ref={inputRef}
           id={id}
-          className="ui-input ui-combobox__input"
+          className={mergeClassNames(
+            'ui-input ui-combobox__input',
+            getSurfaceClass('auto', 'field'),
+          )}
           type="text"
           role="combobox"
           autoComplete="off"

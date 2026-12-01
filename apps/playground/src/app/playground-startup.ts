@@ -26,8 +26,8 @@ import { docsCanvasHashes } from './startup-canvas';
 
 const desktopQuery = `(min-width: ${layoutBreakpoints.xl}px)`;
 const materialRegistry = JSON.stringify(materials);
-const startupToolbarSurface = getSurfaceClass('auto', 'control');
-const startupDrawerSurface = getSurfaceClass('auto', 'compactOverlay');
+const startupToolbarSurface = getSurfaceClass('auto', 'panel');
+const startupDrawerSurface = getSurfaceClass('auto', 'panel');
 
 /** Put the mounted workspace's appearance rules on the document before CSS paints. */
 export function renderWorkspaceStartupScript(

@@ -20,6 +20,7 @@ import { computed, reactive, ref } from 'vue';
 import { frameView } from '../../app/frame-state';
 import { type Locale, localize, localized } from '../../content/playground-content';
 import { comparisonMaterials, materialNames } from '../../runtime/preference-segments';
+import MaterialTabsNesting from './MaterialTabsNesting.vue';
 
 type FoundationScene = 'roles' | 'backdrops' | 'nesting' | 'states';
 
@@ -362,6 +363,7 @@ const segOptions = computed(() => [
       <h4 class="text-subtitle font-heading text-primary">
         {{ localize(copy.nestingTitle, props.locale) }}
       </h4>
+      <MaterialTabsNesting :locale="props.locale" />
       <div class="playground-foundation-grid">
         <div
           v-for="material in orderedMaterials"

@@ -80,30 +80,42 @@
     .ui-navigation-selection {
       border-color: transparent;
       background-image: none;
-      background-color: var(--neoverse-material-solid-selection);
+      background-color: var(--neoverse-navigation-solid-selection-fill);
       box-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
+    }
+
+    @media (prefers-contrast: more) {
+      .ui-navigation-selection {
+        background-color: var(--neoverse-control-selection-strong-fill);
+      }
     }
   }
 
   @scope (.material-frosted-scope) {
     .ui-navigation-selection {
-      border-color: var(--neoverse-material-frosted-border-subtle);
+      border-color: transparent;
       background-image: none;
-      background-color: var(--neoverse-material-frosted-selection-fallback);
+      background-color: var(--neoverse-navigation-frosted-selection-fallback);
       box-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
 
       @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
-        background-color: var(--neoverse-material-frosted-selection);
+        background-color: var(--neoverse-navigation-frosted-selection-fill);
       }
     }
 
     @media (prefers-reduced-transparency: reduce) {
       .ui-navigation-selection {
-        background-color: var(--neoverse-material-frosted-selection-fallback);
+        background-color: var(--neoverse-navigation-frosted-selection-fallback);
+      }
+    }
+
+    @media (prefers-contrast: more) {
+      .ui-navigation-selection {
+        background-color: var(--neoverse-control-selection-strong-fill);
       }
     }
   }

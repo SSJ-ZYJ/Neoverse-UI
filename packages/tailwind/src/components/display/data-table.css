@@ -142,3 +142,21 @@
     stroke-linejoin: round;
   }
 }
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *).ui-data-table__page {
+      border-color: var(--neoverse-material-solid-divider);
+      --neoverse-data-table-page-hover-background: var(--neoverse-material-solid-hover);
+      --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *).ui-data-table__page {
+      border-color: var(--neoverse-material-frosted-divider);
+      --neoverse-data-table-page-hover-background: var(--neoverse-material-frosted-hover);
+      --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
+    }
+  }
+}

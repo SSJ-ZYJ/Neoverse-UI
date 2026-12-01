@@ -19,6 +19,7 @@ import { localize, localized, moduleCopy } from '../../content/playground-conten
 import type { LabModuleProps } from '../../features/catalogue/types';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 import MotionPagePresets from './MotionPagePresets.vue';
+import MotionSharedElementExample from './MotionSharedElementExample.vue';
 import { motionPageCopy } from './motion-page-copy';
 import { MotionPreviewFrame } from './motion-preview-frame';
 
@@ -168,6 +169,8 @@ async function replayDissolve(): Promise<void> {
         :background="props.background"
         :inline-controls="props.inlineControls"
       />
+
+      <MotionSharedElementExample v-if="activeCategory !== 'dissolve'" :locale="props.locale" />
 
       <UiSurface
         v-if="activeCategory !== 'standard'"

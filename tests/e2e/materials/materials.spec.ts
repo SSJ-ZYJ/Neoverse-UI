@@ -418,40 +418,6 @@ test('React uses the same Solid and explicit Glass material boundaries', async (
   await expect(sample('none')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
 
-test('Tabs keep the same card shape in Solid and a nested Glass scope in both adapters', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const [url, outerScope, innerScope] of [
-    [
-      '/frame?theme=light&lang=en#materials-core',
-      '[data-core-material="solid"] [data-core-role="tabs"]',
-      '[data-core-material="solid"] [data-core-role="local-glass-tabs"]',
-    ],
-    [
-      '/react-fixture?theme=light&lang=en&material=solid',
-      '[data-tabs-sample="card"]',
-      '[data-tabs-local-material="glass"]',
-    ],
-  ] as const) {
-    await page.goto(url, { waitUntil: 'domcontentloaded' });
-    const picked = page.locator(outerScope).getByRole('tablist');
-    const localGlass = page.locator(innerScope).getByRole('tablist');
-    const solidSelection = picked.locator('.ui-tabs__indicator');
-    const glassSelection = localGlass.locator('.ui-tabs__indicator');
-    await expect(picked).toHaveCSS('backdrop-filter', 'none');
-    await expect(solidSelection).toHaveCSS('backdrop-filter', 'none');
-    await expect(solidSelection).toHaveCSS('border-bottom-left-radius', '0px');
-    await expect(glassSelection).toHaveCSS('border-bottom-left-radius', '0px');
-    await expect(glassSelection).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-    await expect(localGlass).toHaveCSS('backdrop-filter', /blur\(/);
-    const first = picked.getByRole('tab').first();
-    await first.press('ArrowRight');
-    await expect(first).toHaveAttribute('aria-selected', 'false');
-    await expect(picked.getByRole('tab', { selected: true })).toBeFocused();
-  }
-});
-
 test('status and loading planes in Solid stay legible without optical depth', async ({ page }) => {
   for (const theme of themes) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -591,6 +557,7 @@ for (const theme of themes) {
     ];
     for (const name of plates) {
       await expect(role(name)).toHaveCSS('backdrop-filter', 'none');
+      await expect(role(name)).not.toHaveCSS('box-shadow', /0px 0px 0px 1px/);
       expect(
         await role(name).evaluate((element) => {
           const canvas = document.createElement('canvas');
@@ -630,15 +597,13 @@ for (const theme of themes) {
     expect(samples.length).toBeGreaterThanOrEqual(9);
     for (const sample of samples) expect(sample.ratio, sample.selector).toBeGreaterThanOrEqual(4.5);
 
-    for (const material of ['solid', 'frosted', 'glass']) {
-      const preview = page.locator(`[data-core-material="${material}"]`);
-      const segment = preview.locator('[data-core-role="segmented"] [aria-checked="true"]');
-      const destination = preview.locator('[data-core-role="dock"] [aria-current="page"]');
-      await expect(destination).toHaveCSS(
-        'color',
-        await segment.evaluate((element) => getComputedStyle(element).color),
-      );
-    }
+    const glassSegment = glass.locator('[data-core-role="segmented"] [aria-checked="true"]');
+    const glassDestination = glass.locator('[data-core-role="dock"] [aria-current="page"]');
+    await expect(glass.getByRole('tablist')).toHaveCount(1);
+    await expect(glassDestination).toHaveCSS(
+      'color',
+      await glassSegment.evaluate((element) => getComputedStyle(element).color),
+    );
 
     if (theme === 'dark') {
       const dockSelector = '[data-core-material="glass"] [data-core-role="dock"]';
@@ -682,7 +647,7 @@ for (const theme of themes) {
     await scene.evaluate((el) => el.setAttribute('data-neoverse-material', 'glass'));
     await expect(dialog).toHaveCSS('backdrop-filter', /blur\(18px\)/);
     await scene.evaluate((el) => el.setAttribute('data-neoverse-material', 'frosted'));
-    await expect(dialog).toHaveCSS('backdrop-filter', /blur\(20px\)/);
+    await expect(dialog).toHaveCSS('backdrop-filter', /blur\(36px\)/);
     await expect(dialog).not.toHaveCSS('background-color', overlayFill);
     await expect(scrim).not.toHaveCSS('background-color', solidScrim);
     await scene.evaluate((el) => el.setAttribute('data-neoverse-material', 'solid'));

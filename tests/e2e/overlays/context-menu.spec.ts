@@ -89,8 +89,8 @@ test.describe('context menu', () => {
       await expect(panel).toHaveCSS('backdrop-filter', /blur\(18px\)/);
       await expect(submenu).toHaveCSS('backdrop-filter', /blur\(18px\)/);
       await setMaterial('frosted');
-      await expect(panel).toHaveCSS('backdrop-filter', /blur\(20px\)/);
-      await expect(submenu).toHaveCSS('backdrop-filter', /blur\(20px\)/);
+      await expect(panel).toHaveCSS('backdrop-filter', /blur\(36px\)/);
+      await expect(submenu).toHaveCSS('backdrop-filter', /blur\(36px\)/);
       await setMaterial('solid');
       await expect(panel).toHaveCSS('backdrop-filter', 'none');
       await expect(submenu).toHaveCSS('backdrop-filter', 'none');

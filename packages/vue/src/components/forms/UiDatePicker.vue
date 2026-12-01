@@ -14,6 +14,8 @@ import { useFormOverlayPortal } from './form-overlay-portal';
 
 defineOptions({ inheritAttrs: false });
 
+const fieldSurfaceClass = getSurfaceClass('auto', 'field');
+
 const props = withDefaults(defineProps<DatePickerProps>(), {
   modelValue: null,
   validation: 'none',
@@ -307,6 +309,7 @@ onBeforeUnmount(() => {
       ref="fieldRef"
       v-bind="forwardedAttrs"
       class="ui-input ui-date-picker__field"
+      :class="fieldSurfaceClass"
       type="button"
       aria-haspopup="dialog"
       :aria-expanded="open"

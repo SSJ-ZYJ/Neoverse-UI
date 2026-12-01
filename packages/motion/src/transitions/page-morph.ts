@@ -32,24 +32,36 @@ export function toMorphSnapshotName(rawKey: string | null): string | null {
   return `${morphNamePrefix}${cleaned}`;
 }
 
-function queryMorphElements(scopeRoot: ParentNode): HTMLElement[] {
+function queryMorphElements(scopeRoot: ParentNode, key?: string): HTMLElement[] {
   if (typeof scopeRoot.querySelectorAll !== 'function') return [];
   const matches = scopeRoot.querySelectorAll(`[${pageTransitionMorphAttribute}]`);
   const elements: HTMLElement[] = [];
   for (let i = 0; i < matches.length; i += 1) {
     const candidate = matches[i] as HTMLElement | undefined;
-    if (isUsableRegionTarget(candidate)) elements.push(candidate);
+    if (
+      (key === undefined || candidate?.getAttribute(pageTransitionMorphAttribute) === key) &&
+      isUsableRegionTarget(candidate)
+    ) {
+      elements.push(candidate);
+    }
   }
   return elements;
+}
+
+function readMorphSnapshotName(element: HTMLElement, key?: string): string | null {
+  return key === undefined
+    ? toMorphSnapshotName(element.getAttribute(pageTransitionMorphAttribute))
+    : 'nv-morph-selected';
 }
 
 export function applyMorphSnapshotNames(
   scopeRoot: ParentNode,
   tracked: ActiveMorphSnapshotEntry[],
+  key?: string,
 ): void {
   const seenNames = new Set<string>();
-  for (const element of queryMorphElements(scopeRoot)) {
-    const name = toMorphSnapshotName(element.getAttribute(pageTransitionMorphAttribute));
+  for (const element of queryMorphElements(scopeRoot, key)) {
+    const name = readMorphSnapshotName(element, key);
     if (!name || seenNames.has(name)) continue;
     seenNames.add(name);
     if (!tracked.some((entry) => entry.element === element)) {
@@ -79,10 +91,13 @@ export function clearMorphSnapshotNames(tracked: ActiveMorphSnapshotEntry[]): vo
   }
 }
 
-export function captureMorphRects(scopeRoot: ParentNode): Map<string, CapturedMorphRect> {
+export function captureMorphRects(
+  scopeRoot: ParentNode,
+  key?: string,
+): Map<string, CapturedMorphRect> {
   const rects = new Map<string, CapturedMorphRect>();
-  for (const element of queryMorphElements(scopeRoot)) {
-    const name = toMorphSnapshotName(element.getAttribute(pageTransitionMorphAttribute));
+  for (const element of queryMorphElements(scopeRoot, key)) {
+    const name = readMorphSnapshotName(element, key);
     if (!name || rects.has(name) || typeof element.getBoundingClientRect !== 'function') continue;
     const rect = element.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) continue;
@@ -98,6 +113,7 @@ export function animateMorphFallback(
   previousRects: Map<string, CapturedMorphRect>,
   durationMs: number,
   root: HTMLElement = scopeRoot as HTMLElement,
+  key?: string,
 ): Animation[] {
   const animations: Animation[] = [];
   if (previousRects.size === 0) return animations;
@@ -107,9 +123,8 @@ export function animateMorphFallback(
       : '';
   const easing = computedEasing || motionEasings.emphasized;
   const seen = new Set<string>();
-
-  for (const element of queryMorphElements(scopeRoot)) {
-    const name = toMorphSnapshotName(element.getAttribute(pageTransitionMorphAttribute));
+  for (const element of queryMorphElements(scopeRoot, key)) {
+    const name = readMorphSnapshotName(element, key);
     if (!name || seen.has(name) || typeof element.animate !== 'function') continue;
     seen.add(name);
     const prev = previousRects.get(name);

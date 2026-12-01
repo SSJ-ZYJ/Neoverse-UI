@@ -404,7 +404,10 @@
       @media (hover: hover) {
         &:is(.ui-table--hoverable, .neoverse-prose table) > tbody > tr:hover > :is(th, td) {
           color: var(--neoverse-table-hover-foreground);
-          background: var(--neoverse-material-frosted-table-hover-fill);
+          background-image: linear-gradient(
+            var(--neoverse-material-frosted-hover),
+            var(--neoverse-material-frosted-hover)
+          );
         }
       }
 
@@ -426,19 +429,19 @@
 
         & > :is(thead, tbody, tfoot) > tr > :is(th, td),
         & > tr > :is(th, td) {
-          background: var(--neoverse-material-frosted-table-fallback);
+          background-color: var(--neoverse-material-frosted-table-fallback);
         }
 
         & > thead > tr > :is(th, td) {
-          background: var(--neoverse-material-frosted-group-fallback);
+          background-color: var(--neoverse-material-frosted-group-fallback);
         }
 
         &:is(.ui-table--striped, .neoverse-prose table) > tbody > tr:nth-child(even) > :is(th, td) {
-          background: var(--neoverse-material-frosted-field-fallback);
+          background-color: var(--neoverse-material-frosted-field-fallback);
         }
 
         & > tbody > tr[aria-selected='true'] > :is(th, td) {
-          background: var(--neoverse-material-frosted-selection-fallback);
+          background-color: var(--neoverse-material-frosted-selection-fallback);
         }
       }
     }
@@ -452,6 +455,7 @@
         & > :is(thead, tbody, tfoot) > tr > :is(th, td),
         & > tr > :is(th, td) {
           background: Canvas;
+          background-image: none;
           border-color: CanvasText;
         }
       }

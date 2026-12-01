@@ -213,6 +213,9 @@ In Vue and React, `UiTabs` uses `variant` for geometry and the selection marker:
 The track and selection follow the nearest `data-neoverse-material` scope.
 For example, put `variant="underline"` inside a Frosted scope to paint a Frosted
 track without changing the underline. Tabs do not expose a `surface` prop.
+In Aurora Glass, `standard` and `pill` tracks keep the shared directional edge
+and material hairline instead of a flat component border, so the track stays
+visible without replacing the surface's optical rim.
 
 Changing the variant or the local material preserves the selected value,
 keyboard navigation, and tab-to-panel associations.
@@ -462,11 +465,12 @@ The Inspector Information section resolves a page's component API names against 
 The Stage provides a shared backdrop for component pages and focused
 scenes. Surfaces & materials also uses local comparison pages: the material
 comparison page renders the same workspace under
-adjacent Solid, Frosted, and Aurora Glass scopes, and the Material foundation
-page (`#materials-foundation`) exercises all seven surface roles, five
-backdrop types, same-material and 3×3 mixed-material nesting, and interactive
-states. The Lab theme and theme-isolated `/frame` links expose the Light and
-Dark palettes without a second theme resolver.
+adjacent Solid, Frosted, and Aurora Glass scopes, with one standard Tabs example
+per material. The Material foundation page (`#materials-foundation`) exercises all
+seven surface roles, five backdrop types, same-material and 3×3 mixed-material
+nesting, and interactive states. Its nesting scene compares inherited Solid
+Tabs with a local Aurora Glass override. The Lab theme and theme-isolated
+`/frame` links expose the Light and Dark palettes without a second theme resolver.
 
 Legacy module hashes remain frame-only QA routes and render the complete galleries, including fixed state matrices and optical fixtures. Page hashes render their single component page in both the shell and `/frame`; the isolated frame never combines pages back into a gallery. The Inspector opens the isolated page and anchors it directly without transferring local edits. `/react-fixture` remains the React contract host. Neither isolated entry mounts the shell.
 

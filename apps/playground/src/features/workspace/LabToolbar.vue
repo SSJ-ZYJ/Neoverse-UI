@@ -35,7 +35,7 @@ const actions = ref<HTMLElement | null>(null);
 const themeOptions = computed(() => themeSegments(themeModes, props.locale));
 const languageOptions = computed(() => languageSegments(props.locale));
 const materialOptions = computed(() => materialSegments(props.locale));
-const toolbarMaterialClasses = getSurfaceClass('auto', 'control');
+const toolbarMaterialClasses = getSurfaceClass('auto', 'panel');
 const nextMaterial = computed(
   () => materials[(materials.indexOf(props.material) + 1) % materials.length] ?? defaultMaterial,
 );

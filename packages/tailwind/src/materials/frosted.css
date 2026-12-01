@@ -18,7 +18,6 @@
       --neoverse-frosted-nested-control-fill: initial;
       --neoverse-frosted-nested-field-fill: initial;
       --neoverse-frosted-nested-table-fill: initial;
-      --neoverse-frosted-nested-border: initial;
       --neoverse-frosted-borrowed: initial;
     }
 
@@ -46,27 +45,22 @@
       --neoverse-frosted-nested-control-fill: var(--neoverse-material-frosted-control-nested-fill);
       --neoverse-frosted-nested-field-fill: var(--neoverse-material-frosted-field-nested-fill);
       --neoverse-frosted-nested-table-fill: var(--neoverse-material-frosted-table-nested-fill);
-      --neoverse-frosted-nested-border: var(--neoverse-material-frosted-border-subtle);
       --neoverse-frosted-borrowed: none;
     }
 
     .material-recipe-frosted {
-      --neoverse-frosted-plate-border: var(
-        --neoverse-frosted-nested-border,
-        var(--neoverse-material-frosted-border)
-      );
       --neoverse-frosted-plate-shadow: none;
       --neoverse-frosted-plate-filter: none;
       background-color: var(--neoverse-frosted-plate-fallback);
-      border-color: var(--neoverse-frosted-plate-border);
+      border-color: transparent;
       box-shadow: var(--neoverse-frosted-plate-shadow);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
 
+    /* Reserve existing border geometry without painting a decorative stroke. */
     .material-recipe-frosted:not(.material-role-field, .material-role-table) {
-      border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
-        var(--neoverse-frosted-plate-border);
+      border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid) transparent;
     }
 
     .material-recipe-frosted-control {
@@ -124,7 +118,6 @@
         --neoverse-frosted-nested-filter,
         var(--neoverse-material-frosted-field-filter)
       );
-      --neoverse-frosted-plate-border: var(--neoverse-material-frosted-border-strong);
     }
 
     /* Floating overlays own an independent spatial layer and always sample. */
@@ -132,7 +125,6 @@
       --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-overlay-fill);
       --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-overlay-fallback);
       --neoverse-frosted-plate-filter: var(--neoverse-material-frosted-overlay-filter);
-      --neoverse-frosted-plate-border: var(--neoverse-material-frosted-border-strong);
       --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-overlay-shadow);
     }
 
@@ -144,7 +136,6 @@
       --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-compact-overlay-fill);
       --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-compact-overlay-fallback);
       --neoverse-frosted-plate-filter: var(--neoverse-material-frosted-compact-overlay-filter);
-      --neoverse-frosted-plate-border: var(--neoverse-material-frosted-border-strong);
       --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-compact-overlay-shadow);
     }
 
@@ -206,6 +197,7 @@
         .ui-pagination__pages,
         .ui-navigation-item,
         .ui-input,
+        .ui-input-group,
         .ui-select,
         .ui-textarea,
         .ui-choice__control

@@ -1,3 +1,4 @@
+import { getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -205,7 +206,7 @@ export function UiCommand({
         }
       }}
     >
-      <div className="ui-command__panel">
+      <div className={mergeClassNames('ui-command__panel', getSurfaceClass('auto', 'overlay'))}>
         <div className="ui-command__search">
           <svg className="ui-command__search-glyph" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="11" cy="11" r="6" />

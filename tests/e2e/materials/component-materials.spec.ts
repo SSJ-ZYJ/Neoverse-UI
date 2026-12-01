@@ -88,7 +88,7 @@ test.describe('component material integration', () => {
         if (material === 'solid') {
           expect(tooltipMetrics.bodyBackdrop).toBe('none');
         } else {
-          expect(tooltipMetrics.bodyBackdrop).toMatch(/blur\(14px\)/);
+          expect(tooltipMetrics.bodyBackdrop).toMatch(/blur\(24px\)/);
           expect(tooltipMetrics.bodyBorder).toBe('rgba(0, 0, 0, 0)');
         }
 
@@ -97,7 +97,7 @@ test.describe('component material integration', () => {
         if (material === 'solid') {
           await expect(avatar).toHaveCSS('backdrop-filter', 'none');
         } else {
-          await expect(avatar).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+          await expect(avatar).toHaveCSS('backdrop-filter', /blur\(22px\)/);
         }
 
         // Badge never samples backdrop; standalone Notice samples in Frosted and stays opaque in Solid.
@@ -105,7 +105,7 @@ test.describe('component material integration', () => {
         if (material === 'solid') {
           await expect(notice).toHaveCSS('backdrop-filter', 'none');
         } else {
-          await expect(notice).toHaveCSS('backdrop-filter', /blur\(10px\)/);
+          await expect(notice).toHaveCSS('backdrop-filter', /blur\(18px\)/);
         }
         const statusSamples = await page.evaluate(measureContrast, [
           '[data-react-adapter="UiBadge"]',
@@ -121,7 +121,7 @@ test.describe('component material integration', () => {
         if (material === 'solid') {
           await expect(terminal).toHaveCSS('backdrop-filter', 'none');
         } else {
-          await expect(terminal).toHaveCSS('backdrop-filter', /blur\(16px\)/);
+          await expect(terminal).toHaveCSS('backdrop-filter', /blur\(30px\)/);
         }
       }
     });
@@ -152,9 +152,9 @@ test.describe('component material integration', () => {
       document.body.append(host);
     });
 
-    await expect(page.locator('#probe-dock')).toHaveCSS('backdrop-filter', /blur\(16px\)/);
-    await expect(page.locator('#probe-segmented')).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-    await expect(page.locator('#probe-terminal')).toHaveCSS('backdrop-filter', /blur\(16px\)/);
+    await expect(page.locator('#probe-dock')).toHaveCSS('backdrop-filter', /blur\(30px\)/);
+    await expect(page.locator('#probe-segmented')).toHaveCSS('backdrop-filter', /blur\(22px\)/);
+    await expect(page.locator('#probe-terminal')).toHaveCSS('backdrop-filter', /blur\(30px\)/);
     for (const id of ['#probe-dock', '#probe-segmented', '#probe-terminal']) {
       expect(
         await page.locator(id).evaluate((el) => getComputedStyle(el, '::before').content),
@@ -256,10 +256,10 @@ test.describe('component material integration', () => {
             await expect(surface).toHaveCSS('--neoverse-glass-tier', '');
           }
         } else if (material === 'frosted') {
-          await expect(quote).toHaveCSS('border-inline-start-width', '1px');
-          await expect(quote).toHaveCSS('backdrop-filter', /blur\(8px\)/);
-          await expect(codeBlock).toHaveCSS('backdrop-filter', /blur\(8px\)/);
-          await expect(table).toHaveCSS('backdrop-filter', /blur\(14px\)/);
+          await expect(quote).toHaveCSS('border-inline-start-width', '0px');
+          await expect(quote).toHaveCSS('backdrop-filter', /blur\(16px\)/);
+          await expect(codeBlock).toHaveCSS('backdrop-filter', /blur\(16px\)/);
+          await expect(table).toHaveCSS('backdrop-filter', /blur\(26px\)/);
           for (const surface of [quote, codeBlock]) {
             await expect(surface).toHaveCSS('--neoverse-glass-tier', '');
           }
@@ -524,7 +524,7 @@ test.describe('component material integration', () => {
 
     const dialog = page.locator('dialog.ui-dialog[open]');
     await expect(dialog.locator('..')).toHaveAttribute('data-neoverse-material', 'frosted');
-    await expect(dialog).toHaveCSS('backdrop-filter', /blur\(20px\)/);
+    await expect(dialog).toHaveCSS('backdrop-filter', /blur\(36px\)/);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
   });
@@ -540,4 +540,76 @@ test.describe('component material integration', () => {
       await expect(page.locator('[data-neoverse-glass-renderer-canvas]')).toHaveCount(0);
     }
   });
+
+  for (const theme of themes) {
+    test(`Solid and Frosted composite fields, input groups, and hoverable tables keep non-transparent hover washes (${theme})`, async ({
+      page,
+    }, testInfo) => {
+      test.skip(Boolean(testInfo.project.use.hasTouch), 'This scenario uses a mouse and hover');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+
+      const fieldProbes = [
+        { hash: 'forms-otp-input', selector: '.ui-otp__input', focusFirst: true },
+        { hash: 'forms-number-input', selector: '.ui-input-number .ui-input', focusFirst: false },
+        { hash: 'forms-combobox', selector: '.ui-combobox__input', focusFirst: false },
+        { hash: 'forms-date-picker', selector: '.ui-date-picker__field', focusFirst: false },
+        { hash: 'forms-multiselect', selector: '.ui-multiselect__field', focusFirst: false },
+      ] as const;
+
+      for (const material of ['solid', 'frosted'] as const) {
+        for (const probe of fieldProbes) {
+          await page.goto(
+            `/frame?theme=${theme}&lang=en&fps=0&material=${material}#${probe.hash}`,
+            {
+              waitUntil: 'domcontentloaded',
+            },
+          );
+          const field = page.locator(probe.selector).first();
+          await expect(field).toBeVisible();
+          await expect(field).toHaveClass(/material-role-field/);
+          await page.mouse.move(4, 4);
+          const restBg = await field.evaluate((el) => getComputedStyle(el).backgroundColor);
+          expect(restBg, `${theme} ${material} ${probe.hash} rest`).not.toBe('rgba(0, 0, 0, 0)');
+
+          if (probe.focusFirst) await field.click();
+          await field.hover();
+          await expect(field).toHaveCSS('background-color', restBg);
+          await expect(field).toHaveCSS('background-image', /linear-gradient\(/);
+        }
+
+        await page.goto(
+          `/frame?theme=${theme}&lang=en&fps=0&material=${material}#forms-input-group`,
+          {
+            waitUntil: 'domcontentloaded',
+          },
+        );
+        const group = page.locator('.ui-input-group').first();
+        const innerInput = group.locator('.ui-input').first();
+        await expect(group).toBeVisible();
+        await page.mouse.move(4, 4);
+        const groupRestBg = await group.evaluate((el) => getComputedStyle(el).backgroundColor);
+        expect(groupRestBg).not.toBe('rgba(0, 0, 0, 0)');
+        await innerInput.hover();
+        await expect(group).toHaveCSS('background-color', groupRestBg);
+        await expect(group).toHaveCSS('background-image', /linear-gradient\(/);
+        await expect(innerInput).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(innerInput).toHaveCSS('background-image', 'none');
+      }
+
+      // Frosted hoverable table row keeps its frosted fill and layers a hover wash instead of turning transparent.
+      await page.goto(`/frame?theme=${theme}&lang=en&fps=0&material=frosted#foundation-prose`, {
+        waitUntil: 'domcontentloaded',
+      });
+      const cell = page.locator(
+        '[data-foundation-prose] table tbody tr:first-child td:first-child',
+      );
+      await expect(cell).toBeVisible();
+      await page.mouse.move(4, 4);
+      const cellRestBg = await cell.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(cellRestBg).not.toBe('rgba(0, 0, 0, 0)');
+      await cell.hover();
+      await expect(cell).toHaveCSS('background-color', cellRestBg);
+      await expect(cell).toHaveCSS('background-image', /linear-gradient\(/);
+    });
+  }
 });

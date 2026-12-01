@@ -131,3 +131,32 @@
     }
   }
 }
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *).ui-sidebar {
+      --neoverse-sidebar-background: var(--neoverse-material-solid-raised);
+      --neoverse-sidebar-border-color: var(--neoverse-material-solid-divider);
+      --neoverse-sidebar-toggle-hover-background: var(--neoverse-material-solid-hover);
+      --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *).ui-sidebar {
+      --neoverse-sidebar-background: var(
+        --neoverse-frosted-nested-panel-fill,
+        var(--neoverse-material-frosted-panel-fill)
+      );
+      --neoverse-sidebar-border-color: var(--neoverse-material-frosted-divider);
+      --neoverse-sidebar-toggle-hover-background: var(--neoverse-material-frosted-hover);
+      --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      :where(:scope, :scope *).ui-sidebar {
+        --neoverse-sidebar-background: var(--neoverse-material-frosted-panel-fallback);
+      }
+    }
+  }
+}

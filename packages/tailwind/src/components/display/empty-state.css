@@ -137,7 +137,7 @@
     .ui-empty-state:is([data-empty-state-variant='default'], [data-empty-state-variant='outlined'])
       > .ui-empty-state__icon {
       background-color: var(--neoverse-material-frosted-selection);
-      border-color: var(--neoverse-material-frosted-border-subtle);
+      border-color: transparent;
       color: var(--neoverse-material-frosted-selection-text);
     }
 

@@ -112,7 +112,7 @@
         --neoverse-frosted-status-fallback,
         var(--neoverse-material-frosted-status-plate-neutral-fallback)
       );
-      border-color: var(--neoverse-material-frosted-border-subtle);
+      border-color: transparent;
       color: var(--neoverse-color-text-secondary);
       box-shadow: none;
       -webkit-backdrop-filter: none;

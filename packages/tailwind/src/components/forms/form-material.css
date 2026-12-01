@@ -6,14 +6,8 @@
         .ui-textarea,
         .ui-input-group
       ) {
-      --neoverse-solid-plate-fill: var(
-        --neoverse-form-control-rest-tint,
-        var(--neoverse-material-solid-inset)
-      );
-      /* Replace the optical depth without changing the field box or validation ring. */
-      --neoverse-solid-plate-shadow:
-        inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-material-solid-field-edge),
-        var(--neoverse-form-control-validation-shadow);
+      --neoverse-solid-plate-fill: var(--neoverse-material-solid-control);
+      --neoverse-solid-plate-shadow: var(--neoverse-form-control-validation-shadow);
       --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
     }
 
@@ -24,37 +18,54 @@
         .ui-input-group
       ):is(:disabled, [data-disabled], [aria-disabled='true']) {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-disabled);
-      --neoverse-solid-plate-shadow:
-        inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-material-solid-divider),
-        var(--neoverse-form-control-validation-shadow);
     }
 
     :where(:scope, :scope *).material-recipe-auto:is(.ui-input, .ui-select, .ui-textarea):is(
         [readonly],
+        [data-readonly],
         [aria-readonly='true']
       ) {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-group);
-      --neoverse-solid-plate-shadow:
-        inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-material-solid-divider),
-        var(--neoverse-form-control-validation-shadow);
     }
 
-    /* The token layer declares the field and choice aliases on these same
-       elements, so their fill and hover are painted as properties here instead
-       of re-declaring a variable that would lose to that layer. */
+    /* Layer the hover wash via background-image so unadapted fields never lose
+       their resting fill, and let .ui-input-group own hover for its inner field. */
     @media (hover: hover) {
-      :where(:scope, :scope *):is(.ui-input, .ui-textarea, .ui-select):not(
+      :where(:scope, :scope *):is(.ui-input, .ui-textarea, .ui-select, .ui-input-group):not(
           :disabled,
+          [data-disabled],
           [aria-disabled='true'],
           [readonly],
-          [aria-readonly='true']
+          [data-readonly],
+          [aria-readonly='true'],
+          .ui-input-group :is(.ui-input, .ui-select)
         ):hover {
-        background: var(--neoverse-solid-hover-wash) var(--neoverse-solid-plate-fill);
+        background-image: var(--neoverse-solid-hover-wash);
       }
     }
 
+    :where(:scope, :scope *):where(
+        .ui-combobox__toggle,
+        .ui-combobox__option,
+        .ui-multiselect__clear
+      ) {
+      --neoverse-combobox-option-hover-background: var(--neoverse-material-solid-hover);
+      --neoverse-combobox-option-active-background: var(--neoverse-material-solid-hover);
+      --neoverse-multiselect-clear-hover-background: var(--neoverse-material-solid-hover);
+      --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
+    }
+
+    :where(:scope, :scope *):where(
+        .ui-date-picker__nav,
+        .ui-date-picker__day,
+        .ui-date-picker__action
+      ) {
+      --neoverse-date-picker-day-hover-background: var(--neoverse-material-solid-hover);
+      --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
+    }
+
     :where(:scope, :scope *).ui-choice__control {
-      background: var(--choice-rest-tint, var(--neoverse-material-solid-inset));
+      background: var(--neoverse-material-solid-control);
       --neoverse-choice-control-effective-shadow: 0 0 transparent;
       --neoverse-choice-control-active-shadow: 0 0 transparent;
       --neoverse-control-silhouette: var(--neoverse-material-solid-field-edge);
@@ -78,8 +89,7 @@
     @media (hover: hover) {
       :where(:scope, :scope *).ui-choice:not(:has(> :disabled), [data-readonly='true']):hover
         .ui-choice__control {
-        background: var(--neoverse-solid-hover-wash)
-          var(--choice-rest-tint, var(--neoverse-material-solid-inset));
+        background: var(--neoverse-solid-hover-wash) var(--neoverse-material-solid-control);
       }
     }
 
@@ -92,11 +102,13 @@
         ) {
         --neoverse-solid-plate-shadow: inset 0 0 0 var(--neoverse-border-width-thin) ButtonText;
         background: Field;
+        background-image: none;
         color: FieldText;
       }
 
       :where(:scope, :scope *).material-recipe-auto:is(.ui-input, .ui-select, .ui-textarea):is(
           :disabled,
+          [data-disabled],
           [aria-disabled='true']
         ) {
         --neoverse-solid-plate-shadow: inset 0 0 0 var(--neoverse-border-width-thin) GrayText;
@@ -123,7 +135,10 @@
       }
     }
 
-    .material-recipe-auto.ui-select__popover > .ui-select__option {
+    :is(
+        .material-recipe-auto.ui-select__popover > .ui-select__option,
+        .material-recipe-auto.ui-combobox__popover .ui-combobox__option
+      ) {
       &[aria-selected='true'] {
         color: var(--neoverse-material-solid-selection-text);
         background: var(--neoverse-material-solid-selection);
@@ -139,9 +154,7 @@
         .ui-textarea,
         .ui-input-group
       ) {
-      --neoverse-frosted-plate-shadow:
-        inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-material-frosted-border-strong),
-        var(--neoverse-form-control-validation-shadow);
+      --neoverse-frosted-plate-shadow: var(--neoverse-form-control-validation-shadow);
       --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
     }
 
@@ -153,31 +166,49 @@
       ):is(:disabled, [data-disabled], [aria-disabled='true']) {
       --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-disabled-fill);
       --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-group-fallback);
-      --neoverse-frosted-plate-shadow:
-        inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-material-frosted-border-subtle),
-        var(--neoverse-form-control-validation-shadow);
     }
 
     :where(:scope, :scope *).material-recipe-auto:is(.ui-input, .ui-select, .ui-textarea):is(
         [readonly],
+        [data-readonly],
         [aria-readonly='true']
       ) {
       --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-group-nested-fill);
       --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-group-fallback);
-      --neoverse-frosted-plate-shadow:
-        inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-material-frosted-border),
-        var(--neoverse-form-control-validation-shadow);
     }
 
     @media (hover: hover) {
-      :where(:scope, :scope *):is(.ui-input, .ui-textarea, .ui-select):not(
+      :where(:scope, :scope *):is(.ui-input, .ui-textarea, .ui-select, .ui-input-group):not(
           :disabled,
+          [data-disabled],
           [aria-disabled='true'],
           [readonly],
-          [aria-readonly='true']
+          [data-readonly],
+          [aria-readonly='true'],
+          .ui-input-group :is(.ui-input, .ui-select)
         ):hover {
         background-image: var(--neoverse-frosted-hover-wash);
       }
+    }
+
+    :where(:scope, :scope *):where(
+        .ui-combobox__toggle,
+        .ui-combobox__option,
+        .ui-multiselect__clear
+      ) {
+      --neoverse-combobox-option-hover-background: var(--neoverse-material-frosted-hover);
+      --neoverse-combobox-option-active-background: var(--neoverse-material-frosted-hover);
+      --neoverse-multiselect-clear-hover-background: var(--neoverse-material-frosted-hover);
+      --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
+    }
+
+    :where(:scope, :scope *):where(
+        .ui-date-picker__nav,
+        .ui-date-picker__day,
+        .ui-date-picker__action
+      ) {
+      --neoverse-date-picker-day-hover-background: var(--neoverse-material-frosted-hover);
+      --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
     }
 
     :where(:scope, :scope *).ui-choice__control {
@@ -249,11 +280,13 @@
         ) {
         --neoverse-frosted-plate-shadow: inset 0 0 0 var(--neoverse-border-width-thin) ButtonText;
         background: Field;
+        background-image: none;
         color: FieldText;
       }
 
       :where(:scope, :scope *).material-recipe-auto:is(.ui-input, .ui-select, .ui-textarea):is(
           :disabled,
+          [data-disabled],
           [aria-disabled='true']
         ) {
         --neoverse-frosted-plate-shadow: inset 0 0 0 var(--neoverse-border-width-thin) GrayText;
@@ -281,7 +314,10 @@
       }
     }
 
-    .material-recipe-auto.ui-select__popover > .ui-select__option {
+    :is(
+        .material-recipe-auto.ui-select__popover > .ui-select__option,
+        .material-recipe-auto.ui-combobox__popover .ui-combobox__option
+      ) {
       &[aria-selected='true'] {
         color: var(--neoverse-material-frosted-selection-text);
         background: var(--neoverse-material-frosted-selection);
@@ -290,7 +326,10 @@
     }
 
     @media (prefers-reduced-transparency: reduce) {
-      .material-recipe-auto.ui-select__popover > .ui-select__option[aria-selected='true'] {
+      :is(
+          .material-recipe-auto.ui-select__popover > .ui-select__option,
+          .material-recipe-auto.ui-combobox__popover .ui-combobox__option
+        )[aria-selected='true'] {
         background: var(--neoverse-material-frosted-selection-fallback);
       }
     }

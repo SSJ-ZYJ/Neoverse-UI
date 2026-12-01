@@ -183,6 +183,11 @@
   }
 
   @scope (.material-solid-scope) {
+    :where(:scope, :scope *).ui-toc__link {
+      --neoverse-toc-hover-background: var(--neoverse-material-solid-hover);
+      --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
+    }
+
     @media (forced-colors: none) {
       .ui-toc__link[aria-current='location'] {
         color: var(--neoverse-material-solid-selection-text);
@@ -191,6 +196,31 @@
 
       .ui-toc__indicator {
         background-color: var(--neoverse-material-solid-selection);
+      }
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *).ui-toc__link {
+      --neoverse-toc-hover-background: var(--neoverse-material-frosted-hover);
+      --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
+    }
+
+    @media (forced-colors: none) {
+      .ui-toc__link[aria-current='location'] {
+        color: var(--neoverse-material-frosted-selection-text);
+        background-color: var(--neoverse-material-frosted-selection);
+      }
+
+      .ui-toc__indicator {
+        background-color: var(--neoverse-material-frosted-selection);
+      }
+
+      @media (prefers-reduced-transparency: reduce) {
+        .ui-toc__link[aria-current='location'],
+        .ui-toc__indicator {
+          background-color: var(--neoverse-material-frosted-selection-fallback);
+        }
       }
     }
   }

@@ -58,6 +58,16 @@
 }
 
 @layer neoverse-material-mode {
+  :where(.ui-tabs__list, .ui-segmented-control) {
+    --neoverse-control-neutral-selection-fill: var(--neoverse-control-selection-neutral-fill);
+    --neoverse-control-neutral-selection-ink: var(--neoverse-control-selection-rest-ink);
+
+    @media (prefers-contrast: more) {
+      --neoverse-control-neutral-selection-fill: var(--neoverse-control-selection-strong-fill);
+      --neoverse-control-neutral-selection-ink: var(--neoverse-control-selection-strong-ink);
+    }
+  }
+
   @scope (.material-solid-scope) {
     :where(:scope, :scope *):where(
         .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
@@ -66,6 +76,7 @@
         .ui-breadcrumb__link,
         .ui-input-number__step,
         .ui-toast__dismiss,
+        .ui-image-preview__button,
         .ui-dropdown-menu__item,
         .ui-context-menu__item,
         .ui-select__option
@@ -105,6 +116,7 @@
         .ui-breadcrumb__link,
         .ui-input-number__step,
         .ui-toast__dismiss,
+        .ui-image-preview__button,
         .ui-dropdown-menu__item,
         .ui-context-menu__item,
         .ui-select__option

@@ -63,6 +63,8 @@ export interface ViewTransitionOptions {
   respectReducedMotion?: boolean;
   /** Page choreography preset; see `pageTransitionVariants`. */
   variant?: PageTransitionVariant | 'none';
+  /** For `'morph'`, match only the element with this exact data-neoverse-page-morph key. */
+  morphKey?: string;
   /** Travel or hierarchy direction for directional presets; defaults to `'forward'`. */
   direction?: PageTransitionDirection;
   /** Scoped container for region View Transitions (`nv-page`) and WAAPI fallbacks. */
@@ -230,6 +232,7 @@ export async function startViewTransition(
 ): Promise<void> {
   const {
     respectReducedMotion = true,
+    morphKey,
     direction = 'forward',
     target = null,
     contentTarget = null,
@@ -317,11 +320,17 @@ export async function startViewTransition(
 
   if (typeof document.startViewTransition !== 'function') {
     const morphRects: Map<string, CapturedMorphRect> | null =
-      effectiveVariant === 'morph' ? captureMorphRects(morphScope) : null;
+      effectiveVariant === 'morph' ? captureMorphRects(morphScope, morphKey) : null;
     await runUpdate();
     if (superseded()) return;
     const started: Animation[] = morphRects
-      ? animateMorphFallback(morphScope, morphRects, readPageExpressiveDuration(root), root)
+      ? animateMorphFallback(
+          morphScope,
+          morphRects,
+          readPageExpressiveDuration(root),
+          root,
+          morphKey,
+        )
       : [];
     const resizeAnimation = animateStageResize(
       heightOwner,
@@ -380,15 +389,18 @@ export async function startViewTransition(
   }
 
   if (effectiveVariant === 'morph') {
-    applyMorphSnapshotNames(morphScope, activeMorphSnapshots);
+    applyMorphSnapshotNames(morphScope, activeMorphSnapshots, morphKey);
   }
 
   const transition = document.startViewTransition(
     effectiveVariant === 'morph'
       ? async () => {
+          // The outgoing image has been captured. Re-select from the incoming
+          // DOM, including when a still-mounted node stops matching the key.
+          if (!superseded()) clearMorphSnapshotNames(activeMorphSnapshots);
           await runUpdate();
           if (!superseded()) {
-            applyMorphSnapshotNames(morphScope, activeMorphSnapshots);
+            applyMorphSnapshotNames(morphScope, activeMorphSnapshots, morphKey);
           }
         }
       : runUpdate,

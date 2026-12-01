@@ -613,7 +613,7 @@ test('Solid and Frosted stay dormant until an explicit Glass surface is drawn', 
   ).toBe(0);
   await root.evaluate((element) => element.setAttribute('data-neoverse-material', 'frosted'));
   // The outer section owns the Frosted panel blur; the nested textarea skips double-blur.
-  await expect(page.locator('#forms-textarea')).toHaveCSS('backdrop-filter', /blur\(16px\)/);
+  await expect(page.locator('#forms-textarea')).toHaveCSS('backdrop-filter', /blur\(30px\)/);
   await expect(page.locator('#forms-notes')).toHaveCSS('backdrop-filter', 'none');
   await expect(page.locator(canvasSelector)).toHaveCount(0);
   expect(

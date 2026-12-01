@@ -22,8 +22,8 @@ const props = withDefaults(
 const copy = {
   backdropLabel: localized('Comparison backdrop', '对照背景'),
   hint: localized(
-    'Solid, Frosted, and Aurora Glass share one backdrop below. Switch backdrops to inspect opacity, diffusion, and edge light together.',
-    '实体、磨砂与极光玻璃共用同一对照背景；切换背景即可直观比较不透明层级、漫反射模糊与光学边缘的差异。',
+    'Compare the shared blue-gray palette over the same backdrop. In Solid and Frosted, a lighter tone shows the selected tab or segment.',
+    '在同一背景上比较统一的蓝灰色阶。实体和磨砂的标签页与分段控件用略亮一档的同色底板表示选中。',
   ),
   backdrops: {
     optical: localized('Optical', '光场点阵'),

@@ -394,6 +394,40 @@ test('morph assigns matched view-transition names, deduplicates keys, and cleans
   expect(root.hasAttribute(pageTransitionAttribute)).toBe(false);
 });
 
+test('a keyed morph pairs only the selected work even when the outgoing node is reused', async () => {
+  const { dom, transitions } = setupBrowser();
+  const outlet = dom.document.createElement('div') as unknown as HTMLElement;
+  const createCover = (key: string) => {
+    const cover = dom.document.createElement('div') as unknown as HTMLElement;
+    cover.setAttribute(pageTransitionMorphAttribute, key);
+    cover.getClientRects = () => [createRect(20, 20, 120, 80)] as never;
+    return cover;
+  };
+  const other = createCover('work');
+  const outgoing = createCover('作品');
+  const incoming = createCover('作品');
+  outlet.getClientRects = outgoing.getClientRects;
+  outlet.append(other, outgoing);
+  dom.document.body.append(outlet as never);
+
+  const pending = startViewTransition(
+    () => {
+      outgoing.setAttribute(pageTransitionMorphAttribute, 'previous-work');
+      outlet.append(incoming);
+    },
+    { variant: 'morph', morphKey: '作品', target: outlet },
+  );
+  await flushMicrotasks();
+  // The new capture must not have two nodes with the selected name.
+  expect(outgoing.style.getPropertyValue('view-transition-name')).toBe('');
+  expect(other.style.getPropertyValue('view-transition-name')).toBe('');
+  expect(incoming.style.getPropertyValue('view-transition-name')).toMatch(/^nv-morph-/);
+
+  transitions[0]?.resolve();
+  await pending;
+  expect(incoming.style.getPropertyValue('view-transition-name')).toBe('');
+});
+
 test('morph falls back to non-sticky WAAPI FLIP transforms without View Transitions', async () => {
   const { dom } = setupBrowser({ withViewTransition: false });
   const stage = dom.document.createElement('div') as unknown as HTMLElement;

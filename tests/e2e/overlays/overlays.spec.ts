@@ -113,7 +113,7 @@ test.describe('modal and transient feedback', () => {
       await trigger.press('Enter');
       const dialog = page.locator('dialog.ui-dialog');
       const scrim = page.locator('.ui-dialog__backdrop[data-open="true"]');
-      await expect(dialog).toHaveCSS('backdrop-filter', /blur\(20px\)/);
+      await expect(dialog).toHaveCSS('backdrop-filter', /blur\(36px\)/);
       await expect(scrim).toHaveCSS('opacity', '1');
       const frostedScrim = await scrim.evaluate(
         (element) => getComputedStyle(element).backgroundColor,

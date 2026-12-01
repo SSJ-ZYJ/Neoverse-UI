@@ -272,7 +272,10 @@ export function UiDatePicker({
     <div className={mergeClassNames('ui-date-picker', className)}>
       <button
         ref={fieldRef}
-        className="ui-input ui-date-picker__field"
+        className={mergeClassNames(
+          'ui-input ui-date-picker__field',
+          getSurfaceClass('auto', 'field'),
+        )}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}

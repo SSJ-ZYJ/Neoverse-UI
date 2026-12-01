@@ -363,7 +363,7 @@ test('global material switching restyles the same Markdown article in place', as
   );
   for (const [name, filter] of [
     ['Solid', 'none'],
-    ['Frosted', /blur\(14px\)/],
+    ['Frosted', /blur\(26px\)/],
     ['Aurora Glass', /blur\(12px\)/],
   ] as const) {
     await (mobile ? control : control.getByRole('radio', { name, exact: true })).click();

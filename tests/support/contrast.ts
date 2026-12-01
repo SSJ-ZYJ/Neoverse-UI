@@ -1,5 +1,8 @@
 /**
  * Measures WCAG contrast from the rendered document, not from token strings.
+ * Border targets compare the top edge with the immediately surrounding surface.
+ * Fill targets compare the plate with its track; paired text reads a sibling
+ * indicator's paint when the label itself has no background.
  *
  * The function runs inside the page, so it carries its own canvas-based color
  * parsing: the engine serializes colors as `rgb()`, `rgba()`, `color(srgb ...)`
@@ -16,7 +19,13 @@ export type ContrastSample = {
   fontWeight: string;
 };
 
-export function measureContrast(selectors: readonly string[]): ContrastSample[] {
+type ContrastTarget =
+  | string
+  | { border: string }
+  | { fill: string }
+  | { text: string; plate: string };
+
+export function measureContrast(targets: readonly ContrastTarget[]): ContrastSample[] {
   const canvas = document.createElement('canvas');
   canvas.width = 1;
   canvas.height = 1;
@@ -58,7 +67,7 @@ export function measureContrast(selectors: readonly string[]): ContrastSample[] 
     return (lighter + 0.05) / (darker + 0.05);
   };
 
-  const backdrop = (element: Element): [number, number, number] => {
+  const backdrop = (element: Element | null): [number, number, number] => {
     const layers: number[][] = [];
     let node: Element | null = element;
     while (node !== null) {
@@ -73,18 +82,42 @@ export function measureContrast(selectors: readonly string[]): ContrastSample[] 
   };
 
   const samples: ContrastSample[] = [];
-  for (const selector of selectors) {
+  for (const target of targets) {
+    const selector =
+      typeof target === 'string'
+        ? target
+        : 'border' in target
+          ? target.border
+          : 'fill' in target
+            ? target.fill
+            : target.text;
     for (const element of document.querySelectorAll(selector)) {
       const rect = element.getBoundingClientRect();
       const style = getComputedStyle(element);
       if (rect.width === 0 || rect.height === 0 || style.visibility === 'hidden') continue;
-      const background = backdrop(element);
-      const foreground = composite(parse(style.color), background);
+      let background: [number, number, number];
+      let paint = style.color;
+      let underlay: [number, number, number];
+      if (typeof target === 'string') {
+        background = backdrop(element);
+        underlay = background;
+      } else if ('plate' in target) {
+        const plate = document.querySelector(target.plate);
+        if (!plate) throw new Error(`Missing text contrast plate: ${target.plate}`);
+        background = backdrop(plate);
+        underlay = background;
+      } else {
+        background = backdrop(element.parentElement);
+        paint = 'border' in target ? style.borderTopColor : style.backgroundColor;
+        underlay =
+          'border' in target ? composite(parse(style.backgroundColor), background) : background;
+      }
+      const foreground = composite(parse(paint), underlay);
       samples.push({
         selector,
         text: (element.textContent ?? '').trim().slice(0, 40),
         ratio: Number(ratio(foreground, background).toFixed(2)),
-        foreground: style.color,
+        foreground: paint,
         background: `rgb(${background.join(' ')})`,
         fontSize: style.fontSize,
         fontWeight: style.fontWeight,

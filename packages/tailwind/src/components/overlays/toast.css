@@ -256,7 +256,7 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     :where(:scope, :scope *).ui-toast__dismiss.material-recipe-auto {
-      border-color: var(--neoverse-material-solid-divider);
+      border-color: transparent;
       --neoverse-solid-plate-shadow: var(--neoverse-material-solid-raised-shadow);
     }
 
@@ -271,7 +271,6 @@
 
   @scope (.material-scopes) {
     .ui-toast__dismiss.material-recipe-frosted-overlay {
-      border-color: var(--neoverse-material-frosted-border-strong);
       --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-compact-overlay-shadow);
     }
 

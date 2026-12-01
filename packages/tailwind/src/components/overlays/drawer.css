@@ -230,6 +230,36 @@
   }
 }
 
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    .ui-drawer[data-modal='false'].material-recipe-auto {
+      --neoverse-solid-plate-fill: var(--neoverse-material-solid-raised);
+      --neoverse-solid-plate-shadow: var(--neoverse-material-solid-raised-shadow);
+    }
+
+    .ui-drawer[data-modal='true'].material-recipe-auto {
+      --neoverse-solid-plate-fill: var(--neoverse-material-solid-overlay);
+      --neoverse-solid-plate-shadow: var(--neoverse-material-solid-overlay-shadow);
+    }
+  }
+
+  @scope (.material-scopes) {
+    .ui-drawer[data-modal='false'].material-recipe-frosted-compact-overlay {
+      --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-panel-fill);
+      --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-panel-fallback);
+      --neoverse-frosted-plate-filter: var(--neoverse-material-frosted-panel-filter);
+      --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-panel-shadow);
+    }
+
+    .ui-drawer[data-modal='true'].material-recipe-frosted-compact-overlay {
+      --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-overlay-fill);
+      --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-overlay-fallback);
+      --neoverse-frosted-plate-filter: var(--neoverse-material-frosted-overlay-filter);
+      --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-overlay-shadow);
+    }
+  }
+}
+
 /* The shared Glass utility establishes relative positioning for its edge.
    A modal panel instead stays anchored to its viewport-sized host. */
 .ui-drawer__host > dialog.ui-drawer {

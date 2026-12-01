@@ -272,8 +272,7 @@
         .neoverse-prose blockquote[data-alert]
       ) {
       background: var(--neoverse-callout-frosted-fallback);
-      border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
-        var(--neoverse-frosted-nested-border, var(--neoverse-material-frosted-border));
+      border: 0;
       box-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;

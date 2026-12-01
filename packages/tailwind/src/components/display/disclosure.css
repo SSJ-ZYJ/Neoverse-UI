@@ -185,7 +185,7 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     :where(:scope, :scope *):is(.ui-disclosure, .neoverse-prose details) {
-      background: var(--neoverse-reading-plate-tint, var(--neoverse-material-solid-inset));
+      background: var(--neoverse-material-solid-control);
       box-shadow: none;
     }
 
@@ -208,8 +208,7 @@
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *):is(.ui-disclosure, .neoverse-prose details) {
       background: var(--neoverse-material-frosted-field-fallback);
-      border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
-        var(--neoverse-frosted-nested-border, var(--neoverse-material-frosted-border));
+      border: 0;
       box-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
@@ -249,7 +248,7 @@
     @media (forced-colors: active) {
       :where(:scope, :scope *):is(.ui-disclosure, .neoverse-prose details) {
         background: Canvas;
-        border-color: ButtonText;
+        border: var(--neoverse-border-width-thin) solid ButtonText;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
       }

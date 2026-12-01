@@ -289,7 +289,16 @@ export function UiMultiSelect({
 
   return (
     <div className={mergeClassNames('ui-multiselect', className)}>
-      <div ref={fieldRef} className="ui-input ui-multiselect__field" data-validation={validation}>
+      <div
+        ref={fieldRef}
+        className={mergeClassNames(
+          'ui-input ui-multiselect__field',
+          getSurfaceClass('auto', 'field'),
+        )}
+        data-disabled={disabled ? '' : undefined}
+        data-readonly={readOnly ? '' : undefined}
+        data-validation={validation}
+      >
         {tagSlots.map((slot) =>
           slot.kind === 'selected' ? (
             <UiTag

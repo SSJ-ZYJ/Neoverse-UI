@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: a3f2c6e4a97711bfea38c406ba642619beda8493328457817f404f5f3e5b7a35 -->
+<!-- Source-SHA256: 56dd035dea0f7cbd00f88405aee6fa7dfcf7a722c2846955fb922e970dc65e5f -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -170,6 +170,23 @@ await startViewTransition(
 | `iris` | 整体切换 | 带画布底色支撑的径向羽化光圈展开与收拢，锚定到 `origin`（`Element` 或 `{ x, y }`） | 从卡片或按钮中心展开详情页 |
 
 传入 `variant: 'none'`（或 `particle: false`）可直接应用更新；调用 `stopViewTransition()` 可立即取消当前编排。使用 `supportsViewTransition()` 检测标准 View Transitions 支持状态。
+
+### 共享元素过渡：从作品列表到预览再返回
+
+给每张封面标注稳定的 `data-neoverse-page-morph` 标识，在详情页的封面上复用同一标识。把当前作品的标识传给 `morphKey`，其余封面随网格淡出，不会各自成为独立快照：
+
+```ts
+function showWork(key: string, direction: 'forward' | 'backward') {
+  return startViewTransition(
+    () => renderWork(direction === 'forward' ? key : null),
+    { variant: 'morph', morphKey: key, direction, target: galleryOutlet, resizeTarget: null },
+  );
+}
+```
+
+返回时传入同一标识，路由处理浏览器后退时也是如此。更新前后保留同一个内容容器，并在每个视图中只渲染一张带该标识的可见封面。更新回调完成前需提交 DOM 并恢复滚动位置，例如在 Vue 中返回 `nextTick()`，或在 React 中用 `flushSync` 提交。动画测量起点和终点，`direction` 不决定目标卡片。返回后把焦点还给原卡片。不支持 View Transitions 时，WAAPI 让新封面在相同的边界之间移动；启用减少动效时则直接切换。
+
+Design Lab 的“页面切换”样例展示作品网格的往返效果。
 
 ### 方向、背景策略、局部范围与回退
 

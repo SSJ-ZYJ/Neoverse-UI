@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { focusElement, markPointerModality } from '@neoverse-ui/overlay-runtime';
+import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, ref } from 'vue';
 import type { OTPInputProps } from '../../types';
+
+const fieldSurfaceClass = getSurfaceClass('auto', 'field');
 
 const props = withDefaults(defineProps<OTPInputProps>(), {
   modelValue: '',
@@ -173,6 +176,7 @@ function onBlur(event: FocusEvent): void {
       <input
         :ref="(element) => setInput(element, index)"
         class="ui-input ui-otp__input"
+        :class="fieldSurfaceClass"
         type="text"
         :inputmode="props.mode === 'numeric' ? 'numeric' : 'text'"
         :pattern="props.mode === 'numeric' ? '[0-9]*' : undefined"

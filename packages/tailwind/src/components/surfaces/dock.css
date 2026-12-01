@@ -72,7 +72,7 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     :where(:scope, :scope *).ui-dock.material-recipe-auto {
-      border-color: var(--neoverse-material-solid-divider);
+      border-color: transparent;
 
       & > .ui-control-surface__group--trailing {
         --neoverse-control-surface-trailing-background: var(--neoverse-material-solid-group);
@@ -94,6 +94,12 @@
         &:hover {
           --neoverse-solid-plate-shadow: var(--neoverse-material-solid-overlay-shadow);
         }
+      }
+    }
+
+    @media (forced-colors: active) {
+      :where(:scope, :scope *).ui-dock.material-recipe-auto {
+        border-color: ButtonText;
       }
     }
   }

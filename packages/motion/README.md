@@ -275,6 +275,32 @@ Following the shared-background continuity principle, **content-only presets** (
 
 Set `variant: 'none'` (or `particle: false`) to run the update immediately, or call `stopViewTransition()` to cancel an active choreography. Check baseline View Transition availability with `supportsViewTransition()`.
 
+### Shared-element preview and return
+
+Give each work's cover a stable `data-neoverse-page-morph` key, and reuse that
+key on its cover in the detail view. Pass the selected key as `morphKey` so
+other covers fade with the grid instead of moving as separate snapshots:
+
+```ts
+function showWork(key: string, direction: 'forward' | 'backward') {
+  return startViewTransition(
+    () => renderWork(direction === 'forward' ? key : null),
+    { variant: 'morph', morphKey: key, direction, target: galleryOutlet, resizeTarget: null },
+  );
+}
+```
+
+Use the same key on return, including when the router handles browser Back.
+Keep the outlet mounted across the update, and render one visible cover for
+that key per view. The update callback must commit the DOM and any scroll
+restoration before it resolves (for example, return `nextTick()` in Vue or
+commit with `flushSync` in React). The transition measures both endpoints;
+the direction flag does not choose the card. Restore focus to the originating
+card on return. Without View Transitions, WAAPI moves the incoming cover
+between the same bounds. Reduced motion updates the view without animation.
+
+The Design Lab's Page transitions specimen demonstrates this with a work grid.
+
 ### Direction, background mode, scope, and fallbacks
 
 - **Direction (`direction`)**: `'forward' | 'backward' | 'up' | 'down'` (defaults to `'forward'`). Inline travel and `curtain` angles mirror automatically in `:dir(rtl)`.

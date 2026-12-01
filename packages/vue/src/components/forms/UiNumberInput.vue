@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, ref, watch } from 'vue';
 import type { NumberInputProps } from '../../types';
 import { resolveAriaInvalid } from './form-control';
+
+const fieldSurfaceClass = getSurfaceClass('auto', 'field');
 
 const props = withDefaults(defineProps<NumberInputProps>(), {
   validation: 'none',
@@ -120,6 +123,7 @@ function onKeydown(event: KeyboardEvent) {
     <input
       ref="inputElement"
       class="ui-input"
+      :class="fieldSurfaceClass"
       type="text"
       inputmode="decimal"
       autocomplete="off"

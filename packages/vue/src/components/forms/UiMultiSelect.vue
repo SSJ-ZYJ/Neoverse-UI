@@ -16,6 +16,8 @@ import { useFormOverlayPortal } from './form-overlay-portal';
 
 defineOptions({ inheritAttrs: false });
 
+const fieldSurfaceClass = getSurfaceClass('auto', 'field');
+
 const props = withDefaults(defineProps<MultiSelectProps>(), {
   modelValue: () => [],
   validation: 'none',
@@ -304,7 +306,14 @@ onMounted(() => {
 
 <template>
   <div class="ui-multiselect" :class="attrs.class" :style="attrs.style">
-    <div ref="fieldRef" class="ui-input ui-multiselect__field" :data-validation="props.validation">
+    <div
+      ref="fieldRef"
+      class="ui-input ui-multiselect__field"
+      :class="fieldSurfaceClass"
+      :data-disabled="props.disabled ? '' : undefined"
+      :data-readonly="props.readonly ? '' : undefined"
+      :data-validation="props.validation"
+    >
       <TransitionGroup name="nv" move-class="ui-multiselect-move" @before-leave="releaseChipFocus">
         <UiTag
           v-for="option in selectedOptions"

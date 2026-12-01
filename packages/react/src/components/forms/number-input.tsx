@@ -1,3 +1,4 @@
+import { getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type ChangeEvent,
   type ComponentPropsWithRef,
@@ -142,7 +143,7 @@ export function UiNumberInput({
       <input
         {...rest}
         ref={inputRef}
-        className={mergeClassNames('ui-input', className)}
+        className={mergeClassNames('ui-input', getSurfaceClass('auto', 'field'), className)}
         type="text"
         inputMode="decimal"
         autoComplete="off"

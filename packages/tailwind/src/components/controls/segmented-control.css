@@ -371,18 +371,30 @@
   @scope (.material-solid-scope) {
     :where(:scope, :scope *).ui-segmented-control:is(.material-recipe-auto, [data-surface='none']) {
       --neoverse-control-segmented-active-background: none;
-      --neoverse-control-segmented-active-fill: var(--neoverse-material-solid-selection);
+      --neoverse-control-segmented-active-fill: var(--neoverse-control-neutral-selection-fill);
       --neoverse-control-segmented-active-filter: none;
       --neoverse-control-segmented-active-border: transparent;
-      --neoverse-control-segmented-active-shadow: var(--neoverse-material-solid-control-shadow);
+      --neoverse-control-segmented-active-shadow: none;
       --neoverse-control-segmented-active-hover-background: none;
-      --neoverse-control-segmented-active-hover-fill: var(--neoverse-material-solid-selection);
-      --neoverse-control-segmented-active-hover-wash: var(--neoverse-material-solid-hover);
+      --neoverse-control-segmented-active-hover-fill: var(
+        --neoverse-control-neutral-selection-fill
+      );
+      --neoverse-control-segmented-active-hover-wash: var(
+        --neoverse-control-selection-neutral-hover-wash
+      );
       --neoverse-control-segmented-active-press-background: none;
-      --neoverse-control-segmented-active-press-fill: var(--neoverse-material-solid-selection);
-      --neoverse-control-segmented-active-press-wash: var(--neoverse-material-solid-press);
-      --neoverse-control-segmented-active-opaque-fill: var(--neoverse-material-solid-selection);
-      --neoverse-control-segmented-active-foreground: var(--neoverse-material-solid-selection-text);
+      --neoverse-control-segmented-active-press-fill: var(
+        --neoverse-control-neutral-selection-fill
+      );
+      --neoverse-control-segmented-active-press-wash: var(
+        --neoverse-control-selection-neutral-press-wash
+      );
+      --neoverse-control-segmented-active-opaque-fill: var(
+        --neoverse-control-neutral-selection-fill
+      );
+      --neoverse-control-segmented-active-foreground: var(--neoverse-control-neutral-selection-ink);
+      --neoverse-control-segmented-foreground: var(--neoverse-control-selection-rest-ink);
+      --neoverse-control-segmented-option-font-weight: var(--neoverse-font-weight-regular);
     }
 
     .ui-segmented-control:is(.material-recipe-auto, [data-surface='none'])
@@ -391,33 +403,51 @@
       --neoverse-control-ghost-active-background: var(--neoverse-material-solid-press);
     }
 
+    .ui-segmented-control:is(.material-recipe-auto, [data-surface='none'])
+      .ui-segmented-control__slider::after {
+      inset: calc(var(--neoverse-border-width-thin) * -1);
+    }
+
     @media (forced-colors: active) {
       .ui-segmented-control:is(.material-recipe-auto, [data-surface='none'])
         .ui-segmented-control__slider {
         border-color: Highlight;
+
+        &::after {
+          inset: 0;
+        }
       }
     }
   }
 
   @scope (.material-scopes) {
     .ui-segmented-control.material-recipe-frosted-group {
+      --neoverse-frosted-plate-fill: var(--neoverse-control-frosted-selection-track);
       --neoverse-control-segmented-active-background: none;
-      --neoverse-control-segmented-active-fill: var(--neoverse-material-frosted-selection);
+      --neoverse-control-segmented-active-fill: var(--neoverse-control-neutral-selection-fill);
       --neoverse-control-segmented-active-filter: none;
-      --neoverse-control-segmented-active-border: var(--neoverse-material-frosted-border-subtle);
+      --neoverse-control-segmented-active-border: transparent;
       --neoverse-control-segmented-active-shadow: none;
       --neoverse-control-segmented-active-hover-background: none;
-      --neoverse-control-segmented-active-hover-fill: var(--neoverse-material-frosted-selection);
-      --neoverse-control-segmented-active-hover-wash: var(--neoverse-material-frosted-hover);
+      --neoverse-control-segmented-active-hover-fill: var(
+        --neoverse-control-neutral-selection-fill
+      );
+      --neoverse-control-segmented-active-hover-wash: var(
+        --neoverse-control-selection-neutral-hover-wash
+      );
       --neoverse-control-segmented-active-press-background: none;
-      --neoverse-control-segmented-active-press-fill: var(--neoverse-material-frosted-selection);
-      --neoverse-control-segmented-active-press-wash: var(--neoverse-material-frosted-press);
+      --neoverse-control-segmented-active-press-fill: var(
+        --neoverse-control-neutral-selection-fill
+      );
+      --neoverse-control-segmented-active-press-wash: var(
+        --neoverse-control-selection-neutral-press-wash
+      );
       --neoverse-control-segmented-active-opaque-fill: var(
-        --neoverse-material-frosted-selection-fallback
+        --neoverse-control-neutral-selection-fill
       );
-      --neoverse-control-segmented-active-foreground: var(
-        --neoverse-material-frosted-selection-text
-      );
+      --neoverse-control-segmented-active-foreground: var(--neoverse-control-neutral-selection-ink);
+      --neoverse-control-segmented-foreground: var(--neoverse-control-selection-rest-ink);
+      --neoverse-control-segmented-option-font-weight: var(--neoverse-font-weight-regular);
     }
 
     .ui-segmented-control.material-recipe-frosted-group .ui-segmented-control__option {
@@ -425,9 +455,17 @@
       --neoverse-control-ghost-active-background: var(--neoverse-material-frosted-press);
     }
 
+    .ui-segmented-control.material-recipe-frosted-group .ui-segmented-control__slider::after {
+      inset: calc(var(--neoverse-border-width-thin) * -1);
+    }
+
     @media (forced-colors: active) {
       .ui-segmented-control.material-recipe-frosted-group .ui-segmented-control__slider {
         border-color: Highlight;
+
+        &::after {
+          inset: 0;
+        }
       }
     }
   }
@@ -435,22 +473,30 @@
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *).ui-segmented-control[data-surface='none'] {
       --neoverse-control-segmented-active-background: none;
-      --neoverse-control-segmented-active-fill: var(--neoverse-material-frosted-selection);
+      --neoverse-control-segmented-active-fill: var(--neoverse-control-neutral-selection-fill);
       --neoverse-control-segmented-active-filter: none;
-      --neoverse-control-segmented-active-border: var(--neoverse-material-frosted-border-subtle);
+      --neoverse-control-segmented-active-border: transparent;
       --neoverse-control-segmented-active-shadow: none;
       --neoverse-control-segmented-active-hover-background: none;
-      --neoverse-control-segmented-active-hover-fill: var(--neoverse-material-frosted-selection);
-      --neoverse-control-segmented-active-hover-wash: var(--neoverse-material-frosted-hover);
+      --neoverse-control-segmented-active-hover-fill: var(
+        --neoverse-control-neutral-selection-fill
+      );
+      --neoverse-control-segmented-active-hover-wash: var(
+        --neoverse-control-selection-neutral-hover-wash
+      );
       --neoverse-control-segmented-active-press-background: none;
-      --neoverse-control-segmented-active-press-fill: var(--neoverse-material-frosted-selection);
-      --neoverse-control-segmented-active-press-wash: var(--neoverse-material-frosted-press);
+      --neoverse-control-segmented-active-press-fill: var(
+        --neoverse-control-neutral-selection-fill
+      );
+      --neoverse-control-segmented-active-press-wash: var(
+        --neoverse-control-selection-neutral-press-wash
+      );
       --neoverse-control-segmented-active-opaque-fill: var(
-        --neoverse-material-frosted-selection-fallback
+        --neoverse-control-neutral-selection-fill
       );
-      --neoverse-control-segmented-active-foreground: var(
-        --neoverse-material-frosted-selection-text
-      );
+      --neoverse-control-segmented-active-foreground: var(--neoverse-control-neutral-selection-ink);
+      --neoverse-control-segmented-foreground: var(--neoverse-control-selection-rest-ink);
+      --neoverse-control-segmented-option-font-weight: var(--neoverse-font-weight-regular);
     }
 
     .ui-segmented-control[data-surface='none'] .ui-segmented-control__option {
@@ -458,9 +504,17 @@
       --neoverse-control-ghost-active-background: var(--neoverse-material-frosted-press);
     }
 
+    .ui-segmented-control[data-surface='none'] .ui-segmented-control__slider::after {
+      inset: calc(var(--neoverse-border-width-thin) * -1);
+    }
+
     @media (forced-colors: active) {
       .ui-segmented-control[data-surface='none'] .ui-segmented-control__slider {
         border-color: Highlight;
+
+        &::after {
+          inset: 0;
+        }
       }
     }
   }

@@ -50,7 +50,7 @@ semantics, and motion roles while expressing three independent surface languages
 | Material | Core character | Rendering mechanism | Glass Runtime |
 | --- | --- | --- | --- |
 | Solid | Opaque, crisp, low backdrop dependency, tonal elevation | Native CSS | Never |
-| Frosted | Translucent, soft, diffused matte depth, restrained edge | Native CSS `backdrop-filter` | Never |
+| Frosted | Translucent, strongly diffused, matte depth without an optical rim | Native CSS `backdrop-filter` | Never |
 | Aurora Glass | Optical transparency, specular edge catches, multi-tier depth | CSS + optional Glass Runtime | Eligible Glass surfaces only |
 
 Concrete foundation values live in `packages/tokens/src/materials/glass.css` (Aurora Glass),
@@ -58,6 +58,13 @@ Concrete foundation values live in `packages/tokens/src/materials/glass.css` (Au
 `packages/tokens/src/materials/frosted.css` (Frosted scales and per-role recipes),
 and `packages/tokens/src/themes/{light,dark}.css` (theme palettes). Glass optical
 parameters never leak into Solid or Frosted token contracts.
+
+Solid and Frosted share a restrained blue-gray palette: near-white and mist
+blue in Light, slate and navy in Dark. Resting surfaces separate through tone
+and soft shadows rather than decorative hairline borders or zero-blur shadow
+strokes. Component dividers, explicit outlined variants, functional control boundaries, focus
+rings, validation, and forced-colors affordances are independent of surface paint.
+Brand and status colors remain available for semantic roles.
 
 ## Material runtime and switching
 
@@ -87,25 +94,32 @@ overlay flash or layout jump survives the swap.
 
 ## Frosted material
 
-Frosted is an independent translucent material built on native CSS
-`backdrop-filter`, higher surface opacity, restrained saturation, soft 1px matte
-borders, and calm ambient shadows. It is neither blurred Solid nor Aurora Glass
-without refraction: it uses no Glass Tier, no directional optical rim, no
-chromatic dispersion, and no JavaScript runtime or backdrop capture.
+Frosted uses a translucent theme tint to reveal broad backdrop color and a
+strong blur to obscure texture and detail. Modest saturation and soft ambient
+shadows separate it from the backdrop without a decorative outline. It uses no
+Glass Tier, directional optical rim, chromatic dispersion, JavaScript runtime,
+or backdrop capture.
 
-`cssVariables.material.frosted` exposes the theme-owned base palette, matte
-borders, shadows, interaction washes, selection and primary fills, scrim, and
-per-role blur/saturation/opacity scales:
+`cssVariables.material.frosted` exposes theme-owned fills, shadows, interaction
+washes, selection and primary fills, scrim, and per-role blur, saturation, and
+fill opacity. Opacity applies to the fill only, not to text or controls:
 
 | Surface Role | Standalone Blur | Saturation | Fill Opacity | Nested Behavior |
 | --- | --- | --- | --- | --- |
-| `panel` | 16px | 118% | 76% | Skips blur (`none`), steps to `panel-nested-fill` and softer shadow |
-| `overlay` | 20px | 124% | 82% (`dialog`: 86%) | Always samples independently (floating spatial plane) |
-| `compactOverlay` | 14px | 118% | 84% | Always samples independently |
-| `group` | 12px | 112% | 68% | Skips blur (`none`), steps to `group-nested-fill` |
-| `control` | 10px | 112% | 74% | Skips blur (`none`), steps to `control-nested-fill`; ghost controls stay transparent |
-| `table` | 14px | 118% | 78% | Samples once on `<table>`; cells never own individual backdrop filters |
-| `field` | 8px | 112% | 80% | Skips blur (`none`), steps to `field-nested-fill` |
+| `panel` | 30px | 110% | 60% | Skips blur (`none`), steps to `panel-nested-fill` and softer shadow |
+| `overlay` | 36px | 114% | 70% (`dialog`: 74%) | Always samples independently (floating spatial plane) |
+| `compactOverlay` | 24px | 110% | 72% | Always samples independently |
+| `group` | 22px | 106% | 54% | Skips blur (`none`), steps to `group-nested-fill` |
+| `control` | 18px | 106% | 60% | Skips blur (`none`), steps to `control-nested-fill`; ghost controls stay transparent |
+| `table` | 26px | 110% | 64% | Samples once on `<table>`; cells never own individual backdrop filters |
+| `field` | 16px | 106% | 68% | Skips blur (`none`), steps to `field-nested-fill` |
+
+In Solid and Frosted, Tabs and SegmentedControl show selection as a lighter
+opaque blue-gray fill with the same label color and weight. They add no
+decorative border, shadow, or marker. With `prefers-contrast: more`, the
+selection fill and its paired ink switch to a higher-contrast palette in the same hue family.
+Frosted tracks use more tint than generic groups to stabilize label contrast
+over colored backdrops.
 
 Compact non-sampling components in Frosted (`UiBadge`, `UiChoice` controls,
 `UiSkeleton`, segmented/tab/pagination active indicators, inline `code`/`kbd`)
@@ -131,22 +145,26 @@ of Aurora Glass. `cssVariables.material.solid` exposes the theme-owned palette,
 nested panel stepping (`raised-nested`, `nested-shadow`), grouped control
 elevation (`control-in-group`), disabled plate, filled semantic button tones
 (`primary`, `danger`, `success`, `warning`, `accent`), and status plates.
-Standalone controls step cleanly off panels without relying on dense monochrome
-borders; controls inside a `group` lift onto a dedicated plate; nested panels
-step down calmly to separate hierarchy. Set the Canvas role on an
-application-owned background; choosing a material scope does not repaint a
-consumer's page.
+Controls lift off panels with opaque neutral fills and short contact shadows;
+controls inside a `group` lift onto a dedicated fill. Nested panels step by
+tone with a softer shadow, recessed surfaces use a distinct fill, and floating
+overlays use broader shadows. Set the Canvas role on an application-owned
+background; choosing a material scope does not repaint a consumer's page.
 
 The [component matrix](../../contracts/component-matrix.json) records which
 roles each public component owns. Control and Inset keep functional focus and
 validation feedback; selected checkboxes, radios and switches use the paired
 Primary fill and foreground. Selection distinguishes transient feedback from
-the persistent active item. Selection plates use
-`--neoverse-color-blue-100` in Light and a soft azure mixed from the deep
-accent and the Raised surface in Dark; both carry the primary text role as ink.
-Solid SegmentedControl lifts its selection plate with the shared Solid control
-shadow so the selection stays distinct from the group track without a harsh
-high-contrast border.
+the persistent active item. Quiet selection surfaces use muted blue-gray fills.
+Tabs and SegmentedControl share the tonal track and selection treatment
+described above. Solid and Frosted navigation selections (both active items and
+sliding track plates) use clean matte plates without decorative gradients,
+inset bevel strokes, shadows, or `backdrop-filter`: Solid uses an opaque
+mist-azure or deep slate-azure fill, while Frosted uses a translucent wash in
+the same palette with an opaque reduced-transparency fallback. Unselected dark
+navigation labels lift onto the clearer shared resting foreground, and
+`prefers-contrast: more` steps the active plate, label, and indicator onto the
+stronger paired contrast tokens.
 Selection indicators keep the accent. Status badges keep their semantic hue in
 Solid: bright status ink on the dark tint, deep status ink on the light tint.
 Neutral badge and Notice text stays secondary in both materials. No separate
@@ -493,7 +511,7 @@ Dock shadows live in shared `control-effects.css` roles. Compatibility component
 tokens reference those roles; they do not define optical recipes themselves.
 `cssVariables.effects.controls` exposes these roles for customization.
 
-Badge uses a real thin border, a shared 10% semantic field in both themes,
+In Aurora Glass, Badge uses a real thin border, a shared 10% semantic field in both themes,
 and the shared subtle edge highlight and inner glow. It has no outer bloom:
 combining that shadow with backdrop blur can leave a dark strip at the rounded
 end when Chromium repaints the pill.
@@ -569,8 +587,8 @@ label, with no full-height side accent inside the content card; other status lab
 remain text and future steps retain neutral markers. Container-based horizontal/vertical layout, native
 list/date semantics and consumer-owned state remain unchanged.
 
-SegmentedControl, Tabs, Pagination, and NavigationItem share the persistent
-selection palette. Light uses the ice-azure plate and Primary-matched feedback.
+In Aurora Glass, SegmentedControl, Tabs, Pagination, and NavigationItem share
+the persistent selection palette. Light uses the ice-azure plate and Primary-matched feedback.
 Dark uses a low-chroma blue-gray plate with restrained inset depth on glass
 selections. Navigation lifts this blue-gray tint without removing the sampled
 backdrop. Selected text uses the same color as SegmentedControl. Unselected

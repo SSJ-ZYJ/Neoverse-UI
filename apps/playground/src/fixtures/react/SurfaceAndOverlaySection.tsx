@@ -370,7 +370,6 @@ export default function SurfaceAndOverlaySection({
       ))}
       <UiTabs
         data-tabs-local-material="glass"
-        variant="card"
         options={tabOptions}
         ariaLabel="Member sections (local Aurora Glass)"
         data-neoverse-material="glass"

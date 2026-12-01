@@ -489,3 +489,23 @@
     }
   }
 }
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *).ui-code-block {
+      --neoverse-code-block-tab-hover-background: var(--neoverse-material-solid-hover);
+      --neoverse-code-block-copy-hover-background: var(--neoverse-material-solid-hover);
+      --neoverse-code-block-toggle-hover-background: var(--neoverse-material-solid-hover);
+      --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *).ui-code-block {
+      --neoverse-code-block-tab-hover-background: var(--neoverse-material-frosted-hover);
+      --neoverse-code-block-copy-hover-background: var(--neoverse-material-frosted-hover);
+      --neoverse-code-block-toggle-hover-background: var(--neoverse-material-frosted-hover);
+      --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
+    }
+  }
+}

@@ -1,28 +1,27 @@
-/* Frosted material foundation tokens. Frosted uses native CSS backdrop-filter,
-   higher surface opacity, restrained saturation and soft non-optical edges with
-   truly opaque theme-owned fallbacks. Glass optical parameters never enter here. */
+/* Frosted diffuses the backdrop through translucent matte fills, with opaque
+   theme-owned fallbacks. Glass optical parameters never enter here. */
 @layer neoverse.tokens {
   :root {
-    --neoverse-material-frosted-blur-field: 8px;
-    --neoverse-material-frosted-blur-control: 10px;
-    --neoverse-material-frosted-blur-group: 12px;
-    --neoverse-material-frosted-blur-table: 14px;
-    --neoverse-material-frosted-blur-compact-overlay: 14px;
-    --neoverse-material-frosted-blur-panel: 16px;
-    --neoverse-material-frosted-blur-overlay: 20px;
+    --neoverse-material-frosted-blur-field: 16px;
+    --neoverse-material-frosted-blur-control: 18px;
+    --neoverse-material-frosted-blur-group: 22px;
+    --neoverse-material-frosted-blur-table: 26px;
+    --neoverse-material-frosted-blur-compact-overlay: 24px;
+    --neoverse-material-frosted-blur-panel: 30px;
+    --neoverse-material-frosted-blur-overlay: 36px;
 
-    --neoverse-material-frosted-saturation-subtle: 112%;
-    --neoverse-material-frosted-saturation-standard: 118%;
-    --neoverse-material-frosted-saturation-elevated: 124%;
+    --neoverse-material-frosted-saturation-subtle: 106%;
+    --neoverse-material-frosted-saturation-standard: 110%;
+    --neoverse-material-frosted-saturation-elevated: 114%;
 
-    --neoverse-material-frosted-opacity-group: 68%;
-    --neoverse-material-frosted-opacity-control: 74%;
-    --neoverse-material-frosted-opacity-panel: 76%;
-    --neoverse-material-frosted-opacity-table: 78%;
-    --neoverse-material-frosted-opacity-field: 80%;
-    --neoverse-material-frosted-opacity-overlay: 82%;
-    --neoverse-material-frosted-opacity-compact-overlay: 84%;
-    --neoverse-material-frosted-opacity-dialog: 86%;
+    --neoverse-material-frosted-opacity-group: 54%;
+    --neoverse-material-frosted-opacity-control: 60%;
+    --neoverse-material-frosted-opacity-panel: 60%;
+    --neoverse-material-frosted-opacity-table: 64%;
+    --neoverse-material-frosted-opacity-field: 68%;
+    --neoverse-material-frosted-opacity-overlay: 70%;
+    --neoverse-material-frosted-opacity-compact-overlay: 72%;
+    --neoverse-material-frosted-opacity-dialog: 74%;
   }
 
   /* Compose per-role Frosted fills and filters at material owners so subtree
@@ -87,10 +86,7 @@
     --neoverse-material-frosted-group-filter: blur(var(--neoverse-material-frosted-blur-group))
       saturate(var(--neoverse-material-frosted-saturation-subtle));
 
-    --neoverse-material-frosted-field-fallback: var(
-      --neoverse-form-control-rest-tint,
-      var(--neoverse-material-frosted-base-inset)
-    );
+    --neoverse-material-frosted-field-fallback: var(--neoverse-material-frosted-base-inset);
     --neoverse-material-frosted-field-fill: color-mix(
       in srgb,
       var(--neoverse-material-frosted-field-fallback) var(--neoverse-material-frosted-opacity-field),
