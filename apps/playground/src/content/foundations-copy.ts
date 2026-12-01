@@ -57,6 +57,12 @@ export const foundationsModuleCopy = {
         supporting: localized('Captions and code', '图注与代码'),
       },
       reference: localized('Utility classes and CSS variables', '工具类与 CSS 变量'),
+      roles: {
+        label: localized('Text roles', '文本角色'),
+        primary: localized('Primary', '主要文本'),
+        secondary: localized('Secondary', '次要文本'),
+        muted: localized('Muted', '弱化文本'),
+      },
     },
     sample: localized('Type hierarchy · Aa Bb 0123', '清晰层级 · Type hierarchy'),
     bodySample: localized(

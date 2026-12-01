@@ -1,5 +1,5 @@
 import { expect, type Locator, test } from '@playwright/test';
-import { expectNoPageOverflow } from '../../support/e2e';
+import { controlledPanel, expectNoPageOverflow } from '../../support/e2e';
 import { chooseOption, showInspector, switchToChinese } from '../../support/playground';
 
 test.describe('playground', () => {
@@ -127,7 +127,8 @@ test.describe('playground', () => {
     const runtime = live.getByRole('combobox');
     await expect(runtime).toHaveText('Native');
     await runtime.press('Enter');
-    await live.getByRole('option', { name: 'Remote' }).click();
+    const options = await controlledPanel(runtime);
+    await options.getByRole('option', { name: 'Remote' }).click();
     await expect(runtime).toHaveText('Remote');
     await showInspector(page, mobile);
     await expect(inspector.getByRole('combobox', { name: 'Value' })).toHaveText('Remote');
@@ -164,7 +165,8 @@ test.describe('playground', () => {
     const live = page.locator('#forms-select');
     const runtime = live.locator('[data-form-select]');
     await runtime.press('ArrowDown');
-    const remote = live.getByRole('option', { name: 'Remote' });
+    const options = await controlledPanel(runtime);
+    const remote = options.getByRole('option', { name: 'Remote' });
     await page.keyboard.press('End');
     await expect(remote).toBeFocused();
     await page.keyboard.press('Enter');
@@ -331,8 +333,9 @@ test.describe('playground', () => {
     const selected = editor.getByRole('combobox');
     await expect(selected).toHaveText('Activity');
     await selected.press('ArrowDown');
-    await expect(editor.getByRole('option')).toHaveCount(2);
-    await editor.getByRole('option', { name: 'Overview' }).click();
+    const options = await controlledPanel(selected);
+    await expect(options.getByRole('option')).toHaveCount(2);
+    await options.getByRole('option', { name: 'Overview' }).click();
     await expect(selected).toBeFocused();
     await expect(overview).toHaveAttribute('aria-selected', 'true');
     await expect(panel).toHaveAccessibleName('Overview');
@@ -522,7 +525,7 @@ test.describe('playground', () => {
     if (mobile) await page.locator('[data-playground-inspector-trigger]').click();
     const size = inspector.getByRole('combobox', { name: 'Size' });
     await size.press('ArrowDown');
-    const large = inspector.getByRole('option', { name: 'Large' });
+    const large = (await controlledPanel(size)).getByRole('option', { name: 'Large' });
     await page.keyboard.press('End');
     await expect(large).toBeFocused();
     await Promise.all([

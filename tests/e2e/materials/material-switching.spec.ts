@@ -198,7 +198,9 @@ test.describe('material switching', () => {
         if (mode === 'System') await page.emulateMedia({ colorScheme: palette });
         await theme.getByRole('radio', { name: mode, exact: true }).press('Space');
         await expect(root).toHaveCSS('color-scheme', palette);
-        if (name === 'Solid') await expect(slider).toHaveCSS('border-top-color', /^rgb\(/);
+        // Solid paints the selected plate with an opaque fill and a shadow ring;
+        // its border stays transparent by design.
+        if (name === 'Solid') await expect(slider).toHaveCSS('background-color', /^rgb\(/);
         await expect(thumb).toHaveCSS('background-color', /^rgb\(/);
         if (palette === 'light') {
           if (name === 'Aurora Glass') {

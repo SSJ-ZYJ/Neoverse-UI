@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { controlledPanel } from '../../support/e2e';
 
 test.describe('terminal', () => {
   test('Vue: commands append to the transcript and keep the tail in view', async ({ page }) => {
@@ -302,10 +303,8 @@ test.describe('terminal', () => {
     const titlebarTrigger = page.getByRole('combobox', { name: 'Titlebar style' });
     const selectTitlebar = async (label: string) => {
       await titlebarTrigger.click();
-      await titlebarTrigger
-        .locator('xpath=..')
-        .getByRole('option', { name: label, exact: true })
-        .click();
+      const panel = await controlledPanel(titlebarTrigger);
+      await panel.getByRole('option', { name: label, exact: true }).click();
     };
 
     const initialTitlebar = await terminal.getAttribute('data-titlebar');
@@ -345,7 +344,8 @@ test.describe('terminal', () => {
       ['Tokyo Night', 'tokyo-night'],
     ] as const) {
       await preset.click();
-      await preset.locator('xpath=..').getByRole('option', { name: label, exact: true }).click();
+      const panel = await controlledPanel(preset);
+      await panel.getByRole('option', { name: label, exact: true }).click();
       await expect(terminal.locator('.ui-terminal-prompt')).toHaveAttribute('data-preset', value);
       await expect(terminal.locator('.ui-terminal-echo').first()).toHaveAttribute(
         'data-preset',

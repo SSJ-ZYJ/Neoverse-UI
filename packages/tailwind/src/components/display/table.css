@@ -24,9 +24,11 @@
   .ui-table-region:has(> .ui-table > caption.ui-table__caption) {
     border-radius: 0 0 var(--neoverse-table-radius) var(--neoverse-table-radius);
     box-shadow: none;
-    padding-inline: var(--neoverse-space-4);
-    margin-inline: calc(var(--neoverse-space-4) * -1);
-    max-width: calc(100% + var(--neoverse-space-4) * 2);
+    /* The bleed must not exceed the Stage's inline page padding (12px on a
+       narrow viewport), or the port pushes the workspace into sideways scroll. */
+    padding-inline: var(--neoverse-space-3);
+    margin-inline: calc(var(--neoverse-space-3) * -1);
+    max-width: calc(100% + var(--neoverse-space-3) * 2);
     padding-block-end: var(--neoverse-space-8);
     margin-block-end: calc(var(--neoverse-space-8) * -1);
   }

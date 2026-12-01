@@ -71,7 +71,7 @@ for (const [adapter, url] of [
 test('Frosted paint becomes genuinely opaque with reduced transparency or forced colors without resetting state', {
   tag: '@chromium-materials',
 }, async ({ page }) => {
-  await page.goto('/frame?theme=light&lang=en&material=frosted#forms-textarea');
+  await page.goto('/frame?theme=light&lang=en&material=frosted#forms');
   const panel = page.locator('#forms-textarea');
   const field = page.locator('#forms-notes');
   await field.fill('Keep my draft intact');

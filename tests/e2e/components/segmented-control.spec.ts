@@ -80,7 +80,7 @@ test.describe('segmented control', () => {
   for (const framework of ['Vue', 'React'] as const) {
     const url =
       framework === 'Vue'
-        ? '/frame?theme=light&lang=en#controls-segmented-control'
+        ? '/frame?theme=light&lang=en#controls'
         : '/react-fixture?theme=light&lang=en&contract-fixtures=1';
     const selector =
       framework === 'Vue'

@@ -232,7 +232,12 @@
         --neoverse-choice-control-webgl-shadow,
         var(--neoverse-choice-control-shadow)
       );
-      --neoverse-choice-control-silhouette-shadow: 0 0 transparent;
+      --neoverse-choice-control-silhouette-shadow: 0 0 0 var(--neoverse-border-width-thin)
+        var(--neoverse-control-silhouette);
+      /* The canvas owns the inset rim; keep the functional boundary as an
+         outer ring so a dark Glass plate stays distinct without a CSS inset. */
+      --neoverse-choice-control-webgl-rest-outline: 0 0 0 var(--neoverse-border-width-thin)
+        var(--neoverse-choice-control-rest-edge);
       --neoverse-choice-control-painted-active-shadow: var(--neoverse-choice-control-webgl-shadow);
     }
 
@@ -252,6 +257,7 @@
       ) {
       --neoverse-choice-control-effective-shadow: var(--neoverse-choice-control-shadow);
       --neoverse-choice-control-silhouette-shadow: var(--neoverse-choice-control-css-silhouette);
+      --neoverse-choice-control-webgl-rest-outline: initial;
       --neoverse-choice-control-painted-active-shadow: var(--neoverse-choice-control-active-shadow);
     }
 
@@ -272,6 +278,7 @@
         ) {
         --neoverse-choice-control-effective-shadow: var(--neoverse-choice-control-shadow);
         --neoverse-choice-control-silhouette-shadow: var(--neoverse-choice-control-css-silhouette);
+        --neoverse-choice-control-webgl-rest-outline: initial;
         --neoverse-choice-control-painted-active-shadow: var(
           --neoverse-choice-control-active-shadow
         );

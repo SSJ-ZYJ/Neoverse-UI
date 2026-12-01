@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { controlledPanel } from './e2e';
 
 /** Open the Inspector through its mobile trigger and return its region. */
 export async function showInspector(page: Page, mobile: boolean): Promise<Locator> {
@@ -10,14 +11,9 @@ export async function showInspector(page: Page, mobile: boolean): Promise<Locato
 export async function chooseOption(inspector: Locator, field: string, name: string): Promise<void> {
   const editor = inspector.locator(`[data-specimen-control="${field}"]`);
   const trigger = editor.getByRole('combobox');
-  const panelId = await trigger.getAttribute('aria-controls');
-  if (panelId === null) throw new Error(`The ${field} editor has no controlled panel`);
   await trigger.click();
-  await inspector
-    .page()
-    .locator(`[id=${JSON.stringify(panelId)}]`)
-    .getByRole('option', { name, exact: true })
-    .click();
+  const panel = await controlledPanel(trigger);
+  await panel.getByRole('option', { name, exact: true }).click();
 }
 
 /** Switch the Design Lab language through the desktop radiogroup or the mobile cycle. */

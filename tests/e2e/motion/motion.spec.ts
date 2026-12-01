@@ -1,4 +1,4 @@
-import { expect, expectNoPageOverflow, test } from '../../support/e2e';
+import { colorPixels, expect, expectNoPageOverflow, test } from '../../support/e2e';
 import {
   capturePagePreset,
   expectPageDissolveSwap,
@@ -538,9 +538,19 @@ test('the theme thumb blends into its pressed tint when reversing a reveal', asy
   await page.mouse.up();
   await expect(light).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  expect(pressed.start).toBe(before);
-  expect(pressed.middle).not.toBe(pressed.start);
-  expect(pressed.middle).not.toBe(pressed.end);
+  // A paused oklab transition serializes differently from the resting
+  // color(srgb) value; compare rendered pixels instead of strings.
+  const [beforePixels, start, middle, end] = await colorPixels(page, [
+    before,
+    pressed.start,
+    pressed.middle,
+    pressed.end,
+  ]);
+  expect(start).toEqual(beforePixels);
+  expect(middle).not.toEqual(start);
+  // The feedback easing reaches the pressed tint before the midpoint, so the
+  // meaningful end-to-end guarantee is that the tint actually changed.
+  expect(end).not.toEqual(start);
 });
 
 const pagePresets = ['fade', 'glide', 'slide', 'push', 'depth', 'veil', 'curtain', 'iris', 'morph'];

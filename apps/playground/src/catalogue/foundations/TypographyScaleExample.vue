@@ -5,6 +5,11 @@ import { typographyTokens } from './lab-data';
 
 const props = defineProps<LabModuleProps>();
 const { groups } = moduleCopy.typography.scale;
+const textRoles = [
+  { className: 'text-primary', label: moduleCopy.typography.scale.roles.primary },
+  { className: 'text-secondary', label: moduleCopy.typography.scale.roles.secondary },
+  { className: 'text-muted', label: moduleCopy.typography.scale.roles.muted },
+] as const;
 const roleGroups = Object.entries(groups).map(([role, label]) => ({
   role,
   label,
@@ -45,6 +50,20 @@ function sampleFor(className: string): string {
             :data-type-scale="token.label.en"
           >
             {{ sampleFor(token.className) }}
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="min-w-0">
+      <h3 class="border-b border-subtle pb-2 font-title text-title-md text-primary">
+        {{ localize(moduleCopy.typography.scale.roles.label, props.locale) }}
+      </h3>
+      <dl class="divide-y divide-subtle">
+        <div v-for="role in textRoles" :key="role.className" class="typography-scale__row py-3">
+          <dt class="text-body-sm text-secondary">{{ localize(role.label, props.locale) }}</dt>
+          <dd class="min-w-0 text-body-md" :class="role.className">
+            {{ localize(moduleCopy.typography.bodySample, props.locale) }}
           </dd>
         </div>
       </dl>

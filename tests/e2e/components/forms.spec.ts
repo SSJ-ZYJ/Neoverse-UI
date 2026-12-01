@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import {
   adapters,
+  controlledPanel,
   describedTexts,
   disablePopoverApi,
   expect,
@@ -37,12 +38,6 @@ async function sampleCaretFlight(glyph: Locator, progress: number, finish = fals
     },
     { progress, finish },
   );
-}
-
-async function controlledPanel(trigger: Locator): Promise<Locator> {
-  const id = await trigger.getAttribute('aria-controls');
-  if (id === null) throw new Error('The trigger has no controlled panel');
-  return trigger.page().locator(`[id=${JSON.stringify(id)}]`);
 }
 
 function measureCaret(glyph: Locator) {

@@ -102,6 +102,30 @@ export async function expectPanelClosed(panel: Locator, trigger: Locator): Promi
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 }
 
+/** Resolve a trigger's controlled panel by id, wherever the overlay is portaled. */
+export async function controlledPanel(trigger: Locator): Promise<Locator> {
+  const id = await trigger.getAttribute('aria-controls');
+  if (id === null) throw new Error('The trigger has no controlled panel');
+  return trigger.page().locator(`[id=${JSON.stringify(id)}]`);
+}
+
+/** Render CSS colors to RGBA bytes so equivalent srgb/oklab values compare equal. */
+export function colorPixels(page: Page, colors: string[]): Promise<number[][]> {
+  return page.evaluate((values: string[]) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    const context = canvas.getContext('2d');
+    if (context === null) throw new Error('A 2D canvas is required for color comparison');
+    return values.map((color) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data];
+    });
+  }, colors);
+}
+
 export async function openContextMenuAtZone(page: Page, offset = { x: 24, y: 16 }) {
   const zone = page.locator('[data-context-menu-zone]');
   await zone.scrollIntoViewIfNeeded();

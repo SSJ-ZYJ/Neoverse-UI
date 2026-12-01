@@ -373,7 +373,9 @@ test.describe('component material integration', () => {
           await disclosure.locator('h4').hover();
           const restingChevron = await readChevron();
           await summary.hover();
-          await expect.poll(readChevron).not.toBe(restingChevron);
+          // The open indicator owns the chevron color; hovering an open
+          // disclosure must still leave the fill and shadow untouched.
+          await expect.poll(readChevron).toBe(restingChevron);
           expect(await readFill()).toEqual(openFill);
           await expect(disclosure).toHaveCSS('box-shadow', shadow);
         }

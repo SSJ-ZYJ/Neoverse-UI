@@ -64,8 +64,10 @@
       --choice-rest-tint: var(--neoverse-form-control-rest-tint);
       --choice-rest-fill: var(--neoverse-form-control-rest-fill);
       --choice-rest-hover-fill: var(--neoverse-choice-control-rest-hover-fill);
-      --choice-rest-outline: inset 0 0 0 var(--neoverse-border-width-thin)
-        var(--neoverse-choice-control-rest-edge);
+      --choice-rest-outline: var(
+        --neoverse-choice-control-webgl-rest-outline,
+        inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-choice-control-rest-edge)
+      );
     }
   }
 
