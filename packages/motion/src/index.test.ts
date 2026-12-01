@@ -462,7 +462,7 @@ test('caret flight stays in layout pixels when preview zoom magnifies the contro
     } as unknown as Animation;
   }) as Element['animate'];
 
-  const originalGetComputedStyle = globalThis.getComputedStyle;
+  const originalGetComputedStyle = Object.getOwnPropertyDescriptor(globalThis, 'getComputedStyle');
   Object.defineProperty(globalThis, 'getComputedStyle', {
     configurable: true,
     value: () => ({ getPropertyValue: () => '' }),
@@ -473,10 +473,13 @@ test('caret flight stays in layout pixels when preview zoom magnifies the contro
     left = 12;
     syncCaretFlight(glyph, 'neoverse', false);
   } finally {
-    Object.defineProperty(globalThis, 'getComputedStyle', {
-      configurable: true,
-      value: originalGetComputedStyle,
-    });
+    // Restoring only the value would leave a non-writable property behind and
+    // break every later test file that assigns getComputedStyle.
+    if (originalGetComputedStyle) {
+      Object.defineProperty(globalThis, 'getComputedStyle', originalGetComputedStyle);
+    } else {
+      Reflect.deleteProperty(globalThis, 'getComputedStyle');
+    }
     win.close();
   }
 
