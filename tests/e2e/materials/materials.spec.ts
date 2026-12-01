@@ -630,6 +630,33 @@ for (const theme of themes) {
     expect(samples.length).toBeGreaterThanOrEqual(9);
     for (const sample of samples) expect(sample.ratio, sample.selector).toBeGreaterThanOrEqual(4.5);
 
+    for (const material of ['solid', 'frosted', 'glass']) {
+      const preview = page.locator(`[data-core-material="${material}"]`);
+      const segment = preview.locator('[data-core-role="segmented"] [aria-checked="true"]');
+      const destination = preview.locator('[data-core-role="dock"] [aria-current="page"]');
+      await expect(destination).toHaveCSS(
+        'color',
+        await segment.evaluate((element) => getComputedStyle(element).color),
+      );
+    }
+
+    if (theme === 'dark') {
+      const dockSelector = '[data-core-material="glass"] [data-core-role="dock"]';
+      const dock = page.locator(dockSelector);
+      await dock.evaluate((element) => {
+        element.style.backgroundColor = 'rgb(9 49 60)';
+      });
+      const labels = await page.evaluate(measureContrast, [`${dockSelector} button`]);
+      expect(labels).toHaveLength(2);
+      for (const label of labels) expect(label.ratio, label.text).toBeGreaterThanOrEqual(4.5);
+
+      await dock.locator('[aria-current="page"]').focus();
+      await page.keyboard.press('Tab');
+      const next = dock.locator('button:not([aria-current])');
+      await expect(next).toBeFocused();
+      await expect(next).toHaveCSS('outline-style', 'solid');
+    }
+
     const vueSelect = role('select');
     await scene.evaluate((el) => el.setAttribute('data-neoverse-material', 'glass'));
     await expect(vueSelect).toHaveCSS('backdrop-filter', 'none');

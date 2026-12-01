@@ -341,6 +341,37 @@
   --neoverse-control-active-highlight: var(--neoverse-effect-selection-highlight);
   --neoverse-control-active-shadow: var(--neoverse-effect-selection-shadow);
   --neoverse-control-primary-foreground: #081324;
+  /* Keep the shared selected ink readable even over a pale Dock backdrop. */
+  --navigation-item-selection-tint: color-mix(
+    in srgb,
+    var(--neoverse-effect-choice-selected-fill-dark-opaque),
+    var(--neoverse-color-blue-200) 8%
+  );
+  --neoverse-navigation-item-active-fill: color-mix(
+    in srgb,
+    var(--navigation-item-selection-tint) 90%,
+    transparent
+  );
+  --neoverse-navigation-item-active-hover-fill: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--navigation-item-selection-tint), var(--neoverse-color-blue-200) 2%) 90%,
+    transparent
+  );
+  --neoverse-navigation-item-active-press-fill: color-mix(
+    in srgb,
+    color-mix(
+        in srgb,
+        var(--navigation-item-selection-tint),
+        var(--neoverse-effect-choice-selected-press-fill-dark-opaque) 24%
+      )
+      90%,
+    transparent
+  );
+  --navigation-item-glass-foreground: color-mix(
+    in srgb,
+    var(--neoverse-color-text-muted),
+    var(--neoverse-color-text-secondary) 36%
+  );
   --neoverse-navigation-item-indicator-color: var(--neoverse-color-blue-300);
   --neoverse-control-primary-border: #869cc8;
   --neoverse-control-button-border: #566b8b;

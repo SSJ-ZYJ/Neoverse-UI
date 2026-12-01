@@ -16,6 +16,12 @@
     line-height: var(--neoverse-control-compact-line-height);
   }
 
+  @scope (.material-glass-scope) {
+    .ui-navigation-item.ui-button--ghost {
+      color: var(--navigation-item-glass-foreground, var(--neoverse-control-ghost-foreground));
+    }
+  }
+
   .ui-navigation-item.ui-action--sm {
     --ui-action-icon-size: var(--neoverse-navigation-item-icon-size-sm);
     height: var(--neoverse-navigation-item-height-sm);

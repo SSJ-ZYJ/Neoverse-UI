@@ -569,18 +569,15 @@ label, with no full-height side accent inside the content card; other status lab
 remain text and future steps retain neutral markers. Container-based horizontal/vertical layout, native
 list/date semantics and consumer-owned state remain unchanged.
 
-SegmentedControl, Tabs, Pagination, and NavigationItem share a persistent
+SegmentedControl, Tabs, Pagination, and NavigationItem share the persistent
 selection palette. Light uses the ice-azure plate and Primary-matched feedback.
-Dark uses a low-chroma blue-gray plate at 80% opacity, sky-blue labels, and
-restrained inset depth on the glass selections; the remaining 20% is carried by
-the plate's backdrop filter, so a coloured or photographic backdrop tints the
-selection instead of meeting a flat block. The sky-blue label sets the floor
-for that transmission: on a pale backdrop the plate must still hold 4.5:1,
-which caps the transmitted portion at one fifth. The plate never becomes fully
-opaque on its own path. Hover brightens the base and press or drag
-darkens it without replacing the gradient. Reduced transparency uses opaque blue-gray
-fills. Dock trailing groups retain a local grouping wash and match
-the embedded SegmentedControl shape.
+Dark uses a low-chroma blue-gray plate with restrained inset depth on glass
+selections. Navigation lifts this blue-gray tint without removing the sampled
+backdrop. Selected text uses the same color as SegmentedControl. Unselected
+navigation labels use a lighter muted text color over colored glass.
+Hover brightens the base and press or drag darkens it without replacing
+the gradient. Reduced transparency uses opaque blue-gray fills. Dock trailing
+groups retain a local grouping wash and match the embedded SegmentedControl shape.
 Unselected segmented options, navigation items, tabs, pagination buttons, menu
 items, toast dismiss buttons, and number steppers share the quiet button wash
 (`--neoverse-quiet-control-feedback`). Hover adds the wash; press uses a deeper

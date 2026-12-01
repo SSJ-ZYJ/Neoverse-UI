@@ -1,3 +1,4 @@
+import { measureContrast } from '../../support/contrast';
 import { expect, test } from '../../support/e2e';
 import { chooseOption, showInspector } from '../../support/playground';
 
@@ -274,25 +275,24 @@ test.describe('navigation', () => {
     }, testInfo) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(`/frame?theme=${theme}&lang=en#controls`);
-      const current = page.locator(
-        '#controls [data-contract-state="default"] a[aria-current="page"]',
-      );
+      const currentSelector = '#controls [data-contract-state="default"] a[aria-current="page"]';
+      const current = page.locator(currentSelector);
       await current.scrollIntoViewIfNeeded();
       const rest = await current.evaluate((node) => getComputedStyle(node).backgroundImage);
       const restBg = await current.evaluate((node) => getComputedStyle(node).backgroundColor);
+      const expectReadableSelection = async () => {
+        const [sample] = await page.evaluate(measureContrast, [currentSelector]);
+        expect(sample?.ratio).toBeGreaterThanOrEqual(4.5);
+      };
       if (theme === 'dark') {
-        const paint = await current.evaluate((node) => {
-          const style = getComputedStyle(node);
-          const indicator = node.querySelector('.ui-navigation-item__indicator');
-          if (indicator === null) throw new Error('Missing current-page indicator');
-          return {
-            label: style.color,
-            indicator: getComputedStyle(indicator).backgroundColor,
-            blur: style.backdropFilter,
-          };
+        await expect(current).toHaveCSS('backdrop-filter', /blur\(/);
+        await current.evaluate((node) => {
+          if (!(node.parentElement instanceof HTMLElement)) {
+            throw new Error('Missing navigation backdrop');
+          }
+          node.parentElement.style.backgroundColor = 'white';
         });
-        expect(paint.blur).toContain('blur(');
-        expect(paint.label).toBe(paint.indicator);
+        await expectReadableSelection();
       }
       await current.hover();
       const hover = await current.evaluate((node) => getComputedStyle(node).backgroundImage);
@@ -301,6 +301,7 @@ test.describe('navigation', () => {
         if (theme === 'dark') expect(hover).toBe(rest);
         else expect(hover).not.toBe(rest);
         expect(hoverBg).not.toBe(restBg);
+        if (theme === 'dark') await expectReadableSelection();
       }
       const shadow = await current.evaluate((node) => getComputedStyle(node).boxShadow);
       const bounds = await current.boundingBox();
@@ -312,6 +313,7 @@ test.describe('navigation', () => {
         expect(await current.boundingBox()).toEqual(bounds);
         await expect(current).toHaveAttribute('aria-current', 'page');
         await expect(current).not.toHaveCSS('background-color', hoverBg);
+        if (theme === 'dark') await expectReadableSelection();
       } finally {
         await page.mouse.up();
       }
