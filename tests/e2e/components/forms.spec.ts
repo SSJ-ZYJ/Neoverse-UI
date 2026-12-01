@@ -557,12 +557,21 @@ test.describe('forms', () => {
         .poll(() => glyph.evaluate((el) => el.getBoundingClientRect().left))
         .toBeLessThan(beforeHome - 60);
 
-      // Vertical alignment stays stable between ASCII and CJK characters.
+      // Measure relative to the field so scroll anchoring cannot move the baseline.
+      const prefix = caret.locator('.ui-input-caret__prefix');
+      const caretTop = () =>
+        input.evaluate((element) => {
+          const glyph = element.parentElement?.querySelector('.ui-input-caret__glyph');
+          if (!glyph) throw new Error('Missing caret');
+          return glyph.getBoundingClientRect().top - element.getBoundingClientRect().top;
+        });
       await input.fill('Hello 新宇宙');
       await page.keyboard.press('Home');
-      const startTop = await glyph.evaluate((el) => el.getBoundingClientRect().top);
+      await expect(prefix).toHaveText('');
+      const startTop = await caretTop();
       await page.keyboard.press('End');
-      const endTop = await glyph.evaluate((el) => el.getBoundingClientRect().top);
+      await expect(prefix).toHaveText('Hello 新宇宙');
+      const endTop = await caretTop();
       expect(Math.abs(endTop - startTop)).toBeLessThanOrEqual(0.5);
 
       // Multi-line textarea shares the same caret above glass and glides across lines.

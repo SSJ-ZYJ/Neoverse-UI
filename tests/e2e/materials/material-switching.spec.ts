@@ -8,6 +8,11 @@ test.describe('material switching', () => {
     const mobile = testInfo.project.name === 'mobile';
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?theme=light&lang=en&fps=0#forms-textarea');
+    // The initial preview schedules route focus after mounting; let it land
+    // before setting up the draft and testing toolbar focus retention.
+    await expect(
+      page.locator('[data-design-lab-region="specimen"], [data-design-lab-region="docs"]'),
+    ).toBeFocused();
     const textarea = page.locator('#forms-textarea').getByRole('textbox');
     await textarea.fill('Solid keeps state');
     await textarea.focus();
@@ -21,15 +26,21 @@ test.describe('material switching', () => {
     );
     const root = page.locator('html');
 
-    const selectMaterial = (name: string) =>
-      mobile ? control.click() : control.getByRole('radio', { name, exact: true }).press('Space');
+    const materialTrigger = (name: string) =>
+      mobile ? control : control.getByRole('radio', { name, exact: true });
+    const selectMaterial = async (name: string) => {
+      const trigger = materialTrigger(name);
+      await trigger.focus();
+      await expect(trigger).toBeFocused();
+      await page.keyboard.press('Space');
+    };
     await selectMaterial('Solid');
     await expect(root).toHaveAttribute('data-neoverse-material', 'solid');
     await expect(page.locator('[data-neoverse-glass-renderer-canvas]')).toHaveCount(0);
     await expect(textarea).toHaveValue('Solid keeps state');
     await expect(zoom).toHaveValue('750');
     expect(await workspace.evaluate((element) => element.scrollTop)).toBe(scrollTop);
-    await expect(mobile ? control : control.getByRole('radio', { name: 'Solid' })).toBeFocused();
+    await expect(materialTrigger('Solid')).toBeFocused();
 
     await selectMaterial('Frosted');
     await expect(root).toHaveAttribute('data-neoverse-material', 'frosted');

@@ -670,41 +670,56 @@ test.describe('segmented control', () => {
     );
     const selector = '.playground-shell__toolbar [data-variant="language"]';
     const language = page.locator(selector);
-    await expect(language.locator('.ui-segmented-control__slider')).toHaveAttribute(
-      'data-ready',
-      'true',
-    );
+    const thumb = language.locator('.ui-segmented-control__slider');
+    await expect(thumb).toHaveAttribute('data-ready', 'true');
+    const localeButton = page.locator('#foundation-motion-playground [data-motion-locale]');
+    await localeButton.scrollIntoViewIfNeeded();
+    // Stretch the existing effects in this page so a slow compositor cannot
+    // consume the brief overlap between the snapshots and the live thumb.
+    await thumb.evaluate((element) => {
+      for (const [target, token] of [
+        [element as HTMLElement, '--neoverse-control-segmented-slider-duration'],
+        [document.documentElement, '--neoverse-motion-state-duration'],
+      ] as const) {
+        const duration = getComputedStyle(target).getPropertyValue(token).trim();
+        target.style.setProperty(token, `calc(8 * ${duration})`);
+      }
+    });
 
     const [frame] = await Promise.all([
-      page.waitForFunction((selector) => {
-        const control = document.querySelector(selector);
-        const thumb = control?.querySelector('.ui-segmented-control__slider');
-        const fade = document
-          .getAnimations()
-          .some(
-            (entry) =>
-              entry instanceof CSSAnimation && entry.animationName === 'nv-appearance-fade',
-          );
-        if (!fade || document.documentElement.lang !== 'en' || !control || !thumb) return;
-        const slide = thumb
-          .getAnimations()
-          .find(
-            (entry) => entry instanceof CSSTransition && entry.transitionProperty === 'translate',
-          );
-        const end = slide?.effect?.getComputedTiming().endTime;
-        if (!slide || typeof end !== 'number') return;
-        const center = (element: Element) => {
-          const { x, width } = element.getBoundingClientRect();
-          return x + width / 2;
-        };
-        const stops = Array.from(control.querySelectorAll('[role="radio"]'), center);
-        slide.pause();
-        slide.currentTime = end / 2;
-        const middle = center(thumb);
-        slide.play();
-        return { middle, left: Math.min(...stops), right: Math.max(...stops) };
-      }, selector),
-      page.locator('#foundation-motion-playground [data-motion-locale]').click(),
+      page.waitForFunction(
+        (selector) => {
+          const control = document.querySelector(selector);
+          const thumb = control?.querySelector('.ui-segmented-control__slider');
+          const fade = document
+            .getAnimations()
+            .some(
+              (entry) =>
+                entry instanceof CSSAnimation && entry.animationName === 'nv-appearance-fade',
+            );
+          if (!fade || document.documentElement.lang !== 'en' || !control || !thumb) return;
+          const slide = thumb
+            .getAnimations()
+            .find(
+              (entry) => entry instanceof CSSTransition && entry.transitionProperty === 'translate',
+            );
+          const end = slide?.effect?.getComputedTiming().endTime;
+          if (!slide || typeof end !== 'number') return;
+          const center = (element: Element) => {
+            const { x, width } = element.getBoundingClientRect();
+            return x + width / 2;
+          };
+          const stops = Array.from(control.querySelectorAll('[role="radio"]'), center);
+          const time = slide.currentTime;
+          slide.currentTime = end / 2;
+          const middle = center(thumb);
+          slide.currentTime = time;
+          return { middle, left: Math.min(...stops), right: Math.max(...stops) };
+        },
+        selector,
+        { timeout: 8_000 },
+      ),
+      localeButton.click(),
     ]);
     const positions = await frame.jsonValue();
     if (!positions) throw new Error('The language crossfade did not animate the toolbar thumb');

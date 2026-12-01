@@ -225,8 +225,22 @@ test.describe('navigation', () => {
 
     await expect(marker).toHaveCSS('outline-style', 'none');
     await expect(panel).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-    await expect(marker).toHaveCSS('box-shadow', /0px 0px 1px 1px inset/);
-    await expect(panel).toHaveCSS('box-shadow', /0px 0px 1px 1px inset/);
+    const paintsInsetHairline = await page.evaluate(
+      () =>
+        matchMedia('not ((forced-colors: active) or (prefers-reduced-transparency: reduce))')
+          .matches,
+    );
+    for (const surface of [marker, panel]) {
+      await expect(surface).toHaveCSS('border-top-left-radius', '16px');
+      if (paintsInsetHairline) {
+        await expect(surface).toHaveCSS('box-shadow', /0px 0px 1px 1px inset/);
+      } else {
+        // Engines without the transparency media feature keep the native hairline.
+        await expect(surface).toHaveCSS('border-top-width', '1px');
+        await expect(surface).toHaveCSS('border-top-style', 'solid');
+        await expect(surface).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      }
+    }
     const ring = await current.evaluate((element) => {
       const style = getComputedStyle(element, '::before');
       return { shadow: style.boxShadow, width: Number.parseFloat(style.inlineSize) };
