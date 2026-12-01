@@ -418,31 +418,33 @@ test('React uses the same Solid and explicit Glass material boundaries', async (
   await expect(sample('none')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
 
-test('automatic and explicit Glass tabs keep distinct material behavior in both adapters', async ({
+test('Tabs keep the same card shape in Solid and a nested Glass scope in both adapters', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const [url, automatic, explicit] of [
+  for (const [url, outerScope, innerScope] of [
     [
       '/frame?theme=light&lang=en#materials-core',
       '[data-core-material="solid"] [data-core-role="tabs"]',
-      '[data-core-material="solid"] [data-core-role="explicit-glass-tabs"]',
+      '[data-core-material="solid"] [data-core-role="local-glass-tabs"]',
     ],
     [
-      '/react-fixture?theme=light&lang=en',
-      '[data-react-adapter="UiTabs"]',
-      '[data-tabs-sample="glass"]',
+      '/react-fixture?theme=light&lang=en&material=solid',
+      '[data-tabs-sample="card"]',
+      '[data-tabs-local-material="glass"]',
     ],
   ] as const) {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
-    const picked = page.locator(automatic).getByRole('tablist');
-    const explicitGlass = page.locator(explicit).getByRole('tablist');
-    await page.locator('html').evaluate((element) => {
-      element.setAttribute('data-neoverse-material', 'solid');
-    });
+    const picked = page.locator(outerScope).getByRole('tablist');
+    const localGlass = page.locator(innerScope).getByRole('tablist');
+    const solidSelection = picked.locator('.ui-tabs__indicator');
+    const glassSelection = localGlass.locator('.ui-tabs__indicator');
     await expect(picked).toHaveCSS('backdrop-filter', 'none');
-    await expect(picked.locator('.ui-tabs__indicator')).toHaveCSS('backdrop-filter', 'none');
-    await expect(explicitGlass).toHaveCSS('backdrop-filter', /blur\(/);
+    await expect(solidSelection).toHaveCSS('backdrop-filter', 'none');
+    await expect(solidSelection).toHaveCSS('border-bottom-left-radius', '0px');
+    await expect(glassSelection).toHaveCSS('border-bottom-left-radius', '0px');
+    await expect(glassSelection).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await expect(localGlass).toHaveCSS('backdrop-filter', /blur\(/);
     const first = picked.getByRole('tab').first();
     await first.press('ArrowRight');
     await expect(first).toHaveAttribute('aria-selected', 'false');

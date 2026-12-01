@@ -5,15 +5,9 @@ import type { ComponentPublicInstance } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import type { TabsProps } from '../../types';
 
-const props = defineProps<TabsProps>();
-const presentation = computed(() => props.variant ?? 'glass');
-const surface = computed(() =>
-  presentation.value === 'glass'
-    ? props.variant === undefined
-      ? 'auto'
-      : 'glass-subtle'
-    : undefined,
-);
+const props = withDefaults(defineProps<TabsProps>(), {
+  variant: 'standard',
+});
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 const id = useId();
 const internalValue = ref(
@@ -85,13 +79,12 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
 </script>
 
 <template>
-  <div class="ui-tabs" :data-variant="presentation">
+  <div class="ui-tabs" :data-variant="variant">
     <div
       ref="track"
       class="ui-tabs__list"
-      :class="surface && getSurfaceClass(surface, 'group')"
-      :data-surface="surface"
-      :data-neoverse-surface-hover="surface ? 'static' : undefined"
+      :class="getSurfaceClass('auto', 'group')"
+      data-neoverse-surface-hover="static"
       role="tablist"
       :aria-label="ariaLabel"
       aria-orientation="horizontal"

@@ -104,7 +104,7 @@ test('Project Card presets change the rendered content and keep progress accessi
   const mobile = testInfo.project.name === 'mobile';
   await page.goto('/?lang=en&theme=light#composition-project-card');
   const card = page.locator('#composition-project-card [data-composition-surface]');
-  const progress = card.locator('progress');
+  const progress = card.getByRole('progressbar', { name: 'Delivery' });
   const summary = card.locator('[data-specimen-project-summary]');
   const actions = card.locator('[data-specimen-extra-actions]');
   const status = card.locator('[data-specimen-status]');
@@ -113,17 +113,9 @@ test('Project Card presets change the rendered content and keep progress accessi
   const bar = await progress.elementHandle();
   await expect(summary).toBeVisible();
   await expect(actions).toBeVisible();
-  await expect(card.getByRole('progressbar', { name: 'Delivery' })).toHaveJSProperty(
-    'position',
-    0.68,
-  );
-  // The scene paints both progress ends itself; the native OS bar is square
-  // and dark, so keep the platform appearance disabled.
-  await expect(progress).toHaveCSS('appearance', 'none');
-  await expect(progress).toHaveCSS('border-radius', '9999px');
-  expect(await progress.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe(
-    'rgba(0, 0, 0, 0)',
-  );
+  await expect(progress).toHaveAttribute('aria-valuenow', '68');
+  await expect(progress).toHaveClass(/\bui-progress\b/);
+  await expect(progress.locator('.ui-progress__fill')).toBeVisible();
 
   const inspector = await showInspector(page, mobile);
   const preset = inspector.locator('[data-specimen-control="preset"]').getByRole('combobox');
@@ -132,25 +124,25 @@ test('Project Card presets change the rendered content and keep progress accessi
   await expect(summary).toHaveCount(0);
   await expect(actions).toHaveCount(0);
   await expect(status).toHaveText('Needs review');
-  await expect(progress).toHaveJSProperty('position', 0.4);
+  await expect(progress).toHaveAttribute('aria-valuenow', '40');
   await expect(printed).toHaveText('40%');
 
   const slider = inspector.getByRole('slider', { name: 'Delivery progress', exact: true });
   await slider.press('Home');
-  await expect(progress).toHaveJSProperty('position', 0);
+  await expect(progress).toHaveAttribute('aria-valuenow', '0');
   await expect(printed).toHaveText('0%');
   await slider.press('End');
-  await expect(progress).toHaveJSProperty('position', 1);
+  await expect(progress).toHaveAttribute('aria-valuenow', '100');
   await expect(printed).toHaveText('100%');
   await slider.fill('62.5');
-  await expect(progress).toHaveJSProperty('position', 0.625);
+  await expect(progress).toHaveAttribute('aria-valuenow', '62.5');
   await chooseOption(inspector, 'content', 'Detailed');
   await chooseOption(inspector, 'status', 'Blocked');
   await expect(actions).toBeVisible();
   await expect(status).toHaveText('Blocked');
   await inspector.getByRole('button', { name: 'Reset specimen' }).press('Enter');
   await expect(preset).toHaveText('Overview Card');
-  await expect(progress).toHaveJSProperty('position', 0.4);
+  await expect(progress).toHaveAttribute('aria-valuenow', '40');
   await expect(status).toHaveText('Needs review');
   await expect(actions).toHaveCount(0);
   expect(await card.evaluate((node, previous) => node === previous, root)).toBe(true);

@@ -26,6 +26,7 @@ export default defineConfig({
     '**/components/dock-indicator.spec.ts',
     '**/components/segmented-control.spec.ts',
     '**/components/surfaces.spec.ts',
+    '**/components/scroll-area.spec.ts',
     '**/motion/motion.spec.ts',
     '**/parity/parity.spec.ts',
   ],

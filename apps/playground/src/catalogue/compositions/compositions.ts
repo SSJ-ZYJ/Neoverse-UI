@@ -162,7 +162,7 @@ export const docsContentSurface = withPreload(
 );
 
 export const reading = withPreload(
-  (locale: Locale): VNode => h(ReadingComposition, { locale, id: 'composition-reading-content' }),
+  (locale: Locale): VNode => h(ReadingComposition, { locale }),
   ReadingComposition,
 );
 

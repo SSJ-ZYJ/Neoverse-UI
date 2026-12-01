@@ -1,3 +1,4 @@
+import { attachLayoutReflow } from '@neoverse-ui/motion';
 import {
   type AnchoredOverlayOptions,
   focusElement,
@@ -41,6 +42,11 @@ export interface UiMultiSelectProps
   onValueChange?: (value: FormControlValue[]) => void;
 }
 
+type ExitingTag = { option: UiComboboxOption; index: number };
+type TagSlot =
+  | { kind: 'selected'; option: UiComboboxOption }
+  | { kind: 'exiting'; entry: ExitingTag };
+
 export function UiMultiSelect({
   value = [],
   options,
@@ -67,7 +73,7 @@ export function UiMultiSelect({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [exiting, setExiting] = useState<UiComboboxOption[]>([]);
+  const [exiting, setExiting] = useState<ExitingTag[]>([]);
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const restoringInputFocus = useRef(false);
@@ -143,6 +149,14 @@ export function UiMultiSelect({
     [],
   );
 
+  // Retained tags and the input glide to their new slots instead of jumping when
+  // the selection changes; the shared reflow runtime also animates field height.
+  useEffect(() => {
+    const field = fieldRef.current;
+    if (field === null) return;
+    return attachLayoutReflow(field, field, '.ui-multiselect__tag');
+  }, []);
+
   useEffect(() => {
     if (blocked) setOpen(false);
   }, [blocked]);
@@ -178,7 +192,7 @@ export function UiMultiSelect({
     } else {
       commitSelection([...value, option.value]);
       const key = String(option.value);
-      setExiting((current) => current.filter((entry) => String(entry.value) !== key));
+      setExiting((current) => current.filter((entry) => String(entry.option.value) !== key));
     }
     setQuery('');
     setActiveIndex(firstEnabled());
@@ -189,9 +203,15 @@ export function UiMultiSelect({
     if (optionsToExit.length === 0) return;
     setExiting((current) => [
       ...current.filter(
-        (option) => !optionsToExit.some((next) => String(next.value) === String(option.value)),
+        (entry) => !optionsToExit.some((next) => String(next.value) === String(entry.option.value)),
       ),
-      ...optionsToExit,
+      ...optionsToExit.map((option) => ({
+        option,
+        index: Math.max(
+          0,
+          selectedOptions.findIndex((selected) => String(selected.value) === String(option.value)),
+        ),
+      })),
     ]);
   }
 
@@ -260,28 +280,33 @@ export function UiMultiSelect({
     }
   }
 
+  const tagSlots: TagSlot[] = selectedOptions.map((option) => ({ kind: 'selected', option }));
+  for (const entry of exiting
+    .filter((current) => !isSelected(current.option.value))
+    .sort((left, right) => left.index - right.index)) {
+    tagSlots.splice(Math.min(entry.index, tagSlots.length), 0, { kind: 'exiting', entry });
+  }
+
   return (
     <div className={mergeClassNames('ui-multiselect', className)}>
       <div ref={fieldRef} className="ui-input ui-multiselect__field" data-validation={validation}>
-        {selectedOptions.map((option) => (
-          <UiTag
-            key={String(option.value)}
-            className="ui-multiselect__tag nv-appear"
-            data-neoverse-motion="fade"
-            size="sm"
-            variant="neutral"
-            removable
-            removeLabel={`${removeLabel}: ${option.label}`}
-            onRemove={() => removeValue(option.value)}
-          >
-            {option.label}
-          </UiTag>
-        ))}
-        {exiting
-          .filter((option) => !isSelected(option.value))
-          .map((option) => (
+        {tagSlots.map((slot) =>
+          slot.kind === 'selected' ? (
             <UiTag
-              key={`exit-${String(option.value)}`}
+              key={String(slot.option.value)}
+              className="ui-multiselect__tag nv-appear"
+              data-neoverse-motion="fade"
+              size="sm"
+              variant="neutral"
+              removable
+              removeLabel={`${removeLabel}: ${slot.option.label}`}
+              onRemove={() => removeValue(slot.option.value)}
+            >
+              {slot.option.label}
+            </UiTag>
+          ) : (
+            <UiTag
+              key={`exit-${String(slot.entry.option.value)}`}
               className="ui-multiselect__tag nv-vanish"
               data-neoverse-motion="fade"
               size="sm"
@@ -290,12 +315,13 @@ export function UiMultiSelect({
               inert
               onAnimationEnd={(event) => {
                 if (event.target !== event.currentTarget) return;
-                setExiting((current) => current.filter((entry) => entry !== option));
+                setExiting((current) => current.filter((entry) => entry !== slot.entry));
               }}
             >
-              {option.label}
+              {slot.entry.option.label}
             </UiTag>
-          ))}
+          ),
+        )}
         <input
           {...props}
           ref={inputRef}

@@ -114,6 +114,8 @@ export const compositionModuleCopy = {
       group: localized('In this chapter', '本章内容'),
       count: localized('4 items', '4 项'),
       navigationLabel: localized('Documentation navigation', '文档导航'),
+      expand: localized('Expand navigation', '展开导航'),
+      collapse: localized('Collapse navigation', '收起导航'),
       links: {
         foundations: localized('Foundations', '基础'),
         tokens: localized('Tokens', '令牌'),
@@ -157,6 +159,13 @@ export const compositionModuleCopy = {
       saved: localized('Saved just now', '刚刚保存'),
       copyLink: localized('Copy link', '复制链接'),
       more: localized('More documentation actions', '更多文档操作'),
+    },
+    reading: {
+      label: localized('Reading composition', '正文阅读组合'),
+      description: localized(
+        'Quiet content with clear copy, navigation, and disclosure feedback.',
+        '正文保持安静，复制、导航和折叠提供明确反馈。',
+      ),
     },
   },
 } as const;

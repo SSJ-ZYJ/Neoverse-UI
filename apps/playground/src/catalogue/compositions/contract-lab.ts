@@ -1,7 +1,7 @@
 import componentMatrix from '../../../../../contracts/component-matrix.json' with { type: 'json' };
 import frameworkParity from '../../../../../contracts/framework-parity.json' with { type: 'json' };
 
-export const contractStateIds = [
+const contractStateIds = [
   'default',
   'hover',
   'active',
@@ -15,7 +15,7 @@ export const contractStateIds = [
 
 export type ContractStateId = (typeof contractStateIds)[number];
 
-export const contractCheckIds = [
+const contractCheckIds = [
   'open-close',
   'keyboard',
   'dismiss',
@@ -33,7 +33,7 @@ export interface InteractionContract {
   readonly checks: readonly ContractCheckId[];
 }
 
-export interface ComponentContract {
+interface ComponentContract {
   readonly name: string;
   readonly track: 'canonical-shared' | 'consumer-driven';
   readonly maturity: 'stable' | 'consumer-validation' | 'partial';

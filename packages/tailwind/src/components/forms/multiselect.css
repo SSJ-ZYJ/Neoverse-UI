@@ -12,13 +12,17 @@
     min-block-size: var(--neoverse-form-control-min-height);
     padding-block: var(--neoverse-multiselect-field-padding-block);
     padding-inline: var(--neoverse-multiselect-field-padding-inline);
-    interpolate-size: allow-keywords;
-    transition: block-size var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
     cursor: text;
   }
 
   .ui-multiselect__tag {
     max-inline-size: var(--neoverse-multiselect-tag-max-inline-size);
+  }
+
+  /* The shared reflow runtime owns every tag and input movement, so Vue's own
+     FLIP class must not add a second transform transition on top of it. */
+  .ui-multiselect__field .ui-multiselect-move {
+    transition: none;
   }
 
   .ui-multiselect__input {

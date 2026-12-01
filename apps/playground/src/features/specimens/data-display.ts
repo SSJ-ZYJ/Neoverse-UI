@@ -11,17 +11,16 @@ import {
 } from '@neoverse-ui/vue';
 import { h } from 'vue';
 import EmptyStatePreview from '../../catalogue/display/EmptyStatePreview.vue';
-import { type Locale, localize, localized } from '../../content/playground-content';
+import {
+  type Locale,
+  localize,
+  localized,
+  tabsVariantOptions,
+} from '../../content/playground-content';
 import { defineSpecimen } from './lab-specimen-config';
 import { shapeLabel, sizeLabel, sizeOptions, surfaceLabel, surfaceOptions } from './shared';
 
 const tabsLabel = localized('Member sections', '成员页面分区');
-/** Appearance choices shared by the Tabs gallery and Inspector */
-export const tabsVariantOptions = [
-  { value: 'glass', label: localized('Glass', '玻璃') },
-  { value: 'underline', label: localized('Underline', '下划线') },
-  { value: 'pill', label: localized('Pill', '胶囊') },
-] as const;
 const tabOptions = [
   { value: 'overview', label: localized('Overview', '概览'), disabled: false },
   { value: 'disabled', label: localized('Disabled', '未启用'), disabled: true },
@@ -37,18 +36,15 @@ function memberTabOptions(locale: Locale): TabsProps['options'] {
 const localizedTabs = { en: memberTabOptions('en'), zh: memberTabOptions('zh') };
 
 /** The editable Tabs specimen */
-export const tabs = defineSpecimen<
-  { variant?: NonNullable<TabsProps['variant']> | 'auto' },
-  { modelValue: TabValue }
->()({
-  initialProps: { variant: 'auto' },
+export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: TabValue }>()({
+  initialProps: { variant: 'standard' },
   initialState: () => ({ modelValue: 'overview' }),
   controls: {
     props: {
       variant: {
         kind: 'select',
         label: localized('Appearance', '外观'),
-        options: [{ value: 'auto', label: localized('Automatic', '自动') }, ...tabsVariantOptions],
+        options: tabsVariantOptions,
       },
     },
     state: {
@@ -63,7 +59,7 @@ export const tabs = defineSpecimen<
     h(
       UiTabs,
       {
-        ...(props.variant && props.variant !== 'auto' ? { variant: props.variant } : {}),
+        variant: props.variant ?? 'standard',
         modelValue: state.modelValue,
         'onUpdate:modelValue': (value: string) => {
           const option = enabledTabs.find((entry) => entry.value === value);

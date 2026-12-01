@@ -62,11 +62,17 @@ export function syncCaretFlight(
   if (!glyph || !frame) return;
   const origin = frame.getBoundingClientRect();
   const box = glyph.getBoundingClientRect();
+  // Rects include ancestor zoom and preview scale; clip paths paint in the
+  // frame's layout pixels. Divide both axes out so magnification stretches the
+  // ribbon across the real caret travel instead of multiplying it again.
+  const scaleX = frame.offsetWidth > 0 && origin.width > 0 ? origin.width / frame.offsetWidth : 1;
+  const scaleY =
+    frame.offsetHeight > 0 && origin.height > 0 ? origin.height / frame.offsetHeight : 1;
   const slot = {
-    x: box.left - origin.left,
-    y: box.top - origin.top,
-    width: box.width,
-    height: box.height,
+    x: (box.left - origin.left) / scaleX,
+    y: (box.top - origin.top) / scaleY,
+    width: box.width / scaleX,
+    height: box.height / scaleY,
   };
   const state = carets.get(glyph);
   if (!state) {

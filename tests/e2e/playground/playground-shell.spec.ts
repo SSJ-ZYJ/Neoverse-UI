@@ -2,6 +2,90 @@ import { expect, test } from '@playwright/test';
 import { chooseOption, showInspector } from '../../support/playground';
 
 test.describe('playground shell navigation and links', () => {
+  test('the Explorer and Inspector soften their top and bottom as content scrolls', async ({
+    page,
+  }, testInfo) => {
+    const mobile = testInfo.project.name === 'mobile';
+    await page.setViewportSize({ width: mobile ? 390 : 1440, height: 440 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const theme = mobile ? 'dark' : 'light';
+    await page.goto(`/?theme=${theme}&lang=en&material=glass#forms-input`);
+
+    for (const name of ['navigation', 'inspector'] as const) {
+      if (mobile) {
+        const trigger =
+          name === 'navigation'
+            ? 'data-playground-nav-trigger'
+            : 'data-playground-inspector-trigger';
+        await page.locator(`[${trigger}]`).click();
+      }
+      const pane = page.locator(`#design-lab-${name}`);
+      const heading = pane.getByRole('heading', { level: 2 }).first();
+      const header = pane.locator('.playground-shell__panel-header');
+      const body = pane.locator('.playground-shell__panel-body');
+      await expect(heading).toBeVisible();
+      const initialTop = await heading.evaluate((element) => element.getBoundingClientRect().top);
+      await expect(body).toHaveCSS('mask-image', /linear-gradient/);
+      await expect
+        .poll(() => pane.evaluate((element) => getComputedStyle(element, '::after').backdropFilter))
+        .toMatch(/blur\(/);
+      await body.evaluate((element) => element.scrollTo(0, 100));
+      await expect(body).toHaveCSS('mask-image', /linear-gradient/);
+      await expect
+        .poll(() =>
+          header.evaluate((element) => {
+            const effect = getComputedStyle(element, '::after');
+            const overlap =
+              element.getBoundingClientRect().height - Number.parseFloat(effect.insetBlockStart);
+            return {
+              blur: effect.backdropFilter,
+              mask: effect.maskImage,
+              coversHeaderMargin: overlap >= 12,
+              reachesIntoList: Number.parseFloat(effect.blockSize) - overlap >= 32,
+            };
+          }),
+        )
+        .toEqual({
+          blur: expect.stringMatching(/blur\(/),
+          mask: expect.stringMatching(
+            /^linear-gradient\((?:to bottom, )?(?:transparent|rgba\(0, 0, 0, 0\))(?: 0%)?,/,
+          ),
+          coversHeaderMargin: true,
+          reachesIntoList: true,
+        });
+      expect(await heading.evaluate((element) => element.getBoundingClientRect().top)).toBeCloseTo(
+        initialTop,
+        0,
+      );
+      await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+
+      await page.emulateMedia({ forcedColors: 'active' });
+      await expect(body).toHaveCSS('mask-image', 'none');
+      await page.emulateMedia({ forcedColors: 'none' });
+      await expect(body).toHaveCSS('mask-image', /linear-gradient/);
+      await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+      await expect
+        .poll(() => pane.evaluate((element) => getComputedStyle(element, '::after').content))
+        .toBe('none');
+      await body.evaluate((element) => element.scrollTo(0, 0));
+      await expect
+        .poll(() => header.evaluate((element) => getComputedStyle(element, '::after').content))
+        .toBe('none');
+      if (name === 'navigation') {
+        const search = pane.getByRole('searchbox');
+        await search.fill('no-component-matches-this-search');
+        await expect(body).toHaveCSS('mask-image', 'none');
+        await search.clear();
+        await expect(body).toHaveCSS('mask-image', /linear-gradient/);
+      }
+
+      if (mobile) {
+        await page.keyboard.press('Escape');
+        await expect(pane).not.toBeVisible();
+      }
+    }
+  });
+
   test('the Inspector opens the selected specimen in an isolated frame', async ({
     page,
   }, testInfo) => {

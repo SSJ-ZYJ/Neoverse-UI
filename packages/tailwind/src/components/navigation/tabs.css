@@ -7,40 +7,28 @@
     display: inline-flex;
     max-width: 100%;
     gap: var(--neoverse-tabs-list-gap);
-    overflow-x: auto;
     border-radius: var(--neoverse-tabs-list-radius);
     padding: var(--neoverse-tabs-list-padding);
   }
-  .ui-tabs:where([data-variant='underline'], [data-variant='pill']) > .ui-tabs__list {
+  :where(.ui-tabs[data-variant='underline'] > .ui-tabs__list)
+    > :is(.ui-tabs__indicator, .ui-tabs__tab--active) {
     --neoverse-tabs-selected-background-image: none;
     --neoverse-tabs-selected-hover-background-image: none;
     --neoverse-tabs-selected-press-background-image: none;
     --neoverse-tabs-selected-shadow: none;
     --neoverse-tabs-selected-filter: none;
-  }
-  .ui-tabs:where([data-variant='underline']) > .ui-tabs__list {
     --neoverse-tabs-selected-background-color: transparent;
     --neoverse-tabs-selected-hover-background-color: transparent;
     --neoverse-tabs-selected-press-background-color: transparent;
     --neoverse-tabs-selected-foreground: var(--neoverse-color-text-primary);
     --neoverse-tabs-selected-border: transparent;
-    --neoverse-tabs-list-radius: var(--neoverse-space-0);
+  }
+  .ui-tabs:where([data-variant='underline'], [data-variant='card']) > .ui-tabs__list {
     display: flex;
-    border-block-end: var(--neoverse-border-width-thin) solid
-      var(--neoverse-tabs-underline-track-border);
-    padding-block-end: 0;
   }
   .ui-tabs:where([data-variant='pill']) > .ui-tabs__list {
     --neoverse-tabs-list-radius: var(--neoverse-radius-pill);
     --neoverse-tabs-tab-radius: var(--neoverse-radius-pill);
-    --neoverse-tabs-selected-background-color: var(--neoverse-effect-choice-selected-fill-opaque);
-    --neoverse-tabs-selected-hover-background-color: var(
-      --neoverse-effect-choice-selected-hover-fill-opaque
-    );
-    --neoverse-tabs-selected-press-background-color: var(
-      --neoverse-effect-choice-selected-press-fill-opaque
-    );
-    background-color: var(--neoverse-tabs-pill-track-fill);
   }
   .ui-tabs__indicator {
     position: absolute;
@@ -65,7 +53,7 @@
     --neoverse-tabs-selected-background-color: var(--neoverse-tabs-underline-marker-color);
     --neoverse-tabs-selected-hover-background-color: var(--neoverse-tabs-underline-marker-color);
     --neoverse-tabs-selected-press-background-color: var(--neoverse-tabs-underline-marker-color);
-    inset-block: auto 0;
+    inset-block: auto var(--neoverse-tabs-list-padding);
     block-size: var(--neoverse-tabs-underline-marker-width);
     border: 0;
     border-radius: var(--neoverse-radius-pill);
@@ -154,11 +142,35 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  /* The card plate attaches to the track's bottom edge. Both the plate and the
+     track square that edge, so the plate merges into the shelf instead of
+     leaving rounded corners or a hairline sliver under it. */
+  :where(.ui-tabs[data-variant='card'] > .ui-tabs__list) > :is(.ui-tabs__indicator, .ui-tabs__tab) {
+    border-width: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+  /* The card plate must end where the tab row ends: the track's bottom padding
+     would otherwise stretch the plate 4px below the labels. */
+  .ui-tabs:where([data-variant='card']) > .ui-tabs__list {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    padding-block-end: 0;
+  }
+  :where(.ui-tabs[data-variant='card'] > .ui-tabs__list) > .ui-tabs__indicator {
+    inset-block-end: 0;
+  }
+  :where(.ui-tabs[data-variant='card'] > .ui-tabs__list)
+    > :is(.ui-tabs__indicator, .ui-tabs__tab--active) {
+    --neoverse-tabs-selected-border: transparent;
+    border-block-end-color: transparent;
+  }
   .ui-tabs__tab:focus-visible {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }
-  :where(.ui-tabs[data-variant='underline'] > .ui-tabs__list) > .ui-tabs__tab:focus-visible {
+  :where(.ui-tabs:is([data-variant='underline'], [data-variant='card']) > .ui-tabs__list)
+    > .ui-tabs__tab:focus-visible {
     outline-offset: calc(-1 * var(--neoverse-focus-ring-width));
   }
   .ui-tabs__tab:disabled {
@@ -192,7 +204,7 @@
     }
   }
   @media (prefers-reduced-transparency: reduce) {
-    .ui-tabs:where([data-variant='glass']) > .ui-tabs__list {
+    .ui-tabs__list {
       --neoverse-tabs-selected-background-color: var(--neoverse-effect-choice-selected-fill-opaque);
       --neoverse-tabs-selected-hover-background-color: var(
         --neoverse-effect-choice-selected-hover-fill-opaque
@@ -207,31 +219,47 @@
     .ui-tabs:where([data-variant='underline']) > .ui-tabs__list {
       --neoverse-tabs-underline-marker-color: Highlight;
     }
-    .ui-tabs:where([data-variant='pill']) > .ui-tabs__list {
+    :where(.ui-tabs:not([data-variant='underline']) > .ui-tabs__list)
+      > :is(
+        .ui-tabs__indicator,
+        .ui-tabs__indicator:not([data-ready='true']) ~ .ui-tabs__tab--active
+      ) {
+      --neoverse-tabs-selected-background-image: none;
+      --neoverse-tabs-selected-shadow: none;
+      --neoverse-tabs-selected-filter: none;
+      --neoverse-tabs-selected-background-color: transparent;
+      --neoverse-tabs-selected-hover-background-color: transparent;
+      --neoverse-tabs-selected-press-background-color: transparent;
+      --neoverse-tabs-selected-hover-background-image: none;
+      --neoverse-tabs-selected-press-background-image: none;
       --neoverse-tabs-selected-border: Highlight;
-    }
-    :where(.ui-tabs[data-variant='pill'] > .ui-tabs__list) > .ui-tabs__indicator {
+      --neoverse-tabs-selected-foreground: ButtonText;
+      --neoverse-color-focus-ring: Highlight;
       forced-color-adjust: none;
-      background: transparent;
-      border-color: Highlight;
     }
   }
 }
 
+@layer utilities {
+  .ui-tabs > .ui-tabs__list.material-role-group {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}
+
 @layer neoverse-material-mode {
+  .ui-tabs:is([data-variant='underline'], [data-variant='card']) > .ui-tabs__list {
+    border-color: transparent;
+  }
+  /* Material recipes paint their hairline in the utilities layer. Its width
+     would leave a 1px sliver of track colour under the flush card plate, so the
+     card track drops the border box entirely. */
+  .ui-tabs[data-variant='card'] > .ui-tabs__list {
+    border-width: 0;
+  }
+
   @scope (.material-solid-scope) {
-    :where(:scope, :scope *):is(.ui-tabs[data-variant='underline'] > .ui-tabs__list) {
-      --neoverse-tabs-underline-track-border: var(--neoverse-material-solid-divider);
-    }
-
-    :where(:scope, :scope *):is(.ui-tabs[data-variant='pill'] > .ui-tabs__list) {
-      background-color: var(--neoverse-material-solid-group);
-    }
-
-    :where(:scope, :scope *):is(
-        .ui-tabs > .ui-tabs__list.material-recipe-auto,
-        .ui-tabs[data-variant='pill'] > .ui-tabs__list
-      ) {
+    :where(:scope, :scope *).ui-tabs__list {
       --neoverse-tabs-selected-foreground: var(--neoverse-material-solid-selection-text);
       --neoverse-tabs-selected-border: transparent;
       --neoverse-tabs-selected-background-image: none;
@@ -243,74 +271,24 @@
       --neoverse-tabs-selected-shadow: none;
       --neoverse-tabs-selected-filter: none;
     }
-
-    @media (forced-colors: active) {
-      .ui-tabs > .ui-tabs__list.material-recipe-auto > .ui-tabs__indicator {
-        forced-color-adjust: none;
-        background: transparent;
-        border-color: Highlight;
-      }
-    }
   }
 
   @scope (.material-frosted-scope) {
-    :where(:scope, :scope *):is(.ui-tabs[data-variant='underline'] > .ui-tabs__list) {
-      --neoverse-tabs-underline-track-border: var(--neoverse-material-frosted-divider);
-    }
-
-    :where(:scope, :scope *):is(.ui-tabs[data-variant='pill'] > .ui-tabs__list) {
-      background-color: var(--neoverse-material-frosted-group-fallback);
-
-      @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
-        background-color: var(
-          --neoverse-frosted-nested-group-fill,
-          var(--neoverse-material-frosted-group-fill)
-        );
-      }
-    }
-
-    :where(:scope, :scope *):is(
-        .ui-tabs > .ui-tabs__list.material-recipe-auto,
-        .ui-tabs[data-variant='pill'] > .ui-tabs__list
-      ) {
+    :where(:scope, :scope *).ui-tabs__list {
+      --neoverse-tabs-frosted-selection: var(--neoverse-material-frosted-selection);
       --neoverse-tabs-selected-foreground: var(--neoverse-material-frosted-selection-text);
       --neoverse-tabs-selected-border: var(--neoverse-material-frosted-border-subtle);
       --neoverse-tabs-selected-background-image: none;
-      --neoverse-tabs-selected-background-color: var(--neoverse-material-frosted-selection);
-      --neoverse-tabs-selected-hover-background-color: var(--neoverse-material-frosted-selection);
-      --neoverse-tabs-selected-press-background-color: var(--neoverse-material-frosted-selection);
+      --neoverse-tabs-selected-background-color: var(--neoverse-tabs-frosted-selection);
+      --neoverse-tabs-selected-hover-background-color: var(--neoverse-tabs-frosted-selection);
+      --neoverse-tabs-selected-press-background-color: var(--neoverse-tabs-frosted-selection);
       --neoverse-tabs-selected-hover-background-image: var(--neoverse-frosted-hover-wash);
       --neoverse-tabs-selected-press-background-image: var(--neoverse-frosted-press-wash);
       --neoverse-tabs-selected-shadow: none;
       --neoverse-tabs-selected-filter: none;
-    }
 
-    @media (prefers-reduced-transparency: reduce) {
-      :where(:scope, :scope *):is(.ui-tabs[data-variant='pill'] > .ui-tabs__list) {
-        background-color: var(--neoverse-material-frosted-group-fallback);
-      }
-
-      :where(:scope, :scope *):is(
-          .ui-tabs > .ui-tabs__list.material-recipe-auto,
-          .ui-tabs[data-variant='pill'] > .ui-tabs__list
-        ) {
-        --neoverse-tabs-selected-background-color: var(
-          --neoverse-material-frosted-selection-fallback
-        );
-        --neoverse-tabs-selected-hover-background-color: var(
-          --neoverse-material-frosted-selection-fallback
-        );
-        --neoverse-tabs-selected-press-background-color: var(
-          --neoverse-material-frosted-selection-fallback
-        );
-      }
-    }
-
-    @media (forced-colors: active) {
-      .ui-tabs > .ui-tabs__list.material-recipe-auto > .ui-tabs__indicator {
-        forced-color-adjust: none;
-        background: transparent;
-        border-color: Highlight;
+      @media (prefers-reduced-transparency: reduce) {
+        --neoverse-tabs-frosted-selection: var(--neoverse-material-frosted-selection-fallback);
       }
     }
   }

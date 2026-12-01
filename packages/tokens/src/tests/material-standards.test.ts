@@ -69,7 +69,7 @@ test('theme tints and command decoration follow shared material roles', async ()
 });
 
 test('dependent recipes compose at local material owners for consumer overrides', async () => {
-  const effects = await source('semantic/effects.css');
+  const effects = await source('semantic/material-effects.css');
   expect(effects).toContain(':where(');
   expect(effects).toContain('.ui-input');
   expect(effects).toContain('.ui-skeleton');

@@ -112,8 +112,8 @@ export const foundationsModuleCopy = {
     aliases: {
       label: localized('Semantic aliases', '语义别名'),
       description: localized(
-        'Semantic aliases include pill=9999px, control=md (12px), controlInner=control - 0.18rem (9.12px), card=lg (16px), and panel=xl (24px).',
-        '语义别名包括 pill=9999px、control=md（12px）、controlInner=control - 0.18rem（9.12px）、card=lg（16px）与 panel=xl（24px）。',
+        'Semantic aliases include pill=9999px, control=md (12px), controlInner=control - 0.18rem (9.12px), controlCompact=sm (8px), card=lg (16px), and panel=xl (24px).',
+        '语义别名包括 pill=9999px、control=md（12px）、controlInner=control - 0.18rem（9.12px）、controlCompact=sm（8px）、card=lg（16px）与 panel=xl（24px）。',
       ),
     },
   },

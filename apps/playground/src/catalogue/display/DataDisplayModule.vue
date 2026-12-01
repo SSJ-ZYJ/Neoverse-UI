@@ -12,9 +12,8 @@ import {
 } from '@neoverse-ui/vue';
 import { ref } from 'vue';
 import { lazyComponent } from '../../app/lazy-component';
-import { localize, localized } from '../../content/playground-content';
+import { localize, localized, tabsVariantOptions } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
-import { tabsVariantOptions } from '../../features/specimens/data-display';
 import LabSpecimenSection from '../../features/stage/LabSpecimenSection.vue';
 import MaterialBackdrop from '../materials/MaterialBackdrop.vue';
 import EmptyStatePreview from './EmptyStatePreview.vue';
@@ -126,8 +125,8 @@ const copy = {
       :description="
         localize(
           localized(
-            'Choose Glass for standalone tabs, Underline for page sections, or Pill for compact panels.',
-            '玻璃样式适合独立的标签组，下划线样式适合页面分区，胶囊样式适合紧凑面板。',
+            'Compare tab appearances in the current material scope.',
+            '在当前材质作用域内对比标签页外观。',
           ),
           props.locale,
         )

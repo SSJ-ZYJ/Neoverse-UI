@@ -9,7 +9,12 @@ const componentCss = unwrap(source.slice(0, source.indexOf('@layer utilities')))
 const primitivesCss = unwrap(read('../../../../tokens/src/foundation/primitives.css'));
 const materialCss = unwrap(read('../../../../tokens/src/materials/glass.css'));
 const geometryCss = unwrap(read('../../../../tokens/src/foundation/geometry.css'));
-const feedbackCss = unwrap(read('../../../../tokens/src/semantic/effects.css'));
+const feedbackCss = [
+  '../../../../tokens/src/semantic/effects.css',
+  '../../../../tokens/src/semantic/material-effects.css',
+]
+  .map((path) => unwrap(read(path)))
+  .join('\n');
 const effectsCss = unwrap(read('../../../../tokens/src/semantic/control-effects.css'));
 const sharedControlCss = unwrap(
   read('../../../../tokens/src/components/actions/shared-control.css'),

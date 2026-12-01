@@ -26,8 +26,8 @@ export default function LayoutSection() {
       </div>
 
       <div data-react-adapter="UiScrollArea">
-        <UiScrollArea ariaLabel="Fixture scroll area" header="Release notes" maxHeight="10rem">
-          <div className="grid gap-2 p-3">
+        <UiScrollArea header="Release notes" maxHeight="10rem">
+          <div className="grid gap-2 p-3" data-contract-scroll-body>
             {changes.map((change, index) => (
               <p key={change}>Change {index + 1} — scroll shadows follow the edge.</p>
             ))}

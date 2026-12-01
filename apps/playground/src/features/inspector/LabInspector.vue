@@ -12,6 +12,7 @@ import { componentContracts } from '../../catalogue/compositions/contract-lab';
 import { appCopy, type Locale, localize, localized } from '../../content/playground-content';
 import { readMaterialFromSearch } from '../../runtime/material-runtime';
 import { materialScopeOptions } from '../../runtime/preference-segments';
+import { vScrollEdges } from '../../runtime/scroll-edges';
 import { resolvedTheme } from '../../runtime/theme-state';
 import type { LabFamilyEntry, LabSpecimen } from '../catalogue/lab-modules';
 import type { SpecimenField, SpecimenSession } from '../specimens/lab-specimen-config';
@@ -111,7 +112,7 @@ function selectMaterialScope(value: FormControlValue): void {
 </script>
 
 <template>
-  <header class="playground-shell__panel-header">
+  <header class="playground-shell__panel-header ui-scroll-top__header">
     <div class="playground-shell__panel-title">
       <h2 id="inspector-title" class="text-title-sm font-title text-primary">
         {{ localize(appCopy.inspector.label, locale) }}
@@ -128,7 +129,10 @@ function selectMaterialScope(value: FormControlValue): void {
       </UiIconButton>
     </div>
   </header>
-  <div class="playground-shell__panel-body playground-inspector scrollbar-immersive">
+  <div
+    v-scroll-edges
+    class="playground-shell__panel-body playground-inspector scrollbar-immersive ui-scroll-top__viewport"
+  >
     <section aria-labelledby="inspector-information">
       <h3 id="inspector-information" class="playground-inspector__label">
         {{ localize(copy.information, locale) }}

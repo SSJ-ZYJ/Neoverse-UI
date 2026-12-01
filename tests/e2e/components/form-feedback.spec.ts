@@ -270,4 +270,93 @@ for (const adapter of adapters) {
     await expect(remove).toHaveCount(0);
     await expect(chips).toHaveCount(initialCount);
   });
+
+  test(`${adapter.name}: a removed middle chip fades in place before the row closes`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(adapter.url('light', 'forms-multiselect'));
+    const container =
+      adapter.name === 'Vue' ? '#forms-multiselect' : '[data-react-adapter="UiMultiSelect"]';
+    const scope = page.locator(container);
+    const input = scope.getByRole('combobox');
+    const chips = scope.locator('.ui-multiselect__tag');
+    // A middle chip only exists once the field holds three selections.
+    while ((await chips.count()) < 3) {
+      await input.press('ArrowDown');
+      const panelId = await input.getAttribute('aria-controls');
+      if (panelId === null) throw new Error('The multi-select has no controlled panel');
+      await page
+        .locator(`[id=${JSON.stringify(panelId)}]`)
+        .locator('[role="option"][aria-selected="false"]:not(:disabled)')
+        .first()
+        .click();
+      await page.waitForTimeout(500);
+    }
+    if ((await input.getAttribute('aria-expanded')) === 'true') {
+      await page.keyboard.press('Escape');
+    }
+    await page.waitForTimeout(250);
+    await expect(chips).toHaveCount(3);
+
+    const [firstLeft, middleLeft, lastLeft] = await chips.evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().left),
+    );
+    if (firstLeft === undefined || middleLeft === undefined || lastLeft === undefined) {
+      throw new Error('The multi-select chips are missing');
+    }
+    await chips.nth(1).locator('.ui-tag__remove').click();
+
+    const during = await page.waitForFunction(
+      ({ containerSelector, middle, last }) => {
+        const root = document.querySelector(containerSelector);
+        if (root === null) return null;
+        const ghost = root.querySelector(
+          '.ui-multiselect__tag.nv-leave-active, .ui-multiselect__tag.nv-vanish',
+        );
+        if (ghost === null) return null;
+        const opacity = Number(getComputedStyle(ghost).opacity);
+        if (opacity > 0.9) return null;
+        const remaining = [...root.querySelectorAll('.ui-multiselect__tag')].filter(
+          (chip) => chip !== ghost,
+        );
+        const first = remaining[0];
+        const trailing = remaining.at(-1);
+        if (first === undefined || trailing === undefined) return null;
+        const firstLeft = first.getBoundingClientRect().left;
+        return {
+          keepsMiddleSlot: Math.abs(ghost.getBoundingClientRect().left - firstLeft - middle) < 2,
+          holdsTrailingSlot: Math.abs(trailing.getBoundingClientRect().left - firstLeft - last) < 2,
+          fades: opacity <= 0.9,
+        };
+      },
+      {
+        containerSelector: container,
+        middle: middleLeft - firstLeft,
+        last: lastLeft - firstLeft,
+      },
+      { polling: 'raf', timeout: 4_000 },
+    );
+    expect(await during.jsonValue()).toEqual({
+      keepsMiddleSlot: true,
+      holdsTrailingSlot: true,
+      fades: true,
+    });
+
+    const ghost = scope.locator(
+      '.ui-multiselect__tag.nv-leave-active, .ui-multiselect__tag.nv-vanish',
+    );
+    await expect(ghost).toHaveCount(0, { timeout: 2_000 });
+    await expect(chips).toHaveCount(2);
+    await expect
+      .poll(
+        async () =>
+          Math.abs(
+            (await chips.nth(1).evaluate((element) => element.getBoundingClientRect().left)) -
+              middleLeft,
+          ),
+        { timeout: 3_000 },
+      )
+      .toBeLessThan(2);
+  });
 }

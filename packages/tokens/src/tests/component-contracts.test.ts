@@ -65,11 +65,11 @@ test('keeps skeleton motion and effect isolation on shared contracts', async () 
 });
 
 test('keeps skeletons visibly tinted and blurred with an opaque accessibility fallback', async () => {
-  const [tokens, skeletonCss, darkTheme, effects] = await Promise.all([
+  const [tokens, skeletonCss, darkTheme, materialEffects] = await Promise.all([
     readTokenCss('components/feedback/skeleton.css'),
     readCssFile(new URL('../../../tailwind/src/components/feedback/skeleton.css', import.meta.url)),
     readTokenCss('themes/dark.css'),
-    readTokenCss('semantic/effects.css'),
+    readTokenCss('semantic/material-effects.css'),
   ]);
 
   expect(skeletonCss).toContain(
@@ -81,8 +81,10 @@ test('keeps skeletons visibly tinted and blurred with an opaque accessibility fa
   );
   expect(tokens).toContain('var(--neoverse-effect-loading-base)');
   expect(tokens).toContain('--neoverse-skeleton-fill: var(--neoverse-effect-highlight-color);');
-  expect(effects).toContain('--neoverse-skeleton-fill: var(--neoverse-effect-highlight-color);');
-  expect(effects).not.toContain(
+  expect(materialEffects).toContain(
+    '--neoverse-skeleton-fill: var(--neoverse-effect-highlight-color);',
+  );
+  expect(materialEffects).not.toContain(
     '--neoverse-skeleton-fill: var(--neoverse-material-glass-subtle-background);',
   );
   expect(darkTheme).not.toContain('--neoverse-skeleton-fill:');

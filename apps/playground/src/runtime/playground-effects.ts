@@ -9,7 +9,13 @@ const controls = `:is(
   .ui-input, .ui-textarea, .ui-select, .ui-field, .ui-checkbox, .ui-radio-group,
   .ui-tabs, .ui-disclosure, .ui-avatar, .ui-badge, .ui-status-indicator,
   .playground-overview-hero__sample
-):not([data-motion-width-stage] *, .playground-explorer__link, .playground-explorer__section-toggle)`;
+):not(
+  [data-motion-width-stage] *,
+  .playground-explorer__link,
+  .playground-explorer__section-toggle,
+  .ui-multiselect__field,
+  .ui-multiselect__input
+)`;
 
 // Keep the modal-only blur workaround out of a root :has() descendant rule.
 // Text replacement during a drag must not invalidate every shell style.

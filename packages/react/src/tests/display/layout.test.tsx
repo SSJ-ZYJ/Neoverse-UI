@@ -33,17 +33,30 @@ test('sidebar exposes its toggle and collapsed semantics', () => {
   expect(plain).not.toContain('<span class="ui-navigation-selection"');
 });
 
-test('scroll area exposes a labelled section, a sticky header, and shadows', () => {
+test('scroll area exposes a labelled viewport and a fixed header', () => {
   const html = renderToStaticMarkup(
     <UiScrollArea ariaLabel="Release notes" maxHeight="12rem" header="Changelog">
       <p>Long content</p>
     </UiScrollArea>,
   );
   expect(html).toContain('data-orientation="vertical"');
-  expect(html).toContain('<section class="ui-scroll-area__viewport" aria-label="Release notes"');
+  expect(html).toMatch(/<section[^>]*aria-label="Release notes"/);
+  expect(html).not.toContain('aria-labelledby=');
+  expect(html).toContain('tabindex="0"');
   expect(html).toContain('max-block-size:12rem');
   expect(html).toContain('ui-scroll-area__header');
-  expect(html.match(/<span class="ui-scroll-area__shadow/g)).toHaveLength(2);
+  expect(html.match(/<span class="ui-scroll-area__shadow/g)).toHaveLength(4);
+});
+
+test('an unlabelled scroll area uses its header or the generic fallback', () => {
+  const titled = renderToStaticMarkup(<UiScrollArea header="Changelog" />);
+  const id = titled.match(/<section[^>]*aria-labelledby="([^"]+)"/)?.[1];
+  expect(id).toBeTruthy();
+  expect(titled).toContain(`id="${id}" class="ui-scroll-area__header">Changelog</div>`);
+
+  const plain = renderToStaticMarkup(<UiScrollArea ariaLabel="  " />);
+  expect(plain).toMatch(/<section[^>]*aria-label="Scroll area"/);
+  expect(plain).not.toContain('aria-labelledby=');
 });
 
 test('data table renders sortable headers, rows, pagination, and selection', () => {

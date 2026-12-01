@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiBadge, UiButton, UiCard, UiIconButton } from '@neoverse-ui/vue';
+import { UiBadge, UiButton, UiCard, UiIconButton, UiProgress } from '@neoverse-ui/vue';
 import { computed, ref, watch } from 'vue';
 import { localize, moduleCopy } from '../../../content/playground-content';
 import type { LabModuleProps } from '../../../features/catalogue/types';
@@ -74,12 +74,11 @@ watch(
           {{ percent.format(props.configuration.progress / 100) }}
         </span>
       </div>
-      <progress
-        class="playground-composition-progress"
+      <UiProgress
         :value="props.configuration.progress"
-        max="100"
+        :max="100"
         :aria-label="localize(copy.progress, props.locale)"
-      ></progress>
+      />
     </div>
 
     <div

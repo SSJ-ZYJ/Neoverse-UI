@@ -6,11 +6,7 @@ function isTopmostDocumentModal(dialog: HTMLDialogElement): boolean {
 }
 
 function hasOpenNestedPopover(dialog: HTMLDialogElement): boolean {
-  return (
-    dialog.querySelector(
-      ':is(:popover-open, .ui-overlay-panel--fallback-open)',
-    ) !== null
-  );
+  return dialog.querySelector(':is(:popover-open, .ui-overlay-panel--fallback-open)') !== null;
 }
 
 /** Route modal keys to the active modal, not to a higher-layer external control. */

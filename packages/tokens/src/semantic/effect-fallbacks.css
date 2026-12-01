@@ -1,0 +1,94 @@
+/* Failure-mode overrides for missing backdrop filters and reduced
+   transparency or forced colors. These stay after the material effects. */
+@layer neoverse.tokens {
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :where(.ui-badge) {
+      --neoverse-badge-backdrop-filter: none;
+      --neoverse-effect-label-fill-base: var(--neoverse-color-surface-canvas);
+    }
+
+    :where(
+        .ui-surface-inset,
+        .ui-input,
+        .ui-textarea,
+        .ui-select,
+        .ui-select__popover,
+        .ui-overlay-panel,
+        .ui-disclosure,
+        .ui-table,
+        .ui-choice__control,
+        .ui-notice,
+        .neoverse-prose table,
+        .neoverse-prose details,
+        .neoverse-prose blockquote,
+        .neoverse-prose pre,
+        .neoverse-code-block,
+        .neoverse-prose figure[data-code-block],
+        .neoverse-callout,
+        .neoverse-prose .markdown-alert,
+        .neoverse-prose [data-callout],
+        .neoverse-prose :is(code, kbd):not(pre *)
+      ) {
+      --neoverse-material-glass-subtle-background: var(--neoverse-material-glass-base-tint);
+      --neoverse-material-glass-elevated-background: var(--neoverse-material-glass-base-tint);
+      --neoverse-material-glass-subtle-filter: none;
+      --neoverse-material-glass-elevated-filter: none;
+      --neoverse-notice-neutral-base: var(--neoverse-material-glass-base-tint);
+      --neoverse-notice-info-background: var(--neoverse-material-glass-base-tint);
+      --neoverse-notice-success-background: var(--neoverse-material-glass-base-tint);
+      --neoverse-notice-warning-background: var(--neoverse-material-glass-base-tint);
+      --neoverse-notice-danger-background: var(--neoverse-material-glass-base-tint);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    :where(.ui-badge) {
+      --neoverse-badge-backdrop-filter: none;
+      --neoverse-effect-label-fill-base: var(--neoverse-color-surface-canvas);
+    }
+
+    :where(
+        .ui-surface-inset,
+        .ui-input,
+        .ui-textarea,
+        .ui-select,
+        .ui-select__popover,
+        .ui-overlay-panel,
+        .ui-disclosure,
+        .ui-table,
+        .ui-choice__control,
+        .ui-notice,
+        .neoverse-prose table,
+        .neoverse-prose details,
+        .neoverse-prose blockquote,
+        .neoverse-prose pre,
+        .neoverse-code-block,
+        .neoverse-prose figure[data-code-block],
+        .neoverse-callout,
+        .neoverse-prose .markdown-alert,
+        .neoverse-prose [data-callout],
+        .neoverse-prose :is(code, kbd):not(pre *)
+      ) {
+      --neoverse-material-glass-subtle-background: var(--neoverse-material-glass-base-tint);
+      --neoverse-material-glass-elevated-background: var(--neoverse-material-glass-base-tint);
+      --neoverse-material-glass-subtle-filter: none;
+      --neoverse-material-glass-elevated-filter: none;
+      --neoverse-notice-neutral-base: var(--neoverse-material-glass-base-tint);
+      --neoverse-notice-info-background: var(--neoverse-material-glass-base-tint);
+      --neoverse-notice-success-background: var(--neoverse-material-glass-base-tint);
+      --neoverse-notice-warning-background: var(--neoverse-material-glass-base-tint);
+      --neoverse-notice-danger-background: var(--neoverse-material-glass-base-tint);
+    }
+
+    :where(.ui-choice__control) {
+      --neoverse-choice-control-active-background: var(
+        --neoverse-effect-choice-filled-field-opaque
+      );
+    }
+
+    :where(.ui-skeleton, .skeleton-surface) {
+      --neoverse-skeleton-fill: var(--neoverse-skeleton-base-fill);
+      --neoverse-skeleton-backdrop-filter: none;
+    }
+  }
+}

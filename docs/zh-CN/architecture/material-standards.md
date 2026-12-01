@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/material-standards.md)
 
 <!-- Source: docs/architecture/material-standards.md -->
-<!-- Source-SHA256: db8d7645a6984943200a9f062b8ce278a02c9313a2f84f867a89004c83d0e9e9 -->
+<!-- Source-SHA256: 2ac8f4ed7899dc476da501ea0896f54d5d7db59b7e53ac943485ad0a2c31fe72 -->
 
 本文是[英文材质标准](../../architecture/material-standards.md)的中文摘要，覆盖消费项目最常用的材质、层级、嵌套与修复边界。具体光学数值、逐组件审计与历史验收记录以英文原文为准。
 
@@ -65,7 +65,7 @@ Playground、Frame 路由与 React 测试页面共用一个框架无关的材质
 
 - 控件保留焦点和校验反馈；复选框、单选和开关的选中底板复用主色及配对前景。分段滑块、导航指示器和分页保留原有动效。
 - 实体分段控件通过共享实体控件阴影抬升选中底板，在不使用深色高对比描边的前提下与底槽区分开。
-- Tabs 省略 `variant` 时采用自动材质；显式 `variant="glass"` 保留极光玻璃。`underline` 仍只绘制指示线，`pill` 跟随作用域。
+- Tabs 的底座与选中样式跟随最近的材质作用域；`variant` 只决定外观，见 [Tabs 外观](../../architecture/README.md#tabs-appearance)。
 - 浮层采用 Overlay，模态浮层另绘遮罩。提示框箭头与主体同色。状态面和占位面使用不透明色阶，不依赖模糊或光晕。
 - 终端的外壳、标题栏和正文采用分组色阶，提示符、回显、行和记录不叠加底板。Prose 的表格与折叠块共享组件配方；外层引用和代码块使用 Inset，行内代码和按键使用 Group。
 
@@ -93,7 +93,7 @@ Playground、Frame 路由与 React 测试页面共用一个框架无关的材质
 
 `glass-*` 是稳定的技术 surface 标识，不代表另一种玻璃样式。展示名称与层级短名从 `@neoverse-ui/tokens` 的 `glassMaterial` 获取，不要自行定义。
 
-具体数值归 `packages/tokens/src/materials/glass.css`、`packages/tokens/src/semantic/effects.css` 与 `packages/tokens/src/semantic/control-effects.css` 所有；组件变量是兼容别名。消费项目不需要第二套材质实现。
+具体数值归 `packages/tokens/src/materials/glass.css`、`packages/tokens/src/semantic/effects.css`、`packages/tokens/src/semantic/material-effects.css` 与 `packages/tokens/src/semantic/control-effects.css` 所有；组件变量是兼容别名。消费项目不需要第二套材质实现。
 
 ## 光学与主题
 

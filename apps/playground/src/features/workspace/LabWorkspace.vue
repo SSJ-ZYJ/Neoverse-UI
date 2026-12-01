@@ -302,7 +302,7 @@ onBeforeUnmount(() => {
       :open="persistent || openPanel === 'explorer'"
       :modal="!persistent"
       side="left"
-      class="playground-shell__panel playground-shell__explorer"
+      class="playground-shell__panel playground-shell__explorer ui-scroll-top"
       aria-labelledby="explorer-title"
       :role="persistent ? 'complementary' : undefined"
       @update:open="(open) => !open && openPanel === 'explorer' && closePanel()"
@@ -351,7 +351,7 @@ onBeforeUnmount(() => {
     <UiDrawer
       v-if="canvas !== 'docs'"
       id="design-lab-inspector"
-      class="playground-shell__panel playground-shell__inspector"
+      class="playground-shell__panel playground-shell__inspector ui-scroll-top"
       :open="persistent || openPanel === 'inspector'"
       :modal="!persistent"
       side="right"

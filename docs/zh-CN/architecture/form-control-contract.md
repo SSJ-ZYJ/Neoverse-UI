@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/form-control-contract.md)
 
 <!-- Source: docs/architecture/form-control-contract.md -->
-<!-- Source-SHA256: fc9fc0478ceae6913e08fb456ffff3fc56524be74ebfe584229cf712e760045b -->
+<!-- Source-SHA256: 07a9999038e8ffcb1948620ab04036c79b8cf64c4403314271c4033d91ed03ba -->
 
 Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障碍与样式规则。原生 HTML 控件仍是交互语义的来源；组件层增加 Neoverse 材质、几何、状态语言与框架绑定。
 
@@ -60,7 +60,7 @@ Vue 的 Input 与 Textarea 使用感知组合输入的原生 `v-model` 行为：
 
 Select 在两套适配器中都是受控选择组件：Vue 使用 `modelValue`/`update:modelValue`，React 使用 `value`/`onValueChange`。两者都不承诺非受控 `defaultValue` 模式。被拒绝的更新不会改变显示的选择或隐藏的提交值。触发器上的 ArrowDown/ArrowUp 打开列表框并聚焦当前选中的启用项，无法聚焦时回退到第一个/最后一个启用项。方向键、Home 与 End 在启用项之间导航；Escape 关闭并恢复触发器焦点。禁用/只读控件不接受变化。SSR 稳定 ID 通过 `aria-controls` 关联 combobox 与 listbox。
 
-表单弹层遵循[文档浮层](overlay-contract.md)。未启用减少动态效果偏好时，MultiSelect 新选中的标签播放入场动画。
+表单弹层遵循[文档浮层](overlay-contract.md)。新增或移除 MultiSelect 标签时，新标签淡入，被移除的标签在原位淡出，其余标签与输入框滑动到新位置；启用减少动态效果时，所有变化立即完成。
 
 ## Field 组合
 

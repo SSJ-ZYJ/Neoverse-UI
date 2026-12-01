@@ -58,6 +58,7 @@
     --neoverse-choice-control-accent: var(--neoverse-effect-choice-filled-accent);
     --neoverse-choice-control-background: var(--neoverse-surface-inset-rest-background);
     --neoverse-choice-control-hover-background: var(--neoverse-surface-inset-hover-background);
+    --neoverse-choice-control-rest-hover-fill: var(--neoverse-effect-choice-rest-hover-field);
     --neoverse-choice-control-active-background: var(--neoverse-effect-choice-filled-field);
     --neoverse-choice-control-active-foreground: var(--neoverse-effect-choice-filled-foreground);
     --neoverse-choice-control-shadow: var(--neoverse-shadow-inset), var(--neoverse-shadow-control);

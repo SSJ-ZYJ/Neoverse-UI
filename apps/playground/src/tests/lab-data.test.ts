@@ -42,6 +42,7 @@ test('classifies semantic radius aliases outside the base scale', () => {
     cssVariables.radius.pill,
     cssVariables.radius.control,
     cssVariables.radius.controlInner,
+    cssVariables.radius.controlCompact,
     cssVariables.radius.card,
     cssVariables.radius.panel,
   ];
@@ -170,6 +171,7 @@ test('keeps every composition scene localized in both supported locales', () => 
     'docsNavigationGroup',
     'docsContentSurface',
     'docsToolbar',
+    'reading',
   ] as const;
   const scenes = moduleCopy.composition.scenes;
 

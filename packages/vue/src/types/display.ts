@@ -23,8 +23,8 @@ export interface TabOption {
   disabled?: boolean;
 }
 
-/** Visual treatment for tabs without changing selection behavior */
-export type TabsVariant = 'glass' | 'underline' | 'pill';
+/** Select the tab geometry and selection marker independently of material */
+export type TabsVariant = 'standard' | 'underline' | 'pill' | 'card';
 
 export interface TabsProps {
   options: readonly TabOption[];
@@ -71,6 +71,7 @@ export type ScrollAreaOrientation = 'vertical' | 'horizontal' | 'both';
 export interface ScrollAreaProps {
   orientation?: ScrollAreaOrientation;
   maxHeight?: string | undefined;
+  /** Override the visible header or generic fallback as the scroll region's accessible name. */
   ariaLabel?: string | undefined;
 }
 

@@ -302,10 +302,12 @@
       "consumer": "pending",
       "runtime": "validated",
       "evidence": [
-        "packages/vue/src/tests/portal-components.test.ts",
-        "packages/react/src/tests/portal-components.test.tsx",
+        "packages/vue/src/tests/overlays/portal-components.test.ts",
+        "packages/react/src/tests/overlays/portal-components.test.tsx",
         "apps/playground/src/features/specimens/data-display.ts",
-        "tests/e2e/components/surfaces.spec.ts"
+        "tests/e2e/components/surfaces.spec.ts",
+        "tests/e2e/materials/materials.spec.ts",
+        "tests/e2e/playground/playground-inspector.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",
@@ -1441,7 +1443,7 @@
     },
     {
       "name": "UiScrollArea",
-      "material": ["inset", "inherited"],
+      "material": ["raised", "inherited"],
       "track": "canonical-shared",
       "maturity": "consumer-validation",
       "tokens": "stable",
@@ -1454,7 +1456,8 @@
       "runtime": "validated",
       "evidence": [
         "packages/vue/src/tests/layout.test.ts",
-        "packages/react/src/tests/display/layout.test.tsx"
+        "packages/react/src/tests/display/layout.test.tsx",
+        "tests/e2e/components/scroll-area.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",

@@ -22,6 +22,7 @@ import {
   type UiToastProps,
 } from '@neoverse-ui/react';
 import { useState } from 'react';
+import { tabsVariantOptions } from '../../content/playground-content';
 import { ContextMenuFixture } from './ContextMenuFixture';
 import type { FixtureCopy } from './fixture-copy';
 
@@ -356,7 +357,7 @@ export default function SurfaceAndOverlaySection({
       >
         {(value) => <span data-tabs-panel-state>{value}</span>}
       </UiTabs>
-      {(['glass', 'underline', 'pill'] as const).map((variant) => (
+      {tabsVariantOptions.map(({ value: variant }) => (
         <UiTabs
           key={variant}
           data-tabs-sample={variant}
@@ -367,6 +368,13 @@ export default function SurfaceAndOverlaySection({
           {(value) => <span data-tabs-panel-state>{value}</span>}
         </UiTabs>
       ))}
+      <UiTabs
+        data-tabs-local-material="glass"
+        variant="card"
+        options={tabOptions}
+        ariaLabel="Member sections (local Aurora Glass)"
+        data-neoverse-material="glass"
+      />
       <div className="flex flex-wrap items-center gap-3">
         <UiAvatar name={avatarName} fallback={avatarFallback} size="sm" />
         <UiAvatar

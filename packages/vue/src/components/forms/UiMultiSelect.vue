@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attachLayoutReflow } from '@neoverse-ui/motion';
 import {
   type AnchoredOverlayOptions,
   focusElement,
@@ -7,7 +8,7 @@ import {
   showAnchoredOverlay,
 } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
-import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue';
 import type { ComboboxOption, FormControlValue, MultiSelectProps } from '../../types';
 import UiTag from '../display/UiTag.vue';
 import { resolveAriaInvalid } from './form-control';
@@ -42,6 +43,7 @@ const open = ref(false);
 const query = ref('');
 const activeIndex = ref(-1);
 let restoringInputFocus = false;
+let stopTagReflow: (() => void) | undefined;
 const listboxId = `${useId()}-listbox`;
 const popoverSurfaceClass = getSurfaceClass('auto', 'overlay');
 
@@ -284,16 +286,26 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  stopTagReflow?.();
   release();
   const options = overlayOptions();
   if (options !== undefined) hideAnchoredOverlay(options);
+});
+
+// Retained tags and the input glide to their new slots instead of jumping when
+// the selection changes; the shared reflow runtime also animates field height.
+onMounted(() => {
+  const field = fieldRef.value;
+  if (field) {
+    stopTagReflow = attachLayoutReflow(field, field, '.ui-multiselect__tag');
+  }
 });
 </script>
 
 <template>
   <div class="ui-multiselect" :class="attrs.class" :style="attrs.style">
     <div ref="fieldRef" class="ui-input ui-multiselect__field" :data-validation="props.validation">
-      <TransitionGroup name="nv" tag="span" class="contents" @before-leave="releaseChipFocus">
+      <TransitionGroup name="nv" move-class="ui-multiselect-move" @before-leave="releaseChipFocus">
         <UiTag
           v-for="option in selectedOptions"
           :key="String(option.value)"

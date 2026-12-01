@@ -20,6 +20,7 @@ import {
   presenceVariants,
   replayPresence,
   startViewTransition,
+  syncCaretFlight,
 } from './index.js';
 
 test('exposes the canonical Motion durations and easings', () => {
@@ -422,4 +423,65 @@ test('animateAppearanceChange expands from the origin center and cuts out a reta
   } finally {
     win.close();
   }
+});
+
+test('caret flight stays in layout pixels when preview zoom magnifies the control', () => {
+  const win = new Window();
+  const doc = win.document as unknown as Document;
+  const frame = doc.createElement('span');
+  frame.className = 'ui-input-caret';
+  const glyph = doc.createElement('span');
+  glyph.className = 'ui-input-caret__glyph';
+  frame.append(glyph);
+  doc.body.append(frame);
+
+  // Rects are magnified 1.5x while the frame keeps its 500 x 40 layout size.
+  frame.getBoundingClientRect = () =>
+    ({ left: 0, top: 0, width: 750, height: 60, right: 750, bottom: 60 }) as DOMRect;
+  Object.defineProperty(frame, 'offsetWidth', { configurable: true, value: 500 });
+  Object.defineProperty(frame, 'offsetHeight', { configurable: true, value: 40 });
+
+  let left = 100;
+  glyph.getBoundingClientRect = () =>
+    ({
+      left: left * 1.5,
+      top: 11.25 * 1.5,
+      width: 3,
+      height: 26.25,
+      right: left * 1.5 + 3,
+      bottom: 11.25 * 1.5 + 26.25,
+    }) as DOMRect;
+
+  const frames: Keyframe[] = [];
+  const prototype = win.Element.prototype as unknown as { animate: Element['animate'] };
+  prototype.animate = ((keyframes: Keyframe[]) => {
+    frames.push(...keyframes);
+    return {
+      cancel: () => undefined,
+      effect: { getComputedTiming: () => ({ progress: 0 }) },
+    } as unknown as Animation;
+  }) as Element['animate'];
+
+  const originalGetComputedStyle = globalThis.getComputedStyle;
+  Object.defineProperty(globalThis, 'getComputedStyle', {
+    configurable: true,
+    value: () => ({ getPropertyValue: () => '' }),
+  });
+  try {
+    syncCaretFlight(glyph, 'neoverse', false);
+    expect(frames).toHaveLength(0);
+    left = 12;
+    syncCaretFlight(glyph, 'neoverse', false);
+  } finally {
+    Object.defineProperty(globalThis, 'getComputedStyle', {
+      configurable: true,
+      value: originalGetComputedStyle,
+    });
+    win.close();
+  }
+
+  expect(frames).toHaveLength(13);
+  expect(frames[0]?.clipPath).toBe(
+    'polygon(100px 11.25px, 102px 11.25px, 102px 11.25px, 102px 28.75px, 102px 28.75px, 100px 28.75px, 100px 28.75px, 100px 11.25px)',
+  );
 });

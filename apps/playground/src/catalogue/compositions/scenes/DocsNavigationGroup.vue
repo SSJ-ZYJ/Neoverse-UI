@@ -1,88 +1,73 @@
 <script setup lang="ts">
-import { attachSelectionPlate } from '@neoverse-ui/motion';
-import { UiBadge, UiNavigationItem } from '@neoverse-ui/vue';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { UiBadge, UiNavigationItem, UiSidebar } from '@neoverse-ui/vue';
+import { computed, ref } from 'vue';
 import { localize, moduleCopy } from '../../../content/playground-content';
 import type { LabModuleProps } from '../../../features/catalogue/types';
+import LabIcon from '../../../features/workspace/LabIcon.vue';
 
 const props = defineProps<LabModuleProps>();
-const copy = moduleCopy.composition;
+const copy = moduleCopy.composition.scenes.docsNavigationGroup;
 const activeId = ref('foundations');
-const navRef = ref<HTMLElement | null>(null);
-const selectionRef = ref<HTMLElement | null>(null);
-let disposeSelection: (() => void) | undefined;
-const navigationItems = computed(() => [
-  {
-    id: 'foundations',
-    label: localize(copy.scenes.docsNavigationGroup.links.foundations, props.locale),
-  },
-  {
-    id: 'tokens',
-    label: localize(copy.scenes.docsNavigationGroup.links.tokens, props.locale),
-  },
-  {
-    id: 'materials',
-    label: localize(copy.scenes.docsNavigationGroup.links.materials, props.locale),
-  },
-  {
-    id: 'controls',
-    label: localize(copy.scenes.docsNavigationGroup.links.controls, props.locale),
-  },
-]);
-
-onMounted(() => {
-  if (navRef.value && selectionRef.value) {
-    disposeSelection = attachSelectionPlate(
-      navRef.value,
-      selectionRef.value,
-      '.ui-navigation-item--active',
-    );
-  }
-});
-
-onBeforeUnmount(() => disposeSelection?.());
+const collapsed = ref(false);
+const navigationItems = computed(
+  () =>
+    [
+      {
+        id: 'foundations',
+        icon: 'article',
+        label: localize(copy.links.foundations, props.locale),
+      },
+      {
+        id: 'tokens',
+        icon: 'spark',
+        label: localize(copy.links.tokens, props.locale),
+      },
+      {
+        id: 'materials',
+        icon: 'material',
+        label: localize(copy.links.materials, props.locale),
+      },
+      {
+        id: 'controls',
+        icon: 'sliders',
+        label: localize(copy.links.controls, props.locale),
+      },
+    ] as const,
+);
 </script>
 
 <template>
-  <nav
-    ref="navRef"
-    class="ui-navigation-selection-track grid min-w-0 gap-3 p-3"
-    style="--neoverse-navigation-selection-radius: var(--neoverse-radius-control)"
+  <UiSidebar
+    v-model:collapsed="collapsed"
+    :aria-label="localize(copy.navigationLabel, props.locale)"
+    :expand-label="localize(copy.expand, props.locale)"
+    :collapse-label="localize(copy.collapse, props.locale)"
+    class="h-auto"
     data-composition-surface
     data-composition-measure="narrow"
-    :aria-label="localize(copy.scenes.docsNavigationGroup.navigationLabel, props.locale)"
   >
-    <span
-      ref="selectionRef"
-      class="ui-navigation-selection ui-navigation-selection--flat"
-      aria-hidden="true"
-      data-ready="false"
-    />
-    <div class="flex items-center justify-between gap-2">
-      <h4 class="text-label font-label text-primary">
-        {{ localize(copy.scenes.docsNavigationGroup.group, props.locale) }}
-      </h4>
-      <UiBadge>{{ localize(copy.scenes.docsNavigationGroup.count, props.locale) }}</UiBadge>
-    </div>
-
-    <ul class="grid gap-1">
-      <li v-for="item in navigationItems" :key="item.id">
-        <UiNavigationItem
-          href="#composition"
-          @click.prevent="activeId = item.id"
-          :label="item.label"
-          size="lg"
-          stretch
-          indicator-placement="start"
-          :active="item.id === activeId"
-          :class="[
-            'h-auto min-h-0 w-full justify-start rounded-control px-3 py-2 text-caption',
-            item.id === activeId
-              ? 'bg-accent-soft font-semibold text-accent-primary'
-              : 'text-secondary hover:bg-accent-soft hover:text-primary',
-          ]"
-        />
-      </li>
-    </ul>
-  </nav>
+    <template #header>
+      <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <h4 class="ui-sidebar__label min-w-0 truncate text-label font-label text-primary">
+          {{ localize(copy.group, props.locale) }}
+        </h4>
+        <span class="ui-sidebar__label">
+          <UiBadge size="sm">{{ localize(copy.count, props.locale) }}</UiBadge>
+        </span>
+      </div>
+    </template>
+    <UiNavigationItem
+      v-for="item in navigationItems"
+      :key="item.id"
+      href="#composition"
+      :label="item.label"
+      :title="item.label"
+      :active="item.id === activeId"
+      :compact="collapsed"
+      indicator-placement="start"
+      @click.prevent="activeId = item.id"
+    >
+      <template #icon><LabIcon :name="item.icon" /></template>
+    </UiNavigationItem>
+  </UiSidebar>
 </template>

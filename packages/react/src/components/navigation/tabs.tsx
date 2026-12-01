@@ -16,8 +16,8 @@ export interface UiTabOption {
   disabled?: boolean;
 }
 
-/** Visual treatment for tabs without changing selection behavior */
-export type UiTabsVariant = 'glass' | 'underline' | 'pill';
+/** Select the tab geometry and selection marker independently of material */
+export type UiTabsVariant = 'standard' | 'underline' | 'pill' | 'card';
 
 export interface UiTabsProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'children' | 'onChange'> {
@@ -33,7 +33,7 @@ export interface UiTabsProps
 export function UiTabs({
   options,
   ariaLabel,
-  variant,
+  variant = 'standard',
   value,
   defaultValue,
   onValueChange,
@@ -41,9 +41,6 @@ export function UiTabs({
   className,
   ...rest
 }: UiTabsProps) {
-  const presentation = variant ?? 'glass';
-  const surface =
-    presentation === 'glass' ? (variant === undefined ? 'auto' : 'glass-subtle') : undefined;
   const id = useId();
   const [internal, setInternal] = useState(
     defaultValue ?? options.find((item) => !item.disabled)?.value,
@@ -93,13 +90,12 @@ export function UiTabs({
     <div
       {...rest}
       className={['ui-tabs', className].filter(Boolean).join(' ')}
-      data-variant={presentation}
+      data-variant={variant}
     >
       <div
         ref={trackRef}
-        className={surface ? `ui-tabs__list ${getSurfaceClass(surface, 'group')}` : 'ui-tabs__list'}
-        data-surface={surface}
-        data-neoverse-surface-hover={surface ? 'static' : undefined}
+        className={`ui-tabs__list ${getSurfaceClass('auto', 'group')}`}
+        data-neoverse-surface-hover="static"
         role="tablist"
         aria-label={ariaLabel}
         aria-orientation="horizontal"

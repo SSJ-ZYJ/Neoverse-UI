@@ -375,19 +375,47 @@ test.describe('playground', () => {
     await expect(avatar).toBeFocused();
   });
 
-  test('Tabs keep the selected panel when the Inspector changes appearance', async ({
+  test('Tabs keep the selected panel when appearance or local material changes', async ({
     page,
   }, testInfo) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/?theme=light&lang=en#data-display-tabs', { waitUntil: 'domcontentloaded' });
+    await page.goto('/?theme=light&lang=en&material=glass#data-display-tabs', {
+      waitUntil: 'domcontentloaded',
+    });
     const live = page.locator('#data-display-tabs');
     const panel = live.getByRole('tabpanel');
     await live.getByRole('tab', { selected: true }).press('ArrowRight');
     await expect(panel).toHaveText('activity');
     const inspector = await showInspector(page, testInfo.project.name === 'mobile');
+    const stage = live.locator('.playground-stage__specimen-content');
+    const list = live.getByRole('tablist');
     const indicator = live.locator('.ui-tabs__indicator');
     await chooseOption(inspector, 'variant', 'Underline');
     await expect(indicator).toHaveCSS('height', '2px');
+    await expect(list).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    const glassFilter = await list.evaluate((element) => getComputedStyle(element).backdropFilter);
+    await expect(panel).toHaveText('activity');
+    await chooseOption(inspector, 'materialScope', 'Frosted');
+    await expect(stage).toHaveAttribute('data-neoverse-material', 'frosted');
+    await expect(list).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await expect(list).not.toHaveCSS('backdrop-filter', glassFilter);
+    const frostedFilter = await list.evaluate(
+      (element) => getComputedStyle(element).backdropFilter,
+    );
+    await expect(page.locator('html')).toHaveAttribute('data-neoverse-material', 'glass');
+    await expect(indicator).toHaveCSS('height', '2px');
+    for (const appearance of ['Pill', 'Card']) {
+      await chooseOption(inspector, 'variant', appearance);
+      await expect(list).toHaveCSS('backdrop-filter', frostedFilter);
+      await expect(live.getByRole('tab', { selected: true })).toHaveText('Activity');
+      await expect(panel).toHaveText('activity');
+    }
+    await expect(indicator).toHaveCSS('backdrop-filter', 'none');
+    await chooseOption(inspector, 'materialScope', 'Aurora Glass');
+    await expect(stage).toHaveAttribute('data-neoverse-material', 'glass');
+    await expect(list).toHaveCSS('backdrop-filter', glassFilter);
+    await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await expect(indicator).toHaveCSS('border-bottom-left-radius', '0px');
     await expect(panel).toHaveText('activity');
 
     await inspector.getByRole('button', { name: 'Reset specimen' }).press('Enter');

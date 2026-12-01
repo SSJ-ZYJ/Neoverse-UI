@@ -14,6 +14,7 @@ import {
   localize,
   localized,
 } from '../../content/playground-content';
+import { vScrollEdges } from '../../runtime/scroll-edges';
 import {
   browsableSpecimensForFamily,
   type DomainId,
@@ -229,7 +230,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <header class="playground-shell__panel-header">
+  <header class="playground-shell__panel-header ui-scroll-top__header">
     <div class="playground-shell__panel-title">
       <h2 id="explorer-title" class="text-title-sm font-title text-primary">
         {{ localize(appCopy.navigation.label, locale) }}
@@ -265,8 +266,9 @@ onBeforeUnmount(() => {
   </header>
 
   <nav
+    v-scroll-edges
     ref="navRef"
-    class="playground-shell__panel-body playground-explorer ui-navigation-selection-track scrollbar-immersive"
+    class="playground-shell__panel-body playground-explorer ui-navigation-selection-track scrollbar-immersive ui-scroll-top__viewport"
     :aria-label="localize(appCopy.navigation.modulesLabel, locale)"
   >
     <span

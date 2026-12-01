@@ -87,7 +87,9 @@ and restores trigger focus. Disabled/readonly controls do not accept changes.
 SSR-stable IDs associate the combobox and listbox through `aria-controls`.
 
 Form popovers follow the [document overlay layer](overlay-contract.md#top-layer-behavior).
-Newly selected MultiSelect tags animate in unless reduced motion is enabled.
+Adding or removing a MultiSelect tag keeps the field's slots in motion: new tags
+fade in, removed tags fade in place, and the remaining tags and input glide to
+their new positions. Reduced motion places every change immediately.
 
 ## Field composition
 

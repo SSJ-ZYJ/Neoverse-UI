@@ -88,7 +88,7 @@ export const sidebar = defineSpecimen<
           UiSidebar,
           {
             ...props,
-            class: 'max-w-[42vw] rounded-none',
+            class: 'max-w-[42vw] rounded-[var(--neoverse-radius-none)]',
             collapsed: state.collapsed,
             'onUpdate:collapsed': (value: boolean) => setState('collapsed', value),
           },
@@ -194,14 +194,58 @@ export const sidebar = defineSpecimen<
   },
 });
 
+const scrollAreaChanges = [
+  {
+    title: localized('Keyboard navigation', '键盘导航'),
+    detail: localized(
+      'Tab reaches the viewport before its contents.',
+      '按 Tab 键可先聚焦滚动区域。',
+    ),
+  },
+  {
+    title: localized('Fixed header', '固定标题'),
+    detail: localized(
+      'The heading stays visible as the list scrolls.',
+      '滚动列表时，标题仍然可见。',
+    ),
+  },
+  {
+    title: localized('Scroll directions', '滚动方向'),
+    detail: localized(
+      'Try horizontal or both in the Inspector.',
+      '可在检查器中切换为水平或双向滚动。',
+    ),
+  },
+  {
+    title: localized('Overflow cues', '溢出提示'),
+    detail: localized(
+      'Content fades at each edge with more to scroll.',
+      '仍有内容的边缘会逐渐淡出。',
+    ),
+  },
+  {
+    title: localized('Native scrolling', '原生滚动'),
+    detail: localized(
+      'Use the keyboard, wheel, scrollbar, or touch.',
+      '可使用键盘、滚轮、滚动条或触控。',
+    ),
+  },
+  {
+    title: localized('Shared surface', '共享表面'),
+    detail: localized(
+      'Switch the material or stage background to compare the surface.',
+      '切换材质或舞台背景，即可比较表面效果。',
+    ),
+  },
+];
+
 /** The editable ScrollArea specimen */
 export const scrollArea = defineSpecimen<
   Pick<ScrollAreaProps, 'orientation' | 'maxHeight' | 'ariaLabel'>
 >()({
   initialProps: {
     orientation: 'vertical',
-    maxHeight: '16rem',
-    ariaLabel: 'Release notes',
+    maxHeight: '14rem',
   },
   initialState: () => ({}),
   controls: {
@@ -219,45 +263,65 @@ export const scrollArea = defineSpecimen<
       ariaLabel: { kind: 'text', label: localized('Accessible label', '无障碍标签') },
     },
   },
-  render: ({ props, locale }) =>
-    h(
-      'div',
-      { class: 'mx-auto w-full max-w-container-md' },
-      h(
-        UiScrollArea,
-        { ...props, class: 'rounded-panel border border-subtle' },
-        {
-          header: () =>
+  render: ({ props, locale }) => {
+    const title = localize(localized('Release notes', '发布说明'), locale);
+    const horizontal = props.orientation === 'horizontal';
+    return h(
+      UiScrollArea,
+      {
+        ...props,
+        ariaLabel: props.ariaLabel ?? title,
+        class: 'mx-auto w-full max-w-96',
+        'data-specimen-scroll-area': '',
+      },
+      {
+        header: () =>
+          h('div', { class: 'flex items-baseline justify-between gap-3' }, [
+            h('span', { class: 'text-body-sm font-semibold text-primary' }, title),
             h(
               'span',
-              { class: 'text-body-sm font-medium text-primary' },
-              localize(localized('Release notes', '发布说明'), locale),
-            ),
-          default: () =>
-            h(
-              'div',
-              { class: 'grid gap-3 p-4' },
-              Array.from({ length: 14 }, (_, index) =>
-                h('p', { class: 'm-0 text-body-sm text-secondary' }, [
-                  h(
-                    'strong',
-                    { class: 'text-primary' },
-                    `${localize(localized('Change', '变更'), locale)} ${index + 1}`,
-                  ),
-                  ' — ',
-                  localize(
-                    localized(
-                      'Scroll shadows appear at the edge that still has content.',
-                      '仍未到头的边缘会出现滚动阴影。',
-                    ),
-                    locale,
-                  ),
-                ]),
+              { class: 'shrink-0 text-caption text-muted tabular-nums' },
+              localize(
+                localized(
+                  `${scrollAreaChanges.length} changes`,
+                  `${scrollAreaChanges.length} 项变更`,
+                ),
+                locale,
               ),
             ),
-        },
-      ),
-    ),
+          ]),
+        default: () =>
+          h(
+            'ol',
+            {
+              class: horizontal
+                ? 'm-0 flex w-max list-none gap-3 p-0'
+                : ['m-0 grid list-none gap-2 p-0', props.orientation === 'both' && 'min-w-120'],
+              role: 'list',
+              'data-contract-scroll-body': '',
+            },
+            scrollAreaChanges.map((change) =>
+              h(
+                'li',
+                { key: change.title.en, class: ['grid gap-1 px-3 py-2', horizontal && 'w-48'] },
+                [
+                  h(
+                    'strong',
+                    { class: 'text-body-sm font-medium text-primary' },
+                    localize(change.title, locale),
+                  ),
+                  h(
+                    'span',
+                    { class: 'text-body-sm text-secondary' },
+                    localize(change.detail, locale),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      },
+    );
+  },
 });
 
 const teamRows = [

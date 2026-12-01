@@ -52,6 +52,7 @@ running every theme, width, and language combination.
 | `components/dock-indicator.spec.ts` | Shared indicator motion and settling in Vue and React, reduced motion, compact geometry and magnified preview |
 | `components/segmented-control.spec.ts` | Segmented control direction keys and roving tab stop, rejected and disabled reconciliation, held-drag preview and release commit, theme icon and language label geometry, Aurora Glass well, and pill/rounded outer-inner shape pairing |
 | `components/surfaces.spec.ts` | Grouped-control scale motion, tabs, pagination, disclosure, table, skeleton, timeline, stat card, scrollbar, avatar initials and placeholder icon |
+| `components/scroll-area.spec.ts` | Fixed header and frame geometry, rounded and square corners, material switching, fades at all four edges in LTR and RTL, keyboard scrolling and content growth |
 | `components/tag.spec.ts` | Tag semantic frame colors, neutral ink across variants, and selected-border deepening |
 | `components/terminal.spec.ts` | Transcript composition, suggestions, IME guard, tail following, reader intent |
 | `motion/motion.spec.ts` | List reorder, entrance replay, page transitions, page dissolve, disclosure expansion and collapse, React presence exit, reduced motion, layout width on a language switch, theme reveal reversal and thumb color continuity |
@@ -68,7 +69,7 @@ running every theme, width, and language combination.
 | `playground/playground-specimens.spec.ts` | Catalogue previews at their own size, Colors gallery, Markdown article composition, material switching and typography, specimen title hierarchy, and focused and QA galleries |
 | `playground/playground-composition.spec.ts` | Composition presets and reset without remounting, dynamic focus fallback, mobile composition drawer, preset geometry at representative widths in both languages, reduced motion, anchored overlay isolation and cleanup |
 | `playground/playground-inspector.spec.ts` | Inspector edits shared with Button, Badge, SegmentedControl, Select, Checkbox, Tabs, Card and Dock |
-| `playground/playground-shell.spec.ts` | Isolated specimen frame, desktop and mobile toolbar, Giscus themes, direct Explorer leaves, demo destinations, React fixture link |
+| `playground/playground-shell.spec.ts` | Isolated specimen frame, desktop and mobile toolbar, fixed sidebar headings and top and bottom fades, Giscus themes, direct Explorer leaves, demo destinations, React fixture link |
 | `parity/parity.spec.ts` | Every React adapter renders, theme resolution, shared control names |
 
 The cross-browser configuration runs forms, overlays and their layering,

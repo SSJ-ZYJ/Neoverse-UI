@@ -55,6 +55,8 @@ const props = defineProps<LabModuleProps>();
     >
       <DocsContentSurface :locale="props.locale" />
     </SceneSection>
-    <ReadingComposition :locale="props.locale" />
+    <SceneSection id="composition-reading" scene="reading" :locale="props.locale" wide>
+      <ReadingComposition :locale="props.locale" />
+    </SceneSection>
   </div>
 </template>

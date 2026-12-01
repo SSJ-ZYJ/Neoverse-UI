@@ -196,7 +196,6 @@ export const labModules = [
 export type ModuleId = (typeof labModules)[number]['id'];
 export type LabModule = (typeof labModules)[number];
 export type StageLabModule = Extract<LabModule, { canvas: 'stage' }>;
-export type DocsLabModule = Extract<LabModule, { canvas: 'docs' }>;
 
 export const specimenKinds = ['foundation', 'component', 'composition'] as const;
 export type SpecimenKind = (typeof specimenKinds)[number];
@@ -240,10 +239,6 @@ export function isSpecimenId(value: unknown): value is SpecimenId {
 
 export function isStageModule(module: LabModule | undefined): module is StageLabModule {
   return module?.canvas === 'stage';
-}
-
-export function isDocsModule(module: LabModule | undefined): module is DocsLabModule {
-  return module?.canvas === 'docs';
 }
 
 export function moduleById(id: string): LabModule | undefined {

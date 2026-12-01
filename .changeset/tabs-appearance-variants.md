@@ -5,4 +5,4 @@
 "@neoverse-ui/react": minor
 ---
 
-Add `underline` and `pill` appearance variants to `UiTabs` in Vue and React. The underline has rounded ends and its hover feedback uses the standard compact tab radius. The existing `glass` appearance remains the default, and all variants share the same keyboard navigation and selection behavior.
+Add `underline` and `pill` variants to `UiTabs` in Vue and React. The default geometry is `standard`. All variants use the nearest material scope without changing keyboard navigation or selection.

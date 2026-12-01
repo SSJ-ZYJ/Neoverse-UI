@@ -15,6 +15,14 @@ export {
   localizedTerm,
 } from './locale';
 
+/** Tabs appearance choices shared by the Inspector and both adapter galleries */
+export const tabsVariantOptions = [
+  { value: 'standard', label: localized('Standard', '标准') },
+  { value: 'underline', label: localized('Underline', '下划线') },
+  { value: 'pill', label: localized('Pill', '胶囊') },
+  { value: 'card', label: localized('Card', '卡片式') },
+] as const;
+
 export const appCopy = {
   pageTitle: localized('Neoverse UI Design Lab', 'Neoverse UI 设计实验室'),
   framePageTitle: localized('{title} — {theme}', '{title} — {theme}'),

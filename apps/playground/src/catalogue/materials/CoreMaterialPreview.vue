@@ -115,12 +115,18 @@ function reset() {
         class="justify-self-start"
         data-core-role="segmented"
       />
-      <UiTabs :options="segments" v-bind="{ ariaLabel: text('dock') }" data-core-role="tabs" />
       <UiTabs
         :options="segments"
         v-bind="{ ariaLabel: text('dock') }"
-        variant="glass"
-        data-core-role="explicit-glass-tabs"
+        variant="card"
+        data-core-role="tabs"
+      />
+      <UiTabs
+        :options="segments"
+        v-bind="{ ariaLabel: text('dock') }"
+        variant="card"
+        data-neoverse-material="glass"
+        data-core-role="local-glass-tabs"
       />
       <UiControlSurface class="flex-wrap" :aria-label="text('actions')" data-core-role="group">
         <UiButton size="sm" data-core-role="primary" @click="dialogOpen = true">{{

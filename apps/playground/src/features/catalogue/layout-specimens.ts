@@ -44,11 +44,11 @@ export const layoutSpecimens = [
     preview: interactive.scrollArea,
     label: localized('Scroll area', '滚动区域'),
     description: localized(
-      'Bounded scroll port with sticky header and edge shadows that follow the scroll position.',
-      '有界滚动区域，带吸顶头部与随滚动位置出现的边缘阴影。',
+      'Material-aware panel with a full-width header and overflow cues around the scrolling content.',
+      '外框跟随当前材质，标题贯穿全宽，内容未滚完的边缘会显示提示。',
     ),
     apiNames: ['UiScrollArea'],
-    tags: ['surface', 'scroll', 'sticky', 'shadow'],
+    tags: ['surface', 'scroll', 'header', 'shadow'],
     kind: 'component',
   },
 ] as const satisfies readonly LabSpecimen[];

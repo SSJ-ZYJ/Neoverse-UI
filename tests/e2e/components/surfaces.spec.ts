@@ -57,7 +57,7 @@ test.describe('surfaces', () => {
         const selector =
           adapter === 'Vue'
             ? component === 'UiTabs'
-              ? '#data-display [data-tabs-sample="glass"]'
+              ? '#data-display [data-tabs-sample="standard"]'
               : '#data-display-pagination'
             : `[data-react-adapter="${component}"]`;
         const indicator = page.locator(selector).locator(indicatorClass);
@@ -77,7 +77,7 @@ test.describe('surfaces', () => {
         );
         const tabs = page.locator(
           adapter === 'Vue'
-            ? '#data-display [data-tabs-sample="glass"]'
+            ? '#data-display [data-tabs-sample="standard"]'
             : '[data-react-adapter="UiTabs"]',
         );
         const indicator = tabs.locator('.ui-tabs__indicator');
@@ -135,25 +135,36 @@ test.describe('surfaces', () => {
           )
           .toBeGreaterThan(initialOffset);
       });
-      test(`${adapter}: tabs keep a visible underline or pill on the selected section / ${theme}`, async ({
+      test(`${adapter}: tab appearances keep the same local material / ${theme}`, async ({
         page,
       }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.goto(
           adapter === 'Vue'
-            ? `/frame?theme=${theme}&lang=en#data-display`
-            : `/react-fixture?theme=${theme}&lang=en`,
+            ? `/frame?theme=${theme}&lang=en&material=glass#data-display`
+            : `/react-fixture?theme=${theme}&lang=en&material=glass`,
         );
-        for (const variant of ['underline', 'pill'] as const) {
+        for (const variant of ['standard', 'underline', 'pill', 'card'] as const) {
           const tabs = page.locator(`[data-tabs-sample="${variant}"]`);
           const list = tabs.getByRole('tablist');
           const indicator = list.locator('.ui-tabs__indicator');
-          await expect(list).toHaveCSS('backdrop-filter', 'none');
-          await expect(indicator).toHaveCSS('backdrop-filter', 'none');
+          await expect(list).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+          await expect(indicator).toHaveCSS(
+            'backdrop-filter',
+            variant === 'underline' ? 'none' : /blur\(12px\)/,
+          );
           await expect(indicator).toHaveCSS('opacity', '1');
+          if (variant === 'underline' || variant === 'card') {
+            for (const side of ['top', 'right', 'bottom', 'left']) {
+              await expect(list).toHaveCSS(`border-${side}-color`, 'rgba(0, 0, 0, 0)');
+            }
+          }
           if (variant === 'underline') {
-            await expect(list).toHaveCSS('border-bottom-style', 'solid');
+            await expect(tabs.getByRole('tabpanel')).toHaveCSS('border-top-width', '0px');
             await expect(indicator).toHaveCSS('height', '2px');
+            for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
+              await expect(list).not.toHaveCSS(`border-${corner}-radius`, '0px');
+            }
             const inactive = list.getByRole('tab', { selected: false }).last();
             if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
               const restingFill = await inactive.evaluate((tab) => {
@@ -165,6 +176,13 @@ test.describe('surfaces', () => {
             await expect(inactive).not.toHaveCSS('border-radius', '0px');
           }
           await expect(indicator).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          if (variant === 'card') {
+            await expect(tabs.getByRole('tabpanel')).toHaveCSS('border-top-width', '0px');
+            await expect(indicator).toHaveCSS('border-top-width', '0px');
+            await expect(indicator).not.toHaveCSS('border-top-left-radius', '0px');
+            await expect(indicator).toHaveCSS('border-bottom-left-radius', '0px');
+            await expect(list).toHaveCSS('border-bottom-left-radius', '0px');
+          }
           await expect(indicator).not.toHaveCSS('border-radius', '0px');
           await list.getByRole('tab', { selected: true }).focus();
           await page.keyboard.press('ArrowRight');
@@ -172,15 +190,18 @@ test.describe('surfaces', () => {
           await expect(active).toBeFocused();
           await expect(tabs.getByRole('tabpanel')).toHaveText('activity');
           await expect(async () => {
-            const [marker, tab] = await Promise.all([
+            const [marker, tab, track] = await Promise.all([
               indicator.boundingBox(),
               active.boundingBox(),
+              list.boundingBox(),
             ]);
-            if (!marker || !tab) throw new Error('Selected tab and marker must be visible');
+            if (!marker || !tab || !track)
+              throw new Error('Selected tab and marker must be visible');
             expect(Math.abs(marker.x - tab.x)).toBeLessThanOrEqual(1);
             expect(Math.abs(marker.width - tab.width)).toBeLessThanOrEqual(1);
-            const bottomOffset = marker.y + marker.height - (tab.y + tab.height);
-            expect(Math.abs(bottomOffset)).toBeLessThanOrEqual(1);
+            // Card selection reaches the track edge; every other variant ends with the tab.
+            const bottom = variant === 'card' ? track.y + track.height : tab.y + tab.height;
+            expect(Math.abs(marker.y + marker.height - bottom)).toBeLessThanOrEqual(1);
           }).toPass({ timeout: 2_000 });
         }
       });

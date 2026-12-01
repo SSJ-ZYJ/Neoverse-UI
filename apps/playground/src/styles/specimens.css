@@ -1,13 +1,3 @@
-.playground-specimen-grid {
-  display: grid;
-  align-items: start;
-  grid-template-columns: repeat(
-      auto-fit,
-      minmax(min(100%, var(--neoverse-playground-specimen-card-min-width)), 1fr)
-    );
-  gap: var(--neoverse-space-3);
-}
-
 .playground-specimen-section {
   display: grid;
   gap: var(--neoverse-space-5);
@@ -130,47 +120,6 @@
   [data-playground-view='frame'] .playground-material-backdrop {
     padding: var(--neoverse-space-5);
   }
-}
-
-/* Scene content belongs to the specimen; all control optics remain shared. */
-.playground-refraction-preview {
-  grid-column: 1 / -1;
-}
-
-.playground-refraction-scene {
-  /* Accent colours are tuned for foreground emphasis. Mix them into the
-     themed canvas so the observation field stays pale in light mode and
-     subdued in dark mode instead of reversing the surrounding contrast. */
-  background:
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 39px,
-      var(--neoverse-color-border-subtle) 39px 40px
-    ),
-    repeating-linear-gradient(
-      0deg,
-      transparent 0 39px,
-      var(--neoverse-color-border-subtle) 39px 40px
-    ),
-    linear-gradient(
-      115deg,
-      color-mix(
-        in srgb,
-        var(--neoverse-color-accent-primary) 28%,
-        var(--neoverse-color-surface-canvas)
-      ),
-      color-mix(
-          in srgb,
-          var(--neoverse-color-accent-secondary) 28%,
-          var(--neoverse-color-surface-canvas)
-        )
-        45%,
-      color-mix(
-        in srgb,
-        var(--neoverse-color-accent-tertiary) 28%,
-        var(--neoverse-color-surface-canvas)
-      )
-    );
 }
 
 /* Paint observation shapes once, inside the stage rather than behind its headings. */

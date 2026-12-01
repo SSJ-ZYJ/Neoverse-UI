@@ -91,7 +91,7 @@ export const compositionSpecimens = [
   {
     id: 'composition-reading',
     preview: compositions.reading,
-    label: localized('Reading composition', '正文阅读组合'),
+    label: moduleCopy.composition.scenes.reading.label,
     description: localized(
       'Quiet reading composition combining tabbed code snippets, prose semantics, tables, and disclosure.',
       '综合正文阅读场景：整合多语言代码切换、正文排版、数据表格与渐进披露。',

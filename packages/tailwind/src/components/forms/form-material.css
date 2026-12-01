@@ -1,6 +1,11 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
-    :where(:scope, :scope *).material-recipe-auto:is(.ui-input, .ui-select, .ui-textarea, .ui-input-group) {
+    :where(:scope, :scope *).material-recipe-auto:is(
+        .ui-input,
+        .ui-select,
+        .ui-textarea,
+        .ui-input-group
+      ) {
       --neoverse-solid-plate-fill: var(
         --neoverse-form-control-rest-tint,
         var(--neoverse-material-solid-inset)
@@ -12,11 +17,12 @@
       --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
     }
 
-    :where(:scope, :scope *).material-recipe-auto:is(.ui-input, .ui-select, .ui-textarea, .ui-input-group):is(
-        :disabled,
-        [data-disabled],
-        [aria-disabled='true']
-      ) {
+    :where(:scope, :scope *).material-recipe-auto:is(
+        .ui-input,
+        .ui-select,
+        .ui-textarea,
+        .ui-input-group
+      ):is(:disabled, [data-disabled], [aria-disabled='true']) {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-disabled);
       --neoverse-solid-plate-shadow:
         inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-material-solid-divider),
@@ -78,7 +84,12 @@
     }
 
     @media (forced-colors: active) {
-      :where(:scope, :scope *).material-recipe-auto:is(.ui-input, .ui-select, .ui-textarea, .ui-input-group) {
+      :where(:scope, :scope *).material-recipe-auto:is(
+          .ui-input,
+          .ui-select,
+          .ui-textarea,
+          .ui-input-group
+        ) {
         --neoverse-solid-plate-shadow: inset 0 0 0 var(--neoverse-border-width-thin) ButtonText;
         background: Field;
         color: FieldText;
@@ -122,18 +133,24 @@
   }
 
   @scope (.material-frosted-scope) {
-    :where(:scope, :scope *).material-recipe-auto:is(.ui-input, .ui-select, .ui-textarea, .ui-input-group) {
+    :where(:scope, :scope *).material-recipe-auto:is(
+        .ui-input,
+        .ui-select,
+        .ui-textarea,
+        .ui-input-group
+      ) {
       --neoverse-frosted-plate-shadow:
         inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-material-frosted-border-strong),
         var(--neoverse-form-control-validation-shadow);
       --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
     }
 
-    :where(:scope, :scope *).material-recipe-auto:is(.ui-input, .ui-select, .ui-textarea, .ui-input-group):is(
-        :disabled,
-        [data-disabled],
-        [aria-disabled='true']
-      ) {
+    :where(:scope, :scope *).material-recipe-auto:is(
+        .ui-input,
+        .ui-select,
+        .ui-textarea,
+        .ui-input-group
+      ):is(:disabled, [data-disabled], [aria-disabled='true']) {
       --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-disabled-fill);
       --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-group-fallback);
       --neoverse-frosted-plate-shadow:
@@ -224,7 +241,12 @@
     }
 
     @media (forced-colors: active) {
-      :where(:scope, :scope *).material-recipe-auto:is(.ui-input, .ui-select, .ui-textarea, .ui-input-group) {
+      :where(:scope, :scope *).material-recipe-auto:is(
+          .ui-input,
+          .ui-select,
+          .ui-textarea,
+          .ui-input-group
+        ) {
         --neoverse-frosted-plate-shadow: inset 0 0 0 var(--neoverse-border-width-thin) ButtonText;
         background: Field;
         color: FieldText;

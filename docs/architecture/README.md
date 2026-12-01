@@ -201,19 +201,21 @@ motion or forced colors.
 
 ### Tabs appearance
 
-`UiTabs` accepts the same `variant` values in Vue and React:
+In Vue and React, `UiTabs` uses `variant` for geometry and the selection marker:
 
 | Value | Use |
 | --- | --- |
-| Omitted | Automatic material track with a moving selection plate |
-| `glass` | Explicit Aurora Glass track and moving selection plate |
-| `underline` | Full-width baseline and a moving underline with rounded ends for page sections or dense content |
-| `pill` | Compact rounded track with a solid selection pill for cards and side panels |
+| `standard` (default) | Compact track with a moving filled selection |
+| `underline` | Borderless, rounded track and a moving underline with rounded ends |
+| `pill` | Rounded track and a moving selection pill |
+| `card` | Borderless track with rounded top corners and a rounded-top selection flush on its squared bottom edge |
 
-The underline variant uses the standard compact tab radius for hover feedback.
+The track and selection follow the nearest `data-neoverse-material` scope.
+For example, put `variant="underline"` inside a Frosted scope to paint a Frosted
+track without changing the underline. Tabs do not expose a `surface` prop.
 
-Changing the variant changes only the presentation. The selected value,
-keyboard navigation, and tab-to-panel associations use the same contract.
+Changing the variant or the local material preserves the selected value,
+keyboard navigation, and tab-to-panel associations.
 
 ## Code Block language icons
 
@@ -600,10 +602,17 @@ their configuration changes.
 
 Modes are controlled by the focused composition session; the isolated scenes
 use their default configuration and own their mode locally without an
-Inspector. Project Card uses one value for its percent label and native
-progress element. Compact layouts use token spacing and the same component
-sizes. The padding transition uses the spatial motion role and is disabled
-when reduced motion is requested.
+Inspector. Project Card binds one value to its percent label and `UiProgress`.
+Compact layouts use token spacing and the same component sizes. The padding
+transition uses the spatial motion role and is disabled when reduced motion is
+requested.
+
+Composition scenes compose public components and shared primitives instead of
+rebuilding their DOM. The Reading composition uses `UiProse`, `UiCodeBlock`
+with stacked language variants, a `UiSurface` table plate, and `UiDisclosure`.
+Docs Navigation Group mounts `UiSidebar`, so the selection plate and the active
+state stay component-owned. A scene may choose its content and layout; it does
+not own a second code-block header, progress bar, or navigation plate.
 
 A configuration change moves focus only when it removes the control that owns
 it: the scene focuses a stable control in the same action group, and otherwise
@@ -620,7 +629,7 @@ top-layer transition; inline controls borrow the panel's backdrop.
 
 Explorer and Inspector links explicitly join the tab order so the same navigation is available in WebKit when it skips links with implicit tab stops.
 
-Playground-only composition helpers keep specimen structure consistent without becoming consumer API. `LabSpecimenSection` owns section spacing and the header divider for frame QA galleries. `LabSpecimenHeader` owns section typography across QA galleries, nested examples and state rows: section headings use `title-lg` (20px) with `body-md` descriptions, and nested headings use `title-md` (18px) with `body-sm` descriptions. This does not change the type scale inside the examples. `playground-token-grid` and `playground-specimen-grid` use the available content width rather than fixed viewport column counts, while `playground-specimen-panel` and `playground-specimen-row` provide shared specimen geometry. Page specimens select material through `UiSurface surface="..."` instead of directly attaching Aurora Glass implementation classes; the toolbar and side panels are application chrome boundaries. `StateRow` exposes stable `data-specimen-state-row` markers only for Design Lab validation; these markers are not public component API.
+Playground-only composition helpers keep specimen structure consistent without becoming consumer API. `LabSpecimenSection` owns section spacing and the header divider for frame QA galleries. `LabSpecimenHeader` owns section typography across QA galleries, nested examples and state rows: section headings use `title-lg` (20px) with `body-md` descriptions, and nested headings use `title-md` (18px) with `body-sm` descriptions. This does not change the type scale inside the examples. `playground-token-grid` uses the available content width rather than fixed viewport column counts, while `playground-specimen-panel` and `playground-specimen-row` provide shared specimen geometry. Page specimens select material through `UiSurface surface="..."` instead of directly attaching Aurora Glass implementation classes; the toolbar and side panels are application chrome boundaries. `StateRow` exposes stable `data-specimen-state-row` markers only for Design Lab validation; these markers are not public component API.
 
 Changing the shell language fades the outgoing snapshot over the live UI with
 the `state` role. The live UI keeps its DOM, focus, route, and specimen session.

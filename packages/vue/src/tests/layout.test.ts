@@ -54,11 +54,23 @@ describe('layout shells', () => {
     });
     const viewport = wrapper.get('.ui-scroll-area__viewport');
     expect(viewport.element.tagName).toBe('SECTION');
+    expect(viewport.attributes('tabindex')).toBe('0');
     expect(viewport.attributes('aria-label')).toBe('Release notes');
-    expect(viewport.attributes('style')).toContain('max-block-size: 12rem');
+    expect(viewport.attributes('aria-labelledby')).toBeUndefined();
+    expect(wrapper.attributes('style')).toContain('max-block-size: 12rem');
     expect(wrapper.get('.ui-scroll-area__header').text()).toBe('Changelog');
-    expect(wrapper.findAll('.ui-scroll-area__shadow')).toHaveLength(2);
-    expect(wrapper.attributes('data-at-start')).toBe('true');
+    expect(wrapper.findAll('.ui-scroll-area__shadow')).toHaveLength(4);
+  });
+
+  it('names an unlabelled ScrollArea from its header or the generic fallback', () => {
+    const titled = mount(UiScrollArea, { slots: { header: 'Changelog' } });
+    const id = titled.get('section').attributes('aria-labelledby');
+    expect(id).toBeTruthy();
+    expect(titled.get('.ui-scroll-area__header').attributes('id')).toBe(id);
+
+    const plain = mount(UiScrollArea, { props: { ariaLabel: '  ' } });
+    expect(plain.get('section').attributes('aria-label')).toBe('Scroll area');
+    expect(plain.get('section').attributes('aria-labelledby')).toBeUndefined();
   });
 });
 

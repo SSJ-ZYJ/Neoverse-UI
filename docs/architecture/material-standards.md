@@ -153,9 +153,8 @@ Neutral badge and Notice text stays secondary in both materials. No separate
 accent hue is introduced; status and placeholder fills use opaque theme colors,
 without sampled blur or a glow.
 
-Tabs without a `variant` use an automatic Group track and Selection indicator.
-`variant="glass"` explicitly preserves the Glass track and indicator;
-`underline` still paints only its marker and `pill` follows the local mode.
+Tabs follow the nearest material scope for Group and Selection paint. The
+[visual variant](README.md#tabs-appearance) does not select a material.
 An Overlay adds a separate scrim only for modal presentation. Tooltip pointers
 use their body's fill. A scope on a multi-element form component belongs to
 the shell that owns the native input and its painted siblings.
@@ -714,7 +713,7 @@ or alter shared Aurora Glass Dock depth.
 | Dock, ControlSurface | Selected Aurora Glass tier depth/boundary and local trailing group contrast | Aurora Glass material tokens, `control-surface-*`, `grouped-inset-*` |
 | NavigationItem, Tabs, Pagination | Persistent selection follows the theme's selection palette; unselected items keep the quiet button wash | `choice-selected-*`, `quiet-command-*` |
 | Skeleton, Badge, Tooltip, Scrollbar | Skeleton highlight and pulse without an edge, plus badge/tooltip accent depth and scrollbar thumb state | `placeholder-*`, `label-edge`, `accent-*`, `rail-*` |
-| StatusIndicator | Established 42% glow, 88% pulse and separate glow/pulse spread | Status roles in `effects.css` |
+| StatusIndicator | Established 42% glow, 88% pulse and separate glow/pulse spread | Status roles in `material-effects.css` |
 
 ## Audit and verification
 

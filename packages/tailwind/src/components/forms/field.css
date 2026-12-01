@@ -206,9 +206,7 @@
   @scope (.material-glass-scope) {
     :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):is(
         [data-neoverse-glass-renderer='webgl'] *
-      ):not(
-        [data-neoverse-glass-edge-pass='css']
-      ) {
+      ):not([data-neoverse-glass-edge-pass='css']) {
       --neoverse-form-control-effective-shadow: var(
         --neoverse-form-control-webgl-shadow,
         var(--neoverse-form-control-shadow)
@@ -260,9 +258,7 @@
     @media (prefers-reduced-transparency: reduce) {
       :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):is(
           [data-neoverse-glass-renderer='webgl'] *
-        ):not(
-          [data-neoverse-glass-edge-pass='css']
-        ) {
+        ):not([data-neoverse-glass-edge-pass='css']) {
         --neoverse-form-control-effective-shadow: var(--neoverse-form-control-shadow);
         --neoverse-form-control-effective-hover-shadow: var(--neoverse-form-control-hover-shadow);
         --neoverse-form-control-effective-focus-depth-shadow: var(

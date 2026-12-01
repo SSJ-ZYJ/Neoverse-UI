@@ -26,11 +26,15 @@
   }
 
   .ui-input-group[data-validation='warning'] {
-    --neoverse-form-control-validation-shadow: var(--neoverse-form-control-validation-warning-shadow);
+    --neoverse-form-control-validation-shadow: var(
+      --neoverse-form-control-validation-warning-shadow
+    );
   }
 
   .ui-input-group[data-validation='success'] {
-    --neoverse-form-control-validation-shadow: var(--neoverse-form-control-validation-success-shadow);
+    --neoverse-form-control-validation-shadow: var(
+      --neoverse-form-control-validation-success-shadow
+    );
   }
 
   .ui-input-group__control {
@@ -40,7 +44,8 @@
     min-inline-size: 0;
   }
 
-  .ui-input-group__control > :where(.ui-input, .ui-input-shell, .ui-input-number, .ui-select-shell) {
+  .ui-input-group__control
+    > :where(.ui-input, .ui-input-shell, .ui-input-number, .ui-select-shell) {
     flex: 1 1 auto;
     min-inline-size: 0;
   }
@@ -100,7 +105,8 @@
 }
 
 @layer neoverse-material-mode {
-  .ui-input-group :is(
+  .ui-input-group
+    :is(
       .ui-input-group__control,
       .ui-input-group__control > :is(.ui-input-shell, .ui-input-number, .ui-select-shell)
     )

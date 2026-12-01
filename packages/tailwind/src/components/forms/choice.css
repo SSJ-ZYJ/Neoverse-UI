@@ -63,11 +63,7 @@
       + .ui-choice__control {
       --choice-rest-tint: var(--neoverse-form-control-rest-tint);
       --choice-rest-fill: var(--neoverse-form-control-rest-fill);
-      --choice-rest-hover-fill: color-mix(
-        in srgb,
-        var(--choice-rest-fill),
-        var(--neoverse-form-control-foreground) var(--neoverse-effect-alpha-faint)
-      );
+      --choice-rest-hover-fill: var(--neoverse-choice-control-rest-hover-fill);
       --choice-rest-outline: inset 0 0 0 var(--neoverse-border-width-thin)
         var(--neoverse-choice-control-rest-edge);
     }
