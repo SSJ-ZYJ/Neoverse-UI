@@ -326,6 +326,13 @@ test('forced colors keeps the glass surfaces usable without a page overflow', as
   await expectNoPageOverflow(page);
 });
 
+type AlignmentRect = [x: number, y: number, width: number, height: number];
+type AlignmentTrace = {
+  rects: () => AlignmentRect[];
+  frames: Array<{ targets: AlignmentRect[]; edges: AlignmentRect[] }>;
+};
+type AlignmentWindow = Window & { __glassAlignment?: AlignmentTrace };
+
 test('WAAPI layout size motion keeps WebGL edges aligned with resizing and shifted controls', async ({
   page,
 }) => {
@@ -340,19 +347,17 @@ test('WAAPI layout size motion keeps WebGL edges aligned with resizing and shift
       if (location) names.set(location, name);
       return location;
     };
-    const scope = window as Window & {
-      __glassFrames?: Array<{ rects: number[][] }>;
-    };
-    scope.__glassFrames = [];
-    let current: { rects: number[][] } | null = null;
+    const scope = window as AlignmentWindow;
+    let edges: AlignmentRect[] | undefined;
     WebGL2RenderingContext.prototype.clear = function (...args) {
-      current = { rects: [] };
-      scope.__glassFrames?.push(current);
+      const trace = scope.__glassAlignment;
+      edges = trace ? [] : undefined;
+      if (trace && edges) trace.frames.push({ targets: trace.rects(), edges });
       return origClear.apply(this, args);
     };
     WebGL2RenderingContext.prototype.uniform4f = function (location, a, b, c, d) {
-      if (location && names.get(location) === 'u_rect' && current) {
-        current.rects.push([a, b, c, d]);
+      if (location && names.get(location) === 'u_rect' && edges) {
+        edges.push([a, b, c, d]);
       }
       return origUniform4f.call(this, location, a, b, c, d);
     };
@@ -364,75 +369,80 @@ test('WAAPI layout size motion keeps WebGL edges aligned with resizing and shift
   await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
   await page.evaluate(() => document.fonts.ready);
 
-  // Bring the size controls into view before sampling. A click that scrolls
-  // mid-trace would compare DOM geometry against a frame painted before the
-  // scroll, so wait for the scroll-driven repaint to land first.
+  // Keep the controls in the viewport before tracing their changing sizes.
   const largeControl = page
     .locator('[data-motion-size-control]')
     .getByRole('radio', { name: 'Large' });
   await largeControl.scrollIntoViewIfNeeded();
-  await expect
-    .poll(() =>
-      page.evaluate<number>(
-        () => (window as Window & { __glassFrames?: unknown[] }).__glassFrames?.length ?? 0,
-      ),
-    )
-    .toBeGreaterThan(0);
-
-  const tracePromise = page.evaluate(() => {
-    const scope = window as Window & { __glassFrames?: Array<{ rects: number[][] }> };
-    scope.__glassFrames = [];
-    const start = performance.now();
-    const channel = new MessageChannel();
-    const samples: Array<{ maxErr: number; width: number }> = [];
-    let pending: { targets: number[][] } | null = null;
-    channel.port1.onmessage = () => {
-      if (!pending) return;
-      const latest = scope.__glassFrames?.at(-1);
-      if (latest) {
-        for (const dom of pending.targets) {
-          let bestErr = Number.POSITIVE_INFINITY;
-          for (const rect of latest.rects) {
-            const err = Math.max(
-              Math.abs((rect[0] ?? 0) - (dom[0] ?? 0)),
-              Math.abs((rect[1] ?? 0) - (dom[1] ?? 0)),
-              Math.abs((rect[2] ?? 0) - (dom[2] ?? 0)),
-              Math.abs((rect[3] ?? 0) - (dom[3] ?? 0)),
-            );
-            if (err < bestErr) bestErr = err;
-          }
-          samples.push({ maxErr: bestErr, width: dom[2] ?? 0 });
+  const initial = await page.evaluate(() => {
+    const text = document.querySelector('[data-motion-size-sample="text"]');
+    const icon = document.querySelector('[data-motion-size-sample="icon"]');
+    if (!text || !icon) throw new Error('Missing motion size samples');
+    const targets = [text, icon] as const;
+    const rects = () =>
+      targets.map((target): AlignmentRect => {
+        const { x, y, width, height } = target.getBoundingClientRect();
+        return [x, y, width, height];
+      });
+    for (const target of targets) {
+      const animate = target.animate.bind(target);
+      target.animate = (...args) => {
+        const animation = animate(...args);
+        // Let the real renderer paint intermediate geometry even on slow compositors.
+        if (
+          animation.effect instanceof KeyframeEffect &&
+          animation.effect.getKeyframes().some((frame) => frame.width !== undefined)
+        ) {
+          animation.updatePlaybackRate(0.25);
         }
-      }
-      pending = null;
-    };
-    return new Promise<typeof samples>((resolve) => {
-      const step = () => {
-        const text = document.querySelector('[data-motion-size-sample="text"]');
-        const icon = document.querySelector('[data-motion-size-sample="icon"]');
-        if (text && icon) {
-          const t = text.getBoundingClientRect();
-          const i = icon.getBoundingClientRect();
-          pending = {
-            targets: [
-              [t.left, t.top, t.width, t.height],
-              [i.left, i.top, i.width, i.height],
-            ],
-          };
-          channel.port2.postMessage(null);
-        }
-        if (performance.now() - start < 450) requestAnimationFrame(step);
-        else setTimeout(() => resolve(samples), 30);
+        return animation;
       };
-      requestAnimationFrame(step);
-    });
+    }
+    (window as AlignmentWindow).__glassAlignment = { rects, frames: [] };
+    const textBox = text.getBoundingClientRect();
+    const iconBox = icon.getBoundingClientRect();
+    return { width: iconBox.width, offset: iconBox.x - textBox.x };
   });
 
   await largeControl.click();
-  const samples = await tracePromise;
-  expect(samples.length).toBeGreaterThan(4);
-  const maxError = Math.max(...samples.map((entry) => entry.maxErr));
-  expect(maxError).toBeLessThanOrEqual(0.5);
+  await expect(largeControl).toBeChecked();
+  const finalWidth = 44;
+  await expect(page.locator('[data-motion-size-sample="icon"]')).toHaveCSS(
+    'width',
+    `${finalWidth}px`,
+  );
+  const samples = await page.evaluate(
+    ({ initial, finalWidth }) => {
+      const trace = (window as AlignmentWindow).__glassAlignment;
+      if (!trace) throw new Error('Missing Glass alignment trace');
+      delete (window as AlignmentWindow).__glassAlignment;
+      return trace.frames.flatMap(({ targets, edges }) => {
+        const [text, icon] = targets;
+        if (!text || !icon) throw new Error('Missing captured size samples');
+        if (icon[2] <= initial.width + 0.5 || icon[2] >= finalWidth - 0.5) return [];
+        return [
+          {
+            shift: Math.abs(icon[0] - text[0] - initial.offset),
+            errors: targets.map(([x, y, width, height]) =>
+              Math.min(
+                ...edges.map(([edgeX, edgeY, edgeWidth, edgeHeight]) =>
+                  Math.max(
+                    Math.abs(edgeX - x),
+                    Math.abs(edgeY - y),
+                    Math.abs(edgeWidth - width),
+                    Math.abs(edgeHeight - height),
+                  ),
+                ),
+              ),
+            ),
+          },
+        ];
+      });
+    },
+    { initial, finalWidth },
+  );
+  expect(Math.max(...samples.map(({ shift }) => shift))).toBeGreaterThan(0.5);
+  expect(Math.max(...samples.flatMap(({ errors }) => errors))).toBeLessThanOrEqual(0.5);
 });
 
 test('rotated glass surfaces upload tilted basis vectors matching their local dimensions', async ({

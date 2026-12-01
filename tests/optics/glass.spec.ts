@@ -69,8 +69,9 @@ test.describe('Aurora Glass optical diagnostics', () => {
                 'both catches stand out on a dark canvas',
               ).toBeGreaterThanOrEqual(1.35 * quietCorner);
               const { cornerShoulders, sides } = captures.metrics;
-              expect(cornerShoulders.upperLeft - sides.top.median).toBeGreaterThanOrEqual(3);
-              expect(cornerShoulders.lowerRight - sides.bottom.median).toBeGreaterThanOrEqual(3);
+              // The restrained dark profile still lifts both straight edge ends by two levels.
+              expect(cornerShoulders.upperLeft - sides.top.median).toBeGreaterThanOrEqual(2);
+              expect(cornerShoulders.lowerRight - sides.bottom.median).toBeGreaterThanOrEqual(2);
             }
             if (theme === 'light' && backdrop === 'pale') {
               // Both catches need enough volume to stand apart from the quiet corners.

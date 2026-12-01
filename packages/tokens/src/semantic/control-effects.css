@@ -241,9 +241,10 @@
       var(--neoverse-color-blue-300) var(--neoverse-effect-strength-28),
       transparent
     );
+    /* Dark passes 20% of the backdrop through the plate, so a coloured or photographic backdrop tints the selection. The sky-blue ink caps this at 4.5:1 on white. */
     --neoverse-effect-choice-selected-fill-dark: color-mix(
       in srgb,
-      var(--neoverse-effect-choice-selected-fill-dark-opaque) 92%,
+      var(--neoverse-effect-choice-selected-fill-dark-opaque) 80%,
       transparent
     );
     --neoverse-effect-choice-selected-fill-light-opaque: color-mix(
@@ -279,7 +280,7 @@
     );
     --neoverse-effect-choice-selected-hover-fill-dark: color-mix(
       in srgb,
-      var(--neoverse-effect-choice-selected-hover-fill-dark-opaque) 92%,
+      var(--neoverse-effect-choice-selected-hover-fill-dark-opaque) 80%,
       transparent
     );
     --neoverse-effect-choice-selected-hover-fill-light-opaque: color-mix(
@@ -320,7 +321,7 @@
     );
     --neoverse-effect-choice-selected-press-fill-dark: color-mix(
       in srgb,
-      var(--neoverse-effect-choice-selected-press-fill-dark-opaque) 92%,
+      var(--neoverse-effect-choice-selected-press-fill-dark-opaque) 80%,
       transparent
     );
     --neoverse-effect-choice-selected-press-fill-light-opaque: color-mix(

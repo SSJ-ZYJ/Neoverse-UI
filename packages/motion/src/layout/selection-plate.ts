@@ -7,6 +7,73 @@ export interface SelectionPlateOptions {
   groupSelector?: string;
 }
 
+function animationTarget(animation: Animation): Element | null {
+  const effect = animation.effect as (AnimationEffect & { target?: Element | null }) | null;
+  return effect?.target ?? null;
+}
+
+// Size properties that reflow everything below the animated box. Paint-only
+// transitions — color, opacity, a press scale — never move the selection and
+// must keep the spatial transition intact.
+const reflowProperties = new Set([
+  'blockSize',
+  'columnGap',
+  'flexBasis',
+  'fontSize',
+  'gap',
+  'gridTemplateColumns',
+  'gridTemplateRows',
+  'height',
+  'inlineSize',
+  'lineHeight',
+  'margin',
+  'marginBlock',
+  'marginBlockEnd',
+  'marginBlockStart',
+  'marginBottom',
+  'marginInline',
+  'marginInlineEnd',
+  'marginInlineStart',
+  'marginLeft',
+  'marginRight',
+  'marginTop',
+  'maxBlockSize',
+  'maxHeight',
+  'maxInlineSize',
+  'maxWidth',
+  'minBlockSize',
+  'minHeight',
+  'minInlineSize',
+  'minWidth',
+  'padding',
+  'paddingBlock',
+  'paddingBlockEnd',
+  'paddingBlockStart',
+  'paddingBottom',
+  'paddingInline',
+  'paddingInlineEnd',
+  'paddingInlineStart',
+  'paddingLeft',
+  'paddingRight',
+  'paddingTop',
+  'rowGap',
+  'width',
+]);
+
+const reflowAnimations = new WeakMap<Animation, boolean>();
+
+function animatesReflow(animation: Animation): boolean {
+  const cached = reflowAnimations.get(animation);
+  if (cached !== undefined) return cached;
+  const effect = animation.effect as KeyframeEffect | null;
+  const keyframes = effect?.getKeyframes() ?? [];
+  const value = keyframes.some((keyframe) =>
+    Object.keys(keyframe).some((property) => reflowProperties.has(property)),
+  );
+  reflowAnimations.set(animation, value);
+  return value;
+}
+
 /**
  * Move a full selection plate between items that may sit inside different
  * layout wrappers. The plate keeps its component-owned paint; this runtime
@@ -50,6 +117,22 @@ export function attachSelectionPlate(
     }
   }
 
+  // A reflow animation inside the track can move the selection without
+  // changing its size or any observed attribute — an expanding disclosure above
+  // it grows the list frame by frame. While one runs, the plate tracks the item
+  // directly instead of trusting a single measurement.
+  function layoutInMotion(): boolean {
+    if (typeof track.getAnimations !== 'function') return false;
+    return track.getAnimations({ subtree: true }).some((animation) => {
+      if (animation.playState !== 'running') return false;
+      const target = animationTarget(animation);
+      if (target === null || target === indicator) return false;
+      if (!animatesReflow(animation)) return false;
+      const endTime = animation.effect?.getComputedTiming().endTime;
+      return typeof endTime === 'number' && Number.isFinite(endTime);
+    });
+  }
+
   const measure = () => {
     measureFrame = 0;
     const selected = track.querySelector<HTMLElement>(selectedSelector);
@@ -58,6 +141,7 @@ export function attachSelectionPlate(
       ownerView.cancelAnimationFrame(readyFrame);
       ready = false;
       indicator.dataset.ready = 'false';
+      delete indicator.dataset.instant;
       return;
     }
     const trackRect = track.getBoundingClientRect();
@@ -67,6 +151,7 @@ export function attachSelectionPlate(
       ownerView.cancelAnimationFrame(readyFrame);
       ready = false;
       indicator.dataset.ready = 'false';
+      delete indicator.dataset.instant;
       return;
     }
     const groupSelector = options.groupSelector;
@@ -74,23 +159,28 @@ export function attachSelectionPlate(
       groupSelector !== undefined &&
       previousSelected !== undefined &&
       previousSelected.closest(groupSelector) !== selected.closest(groupSelector);
+    const following = layoutInMotion();
     const scale = cumulativeScale(track);
     const offset =
       (selectedRect.left - trackRect.left) / scale - track.clientLeft + track.scrollLeft;
     const blockOffset =
       (selectedRect.top - trackRect.top) / scale - track.clientTop + track.scrollTop;
-    if (crossesGroup) indicator.dataset.instant = '';
+    if (following || crossesGroup) indicator.dataset.instant = '';
     write('--neoverse-selection-offset', `${offset}px`);
     write('--neoverse-selection-block-offset', `${blockOffset}px`);
     write('--neoverse-selection-width', `${selectedRect.width / scale}px`);
     write('--neoverse-selection-height', `${selectedRect.height / scale}px`);
-    if (crossesGroup) {
-      // Commit the destination geometry before restoring transitions so the
-      // plate never flies across a group boundary.
+    previousSelected = selected;
+    if (following) {
+      // Follow the moving layout for as long as it animates; the run ends on the
+      // first frame that has no animation left.
+      schedule();
+    } else if (indicator.hasAttribute('data-instant')) {
+      // Commit the tracked frame before restoring transitions so the plate
+      // neither lags behind the item nor flies across a group boundary.
       void indicator.offsetWidth;
       delete indicator.dataset.instant;
     }
-    previousSelected = selected;
     if (!ready) {
       readyFrame = ownerView.requestAnimationFrame(() => {
         ready = true;

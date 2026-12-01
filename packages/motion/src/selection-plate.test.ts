@@ -146,4 +146,91 @@ describe('attachSelectionPlate', () => {
     expect(indicator.style.getPropertyValue('--neoverse-selection-height')).toBe('40px');
     detach();
   });
+
+  test('follows a reflow animation that moves the selection', async () => {
+    const { win, track, indicator, first } = createTrack();
+    const doc = win.document;
+    let top = 40;
+    Object.defineProperty(first, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => box(20, top, 180, 32),
+    });
+    const growing = doc.createElement('div');
+    first.parentElement?.append(growing);
+    let running = false;
+    const stubAnimation = (property: string) =>
+      ({
+        playState: 'running',
+        effect: {
+          target: growing,
+          getKeyframes: () => [{ [property]: '0px' }, { [property]: '120px' }],
+          getComputedTiming: () => ({ endTime: 200 }),
+        },
+      }) as unknown as Animation;
+    const animation = stubAnimation('height');
+    Object.defineProperty(track, 'getAnimations', {
+      configurable: true,
+      value: () => (running ? [animation] : []),
+    });
+
+    const detach = attachSelectionPlate(track, indicator, '.active');
+    await frame(win);
+    await frame(win);
+    expect(indicator.style.getPropertyValue('--neoverse-selection-block-offset')).toBe('18px');
+    expect(indicator.hasAttribute('data-instant')).toBe(false);
+
+    // A mutation measures once while the layout above the selection animates.
+    running = true;
+    growing.className = 'expanding';
+    top = 80;
+    await Promise.resolve();
+    await frame(win);
+    await frame(win);
+    expect(indicator.style.getPropertyValue('--neoverse-selection-block-offset')).toBe('58px');
+    expect(indicator.hasAttribute('data-instant')).toBe(true);
+
+    // Later frames keep tracking without any further mutation.
+    top = 120;
+    await frame(win);
+    expect(indicator.style.getPropertyValue('--neoverse-selection-block-offset')).toBe('98px');
+
+    // The first frame without the animation settles and restores the transition.
+    running = false;
+    await frame(win);
+    expect(indicator.style.getPropertyValue('--neoverse-selection-block-offset')).toBe('98px');
+    expect(indicator.hasAttribute('data-instant')).toBe(false);
+    detach();
+  });
+
+  test('keeps the spatial transition for paint-only animations', async () => {
+    const { win, track, indicator, first } = createTrack();
+    const doc = win.document;
+    const tinted = doc.createElement('div');
+    first.parentElement?.append(tinted);
+    Object.defineProperty(track, 'getAnimations', {
+      configurable: true,
+      value: () => [
+        {
+          playState: 'running',
+          effect: {
+            target: tinted,
+            getKeyframes: () => [{ backgroundColor: 'red' }, { backgroundColor: 'blue' }],
+            getComputedTiming: () => ({ endTime: 200 }),
+          },
+        } as unknown as Animation,
+      ],
+    });
+
+    const detach = attachSelectionPlate(track, indicator, '.active');
+    await frame(win);
+    await frame(win);
+
+    tinted.className = 'tinted';
+    await Promise.resolve();
+    await frame(win);
+    await frame(win);
+
+    expect(indicator.hasAttribute('data-instant')).toBe(false);
+    detach();
+  });
 });

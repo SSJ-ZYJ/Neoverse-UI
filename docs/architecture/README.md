@@ -392,7 +392,7 @@ Tailwind component styles apply the blink to form and terminal caret bars and
 own their appearance. The component stylesheet imports Motion CSS before its
 component rules, including when imported directly.
 
-Mounted disclosure regions use the reusable `animateDisclosure()` primitive. It animates one region between zero and its natural height on the `state` role, applies `hidden`/`inert`/`aria-hidden` while closed, continues from the visible frame when reversed, and restores the consumer's inline `height` and `overflow` when it settles. The Motion Disclosure specimen demonstrates it; Explorer family lists toggle with plain visibility so search results stay immediately usable.
+Mounted disclosure regions use the reusable `animateDisclosure()` primitive. It animates one region between zero and its natural height on the `state` role, applies `hidden`/`inert`/`aria-hidden` while closed, continues from the visible frame when reversed, and restores the consumer's inline `height` and `overflow` when it settles. The Motion Disclosure specimen and the Explorer family lists use it.
 
 In the Motion specimen, spacing that leaves with the list is inside the animated
 region, so applying `hidden` at the end of the exit does not shift the hint.

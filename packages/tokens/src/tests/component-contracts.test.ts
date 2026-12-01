@@ -317,3 +317,18 @@ test('keeps grouped controls on a compact, shared geometry contract', async () =
     '--neoverse-motion-easing-spring-soft: cubic-bezier(0.3, 1.16, 0.48, 1);',
   );
 });
+
+test('keeps the dark selection plate translucent so coloured backgrounds tint it', async () => {
+  const css = await readTokenCss('semantic/control-effects.css');
+  const shares = Array.from(
+    css.matchAll(
+      /--neoverse-effect-choice-selected(?:-hover|-press)?-fill-dark:\s*color-mix\(\s*in srgb,\s*var\(--neoverse-effect-choice-selected(?:-hover|-press)?-fill-dark-opaque\)\s+(\d+)%,/g,
+    ),
+    (match) => Number(match[1]),
+  );
+  expect(shares).toHaveLength(3);
+  expect(new Set(shares).size).toBe(1);
+  const [share] = shares;
+  expect(share).toBeGreaterThanOrEqual(78);
+  expect(share).toBeLessThanOrEqual(82);
+});

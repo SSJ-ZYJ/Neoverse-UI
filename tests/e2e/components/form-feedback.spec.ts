@@ -305,43 +305,60 @@ for (const adapter of adapters) {
     if (firstLeft === undefined || middleLeft === undefined || lastLeft === undefined) {
       throw new Error('The multi-select chips are missing');
     }
-    await chips.nth(1).locator('.ui-tag__remove').click();
+    const remove = chips.nth(1).locator('.ui-tag__remove');
 
-    const during = await page.waitForFunction(
-      ({ containerSelector, middle, last }) => {
-        const root = document.querySelector(containerSelector);
-        if (root === null) return null;
-        const ghost = root.querySelector(
-          '.ui-multiselect__tag.nv-leave-active, .ui-multiselect__tag.nv-vanish',
-        );
-        if (ghost === null) return null;
-        const opacity = Number(getComputedStyle(ghost).opacity);
-        if (opacity > 0.9) return null;
-        const remaining = [...root.querySelectorAll('.ui-multiselect__tag')].filter(
-          (chip) => chip !== ghost,
-        );
-        const first = remaining[0];
-        const trailing = remaining.at(-1);
-        if (first === undefined || trailing === undefined) return null;
-        const firstLeft = first.getBoundingClientRect().left;
-        return {
-          keepsMiddleSlot: Math.abs(ghost.getBoundingClientRect().left - firstLeft - middle) < 2,
-          holdsTrailingSlot: Math.abs(trailing.getBoundingClientRect().left - firstLeft - last) < 2,
-          fades: opacity <= 0.9,
-        };
-      },
-      {
-        containerSelector: container,
-        middle: middleLeft - firstLeft,
-        last: lastLeft - firstLeft,
-      },
-      { polling: 'raf', timeout: 4_000 },
-    );
-    expect(await during.jsonValue()).toEqual({
-      keepsMiddleSlot: true,
-      holdsTrailingSlot: true,
-      fades: true,
-    });
+    const [during] = await Promise.all([
+      page.waitForFunction(
+        ({ containerSelector, middle, last }) => {
+          const root = document.querySelector(containerSelector);
+          if (root === null) return null;
+          const ghost = root.querySelector(
+            '.ui-multiselect__tag.nv-leave-active, .ui-multiselect__tag.nv-vanish',
+          );
+          if (ghost === null) return null;
+          const fade = ghost
+            .getAnimations()
+            .find(
+              (entry) =>
+                (entry instanceof CSSTransition && entry.transitionProperty === 'opacity') ||
+                (entry instanceof CSSAnimation && entry.animationName === 'nv-vanish'),
+            );
+          if (!fade?.effect) return null;
+          const remaining = [...root.querySelectorAll('.ui-multiselect__tag')].filter(
+            (chip) => chip !== ghost,
+          );
+          const first = remaining[0];
+          const trailing = remaining.at(-1);
+          if (first === undefined || trailing === undefined) return null;
+          // Sample the fade itself, not whichever point a loaded runner happens to see.
+          const time = fade.currentTime;
+          const { delay, duration } = fade.effect.getTiming();
+          fade.currentTime = (delay ?? 0) + Number(duration) * 0.75;
+          const opacity = Number(getComputedStyle(ghost).opacity);
+          const firstLeft = first.getBoundingClientRect().left;
+          const sample = {
+            keepsMiddleSlot: Math.abs(ghost.getBoundingClientRect().left - firstLeft - middle) < 2,
+            holdsTrailingSlot:
+              Math.abs(trailing.getBoundingClientRect().left - firstLeft - last) < 2,
+            opacity,
+          };
+          fade.currentTime = time;
+          return sample;
+        },
+        {
+          containerSelector: container,
+          middle: middleLeft - firstLeft,
+          last: lastLeft - firstLeft,
+        },
+      ),
+      remove.click(),
+    ]);
+    const frame = await during.jsonValue();
+    if (frame === null) throw new Error('Missing chip fade');
+    expect(frame.keepsMiddleSlot).toBe(true);
+    expect(frame.holdsTrailingSlot).toBe(true);
+    expect(frame.opacity).toBeGreaterThan(0);
+    expect(frame.opacity).toBeLessThanOrEqual(0.9);
 
     const ghost = scope.locator(
       '.ui-multiselect__tag.nv-leave-active, .ui-multiselect__tag.nv-vanish',

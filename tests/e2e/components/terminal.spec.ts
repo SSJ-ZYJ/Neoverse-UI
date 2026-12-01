@@ -249,35 +249,43 @@ test.describe('terminal', () => {
           }),
       );
       const initialHeight = await body.evaluate((element) => (element as HTMLElement).offsetHeight);
+      // Capture at creation: a loaded runner can finish either effect between Playwright calls.
+      const sizeMotion = await body.evaluateHandle((element) => {
+        const sample: { interrupted: number | null; reverseFrom: number | null } = {
+          interrupted: null,
+          reverseFrom: null,
+        };
+        const animate = element.animate.bind(element);
+        element.animate = (...args) => {
+          const animation = animate(...args);
+          const effect = animation.effect;
+          if (!(effect instanceof KeyframeEffect)) return animation;
+          const [from, to] = effect.getKeyframes();
+          if (typeof from?.height !== 'string' || typeof to?.height !== 'string') return animation;
+          if (from.height === to.height) return animation;
+          if (sample.interrupted === null) {
+            animation.pause();
+            animation.currentTime = Number(effect.getTiming().duration) * 0.25;
+            sample.interrupted = (element as HTMLElement).offsetHeight;
+          } else {
+            sample.reverseFrom ??= Number.parseFloat(from.height);
+          }
+          return animation;
+        };
+        return sample;
+      });
       await expand.click();
       await expect(terminal).toHaveAttribute('data-maximized', 'true');
-      await expect.poll(() => body.evaluate((element) => element.getAnimations().length)).toBe(1);
-
-      const interrupted = await body.evaluate((element) => {
-        const animation = element.getAnimations()[0];
-        if (!animation?.effect) throw new Error('Missing size animation');
-        animation.pause();
-        animation.currentTime = Number(animation.effect.getTiming().duration) * 0.25;
-        return (element as HTMLElement).offsetHeight;
-      });
+      const readSizeMotion = () => sizeMotion.evaluate((sample) => ({ ...sample }));
+      await expect.poll(async () => (await readSizeMotion()).interrupted).not.toBeNull();
+      const { interrupted } = await readSizeMotion();
+      if (interrupted === null) throw new Error('Missing size animation');
       expect(interrupted).toBeGreaterThan(initialHeight);
       await expand.click();
       await expect(expand).toHaveAttribute('aria-expanded', 'false');
       // The reverse run must start at the interrupted geometry, not at the fully expanded endpoint.
       await expect
-        .poll(() =>
-          body.evaluate((element) => {
-            const effect = element.getAnimations()[0]?.effect;
-            if (!(effect instanceof KeyframeEffect)) return null;
-            const [from, to] = effect.getKeyframes();
-            if (!from || !to) return null;
-            return Math.abs(
-              Number.parseFloat(String(from.height)) - Number.parseFloat(String(to.height)),
-            ) > 0
-              ? Number.parseFloat(String(from.height))
-              : null;
-          }),
-        )
+        .poll(async () => (await readSizeMotion()).reverseFrom)
         .toBeCloseTo(interrupted, 0);
       await expect.poll(() => body.evaluate((element) => element.getAnimations().length)).toBe(0);
       await expect

@@ -365,7 +365,10 @@ test('an indicator keeps its label on one line as the status changes', async ({
   await expect(label).toHaveText('性能下降');
 });
 
-test('theme reveal stays clickable and reverses from its current edge', async ({ page }) => {
+test('theme reveal stays clickable and reverses from its current edge', async ({
+  page,
+  hasTouch,
+}) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?theme=light&lang=en&fps=0#foundation-motion-playground');
   test.skip(
@@ -378,47 +381,40 @@ test('theme reveal stays clickable and reverses from its current edge', async ({
   );
   const reveal = page.locator('[data-motion-theme-reveal]');
   const large = page.locator('[data-motion-size-control]').getByRole('radio', { name: 'Large' });
-  await reveal.click();
-  await page.waitForFunction(() => {
-    const animation = document
-      .getAnimations()
-      .find((entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-theme-reveal');
-    if (!animation) return false;
-    animation.pause();
-    animation.currentTime = 320;
-    return true;
-  });
+  const clickReveal = () => (hasTouch ? reveal.tap() : reveal.click());
+  const [first] = await Promise.all([
+    page.waitForFunction(() => {
+      const animation = document
+        .getAnimations()
+        .find(
+          (entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-theme-reveal',
+        );
+      if (!animation) return null;
+      animation.pause();
+      animation.currentTime = 320;
+      return animation;
+    }),
+    clickReveal(),
+  ]);
   // Click the actual control after scrolling/layout settles; the native
   // snapshot must not intercept it while the animation is paused.
   await large.click();
   await expect(large).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  const first = await page.evaluateHandle(() => {
-    const animation = document
-      .getAnimations()
-      .find((entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-theme-reveal');
-    if (!animation) throw new Error('First reveal was not captured');
-    animation.currentTime = 320;
-    return animation;
-  });
+  await reveal.scrollIntoViewIfNeeded();
   // Step the JS playback clock, not the browser-owned snapshot animation.
   // A slow software compositor can otherwise consume the whole reversal
   // before the first sample even though it continued from the correct edge.
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1000);
-  const clickReveal = async () => {
-    const box = await reveal.boundingBox();
-    if (!box) throw new Error('Reveal control is not laid out');
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  };
   const playback = async () => {
-    const before = await first.evaluate((animation) => Number(animation.currentTime));
+    const before = await first.evaluate((animation) => Number(animation?.currentTime));
     await page.clock.runFor(48);
     return first.evaluate(
       (animation, before) => ({
-        active: document.getAnimations().includes(animation),
+        active: animation !== null && document.getAnimations().includes(animation),
         before,
-        time: Number(animation.currentTime),
+        time: Number(animation?.currentTime),
       }),
       before,
     );

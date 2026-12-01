@@ -380,6 +380,47 @@ test.describe('playground shell navigation and links', () => {
     }
   });
 
+  test('the Explorer selection plate stays on its page while a family above expands', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/?lang=en#data-display-disclosure', { waitUntil: 'domcontentloaded' });
+    if (testInfo.project.name === 'mobile') {
+      await page.getByRole('button', { name: 'Open Explorer' }).click();
+    }
+    const explorer = page.locator('[data-playground-navigation]');
+    await expect(explorer.locator('.ui-navigation-selection')).toHaveAttribute(
+      'data-ready',
+      'true',
+    );
+    await explorer.evaluate((element) => {
+      const track = element.querySelector('.playground-explorer');
+      if (track !== null) track.scrollTop = track.scrollHeight;
+    });
+
+    await explorer.locator('#explorer-family-navigation').click();
+    await expect(explorer.locator('#explorer-pages-navigation')).toBeVisible();
+    // The family list animates to its natural height and pushes the selected
+    // page down; the plate has to land with it instead of keeping the geometry
+    // it measured when the run started.
+    await page.waitForTimeout(400);
+
+    const gap = await explorer.evaluate((element) => {
+      const track = element.querySelector('.playground-explorer');
+      const plate = track?.querySelector('.ui-navigation-selection');
+      const active = track?.querySelector('.ui-navigation-item--active');
+      if (plate === null || plate === undefined || active === null || active === undefined) {
+        throw new Error('The Explorer has no selection plate or active page');
+      }
+      const plateBox = plate.getBoundingClientRect();
+      const activeBox = active.getBoundingClientRect();
+      return Math.max(
+        Math.abs(plateBox.top - activeBox.top),
+        Math.abs(plateBox.left - activeBox.left),
+      );
+    });
+    expect(gap).toBeLessThan(1);
+  });
+
   test('demo actions navigate to their real destinations', async ({ page }) => {
     await page.goto('/?lang=en#composition-reading', { waitUntil: 'domcontentloaded' });
     const action = page.locator('[data-reading-surface-link]');
