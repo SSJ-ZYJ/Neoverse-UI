@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: d79fc3f09b9bc4e2f659824981b9639fd669fd3075f951e4aa59c0f804fc2c9c -->
+<!-- Source-SHA256: 5dd724a64f442405617a5ad0619bb4a5a126a8a2a067c7a3817587f4e8497ee0 -->
 
 Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、DropdownMenu 与四种表单面板共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 

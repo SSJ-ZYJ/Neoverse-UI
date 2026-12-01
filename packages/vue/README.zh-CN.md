@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/vue/README.md -->
-<!-- Source-SHA256: caf2849bba71b5bd6be892a8acc2303078a8d3a249b2b7a6e0cca9a778f3fe2b -->
+<!-- Source-SHA256: 3ce43d41c0e72f9849e6ddeaa64097b3f7260d491eba86d3f8ead476866ef283 -->
 
 Neoverse-UI 设计系统的 Vue 3 组件，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.zh-CN.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 

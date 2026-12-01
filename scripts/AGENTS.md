@@ -22,6 +22,7 @@ Only the `check.ts` entry stays at the root. Every other script belongs to the d
 | `check-budgets.test.ts` | Covers file/directory classification, severity bands, forbidden directory names and exception validation |
 | `quality-budgets.json` | Single owner of file/directory limit values, forbidden directory names and exception records |
 | `check-docs.ts` | Docs structure registry, status lines, links, translation pairs and hashes, English-only prose and contract evidence paths |
+| `check-docs.test.ts` | Covers the platform-independent translation source digest |
 | `check-component-contracts.ts` | Matrix schema, public exports, React runtime coverage, evidence and docs rows |
 | `check-component-layout.ts` | Category directories, one React component per file and re-export-only package entries |
 | `check-framework-parity.ts` | Vue/React components, structures, literal unions and normalized binding names |

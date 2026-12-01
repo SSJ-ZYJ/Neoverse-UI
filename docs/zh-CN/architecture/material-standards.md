@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/material-standards.md)
 
 <!-- Source: docs/architecture/material-standards.md -->
-<!-- Source-SHA256: 2ac8f4ed7899dc476da501ea0896f54d5d7db59b7e53ac943485ad0a2c31fe72 -->
+<!-- Source-SHA256: eb72383438b04dbe0ccfb7429ca85b4e114b2e8c9ca3e47286f476bd06b277b9 -->
 
 本文是[英文材质标准](../../architecture/material-standards.md)的中文摘要，覆盖消费项目最常用的材质、层级、嵌套与修复边界。具体光学数值、逐组件审计与历史验收记录以英文原文为准。
 

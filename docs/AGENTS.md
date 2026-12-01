@@ -84,7 +84,7 @@ Every file starts with a level-one heading, a blank line, then `Status: adopted`
 
 English remains the source of truth for every public contract and package guide; Chinese translations serve readers and never become an independent fact owner. Each pair is registered in `docs/translations.json`: a source path and a `zh-CN` translation path, with `README.zh-CN.md` files pairing with the package-level `README.md`.
 
-- A translation starts with `<!-- Source: <source path> -->` and `<!-- Source-SHA256: <sha256> -->`; the hash covers the source byte for byte, and `bun run check:docs` fails when the source changed without a translation review.
+- A translation starts with `<!-- Source: <source path> -->` and `<!-- Source-SHA256: <sha256> -->`; the hash covers the source as UTF-8 text with LF line endings, the form Git stores, so a Windows checkout and Linux CI agree, and `bun run check:docs` fails when the source changed without a translation review.
 - Edit the English source first, then update every registered translation and hash in the same change. A summary translation states its scope and links the English contract for exact values.
 - Translations use Chinese prose, full-width punctuation and the terminology in [docs/zh-CN/terminology.md](zh-CN/terminology.md). Identifiers, code, commands and product names keep their source spelling.
 - Do not register a translation that is not maintained. Consumer-facing guides are translated first; agent governance, source conventions, test registries, release records and `.agents/notes/` stay English.
