@@ -1,13 +1,34 @@
 <script setup lang="ts">
+import { onMounted, ref, shallowRef, watch } from 'vue';
 import { localize } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
+import { resolvedTheme } from '../../runtime/theme-state';
 import { primitiveColorGroups } from './primitive-colors-data';
+import { formatResolvedColor } from './resolved-color';
 
 const props = defineProps<LabModuleProps>();
+const gallery = ref<HTMLElement | null>(null);
+const resolvedColors = shallowRef(new Map<string, string>());
+
+function updateResolvedColors() {
+  const root = gallery.value;
+  const view = root?.ownerDocument.defaultView;
+  if (!root || !view) return;
+  const colors = new Map<string, string>();
+  for (const swatch of root.querySelectorAll('[data-primitive-color]')) {
+    const variable = swatch.getAttribute('data-primitive-color');
+    if (variable)
+      colors.set(variable, formatResolvedColor(view.getComputedStyle(swatch).backgroundColor));
+  }
+  resolvedColors.value = colors;
+}
+
+onMounted(updateResolvedColors);
+watch(resolvedTheme, updateResolvedColors, { flush: 'post' });
 </script>
 
 <template>
-  <div class="color-gallery">
+  <div ref="gallery" class="color-gallery">
     <div class="color-gallery__scales">
       <article v-for="group in primitiveColorGroups" :key="group.pattern">
         <header class="color-gallery__scale-heading">
@@ -28,16 +49,17 @@ const props = defineProps<LabModuleProps>();
             :data-ink="token.ink"
             :data-transparent="token.step === 'transparent' || undefined"
             data-color-swatch-cell
-            :title="`${token.variable}: ${token.hex}`"
+            :title="`${token.variable}: ${resolvedColors.get(token.variable) ?? ''}`"
           >
             <span
               class="color-gallery__fill"
+              :data-primitive-color="token.variable"
               :style="{ backgroundColor: `var(${token.variable})` }"
               aria-hidden="true"
             />
             <div class="color-gallery__meta">
               <code class="color-gallery__step">{{ token.step }}</code>
-              <span class="color-gallery__hex">{{ token.hex }}</span>
+              <span class="color-gallery__hex">{{ resolvedColors.get(token.variable) }}</span>
             </div>
           </li>
         </ol>

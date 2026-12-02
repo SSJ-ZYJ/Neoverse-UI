@@ -16,6 +16,7 @@ export type { DatePickerToken } from './components/forms/date-picker.js';
 export type { InputGroupToken } from './components/forms/input-group.js';
 export type { MultiselectToken } from './components/forms/multiselect.js';
 export type { OtpInputToken } from './components/forms/otp-input.js';
+export type { SearchBoxToken } from './components/forms/search-box.js';
 export type { SliderToken } from './components/forms/slider.js';
 export type { BreadcrumbToken } from './components/navigation/breadcrumb.js';
 export type { DockToken } from './components/navigation/dock.js';

@@ -322,7 +322,8 @@
       rotate var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing),
       filter var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing),
       overlay var(--neoverse-motion-exit-duration) allow-discrete,
-      display var(--neoverse-motion-exit-duration) allow-discrete;
+      display var(--neoverse-motion-display-exit-duration, var(--neoverse-motion-exit-duration))
+      allow-discrete;
     opacity: 0;
     translate: var(--neoverse-motion-from-translate, 0 0);
     scale: var(--neoverse-motion-from-scale, 1);
@@ -399,11 +400,9 @@
     filter: var(--neoverse-motion-from-filter, blur(0));
   }
 
-  /* Form panels fade at their final geometry. Don't transform their contents
-     or add a filter that creates another backdrop root for the glass edge. */
-  .nv-presence[data-neoverse-overlay-motion='local'] {
-    translate: none;
-    scale: none;
+  /* Document panels keep the shared geometry without filtering their contents. */
+  .nv-presence[data-neoverse-overlay-layer='document'] {
+    --neoverse-motion-display-exit-duration: 0s;
     rotate: none;
     filter: none;
   }

@@ -1,5 +1,6 @@
 import {
   type AnchoredOverlayOptions,
+  filterComboboxOptions,
   focusElement,
   hideAnchoredOverlay,
   markPointerModality,
@@ -36,6 +37,7 @@ export interface UiComboboxProps
   extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'onChange' | 'children' | 'size'> {
   value?: FormControlValue | null;
   options: readonly UiComboboxOption[];
+  filterOption?: (option: UiComboboxOption, query: string) => boolean;
   placeholder?: string;
   emptyLabel?: string;
   allowCustom?: boolean;
@@ -48,6 +50,7 @@ export interface UiComboboxProps
 export function UiCombobox({
   value = null,
   options,
+  filterOption,
   placeholder = '',
   emptyLabel = 'No results',
   allowCustom = false,
@@ -68,7 +71,7 @@ export function UiCombobox({
 }: UiComboboxProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState(-1);
+  const [activeOverride, setActiveIndex] = useState<number | null>(-1);
   const controlRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const restoringInputFocus = useRef(false);
@@ -76,29 +79,14 @@ export function UiCombobox({
   const { portalTarget, portalHost, bind, release } = useFormOverlayPortal(popoverRef);
   const listboxId = `${useId()}-listbox`;
   const blocked = disabled || readOnly;
-  const selected = options.find((option) => String(option.value) === String(value ?? ''));
-  const filtered = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase();
-    const matches = term
-      ? options.filter((option) =>
-          [option.label, option.description ?? '', ...(option.keywords ?? [])]
-            .join(' ')
-            .toLocaleLowerCase()
-            .includes(term),
-        )
-      : [...options];
-    if (
-      allowCustom &&
-      term !== '' &&
-      !matches.some((option) => option.label.toLocaleLowerCase() === term)
-    ) {
-      matches.push({ value: query.trim(), label: query.trim() });
-    }
-    return matches;
-  }, [options, query, allowCustom]);
+  const selectedIndex = options.findIndex((option) => String(option.value) === String(value ?? ''));
+  const selected = options[selectedIndex];
+  const { matches: filtered, customOption } = useMemo(
+    () => filterComboboxOptions(options, query, allowCustom, filterOption),
+    [options, query, allowCustom, filterOption],
+  );
+  const activeIndex = activeOverride ?? filtered.findIndex((option) => !option.disabled);
   const activeId = activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined;
-
-  const firstEnabled = () => filtered.findIndex((option) => !option.disabled);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: The portal binding follows the open state.
   useEffect(() => {
@@ -154,10 +142,7 @@ export function UiCombobox({
     if (blocked || open) return;
     setOpen(true);
     setQuery('');
-    const index = selected
-      ? filtered.findIndex((option) => String(option.value) === String(value))
-      : firstEnabled();
-    setActiveIndex(index >= 0 ? index : firstEnabled());
+    setActiveIndex(selectedIndex >= 0 ? selectedIndex : null);
   }
 
   function focusInput() {
@@ -217,9 +202,9 @@ export function UiCombobox({
       if (option !== undefined && !option.disabled) {
         event.preventDefault();
         commit(option);
-      } else if (allowCustom && query.trim() !== '') {
+      } else if (customOption !== undefined) {
         event.preventDefault();
-        commit({ value: query.trim(), label: query.trim() });
+        commit(customOption);
       }
       return;
     }
@@ -230,7 +215,7 @@ export function UiCombobox({
     }
     if (event.key === 'Home' && open) {
       event.preventDefault();
-      setActiveIndex(firstEnabled());
+      setActiveIndex(null);
       return;
     }
     if (event.key === 'End' && open) {
@@ -289,7 +274,7 @@ export function UiCombobox({
           onInput={(event) => {
             setQuery(event.currentTarget.value);
             if (!open) setOpen(true);
-            setActiveIndex(firstEnabled());
+            setActiveIndex(null);
           }}
           onKeyDown={onKeyDown}
         />
@@ -325,7 +310,6 @@ export function UiCombobox({
           )}
           data-surface="auto"
           role="listbox"
-          data-neoverse-overlay-motion="local"
         >
           {filtered.map((option, index) => (
             <button

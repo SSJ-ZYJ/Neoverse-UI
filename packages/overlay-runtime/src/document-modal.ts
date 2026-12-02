@@ -25,6 +25,7 @@ export function closeModalWithMotion(
   dialog: HTMLDialogElement,
   motionElement: HTMLElement = dialog,
 ): () => void {
+  const document = dialog.ownerDocument;
   const closingAttribute = 'data-neoverse-closing';
   const wasInert = dialog.inert;
   let pending = true;
@@ -34,6 +35,7 @@ export function closeModalWithMotion(
   function cancel() {
     if (!pending) return;
     pending = false;
+    document.removeEventListener('keydown', onClosingKeyDown, true);
     dialog.removeAttribute(closingAttribute);
     dialog.inert = wasInert;
   }
@@ -45,8 +47,23 @@ export function closeModalWithMotion(
     else dialog.removeAttribute('open');
   }
 
+  function onClosingKeyDown(event: KeyboardEvent) {
+    if (
+      event.key !== 'Tab' ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return;
+    const active = document.activeElement;
+    if (active !== document.body && !dialog.contains(active)) return;
+    // An inert modal still blocks the document. Close before the browser handles Tab.
+    finish();
+  }
+
   // Resolve the closing styles before sampling the new opacity transition.
-  void dialog.ownerDocument.defaultView?.getComputedStyle(motionElement).opacity;
+  void document.defaultView?.getComputedStyle(motionElement).opacity;
 
   const fade = motionElement
     .getAnimations?.()
@@ -54,7 +71,9 @@ export function closeModalWithMotion(
       (animation) =>
         'transitionProperty' in animation && animation.transitionProperty === 'opacity',
     );
-  if (fade) void fade.finished.then(finish, finish);
-  else finish();
+  if (fade) {
+    document.addEventListener('keydown', onClosingKeyDown, true);
+    void fade.finished.then(finish, finish);
+  } else finish();
   return cancel;
 }

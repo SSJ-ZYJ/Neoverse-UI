@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { closeModalWithMotion } from '@neoverse-ui/overlay-runtime';
+import { closeModalWithMotion, filterCommandItems } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import type { CommandItem, CommandProps } from '../../types';
@@ -28,16 +28,7 @@ const query = ref('');
 const activeIndex = ref(-1);
 const listboxId = `${useId()}-command-listbox`;
 
-const filtered = computed(() => {
-  const term = query.value.trim().toLocaleLowerCase();
-  if (term === '') return [...props.items];
-  return props.items.filter((item) =>
-    [item.label, item.description ?? '', item.group ?? '', ...(item.keywords ?? [])]
-      .join(' ')
-      .toLocaleLowerCase()
-      .includes(term),
-  );
-});
+const filtered = computed(() => filterCommandItems(props.items, query.value, props.filterItem));
 const groups = computed(() => {
   const result: Array<{ name: string; items: Array<{ item: CommandItem; index: number }> }> = [];
   filtered.value.forEach((item, index) => {

@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/form-control-contract.md)
 
 <!-- Source: docs/architecture/form-control-contract.md -->
-<!-- Source-SHA256: 07a9999038e8ffcb1948620ab04036c79b8cf64c4403314271c4033d91ed03ba -->
+<!-- Source-SHA256: c4c4de124745ca1b188bff6ebe1914b4da42ccee5d4424d9a6c3132a42a55e28 -->
 
 Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障碍与样式规则。原生 HTML 控件仍是交互语义的来源；组件层增加 Neoverse 材质、几何、状态语言与框架绑定。
 
@@ -33,6 +33,7 @@ Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障�
 - `UiInput`、`UiTextarea` 与 `UiSelect` 用于文本和选择输入。`UiInput` 与 `UiTextarea` 在极光玻璃输入层之上同步绘制光标；选择、IME 组合、掩码、email、number 等没有文本选择的类型，以及强制颜色模式，继续使用浏览器光标。只读与禁用的文本框不绘制插入光标。消费项目提供的 `class` 与 `style` 落在多行文本外壳上，因此宽度约束会让缩放手柄、边缘处理与阴影始终跟随可见输入区域。
 - `UiCheckbox`、`UiRadioGroup` 与 `UiSwitch` 用于选择输入。
 - `UiNumberInput`、`UiSlider`、`UiInputGroup` 与 `UiOTPInput` 用于步进、范围、组合与分段输入，复用同一套校验词汇、禁用/只读阻止规则与 `aria-invalid` 优先级。`UiInputGroup` 为控件、前缀和后缀绘制同一个字段表面，不持有值。
+- `UiSearchBox` 用于输入查询文本和组合可选筛选控件。
 - `UiField` 用于标签、描述、必填标记、控件放置与校验消息组合。
 
 文本未改动时，光标在同一行水平拉伸，在多行文本框中则沿两行之间的直线路径拉伸。前缘先到，尾缘随后收拢，光标恢复原有形状与闪烁。连续移动从当前绘制的形状继续。滑行时长受 glide 变量限制；编辑文本、滚动控件或启用减少动态效果偏好时，光标直接落在插入位置。
@@ -48,6 +49,9 @@ Slider 的每个滑块均使用原生范围输入。单值滑块以 `ariaLabel` 
 | 行为 | Vue | React |
 | --- | --- | --- |
 | 文本值 | `v-model` | 原生 `value/defaultValue/onChange` |
+| SearchBox 查询值 | `v-model`（`modelValue` / `update:modelValue`） | `value` / `onValueChange` |
+| SearchBox 筛选控件 | `#filters` | `filters`（`ReactNode`） |
+| SearchBox 筛选标签 | `filterLabel` | `filterLabel` |
 | Checkbox / Switch 值 | `v-model<boolean>` | `checked/defaultChecked/onChange` 加 `onCheckedChange` |
 | RadioGroup 值 | `v-model<string \| number>` | `value/defaultValue` 加 `onValueChange` |
 | 只读 | `readonly` | `readOnly` |
@@ -61,6 +65,22 @@ Vue 的 Input 与 Textarea 使用感知组合输入的原生 `v-model` 行为：
 Select 在两套适配器中都是受控选择组件：Vue 使用 `modelValue`/`update:modelValue`，React 使用 `value`/`onValueChange`。两者都不承诺非受控 `defaultValue` 模式。被拒绝的更新不会改变显示的选择或隐藏的提交值。触发器上的 ArrowDown/ArrowUp 打开列表框并聚焦当前选中的启用项，无法聚焦时回退到第一个/最后一个启用项。方向键、Home 与 End 在启用项之间导航；Escape 关闭并恢复触发器焦点。禁用/只读控件不接受变化。SSR 稳定 ID 通过 `aria-controls` 关联 combobox 与 listbox。
 
 表单弹层遵循[文档浮层](overlay-contract.md)。新增或移除 MultiSelect 标签时，新标签淡入，被移除的标签在原位淡出，其余标签与输入框滑动到新位置；启用减少动态效果时，所有变化立即完成。
+
+`UiCombobox` 默认对标签、说明和关键词执行不区分大小写的子串匹配。`filterOption(option, query)` 替换非空查询的匹配规则。回调收到去掉首尾空白、保留大小写的原始查询；空查询显示全部选项。启用 `allowCustom` 时，即使匹配规则排除了已有选项，也不会把同名选项作为自定义值。
+
+`UiDatePicker` 按 `locale` 决定日历的第一列；省略时采用当前环境的地区设置。`firstDayOfWeek` 接受 `0`（周日）到 `6`（周六），用于显式覆盖默认值。Home 和 End 按日历显示的周边界移动。
+
+## 搜索组合
+
+`UiSearchBox` 复用组合字段表面，包含固定为 `type="search"` 的原生 `input` 和行内清除按钮。`id`、`name`、`placeholder`、`aria-label` 和数据属性等原生属性传给输入框。类名（Vue 中的 `class`、React 中的 `className`）、`style` 和局部 `data-neoverse-material` 作用域应用于外层元素。通过关联标签或 `aria-label` 为输入框提供无障碍名称。
+
+查询值为由消费项目控制的字符串，省略时默认为空字符串。`disabled`、`readonly` / `readOnly` 和 `validation` 作用于搜索输入框；显式设置的 `aria-invalid` 优先。清除按钮仅在查询非空且可编辑时显示，激活后焦点返回输入框。无障碍名称由 `clearLabel` 设置，默认为 `Clear search`。在查询输入框中按 Enter 保留原生表单提交行为。
+
+可选筛选控件可由任意控件组成，放在默认关闭的下拉浮层中。点击或轻触查询输入框，或在其中按 ArrowDown，会打开浮层且不移走焦点；仅聚焦输入框不会打开浮层。点击、轻触末尾的筛选按钮，或在按钮上按 Enter 或空格键，可切换浮层的开关状态，查询输入框禁用或只读时也可使用。`filterLabel` 同时设置按钮和浮层中 `group` 的无障碍名称，默认为 `Filters`。按钮使用 `aria-expanded` 表示展开状态，并通过 `aria-controls` 关联筛选组。
+
+Tab 按 DOM 顺序在控件间移动，不限制焦点范围。在外部按压，或焦点移到搜索字段及其筛选浮层之外时，下拉浮层关闭，不把焦点拉回。Escape 首先关闭已打开的嵌套 Select 列表框，再关闭筛选浮层，并把焦点归还给打开它的输入框或筛选按钮。两者均已关闭时，在输入框中按 Escape 清除非空且可编辑的查询。Escape 不干预 IME 组合输入。
+
+筛选组遵循[文档浮层定位](overlay-contract.md#顶层行为)和[锚定动画](overlay-contract.md#共享元素动画)规范。消费项目管理筛选控件的值和禁用或只读状态。打开或关闭浮层以及清除查询都不会重置筛选条件。SearchBox 不创建表单，不持有搜索数据，也不执行匹配或请求结果。
 
 ## Field 组合
 

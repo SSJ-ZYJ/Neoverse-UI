@@ -53,7 +53,8 @@ export interface PaginationProps {
   ariaLabel: string;
   previousLabel: string;
   nextLabel: string;
-  pageLabel: string;
+  pageLabel?: string;
+  formatPageLabel?: (page: number) => string;
 }
 
 export interface SidebarProps {
@@ -106,9 +107,12 @@ export interface DataTableProps<Row = Record<string, unknown>> {
   previousLabel?: string;
   nextLabel?: string;
   pageLabel?: string;
+  formatPageLabel?: (page: number, totalPages: number) => string;
   selectedLabel?: string;
   selectAllLabel?: string;
   selectRowLabel?: string;
+  /** Name a row's selection checkbox. The row number starts at one on each page. */
+  formatSelectRowLabel?: (row: Row, rowNumber: number) => string;
 }
 
 export type ProseMeasure = 'reading' | 'wide' | 'none';

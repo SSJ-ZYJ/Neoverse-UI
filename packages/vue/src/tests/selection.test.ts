@@ -7,7 +7,7 @@ import UiCommand from '../components/overlays/UiCommand.vue';
 
 const options = [
   { value: 'design', label: 'Design', description: 'Visual systems' },
-  { value: 'motion', label: 'Motion', description: 'Timing and easing' },
+  { value: 'motion', label: 'Motion', description: 'Timing and easing', keywords: ['animation'] },
   { value: 'code', label: 'Code', description: 'Implementation' },
 ];
 
@@ -27,7 +27,11 @@ describe('combobox selection', () => {
     expect(wrapper.get('.ui-combobox__popover').attributes('role')).toBe('listbox');
 
     await input.trigger('focus');
-    await input.setValue('motion');
+    await input.setValue('  TIMING and  ');
+    expect(wrapper.findAll('[role="option"]').map((option) => option.text())).toEqual([
+      expect.stringContaining('Timing and easing'),
+    ]);
+    await input.setValue('  ANIMATION  ');
     expect(wrapper.findAll('.ui-combobox__option')).toHaveLength(1);
     await input.trigger('keydown', { key: 'Enter' });
     expect(wrapper.emitted('update:modelValue')).toEqual([['motion']]);
@@ -47,6 +51,36 @@ describe('combobox selection', () => {
     await input.trigger('focus');
     await input.trigger('keydown', { key: 'Escape' });
     expect(input.attributes('aria-expanded')).toBe('false');
+  });
+
+  it('UiCombobox applies a case-sensitive custom filter without creating duplicate labels', async () => {
+    const wrapper = mount(UiCombobox, {
+      props: {
+        options: [
+          { value: 'motion', label: 'Motion' },
+          { value: 'archive', label: 'Archive', disabled: true },
+          { value: 'design', label: 'Design' },
+        ],
+        allowCustom: true,
+        filterOption: (option, query) => query === 'UX' && option.value !== 'motion',
+      },
+      global: { stubs: { teleport: true } },
+    });
+    const input = wrapper.get('input[role="combobox"]');
+    const optionLabels = () => wrapper.findAll('[role="option"]').map((option) => option.text());
+
+    await input.setValue('   ');
+    expect(optionLabels()).toEqual(['Motion', 'Archive', 'Design']);
+    await input.setValue('  UX  ');
+    expect(optionLabels()).toEqual(['Archive', 'Design', 'UX']);
+    await input.trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('update:modelValue')).toEqual([['design']]);
+
+    await input.setValue('  MoTiOn  ');
+    expect(wrapper.get('.ui-combobox__empty').text()).toBe('No results');
+    await input.trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('update:modelValue')).toEqual([['design']]);
+    wrapper.unmount();
   });
 });
 
@@ -98,6 +132,11 @@ describe('command palette', () => {
     expect(wrapper.findAll('.ui-command__group-label')).toHaveLength(3);
 
     const input = wrapper.get('.ui-command__input');
+    await input.setValue('  NAVIGATE  ');
+    expect(wrapper.findAll('[role="option"]').map((option) => option.text())).toEqual([
+      expect.stringContaining('Open settings'),
+      'Search docs',
+    ]);
     await input.setValue('theme');
     expect(wrapper.findAll('.ui-command__option')).toHaveLength(1);
     await input.trigger('keydown', { key: 'Enter' });
@@ -119,5 +158,29 @@ describe('command palette', () => {
     await input.trigger('keydown', { key: 'Escape' });
     expect(wrapper.emitted('update:open')).toEqual([[false]]);
     expect(wrapper.attributes('open')).toBeUndefined();
+  });
+
+  it('UiCommand applies a custom filter and selects its first enabled result', async () => {
+    const wrapper = mount(UiCommand, {
+      props: {
+        open: true,
+        items: [
+          { id: 'theme', label: 'Toggle theme' },
+          { id: 'archive', label: 'Archive', group: 'Navigate', disabled: true },
+          { id: 'docs', label: 'Search docs', group: 'Navigate' },
+        ],
+        filterItem: (item, query) => query === 'Quick' && item.group === 'Navigate',
+      },
+    });
+    const input = wrapper.get('input[role="combobox"]');
+    const optionLabels = () => wrapper.findAll('[role="option"]').map((option) => option.text());
+
+    await input.setValue('   ');
+    expect(optionLabels()).toEqual(['Toggle theme', 'Archive', 'Search docs']);
+    await input.setValue('  Quick  ');
+    expect(optionLabels()).toEqual(['Archive', 'Search docs']);
+    await input.trigger('keydown', { key: 'Enter' });
+    expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({ id: 'docs' });
+    wrapper.unmount();
   });
 });

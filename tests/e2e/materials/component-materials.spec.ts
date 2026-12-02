@@ -4,6 +4,57 @@ import { expect, test, themes } from '../../support/e2e';
 const materials = ['solid', 'frosted', 'glass'] as const;
 
 test.describe('component material integration', () => {
+  for (const [framework, url, selector] of [
+    [
+      'Vue',
+      '/frame?theme=light&material=glass&lang=en#status-feedback',
+      '#status-feedback [role="tooltip"]',
+    ],
+    [
+      'React',
+      '/react-fixture?theme=light&material=glass&lang=en&contract-fixtures=1',
+      '[data-react-adapter="UiTooltipSurface"]',
+    ],
+  ] as const) {
+    test(`${framework}: tooltip text is clear as soon as the surface appears`, async ({ page }) => {
+      // Hold any mounted CSS animation at its first frame before the stylesheet can play it.
+      await page.addInitScript(() => {
+        const firstFrame = new CSSStyleSheet();
+        firstFrame.replaceSync(
+          '[data-neoverse-tooltip-surface], [data-neoverse-tooltip-surface] * { animation-play-state: paused; }',
+        );
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, firstFrame];
+      });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(url);
+      const tooltip = page.locator(selector).first();
+
+      for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+        if (reducedMotion === 'reduce') {
+          await page.emulateMedia({ reducedMotion });
+          await page.reload({ waitUntil: 'domcontentloaded' });
+        }
+        await expect(tooltip).not.toBeEmpty();
+        const paint = await tooltip.evaluate((element) => {
+          const root = getComputedStyle(element);
+          const plate = getComputedStyle(element, '::before');
+          const content = [element, ...element.querySelectorAll('*')].map((node) => {
+            const { opacity, filter } = getComputedStyle(node);
+            return { opacity, filter };
+          });
+          return {
+            content,
+            backdrop: plate.backdropFilter === 'none' ? root.backdropFilter : plate.backdropFilter,
+          };
+        });
+        for (const style of paint.content) {
+          expect(style, reducedMotion).toEqual({ opacity: '1', filter: 'none' });
+        }
+        expect(paint.backdrop, reducedMotion).toContain('blur(12px)');
+      }
+    });
+  }
+
   for (const theme of themes) {
     test(`disabled filled buttons stay legible in Solid and Frosted (${theme})`, async ({
       page,

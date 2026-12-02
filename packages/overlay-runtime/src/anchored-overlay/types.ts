@@ -63,6 +63,7 @@ export interface AnchoredOverlayOptions {
    */
   previousFocus?: () => HTMLElement | null;
   overlay: HTMLElement;
+  /** Custom property containing a CSS length, resolved in the overlay's document */
   gapVariable: string;
   leftVariable: string;
   topVariable: string;

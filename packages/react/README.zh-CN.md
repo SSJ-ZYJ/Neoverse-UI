@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/react/README.md -->
-<!-- Source-SHA256: 4ef4387313aa423940dc7b933cb8461e94725df47f4c666e47d451bac6a32410 -->
+<!-- Source-SHA256: 81d200bfdde5170e26c73b73a8eb85bb21ec7a05223cd41a576a2c78163efd05 -->
 
 Neoverse-UI 的 React 适配器，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -30,6 +30,8 @@ Field 的函数子节点接收 `UiFieldControlAttrs`：传入的控件 ID、用�
 Checkbox/Switch 接受原生 `checked/defaultChecked/onChange` 以及 `onCheckedChange`；RadioGroup 使用 `value/defaultValue/onValueChange`。受控表单重置必须同步消费项目状态；非受控原生选择控件保留浏览器重置行为。`readOnly` 阻止值变化，但保持可聚焦。
 
 `UiInput type="number"` 渲染主题化增减按钮，同时保留原生数字输入、键盘方向键与 `min`/`max`/`step` 约束。`incrementLabel` 与 `decrementLabel` 本地化其无障碍名称（默认：`Increase value` / `Decrease value`）。按钮变化触发原生 input/change 事件以及受控 `onChange` 更新。使用 `step="any"` 时，按钮按 1 改变值并保留小数部分。禁用与只读输入会同时禁用两个按钮；转发的 ref 仍指向输入元素。
+
+`UiSearchBox` 使用 `value` 和 `onValueChange` 绑定查询词，通过 `filters` 接收筛选控件。详见[搜索组合](../../docs/zh-CN/architecture/form-control-contract.md#搜索组合)。
 
 Popover 是非模态的；DropdownMenu 提供菜单键盘导航。两者都接受 `open/defaultOpen/onOpenChange`、禁用状态与放置方式，并与 Select 共享 Overlay Runtime。
 

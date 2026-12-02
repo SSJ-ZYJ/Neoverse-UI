@@ -4,7 +4,7 @@ Status: adopted
 
 [Chinese](../zh-CN/architecture/overlay-contract.md)
 
-Neoverse-UI uses one overlay contract for anchored UI. Popover, DropdownMenu, and the four form panels share the same framework-agnostic positioning runtime and resolve their Overlay recipe from the local material scope.
+Neoverse-UI uses one overlay contract for anchored UI. Popover, DropdownMenu, and anchored form panels share the same framework-agnostic positioning runtime and resolve their Overlay recipe from the local material scope.
 
 ## Runtime ownership
 
@@ -23,6 +23,12 @@ Neoverse-UI uses one overlay contract for anchored UI. Popover, DropdownMenu, an
 
 Framework adapters do not duplicate those algorithms.
 
+The anchor and panel are measured in the panel's owning document. Resize, scroll,
+and animation-frame tracking use that document's window, including when the
+runtime is called from a parent window for a same-origin iframe. The configured
+gap custom property accepts a CSS length, including calculated lengths and
+viewport units. Percentages do not have a reference size in this contract.
+
 While open, one animation frame samples the trigger's viewport rectangle and the
 panel's layout dimensions. Only changed geometry requests a positioning write;
 unchanged frames do not rewrite coordinates. This includes layout shifts and
@@ -37,6 +43,11 @@ or scaled containing-block support to the fallback contract.
 Popover, DropdownMenu, and ContextMenu use `popover="auto"` in the preferred browser path. This supplies native top-layer stacking and light dismiss. Their fallback path keeps the same runtime-computed `position: fixed`, `top`, and `left` contract and uses a class to control visibility.
 
 Select, Combobox, MultiSelect, and DatePicker use the document overlay layer in every browser. Their panels mount at the document body, stay above ordinary content but below higher floating chrome, and retain the invocation's material scope through the portal bridge. The shared runtime owns their positioning, outside dismissal, and focus.
+
+SearchBox also uses the document overlay layer. Its filter group is fixed-positioned
+but stays under the field in the DOM, so native filter controls retain their
+form association and tab order. It opens below the full search field, matches
+its width within viewport bounds, and flips above when needed.
 
 A fixed panel in the document is not a top-layer element. Its layer token orders
 panels within their stacking context; it cannot promote them above a sibling of
@@ -96,9 +107,18 @@ The floating panel owns its narrow CSS glass rim in both layer modes. A rounded 
 
 A dismiss is a request to change controlled `open`. After the parent update, adapters reconcile the real panel with the authoritative prop. If the parent keeps `open=true`, the panel remains open instead of leaving an expanded trigger next to a hidden panel. Native toggle events are reconciled through the same policy. Tracking and dismissal cleanup capture the mounted panel so unmounting does not depend on a ref that has already been cleared.
 
+An animated native modal restores focus when it finishes closing. If the user
+presses Tab or Shift+Tab during its exit, it closes immediately so the same
+keystroke continues through the browser's normal focus order from the trigger.
+
 ## Shared-element motion
 
-Popover and DropdownMenu expand from their trigger's viewport rectangle and collapse back to it. A ContextMenu uses the invocation point; its submenu uses the parent row. Switching rows replays the entrance from the new row, but reactivating the same row does not restart it. Form panels fade in place without changing the size of their contents.
+Popover and DropdownMenu expand from their trigger's viewport rectangle and collapse back to it. A ContextMenu uses the invocation point; its submenu uses the parent row. Switching rows replays the entrance from the new row, but reactivating the same row does not restart it.
+
+Select, Combobox, MultiSelect, DatePicker, and SearchBox use the same anchored
+motion on the document layer. Panels expand from their anchor and collapse back
+to it; SearchBox uses the full field, not the filter button. Reduced motion
+skips the animated movement without changing placement, layering, or dismissal.
 
 Dialog uses the element focused immediately before opening. Pass `motionSource` in Vue or React to use a different element, such as `event.currentTarget` from a pointer handler, or pass `null` to keep the default presence effect. This prop does not change where focus returns. The source is selected at open time and measured again on dismissal, so a moved trigger remains the destination. A hidden, disconnected, or missing source falls back to the default presence effect.
 
@@ -114,7 +134,24 @@ Use `UiButton variant="danger"` for destructive confirmations such as Delete. Or
 
 ## Command palette
 
-`UiCommand` focuses its search field on open. The scrim fades while the panel scales slightly into and out of view. Selection, Escape, the close button, and the scrim request dismissal. The native modal stays in the top layer until the exit ends and then restores focus. Enabled options and the close button give press feedback without changing their hit area. Reduced motion skips the transitions and scaling but keeps the pressed color.
+`UiCommand` focuses its search field on open. The scrim fades while the panel scales slightly into and out of view. Selection, Escape, the close button, and the scrim request dismissal. Enabled options and the close button give press feedback without changing their hit area. Reduced motion skips the transitions and scaling but keeps the pressed color.
+
+The default search matches the command's label, description, group, and
+keywords by case-insensitive substring. Pass `filterItem(item, query)` to
+replace that predicate. The callback receives the nonempty, trimmed query
+with its original casing; an empty query lists all commands.
+
+## Tooltip surface
+
+`UiTooltipSurface` paints the tooltip and its pointer. It renders content
+immediately, with no default animation. The caller owns visibility, positioning,
+`role="tooltip"`, and the trigger's `aria-describedby` relationship.
+
+For an optional entrance, apply the [shared Motion `fade` preset](../../packages/motion/README.md#presence-engine)
+to a child that contains the label, for example with `class="nv-appear"`
+(`className` in React) and `data-neoverse-motion="fade"`. Keep opacity and
+filter animations off the tooltip root so the backdrop filter can sample
+the actual background from the first frame.
 
 ## Drawer
 

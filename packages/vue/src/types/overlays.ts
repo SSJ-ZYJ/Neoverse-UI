@@ -28,6 +28,7 @@ export interface CommandProps {
   open?: boolean | undefined;
   defaultOpen?: boolean;
   items: readonly CommandItem[];
+  filterItem?: (item: CommandItem, query: string) => boolean;
   placeholder?: string;
   emptyLabel?: string;
   ariaLabel?: string;

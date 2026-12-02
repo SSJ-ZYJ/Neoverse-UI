@@ -391,7 +391,6 @@ onMounted(() => {
           data-surface="auto"
           role="listbox"
           aria-multiselectable="true"
-          data-neoverse-overlay-motion="local"
         >
           <button
             v-for="(option, index) in filtered"

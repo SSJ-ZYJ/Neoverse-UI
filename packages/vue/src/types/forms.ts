@@ -14,6 +14,13 @@ export interface InputProps extends FormControlStateProps {
   decrementLabel?: string;
 }
 
+/** Controlled search input with a localized clear action */
+export interface SearchBoxProps extends FormControlStateProps {
+  modelValue?: string;
+  clearLabel?: string;
+  filterLabel?: string;
+}
+
 export type SliderValue = number | [number, number];
 export type SliderOrientation = 'horizontal' | 'vertical';
 
@@ -77,7 +84,8 @@ export interface DatePickerProps extends FormControlStateProps {
   name?: string;
   placeholder?: string;
   ariaLabel?: string;
-  firstDayOfWeek?: 0 | 1;
+  /** Sunday = 0; when omitted, use the locale's first weekday. */
+  firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   previousMonthLabel?: string;
   nextMonthLabel?: string;
   todayLabel?: string;
@@ -96,6 +104,7 @@ export interface ComboboxOption {
 export interface ComboboxProps extends FormControlStateProps {
   modelValue?: FormControlValue | null;
   options: readonly ComboboxOption[];
+  filterOption?: (option: ComboboxOption, query: string) => boolean;
   placeholder?: string;
   emptyLabel?: string;
   allowCustom?: boolean;

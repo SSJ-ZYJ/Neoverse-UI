@@ -25,6 +25,7 @@ export type {
   OverlayViewport,
   ResolveAnchoredPositionOptions,
 } from './anchored-overlay/types.js';
+export { resolveCalendarWeekStart } from './calendar-week.js';
 export { closeModalWithMotion, ownsDocumentModalKeyboard } from './document-modal.js';
 export { createDrawerController, type DrawerController } from './drawer.js';
 export {
@@ -32,4 +33,5 @@ export {
   bridgeDialogMaterialScope,
   bridgePortalMaterialScope,
 } from './material-scope.js';
+export { filterComboboxOptions, filterCommandItems } from './option-matching.js';
 export { acquireNativeScrollbarHiding } from './scrollbar/scrollbar-owner.js';

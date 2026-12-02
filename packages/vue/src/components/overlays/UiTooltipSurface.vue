@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { presenceAppearClassName } from '@neoverse-ui/motion';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, useAttrs } from 'vue';
 import type { TooltipSurfaceProps } from '../../types';
-import { presence } from '../motion/presence';
 
 defineOptions({ inheritAttrs: false });
 
@@ -14,7 +12,6 @@ const props = withDefaults(defineProps<TooltipSurfaceProps>(), {
 const attrs = useAttrs();
 const classes = computed(() => [
   'ui-tooltip-surface',
-  presenceAppearClassName,
   getSurfaceClass('auto', 'compactOverlay'),
   `ui-tooltip-surface--${props.variant}`,
 ]);
@@ -27,7 +24,7 @@ const forwardedAttrs = computed(() => {
 <template>
   <component
     :is="props.as"
-    v-bind="{ ...forwardedAttrs, ...presence('veil') }"
+    v-bind="forwardedAttrs"
     :class="[classes, attrs.class]"
     :style="attrs.style"
     data-surface="auto"
@@ -35,6 +32,6 @@ const forwardedAttrs = computed(() => {
     data-neoverse-surface-overflow="visible"
     data-neoverse-tooltip-surface
   >
-    <span class="ui-tooltip-surface__content" :class="presenceAppearClassName"><slot /></span>
+    <slot />
   </component>
 </template>

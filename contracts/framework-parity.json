@@ -144,7 +144,15 @@
       "name": "UiPagination",
       "vueType": "PaginationProps",
       "reactType": "UiPaginationProps",
-      "props": ["page", "totalPages", "ariaLabel", "previousLabel", "nextLabel", "pageLabel"]
+      "props": [
+        "page",
+        "totalPages",
+        "ariaLabel",
+        "previousLabel",
+        "nextLabel",
+        "pageLabel",
+        "formatPageLabel"
+      ]
     },
     {
       "name": "UiEmptyState",
@@ -458,6 +466,19 @@
       }
     },
     {
+      "name": "UiSearchBox",
+      "vueType": "SearchBoxProps",
+      "reactType": "UiSearchBoxProps",
+      "props": ["disabled", "validation", "clearLabel", "filterLabel"],
+      "aliases": {
+        "value": ["modelValue", "value"],
+        "readonly": ["readonly", "readOnly"]
+      },
+      "slots": {
+        "filters": "filters"
+      }
+    },
+    {
       "name": "UiOTPInput",
       "vueType": "OTPInputProps",
       "reactType": "UiOTPInputProps",
@@ -604,6 +625,7 @@
         "placeholder",
         "emptyLabel",
         "allowCustom",
+        "filterOption",
         "name",
         "validation",
         "disabled",
@@ -645,6 +667,7 @@
         "open",
         "defaultOpen",
         "items",
+        "filterItem",
         "placeholder",
         "emptyLabel",
         "ariaLabel",
@@ -702,9 +725,11 @@
         "previousLabel",
         "nextLabel",
         "pageLabel",
+        "formatPageLabel",
         "selectedLabel",
         "selectAllLabel",
-        "selectRowLabel"
+        "selectRowLabel",
+        "formatSelectRowLabel"
       ]
     },
     {

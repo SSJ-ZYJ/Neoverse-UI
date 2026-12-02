@@ -105,6 +105,7 @@ export {
   type UiRadioGroupOption,
   type UiRadioGroupProps,
 } from './components/forms/radio-group.js';
+export { UiSearchBox, type UiSearchBoxProps } from './components/forms/search-box.js';
 export { UiSelect, type UiSelectOption, type UiSelectProps } from './components/forms/select.js';
 export {
   type SliderOrientation,

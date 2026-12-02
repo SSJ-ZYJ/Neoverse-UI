@@ -1120,6 +1120,29 @@
       }
     },
     {
+      "name": "UiSearchBox",
+      "material": ["group", "inset"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "apps/playground/src/fixtures/react/SearchBoxFixture.tsx",
+        "tests/e2e/components/forms.spec.ts"
+      ],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
       "name": "UiOTPInput",
       "material": ["inset"],
       "track": "canonical-shared",

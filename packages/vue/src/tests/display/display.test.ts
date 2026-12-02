@@ -111,6 +111,7 @@ describe('display components', () => {
 
     const tooltip = mount(UiTooltipSurface, {
       props: { variant: 'accent' },
+      attrs: { role: 'tooltip' },
       slots: { default: '12 contributions' },
     });
     expect(tooltip.classes()).toEqual(
@@ -122,8 +123,8 @@ describe('display components', () => {
     );
     expect(tooltip.attributes('data-neoverse-surface-hover')).toBe('static');
     expect(tooltip.attributes()).toHaveProperty('data-neoverse-tooltip-surface');
-    expect(tooltip.get('.ui-tooltip-surface__content').text()).toBe('12 contributions');
-    expect(tooltip.get('.ui-tooltip-surface__content').classes()).toContain('nv-appear');
+    expect(tooltip.attributes('role')).toBe('tooltip');
+    expect(tooltip.text()).toBe('12 contributions');
 
     const skeleton = mount(UiSkeleton, { props: { variant: 'circle' } });
     expect(skeleton.attributes('aria-hidden')).toBe('true');

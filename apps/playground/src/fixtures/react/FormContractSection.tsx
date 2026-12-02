@@ -9,13 +9,17 @@ import {
   UiTextarea,
 } from '@neoverse-ui/react';
 import { useState } from 'react';
+import type { Locale } from '../../content/locale';
 import { createChannelOptions, createRuntimeOptions, type FixtureCopy } from './fixture-copy';
+import SearchBoxFixture from './SearchBoxFixture';
 
 export default function FormContractSection({
   copy,
+  locale,
   contractMode,
 }: {
   copy: FixtureCopy;
+  locale: Locale;
   contractMode: boolean;
 }) {
   const [email, setEmail] = useState('runtime@neoverse.dev');
@@ -164,6 +168,8 @@ export default function FormContractSection({
           </UiSwitch>
         </div>
       </div>
+
+      <SearchBoxFixture locale={locale} contractMode={contractMode} />
 
       <output className="text-caption text-secondary" data-react-form-state aria-live="polite">
         {email} · {notes} · {String(runtime)} · {String(channel)} · {String(notifications)} ·{' '}

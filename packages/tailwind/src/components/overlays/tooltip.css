@@ -242,16 +242,3 @@
     }
   }
 }
-
-@layer neoverse.motion {
-  /* Root opacity/filter would isolate the sampled plate during entrance,
-     making backdrop blur pop in only after the animation ends. Animate the
-     label separately; keep the complete material plate stable from frame one. */
-  .ui-tooltip-surface.nv-appear {
-    animation: none;
-  }
-
-  .ui-tooltip-surface__content.nv-appear {
-    animation-fill-mode: backwards;
-  }
-}

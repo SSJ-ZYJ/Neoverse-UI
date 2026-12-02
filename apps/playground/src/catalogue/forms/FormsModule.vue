@@ -15,6 +15,7 @@ import QaPreviewMatrix from '../../features/stage/QaPreviewMatrix.vue';
 import TextControlContractFixture from '../../fixtures/TextControlContractFixture.vue';
 import MaterialBackdrop from '../materials/MaterialBackdrop.vue';
 import FormContractFixture from './FormContractFixture.vue';
+import SearchBoxExample from './SearchBoxExample.vue';
 
 const contractMode = new URLSearchParams(window.location.search).has('contract-fixtures');
 
@@ -395,5 +396,6 @@ const releaseChannelOptions = computed(() => [
     </LabSpecimenSection>
     <FormContractFixture v-if="contractMode" />
     <TextControlContractFixture v-if="contractMode" />
+    <SearchBoxExample v-if="contractMode" :locale="props.locale" contract-mode />
   </div>
 </template>

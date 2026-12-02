@@ -67,8 +67,9 @@ its endpoint once.
 - `.nv-appear` (or `presenceAppearClassName`) plays the preset on first
   render with zero JavaScript — mount-time entrances for spinners, check
   marks, tooltips.
-- `.nv-vanish` + `useUiPresence()` / `<UiPresence show>` in React: an
-  animation-driven exit that unmounts on `animationend`.
+- `.nv-vanish` drives the shared `UiPresence` exit in Vue and React, and React's
+  `useUiPresence()` hook. The element stays mounted until its applied exit
+  finishes or is canceled. If no exit animation applies, it unmounts immediately.
 - `.nv-presence`: zero-JS enter/exit for top-layer `[popover]` surfaces via
   `@starting-style` + `allow-discrete`. Enter and exit are both interruptible:
   CSS transitions re-target from the current frame, and entering/exiting

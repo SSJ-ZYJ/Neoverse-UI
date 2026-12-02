@@ -106,6 +106,7 @@ UiSelect
 UiNumberInput
 UiSlider
 UiInputGroup
+UiSearchBox
 UiOTPInput
 UiCombobox
 UiMultiSelect

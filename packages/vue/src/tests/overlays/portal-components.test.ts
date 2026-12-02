@@ -58,10 +58,14 @@ describe('portal components', () => {
       ariaLabel: 'Pages',
       previousLabel: 'Previous',
       nextLabel: 'Next',
-      pageLabel: 'Page',
+      pageLabel: 'Sheet',
     };
     const wrapper = mount(UiPagination, { props });
     expect(wrapper.get('[aria-current="page"]').text()).toBe('5');
+    expect(wrapper.get('[aria-current="page"]').attributes('aria-label')).toBe('Sheet 5');
+    await wrapper.setProps({ formatPageLabel: (page) => `${page} ページ目` });
+    expect(wrapper.get('[aria-current="page"]').attributes('aria-label')).toBe('5 ページ目');
+    expect(wrapper.get('[aria-label="12 ページ目"]').text()).toBe('12');
     await wrapper.get('[aria-label="Next"]').trigger('click');
     expect(wrapper.emitted('update:page')?.[0]).toEqual([6]);
     await wrapper.setProps({ page: 1 });

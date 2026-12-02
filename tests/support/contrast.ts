@@ -23,6 +23,7 @@ type ContrastTarget =
   | string
   | { border: string }
   | { fill: string }
+  | { placeholder: string }
   | { text: string; plate: string };
 
 export function measureContrast(targets: readonly ContrastTarget[]): ContrastSample[] {
@@ -90,7 +91,9 @@ export function measureContrast(targets: readonly ContrastTarget[]): ContrastSam
           ? target.border
           : 'fill' in target
             ? target.fill
-            : target.text;
+            : 'placeholder' in target
+              ? target.placeholder
+              : target.text;
     for (const element of document.querySelectorAll(selector)) {
       const rect = element.getBoundingClientRect();
       const style = getComputedStyle(element);
@@ -98,7 +101,8 @@ export function measureContrast(targets: readonly ContrastTarget[]): ContrastSam
       let background: [number, number, number];
       let paint = style.color;
       let underlay: [number, number, number];
-      if (typeof target === 'string') {
+      if (typeof target === 'string' || 'placeholder' in target) {
+        if (typeof target !== 'string') paint = getComputedStyle(element, '::placeholder').color;
         background = backdrop(element);
         underlay = background;
       } else if ('plate' in target) {

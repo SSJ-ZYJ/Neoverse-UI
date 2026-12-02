@@ -32,6 +32,7 @@ The canonical control set is:
 - `UiInput`, `UiTextarea`, and `UiSelect` for text and selection input. `UiInput` and `UiTextarea` mirror the caret above their Glass fields; selection, IME composition, masked, email, number and other types without a text selection, and forced colors keep the browser caret. Readonly and disabled controls do not paint an insertion caret. The host `class` and `style` land on the textarea shell, so a width constraint keeps the resize handle, edge treatment and shadow attached to the visible field.
 - `UiCheckbox`, `UiRadioGroup`, and `UiSwitch` for choice input.
 - `UiNumberInput`, `UiSlider`, `UiInputGroup`, and `UiOTPInput` for stepped, ranged, composed, and segmented entry. They reuse the same validation vocabulary, disabled/readonly blocking, and `aria-invalid` precedence. `UiInputGroup` paints one shared field surface behind the control, prefix, and suffix. It never owns a value.
+- `UiSearchBox` for search text and optional consumer-owned filters.
 - `UiField` for label, description, required marker, control placement, and validation message composition.
 
 When the insertion point moves without a text edit, the mirrored caret stretches toward it horizontally on the same row and along the direct path between rows in a textarea. The leading edge arrives first; the trailing edge catches up, restoring the normal bar and its blink. Retargeting starts from the currently painted shape. The glide token caps the duration, and text changes, control scrolling, and reduced motion place the caret directly at the insertion point.
@@ -60,6 +61,9 @@ material-specific gradients or backdrop filters.
 | Contract | Vue | React |
 | --- | --- | --- |
 | Text value | `v-model` | native `value/defaultValue/onChange` |
+| SearchBox query | `v-model` (`modelValue` / `update:modelValue`) | `value` / `onValueChange` |
+| SearchBox filters | `#filters` | `filters` (`ReactNode`) |
+| SearchBox filter label | `filterLabel` | `filterLabel` |
 | Checkbox / Switch value | `v-model<boolean>` | `checked/defaultChecked/onChange` plus `onCheckedChange` |
 | RadioGroup value | `v-model<string \| number>` | `value/defaultValue` plus `onValueChange` |
 | Readonly | `readonly` | `readOnly` |
@@ -90,6 +94,55 @@ Form popovers follow the [document overlay layer](overlay-contract.md#top-layer-
 Adding or removing a MultiSelect tag keeps the field's slots in motion: new tags
 fade in, removed tags fade in place, and the remaining tags and input glide to
 their new positions. Reduced motion places every change immediately.
+
+`UiCombobox` matches labels, descriptions, and keywords by case-insensitive
+substring by default. `filterOption(option, query)` replaces that predicate
+for nonempty queries. The callback receives the original casing with leading
+and trailing whitespace removed. Empty queries show all options. With
+`allowCustom`, an exact existing label is not offered as a custom value,
+even if the custom predicate excludes that option.
+
+`UiDatePicker` infers the first column of the calendar from `locale`, or the
+environment's locale when it is omitted. `firstDayOfWeek` overrides it with a
+number from `0` (Sunday) to `6` (Saturday). Home and End use the same week
+boundary as the displayed calendar.
+
+## Search composition
+
+`UiSearchBox` reuses the grouped field surface for a native `input` with fixed
+`type="search"` and an inline clear button. Native input attributes such as
+`id`, `name`, `placeholder`, `aria-label`, and data attributes go to the input.
+Class (`class` in Vue, `className` in React), style, and the local
+`data-neoverse-material` scope apply to the wrapper. Give the input an accessible
+name with an associated label or `aria-label`.
+
+The string query is consumer-controlled and defaults to empty when omitted.
+`disabled`, `readonly` / `readOnly`, and `validation` apply to the search
+input; an explicit `aria-invalid` takes precedence. The clear button appears
+only for a nonempty editable query and returns focus to the input after
+activation. Its accessible name is `clearLabel`, which defaults to `Clear search`.
+Enter in the query retains native form submission.
+
+Optional filters are arbitrary controls inside a dropdown that starts closed.
+Click or tap the query input, or press ArrowDown in it, to open the dropdown
+without moving focus. Focusing the input alone does not open it. The trailing
+filter button toggles the dropdown with click, tap, Enter, or Space, even when
+the query is disabled or readonly. `filterLabel` names both the button and the
+dropdown's `group`, defaulting to `Filters`. The button exposes the open state
+with `aria-expanded` and references the group with `aria-controls`.
+
+Tab moves through the controls in DOM order without a focus trap. An outside
+press or focus moving outside the field and its filter overlays closes the
+dropdown without pulling focus back. Escape first closes an open nested Select
+listbox, then closes the filter dropdown and returns focus to the input or
+filter button that opened it. Once both are closed, Escape in the input clears
+a nonempty editable query. Escape does not interfere with IME composition.
+
+The filter group follows the [document-layer placement](overlay-contract.md#top-layer-behavior)
+and [anchored motion](overlay-contract.md#shared-element-motion) contracts.
+Consumers own filter values and their disabled or readonly state. Opening or
+closing the dropdown and clearing the query do not reset filters. SearchBox does
+not create a form, own search data, run matching, or fetch results.
 
 ## Field composition
 

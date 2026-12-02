@@ -12,6 +12,16 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+function cssAnimation(animationName: string) {
+  return Object.assign(new EventTarget(), { animationName, playState: 'running' });
+}
+
+function registerAnimations(node: Element, animations: () => EventTarget[]) {
+  Object.defineProperty(node, 'getAnimations', {
+    value: () => (node.classList.contains('nv-vanish') ? animations() : []),
+  });
+}
+
 describe('Presence', () => {
   it('maps variants and origins onto the shared Motion attributes', () => {
     expect(presence('pop', 'top')).toEqual({
@@ -21,7 +31,7 @@ describe('Presence', () => {
     expect(presence('fade')).toEqual({ 'data-neoverse-motion': 'fade' });
   });
 
-  it('keeps content mounted through exit and supports an interrupted departure', async () => {
+  it('keeps visible content through a real exit and ignores an interrupted departure', async () => {
     const wrapper = mount(UiPresence, {
       attachTo: document.body,
       props: { show: true, variant: 'pop', origin: 'top', as: 'span' },
@@ -34,48 +44,56 @@ describe('Presence', () => {
     expect(wrapper.attributes('data-neoverse-motion-origin')).toBe('top');
     expect(wrapper.classes()).toContain('nv-appear');
     expect(wrapper.classes()).not.toContain('nv-vanish');
+    const mounted = wrapper.element;
+    const firstExit = cssAnimation('nv-vanish');
+    const secondExit = cssAnimation('nv-vanish');
+    const unrelated = cssAnimation('spinner');
+    let exit = firstExit;
+    registerAnimations(mounted, () => [unrelated, exit]);
 
-    await wrapper.setProps({ show: false });
-    expect(wrapper.find('[data-test-presence]').exists()).toBe(true);
-    expect(wrapper.classes()).toContain('nv-vanish');
+    try {
+      await wrapper.setProps({ show: false });
+      expect(wrapper.find('[data-test-presence]').element).toBe(mounted);
+      expect(wrapper.classes()).toContain('nv-vanish');
 
-    await wrapper.setProps({ show: true });
-    expect(wrapper.find('[data-test-presence]').exists()).toBe(true);
-    expect(wrapper.classes()).not.toContain('nv-vanish');
+      await wrapper.setProps({ show: true });
+      expect(wrapper.find('[data-test-presence]').element).toBe(mounted);
+      expect(wrapper.classes()).not.toContain('nv-vanish');
 
-    await wrapper.setProps({ show: false });
-    const animationEnd = new Event('animationend', { bubbles: true }) as AnimationEvent;
-    Object.defineProperty(animationEnd, 'animationName', { value: 'nv-vanish' });
-    wrapper.element.dispatchEvent(animationEnd);
-    await nextTick();
+      exit = secondExit;
+      await wrapper.setProps({ show: false });
+      firstExit.dispatchEvent(new Event('cancel'));
+      unrelated.dispatchEvent(new Event('finish'));
+      await nextTick();
+      expect(wrapper.find('[data-test-presence]').element).toBe(mounted);
 
-    expect(wrapper.find('[data-test-presence]').exists()).toBe(false);
-    wrapper.unmount();
+      secondExit.dispatchEvent(new Event('finish'));
+      await nextTick();
+      expect(wrapper.find('[data-test-presence]').exists()).toBe(false);
+    } finally {
+      wrapper.unmount();
+    }
   });
 
-  it('interprets millisecond exit tokens without treating them as seconds', async () => {
-    vi.useFakeTimers();
-    const computedStyle = vi.spyOn(window, 'getComputedStyle').mockReturnValue({
-      getPropertyValue: () => '140ms',
-    } as unknown as CSSStyleDeclaration);
+  it('unmounts on hide when no exit animation is registered, even with a scoped exit token', async () => {
     const wrapper = mount(UiPresence, {
       attachTo: document.body,
-      props: { show: true },
-      attrs: { 'data-test-presence-timer': '' },
-      slots: { default: 'Timed presence' },
+      props: { show: false },
+      attrs: { 'data-test-presence': '', style: '--neoverse-motion-exit-duration: 2s' },
+      slots: { default: 'Presence content without motion CSS' },
     });
 
-    await wrapper.setProps({ show: false });
-    await vi.advanceTimersByTimeAsync(189);
-    expect(wrapper.find('[data-test-presence-timer]').exists()).toBe(true);
+    try {
+      expect(wrapper.find('[data-test-presence]').exists()).toBe(false);
+      await wrapper.setProps({ show: true });
+      const mounted = wrapper.get('[data-test-presence]').element;
+      registerAnimations(mounted, () => []);
 
-    await vi.advanceTimersByTimeAsync(1);
-    await nextTick();
-    expect(wrapper.find('[data-test-presence-timer]').exists()).toBe(false);
-
-    computedStyle.mockRestore();
-    vi.useRealTimers();
-    wrapper.unmount();
+      await wrapper.setProps({ show: false });
+      expect(wrapper.find('[data-test-presence]').exists()).toBe(false);
+    } finally {
+      wrapper.unmount();
+    }
   });
 });
 

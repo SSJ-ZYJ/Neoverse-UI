@@ -42,6 +42,7 @@
 @import './components/forms/otp-input.css';
 @import './components/forms/input-group.css';
 @import './components/forms/select.css';
+@import './components/forms/search-box.css';
 @import './components/forms/choice.css';
 @import './components/forms/combobox.css';
 @import './components/forms/date-picker.css';

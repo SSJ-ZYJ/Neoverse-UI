@@ -3,7 +3,7 @@ import { attachLayoutReflow, attachSelectionIndicator } from '@neoverse-ui/motio
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { PaginationProps } from '../../types';
 
-const props = defineProps<PaginationProps>();
+const props = withDefaults(defineProps<PaginationProps>(), { pageLabel: 'Page' });
 const emit = defineEmits<{ 'update:page': [value: number] }>();
 const navigation = ref<HTMLElement | null>(null);
 const track = ref<HTMLElement | null>(null);
@@ -96,7 +96,7 @@ function change(page: number): void {
           class="ui-pagination__button nv-appear"
           data-neoverse-motion="fade"
           :class="{ 'ui-pagination__button--current': current === entry }"
-          :aria-label="`${pageLabel} ${entry}`"
+          :aria-label="props.formatPageLabel?.(entry) ?? `${pageLabel} ${entry}`"
           :aria-current="current === entry ? 'page' : undefined"
           @click="change(entry)"
         >

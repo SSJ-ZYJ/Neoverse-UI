@@ -135,7 +135,7 @@ test('badge and status keep labels accessible while hiding decorative elements',
   expect(html).toContain('ui-status-indicator__label">Waiting');
 });
 
-test('skeleton dimensions preserve caller styles and tooltips use shared entrance attributes', () => {
+test('skeleton dimensions preserve caller styles and tooltips forward their semantics', () => {
   const html = renderToStaticMarkup(
     <UiSkeleton
       variant="rect"
@@ -159,7 +159,7 @@ test('skeleton dimensions preserve caller styles and tooltips use shared entranc
   );
   expect(tooltip).toContain('<aside');
   expect(tooltip).toContain('role="tooltip"');
-  expect(tooltip).toContain('data-neoverse-motion="veil"');
+  expect(tooltip).toContain('>Hint</aside>');
   expect(tooltip).toContain('data-neoverse-surface-overflow="visible"');
 });
 

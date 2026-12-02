@@ -265,7 +265,6 @@ export function UiSelect({
           }}
           className={popoverClasses}
           role="listbox"
-          data-neoverse-overlay-motion="local"
         >
           {options.map((option) => {
             const selectedOption = String(option.value) === String(value ?? '');

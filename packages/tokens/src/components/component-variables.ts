@@ -20,6 +20,7 @@ import { formControlCssVariables } from './forms/form-control.js';
 import { inputGroupCssVariables } from './forms/input-group.js';
 import { multiselectCssVariables } from './forms/multiselect.js';
 import { otpInputCssVariables } from './forms/otp-input.js';
+import { searchBoxCssVariables } from './forms/search-box.js';
 import { sliderCssVariables } from './forms/slider.js';
 import { breadcrumbCssVariables } from './navigation/breadcrumb.js';
 import { dockCssVariables } from './navigation/dock.js';
@@ -73,6 +74,7 @@ export const componentCssVariables = {
   formControl: formControlCssVariables,
   slider: sliderCssVariables,
   inputGroup: inputGroupCssVariables,
+  searchBox: searchBoxCssVariables,
   otpInput: otpInputCssVariables,
   progress: progressCssVariables,
   spinner: spinnerCssVariables,

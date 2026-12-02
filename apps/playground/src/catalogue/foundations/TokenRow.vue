@@ -4,6 +4,7 @@ import type { Locale, LocalizedText } from '../../content/playground-content';
 import { localize } from '../../content/playground-content';
 import type { LayoutPreviewRole } from '../../runtime/playground-types';
 import { resolvedTheme } from '../../runtime/theme-state';
+import { formatResolvedColor } from './resolved-color';
 
 type TokenPreview = 'color' | 'layout' | 'radius' | 'border' | 'border-style' | 'shadow';
 
@@ -24,27 +25,6 @@ const swatchElement = ref<HTMLElement | null>(null);
 const layoutMeasureElement = ref<HTMLElement | null>(null);
 const resolvedColor = ref('');
 const resolvedLayoutValue = ref('');
-
-function formatResolvedColor(value: string): string {
-  const match = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(value);
-  if (match === null) {
-    return value;
-  }
-
-  const alpha = match[4];
-  if (alpha !== undefined && Number(alpha) === 0) {
-    return 'transparent';
-  }
-
-  if (alpha === undefined || Number(alpha) >= 1) {
-    const toHex = (channel: string | undefined): string =>
-      Number(channel).toString(16).padStart(2, '0');
-    return `#${toHex(match[1])}${toHex(match[2])}${toHex(match[3])}`;
-  }
-
-  const roundedAlpha = Math.round(Number(alpha) * 100) / 100;
-  return `rgba(${match[1]}, ${match[2]}, ${match[3]}, ${roundedAlpha})`;
-}
 
 function updateResolvedColor(): void {
   if (props.preview !== 'color' || swatchElement.value === null) {

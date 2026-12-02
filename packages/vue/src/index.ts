@@ -46,6 +46,7 @@ export { default as UiMultiSelect } from './components/forms/UiMultiSelect.vue';
 export { default as UiNumberInput } from './components/forms/UiNumberInput.vue';
 export { default as UiOTPInput } from './components/forms/UiOTPInput.vue';
 export { default as UiRadioGroup } from './components/forms/UiRadioGroup.vue';
+export { default as UiSearchBox } from './components/forms/UiSearchBox.vue';
 export { default as UiSelect } from './components/forms/UiSelect.vue';
 export { default as UiSlider } from './components/forms/UiSlider.vue';
 export { default as UiSwitch } from './components/forms/UiSwitch.vue';
@@ -187,6 +188,7 @@ export type {
   ScrollAreaOrientation,
   ScrollAreaProps,
   ScrollbarProps,
+  SearchBoxProps,
   SegmentedControlProps,
   SegmentedControlShape,
   SegmentedControlSize,

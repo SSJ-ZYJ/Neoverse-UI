@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/vue/README.md -->
-<!-- Source-SHA256: 3ce43d41c0e72f9849e6ddeaa64097b3f7260d491eba86d3f8ead476866ef283 -->
+<!-- Source-SHA256: 32dd65e3eb1d0d0e27513212b8b38093e0f79c0974e82251e9b550f51fcf59f9 -->
 
 Neoverse-UI 设计系统的 Vue 3 组件，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.zh-CN.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -27,9 +27,11 @@ Vue `>=3.5 <4` 是必需的 peer dependency。Field 与选择控件的 ID 使用
 
 ## 公开组件
 
-`UiButton`、`UiIconButton`、`UiAction`、`UiBreadcrumb`、`UiNavigationItem`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiControlSurface`、`UiDock`、`UiSurface`、`UiCard`、`UiProse`、`UiCodeBlock`、`UiInput`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiField`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiPopover`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiTable`、`UiDisclosure`、`UiBadge`、`UiStatusIndicator`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag`、`UiDivider`、`UiDataTable`、`UiScrollbar`、`UiScrollArea`、`UiNotice`、`UiTooltipSurface`、`UiPresence`、`UiTerminalSurface`、`UiTerminalLine`、`UiTerminalTranscript`、`UiTerminalPrompt`、`UiTerminalEcho`、`UiStatCard`、`UiTimeline` 与 `UiStepFlow` 从包根导出。
+`UiButton`、`UiIconButton`、`UiAction`、`UiBreadcrumb`、`UiNavigationItem`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiControlSurface`、`UiDock`、`UiSurface`、`UiCard`、`UiProse`、`UiCodeBlock`、`UiInput`、`UiSearchBox`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiField`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiPopover`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiTable`、`UiDisclosure`、`UiBadge`、`UiStatusIndicator`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag`、`UiDivider`、`UiDataTable`、`UiScrollbar`、`UiScrollArea`、`UiNotice`、`UiTooltipSurface`、`UiPresence`、`UiTerminalSurface`、`UiTerminalLine`、`UiTerminalTranscript`、`UiTerminalPrompt`、`UiTerminalEcho`、`UiStatCard`、`UiTimeline` 与 `UiStepFlow` 从包根导出。
 
-`UiTooltipSurface` 为标签做动画，同时从第一帧起完整应用材质板与背景模糊。不要把不透明度与滤镜动画放在它的根节点上：它们会把材质板与真实背景隔离，使模糊只在入场结束后出现。定位、触发状态与展开语义仍归消费项目负责。
+`UiSearchBox` 使用 `v-model` 绑定查询词，通过 `#filters` 插槽接收筛选控件。详见[搜索组合](../../docs/zh-CN/architecture/form-control-contract.md#搜索组合)。
+
+`UiTooltipSurface` 立即呈现材质和内容。无障碍关联与可选动效组合见[提示表面](../../docs/zh-CN/architecture/overlay-contract.md#提示表面)。
 
 `UiBadge` 的 `sm` / `md` / `lg` 尺寸共享 `--neoverse-badge-font-family` 与 `--neoverse-badge-font-weight`。字号遵循共享标签尺度（16px 根字号下为 13 / 14 / 16px）；各尺寸的行高与内边距保留既有几何。
 

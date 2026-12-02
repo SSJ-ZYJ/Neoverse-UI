@@ -24,6 +24,7 @@ export const familyPages = {
   actions: ['controls-button', 'controls-icon-button', 'controls-action'],
   forms: [
     'forms-input',
+    'forms-search-box',
     'forms-number-input',
     'forms-textarea',
     'forms-select',

@@ -43,13 +43,13 @@ running every theme, width, and language combination.
 
 | Spec | Covers |
 | --- | --- |
-| `components/forms.spec.ts` | Field wiring, text submission and IME, Select keyboard and controlled rejection, readonly choice submission and consumer reset, number inputs, accessibility roles |
-| `components/form-feedback.spec.ts` | Pointer and Tab focus, dark form plate contrast, InputGroup material continuity, and form popup and MultiSelect tag motion |
+| `components/forms.spec.ts` | Field wiring, text submission and IME, Select keyboard and controlled rejection, readonly choice submission and consumer reset, number inputs, SearchBox pointer and keyboard activation, outside and Tab dismissal, nested Escape order, full-field anchored entry and exit, reduced motion, query clearing, filter independence and native submission, accessibility roles |
+| `components/form-feedback.spec.ts` | Pointer and Tab focus, caret painting and motion, dark form and SearchBox contrast, SearchBox filters with a locked query, InputGroup material continuity, anchored form popup motion and stacking, and MultiSelect tag motion |
 | `overlays/overlays.spec.ts` | Dialog, popover and dropdown lifecycle, dismissal, focus return, anchor tracking, tooltip and toast behavior, unified overlay typography and destructive confirmation |
-| `overlays/image-preview.spec.ts` | Image preview entrance, exit and zoom motion, toolbar press feedback, direct panning, focus return and reduced motion in both adapters |
-| `overlays/command.spec.ts` | Command search, selection, entrance and exit motion, press feedback, dismissal, focus return, and reduced motion in both adapters |
+| `overlays/image-preview.spec.ts` | Image preview entrance, exit and zoom motion, toolbar press feedback, direct panning, focus return, Tab after Escape, and reduced motion in both adapters |
+| `overlays/command.spec.ts` | Command search, selection, entrance and exit motion, press feedback, dismissal, focus return, Tab and Shift+Tab after Escape, and reduced motion in both adapters |
 | `overlays/context-menu.spec.ts` | Cursor menu and submenu lifecycle, keyboard entry, hover wash, parent rim and positioning corrections, viewport clamping, touch and no-Popover fallback, native menu passthrough |
-| `overlays/overlay-layering.spec.ts` | Modal drawer and higher-layer toolbar hit testing, anchored fallback overlap and dismissal |
+| `overlays/overlay-layering.spec.ts` | Modal drawer and higher-layer toolbar hit testing, anchored fallback overlap and dismissal, calculated gaps and iframe viewport placement |
 | `components/navigation.spec.ts` | Breadcrumb links and hover feedback, dock links and trailing content, step flow, navigation-item feedback and marker geometry |
 | `components/dock-indicator.spec.ts` | Shared indicator motion and settling in Vue and React, reduced motion, compact geometry and magnified preview |
 | `components/segmented-control.spec.ts` | Segmented control direction keys and roving tab stop, rejected and disabled reconciliation, held-drag preview and release commit, theme icon and language label geometry, Aurora Glass well, and pill/rounded outer-inner shape pairing |
@@ -61,18 +61,19 @@ running every theme, width, and language combination.
 | `motion/motion-hierarchy.spec.ts` | Promoted Motion section, right-hand Inspector category switching, distinct-scene zero-flash transitions |
 | `materials/materials.spec.ts` | Solid opacity and contrast, Glass tier paint and reduced transparency, adapter/portal paint, Prose and focus |
 | `materials/material-scopes.spec.ts` | All nine parent/child material combinations, unknown and removed boundaries, all seven Surface Roles across Solid/Frosted/Glass in Light and Dark, local Tabs material overrides and shared Glass edge ownership, Solid/Frosted navigation plate depth, Frosted non-optical isolation and nested blur suppression, contrast, reduced transparency state preservation, forced colors, and scroll stability |
-| `materials/component-materials.spec.ts` | Component-level three-material integration across controls, forms, tooltip pointers, avatars, status plates, terminals, Prose, explicit Frosted surfaces, portaled dialog scope bridging, and zero Glass canvas on pure Solid/Frosted pages |
+| `materials/component-materials.spec.ts` | Component-level three-material integration across controls, forms, tooltip first-frame legibility and pointers, avatars, status plates, terminals, Prose, explicit Frosted surfaces, portaled dialog scope bridging, and zero Glass canvas on pure Solid/Frosted pages |
 | `materials/glass-runtime.spec.ts` | One shared noninteractive renderer canvas, fixed placement, theme stability, context loss/restore, on-demand allocation (a pure Solid page keeps zero optical resources and releases them), runtime reduced transparency, forced colors and adapter lifecycle |
 | `accessibility/layout.spec.ts` | Control size baseline in both adapters, badge type scale, 24px minimum target, no implicit specimen magnification, table caption placement and corner consistency across previews and composition scenes |
 | `accessibility/contrast.spec.ts` | WCAG contrast floors for the primary, secondary and muted text roles in both themes |
 | `playground/playground.spec.ts` | Explorer disclosure and specimen search, theme and layout continuity on reload, preview persistence and reading position, browser history and deep links, drawer focus, responsive shell overflow |
 | `materials/material-switching.spec.ts` | Three-material desktop and touch switching, specimen form/zoom/scroll continuity, last-request-wins, appearance snapshot cleanup, Solid status and selection |
 | `playground/playground-stage.spec.ts` | Focused stage canvas, stage background switcher and persistence, specimen move handle and Home recentering, preview zoom, wheel zoom around the pointer, magnified pan without clipping the shadow, chrome and heading above a magnified preview |
-| `playground/playground-specimens.spec.ts` | Catalogue previews at their own size, Colors gallery, Markdown article composition, material switching and typography, specimen title hierarchy, and focused and QA galleries |
+| `playground/playground-specimens.spec.ts` | Catalogue previews at their own size, Markdown article composition, material switching and typography, specimen title hierarchy, and focused and QA galleries |
+| `playground/playground-colors.spec.ts` | Primitive and semantic color previews, token overrides, and gallery overflow |
 | `playground/playground-composition.spec.ts` | Composition presets and reset without remounting, dynamic focus fallback, mobile composition drawer, preset geometry at representative widths in both languages, reduced motion, anchored overlay isolation and cleanup |
 | `playground/playground-inspector.spec.ts` | Inspector edits shared with Button, Badge, SegmentedControl, Select, Checkbox, Tabs, Card and Dock |
 | `playground/playground-shell.spec.ts` | Isolated specimen frame, desktop and mobile toolbar, fixed sidebar headings and top and bottom fades, Giscus themes, direct Explorer leaves, demo destinations, React fixture link |
-| `parity/parity.spec.ts` | Every React adapter renders, theme resolution, shared control names |
+| `parity/parity.spec.ts` | Every React adapter renders, theme resolution, shared control names, and calendar week navigation |
 
 The cross-browser configuration runs forms, overlays and their layering,
 context menu, navigation, segmented control, surfaces, motion, parity, and

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { adapters, expect, test } from '../../support/e2e';
+import { adapters, expect, expectTabAfterModalEscape, test } from '../../support/e2e';
 
 async function holdButton(page: Page, button: Locator) {
   const hitArea = await button.boundingBox();
@@ -77,6 +77,18 @@ for (const adapter of adapters) {
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
   });
+
+  for (const key of ['Tab', 'Shift+Tab'] as const) {
+    test(`${adapter.name}: ${key} after Escape moves past the command palette trigger`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(url);
+      const trigger = page.locator('[data-contract-command-trigger]');
+      const dialog = page.locator('dialog.ui-command');
+      await expectTabAfterModalEscape(trigger, dialog, dialog.locator('.ui-command__panel'), key);
+    });
+  }
 
   test(`${adapter.name}: reduced motion preserves keyboard selection and dismissal`, async ({
     page,

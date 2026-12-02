@@ -107,11 +107,73 @@ export function replayPresence(element: HTMLElement): void {
 export const presenceAppearClassName = 'nv-appear';
 
 /**
- * Class for animation-driven exits (React presence): add it while waiting for
- * animationend, then unmount. Declared after the appear class in CSS so it
- * wins when both are present.
+ * Class for animation-driven exits. Declared after the appear class in CSS so
+ * it wins when both are present.
  */
 export const presenceVanishClassName = 'nv-vanish';
+
+/**
+ * Observe the registered exits after the vanish class has been committed.
+ * Missing or already finished animations complete immediately. The returned
+ * cleanup, when present, stops observing without changing the animation.
+ */
+export function observePresenceExit(
+  element: Element | null,
+  onExit: () => void,
+): (() => void) | undefined {
+  // getAnimations resolves the applied CSS, including scoped timing, without
+  // mistaking a declaration with missing keyframes for a registered animation.
+  const pending = element
+    ?.getAnimations?.()
+    .filter(
+      (animation) =>
+        'animationName' in animation &&
+        animation.animationName === presenceVanishClassName &&
+        animation.playState !== 'idle' &&
+        animation.playState !== 'finished',
+    );
+  if (!pending?.length) {
+    onExit();
+    return;
+  }
+
+  let remaining = pending.length;
+  const settled = new Set<Animation>();
+  function settle(animation: Animation): void {
+    if (settled.has(animation)) return;
+    settled.add(animation);
+    animation.removeEventListener('finish', onFinish);
+    animation.removeEventListener('cancel', onCancel);
+    if (--remaining === 0) onExit();
+  }
+  function onFinish(event: Event): void {
+    settle(event.currentTarget as Animation);
+  }
+  function onCancel(event: Event): void {
+    settle(event.currentTarget as Animation);
+  }
+
+  for (const animation of pending) {
+    animation.addEventListener('finish', onFinish);
+    animation.addEventListener('cancel', onCancel);
+    // WebKit can omit the cancel event for CSS animations; the finished promise
+    // rejects on cancellation and settles the same way.
+    // Test doubles omit the promise; real DOM animations always provide it.
+    const finishedPromise = (animation as Partial<Animation>).finished;
+    if (finishedPromise !== undefined) {
+      void finishedPromise.then(
+        () => settle(animation),
+        () => settle(animation),
+      );
+    }
+  }
+  return () => {
+    for (const animation of pending) {
+      animation.removeEventListener('finish', onFinish);
+      animation.removeEventListener('cancel', onCancel);
+    }
+  };
+}
 
 /**
  * Stagger helper for `<TransitionGroup>` lists. Bind the returned style map

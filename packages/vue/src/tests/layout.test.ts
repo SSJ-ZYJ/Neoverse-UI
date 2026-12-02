@@ -86,6 +86,11 @@ describe('data table', () => {
         ariaLabel: 'Scores',
       },
     });
+    expect(wrapper.get('.ui-data-table__page-info').text()).toBe('Page 1 / 2');
+    await wrapper.setProps({
+      formatPageLabel: (page, total) => `${total} 中の ${page} ページ目`,
+      formatSelectRowLabel: (row, rowNumber) => `${row.name} (${rowNumber}) を選択`,
+    });
     expect(wrapper.findAll('tbody tr')).toHaveLength(2);
     expect(wrapper.text()).toContain('Alpha');
 
@@ -98,7 +103,10 @@ describe('data table', () => {
     const next = wrapper.get('[aria-label="Next page"]');
     await next.trigger('click');
     expect(wrapper.emitted('update:page')?.at(-1)).toEqual([2]);
-    expect(wrapper.get('.ui-data-table__page-info').text()).toContain('2 / 2');
+    expect(wrapper.get('.ui-data-table__page-info').text()).toBe('2 中の 2 ページ目');
+    expect(wrapper.get('tbody input[type="checkbox"]').attributes('aria-label')).toBe(
+      'Alpha (1) を選択',
+    );
     expect(wrapper.findAll('tbody tr')[0]?.text()).toContain('Alpha');
 
     const selectAll = wrapper.get('.ui-data-table__selection input[type="checkbox"]');
@@ -132,6 +140,36 @@ describe('date picker', () => {
     await day?.trigger('click');
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-11-20']);
     expect(field.attributes('aria-expanded')).toBe('false');
+  });
+
+  it.each([
+    { locale: 'en-US', heading: 'Sun', home: '15', end: '21' },
+    { locale: 'en-US', firstDayOfWeek: 6 as const, heading: 'Sat', home: '14', end: '20' },
+    { locale: 'en-GB', firstDayOfWeek: 0 as const, heading: 'Sun', home: '15', end: '21' },
+  ])('UiDatePicker moves to the edges of a week beginning on $heading', async (scenario) => {
+    const wrapper = mount(UiDatePicker, {
+      props: {
+        modelValue: '2026-11-18',
+        locale: scenario.locale,
+        ...(scenario.firstDayOfWeek === undefined
+          ? {}
+          : { firstDayOfWeek: scenario.firstDayOfWeek }),
+      },
+      global: { stubs: { teleport: true } },
+    });
+    try {
+      await wrapper.get('.ui-date-picker__field').trigger('click');
+      expect(wrapper.get('th').text()).toBe(scenario.heading);
+      const activeDay = () => wrapper.get('tbody button[tabindex="0"]');
+      await activeDay().trigger('keydown', { key: 'Home' });
+      expect(activeDay().text()).toBe(scenario.home);
+      await activeDay().trigger('keydown', { key: 'End' });
+      expect(activeDay().text()).toBe(scenario.end);
+      await activeDay().trigger('keydown', { key: 'Enter' });
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([`2026-11-${scenario.end}`]);
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it('UiDatePicker disables out-of-range days and clears the value', async () => {

@@ -7,7 +7,8 @@ export interface UiPaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'on
   ariaLabel: string;
   previousLabel: string;
   nextLabel: string;
-  pageLabel: string;
+  pageLabel?: string;
+  formatPageLabel?: (page: number) => string;
   onPageChange: (page: number) => void;
 }
 
@@ -17,7 +18,8 @@ export function UiPagination({
   ariaLabel,
   previousLabel,
   nextLabel,
-  pageLabel,
+  pageLabel = 'Page',
+  formatPageLabel,
   onPageChange,
   className,
   ...rest
@@ -103,7 +105,7 @@ export function UiPagination({
               ]
                 .filter(Boolean)
                 .join(' ')}
-              aria-label={`${pageLabel} ${entry}`}
+              aria-label={formatPageLabel?.(entry) ?? `${pageLabel} ${entry}`}
               aria-current={entry === current ? 'page' : undefined}
               onClick={() => change(entry)}
             >

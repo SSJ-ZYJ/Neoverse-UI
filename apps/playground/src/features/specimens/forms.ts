@@ -5,6 +5,7 @@ import {
   type FormControlValue,
   type InputProps,
   type RadioGroupProps,
+  type SearchBoxProps,
   type SelectProps,
   type SwitchProps,
   type TextareaProps,
@@ -17,6 +18,12 @@ import {
   UiTextarea,
 } from '@neoverse-ui/vue';
 import { h } from 'vue';
+import { lazyComponent, withPreload } from '../../app/lazy-component';
+import {
+  initialSearch,
+  searchStatuses,
+  searchTeams,
+} from '../../catalogue/forms/search-box-example';
 import { type Locale, localize, localized } from '../../content/playground-content';
 import { defineSpecimen } from './lab-specimen-config';
 import { disabled, validationOptions } from './shared';
@@ -25,6 +32,43 @@ const readonly = { kind: 'boolean', label: localized('Read-only', '只读') } as
 const validationLabel = localized('Validation', '校验');
 const valueLabel = localized('Value', '输入值');
 const checkedLabel = localized('Checked', '已勾选');
+
+const SearchBoxExample = lazyComponent(() => import('../../catalogue/forms/SearchBoxExample.vue'));
+
+/** Search a project catalogue with independently controlled filters */
+export const searchBox = withPreload(
+  defineSpecimen<
+    Pick<SearchBoxProps, 'disabled' | 'readonly' | 'validation'>,
+    { query: string; team: string; status: string }
+  >()({
+    initialProps: { disabled: false, readonly: false },
+    initialState: () => initialSearch,
+    controls: {
+      props: {
+        disabled,
+        readonly,
+        validation: { kind: 'select', label: validationLabel, options: validationOptions },
+      },
+      state: {
+        query: { kind: 'text', label: localized('Search query', '搜索词') },
+        team: { kind: 'select', label: localized('Team', '团队'), options: searchTeams },
+        status: { kind: 'select', label: localized('Status', '状态'), options: searchStatuses },
+      },
+    },
+    stateDisabled: (props, key) =>
+      key === 'query' && (props.disabled === true || props.readonly === true),
+    render: ({ locale, props, state, setState }) =>
+      h(SearchBoxExample, {
+        ...props,
+        ...state,
+        locale,
+        'onUpdate:query': (value: string) => setState('query', value),
+        'onUpdate:team': (value: FormControlValue) => setState('team', String(value)),
+        'onUpdate:status': (value: FormControlValue) => setState('status', String(value)),
+      }),
+  }),
+  SearchBoxExample,
+);
 
 const inputLabel = localized('Preview text input', '预览文本输入框');
 const inputPlaceholder = localized('Enter a project name', '输入项目名称');

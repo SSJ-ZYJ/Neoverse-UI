@@ -61,6 +61,7 @@ export type { DisclosureAnimation, DisclosureMotionOptions } from './presence/di
 export { animateDisclosure } from './presence/disclosure.js';
 export type { PresenceFallback, PresenceOrigin, PresenceVariant } from './presence/presence.js';
 export {
+  observePresenceExit,
   presenceAppearClassName,
   presenceClassNames,
   presenceDataAttribute,

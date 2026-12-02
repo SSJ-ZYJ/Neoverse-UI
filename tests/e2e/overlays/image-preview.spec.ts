@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { adapters, expect, test } from '../../support/e2e';
+import { adapters, expect, expectTabAfterModalEscape, test } from '../../support/e2e';
 
 async function imagePreview(page: Page, url: string, reducedMotion: 'no-preference' | 'reduce') {
   await page.emulateMedia({ reducedMotion });
@@ -80,6 +80,13 @@ for (const adapter of adapters) {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
+  });
+
+  test(`${adapter.name}: Tab after Escape moves past the image preview trigger`, async ({
+    page,
+  }) => {
+    const { trigger, dialog } = await imagePreview(page, url, 'no-preference');
+    await expectTabAfterModalEscape(trigger, dialog, dialog, 'Tab');
   });
 
   test(`${adapter.name}: reduced motion keeps preview actions and skips transitions`, async ({

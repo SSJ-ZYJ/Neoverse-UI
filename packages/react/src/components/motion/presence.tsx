@@ -1,5 +1,5 @@
 import {
-  motionRoles,
+  observePresenceExit,
   type PresenceOrigin,
   type PresenceVariant,
   presenceAppearClassName,
@@ -12,22 +12,10 @@ import {
   type HTMLAttributes,
   type ReactNode,
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-
-const fallbackExitDurationMs = 400;
-const exitDurationBufferMs = 50;
-
-function readExitDuration(node: HTMLElement): number | undefined {
-  const raw = window.getComputedStyle(node).getPropertyValue(motionRoles.exit.duration).trim();
-  const value = Number.parseFloat(raw);
-  if (!Number.isFinite(value)) return undefined;
-  if (raw.endsWith('ms')) return value;
-  if (raw.endsWith('s')) return value * 1000;
-  return undefined;
-}
 
 export interface UiPresenceState {
   /** False once the exit animation finished and the element can unmount. */
@@ -40,58 +28,26 @@ export interface UiPresenceState {
 
 /**
  * Animation-driven presence for React. Mounting plays the shared `nv-appear`
- * entrance; toggling off plays `nv-vanish` and unmounts on animationend.
- * Both animations read the same preset variables as the CSS presence engine,
- * so React and Vue elements move identically.
+ * entrance; toggling off keeps the element mounted while `nv-vanish` plays.
  */
 export function useUiPresence(open: boolean): UiPresenceState {
-  const [mounted, setMounted] = useState(open);
-  const [leaving, setLeaving] = useState(false);
+  const [retained, setRetained] = useState(open);
+  const leaving = retained && !open;
   const nodeRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (open) {
-      setMounted(true);
-      setLeaving(false);
-      return;
+      setRetained(true);
+    } else if (leaving) {
+      return observePresenceExit(nodeRef.current, () => setRetained(false));
     }
-    setLeaving(true);
-  }, [open]);
-
-  useEffect(() => {
-    if (!leaving) return;
-
-    const node = nodeRef.current;
-    const finish = () => {
-      setMounted(false);
-      setLeaving(false);
-    };
-
-    if (node === null) {
-      finish();
-      return;
-    }
-
-    const duration = readExitDuration(node) ?? fallbackExitDurationMs;
-    const timer = window.setTimeout(finish, duration + exitDurationBufferMs);
-    const handleAnimationEnd = (event: AnimationEvent) => {
-      if (event.target !== node || event.animationName !== presenceVanishClassName) return;
-      window.clearTimeout(timer);
-      finish();
-    };
-
-    node.addEventListener('animationend', handleAnimationEnd);
-    return () => {
-      window.clearTimeout(timer);
-      node.removeEventListener('animationend', handleAnimationEnd);
-    };
-  }, [leaving]);
+  }, [open, leaving]);
 
   const ref = useCallback((node: HTMLElement | null) => {
     nodeRef.current = node;
   }, []);
 
-  return { mounted, leaving, ref };
+  return { mounted: open || retained, leaving, ref };
 }
 
 export interface UiPresenceProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {

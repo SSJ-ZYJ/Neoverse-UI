@@ -47,7 +47,12 @@ export default function LayoutSection() {
       </div>
 
       <div data-react-adapter="UiDatePicker">
-        <UiDatePicker value="2026-11-15" ariaLabel="Fixture date" locale="en-US" />
+        <UiDatePicker
+          value="2026-11-15"
+          ariaLabel="Fixture date"
+          locale="en-US"
+          firstDayOfWeek={5}
+        />
       </div>
     </section>
   );

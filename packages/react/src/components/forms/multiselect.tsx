@@ -423,7 +423,6 @@ export function UiMultiSelect({
           data-surface="auto"
           role="listbox"
           aria-multiselectable="true"
-          data-neoverse-overlay-motion="local"
         >
           {filtered.map((option, index) => (
             <button

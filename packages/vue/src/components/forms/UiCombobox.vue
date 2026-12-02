@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   type AnchoredOverlayOptions,
+  filterComboboxOptions,
   focusElement,
   hideAnchoredOverlay,
   markPointerModality,
@@ -48,25 +49,10 @@ const blocked = computed(() => props.disabled || props.readonly);
 const selected = computed(() =>
   props.options.find((option) => String(option.value) === String(props.modelValue ?? '')),
 );
-const filtered = computed<ComboboxOption[]>(() => {
-  const term = query.value.trim().toLocaleLowerCase();
-  const matches = term
-    ? props.options.filter((option) =>
-        [option.label, option.description ?? '', ...(option.keywords ?? [])]
-          .join(' ')
-          .toLocaleLowerCase()
-          .includes(term),
-      )
-    : [...props.options];
-  if (
-    props.allowCustom &&
-    term !== '' &&
-    !matches.some((option) => option.label.toLocaleLowerCase() === term)
-  ) {
-    matches.push({ value: query.value.trim(), label: query.value.trim() });
-  }
-  return matches;
-});
+const matching = computed(() =>
+  filterComboboxOptions(props.options, query.value, props.allowCustom, props.filterOption),
+);
+const filtered = computed(() => matching.value.matches);
 const inputValue = computed(() => (open.value ? query.value : (selected.value?.label ?? '')));
 const ariaInvalid = computed(() => resolveAriaInvalid(attrs['aria-invalid'], props.validation));
 const activeId = computed(() =>
@@ -216,9 +202,9 @@ function onKeydown(event: KeyboardEvent) {
     if (option !== undefined && !option.disabled) {
       event.preventDefault();
       commit(option);
-    } else if (props.allowCustom && query.value.trim() !== '') {
+    } else if (matching.value.customOption !== undefined) {
       event.preventDefault();
-      commit({ value: query.value.trim(), label: query.value.trim() });
+      commit(matching.value.customOption);
     }
     return;
   }
@@ -322,7 +308,6 @@ onBeforeUnmount(() => {
           :class="popoverSurfaceClass"
           data-surface="auto"
           role="listbox"
-          data-neoverse-overlay-motion="local"
         >
           <button
             v-for="(option, index) in filtered"

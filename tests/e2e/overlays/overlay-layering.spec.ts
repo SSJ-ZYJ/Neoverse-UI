@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+import type * as OverlayRuntime from '../../../packages/overlay-runtime/src/index';
 import { adapters, disablePopoverApi, expect, test } from '../../support/e2e';
 
 test.describe('overlay layering', () => {
@@ -224,6 +226,95 @@ test.describe('overlay layering', () => {
       await expect(trigger).toBeFocused();
     });
   }
+
+  test('an anchored panel respects a gap composed of font and viewport units', async ({
+    page,
+  }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/frame?theme=light&lang=en#overlays-hover-card');
+    const trigger = page.locator('#overlays-hover-card .ui-hover-card__trigger');
+    const panel = page.locator('.ui-hover-card');
+    await page.locator('html').evaluate((root) => {
+      root.style.setProperty('--neoverse-overlay-gap', 'calc(0.5rem + 1vw)');
+    });
+    await trigger.evaluate((button) =>
+      button.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    if (testInfo.project.use.hasTouch) await trigger.tap();
+    else await trigger.hover();
+    await expect(panel).toBeVisible();
+    const result = await panel.evaluate((overlay) => {
+      const anchor = document.querySelector('#overlays-hover-card .ui-hover-card__trigger');
+      if (!anchor) throw new Error('The overlay trigger is missing');
+      const field = anchor.getBoundingClientRect();
+      const floating = overlay.getBoundingClientRect();
+      return {
+        gap: Math.max(floating.top - field.bottom, field.top - floating.bottom),
+        expected:
+          Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 2 +
+          innerWidth / 100,
+      };
+    });
+    expect(Math.abs(result.gap - result.expected)).toBeLessThan(1);
+  });
+
+  test('a panel opened by its parent window follows the iframe viewport', async ({ page }) => {
+    const fixture = '/__overlay-runtime__/';
+    const dist = new URL('../../../packages/overlay-runtime/dist/', import.meta.url);
+    await page.route(`${fixture}**`, async (route) => {
+      const source = new URL(route.request().url()).pathname.slice(fixture.length);
+      if (!source) {
+        await route.fulfill({
+          contentType: 'text/html',
+          body: '<!doctype html><title>Overlay fixture</title>',
+        });
+        return;
+      }
+      await route.fulfill({
+        contentType: 'text/javascript',
+        path: fileURLToPath(new URL(source, dist)),
+      });
+    });
+    await page.goto(fixture);
+    await page.evaluate(async (entry) => {
+      // Load the packaged module in the parent browser realm, not the test runner.
+      const runtime: typeof OverlayRuntime = await import(entry);
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'width:300px;height:240px;border:0';
+      frame.srcdoc = `<!doctype html><style>
+        html { font-size: 20px }
+        button { position: fixed; top: 40px; right: 10px; width: 40px; height: 20px }
+        #panel { display: none; position: fixed; width: 100px; height: 40px;
+          --gap: calc(1rem + 1vw); inset: var(--top) auto auto var(--left) }
+        #panel.open { display: block }
+      </style><button>Anchor</button><div id="panel">Panel</div>`;
+      const loaded = Promise.withResolvers<void>();
+      frame.addEventListener('load', () => loaded.resolve(), { once: true });
+      document.body.append(frame);
+      await loaded.promise;
+      const trigger = frame.contentDocument?.querySelector('button');
+      const overlay = frame.contentDocument?.querySelector<HTMLElement>('#panel');
+      if (!trigger || !overlay) throw new Error('The iframe fixture did not mount');
+      runtime.showAnchoredOverlay({
+        trigger,
+        overlay,
+        gapVariable: '--gap',
+        leftVariable: '--left',
+        topVariable: '--top',
+        fallbackOpenClass: 'open',
+      });
+    }, `${fixture}index.js`);
+
+    const frame = page.locator('iframe');
+    const panel = frame.contentFrame().locator('#panel');
+    await expect(panel).toHaveCSS('left', '177px');
+    await expect(panel).toHaveCSS('top', '83px');
+    await frame.evaluate((iframe) => {
+      iframe.style.width = '250px';
+    });
+    await expect(panel).toHaveCSS('left', '127.5px');
+    await expect(panel).toHaveCSS('top', '82.5px');
+  });
 
   test('a fallback context menu still accepts a click over the next specimen', async ({ page }) => {
     await disablePopoverApi(page);

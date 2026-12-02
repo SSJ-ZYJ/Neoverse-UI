@@ -50,15 +50,18 @@ function presence(container: { querySelector: (selector: string) => Element | nu
   return container.querySelector('[data-testid="presence"]');
 }
 
-function vanishEvent(): Event {
-  const EventConstructor = (globalThis.window as unknown as { Event: typeof Event }).Event;
-  const event = new EventConstructor('animationend');
-  Object.defineProperty(event, 'animationName', { value: presenceVanishClassName });
-  return event;
+function cssAnimation(animationName: string) {
+  return Object.assign(new EventTarget(), { animationName, playState: 'running' });
 }
 
-test('UiPresence plays the exit class and unmounts on the matching animation end', async () => {
-  const { container, restore } = installBrowser();
+function registerAnimations(node: Element, animations: () => EventTarget[]) {
+  Object.defineProperty(node, 'getAnimations', {
+    value: () => (node.classList.contains(presenceVanishClassName) ? animations() : []),
+  });
+}
+
+test('UiPresence stays visible until its registered exit finishes', async () => {
+  const { browser, container, restore } = installBrowser();
   let root: Root | undefined;
   try {
     await act(async () => {
@@ -66,7 +69,10 @@ test('UiPresence plays the exit class and unmounts on the matching animation end
       root.render(<Fixture show />);
     });
     const mounted = presence(container);
-    expect(mounted?.className).toContain('nv-appear');
+    if (!mounted) throw new Error('The fixture must render the presence region');
+    const exit = cssAnimation(presenceVanishClassName);
+    const unrelated = cssAnimation('spinner');
+    registerAnimations(mounted, () => [unrelated, exit]);
 
     await act(async () => root?.render(<Fixture show={false} />));
     const leaving = presence(container);
@@ -74,8 +80,16 @@ test('UiPresence plays the exit class and unmounts on the matching animation end
     expect(leaving?.className).toContain('nv-vanish');
 
     await act(async () => {
-      const event = vanishEvent();
-      leaving?.dispatchEvent(event);
+      const BrowserEvent = browser.Event as unknown as typeof Event;
+      const descendantEnd = new BrowserEvent('animationend', { bubbles: true });
+      Object.defineProperty(descendantEnd, 'animationName', { value: presenceVanishClassName });
+      leaving?.firstElementChild?.dispatchEvent(descendantEnd);
+      unrelated.dispatchEvent(new Event('finish'));
+    });
+    expect(presence(container)).toBe(leaving);
+
+    await act(async () => {
+      exit.dispatchEvent(new Event('finish'));
     });
     expect(presence(container)).toBeNull();
   } finally {
@@ -92,6 +106,11 @@ test('a re-open during the exit cancels the departure without remounting', async
       root.render(<Fixture show />);
     });
     const mounted = presence(container);
+    if (!mounted) throw new Error('The fixture must render the presence region');
+    const firstExit = cssAnimation(presenceVanishClassName);
+    const secondExit = cssAnimation(presenceVanishClassName);
+    let exit = firstExit;
+    registerAnimations(mounted, () => [exit]);
 
     await act(async () => root?.render(<Fixture show={false} />));
     expect(presence(container)?.className).toContain('nv-vanish');
@@ -100,12 +119,24 @@ test('a re-open during the exit cancels the departure without remounting', async
     expect(presence(container)).toBe(mounted);
     expect(presence(container)?.className).not.toContain('nv-vanish');
     expect(presence(container)?.className).toContain('nv-appear');
+
+    exit = secondExit;
+    await act(async () => root?.render(<Fixture show={false} />));
+    await act(async () => {
+      firstExit.dispatchEvent(new Event('cancel'));
+    });
+    expect(presence(container)).toBe(mounted);
+
+    await act(async () => {
+      secondExit.dispatchEvent(new Event('cancel'));
+    });
+    expect(presence(container)).toBeNull();
   } finally {
     await restore(root);
   }
 });
 
-test('an animation end from a descendant cannot unmount the presence owner', async () => {
+test('an unrelated registered animation does not leave the hidden region mounted', async () => {
   const { container, restore } = installBrowser();
   let root: Root | undefined;
   try {
@@ -114,24 +145,19 @@ test('an animation end from a descendant cannot unmount the presence owner', asy
       root.render(<Fixture show />);
     });
 
-    await act(async () => root?.render(<Fixture show={false} />));
-    const leaving = presence(container);
-    const descendant = leaving?.firstElementChild;
-    if (descendant === undefined || descendant === null) {
-      throw new Error('The fixture must render a descendant');
-    }
+    const mounted = presence(container);
+    if (!mounted) throw new Error('The fixture must render the presence region');
+    const unrelated = cssAnimation('spinner');
+    registerAnimations(mounted, () => [unrelated]);
 
-    await act(async () => {
-      descendant.dispatchEvent(vanishEvent());
-    });
-    expect(presence(container)).toBe(leaving);
-    expect(presence(container)?.className).toContain('nv-vanish');
+    await act(async () => root?.render(<Fixture show={false} />));
+    expect(presence(container)).toBeNull();
   } finally {
     await restore(root);
   }
 });
 
-test('UiPresence stays unmounted until it is shown and then plays the entrance', async () => {
+test('without motion CSS, UiPresence mounts on show and removes the region on hide', async () => {
   const { container, restore } = installBrowser();
   let root: Root | undefined;
   try {
@@ -143,6 +169,9 @@ test('UiPresence stays unmounted until it is shown and then plays the entrance',
 
     await act(async () => root?.render(<Fixture show />));
     expect(presence(container)?.className).toContain('nv-appear');
+
+    await act(async () => root?.render(<Fixture show={false} />));
+    expect(presence(container)).toBeNull();
   } finally {
     await restore(root);
   }

@@ -1,60 +1,16 @@
-import type { Locator } from '@playwright/test';
 import {
   adapters,
+  chooseSearchFilter,
   controlledPanel,
   describedTexts,
   disablePopoverApi,
   expect,
+  expectSearchResults,
   formValues,
+  sampleSearchFilterMotion,
+  searchFilterButton,
   test,
 } from '../../support/e2e';
-
-async function sampleCaretFlight(glyph: Locator, progress: number, finish = false) {
-  return glyph.evaluate(
-    async (node, { progress, finish }) => {
-      const frame = node.closest('[aria-hidden="true"]');
-      const flight = frame?.getAnimations({ subtree: true }).find((animation) => {
-        const effect = animation.effect;
-        return (
-          effect instanceof KeyframeEffect && effect.getKeyframes().some(({ clipPath }) => clipPath)
-        );
-      });
-      const effect = flight?.effect;
-      if (!flight || !(effect instanceof KeyframeEffect) || !effect.target) return null;
-
-      flight.pause();
-      await flight.ready;
-      flight.currentTime = Number(effect.getTiming().duration) * progress;
-      const points = Array.from(
-        getComputedStyle(effect.target).clipPath.matchAll(/(-?[\d.]+)px (-?[\d.]+)px/g),
-        ([, x, y]) => [Number(x), Number(y)] as const,
-      );
-      const xs = points.map(([x]) => x);
-      const ys = points.map(([, y]) => y);
-      const left = Math.min(...xs);
-      const top = Math.min(...ys);
-      if (finish) flight.finish();
-      return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
-    },
-    { progress, finish },
-  );
-}
-
-function measureCaret(glyph: Locator) {
-  return glyph.evaluate((node) => {
-    const control = node.closest('[data-caret]')?.querySelector('input, textarea');
-    if (!control) throw new Error('Text control is missing');
-    const { x, y, width, height } = node.getBoundingClientRect();
-    const box = control.getBoundingClientRect();
-    return {
-      x: x - box.x,
-      y: y - box.y,
-      width,
-      height,
-      lineHeight: Number.parseFloat(getComputedStyle(control).lineHeight),
-    };
-  });
-}
 
 test.describe('forms', () => {
   for (const adapter of adapters) {
@@ -502,199 +458,205 @@ test.describe('forms', () => {
   });
 
   for (const adapter of adapters) {
-    test(`${adapter.name}: single-line text caret paints above glass and tracks left/right movement immediately`, async ({
+    test(`${adapter.name}: SearchBox filters results and clears only the query`, async ({
       page,
+      hasTouch,
     }) => {
-      // Cross-browser tests default to reduced motion.
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto(adapter.url('light'));
-      const form = page.locator('[data-text-contract-form]');
-      const input = form.getByRole('textbox', { name: 'Contract text', exact: true });
-      const shell = input.locator('xpath=..');
-
-      await input.fill('Neoverse Studio');
-      await input.blur();
-      const box = await input.boundingBox();
-      if (box === null) throw new Error('Input bounding box is missing');
-
-      // Clicking at the end of existing text mounts the caret directly at the clicked slot.
-      // Address the field itself: engine-specific scroll restoration after blur
-      // can leave it outside the viewport, where absolute coordinates miss it.
-      await input.click({ position: { x: Math.min(box.width - 16, 260), y: box.height / 2 } });
-      await expect(shell).toHaveAttribute('data-caret', 'overlay');
-      const caret = shell.locator('.ui-input-caret');
-      const glyph = caret.locator('.ui-input-caret__glyph');
-      await expect(glyph).toBeVisible();
-
-      const stacking = await shell.evaluate((node) => {
-        const children = Array.from(node.children).map((child) => child.className);
-        const overlay = node.querySelector('.ui-input-caret');
-        const bar = overlay?.querySelector('.ui-input-caret__glyph');
-        return {
-          children,
-          zIndex: overlay ? Number(getComputedStyle(overlay).zIndex) : 0,
-          glyphTransform: bar ? getComputedStyle(bar).transform : '',
-        };
-      });
-      expect(
-        stacking.children.findIndex((name) => name.includes('ui-input-caret')),
-      ).toBeGreaterThan(
-        stacking.children.findIndex((name) => name.split(' ').includes('ui-input')),
+      const form = page.locator('[data-contract-searchbox]');
+      const query = form.getByRole('searchbox');
+      const clear = form.locator(
+        '[data-contract-searchbox-controls] button:not([aria-controls], [role="option"])',
       );
-      expect(stacking.zIndex).toBeGreaterThan(0);
-      expect(stacking.glyphTransform).toBe('none');
+      const filters = searchFilterButton(form);
+      const panel = await controlledPanel(filters);
+      const team = form.locator('[data-contract-searchbox-filter="team"]');
+      const status = form.locator('[data-contract-searchbox-filter="status"]');
+      const empty = form.locator('[data-contract-searchbox-empty]');
 
-      // ArrowLeft must update the caret on keydown (before keyup) and glide smoothly.
-      await page.keyboard.down('ArrowLeft');
-      await expect(caret.locator('.ui-input-caret__prefix')).toHaveText('Neoverse Studi');
-      await page.keyboard.up('ArrowLeft');
+      await query.fill('atlas');
+      await expect(filters).toHaveAttribute('aria-expanded', 'false');
+      await expect(panel).toBeHidden();
+      if (hasTouch) await query.tap();
+      else await query.click();
+      await expect(filters).toHaveAttribute('aria-expanded', 'true');
+      await expect(panel).toHaveRole('group');
+      await expect(panel).toBeVisible();
+      await expectSearchResults(form, ['atlas-api', 'atlas-design', 'atlas-archive']);
+      await chooseSearchFilter(form, 'team', 1);
+      await expectSearchResults(form, ['atlas-api', 'atlas-archive']);
+      await chooseSearchFilter(form, 'status', 1);
+      await expectSearchResults(form, ['atlas-api']);
 
-      // Long jump to Home settles at the start.
-      const beforeHome = await glyph.evaluate((el) => el.getBoundingClientRect().left);
-      await page.keyboard.press('Home');
-      await expect(caret.locator('.ui-input-caret__prefix')).toHaveText('');
-      await expect
-        .poll(() => glyph.evaluate((el) => el.getBoundingClientRect().left))
-        .toBeLessThan(beforeHome - 60);
+      if (hasTouch) await clear.tap();
+      else await clear.click();
+      await expect(query).toHaveValue('');
+      await expect(query).toBeFocused();
+      await expect(clear).toBeHidden();
+      await expect(form.locator('[data-contract-searchbox-submitted]')).toHaveCount(0);
+      await expectSearchResults(form, ['atlas-api', 'beacon-api']);
 
-      // Measure relative to the field so scroll anchoring cannot move the baseline.
-      const prefix = caret.locator('.ui-input-caret__prefix');
-      const caretTop = () =>
-        input.evaluate((element) => {
-          const glyph = element.parentElement?.querySelector('.ui-input-caret__glyph');
-          if (!glyph) throw new Error('Missing caret');
-          return glyph.getBoundingClientRect().top - element.getBoundingClientRect().top;
-        });
-      await input.fill('Hello 新宇宙');
-      await page.keyboard.press('Home');
-      await expect(prefix).toHaveText('');
-      const startTop = await caretTop();
-      await page.keyboard.press('End');
-      await expect(prefix).toHaveText('Hello 新宇宙');
-      const endTop = await caretTop();
-      expect(Math.abs(endTop - startTop)).toBeLessThanOrEqual(0.5);
+      await query.fill('no matches');
+      await expectSearchResults(form, []);
+      await expect(empty).toBeVisible();
+      await query.press('ArrowDown');
+      await expect(panel).toBeVisible();
+      await query.press('Escape');
+      await expect(filters).toHaveAttribute('aria-expanded', 'false');
+      await expect(panel).toBeHidden();
+      await expect(query).toHaveValue('no matches');
+      await query.press('Escape');
+      await expect(query).toHaveValue('');
+      await expect(query).toBeFocused();
+      await expect(empty).toBeHidden();
+      await expectSearchResults(form, ['atlas-api', 'beacon-api']);
 
-      // Multi-line textarea shares the same caret above glass and glides across lines.
-      const notes = form.getByRole('textbox', { name: 'Contract notes', exact: true });
-      const notesShell = notes.locator('xpath=..');
-      await notes.fill('Line one\nLine two');
-      await notes.focus();
-      await page.keyboard.press('End');
-      await expect(notesShell).toHaveAttribute('data-caret', 'overlay');
-      const notesCaret = notesShell.locator('.ui-textarea-caret');
-      const notesGlyph = notesCaret.locator('.ui-textarea-caret__glyph');
-      await expect(notesGlyph).toBeVisible();
-      const notesStack = await notesShell.evaluate((node) => {
-        const children = Array.from(node.children).map((child) => child.className);
-        const overlay = node.querySelector('.ui-textarea-caret');
-        return {
-          children,
-          zIndex: overlay ? Number(getComputedStyle(overlay).zIndex) : 0,
-        };
-      });
-      expect(
-        notesStack.children.findIndex((name) => name.includes('ui-textarea-caret')),
-      ).toBeGreaterThan(
-        notesStack.children.findIndex((name) => name.split(' ').includes('ui-textarea')),
-      );
-      expect(notesStack.zIndex).toBeGreaterThan(1);
+      await query.fill('atlas');
+      await query.press('ArrowDown');
+      await team.press('ArrowDown');
+      const listbox = await controlledPanel(team);
+      await expect(listbox).toBeVisible();
+      await expect(listbox.getByRole('option').and(page.locator(':focus'))).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await expect(listbox).toBeHidden();
+      await expect(team).toBeFocused();
+      await expect(filters).toHaveAttribute('aria-expanded', 'true');
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(query).toHaveValue('atlas');
 
-      const lineTwoTop = await notesGlyph.evaluate((el) => el.getBoundingClientRect().top);
-      await page.keyboard.down('ArrowUp');
-      await expect(notesCaret.locator('.ui-textarea-caret__prefix')).toHaveText('Line one');
-      await page.keyboard.up('ArrowUp');
-      await expect
-        .poll(() => notesGlyph.evaluate((el) => el.getBoundingClientRect().top))
-        .toBeLessThan(lineTwoTop - 10);
+      await filters.press('Enter');
+      await page.keyboard.press('Tab');
+      await expect(team).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(status).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(form.locator('[data-contract-searchbox-reset]')).toBeFocused();
+      await expect(filters).toHaveAttribute('aria-expanded', 'false');
+      await expect(panel).toBeHidden();
+
+      await query.press('ArrowDown');
+      await expect(panel).toBeVisible();
+      if (hasTouch) await page.touchscreen.tap(1, 1);
+      else await page.mouse.click(1, 1);
+      await expect(filters).toHaveAttribute('aria-expanded', 'false');
+      await expect(panel).toBeHidden();
+
+      await form.locator('[data-contract-searchbox-reset]').click();
+      await expectSearchResults(form, [
+        'atlas-api',
+        'atlas-design',
+        'atlas-archive',
+        'beacon-api',
+        'beacon-design',
+      ]);
     });
 
-    test(`${adapter.name}: caret stretches toward clicks on the same row and across rows`, async ({
+    test(`${adapter.name}: SearchBox preserves IME Escape and submits a native search with Enter`, async ({
       page,
     }) => {
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.addInitScript(() => {
-        // Keep the real caret animation available even if the browser finishes
-        // the click round trip after its normal flight duration.
-        const animate = Element.prototype.animate;
-        Element.prototype.animate = function (...args) {
-          const animation = animate.apply(this, args);
-          if (this.classList.contains('ui-caret-flight')) animation.pause();
-          return animation;
-        };
-      });
       await page.goto(adapter.url('light'));
+      const form = page.locator('[data-contract-searchbox]');
+      const query = form.getByRole('searchbox');
+      const submitted = form.locator('[data-contract-searchbox-submitted]');
+      const filters = searchFilterButton(form);
 
-      for (const layout of ['input', 'newline', 'wrap']) {
-        const multiline = layout !== 'input';
-        const control = page.locator(multiline ? '#contract-notes' : '#contract-text');
-        const glyph = control
-          .locator('xpath=..')
-          .locator(multiline ? '.ui-textarea-caret__glyph' : '.ui-input-caret__glyph');
-        // Compare geometry in one font; swapping from the fallback can move the same insertion slot.
-        await control.evaluate(async (node) => {
-          const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(node);
-          await document.fonts.load(`${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`, 'a');
-        });
-        const line = 'a'.repeat(30);
-        let text = multiline ? `aaaa\n${line}` : line;
-        if (layout === 'wrap') {
-          // Fill one visual row and part of the next without inserting a newline.
-          const columns = await control.evaluate((node) => {
-            const style = getComputedStyle(node);
-            const canvas = document.createElement('canvas').getContext('2d');
-            if (!canvas) throw new Error('Text measurement is unavailable');
-            canvas.font = `${style.fontSize} ${style.fontFamily}`;
-            const width =
-              node.clientWidth -
-              Number.parseFloat(style.paddingLeft) -
-              Number.parseFloat(style.paddingRight);
-            return Math.floor(width / canvas.measureText('a').width);
-          });
-          text = 'a'.repeat(columns + line.length);
-        }
-        await control.fill(text);
-        await expect(glyph).toBeVisible();
-        const resting = await measureCaret(glyph);
-        const rowCenter = resting.y + resting.height / 2;
+      await query.fill('atlas');
+      await query.press('ArrowDown');
+      await expect(filters).toHaveAttribute('aria-expanded', 'true');
+      await query.dispatchEvent('compositionstart');
+      await query.dispatchEvent('keydown', { key: 'Escape', isComposing: true });
+      await query.dispatchEvent('compositionend');
+      await expect(query).toHaveValue('atlas');
+      await expect(filters).toHaveAttribute('aria-expanded', 'true');
+      await expect(submitted).toHaveCount(0);
 
-        await control.click({
-          position: {
-            x: 30,
-            y: rowCenter - (multiline ? resting.lineHeight : 0),
-          },
-        });
-        const stretch = await sampleCaretFlight(glyph, 0.27);
-        if (!stretch) throw new Error('Caret did not animate');
-        expect(stretch.width).toBeGreaterThan(resting.width + 10);
-        if (multiline) expect(stretch.height).toBeGreaterThan(resting.height + 2);
-        else expect(stretch.height).toBeCloseTo(resting.height, 0);
-
-        // Reverse before the tail catches up; both ends should stay where they were painted.
-        await control.click({ position: { x: resting.x, y: rowCenter } });
-        const reversal = await sampleCaretFlight(glyph, 0, true);
-        if (!reversal) throw new Error('Caret did not reverse');
-        expect(reversal.left).toBeCloseTo(stretch.left, 0);
-        expect(reversal.top).toBeCloseTo(stretch.top, 0);
-        expect(reversal.width).toBeCloseTo(stretch.width, 0);
-        expect(reversal.height).toBeCloseTo(stretch.height, 0);
-
-        await expect(control, `${layout}: return to the same insertion slot`).toHaveJSProperty(
-          'selectionStart',
-          text.length,
-        );
-
-        await expect(glyph).toBeVisible();
-        const landed = await measureCaret(glyph);
-        expect(landed.width).toBe(resting.width);
-        expect(landed.x).toBeCloseTo(resting.x, 0);
-        expect(landed.y).toBeCloseTo(resting.y, 0);
-
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await control.click({ position: { x: 30, y: rowCenter } });
-        expect(await sampleCaretFlight(glyph, 0)).toBeNull();
-        await expect(glyph).toBeVisible();
-        await page.emulateMedia({ reducedMotion: 'no-preference' });
-      }
+      await query.press('Enter');
+      await expect(submitted).toHaveText('atlas');
+      await expect(query).toHaveValue('atlas');
     });
   }
+
+  test('SearchBox filters expand from the full field and retract to it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/frame?theme=light&lang=en&contract-fixtures=1#forms');
+    const form = page.locator('[data-contract-searchbox]');
+    const field = form.locator('[data-contract-searchbox-controls]');
+    const filters = searchFilterButton(form);
+    const id = await filters.getAttribute('aria-controls');
+    if (id === null) throw new Error('The SearchBox filter button has no controlled panel');
+    const panel = page.locator(`[id=${JSON.stringify(id)}]`);
+    await filters.evaluate((button) => {
+      button.scrollIntoView({ block: 'center', behavior: 'instant' });
+      button.focus({ preventScroll: true });
+    });
+    const source = await field.boundingBox();
+    if (source === null) throw new Error('The SearchBox field is missing');
+
+    const [entry] = await Promise.all([
+      sampleSearchFilterMotion(page, id),
+      page.keyboard.press('Enter'),
+    ]);
+    for (const dimension of ['x', 'y', 'width', 'height'] as const) {
+      expect(Math.abs(entry.from[dimension] - source[dimension])).toBeLessThan(2);
+    }
+    expect(Math.abs(entry.to.x - source.x)).toBeLessThan(2);
+    expect(Math.abs(entry.to.width - source.width)).toBeLessThan(2);
+    expect(entry.to.height).toBeGreaterThan(source.height);
+    // Either preferred placement or a viewport-dependent flip is valid.
+    const gap =
+      entry.to.y >= source.y
+        ? entry.to.y - (source.y + source.height)
+        : source.y - (entry.to.y + entry.to.height);
+    expect(gap).toBeGreaterThanOrEqual(-1);
+    expect(gap).toBeLessThan(source.height);
+    expect(entry.to.x).toBeGreaterThanOrEqual(0);
+    expect(entry.to.x + entry.to.width).toBeLessThanOrEqual(
+      (await page.evaluate(() => document.documentElement.clientWidth)) + 1,
+    );
+    await expect(panel).toHaveCSS('opacity', '1');
+    await panel.evaluate((element) =>
+      Promise.allSettled(element.getAnimations().map((animation) => animation.finished)),
+    );
+
+    const resting = await panel.boundingBox();
+    const closingAnchor = await field.boundingBox();
+    if (resting === null || closingAnchor === null) throw new Error('The open filters are missing');
+    const [exit] = await Promise.all([
+      sampleSearchFilterMotion(page, id),
+      page.keyboard.press('Enter'),
+    ]);
+    for (const dimension of ['x', 'y', 'width', 'height'] as const) {
+      expect(Math.abs(exit.from[dimension] - resting[dimension])).toBeLessThan(2);
+      expect(Math.abs(exit.to[dimension] - closingAnchor[dimension])).toBeLessThan(2);
+    }
+    await expect(panel).toBeHidden();
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.keyboard.press('Enter');
+    await expect(panel).toBeVisible();
+    expect(
+      await panel.evaluate((element) =>
+        element
+          .getAnimations()
+          .some(
+            (animation) =>
+              animation instanceof CSSTransition &&
+              ['scale', 'translate'].includes(animation.transitionProperty),
+          ),
+      ),
+    ).toBe(false);
+    const reduced = await panel.boundingBox();
+    const reducedSource = await field.boundingBox();
+    if (reduced === null || reducedSource === null) {
+      throw new Error('The filters did not open from the field with reduced motion');
+    }
+    expect(Math.abs(reduced.x - reducedSource.x)).toBeLessThan(2);
+    expect(Math.abs(reduced.width - reducedSource.width)).toBeLessThan(2);
+    const reducedGap = Math.max(
+      reduced.y - (reducedSource.y + reducedSource.height),
+      reducedSource.y - (reduced.y + reduced.height),
+    );
+    expect(Math.abs(reducedGap - gap)).toBeLessThan(2);
+  });
 });

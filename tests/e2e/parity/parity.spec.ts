@@ -18,6 +18,7 @@ const adapterNames = [
   'UiSlider',
   'UiNumberInput',
   'UiInputGroup',
+  'UiSearchBox',
   'UiOTPInput',
   'UiProgress',
   'UiSpinner',
@@ -73,6 +74,28 @@ test.describe('parity', () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test('React calendar Home and End follow the displayed week', async ({ page }) => {
+    await page.goto('/react-fixture?contract-fixtures=1');
+    const field = page.locator('[data-react-adapter="UiDatePicker"]').getByRole('button', {
+      expanded: false,
+    });
+    await field.press('ArrowDown');
+    const calendar = page.getByRole('dialog').filter({ has: page.getByRole('columnheader') });
+    await expect(calendar.getByRole('columnheader').first()).toHaveText('Fri');
+    const selected = calendar.getByRole('button', { pressed: true });
+    await expect(selected).toBeFocused();
+    const selectedWeek = calendar
+      .getByRole('row')
+      .filter({ has: page.getByRole('button', { pressed: true }) })
+      .getByRole('button');
+    await expect(selectedWeek.first()).toHaveText('13');
+    await expect(selectedWeek.last()).toHaveText('19');
+    await page.keyboard.press('Home');
+    await expect(selectedWeek.first()).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(selectedWeek.last()).toBeFocused();
+  });
 
   test('the explicit theme query wins over the system preference', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });

@@ -377,10 +377,12 @@ export const dataTable = defineSpecimen<
         ariaLabel: localize(localized('Contributors', '贡献者'), locale),
         selectedLabel: localize(localized('selected', '已选择'), locale),
         selectAllLabel: localize(localized('Select all rows', '选择全部行'), locale),
-        selectRowLabel: localize(localized('Select row', '选择行'), locale),
+        formatSelectRowLabel: (row) =>
+          localize(localized(`Select ${row.name}`, `选择${row.name}`), locale),
         previousLabel: localize(localized('Previous page', '上一页'), locale),
         nextLabel: localize(localized('Next page', '下一页'), locale),
-        pageLabel: localize(localized('Page', '第'), locale),
+        formatPageLabel: (page, total) =>
+          localize(localized(`Page ${page} of ${total}`, `第 ${page} 页，共 ${total} 页`), locale),
         'onUpdate:selectedKeys': (keys: string[]) => setState('selected', keys),
       }),
     ),
@@ -397,7 +399,7 @@ export const datePicker = defineSpecimen<
     min: '2026-11-01',
     max: '2027-01-31',
     placeholder: 'Select a date',
-    locale: 'en-US',
+    locale: '',
   },
   initialState: () => ({ value: '2026-11-15' }),
   controls: {
@@ -414,6 +416,7 @@ export const datePicker = defineSpecimen<
     h('div', { class: 'mx-auto w-full max-w-container-sm' }, [
       h(UiDatePicker, {
         ...props,
+        locale: props.locale || localize(localized('en-US', 'zh-CN'), locale),
         modelValue: state.value,
         ariaLabel: localize(localized('Start date', '开始日期'), locale),
         previousMonthLabel: localize(localized('Previous month', '上个月'), locale),

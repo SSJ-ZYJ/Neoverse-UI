@@ -1,9 +1,22 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
-import { themes } from '../../support/e2e';
+import { test as interactionTest, type Theme, themes } from '../../support/e2e';
 
 const expected = { glass: /blur\(18px\)/, solid: 'none', frosted: /blur\(30px\)/ } as const;
 const materials = ['glass', 'solid', 'frosted'] as const;
+
+async function openWithContrast(
+  page: Page,
+  theme: Theme,
+  language: 'en' | 'zh',
+  contrast: 'no-preference' | 'more',
+) {
+  // Firefox updates matchMedia on an open document but can leave its media rules stale.
+  await page.emulateMedia({ contrast, reducedMotion: 'reduce' });
+  await page.goto(`/frame?theme=${theme}&lang=${language}&contrast=${contrast}#materials-core`, {
+    waitUntil: 'domcontentloaded',
+  });
+}
 
 for (const [adapter, url] of [
   ['Vue', '/frame?theme=light&lang=en#materials'],
@@ -69,138 +82,137 @@ for (const [adapter, url] of [
 }
 
 for (const theme of themes) {
-  test(`Solid and Frosted selection stays distinct and labels stay readable in ${theme}`, async ({
-    page,
-  }, testInfo) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(`/frame?theme=${theme}&lang=zh#materials-core`, {
-      waitUntil: 'domcontentloaded',
-    });
-    for (const material of ['solid', 'frosted']) {
-      const scene = `[data-core-material="${material}"]`;
-      const tablist = `${scene} [role="tablist"]`;
-      const segments = `${scene} [data-core-role="segmented"]`;
-      const tabPlate = `${tablist} .ui-tabs__indicator[data-ready="true"]`;
-      const segmentPlate = `${segments} .ui-segmented-control__slider[data-ready="true"]`;
-      await expect(page.locator(tabPlate)).toBeVisible();
-      await expect(page.locator(segmentPlate)).toBeVisible();
-
-      const targets = [
-        `${tablist} [aria-selected="false"]`,
-        `${segments} [aria-checked="false"]`,
-        { text: `${tablist} [aria-selected="true"]`, plate: tabPlate },
-        { text: `${segments} [aria-checked="true"]`, plate: segmentPlate },
-      ];
-      const plates = [{ fill: tabPlate }, { fill: segmentPlate }];
+  interactionTest(
+    `Solid and Frosted selection stays distinct and labels stay readable in ${theme}`,
+    async ({ page }, testInfo) => {
       for (const contrast of ['no-preference', 'more'] as const) {
-        await page.emulateMedia({ contrast });
-        const samples = await page.evaluate(measureContrast, targets);
-        expect(samples).toHaveLength(4);
-        for (const sample of samples) {
-          expect(sample.ratio, sample.selector).toBeGreaterThanOrEqual(4.5);
-        }
-        const fills = await page.evaluate(measureContrast, plates);
-        expect(fills).toHaveLength(2);
-        for (const fill of fills) {
-          if (contrast === 'more') {
-            expect(fill.ratio, fill.selector).toBeGreaterThanOrEqual(3);
-          } else {
-            expect(fill.ratio, fill.selector).toBeGreaterThan(1);
-            expect(fill.ratio, fill.selector).toBeLessThan(3);
+        await openWithContrast(page, theme, 'zh', contrast);
+        for (const material of ['solid', 'frosted']) {
+          const scene = `[data-core-material="${material}"]`;
+          const tablist = `${scene} [role="tablist"]`;
+          const segments = `${scene} [data-core-role="segmented"]`;
+          const tabPlate = `${tablist} .ui-tabs__indicator[data-ready="true"]`;
+          const segmentPlate = `${segments} .ui-segmented-control__slider[data-ready="true"]`;
+          await expect(page.locator(tabPlate)).toBeVisible();
+          await expect(page.locator(segmentPlate)).toBeVisible();
+
+          const targets = [
+            `${tablist} [aria-selected="false"]`,
+            `${segments} [aria-checked="false"]`,
+            { text: `${tablist} [aria-selected="true"]`, plate: tabPlate },
+            { text: `${segments} [aria-checked="true"]`, plate: segmentPlate },
+          ];
+          const plates = [{ fill: tabPlate }, { fill: segmentPlate }];
+          const samples = await page.evaluate(measureContrast, targets);
+          expect(samples).toHaveLength(4);
+          for (const sample of samples) {
+            expect(sample.ratio, sample.selector).toBeGreaterThanOrEqual(4.5);
           }
+          const fills = await page.evaluate(measureContrast, plates);
+          expect(fills).toHaveLength(2);
+          for (const fill of fills) {
+            if (contrast === 'more') {
+              expect(fill.ratio, fill.selector).toBeGreaterThanOrEqual(3);
+            } else {
+              expect(fill.ratio, fill.selector).toBeGreaterThan(1);
+              expect(fill.ratio, fill.selector).toBeLessThan(3);
+            }
+          }
+          if (contrast === 'more') continue;
+
+          if (!testInfo.project.use.hasTouch) {
+            await page.locator(segments).getByRole('radio', { checked: true }).hover();
+            const hoverMetrics = await page
+              .locator(segmentPlate)
+              .evaluate((element, currentTheme) => {
+                const context = new OffscreenCanvas(1, 1).getContext('2d');
+                if (!context) throw new Error('2D canvas unavailable');
+                const host = element.closest('.ui-segmented-control');
+                if (!host) throw new Error('Segmented control host missing');
+                const base = getComputedStyle(element).backgroundColor;
+                const wash = getComputedStyle(element, '::after').backgroundColor;
+                const track = getComputedStyle(host).backgroundColor;
+                const luminance = (color: string, overlay?: string) => {
+                  context.clearRect(0, 0, 1, 1);
+                  context.fillStyle = currentTheme === 'light' ? '#fbfdff' : '#19283b';
+                  context.fillRect(0, 0, 1, 1);
+                  context.fillStyle = color;
+                  context.fillRect(0, 0, 1, 1);
+                  if (overlay) {
+                    context.fillStyle = overlay;
+                    context.fillRect(0, 0, 1, 1);
+                  }
+                  const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
+                  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                };
+                return {
+                  wash,
+                  hoveredPlate: luminance(base, wash),
+                  trackTone: luminance(track),
+                  afterInset: getComputedStyle(element, '::after').top,
+                };
+              }, theme);
+            expect(hoverMetrics.wash, `${material} active hover wash`).not.toBe('rgba(0, 0, 0, 0)');
+            expect(
+              hoverMetrics.hoveredPlate - hoverMetrics.trackTone,
+              `${material} hovered thumb stays clearly brighter than track`,
+            ).toBeGreaterThanOrEqual(8);
+            expect(hoverMetrics.afterInset, `${material} wash covers border box`).toBe('-1px');
+          }
+
+          const tab = page.locator(tablist).getByRole('tab', { selected: true });
+          await tab.press('ArrowRight');
+          const activeTab = page.locator(tablist).getByRole('tab').last();
+          await expect(activeTab).toBeFocused();
+          await expect(activeTab).toHaveAttribute('aria-selected', 'true');
+          await page.locator(segments).getByRole('radio', { checked: true }).press('ArrowRight');
+          const activeSegment = page.locator(segments).getByRole('radio').last();
+          await expect(activeSegment).toBeChecked();
+          await expect(activeSegment).toBeFocused();
         }
       }
-      await page.emulateMedia({ contrast: 'no-preference' });
-
-      if (!testInfo.project.use.hasTouch) {
-        await page.locator(segments).getByRole('radio', { checked: true }).hover();
-        const hoverMetrics = await page.locator(segmentPlate).evaluate((element, currentTheme) => {
-          const context = new OffscreenCanvas(1, 1).getContext('2d');
-          if (!context) throw new Error('2D canvas unavailable');
-          const host = element.closest('.ui-segmented-control');
-          if (!host) throw new Error('Segmented control host missing');
-          const base = getComputedStyle(element).backgroundColor;
-          const wash = getComputedStyle(element, '::after').backgroundColor;
-          const track = getComputedStyle(host).backgroundColor;
-          const luminance = (color: string, overlay?: string) => {
-            context.clearRect(0, 0, 1, 1);
-            context.fillStyle = currentTheme === 'light' ? '#fbfdff' : '#19283b';
-            context.fillRect(0, 0, 1, 1);
-            context.fillStyle = color;
-            context.fillRect(0, 0, 1, 1);
-            if (overlay) {
-              context.fillStyle = overlay;
-              context.fillRect(0, 0, 1, 1);
-            }
-            const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-          };
-          return {
-            wash,
-            hoveredPlate: luminance(base, wash),
-            trackTone: luminance(track),
-            afterInset: getComputedStyle(element, '::after').top,
-          };
-        }, theme);
-        expect(hoverMetrics.wash, `${material} active hover wash`).not.toBe('rgba(0, 0, 0, 0)');
-        expect(
-          hoverMetrics.hoveredPlate - hoverMetrics.trackTone,
-          `${material} hovered thumb stays clearly brighter than track`,
-        ).toBeGreaterThanOrEqual(8);
-        expect(hoverMetrics.afterInset, `${material} wash covers border box`).toBe('-1px');
-      }
-
-      const tab = page.locator(tablist).getByRole('tab', { selected: true });
-      await tab.press('ArrowRight');
-      const activeTab = page.locator(tablist).getByRole('tab').last();
-      await expect(activeTab).toBeFocused();
-      await expect(activeTab).toHaveAttribute('aria-selected', 'true');
-      await page.locator(segments).getByRole('radio', { checked: true }).press('ArrowRight');
-      const activeSegment = page.locator(segments).getByRole('radio').last();
-      await expect(activeSegment).toBeChecked();
-      await expect(activeSegment).toBeFocused();
-    }
-  });
+    },
+  );
 
   test(`Solid and Frosted navigation selections stay matte, readable, and non-optical in ${theme}`, async ({
     page,
   }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(`/frame?theme=${theme}&lang=en#materials-core`, {
-      waitUntil: 'domcontentloaded',
-    });
-    for (const material of ['solid', 'frosted'] as const) {
-      const dock = `[data-core-material="${material}"] [data-core-role="dock"]`;
-      const activeSelector = `${dock} .ui-navigation-item--active`;
-      const restSelector = `${dock} .ui-navigation-item:not(.ui-navigation-item--active)`;
-      const active = page.locator(activeSelector);
-      await expect(active).toBeVisible();
-      const plate = await active.evaluate((element) => {
-        const style = getComputedStyle(element);
-        const context = new OffscreenCanvas(1, 1).getContext('2d');
-        if (!context) throw new Error('2D canvas unavailable');
-        context.fillStyle = style.backgroundColor;
-        context.fillRect(0, 0, 1, 1);
-        const alpha = (context.getImageData(0, 0, 1, 1).data[3] ?? 0) / 255;
-        return {
-          alpha,
-          backgroundImage: style.backgroundImage,
-          boxShadow: style.boxShadow,
-          backdropFilter: style.backdropFilter,
-        };
-      });
-      expect(plate.backgroundImage, `${material} stays free of glossy gradients`).toBe('none');
-      expect(plate.boxShadow, `${material} stays free of inset bevels and shadows`).toBe('none');
-      expect(plate.backdropFilter, `${material} stays non-optical`).toBe('none');
-      if (material === 'solid') {
-        expect(plate.alpha, 'solid plate stays opaque').toBe(1);
-      } else {
-        expect(plate.alpha, 'frosted plate stays translucent').toBeGreaterThan(0.25);
-        expect(plate.alpha, 'frosted plate stays translucent').toBeLessThan(0.7);
-      }
+    for (const contrast of ['no-preference', 'more'] as const) {
+      await openWithContrast(page, theme, 'en', contrast);
+      for (const material of ['solid', 'frosted'] as const) {
+        const dock = `[data-core-material="${material}"] [data-core-role="dock"]`;
+        const activeSelector = `${dock} .ui-navigation-item--active`;
+        const restSelector = `${dock} .ui-navigation-item:not(.ui-navigation-item--active)`;
+        const active = page.locator(activeSelector);
+        await expect(active).toBeVisible();
+        if (contrast === 'no-preference') {
+          const plate = await active.evaluate((element) => {
+            const style = getComputedStyle(element);
+            const context = new OffscreenCanvas(1, 1).getContext('2d');
+            if (!context) throw new Error('2D canvas unavailable');
+            context.fillStyle = style.backgroundColor;
+            context.fillRect(0, 0, 1, 1);
+            const alpha = (context.getImageData(0, 0, 1, 1).data[3] ?? 0) / 255;
+            return {
+              alpha,
+              backgroundImage: style.backgroundImage,
+              boxShadow: style.boxShadow,
+              backdropFilter: style.backdropFilter,
+            };
+          });
+          expect(plate.backgroundImage, `${material} stays free of glossy gradients`).toBe('none');
+          expect(plate.boxShadow, `${material} stays free of inset bevels and shadows`).toBe(
+            'none',
+          );
+          expect(plate.backdropFilter, `${material} stays non-optical`).toBe('none');
+          if (material === 'solid') {
+            expect(plate.alpha, 'solid plate stays opaque').toBe(1);
+          } else {
+            expect(plate.alpha, 'frosted plate stays translucent').toBeGreaterThan(0.25);
+            expect(plate.alpha, 'frosted plate stays translucent').toBeLessThan(0.7);
+          }
+        }
 
-      for (const contrast of ['no-preference', 'more'] as const) {
-        await page.emulateMedia({ contrast });
         const samples = await page.evaluate(measureContrast, [activeSelector, restSelector]);
         expect(samples).toHaveLength(2);
         for (const sample of samples) {
@@ -216,12 +228,13 @@ for (const theme of themes) {
           expect(plateFill?.ratio, `${material} resting plate separation`).toBeGreaterThan(1);
         }
       }
-      await page.emulateMedia({ contrast: 'no-preference' });
+      if (contrast === 'no-preference') {
+        const glassActive = page.locator(
+          '[data-core-material="glass"] [data-core-role="dock"] .ui-navigation-item--active',
+        );
+        await expect(glassActive).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+      }
     }
-    const glassActive = page.locator(
-      '[data-core-material="glass"] [data-core-role="dock"] .ui-navigation-item--active',
-    );
-    await expect(glassActive).toHaveCSS('backdrop-filter', /blur\(12px\)/);
   });
 
   test(`Standard Tabs keep the shared Glass edge in ${theme}`, async ({ page }) => {

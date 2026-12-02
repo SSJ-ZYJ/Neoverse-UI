@@ -2,6 +2,8 @@ import { focusElement } from './focus-modality.js';
 import { isOverlayOpen, supportsPopover } from './popover-state.js';
 import type { AnchoredOverlayOptions } from './types.js';
 
+const openOverlays = new WeakMap<Document, Set<AnchoredOverlayOptions>>();
+
 export function installDismiss(
   options: AnchoredOverlayOptions,
   hideAnchoredOverlay: (options: AnchoredOverlayOptions) => void,
@@ -10,14 +12,33 @@ export function installDismiss(
   // region own dismissal, so only the document listeners apply.
   const anchor = options.trigger;
   const cursorMenu = options.manual === true && options.point !== undefined;
-  const view = options.overlay.ownerDocument?.defaultView;
+  const document = options.overlay.ownerDocument ?? globalThis.document;
+  const view = document.defaultView;
+  const overlays = openOverlays.get(document) ?? new Set<AnchoredOverlayOptions>();
+  openOverlays.set(document, overlays);
+  overlays.add(options);
+
+  // Portal children retain the relationship to the panel that owns their trigger.
+  const inOwnedOverlay = (target: Node, includeTrigger: boolean): boolean => {
+    for (const child of overlays) {
+      if (
+        child !== options &&
+        child.trigger !== undefined &&
+        options.overlay.contains(child.trigger) &&
+        isOverlayOpen(child.overlay, child.fallbackOpenClass) &&
+        (child.overlay.contains(target) || (includeTrigger && child.trigger.contains(target)))
+      )
+        return true;
+    }
+    return false;
+  };
   let secondaryPress = false;
   const isInside = (target: Node): boolean => {
     if (options.overlay.contains(target) || anchor?.contains(target) === true) return true;
     for (const element of options.containedElements?.() ?? []) {
       if (element?.contains(target) === true) return true;
     }
-    return false;
+    return inOwnedOverlay(target, false);
   };
   const dismissOutside = () => {
     hideAnchoredOverlay(options);
@@ -63,7 +84,8 @@ export function installDismiss(
   };
 
   const onKeydown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return;
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    if (event.target instanceof Node && inOwnedOverlay(event.target, true)) return;
     if (!isOverlayOpen(options.overlay, options.fallbackOpenClass)) return;
     event.preventDefault();
     hideAnchoredOverlay(options);
@@ -82,6 +104,7 @@ export function installDismiss(
   document.addEventListener('focusout', onFocusOut, true);
   document.addEventListener('keydown', onKeydown, true);
   return () => {
+    overlays.delete(options);
     document.removeEventListener('pointerdown', onPointerDown, true);
     if (cursorMenu) {
       document.removeEventListener('pointerup', endSecondaryPress, true);

@@ -196,7 +196,9 @@ const copy = {
         }"
         :previous-label="localize(localized('Previous page', '上一页'), props.locale)"
         :next-label="localize(localized('Next page', '下一页'), props.locale)"
-        :page-label="localize(localized('Page', '第'), props.locale)"
+        :format-page-label="
+          (page) => localize(localized(`Page ${page}`, `第 ${page} 页`), props.locale)
+        "
         data-pagination-sample
       />
     </LabSpecimenSection>

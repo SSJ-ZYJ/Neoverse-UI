@@ -53,18 +53,36 @@ export function resolveAnchoredPosition({
   return { left, top: clampTop(unclampedTop), opensAbove };
 }
 
-function resolveCssLength(element: HTMLElement, value: string): number {
-  const parsed = Number.parseFloat(value);
-  if (!Number.isFinite(parsed)) return 0;
+function resolveGapLength(element: HTMLElement, view: Window, raw: string): number {
+  const value = raw.trim();
+  if (!value) return 0;
+  const simple = /^([+-]?(?:\d+\.?\d*|\.\d+))(px|rem|em)?$/i.exec(value);
+  if (simple) {
+    const amount = Number(simple[1]);
+    switch (simple[2]?.toLowerCase()) {
+      case 'rem':
+        return (
+          amount *
+          Number.parseFloat(view.getComputedStyle(element.ownerDocument.documentElement).fontSize)
+        );
+      case 'em':
+        return amount * Number.parseFloat(view.getComputedStyle(element).fontSize);
+      default:
+        return amount;
+    }
+  }
 
-  const normalized = value.trim().toLowerCase();
-  if (normalized.endsWith('rem')) {
-    return parsed * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-  }
-  if (normalized.endsWith('em')) {
-    return parsed * Number.parseFloat(getComputedStyle(element).fontSize);
-  }
-  return parsed;
+  // Letter spacing accepts CSS lengths, but not percentages. Resolve functions
+  // and viewport units in situ so inherited font and container sizes still apply.
+  const probe = element.ownerDocument.createElement('span');
+  probe.style.letterSpacing = value;
+  if (!probe.style.letterSpacing) return 0;
+  probe.style.position = 'absolute';
+  probe.style.visibility = 'hidden';
+  element.append(probe);
+  const resolved = Number.parseFloat(view.getComputedStyle(probe).letterSpacing);
+  probe.remove();
+  return resolved || 0;
 }
 
 /**
@@ -77,12 +95,14 @@ export function resolveEffectiveScale(
   element: HTMLElement,
   includeAncestorScale = !supportsPopover(element),
 ): number {
+  const view = element.ownerDocument.defaultView;
+  if (!view) return 1;
   let scale = 1;
-  const ownZoom = Number.parseFloat(getComputedStyle(element).zoom);
+  const ownZoom = Number.parseFloat(view.getComputedStyle(element).zoom);
   if (Number.isFinite(ownZoom) && ownZoom > 0) scale *= ownZoom;
   let node: HTMLElement | null = element.parentElement;
   while (node !== null) {
-    const style = getComputedStyle(node);
+    const style = view.getComputedStyle(node);
     const zoom = Number.parseFloat(style.zoom);
     if (Number.isFinite(zoom) && zoom > 0) scale *= zoom;
     if (includeAncestorScale) {
@@ -100,11 +120,11 @@ export function resolveEffectiveScale(
 // clamp it (mobile emulation, or any layout viewport that is allowed to
 // expand). The root element's client box is the nominal layout viewport and
 // keeps fixed-position coordinates and their clamps in the same space.
-function resolveLayoutViewportSize(): { width: number; height: number } {
-  const root = document.documentElement;
+function resolveLayoutViewportSize(view: Window): { width: number; height: number } {
+  const root = view.document.documentElement;
   return {
-    width: Math.min(window.innerWidth, root.clientWidth || window.innerWidth),
-    height: Math.min(window.innerHeight, root.clientHeight || window.innerHeight),
+    width: Math.min(view.innerWidth, root.clientWidth || view.innerWidth),
+    height: Math.min(view.innerHeight, root.clientHeight || view.innerHeight),
   };
 }
 
@@ -119,7 +139,7 @@ function resolveMotionOffset(element: HTMLElement, style: CSSStyleDeclaration) {
   const length = (value: string | undefined, size: number) =>
     value?.endsWith('%')
       ? (Number.parseFloat(value) * size) / 100
-      : resolveCssLength(element, value ?? '0');
+      : Number.parseFloat(value ?? '') || 0;
   const origins = style.transformOrigin.split(/\s+/);
   const translations = (style.translate || 'none').split(/\s+/);
   return {
@@ -143,12 +163,12 @@ export function resolveOverlayViewportLayoutBounds(element: HTMLElement): {
   top: number;
   bottom: number;
 } {
-  const style = getComputedStyle(element);
+  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
   const zoom = resolveEffectiveScale(element);
   const rect = element.getBoundingClientRect();
-  const motion = resolveMotionOffset(element, style);
-  const left = rect.left - motion.x * zoom;
-  const top = rect.top - motion.y * zoom;
+  const motion = style ? resolveMotionOffset(element, style) : undefined;
+  const left = rect.left - (motion?.x ?? 0) * zoom;
+  const top = rect.top - (motion?.y ?? 0) * zoom;
   return {
     left,
     right: left + element.offsetWidth * zoom,
@@ -170,6 +190,8 @@ export function positionAnchoredOverlay({
   fallbackOpenClass,
 }: AnchoredOverlayOptions): void {
   if (!isOverlayOpen(overlay, fallbackOpenClass)) return;
+  const view = overlay.ownerDocument.defaultView;
+  if (!view) return;
 
   // A cursor anchor is a zero-size rect: the panel opens from the pointer and
   // reuses the same flip, clamp and zoom compensation as an element trigger.
@@ -184,10 +206,10 @@ export function positionAnchoredOverlay({
           height: 0,
         }
       : trigger.getBoundingClientRect();
-  const overlayStyle = getComputedStyle(overlay);
+  const overlayStyle = view.getComputedStyle(overlay);
   const effectiveZoom = resolveEffectiveScale(overlay);
   const gap =
-    Math.max(0, resolveCssLength(overlay, overlayStyle.getPropertyValue(gapVariable))) *
+    Math.max(0, resolveGapLength(overlay, view, overlayStyle.getPropertyValue(gapVariable))) *
     effectiveZoom;
 
   if (matchTriggerWidth && inlineSizeVariable !== undefined) {
@@ -201,7 +223,7 @@ export function positionAnchoredOverlay({
     trigger: triggerRect,
     overlayWidth,
     overlayHeight,
-    viewport: resolveLayoutViewportSize(),
+    viewport: resolveLayoutViewportSize(view),
     gap,
     placement,
   });

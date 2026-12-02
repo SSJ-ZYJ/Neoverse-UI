@@ -51,6 +51,7 @@ const sourceFiles = [
   'components/forms/slider.css',
   'components/forms/otp-input.css',
   'components/forms/input-group.css',
+  'components/forms/search-box.css',
   'components/overlays/overlay.css',
   'components/overlays/drawer.css',
   'components/overlays/context-menu.css',

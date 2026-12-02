@@ -69,6 +69,32 @@ export async function disablePopoverApi(page: Page): Promise<void> {
   });
 }
 
+/** Verifies that Tab advances from the trigger even while a native modal is fading out. */
+export async function expectTabAfterModalEscape(
+  trigger: Locator,
+  modal: Locator,
+  motionElement: Locator,
+  key: 'Tab' | 'Shift+Tab',
+): Promise<void> {
+  await trigger.evaluate((element, backward) => {
+    const destination = document.createElement('input');
+    destination.setAttribute('aria-label', 'Tab destination');
+    destination.dataset.contractTabDestination = '';
+    element.insertAdjacentElement(backward ? 'beforebegin' : 'afterend', destination);
+  }, key === 'Shift+Tab');
+  await modal.evaluate((element) =>
+    element.style.setProperty('--neoverse-motion-exit-duration', '2s'),
+  );
+  const page = trigger.page();
+  await trigger.press('Enter');
+  await expect(motionElement).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Escape');
+  await expect(modal).toHaveAttribute('inert', '');
+  await page.keyboard.press(key);
+  await expect(page.locator('[data-contract-tab-destination]')).toBeFocused();
+  await expect(modal).toBeHidden();
+}
+
 /** Reads the submitted entries of a form as a plain record. */
 export async function formValues(form: Locator): Promise<Record<string, string>> {
   return form.evaluate((element) =>
@@ -88,6 +114,80 @@ export async function describedTexts(control: Locator): Promise<Array<string | n
       .filter(Boolean)
       .map((id) => document.getElementById(id)?.textContent?.trim() ?? null),
   );
+}
+
+/** Find the filter disclosure button in a SearchBox fixture. */
+export function searchFilterButton(form: Locator) {
+  return form.locator('[data-contract-searchbox-controls] button[aria-controls]');
+}
+
+/** Choose a filter option through its keyboard-opened listbox. */
+export async function chooseSearchFilter(
+  form: Locator,
+  filter: 'team' | 'status',
+  optionIndex: number,
+) {
+  const trigger = form.locator(`[data-contract-searchbox-filter="${filter}"]`);
+  await trigger.press('ArrowDown');
+  const listbox = await controlledPanel(trigger);
+  await listbox.getByRole('option').nth(optionIndex).click();
+}
+
+/** Verify the visible SearchBox result IDs in their display order. */
+export function expectSearchResults(form: Locator, ids: string[]) {
+  return expect
+    .poll(() =>
+      form
+        .locator('[data-contract-searchbox-result]')
+        .evaluateAll((items) =>
+          items.map((item) => item.getAttribute('data-contract-searchbox-result')),
+        ),
+    )
+    .toEqual(ids);
+}
+
+/** Read the actual transition endpoints rather than a runner-dependent frame. */
+export async function sampleSearchFilterMotion(page: Page, panelId: string) {
+  const sample = await page.waitForFunction((id) => {
+    const panel = document.getElementById(id);
+    if (panel === null) return null;
+    const transitions = panel
+      .getAnimations()
+      .filter(
+        (animation): animation is CSSTransition =>
+          animation instanceof CSSTransition &&
+          ['opacity', 'translate', 'scale'].includes(animation.transitionProperty),
+      );
+    if (transitions.length !== 3) return null;
+    const times = transitions.map((transition) => transition.currentTime);
+    for (const transition of transitions) transition.pause();
+    return { panel, transitions, times };
+  }, panelId);
+  try {
+    return await sample.evaluate(async (state) => {
+      if (state === null) throw new Error('The SearchBox filter motion did not start');
+      const { panel, transitions, times } = state;
+      await Promise.all(transitions.map((transition) => transition.ready));
+      const boundsAt = (progress: number) => {
+        for (const transition of transitions) {
+          // Keep opacity paused so exit cleanup cannot remove the measured box.
+          if (transition.transitionProperty === 'opacity') continue;
+          transition.currentTime = Number(transition.effect?.getTiming().duration) * progress;
+        }
+        const { x, y, width, height } = panel.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const from = boundsAt(0);
+      const to = boundsAt(1);
+      for (const [index, transition] of transitions.entries()) {
+        transition.currentTime = times[index] ?? null;
+        transition.play();
+      }
+      return { from, to };
+    });
+  } finally {
+    await sample.dispose();
+  }
 }
 
 /** Asserts that an overlay panel is open, whichever dismissal path owns it. */

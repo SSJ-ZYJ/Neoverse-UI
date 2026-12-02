@@ -1,4 +1,3 @@
-import { presenceAppearClassName, presenceDataAttribute } from '@neoverse-ui/motion';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { createElement, type ElementType, type HTMLAttributes } from 'react';
 
@@ -20,13 +19,12 @@ export function UiTooltipSurface({
     as,
     {
       ...rest,
-      [presenceDataAttribute]: 'veil',
-      className: `ui-tooltip-surface ${presenceAppearClassName} ${getSurfaceClass('auto', 'compactOverlay')} ui-tooltip-surface--${variant} ${className}`,
+      className: `ui-tooltip-surface ${getSurfaceClass('auto', 'compactOverlay')} ui-tooltip-surface--${variant} ${className}`,
       'data-surface': 'auto',
       'data-neoverse-surface-hover': 'static',
       'data-neoverse-surface-overflow': 'visible',
       'data-neoverse-tooltip-surface': '',
     },
-    <span className={`ui-tooltip-surface__content ${presenceAppearClassName}`}>{children}</span>,
+    children,
   );
 }

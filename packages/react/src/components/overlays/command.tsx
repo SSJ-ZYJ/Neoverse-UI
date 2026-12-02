@@ -1,4 +1,4 @@
-import { closeModalWithMotion } from '@neoverse-ui/overlay-runtime';
+import { closeModalWithMotion, filterCommandItems } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type KeyboardEvent,
@@ -26,6 +26,7 @@ export interface UiCommandProps {
   open?: boolean;
   defaultOpen?: boolean;
   items: readonly UiCommandItem[];
+  filterItem?: (item: UiCommandItem, query: string) => boolean;
   placeholder?: string;
   emptyLabel?: string;
   ariaLabel?: string;
@@ -39,6 +40,7 @@ export function UiCommand({
   open,
   defaultOpen = false,
   items,
+  filterItem,
   placeholder = 'Search commands',
   emptyLabel = 'No matching commands',
   ariaLabel = 'Command palette',
@@ -50,22 +52,17 @@ export function UiCommand({
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const resolvedOpen = open ?? internalOpen;
   const [query, setQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState(-1);
+  const [activeOverride, setActiveIndex] = useState<number | null>(-1);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listboxId = `${useId()}-command-listbox`;
 
-  const filtered = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase();
-    if (term === '') return [...items];
-    return items.filter((item) =>
-      [item.label, item.description ?? '', item.group ?? '', ...(item.keywords ?? [])]
-        .join(' ')
-        .toLocaleLowerCase()
-        .includes(term),
-    );
-  }, [items, query]);
+  const filtered = useMemo(
+    () => filterCommandItems(items, query, filterItem),
+    [items, query, filterItem],
+  );
+  const activeIndex = activeOverride ?? filtered.findIndex((item) => !item.disabled);
   const groups = useMemo(() => {
     const result: Array<{ name: string; items: Array<{ item: UiCommandItem; index: number }> }> =
       [];
@@ -222,7 +219,7 @@ export function UiCommand({
             aria-autocomplete="list"
             onInput={(event) => {
               setQuery(event.currentTarget.value);
-              setActiveIndex(firstEnabled(-1, 1));
+              setActiveIndex(null);
             }}
             onKeyDown={onKeyDown}
           />

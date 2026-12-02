@@ -7,6 +7,7 @@ import {
   motionDurations,
   motionEasings,
   motionRoles,
+  observePresenceExit,
   prefersReducedMotion,
   presenceClassNames,
   presenceDataAttribute,
@@ -17,6 +18,7 @@ import {
   presenceReplayAttribute,
   presenceStagger,
   presenceTransitionName,
+  presenceVanishClassName,
   presenceVariants,
   replayPresence,
   startViewTransition,
@@ -92,6 +94,27 @@ test('exposes the shared presence contract', () => {
     move: 'nv-move',
   });
   expect(presenceLayerClassName).toBe('nv-presence');
+});
+
+test('presence exits finish only after all current vanish animations settle', () => {
+  const short = Object.assign(new EventTarget(), {
+    animationName: presenceVanishClassName,
+    playState: 'running',
+  });
+  const long = Object.assign(new EventTarget(), {
+    animationName: presenceVanishClassName,
+    playState: 'running',
+  });
+  const finished = { animationName: presenceVanishClassName, playState: 'finished' };
+  const element = { getAnimations: () => [short, long, finished] } as unknown as Element;
+  let exits = 0;
+  observePresenceExit(element, () => exits++);
+
+  short.dispatchEvent(new Event('finish'));
+  short.dispatchEvent(new Event('cancel'));
+  expect(exits).toBe(0);
+  long.dispatchEvent(new Event('cancel'));
+  expect(exits).toBe(1);
 });
 
 test('exposes the travel distance tokens', () => {

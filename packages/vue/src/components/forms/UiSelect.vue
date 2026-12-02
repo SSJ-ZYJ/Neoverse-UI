@@ -287,7 +287,6 @@ onBeforeUnmount(() => {
           class="ui-overlay-panel ui-select__popover nv-presence"
           :class="popoverSurfaceClass"
           role="listbox"
-          data-neoverse-overlay-motion="local"
         >
           <button
             v-for="option in props.options"

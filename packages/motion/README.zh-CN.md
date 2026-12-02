@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 56dd035dea0f7cbd00f88405aee6fa7dfcf7a722c2846955fb922e970dc65e5f -->
+<!-- Source-SHA256: 6d117ec28763cd7ffe617728158cdf31286cc09cbd5499c39b911144685dedef -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -45,7 +45,7 @@ import { presence } from '@neoverse-ui/vue';
 
 - `<TransitionGroup name="nv">` 增加 FLIP 连续性：被重新定位的相邻项会滑行（`nv-move`），而不是瞬移。使用 `@neoverse-ui/vue` 的 `staggerStyle(index)` 错开入场（出场仍立即执行）。
 - `.nv-appear`（或 `presenceAppearClassName`）在首次渲染时零 JavaScript 播放预设——适用于加载指示器、勾选标记与提示的挂载入场。
-- `.nv-vanish` + React 中的 `useUiPresence()` / `<UiPresence show>`：由动画驱动的出场，在 `animationend` 时卸载。
+- `.nv-vanish` 驱动两端的 `UiPresence` 与 React 的 `useUiPresence()` 出场。元素保持挂载，直到实际出场动画结束或取消。没有应用出场动画时立即卸载。
 - `.nv-presence`：通过 `@starting-style` + `allow-discrete` 为顶层 `[popover]` 表面提供零 JS 入场/出场。入场与出场都可中断：CSS 过渡从当前帧重新定向，同一列表中的入场与出场元素并行动画。
 
 ### 回退档位

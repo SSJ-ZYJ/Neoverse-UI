@@ -112,6 +112,12 @@ export const interactionContracts = [
     checks: [],
   },
   {
+    specimenId: 'forms-search-box',
+    apiNames: ['UiSearchBox'],
+    states: ['default', 'focus', 'disabled', 'readonly', 'validation'],
+    checks: ['keyboard', 'focus-restore', 'viewport'],
+  },
+  {
     specimenId: 'forms-textarea',
     apiNames: ['UiTextarea'],
     states: ['default', 'disabled'],

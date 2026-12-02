@@ -215,7 +215,7 @@
         :where(.ui-dialog[open]),
         .ui-overlay-panel--fallback-open,
         .ui-context-menu__submenu--open,
-        :where([data-neoverse-overlay-motion='local'])
+        :where([data-neoverse-overlay-layer='document'])
       ),
     .ui-overlay-panel:is(
         .material-recipe-glass-subtle,
@@ -227,7 +227,7 @@
         :where(.ui-dialog[open]),
         .ui-overlay-panel--fallback-open,
         .ui-context-menu__submenu--open,
-        :where([data-neoverse-overlay-motion='local'])
+        :where([data-neoverse-overlay-layer='document'])
       ) {
       border-width: 0;
       border-color: transparent;

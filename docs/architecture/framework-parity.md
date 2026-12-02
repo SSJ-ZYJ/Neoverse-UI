@@ -9,6 +9,7 @@ Vue 与 React 提供相同的公开组件。两套适配复用 Tokens、Tailwind
 | 用途 | Vue | React |
 | --- | --- | --- |
 | 文本、选择值 | `v-model` / `update:modelValue` | `value` / `onChange`，Select、RadioGroup 使用 `onValueChange` |
+| SearchBox 查询值 | `v-model` / `update:modelValue` | `value` / `onValueChange` |
 | SegmentedControl | `v-model` / `defaultValue` | `value` / `defaultValue` / `onValueChange` |
 | Checkbox、Switch | `v-model` | `checked` / `defaultChecked` / `onCheckedChange` |
 | TerminalPrompt | `v-model` | `value` / `defaultValue` / `onValueChange`，同时保留原生 `onChange` |
@@ -25,8 +26,16 @@ React 的原生事件名称、`className`、`htmlFor` 和 ref 遵循 React 约�
 
 两端从 `@neoverse-ui/tokens` 重导出 `Material`、`SurfaceRole`、`GlassTier`、`SurfacePreset`、`ControlSurfacePreset`、`getSurfaceClass` 和 `isGlassSurface`；门禁校验重导出指向同一份类型声明。两端共用自动材质、显式预设和 Portal 作用域规则。Tabs 的 `variant` 只决定外观，材质跟随最近的局部作用域，见 [Tabs 外观](README.md#tabs-appearance)。材质职责见[组件矩阵](../../contracts/component-matrix.json)，行为细节见[共享材质规范](material-standards.md#shared-material-selection)。
 
+## 地区格式与匹配
+
+- `UiDatePicker` 两端均按地区确定周起点，可通过 `firstDayOfWeek` 显式覆盖，见[表单控件行为规范](form-control-contract.md#framework-bindings)。
+- `UiPagination` 两端均支持 `formatPageLabel(page)`，用于生成数字页按钮的完整无障碍名称。未提供时，使用 `pageLabel` 加页码，`pageLabel` 默认为 `Page`。
+- `UiDataTable` 的 `formatPageLabel(page, totalPages)` 定制当前页状态；`formatSelectRowLabel(row, rowNumber)` 定制行选择框的无障碍名称，其中 `rowNumber` 从当前页的 `1` 开始计数。省略回调时保留 `pageLabel` 和 `selectRowLabel` 前缀格式。
+- `UiCombobox` 和 `UiCommand` 两端分别使用 `filterOption` 和 `filterItem`，见[表单控件行为规范](form-control-contract.md#framework-bindings)与[命令面板契约](overlay-contract.md#command-palette)。
+
 ## 命名内容和根元素
 
+- `UiSearchBox`：Vue 的 `#filters` 对应 React 的 `filters`，两端均使用 `filterLabel`。查询输入、筛选下拉层、清除与表单行为见[表单控件行为规范](form-control-contract.md#search-composition)。
 - `UiNavigationItem`：Vue 的 `#suffix`、`#decoration` 对应 React 的 `suffix`、`decoration`。后缀位于标签内部，装饰内容位于内置指示器之前；`trailing` 仍是独立位置。
 - `UiBreadcrumb`：Vue 的 `#separator="{ index }"` 对应 React 的 `renderSeparator({ index })`。索引是分隔符后方条目的从零开始的索引。未提供渲染函数时使用 `separator`；函数返回 `null` 时保留位置，不渲染分隔符内容。
 - `UiTableOfContents`：两端共用 `appearance`，提供 `rail`（默认，简约无竖线目录，保留既有取值）、`bulleted`（用实心和空心圆点区分层级）、`numbered`（显示条目序号）。三种样式均保留层级缩进、原生锚点和 `aria-current="location"`。当前项随滚动更新，Vue 使用 `update:activeId`，React 使用 `onActiveChange`。

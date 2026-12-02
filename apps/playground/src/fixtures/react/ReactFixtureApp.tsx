@@ -79,7 +79,7 @@ export default function ReactFixtureApp({
           count={count}
           onIncrement={incrementCount}
         />
-        <FormContractSection copy={copy} contractMode={contractMode} />
+        <FormContractSection copy={copy} locale={locale} contractMode={contractMode} />
         <DataAndNavigationSection
           locale={locale}
           copy={copy}

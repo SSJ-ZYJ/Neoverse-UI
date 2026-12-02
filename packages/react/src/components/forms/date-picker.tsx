@@ -3,6 +3,7 @@ import {
   focusElement,
   hideAnchoredOverlay,
   markPointerModality,
+  resolveCalendarWeekStart,
   showAnchoredOverlay,
 } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
@@ -19,7 +20,8 @@ export interface UiDatePickerProps {
   name?: string;
   placeholder?: string;
   ariaLabel?: string;
-  firstDayOfWeek?: 0 | 1;
+  /** Sunday = 0; when omitted, use the locale's first weekday. */
+  firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   previousMonthLabel?: string;
   nextMonthLabel?: string;
   todayLabel?: string;
@@ -71,7 +73,7 @@ export function UiDatePicker({
   name,
   placeholder = 'Select a date',
   ariaLabel,
-  firstDayOfWeek = 1,
+  firstDayOfWeek,
   previousMonthLabel = 'Previous month',
   nextMonthLabel = 'Next month',
   todayLabel = 'Today',
@@ -96,6 +98,10 @@ export function UiDatePicker({
   const blocked = disabled || readOnly;
   const selectedParts = parseIso(value);
   const todayIso = toIso(partsFromDate(new Date()));
+  const weekStart = useMemo(
+    () => resolveCalendarWeekStart(firstDayOfWeek, locale),
+    [firstDayOfWeek, locale],
+  );
   const monthLabel = new Intl.DateTimeFormat(locale, {
     month: 'long',
     year: 'numeric',
@@ -107,14 +113,16 @@ export function UiDatePicker({
         day: 'numeric',
       }).format(new Date(selectedParts.year, selectedParts.month, selectedParts.day))
     : '';
+  const weekdayFormatter = new Intl.DateTimeFormat(locale, { weekday: 'short' });
   const weekdayLabels = Array.from({ length: 7 }, (_, index) => {
-    const day = (index + firstDayOfWeek) % 7;
-    return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(2024, 0, 7 + day));
+    const day = (index + weekStart) % 7;
+    return weekdayFormatter.format(new Date(2024, 0, 7 + day));
   });
   const cells = useMemo(() => {
     const first = new Date(view.year, view.month, 1);
-    const offset = (first.getDay() - firstDayOfWeek + 7) % 7;
+    const offset = (first.getDay() - weekStart + 7) % 7;
     const start = new Date(view.year, view.month, 1 - offset);
+    const dateFormatter = new Intl.DateTimeFormat(locale, { dateStyle: 'full' });
     return Array.from({ length: 42 }, (_, index) => {
       const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
       const parts = partsFromDate(date);
@@ -126,10 +134,10 @@ export function UiDatePicker({
         disabled: (min !== undefined && iso < min) || (max !== undefined && iso > max),
         today: iso === todayIso,
         selected: iso === value,
-        label: new Intl.DateTimeFormat(locale, { dateStyle: 'full' }).format(date),
+        label: dateFormatter.format(date),
       };
     });
-  }, [view, min, max, value, todayIso, locale, firstDayOfWeek]);
+  }, [view, min, max, value, todayIso, locale, weekStart]);
   const todayDisabled =
     (min !== undefined && todayIso < min) || (max !== undefined && todayIso > max);
 
@@ -243,13 +251,11 @@ export function UiDatePicker({
       setView(addDays(activeIso, 7));
     } else if (event.key === 'Home') {
       event.preventDefault();
-      const offset =
-        (new Date(parts.year, parts.month, parts.day).getDay() - firstDayOfWeek + 7) % 7;
+      const offset = (new Date(parts.year, parts.month, parts.day).getDay() - weekStart + 7) % 7;
       setView(addDays(activeIso, -offset));
     } else if (event.key === 'End') {
       event.preventDefault();
-      const offset =
-        (new Date(parts.year, parts.month, parts.day).getDay() - firstDayOfWeek + 7) % 7;
+      const offset = (new Date(parts.year, parts.month, parts.day).getDay() - weekStart + 7) % 7;
       setView(addDays(activeIso, 6 - offset));
     } else if (event.key === 'PageUp' || event.key === 'PageDown') {
       event.preventDefault();
@@ -327,7 +333,6 @@ export function UiDatePicker({
           data-surface="auto"
           role="dialog"
           aria-label={monthLabel}
-          data-neoverse-overlay-motion="local"
         >
           <div className="ui-date-picker__header">
             <button

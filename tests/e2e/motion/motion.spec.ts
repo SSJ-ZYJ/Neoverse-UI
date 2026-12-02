@@ -682,15 +682,18 @@ test('page dissolve honors reduced motion without keeping a particle layer', asy
   await expectPageDissolveSwap(page);
 });
 
-test('React presence removes the exited region and returns it on show', async ({ page }) => {
+test('React presence removes a canceled exit and returns the region on show', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/react-fixture?theme=light&lang=en');
   const presence = page.locator('[data-react-adapter="UiPresence"]');
   const toggle = page.locator('[data-react-presence-toggle]');
 
-  await expect(presence).toBeVisible();
+  await presence.evaluate((node) =>
+    node.style.setProperty('--neoverse-motion-exit-duration', '10s'),
+  );
   await toggle.click();
-  await expect(presence).toHaveCount(0);
+  await presence.evaluate((node) => node.getAnimations()[0]?.cancel());
+  await expect(presence).toHaveCount(0, { timeout: 1000 });
   await toggle.click();
   await expect(presence).toBeVisible();
-  await expect(presence).toHaveJSProperty('tagName', 'ARTICLE');
 });

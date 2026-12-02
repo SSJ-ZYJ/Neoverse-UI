@@ -4,6 +4,7 @@ import {
   focusElement,
   hideAnchoredOverlay,
   markPointerModality,
+  resolveCalendarWeekStart,
   showAnchoredOverlay,
 } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
@@ -22,7 +23,6 @@ const props = withDefaults(defineProps<DatePickerProps>(), {
   disabled: false,
   readonly: false,
   placeholder: 'Select a date',
-  firstDayOfWeek: 1,
   previousMonthLabel: 'Previous month',
   nextMonthLabel: 'Next month',
   todayLabel: 'Today',
@@ -89,6 +89,7 @@ function todayParts(): DateParts {
 
 const selectedParts = computed(() => parseIso(props.modelValue));
 const todayIso = computed(() => toIso(todayParts()));
+const weekStart = computed(() => resolveCalendarWeekStart(props.firstDayOfWeek, props.locale));
 const monthLabel = computed(() =>
   new Intl.DateTimeFormat(props.locale, { month: 'long', year: 'numeric' }).format(
     new Date(view.value.year, view.value.month, 1),
@@ -103,18 +104,17 @@ const fieldLabel = computed(() => {
     day: 'numeric',
   }).format(new Date(parts.year, parts.month, parts.day));
 });
-const weekdayLabels = computed(() =>
-  Array.from({ length: 7 }, (_, index) => {
-    const day = (index + props.firstDayOfWeek) % 7;
-    return new Intl.DateTimeFormat(props.locale, { weekday: 'short' }).format(
-      new Date(2024, 0, 7 + day),
-    );
-  }),
-);
+const weekdayLabels = computed(() => {
+  const formatter = new Intl.DateTimeFormat(props.locale, { weekday: 'short' });
+  return Array.from({ length: 7 }, (_, index) =>
+    formatter.format(new Date(2024, 0, 7 + ((index + weekStart.value) % 7))),
+  );
+});
 const cells = computed(() => {
   const first = new Date(view.value.year, view.value.month, 1);
-  const offset = (first.getDay() - props.firstDayOfWeek + 7) % 7;
+  const offset = (first.getDay() - weekStart.value + 7) % 7;
   const start = new Date(view.value.year, view.value.month, 1 - offset);
+  const dateFormatter = new Intl.DateTimeFormat(props.locale, { dateStyle: 'full' });
   return Array.from({ length: 42 }, (_, index) => {
     const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
     const parts = partsFromDate(date);
@@ -129,7 +129,7 @@ const cells = computed(() => {
       disabled: before || after,
       today: iso === todayIso.value,
       selected: iso === props.modelValue,
-      label: new Intl.DateTimeFormat(props.locale, { dateStyle: 'full' }).format(date),
+      label: dateFormatter.format(date),
     };
   });
 });
@@ -251,12 +251,12 @@ function onGridKeydown(event: KeyboardEvent) {
   } else if (event.key === 'Home') {
     event.preventDefault();
     const offset =
-      (new Date(parts.year, parts.month, parts.day).getDay() - props.firstDayOfWeek + 7) % 7;
+      (new Date(parts.year, parts.month, parts.day).getDay() - weekStart.value + 7) % 7;
     setView(addDays(activeIso.value, -offset));
   } else if (event.key === 'End') {
     event.preventDefault();
     const offset =
-      (new Date(parts.year, parts.month, parts.day).getDay() - props.firstDayOfWeek + 7) % 7;
+      (new Date(parts.year, parts.month, parts.day).getDay() - weekStart.value + 7) % 7;
     setView(addDays(activeIso.value, 6 - offset));
   } else if (event.key === 'PageUp' || event.key === 'PageDown') {
     event.preventDefault();
@@ -348,7 +348,6 @@ onBeforeUnmount(() => {
           data-surface="auto"
           role="dialog"
           :aria-label="monthLabel"
-          data-neoverse-overlay-motion="local"
         >
           <div class="ui-date-picker__header">
             <button

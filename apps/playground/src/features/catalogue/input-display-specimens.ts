@@ -73,6 +73,18 @@ export const formAndSurfaceBottomSpecimens = [
     kind: 'component',
   },
   {
+    id: 'forms-search-box',
+    preview: interactive.searchBox,
+    label: localized('Search box', '搜索框'),
+    description: localized(
+      'Search a project catalogue and refine results with independent team and status filters.',
+      '搜索项目，并按团队和状态分别筛选结果。',
+    ),
+    apiNames: ['UiSearchBox'],
+    tags: ['form', 'search', 'filter', 'clear', 'keyboard'],
+    kind: 'component',
+  },
+  {
     id: 'forms-textarea',
     preview: interactive.textarea,
     label: localized('Textarea', '多行文本'),

@@ -11,6 +11,8 @@ export function stopOverlayTracking(overlay: HTMLElement): void {
 
 export function startOverlayTracking(options: AnchoredOverlayOptions): void {
   stopOverlayTracking(options.overlay);
+  const view = options.overlay.ownerDocument.defaultView;
+  if (!view) return;
   const update = () => positionAnchoredOverlay(options);
   // A point anchor does not move with the layout, so only the panel's own
   // geometry is sampled; an element trigger also contributes its rect.
@@ -43,15 +45,15 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
       previous = next;
       update();
     }
-    frame = requestAnimationFrame(track);
+    frame = view.requestAnimationFrame(track);
   };
-  frame = requestAnimationFrame(track);
-  window.addEventListener('resize', update);
-  window.addEventListener('scroll', update, true);
+  frame = view.requestAnimationFrame(track);
+  view.addEventListener('resize', update);
+  view.addEventListener('scroll', update, true);
   overlayCleanup.set(options.overlay, () => {
-    cancelAnimationFrame(frame);
-    window.removeEventListener('resize', update);
-    window.removeEventListener('scroll', update, true);
+    view.cancelAnimationFrame(frame);
+    view.removeEventListener('resize', update);
+    view.removeEventListener('scroll', update, true);
   });
 }
 

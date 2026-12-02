@@ -34,9 +34,12 @@ export interface UiDataTableProps<Row extends Record<string, unknown>> {
   previousLabel?: string;
   nextLabel?: string;
   pageLabel?: string;
+  formatPageLabel?: (page: number, totalPages: number) => string;
   selectedLabel?: string;
   selectAllLabel?: string;
   selectRowLabel?: string;
+  /** Name a row's selection checkbox. The row number starts at one on each page. */
+  formatSelectRowLabel?: (row: Row, rowNumber: number) => string;
   toolbar?: ReactNode;
   className?: string;
   onSelectedKeysChange?: (keys: string[]) => void;
@@ -66,9 +69,11 @@ export function UiDataTable<Row extends Record<string, unknown>>({
   previousLabel = 'Previous page',
   nextLabel = 'Next page',
   pageLabel = 'Page',
+  formatPageLabel,
   selectedLabel = 'selected',
   selectAllLabel = 'Select all rows',
   selectRowLabel = 'Select row',
+  formatSelectRowLabel,
   toolbar,
   className = '',
   onSelectedKeysChange,
@@ -239,7 +244,9 @@ export function UiDataTable<Row extends Record<string, unknown>>({
                   <td className="ui-data-table__selection">
                     <UiCheckbox
                       checked={selectedSet.has(key)}
-                      aria-label={`${selectRowLabel} ${index + 1}`}
+                      aria-label={
+                        formatSelectRowLabel?.(row, index + 1) ?? `${selectRowLabel} ${index + 1}`
+                      }
                       onCheckedChange={(checked) => toggleRow(key, checked)}
                     />
                   </td>
@@ -265,7 +272,8 @@ export function UiDataTable<Row extends Record<string, unknown>>({
       {totalPages > 1 ? (
         <div className="ui-data-table__footer">
           <span className="ui-data-table__page-info">
-            {pageLabel} {currentPage} / {totalPages}
+            {formatPageLabel?.(currentPage, totalPages) ??
+              `${pageLabel} ${currentPage} / ${totalPages}`}
           </span>
           <div className="ui-data-table__pager">
             <button

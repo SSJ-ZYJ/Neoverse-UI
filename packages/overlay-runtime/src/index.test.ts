@@ -5,12 +5,32 @@ import {
   positionAnchoredOverlay,
   resolveAnchoredPosition,
   resolveOverlayViewportLayoutBounds,
+  showAnchoredOverlay,
 } from './index';
 
 const viewport = { width: 1200, height: 800 };
 
+function layoutDocument(
+  getComputedStyle: (element: HTMLElement) => object,
+  layout = viewport,
+  innerWidth = layout.width,
+) {
+  const document = Object.assign(new EventTarget(), {
+    activeElement: null,
+    documentElement: { clientWidth: layout.width, clientHeight: layout.height },
+  });
+  const view = Object.assign(new EventTarget(), {
+    document,
+    getComputedStyle,
+    innerWidth,
+    innerHeight: layout.height,
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => undefined,
+  });
+  return Object.assign(document, { defaultView: view });
+}
+
 test('submenus use viewport layout bounds when a fallback panel has a transformed containing block', () => {
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'getComputedStyle');
   const zoom = 1.25;
   const style = {
     left: '63px',
@@ -21,6 +41,7 @@ test('submenus use viewport layout bounds when a fallback panel has a transforme
     transformOrigin: '64px 0px',
   };
   const panel = {
+    ownerDocument: layoutDocument(() => style),
     parentElement: null,
     offsetWidth: 128,
     offsetHeight: 200,
@@ -29,27 +50,15 @@ test('submenus use viewport layout bounds when a fallback panel has a transforme
       top: 497 + 8 * zoom,
     }),
   } as unknown as HTMLElement;
-  try {
-    Object.defineProperty(globalThis, 'getComputedStyle', {
-      configurable: true,
-      value: () => style,
-    });
-    expect(resolveOverlayViewportLayoutBounds(panel)).toEqual({
-      left: 207,
-      right: 367,
-      top: 497,
-      bottom: 747,
-    });
-  } finally {
-    if (original) Object.defineProperty(globalThis, 'getComputedStyle', original);
-    else Reflect.deleteProperty(globalThis, 'getComputedStyle');
-  }
+  expect(resolveOverlayViewportLayoutBounds(panel)).toEqual({
+    left: 207,
+    right: 367,
+    top: 497,
+    bottom: 747,
+  });
 });
 
 test('fallback containing-block correction preserves its own entrance scale and translate', () => {
-  const saved = ['window', 'document', 'getComputedStyle'].map(
-    (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
-  );
   const values = new Map<string, string>();
   const zoom = 1.5;
   const parentOffset = { left: 100, top: 50 };
@@ -62,6 +71,7 @@ test('fallback containing-block correction preserves its own entrance scale and 
     getPropertyValue: () => '8px',
   };
   const overlay = {
+    ownerDocument: layoutDocument(() => style),
     parentElement: null,
     classList: { contains: () => true },
     offsetWidth: 400,
@@ -89,50 +99,25 @@ test('fallback containing-block correction preserves its own entrance scale and 
       height: 40,
     }),
   } as unknown as HTMLElement;
-  try {
-    Object.defineProperty(globalThis, 'window', {
-      configurable: true,
-      value: { innerWidth: 1200, innerHeight: 800 },
-    });
-    Object.defineProperty(globalThis, 'document', {
-      configurable: true,
-      value: { documentElement: {} },
-    });
-    Object.defineProperty(globalThis, 'getComputedStyle', {
-      configurable: true,
-      value: () => style,
-    });
-    const options = {
-      trigger,
-      overlay,
-      gapVariable: '--gap',
-      leftVariable: '--left',
-      topVariable: '--top',
-      fallbackOpenClass: 'open',
-    };
-    positionAnchoredOverlay(options);
-    expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(
-      (200 - parentOffset.left) / zoom,
-    );
-    expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(
-      (152 - parentOffset.top) / zoom,
-    );
-    style.scale = '1';
-    style.translate = '0px';
-    expect(overlay.getBoundingClientRect().left).toBeCloseTo(200);
-    expect(overlay.getBoundingClientRect().top).toBeCloseTo(152);
-  } finally {
-    for (const [name, descriptor] of saved) {
-      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-      else Reflect.deleteProperty(globalThis, name);
-    }
-  }
+  positionAnchoredOverlay({
+    trigger,
+    overlay,
+    gapVariable: '--gap',
+    leftVariable: '--left',
+    topVariable: '--top',
+    fallbackOpenClass: 'open',
+  });
+  expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(
+    (200 - parentOffset.left) / zoom,
+  );
+  expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo((152 - parentOffset.top) / zoom);
+  style.scale = '1';
+  style.translate = '0px';
+  expect(overlay.getBoundingClientRect().left).toBeCloseTo(200);
+  expect(overlay.getBoundingClientRect().top).toBeCloseTo(152);
 });
 
-test('clamps to the nominal layout viewport instead of the expanded document overflow', () => {
-  const saved = ['window', 'document', 'getComputedStyle'].map(
-    (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
-  );
+test('clamps to its document viewport and keeps following it after a resize', () => {
   const values = new Map<string, string>();
   const style = {
     zoom: '1',
@@ -144,9 +129,12 @@ test('clamps to the nominal layout viewport instead of the expanded document ove
   };
   // Mobile emulation widens `innerWidth` to the document's scrollable overflow,
   // so a panel that escapes the right edge would grow the value meant to clamp it.
+  const document = layoutDocument(() => style, { width: 800, height: 600 }, 838);
   const overlay = {
+    ownerDocument: document,
+    isConnected: true,
     parentElement: null,
-    classList: { contains: () => true },
+    classList: fakeClassList(),
     offsetWidth: 200,
     offsetHeight: 100,
     dataset: {},
@@ -167,36 +155,24 @@ test('clamps to the nominal layout viewport instead of the expanded document ove
       height: 40,
     }),
   } as unknown as HTMLElement;
+  const options = {
+    trigger,
+    overlay,
+    gapVariable: '--gap',
+    leftVariable: '--left',
+    topVariable: '--top',
+    fallbackOpenClass: 'open',
+  };
+  showAnchoredOverlay(options);
   try {
-    Object.defineProperty(globalThis, 'window', {
-      configurable: true,
-      value: { innerWidth: 838, innerHeight: 600 },
-    });
-    Object.defineProperty(globalThis, 'document', {
-      configurable: true,
-      value: { documentElement: { clientWidth: 800, clientHeight: 600 } },
-    });
-    Object.defineProperty(globalThis, 'getComputedStyle', {
-      configurable: true,
-      value: () => style,
-    });
-    positionAnchoredOverlay({
-      trigger,
-      overlay,
-      gapVariable: '--gap',
-      leftVariable: '--left',
-      topVariable: '--top',
-      fallbackOpenClass: 'open',
-    });
-    // 800 - 200 - 8, not 838 - 200 - 8. The panel must not sit under the edge
-    // that its own overflow created.
+    // 800 - 200 - 8, not 838 - 200 - 8; overflow cannot expand its own boundary.
     expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(592);
     expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(148);
+    document.documentElement.clientWidth = 750;
+    document.defaultView.dispatchEvent(new Event('resize'));
+    expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(542);
   } finally {
-    for (const [name, descriptor] of saved) {
-      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-      else Reflect.deleteProperty(globalThis, name);
-    }
+    hideAnchoredOverlay(options);
   }
 });
 
@@ -321,9 +297,6 @@ test('supports centered, top, left and right anchored placements with viewport c
 });
 
 test('positions a point-anchored overlay from the cursor and flips above when needed', () => {
-  const saved = ['window', 'document', 'getComputedStyle'].map(
-    (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
-  );
   const values = new Map<string, string>();
   const style = {
     zoom: '1',
@@ -334,6 +307,7 @@ test('positions a point-anchored overlay from the cursor and flips above when ne
     getPropertyValue: () => '8px',
   };
   const overlay = {
+    ownerDocument: layoutDocument(() => style),
     parentElement: null,
     classList: { contains: () => true },
     offsetWidth: 200,
@@ -347,50 +321,31 @@ test('positions a point-anchored overlay from the cursor and flips above when ne
       return { left, top, right: left + 200, bottom: top + 100, width: 200, height: 100 };
     },
   } as unknown as HTMLElement;
-  try {
-    Object.defineProperty(globalThis, 'window', {
-      configurable: true,
-      value: { innerWidth: 1200, innerHeight: 800 },
-    });
-    Object.defineProperty(globalThis, 'document', {
-      configurable: true,
-      value: { documentElement: { clientWidth: 1200, clientHeight: 800 } },
-    });
-    Object.defineProperty(globalThis, 'getComputedStyle', {
-      configurable: true,
-      value: () => style,
-    });
 
-    const options = {
-      overlay,
-      gapVariable: '--gap',
-      leftVariable: '--left',
-      topVariable: '--top',
-      fallbackOpenClass: 'open',
-    };
+  const options = {
+    overlay,
+    gapVariable: '--gap',
+    leftVariable: '--left',
+    topVariable: '--top',
+    fallbackOpenClass: 'open',
+  };
 
-    // Cursor near the top-left: the panel opens below and to the right.
-    positionAnchoredOverlay({ ...options, point: { x: 240, y: 160 } });
-    expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(240);
-    expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(168);
-    expect(overlay.dataset.neoverseOverlaySide).toBe('bottom');
+  // Cursor near the top-left: the panel opens below and to the right.
+  positionAnchoredOverlay({ ...options, point: { x: 240, y: 160 } });
+  expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(240);
+  expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(168);
+  expect(overlay.dataset.neoverseOverlaySide).toBe('bottom');
 
-    // Cursor near the bottom edge: auto placement flips the panel above it.
-    values.clear();
-    positionAnchoredOverlay({ ...options, point: { x: 240, y: 760 } });
-    expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(652);
-    expect(overlay.dataset.neoverseOverlaySide).toBe('top');
+  // Cursor near the bottom edge: auto placement flips the panel above it.
+  values.clear();
+  positionAnchoredOverlay({ ...options, point: { x: 240, y: 760 } });
+  expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(652);
+  expect(overlay.dataset.neoverseOverlaySide).toBe('top');
 
-    // Cursor near the right edge: the panel clamps inside the viewport gap.
-    values.clear();
-    positionAnchoredOverlay({ ...options, point: { x: 1180, y: 100 } });
-    expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(992);
-  } finally {
-    for (const [name, descriptor] of saved) {
-      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-      else Reflect.deleteProperty(globalThis, name);
-    }
-  }
+  // Cursor near the right edge: the panel clamps inside the viewport gap.
+  values.clear();
+  positionAnchoredOverlay({ ...options, point: { x: 1180, y: 100 } });
+  expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(992);
 });
 
 type FakeClassList = {
@@ -558,9 +513,6 @@ test('a light-dismissed overlay leaves focus to the engine', () => {
 });
 
 test('native top-layer popovers ignore ancestor CSS scale while preserving CSS zoom', () => {
-  const saved = ['window', 'document', 'getComputedStyle'].map(
-    (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
-  );
   const values = new Map<string, string>();
   const stageAncestor = { parentElement: null };
   const styleByElement = new Map<unknown, Record<string, unknown>>();
@@ -576,6 +528,7 @@ test('native top-layer popovers ignore ancestor CSS scale while preserving CSS z
     }),
   } as unknown as HTMLElement;
   const overlay = {
+    ownerDocument: layoutDocument((element) => styleByElement.get(element) ?? overlayStyle),
     parentElement: stageAncestor,
     showPopover: () => undefined,
     hidePopover: () => undefined,
@@ -600,56 +553,36 @@ test('native top-layer popovers ignore ancestor CSS scale while preserving CSS z
   styleByElement.set(stageAncestor, stageStyle);
   styleByElement.set(overlay, overlayStyle);
 
-  try {
-    Object.defineProperty(globalThis, 'window', {
-      configurable: true,
-      value: { innerWidth: 1200, innerHeight: 800 },
-    });
-    Object.defineProperty(globalThis, 'document', {
-      configurable: true,
-      value: { documentElement: { clientWidth: 1200, clientHeight: 800 } },
-    });
-    Object.defineProperty(globalThis, 'getComputedStyle', {
-      configurable: true,
-      value: (element: unknown) => styleByElement.get(element) ?? overlayStyle,
-    });
+  positionAnchoredOverlay({
+    trigger,
+    overlay,
+    gapVariable: '--gap',
+    leftVariable: '--left',
+    topVariable: '--top',
+    inlineSizeVariable: '--inline',
+    matchTriggerWidth: true,
+    fallbackOpenClass: 'open',
+  });
 
-    positionAnchoredOverlay({
-      trigger,
-      overlay,
-      gapVariable: '--gap',
-      leftVariable: '--left',
-      topVariable: '--top',
-      inlineSizeVariable: '--inline',
-      matchTriggerWidth: true,
-      fallbackOpenClass: 'open',
-    });
+  expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(585.5);
+  expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(360);
+  expect(Number.parseFloat(values.get('--inline') ?? '')).toBeCloseTo(48);
 
-    expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(585.5);
-    expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(360);
-    expect(Number.parseFloat(values.get('--inline') ?? '')).toBeCloseTo(48);
+  // When an ancestor sets CSS zoom, top-layer popovers still inherit that zoom.
+  values.clear();
+  stageStyle.zoom = '2';
+  positionAnchoredOverlay({
+    trigger,
+    overlay,
+    gapVariable: '--gap',
+    leftVariable: '--left',
+    topVariable: '--top',
+    inlineSizeVariable: '--inline',
+    matchTriggerWidth: true,
+    fallbackOpenClass: 'open',
+  });
 
-    // When an ancestor sets CSS zoom, top-layer popovers still inherit that zoom.
-    values.clear();
-    stageStyle.zoom = '2';
-    positionAnchoredOverlay({
-      trigger,
-      overlay,
-      gapVariable: '--gap',
-      leftVariable: '--left',
-      topVariable: '--top',
-      inlineSizeVariable: '--inline',
-      matchTriggerWidth: true,
-      fallbackOpenClass: 'open',
-    });
-
-    expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(292.75);
-    expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(184);
-    expect(Number.parseFloat(values.get('--inline') ?? '')).toBeCloseTo(24);
-  } finally {
-    for (const [name, descriptor] of saved) {
-      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-      else Reflect.deleteProperty(globalThis, name);
-    }
-  }
+  expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(292.75);
+  expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(184);
+  expect(Number.parseFloat(values.get('--inline') ?? '')).toBeCloseTo(24);
 });

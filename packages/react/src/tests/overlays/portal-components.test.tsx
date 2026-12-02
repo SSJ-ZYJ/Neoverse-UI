@@ -44,7 +44,6 @@ test('React avatar and pagination preserve readable accessible state', () => {
       ariaLabel="Pages"
       previousLabel="Previous"
       nextLabel="Next"
-      pageLabel="Page"
       onPageChange={() => undefined}
     />,
   );
@@ -64,4 +63,21 @@ test('React avatar and pagination preserve readable accessible state', () => {
   );
   expect(empty).not.toContain('aria-current="page"');
   expect(empty).not.toContain('aria-label="Page 1"');
+});
+
+test('React Pagination formats each numbered page without changing the visible number', () => {
+  const html = renderToStaticMarkup(
+    <UiPagination
+      page={3}
+      totalPages={12}
+      ariaLabel="Pages"
+      previousLabel="Previous"
+      nextLabel="Next"
+      formatPageLabel={(page) => `${page} ページ目`}
+      onPageChange={() => undefined}
+    />,
+  );
+  expect(html).toMatch(/aria-label="3 ページ目" aria-current="page">3<\/button>/);
+  expect(html).toMatch(/aria-label="12 ページ目">12<\/button>/);
+  expect(html).toContain('aria-label="Next"');
 });

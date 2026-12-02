@@ -189,7 +189,10 @@ watch(
           <td v-if="props.selectable" class="ui-data-table__selection">
             <UiCheckbox
               :model-value="selectedSet.has(rowKeyOf(row, index))"
-              :aria-label="`${props.selectRowLabel} ${index + 1}`"
+              :aria-label="
+                props.formatSelectRowLabel?.(row, index + 1) ??
+                `${props.selectRowLabel} ${index + 1}`
+              "
               @update:model-value="(checked) => toggleRow(rowKeyOf(row, index), checked)"
             />
           </td>
@@ -215,7 +218,10 @@ watch(
 
     <div v-if="totalPages > 1" class="ui-data-table__footer">
       <span class="ui-data-table__page-info">
-        {{ props.pageLabel }} {{ currentPage }} / {{ totalPages }}
+        {{
+          props.formatPageLabel?.(currentPage, totalPages) ??
+          `${props.pageLabel} ${currentPage} / ${totalPages}`
+        }}
       </span>
       <div class="ui-data-table__pager">
         <button

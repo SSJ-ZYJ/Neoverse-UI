@@ -65,7 +65,6 @@ const paginationCopy = {
   name: localized('Member list pages', '成员列表页码'),
   previous: localized('Previous page', '上一页'),
   next: localized('Next page', '下一页'),
-  page: localized('Page', '第'),
 };
 const PaginationPreview = defineComponent({
   props: previewProps,
@@ -81,7 +80,8 @@ const PaginationPreview = defineComponent({
         ariaLabel: localize(paginationCopy.name, props.locale),
         previousLabel: localize(paginationCopy.previous, props.locale),
         nextLabel: localize(paginationCopy.next, props.locale),
-        pageLabel: localize(paginationCopy.page, props.locale),
+        formatPageLabel: (page) =>
+          localize(localized(`Page ${page}`, `第 ${page} 页`), props.locale),
         'data-pagination-sample': '',
       });
   },

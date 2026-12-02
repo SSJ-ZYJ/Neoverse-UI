@@ -2,22 +2,28 @@ import { focusElement, installFocusModality } from './focus-modality.js';
 import { installDismiss } from './light-dismiss.js';
 import { isOverlayOpen, supportsPopover } from './popover-state.js';
 import { positionAnchoredOverlay } from './positioning.js';
-import { moveOverlayToPoint, openOverlayWithMotion, refreshOverlayExit } from './shared-motion.js';
+import {
+  closeDocumentOverlayWithMotion,
+  moveOverlayToPoint,
+  openOverlayWithMotion,
+  refreshOverlayExit,
+} from './shared-motion.js';
 import { addOverlayCleanup, startOverlayTracking, stopOverlayTracking } from './tracking.js';
 import type { AnchoredOverlayOptions } from './types.js';
 
 export function showAnchoredOverlay(options: AnchoredOverlayOptions): void {
   installFocusModality(options.overlay.ownerDocument);
   const { overlay, fallbackOpenClass } = options;
-  const localMotion = overlay.dataset?.neoverseOverlayMotion === 'local';
-  if (localMotion) overlay.inert = false;
+  if (options.topLayer === false) {
+    overlay.dataset.neoverseOverlayLayer = 'document';
+    overlay.inert = false;
+  }
   if (isOverlayOpen(overlay, fallbackOpenClass)) {
     if (options.point !== undefined && options.trigger === undefined) {
       moveOverlayToPoint(overlay, options.point, () => positionAnchoredOverlay(options));
     } else positionAnchoredOverlay(options);
   } else {
-    const source = localMotion ? undefined : (options.trigger ?? options.point);
-    openOverlayWithMotion(overlay, source, () => {
+    openOverlayWithMotion(overlay, options.trigger ?? options.point, () => {
       if (options.topLayer !== false && supportsPopover(overlay)) overlay.showPopover();
       else overlay.classList.add(fallbackOpenClass);
       positionAnchoredOverlay(options);
@@ -55,13 +61,15 @@ function releaseOverlayFocus(options: AnchoredOverlayOptions): void {
 }
 
 export function hideAnchoredOverlay(options: AnchoredOverlayOptions): void {
-  if (options.topLayer !== false && supportsPopover(options.overlay)) {
-    if (options.overlay.matches(':popover-open')) options.overlay.hidePopover();
-  } else {
-    refreshOverlayExit(options.overlay);
-    options.overlay.classList.remove(options.fallbackOpenClass);
+  const { overlay, fallbackOpenClass, topLayer } = options;
+  if (topLayer !== false && supportsPopover(overlay)) {
+    if (overlay.matches(':popover-open')) overlay.hidePopover();
+  } else if (topLayer !== false || overlay.classList.contains(fallbackOpenClass)) {
+    refreshOverlayExit(overlay);
+    if (topLayer === false) closeDocumentOverlayWithMotion(overlay, fallbackOpenClass);
+    else overlay.classList.remove(fallbackOpenClass);
   }
   stopOverlayTracking(options.overlay);
   releaseOverlayFocus(options);
-  if (options.overlay.dataset?.neoverseOverlayMotion === 'local') options.overlay.inert = true;
+  if (options.topLayer === false) options.overlay.inert = true;
 }
