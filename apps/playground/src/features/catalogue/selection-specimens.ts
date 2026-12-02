@@ -32,8 +32,8 @@ export const selectionSpecimens = [
     preview: interactive.command,
     label: localized('Command palette', '命令面板'),
     description: localized(
-      'Modal command search with grouped results, keyboard navigation, shortcuts, and empty state.',
-      '模态命令搜索，支持分组结果、键盘导航、快捷键与空状态。',
+      'Modal command search with an animated panel, grouped results, shortcuts, and keyboard navigation.',
+      '带开关动效的模态命令搜索，支持分组结果、快捷键与键盘导航。',
     ),
     apiNames: ['UiCommand'],
     tags: ['overlay', 'command', 'search', 'keyboard', 'shortcut'],

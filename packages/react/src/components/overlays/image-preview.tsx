@@ -1,3 +1,4 @@
+import { closeModalWithMotion } from '@neoverse-ui/overlay-runtime';
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -46,6 +47,7 @@ export function UiImagePreview({
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
+  const [pinching, setPinching] = useState(false);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -53,7 +55,6 @@ export function UiImagePreview({
   const pinchDistance = useRef(0);
   const pinchScale = useRef(1);
   const dragStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
-  const closing = useRef(false);
   const panStep = 24;
   const zoomPercent = Math.round(scale * 100);
 
@@ -142,24 +143,25 @@ export function UiImagePreview({
     };
     stage.addEventListener('wheel', handler, { passive: false });
     return () => stage.removeEventListener('wheel', handler);
-  }, [scale, minScale, maxScale]);
+  }, [scale, offset, minScale, maxScale]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a resolved-open change re-syncs the native dialog.
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog === null) return;
-    if (resolvedOpen) {
-      closing.current = false;
+    if (resolvedOpen && !dialog.open) {
+      pointers.current.clear();
+      setDragging(false);
+      setPinching(false);
+      pinchDistance.current = 0;
       reset();
       if (typeof dialog.showModal === 'function') {
-        if (!dialog.open) dialog.showModal();
+        dialog.showModal();
       } else {
         dialog.setAttribute('open', '');
       }
-    } else if (typeof dialog.close === 'function') {
-      if (dialog.open) dialog.close();
-    } else {
-      dialog.removeAttribute('open');
+    } else if (!resolvedOpen && dialog.open) {
+      return closeModalWithMotion(dialog);
     }
   }, [resolvedOpen]);
 
@@ -196,6 +198,7 @@ export function UiImagePreview({
       pinchDistance.current = pointerDistance();
       pinchScale.current = scale;
       setDragging(false);
+      setPinching(true);
     }
   }
 
@@ -222,13 +225,14 @@ export function UiImagePreview({
   }
 
   function onPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
-    pointers.current.delete(event.pointerId);
+    if (!pointers.current.delete(event.pointerId) || pointers.current.size > 1) return;
+    setPinching(false);
+    pinchDistance.current = 0;
     if (pointers.current.size === 0) {
       setDragging(false);
-      pinchDistance.current = 0;
       return;
     }
-    const remaining = [...pointers.current.values()][0];
+    const remaining = pointers.current.values().next().value;
     if (remaining !== undefined) {
       dragStart.current = {
         x: remaining.x,
@@ -236,6 +240,7 @@ export function UiImagePreview({
         offsetX: offset.x,
         offsetY: offset.y,
       };
+      setDragging(scale > 1);
     }
   }
 
@@ -280,20 +285,12 @@ export function UiImagePreview({
   }
 
   function requestClose() {
-    if (closing.current) return;
-    closing.current = true;
+    if (!resolvedOpen) return;
     setOpen(false);
-    const dialog = dialogRef.current;
-    if (dialog?.open) dialog.close();
-    else dialog?.removeAttribute('open');
   }
 
   function onNativeClose() {
-    if (closing.current) {
-      closing.current = false;
-      return;
-    }
-    if (resolvedOpen) setOpen(false);
+    if (!dialogRef.current?.open && resolvedOpen) setOpen(false);
   }
 
   function onBackdropClick(event: MouseEvent<HTMLDialogElement>) {
@@ -303,8 +300,7 @@ export function UiImagePreview({
   return (
     <dialog
       ref={dialogRef}
-      className={mergeClassNames('ui-image-preview nv-presence', className)}
-      data-neoverse-motion="fade"
+      className={mergeClassNames('ui-image-preview', className)}
       aria-label={alt}
       onCancel={(event) => {
         event.preventDefault();
@@ -319,11 +315,13 @@ export function UiImagePreview({
         className="ui-image-preview__stage"
         role="application"
         data-dragging={dragging ? '' : undefined}
+        data-pinching={pinching ? '' : undefined}
         onDoubleClick={onDoubleClick}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onLostPointerCapture={onPointerUp}
       >
         <img
           ref={imageRef}

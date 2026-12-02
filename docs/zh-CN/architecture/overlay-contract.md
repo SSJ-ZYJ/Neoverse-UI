@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: 5dd724a64f442405617a5ad0619bb4a5a126a8a2a067c7a3817587f4e8497ee0 -->
+<!-- Source-SHA256: 5bddd2a0d2f79fda907f6416427afdeec62e5c883181ac2c54bddbd637bdc1ec -->
 
 Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、DropdownMenu 与四种表单面板共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 
@@ -73,6 +73,14 @@ Dialog 默认以打开前聚焦的元素为起点。Vue 和 React 都可通过 `
 Dialog 在遮罩上使用专用的半透明底色 `--neoverse-dialog-background`，而不是覆盖率较低的普通浮层底色。`--neoverse-dialog-scrim` 独立控制周围页面的压暗程度。面板保留抬升层级玻璃的模糊与边缘效果。
 
 删除等破坏性操作的确认按钮使用 `UiButton variant="danger"`。普通确认保留 `primary`；对话框的 `alertdialog` 角色不会自动改变按钮颜色。
+
+## 图片预览
+
+`UiImagePreview` 使用原生模态对话框。打开和关闭时，遮罩与控件淡入淡出，图片轻微缩放。工具栏、键盘、滚轮与双击触发的缩放带缓动，拖拽与双指捏合则直接跟手。启用的工具栏按钮有按压反馈，点击区域大小保持不变。启用减少动态效果偏好时，取消过渡与按压缩放，保留按压底色。
+
+## 命令面板
+
+`UiCommand` 打开时聚焦搜索框，遮罩淡入淡出，面板轻微缩放。选择命令、按 Escape、激活关闭按钮或遮罩都会请求关闭。原生模态对话框在退场期间留在顶层，动画结束后恢复焦点。启用的命令项和关闭按钮有按压反馈，点击区域大小保持不变。启用减少动态效果偏好时，取消过渡与缩放，保留按压底色。
 
 ## Drawer
 

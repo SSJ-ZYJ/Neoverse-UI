@@ -17,6 +17,7 @@ export default function SelectionSection() {
   const [discipline, setDiscipline] = useState<string | number | null>('design');
   const [disciplines, setDisciplines] = useState<Array<string | number>>(['design']);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [commandSelection, setCommandSelection] = useState('');
 
   return (
     <section className="grid gap-4" data-selection-fixture>
@@ -41,14 +42,20 @@ export default function SelectionSection() {
       </div>
 
       <div data-react-adapter="UiCommand" className="grid justify-items-start gap-3">
-        <UiButton type="button" variant="secondary" onClick={() => setCommandOpen(true)}>
+        <UiButton
+          type="button"
+          variant="secondary"
+          data-contract-command-trigger
+          onClick={() => setCommandOpen(true)}
+        >
           Open command palette
         </UiButton>
+        {commandSelection ? <p data-contract-command-selection>{commandSelection}</p> : null}
         <UiCommand
           open={commandOpen}
           items={commands}
           onOpenChange={setCommandOpen}
-          onSelect={() => undefined}
+          onSelect={(item) => setCommandSelection(item.label)}
         />
       </div>
     </section>

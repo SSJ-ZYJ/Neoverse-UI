@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { closeModalWithMotion } from '@neoverse-ui/overlay-runtime';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { ImagePreviewProps } from '../../types';
 
 const props = withDefaults(defineProps<ImagePreviewProps>(), {
@@ -23,11 +24,11 @@ const resolvedOpen = computed(() => props.open ?? internalOpen.value);
 const scale = ref(1);
 const offset = ref({ x: 0, y: 0 });
 const dragging = ref(false);
+const pinching = ref(false);
 const pointers = new Map<number, { x: number; y: number }>();
 let pinchDistance = 0;
 let pinchScale = 1;
 let dragStart = { x: 0, y: 0, offsetX: 0, offsetY: 0 };
-let closing = false;
 const panStep = 24;
 
 const zoomPercent = computed(() => Math.round(scale.value * 100));
@@ -144,6 +145,7 @@ function onPointerDown(event: PointerEvent) {
     pinchDistance = pointerDistance();
     pinchScale = scale.value;
     dragging.value = false;
+    pinching.value = true;
   }
 }
 
@@ -166,13 +168,14 @@ function onPointerMove(event: PointerEvent) {
 }
 
 function onPointerUp(event: PointerEvent) {
-  pointers.delete(event.pointerId);
+  if (!pointers.delete(event.pointerId) || pointers.size > 1) return;
+  pinching.value = false;
+  pinchDistance = 0;
   if (pointers.size === 0) {
     dragging.value = false;
-    pinchDistance = 0;
     return;
   }
-  const remaining = [...pointers.values()][0];
+  const remaining = pointers.values().next().value;
   if (remaining !== undefined) {
     dragStart = {
       x: remaining.x,
@@ -180,6 +183,7 @@ function onPointerUp(event: PointerEvent) {
       offsetX: offset.value.x,
       offsetY: offset.value.y,
     };
+    dragging.value = scale.value > 1;
   }
 }
 
@@ -222,43 +226,43 @@ function onKeydown(event: KeyboardEvent) {
 function syncDialog(value: boolean) {
   const dialog = dialogRef.value;
   if (dialog === null) return;
-  if (value) {
-    closing = false;
+  if (value && !dialog.open) {
+    pointers.clear();
+    dragging.value = false;
+    pinching.value = false;
+    pinchDistance = 0;
     reset();
     if (typeof dialog.showModal === 'function') {
-      if (!dialog.open) dialog.showModal();
+      dialog.showModal();
     } else {
       dialog.setAttribute('open', '');
     }
-  } else if (typeof dialog.close === 'function') {
-    if (dialog.open) dialog.close();
-  } else {
-    dialog.removeAttribute('open');
+  } else if (!value && dialog.open) {
+    return closeModalWithMotion(dialog);
   }
 }
 
 function requestClose() {
-  if (closing) return;
-  closing = true;
+  if (!resolvedOpen.value) return;
   setOpen(false);
-  syncDialog(false);
 }
 
 function onNativeClose() {
-  if (closing) {
-    closing = false;
-    return;
-  }
-  if (resolvedOpen.value) setOpen(false);
+  if (!dialogRef.value?.open && resolvedOpen.value) setOpen(false);
 }
 
 function onBackdropClick(event: MouseEvent) {
   if (event.target === dialogRef.value) requestClose();
 }
 
-watch(resolvedOpen, (value) => {
-  void nextTick().then(() => syncDialog(value));
-});
+watch(
+  resolvedOpen,
+  (value, _, onCleanup) => {
+    const cancelClose = syncDialog(value);
+    if (cancelClose) onCleanup(cancelClose);
+  },
+  { flush: 'post' },
+);
 
 watch(
   () => props.src,
@@ -280,8 +284,7 @@ onBeforeUnmount(() => {
 <template>
   <dialog
     ref="dialogRef"
-    class="ui-image-preview nv-presence"
-    data-neoverse-motion="fade"
+    class="ui-image-preview"
     :aria-label="props.alt"
     @cancel.prevent="requestClose"
     @close="onNativeClose"
@@ -293,12 +296,14 @@ onBeforeUnmount(() => {
       class="ui-image-preview__stage"
       role="application"
       :data-dragging="dragging ? '' : undefined"
+      :data-pinching="pinching ? '' : undefined"
       @wheel.prevent="onWheel"
       @dblclick="onDoubleClick"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerUp"
+      @lostpointercapture="onPointerUp"
     >
       <img
         ref="imageRef"

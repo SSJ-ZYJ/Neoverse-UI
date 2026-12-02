@@ -103,11 +103,14 @@ describe('command palette', () => {
     await input.trigger('keydown', { key: 'Enter' });
     expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({ id: 'theme' });
     expect(wrapper.emitted('update:open')).toEqual([[false]]);
+    expect(wrapper.attributes('open')).toBe('');
+    await wrapper.setProps({ open: false });
+    expect(wrapper.attributes('open')).toBeUndefined();
   });
 
   it('UiCommand shows the empty state and closes on Escape', async () => {
     const wrapper = mount(UiCommand, {
-      props: { open: true, items: [{ id: 'settings', label: 'Open settings' }] },
+      props: { defaultOpen: true, items: [{ id: 'settings', label: 'Open settings' }] },
     });
     const input = wrapper.get('.ui-command__input');
     await input.setValue('missing');
@@ -115,5 +118,6 @@ describe('command palette', () => {
     expect(wrapper.get('.ui-command__empty').text()).toBe('No matching commands');
     await input.trigger('keydown', { key: 'Escape' });
     expect(wrapper.emitted('update:open')).toEqual([[false]]);
+    expect(wrapper.attributes('open')).toBeUndefined();
   });
 });

@@ -184,13 +184,18 @@ export const command = defineSpecimen<
       [
         h(
           UiButton,
-          { type: 'button', variant: 'secondary', onClick: () => setState('open', true) },
+          {
+            type: 'button',
+            variant: 'secondary',
+            'data-contract-command-trigger': '',
+            onClick: () => setState('open', true),
+          },
           () => localize(localized('Open command palette', '打开命令面板'), locale),
         ),
         state.last
           ? h(
               'p',
-              { class: 'm-0 text-body-sm text-secondary' },
+              { class: 'm-0 text-body-sm text-secondary', 'data-contract-command-selection': '' },
               `${localize(localized('Selected', '已选择'), locale)}: ${state.last}`,
             )
           : null,

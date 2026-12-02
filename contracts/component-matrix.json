@@ -1341,7 +1341,8 @@
       "runtime": "validated",
       "evidence": [
         "packages/vue/src/tests/reading.test.ts",
-        "packages/react/src/tests/display/reading.test.tsx"
+        "packages/react/src/tests/display/reading.test.tsx",
+        "tests/e2e/overlays/image-preview.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",
@@ -1410,7 +1411,8 @@
       "runtime": "validated",
       "evidence": [
         "packages/vue/src/tests/selection.test.ts",
-        "packages/react/src/tests/display/selection.test.tsx"
+        "packages/react/src/tests/display/selection.test.tsx",
+        "tests/e2e/overlays/command.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",

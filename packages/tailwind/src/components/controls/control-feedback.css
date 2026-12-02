@@ -9,6 +9,9 @@
     .ui-pagination__button,
     .ui-input-number__step,
     .ui-toast__dismiss,
+    .ui-image-preview__button,
+    .ui-command__close,
+    .ui-command__option,
     .ui-select__option,
     .ui-dropdown-menu__item,
     .ui-context-menu__item
@@ -77,6 +80,8 @@
         .ui-input-number__step,
         .ui-toast__dismiss,
         .ui-image-preview__button,
+        .ui-command__close,
+        .ui-command__option,
         .ui-dropdown-menu__item,
         .ui-context-menu__item,
         .ui-select__option
@@ -117,6 +122,8 @@
         .ui-input-number__step,
         .ui-toast__dismiss,
         .ui-image-preview__button,
+        .ui-command__close,
+        .ui-command__option,
         .ui-dropdown-menu__item,
         .ui-context-menu__item,
         .ui-select__option

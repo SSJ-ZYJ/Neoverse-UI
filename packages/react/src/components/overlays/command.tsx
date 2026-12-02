@@ -1,9 +1,11 @@
+import { closeModalWithMotion } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type KeyboardEvent,
   type MouseEvent,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -50,8 +52,8 @@ export function UiCommand({
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const closing = useRef(false);
   const listboxId = `${useId()}-command-listbox`;
 
   const filtered = useMemo(() => {
@@ -86,20 +88,12 @@ export function UiCommand({
   }
 
   function requestClose() {
-    if (closing.current) return;
-    closing.current = true;
+    if (!resolvedOpen) return;
     setOpen(false);
-    const dialog = dialogRef.current;
-    if (dialog?.open) dialog.close();
-    else dialog?.removeAttribute('open');
   }
 
   function onNativeClose() {
-    if (closing.current) {
-      closing.current = false;
-      return;
-    }
-    if (resolvedOpen) setOpen(false);
+    if (!dialogRef.current?.open && resolvedOpen) setOpen(false);
   }
 
   function select(item: UiCommandItem) {
@@ -156,23 +150,21 @@ export function UiCommand({
     }
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (dialog === null) return;
     if (resolvedOpen) {
-      closing.current = false;
-      setQuery('');
-      setActiveIndex(items.findIndex((item) => !item.disabled));
-      if (typeof dialog.showModal === 'function') {
-        if (!dialog.open) dialog.showModal();
-      } else {
-        dialog.setAttribute('open', '');
+      if (!dialog.open) {
+        setQuery('');
+        setActiveIndex(items.findIndex((item) => !item.disabled));
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', '');
       }
-      requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
-    } else if (typeof dialog.close === 'function') {
-      if (dialog.open) dialog.close();
-    } else {
-      dialog.removeAttribute('open');
+      if (!dialog.contains(dialog.ownerDocument.activeElement)) {
+        inputRef.current?.focus({ preventScroll: true });
+      }
+    } else if (dialog.open) {
+      return closeModalWithMotion(dialog, panelRef.current ?? dialog);
     }
   }, [resolvedOpen, items]);
 
@@ -206,7 +198,10 @@ export function UiCommand({
         }
       }}
     >
-      <div className={mergeClassNames('ui-command__panel', getSurfaceClass('auto', 'overlay'))}>
+      <div
+        ref={panelRef}
+        className={mergeClassNames('ui-command__panel', getSurfaceClass('auto', 'overlay'))}
+      >
         <div className="ui-command__search">
           <svg className="ui-command__search-glyph" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="11" cy="11" r="6" />

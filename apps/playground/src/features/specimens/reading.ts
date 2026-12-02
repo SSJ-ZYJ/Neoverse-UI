@@ -277,7 +277,12 @@ export const imagePreview = defineSpecimen<
     h('div', { class: 'mx-auto grid w-full max-w-container-sm justify-items-center gap-4' }, [
       h(
         UiButton,
-        { type: 'button', variant: 'secondary', onClick: () => setState('open', true) },
+        {
+          type: 'button',
+          variant: 'secondary',
+          'data-contract-image-preview-trigger': '',
+          onClick: () => setState('open', true),
+        },
         () => localize(localized('Open image preview', '打开图片预览'), locale),
       ),
       h(UiImagePreview, {

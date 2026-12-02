@@ -108,6 +108,14 @@ Dialog uses its own translucent `--neoverse-dialog-background` fill over the scr
 
 Use `UiButton variant="danger"` for destructive confirmations such as Delete. Ordinary confirmations retain `primary`; a dialog's `alertdialog` role does not set action colors.
 
+## Image preview
+
+`UiImagePreview` uses a native modal dialog. The scrim and controls fade while the image scales into and out of view. Zoom steps from the toolbar, keyboard, wheel, and double click ease between scales; dragging and pinching track the pointer without easing. Enabled toolbar buttons show press feedback without changing their hit area. Reduced motion removes the transitions and press scaling but keeps the pressed color.
+
+## Command palette
+
+`UiCommand` focuses its search field on open. The scrim fades while the panel scales slightly into and out of view. Selection, Escape, the close button, and the scrim request dismissal. The native modal stays in the top layer until the exit ends and then restores focus. Enabled options and the close button give press feedback without changing their hit area. Reduced motion skips the transitions and scaling but keeps the pressed color.
+
 ## Drawer
 
 `UiDrawer` renders a controlled edge panel using `open` (default `false`).

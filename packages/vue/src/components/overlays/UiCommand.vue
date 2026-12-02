@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { closeModalWithMotion } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import type { CommandItem, CommandProps } from '../../types';
@@ -19,13 +20,13 @@ const emit = defineEmits<{
 }>();
 
 const dialogRef = ref<HTMLDialogElement | null>(null);
+const panelRef = ref<HTMLElement | null>(null);
 const inputRef = ref<HTMLInputElement | null>(null);
 const internalOpen = ref(props.defaultOpen);
 const resolvedOpen = computed(() => props.open ?? internalOpen.value);
 const query = ref('');
 const activeIndex = ref(-1);
 const listboxId = `${useId()}-command-listbox`;
-let closing = false;
 
 const filtered = computed(() => {
   const term = query.value.trim().toLocaleLowerCase();
@@ -63,35 +64,25 @@ function syncDialog(value: boolean) {
   const dialog = dialogRef.value;
   if (dialog === null) return;
   if (value) {
-    if (dialog.open) return;
-    closing = false;
-    query.value = '';
-    activeIndex.value = props.items.findIndex((item) => !item.disabled);
-    if (typeof dialog.showModal === 'function') {
-      if (!dialog.open) dialog.showModal();
-    } else {
-      dialog.setAttribute('open', '');
+    if (!dialog.open) {
+      query.value = '';
+      activeIndex.value = props.items.findIndex((item) => !item.disabled);
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
     }
-    void nextTick().then(() => inputRef.value?.focus({ preventScroll: true }));
+    inputRef.value?.focus({ preventScroll: true });
   } else if (dialog.open) {
-    if (typeof dialog.close === 'function') dialog.close();
-    else dialog.removeAttribute('open');
+    return closeModalWithMotion(dialog, panelRef.value ?? dialog);
   }
 }
 
 function requestClose() {
-  if (closing) return;
-  closing = true;
+  if (!resolvedOpen.value) return;
   setOpen(false);
-  syncDialog(false);
 }
 
 function onNativeClose() {
-  if (closing) {
-    closing = false;
-    return;
-  }
-  if (resolvedOpen.value) setOpen(false);
+  if (!dialogRef.value?.open && resolvedOpen.value) setOpen(false);
 }
 
 function onBackdropClick(event: MouseEvent) {
@@ -159,9 +150,14 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-watch(resolvedOpen, (value) => {
-  void nextTick().then(() => syncDialog(value));
-});
+watch(
+  resolvedOpen,
+  (value, _, onCleanup) => {
+    const cancelClose = syncDialog(value);
+    if (cancelClose) onCleanup(cancelClose);
+  },
+  { flush: 'post' },
+);
 
 onMounted(() => {
   syncDialog(resolvedOpen.value);
@@ -183,7 +179,7 @@ onBeforeUnmount(() => {
     @click="onBackdropClick"
     @keydown.esc.self.prevent="requestClose"
   >
-    <div class="ui-command__panel" :class="overlaySurfaceClass">
+    <div ref="panelRef" class="ui-command__panel" :class="overlaySurfaceClass">
       <div class="ui-command__search">
         <svg class="ui-command__search-glyph" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="11" cy="11" r="6" />

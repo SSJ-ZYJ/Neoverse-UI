@@ -1,5 +1,7 @@
 @layer components {
   .ui-command {
+    --neoverse-command-presence-timing: var(--neoverse-motion-exit-duration)
+      var(--neoverse-motion-exit-easing);
     inset: 0;
     inline-size: 100vw;
     block-size: 100dvh;
@@ -14,6 +16,8 @@
 
   .ui-command::backdrop {
     background: var(--neoverse-dialog-scrim);
+    opacity: 0;
+    transition: opacity var(--neoverse-command-presence-timing);
   }
 
   .ui-command[open] {
@@ -21,6 +25,11 @@
     justify-items: center;
     align-items: start;
     padding-block-start: 12vh;
+  }
+
+  .ui-command[open]:not([data-neoverse-closing]) {
+    --neoverse-command-presence-timing: var(--neoverse-motion-enter-duration)
+      var(--neoverse-motion-enter-easing);
   }
 
   .ui-command__panel {
@@ -37,6 +46,32 @@
     box-shadow: var(--neoverse-overlay-shadow);
     -webkit-backdrop-filter: var(--neoverse-overlay-filter);
     backdrop-filter: var(--neoverse-overlay-filter);
+    opacity: 0;
+    scale: var(--neoverse-motion-scale-near);
+    transform-origin: top center;
+    --neoverse-command-panel-transition:
+      opacity var(--neoverse-command-presence-timing), scale var(--neoverse-command-presence-timing);
+    transition: var(--neoverse-command-panel-transition);
+  }
+
+  .ui-command[open]:not([data-neoverse-closing])::backdrop,
+  .ui-command[open]:not([data-neoverse-closing]) .ui-command__panel {
+    opacity: 1;
+  }
+
+  .ui-command[open]:not([data-neoverse-closing]) .ui-command__panel {
+    scale: none;
+  }
+
+  @starting-style {
+    .ui-command[open]:not([data-neoverse-closing])::backdrop,
+    .ui-command[open]:not([data-neoverse-closing]) .ui-command__panel {
+      opacity: 0;
+    }
+
+    .ui-command[open]:not([data-neoverse-closing]) .ui-command__panel {
+      scale: var(--neoverse-motion-scale-near);
+    }
   }
 
   .ui-command__search {
@@ -76,6 +111,14 @@
     color: var(--neoverse-color-text-muted);
   }
 
+  .ui-command__close,
+  .ui-command__option {
+    --neoverse-control-ghost-hover-background: var(--neoverse-command-option-active-background);
+    background-color: var(--neoverse-quiet-control-feedback);
+    transition: background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+  }
+
   .ui-command__close {
     display: inline-grid;
     place-items: center;
@@ -85,12 +128,7 @@
     border: 0;
     border-radius: var(--neoverse-command-option-radius);
     color: var(--neoverse-command-shortcut-foreground);
-    background: transparent;
     cursor: pointer;
-  }
-
-  .ui-command__close:hover {
-    background: var(--neoverse-command-option-active-background);
   }
 
   .ui-command__close:focus-visible {
@@ -140,15 +178,13 @@
     border: 0;
     border-radius: var(--neoverse-command-option-radius);
     color: inherit;
-    background: transparent;
     font: inherit;
     text-align: start;
     cursor: pointer;
   }
 
-  .ui-command__option:hover,
   .ui-command__option[data-active] {
-    background: var(--neoverse-command-option-active-background);
+    --neoverse-quiet-control-rest-feedback: var(--neoverse-command-option-active-background);
   }
 
   .ui-command__option:disabled {
@@ -193,6 +229,37 @@
     line-height: var(--neoverse-typography-body-sm-line-height);
     text-align: center;
   }
+
+  :is(.ui-command__close-glyph, .ui-command__option-copy, .ui-command__shortcut) {
+    transition: scale var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.ui-command__close, .ui-command__option):active:not(:disabled)
+      > :is(.ui-command__close-glyph, .ui-command__option-copy, .ui-command__shortcut) {
+      scale: var(--neoverse-effect-press-scale);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-command::backdrop,
+    .ui-command__panel,
+    .ui-command__close,
+    .ui-command__option {
+      transition: none;
+    }
+  }
+}
+
+@layer utilities {
+  @scope (.material-scopes) {
+    @media (prefers-reduced-motion: no-preference) {
+      .ui-command__panel.material-recipe-glass-elevated:not(.ui-button) {
+        transition: var(--neoverse-material-transition), var(--neoverse-command-panel-transition);
+      }
+    }
+  }
 }
 
 @layer neoverse-material-mode {
@@ -210,7 +277,6 @@
 
     :where(:scope, :scope *):where(.ui-command__close, .ui-command__option) {
       --neoverse-command-option-active-background: var(--neoverse-material-solid-hover);
-      --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
     }
   }
 
@@ -225,7 +291,6 @@
 
     :where(:scope, :scope *):where(.ui-command__close, .ui-command__option) {
       --neoverse-command-option-active-background: var(--neoverse-material-frosted-hover);
-      --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
     }
   }
 }

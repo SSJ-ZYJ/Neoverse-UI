@@ -1,5 +1,7 @@
 @layer components {
   .ui-image-preview {
+    --neoverse-image-preview-presence-timing: var(--neoverse-motion-exit-duration)
+      var(--neoverse-motion-exit-easing);
     position: fixed;
     inset: 0;
     inline-size: 100vw;
@@ -9,42 +11,32 @@
     margin: 0;
     padding: 0;
     border: 0;
-    background: var(--neoverse-image-preview-scrim);
+    grid-template-rows: minmax(0, 1fr) auto;
+    /* Preserve the combined tint of the former dialog and backdrop fills. */
+    background: rgb(from var(--neoverse-image-preview-scrim) r g b / calc(alpha * (2 - alpha)));
     color: var(--neoverse-image-preview-caption-foreground);
+    opacity: 0;
+    transition: opacity var(--neoverse-image-preview-presence-timing);
   }
 
   .ui-image-preview::backdrop {
-    background: var(--neoverse-image-preview-scrim);
-    opacity: 0;
-    transition: opacity var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing);
-  }
-
-  .ui-image-preview[open]::backdrop {
-    opacity: 1;
-    transition: opacity var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing);
-  }
-
-  @starting-style {
-    .ui-image-preview[open]::backdrop {
-      opacity: 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ui-image-preview::backdrop {
-      transition-duration: 0s;
-    }
+    /* The full-viewport dialog paints the scrim so it fades with the content. */
+    background: transparent;
+    pointer-events: none;
   }
 
   .ui-image-preview[open] {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .ui-image-preview[open]:not([data-neoverse-closing]) {
+    --neoverse-image-preview-presence-timing: var(--neoverse-motion-enter-duration)
+      var(--neoverse-motion-enter-easing);
+    opacity: 1;
   }
 
   .ui-image-preview:not([open]) {
-    pointer-events: none;
-    /* biome-ignore lint/correctness/noUnknownProperty: CSS interactivity is the standardized inert-subtree property. */
-    interactivity: inert;
+    display: none;
   }
 
   .ui-image-preview__stage {
@@ -62,6 +54,10 @@
     cursor: grabbing;
   }
 
+  .ui-image-preview__stage:is([data-dragging], [data-pinching]) {
+    --neoverse-image-preview-zoom-duration: 0s;
+  }
+
   .ui-image-preview__image {
     max-inline-size: 100%;
     max-block-size: 100%;
@@ -70,6 +66,27 @@
     transform-origin: center;
     user-select: none;
     -webkit-user-drag: none;
+    /* Keep presence scale separate from the gesture-controlled transform. */
+    scale: var(--neoverse-motion-scale-far);
+    transition:
+      transform
+      var(--neoverse-image-preview-zoom-duration, var(--neoverse-motion-feedback-duration))
+      var(--neoverse-motion-feedback-easing),
+      scale var(--neoverse-image-preview-presence-timing);
+  }
+
+  .ui-image-preview[open]:not([data-neoverse-closing]) .ui-image-preview__image {
+    scale: 1;
+  }
+
+  @starting-style {
+    .ui-image-preview[open]:not([data-neoverse-closing]) {
+      opacity: 0;
+    }
+
+    .ui-image-preview[open]:not([data-neoverse-closing]) .ui-image-preview__image {
+      scale: var(--neoverse-motion-scale-far);
+    }
   }
 
   .ui-image-preview__footer {
@@ -102,16 +119,10 @@
     border: 0;
     border-radius: var(--neoverse-image-preview-button-radius);
     color: inherit;
-    background: transparent;
+    background-color: var(--neoverse-quiet-control-feedback);
     cursor: pointer;
     transition: background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
-  }
-
-  @media (hover: hover) {
-    .ui-image-preview__button:hover:not(:disabled) {
-      background: var(--neoverse-control-ghost-hover-background);
-    }
   }
 
   .ui-image-preview__button:focus-visible {
@@ -133,6 +144,25 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     pointer-events: none;
+    transition: scale var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-image-preview__button:active:not(:disabled) .ui-image-preview__glyph {
+    scale: var(--neoverse-effect-press-scale);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-image-preview,
+    .ui-image-preview__image,
+    .ui-image-preview__button,
+    .ui-image-preview__glyph {
+      transition: none;
+    }
+
+    .ui-image-preview__button:active:not(:disabled) .ui-image-preview__glyph {
+      scale: none;
+    }
   }
 
   .ui-image-preview__zoom {

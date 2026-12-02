@@ -77,7 +77,12 @@ export default function ReadingSection() {
       </div>
 
       <div data-react-adapter="UiImagePreview" className="grid justify-items-start gap-3">
-        <UiButton type="button" variant="secondary" onClick={() => setPreviewOpen(true)}>
+        <UiButton
+          type="button"
+          variant="secondary"
+          data-contract-image-preview-trigger
+          onClick={() => setPreviewOpen(true)}
+        >
           Open image preview
         </UiButton>
         <UiImagePreview

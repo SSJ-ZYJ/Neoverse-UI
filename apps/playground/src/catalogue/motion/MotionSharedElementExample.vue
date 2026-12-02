@@ -82,7 +82,7 @@ async function showWork(work: Work, direction: 'forward' | 'backward'): Promise<
         </UiButton>
         <div
           :data-neoverse-page-morph="selected.id"
-          class="aspect-video rounded-lg"
+          class="aspect-video rounded-card"
           :style="{ backgroundImage: selected.cover }"
         />
         <h3 class="text-title-sm font-title">{{ localize(selected.title, props.locale) }}</h3>
@@ -94,12 +94,12 @@ async function showWork(work: Work, direction: 'forward' | 'backward'): Promise<
           :key="work.id"
           type="button"
           :data-motion-work="work.id"
-          class="grid min-w-0 cursor-pointer gap-2 rounded-lg text-start"
+          class="grid min-w-0 cursor-pointer gap-2 rounded-card text-start"
           @click="showWork(work, 'forward')"
         >
           <span
             :data-neoverse-page-morph="work.id"
-            class="aspect-video rounded-lg"
+            class="aspect-video rounded-card"
             :style="{ backgroundImage: work.cover }"
           />
           <span class="text-body-sm">{{ localize(work.title, props.locale) }}</span>

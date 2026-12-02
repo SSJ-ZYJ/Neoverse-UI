@@ -3,6 +3,7 @@ import { computed, onScopeDispose, ref, watch } from 'vue';
 const interactive = [
   'a',
   'button',
+  'dialog[open]',
   'input',
   'label',
   'select',
@@ -147,7 +148,7 @@ export function createStageTransform(specimenId: () => string | undefined) {
   }
 
   function zoomWithWheel(event: WheelEvent): void {
-    if (!event.ctrlKey || event.deltaY === 0) return;
+    if (event.defaultPrevented || !event.ctrlKey || event.deltaY === 0) return;
     event.preventDefault();
     cancelTrackUpdate();
     const previous = zoom.value;

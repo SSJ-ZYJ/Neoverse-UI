@@ -46,6 +46,8 @@ running every theme, width, and language combination.
 | `components/forms.spec.ts` | Field wiring, text submission and IME, Select keyboard and controlled rejection, readonly choice submission and consumer reset, number inputs, accessibility roles |
 | `components/form-feedback.spec.ts` | Pointer and Tab focus, dark form plate contrast, InputGroup material continuity, and form popup and MultiSelect tag motion |
 | `overlays/overlays.spec.ts` | Dialog, popover and dropdown lifecycle, dismissal, focus return, anchor tracking, tooltip and toast behavior, unified overlay typography and destructive confirmation |
+| `overlays/image-preview.spec.ts` | Image preview entrance, exit and zoom motion, toolbar press feedback, direct panning, focus return and reduced motion in both adapters |
+| `overlays/command.spec.ts` | Command search, selection, entrance and exit motion, press feedback, dismissal, focus return, and reduced motion in both adapters |
 | `overlays/context-menu.spec.ts` | Cursor menu and submenu lifecycle, keyboard entry, hover wash, parent rim and positioning corrections, viewport clamping, touch and no-Popover fallback, native menu passthrough |
 | `overlays/overlay-layering.spec.ts` | Modal drawer and higher-layer toolbar hit testing, anchored fallback overlap and dismissal |
 | `components/navigation.spec.ts` | Breadcrumb links and hover feedback, dock links and trailing content, step flow, navigation-item feedback and marker geometry |

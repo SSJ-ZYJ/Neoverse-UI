@@ -44,8 +44,8 @@ export const readingSpecimens = [
     preview: interactive.imagePreview,
     label: localized('Image preview', '图片预览'),
     description: localized(
-      'Full-screen image viewer with zoom, pan, wheel and pinch gestures, keyboard control, and captions.',
-      '全屏图片查看器，支持缩放、平移、滚轮与双指手势、键盘控制与说明。',
+      'Full-screen image viewer with animated opening, closing, and zoom; supports pan, wheel, pinch, and keyboard input.',
+      '全屏图片查看器，打开、关闭与缩放带动效，支持拖拽、滚轮、双指手势与键盘。',
     ),
     apiNames: ['UiImagePreview'],
     tags: ['overlay', 'image', 'zoom', 'pan', 'viewer'],

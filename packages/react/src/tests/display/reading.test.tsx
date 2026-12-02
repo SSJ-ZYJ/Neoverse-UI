@@ -220,7 +220,7 @@ test('image preview keeps labelled zoom and close controls on the server', () =>
       caption="Sample caption"
     />,
   );
-  expect(html).toContain('<dialog class="ui-image-preview nv-presence"');
+  expect(html).toContain('<dialog class="ui-image-preview"');
   expect(html).toContain('aria-label="Sample"');
   expect(html).toContain('class="ui-image-preview__zoom">100%');
   expect(html).toContain('aria-label="Zoom in"');

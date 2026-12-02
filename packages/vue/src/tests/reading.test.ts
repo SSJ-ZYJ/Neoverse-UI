@@ -235,6 +235,7 @@ describe('overlay reading components', () => {
         src: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',
         alt: 'Sample',
         closeLabel: 'Close preview',
+        defaultOpen: true,
       },
     });
     expect(wrapper.element.tagName).toBe('DIALOG');
@@ -247,5 +248,6 @@ describe('overlay reading components', () => {
 
     await wrapper.get('[aria-label="Close preview"]').trigger('click');
     expect(wrapper.emitted('update:open')).toEqual([[false]]);
+    expect(wrapper.attributes('open')).toBeUndefined();
   });
 });

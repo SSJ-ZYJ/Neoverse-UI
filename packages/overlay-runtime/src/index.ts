@@ -25,7 +25,7 @@ export type {
   OverlayViewport,
   ResolveAnchoredPositionOptions,
 } from './anchored-overlay/types.js';
-export { ownsDocumentModalKeyboard } from './document-modal.js';
+export { closeModalWithMotion, ownsDocumentModalKeyboard } from './document-modal.js';
 export { createDrawerController, type DrawerController } from './drawer.js';
 export {
   bridgeAnchoredPortalScope,
