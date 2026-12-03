@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { measureContrast } from '../../support/contrast';
 import { adapters, expect, expectTabAfterModalEscape, test } from '../../support/e2e';
 
 async function holdButton(page: Page, button: Locator) {
@@ -76,6 +77,30 @@ for (const adapter of adapters) {
     await page.mouse.up();
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
+  });
+
+  test(`${adapter.name}: the dark command palette keeps the keyboard target visible as it moves`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(
+      adapter.name === 'Vue'
+        ? '/?theme=dark&material=glass&lang=en#overlays-command'
+        : adapter.url('dark'),
+    );
+    await page.locator('[data-contract-command-trigger]').press('Enter');
+    const dialog = page.locator('dialog.ui-command');
+    const input = dialog.getByRole('combobox');
+    const active = dialog.getByRole('option', { selected: true });
+    const first = dialog.getByRole('option').first();
+    const row = 'dialog.ui-command [role="option"][aria-selected="true"]';
+    const [fill, label] = await page.evaluate(measureContrast, [{ fill: row }, row]);
+    expect(fill?.ratio).toBeGreaterThanOrEqual(1.25);
+    expect(label?.ratio).toBeGreaterThanOrEqual(4.5);
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await input.press('ArrowDown');
+    await expect(first).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(active).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   });
 
   for (const key of ['Tab', 'Shift+Tab'] as const) {

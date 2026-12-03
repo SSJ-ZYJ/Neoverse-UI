@@ -268,13 +268,11 @@
       --neoverse-tabs-selected-press-background-color: var(
         --neoverse-control-neutral-selection-fill
       );
-      --neoverse-tabs-selected-hover-background-image: linear-gradient(
-        var(--neoverse-control-selection-neutral-hover-wash),
-        var(--neoverse-control-selection-neutral-hover-wash)
+      --neoverse-tabs-selected-hover-background-image: var(
+        --neoverse-control-selection-neutral-hover-image
       );
-      --neoverse-tabs-selected-press-background-image: linear-gradient(
-        var(--neoverse-control-selection-neutral-press-wash),
-        var(--neoverse-control-selection-neutral-press-wash)
+      --neoverse-tabs-selected-press-background-image: var(
+        --neoverse-control-selection-neutral-press-image
       );
       --neoverse-tabs-selected-shadow: none;
       --neoverse-tabs-selected-filter: none;
@@ -298,13 +296,11 @@
       --neoverse-tabs-selected-press-background-color: var(
         --neoverse-control-neutral-selection-fill
       );
-      --neoverse-tabs-selected-hover-background-image: linear-gradient(
-        var(--neoverse-control-selection-neutral-hover-wash),
-        var(--neoverse-control-selection-neutral-hover-wash)
+      --neoverse-tabs-selected-hover-background-image: var(
+        --neoverse-control-selection-neutral-hover-image
       );
-      --neoverse-tabs-selected-press-background-image: linear-gradient(
-        var(--neoverse-control-selection-neutral-press-wash),
-        var(--neoverse-control-selection-neutral-press-wash)
+      --neoverse-tabs-selected-press-background-image: var(
+        --neoverse-control-selection-neutral-press-image
       );
       --neoverse-tabs-selected-shadow: none;
       --neoverse-tabs-selected-filter: none;

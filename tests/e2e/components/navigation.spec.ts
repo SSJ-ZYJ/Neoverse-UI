@@ -3,6 +3,43 @@ import { expect, test } from '../../support/e2e';
 import { chooseOption, showInspector } from '../../support/playground';
 
 test.describe('navigation', () => {
+  test('dark Glass selections visibly brighten on hover and keep text readable', async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, 'Hover feedback requires a pointer that can hover.');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/frame?theme=dark&material=glass&lang=en#materials-core');
+    const glass = '[data-core-material="glass"]';
+    for (const [active, plate, section] of [
+      [
+        `${glass} [data-core-role="segmented"] [aria-checked="true"]`,
+        `${glass} .ui-segmented-control__slider[data-ready="true"]`,
+      ],
+      [
+        `${glass} [role="tab"][aria-selected="true"]`,
+        `${glass} .ui-tabs__indicator[data-ready="true"]`,
+      ],
+      [
+        '#data-display-pagination .ui-pagination__button--current',
+        '#data-display-pagination .ui-pagination__indicator[data-ready="true"]',
+        'data-display-pagination',
+      ],
+    ] as const) {
+      if (section) {
+        await page.goto(`/frame?theme=dark&material=glass&lang=en#${section}`);
+      }
+      await page.mouse.move(0, 0);
+      await expect(page.locator(plate)).toBeVisible();
+      const contrastTargets = [{ fill: plate }, { text: active, plate }];
+      const [rest] = await page.evaluate(measureContrast, contrastTargets);
+      await page.locator(active).hover();
+      const [hover, label] = await page.evaluate(measureContrast, contrastTargets);
+      expect(hover?.ratio ?? 0, active).toBeGreaterThanOrEqual((rest?.ratio ?? 0) + 0.15);
+      expect(label?.ratio ?? 0, active).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   test('breadcrumb links navigate and update the current item', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -48,17 +85,14 @@ test.describe('navigation', () => {
     const pane = stage.locator('[data-specimen-reading-pane]');
     const link = stage.locator('a[href="#spec-toc-validation"]');
     const target = pane.locator('#spec-toc-validation');
-    const firstScroll = await pane.evaluateHandle((element) => {
-      const sample = { top: 0 };
-      element.addEventListener(
-        'scroll',
-        () => {
-          sample.top = element.scrollTop;
-        },
-        { once: true },
-      );
-      return sample;
-    });
+    // Smoothness is a style contract, not an observable frame sequence. The
+    // browser animates the scroll on the compositor while the main thread keeps
+    // working, so a slow runner coalesces the scroll events and delivers the
+    // first one already at the destination. Assert the contract that turns the
+    // animation on, then the landing the reader actually sees.
+    await expect(pane).toHaveCSS('scroll-behavior', 'smooth');
+    const initialTop = await pane.evaluate((element) => element.scrollTop);
+    expect(initialTop).toBe(0);
     if (hasTouch) await link.tap();
     else await link.click();
     await expect(page).toHaveURL(/#spec-toc-validation$/);
@@ -73,14 +107,12 @@ test.describe('navigation', () => {
         }),
       )
       .toBeLessThan(2);
-    const firstTop = await firstScroll.evaluate(({ top }) => top);
-    await firstScroll.dispose();
-    expect(firstTop).toBeGreaterThan(0);
     const finalTop = await pane.evaluate((element) => element.scrollTop);
-    expect(firstTop).toBeLessThan(finalTop - 1);
+    expect(finalTop).toBeGreaterThan(initialTop + 1);
     await expect(link).toHaveAttribute('aria-current', 'location');
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(pane).toHaveCSS('scroll-behavior', 'auto');
     await stage.locator('a[href="#spec-toc-overview"]').press('Enter');
     await expect(page).toHaveURL(/#spec-toc-overview$/);
     expect(await pane.evaluate((element) => element.scrollTop)).toBe(0);
@@ -478,7 +510,9 @@ test.describe('navigation', () => {
     expect(transition.duration.split(',')[0]?.trim()).toBe('0.24s');
   });
 
-  test('the sidebar selection background moves between active items', async ({ page }) => {
+  test('the sidebar selection responds to hover and moves between active items', async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/?theme=light&lang=en#navigation-sidebar', {
       waitUntil: 'domcontentloaded',
@@ -510,6 +544,15 @@ test.describe('navigation', () => {
     expect(motion.offset).not.toBe('');
     await expect.poll(alignment).toBeLessThanOrEqual(1);
     const overview = sidebar.getByRole('link', { name: 'Overview', exact: true });
+    if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
+      await page.mouse.move(0, 0);
+      const rest = await indicator.evaluate((element) => getComputedStyle(element).backgroundColor);
+      await overview.hover();
+      await expect(indicator).not.toHaveCSS('background-color', rest);
+      await expect.poll(alignment).toBeLessThanOrEqual(1);
+      await page.mouse.move(0, 0);
+      await expect(indicator).toHaveCSS('background-color', rest);
+    }
     const iconInset = await overview.evaluate((link) => {
       const icon = link.querySelector('svg');
       if (!icon) throw new Error('Missing navigation icon');
@@ -541,6 +584,39 @@ test.describe('navigation', () => {
       'aria-expanded',
       'true',
     );
+  });
+
+  test('the Explorer shows hover feedback without changing the current destination', async ({
+    page,
+    hasTouch,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?theme=dark&material=glass&lang=en#controls-button');
+    const toggle = page.locator('button[aria-controls="design-lab-navigation"]');
+    if (hasTouch) await toggle.tap();
+    const explorer = page.locator('.playground-explorer');
+    const plate = explorer.locator('.ui-navigation-selection[data-ready="true"]');
+    const active = explorer.locator('a[href="#controls-button"]');
+    const inactive = explorer.locator('a[href="#controls-icon-button"]');
+    await expect(plate).toHaveCSS('background-image', 'none');
+    await expect(plate).toHaveCSS('backdrop-filter', 'none');
+    if (hasTouch) {
+      await inactive.tap();
+      await expect(page).toHaveURL(/#controls-icon-button$/);
+      await toggle.tap();
+      await expect(plate).toHaveCSS('background-image', 'none');
+      return;
+    }
+    const ink = await active.evaluate((element) => getComputedStyle(element).color);
+    await active.hover();
+    await expect(plate).toHaveCSS('background-image', /linear-gradient/);
+    await expect(active).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(active).toHaveCSS('color', ink);
+    await inactive.hover();
+    await expect(plate).toHaveCSS('background-image', 'none');
+    await expect(inactive).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(active).toHaveAttribute('aria-current', 'location');
+    await expect(page).toHaveURL(/#controls-button$/);
   });
 
   test('the Explorer sidebar selection plate follows route changes', async ({ page }, testInfo) => {

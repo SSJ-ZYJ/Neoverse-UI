@@ -117,13 +117,14 @@ test('segmented selection has one tab stop, skips disabled defaults and respects
 });
 
 test('badge and status keep labels accessible while hiding decorative elements', () => {
-  expect(
-    renderToStaticMarkup(
-      <UiBadge variant="danger" size="lg">
-        Failure
-      </UiBadge>,
-    ),
-  ).toContain('ui-badge__label">Failure');
+  const badge = renderToStaticMarkup(
+    <UiBadge variant="danger" size="lg">
+      Failure
+    </UiBadge>,
+  );
+  expect(badge).toContain('ui-badge__label');
+  expect(badge).toContain('>Failure</span>');
+  expect(badge).toContain('data-neoverse-size-motion');
   const html = renderToStaticMarkup(
     <UiStatusIndicator loading pulse status="warning">
       Waiting
@@ -132,7 +133,8 @@ test('badge and status keep labels accessible while hiding decorative elements',
   expect(html).toContain('ui-status-indicator--loading');
   expect(html).not.toContain('ui-status-indicator--pulse');
   expect(html).toContain('aria-hidden="true"');
-  expect(html).toContain('ui-status-indicator__label">Waiting');
+  expect(html).toContain('data-neoverse-size-motion-label');
+  expect(html).toContain('>Waiting</span>');
 });
 
 test('skeleton dimensions preserve caller styles and tooltips forward their semantics', () => {
@@ -152,6 +154,18 @@ test('skeleton dimensions preserve caller styles and tooltips forward their sema
   expect(html).toContain('--ui-skeleton-radius:8px');
   expect(html).toContain('display:block');
   expect(html).toContain('ui-skeleton--static');
+
+  const multiLine = renderToStaticMarkup(
+    <UiSkeleton effect="pulse" lines={2} className="text-body-md" />,
+  );
+  expect(multiLine).toContain('ui-skeleton-lines text-body-md');
+  expect(multiLine.match(/class="ui-skeleton-line"/g)).toHaveLength(2);
+
+  const singleLine = renderToStaticMarkup(
+    <UiSkeleton variant="title" effect="pulse" lines={1} width="50%" className="text-heading" />,
+  );
+  expect(singleLine).toContain('ui-skeleton-line text-heading');
+  expect(singleLine).toContain('width:50%');
   const tooltip = renderToStaticMarkup(
     <UiTooltipSurface as="aside" role="tooltip">
       Hint

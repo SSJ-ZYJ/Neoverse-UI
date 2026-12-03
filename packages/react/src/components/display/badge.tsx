@@ -19,9 +19,12 @@ export function UiBadge({
   return (
     <span
       {...rest}
+      data-neoverse-size-motion=""
       className={`ui-badge inline-flex items-center rounded-pill ui-badge--${variant} ui-badge--${size} ${spacing} ${className}`}
     >
-      <span className="ui-badge__label">{children}</span>
+      <span className="ui-badge__label" data-neoverse-size-motion-label>
+        {children}
+      </span>
     </span>
   );
 }

@@ -268,6 +268,7 @@ onBeforeUnmount(() => {
   <nav
     v-scroll-edges
     ref="navRef"
+    data-neoverse-layout-handoff="explorer-body"
     class="playground-shell__panel-body playground-explorer ui-navigation-selection-track scrollbar-immersive ui-scroll-top__viewport"
     :aria-label="localize(appCopy.navigation.modulesLabel, locale)"
   >

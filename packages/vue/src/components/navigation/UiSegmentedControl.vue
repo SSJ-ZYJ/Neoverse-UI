@@ -223,6 +223,7 @@ function optionClasses(option: SegmentOption): string[] {
 <template>
   <div
     v-bind="forwardedAttrs"
+    data-neoverse-size-motion
     :aria-label="ariaLabel"
     :data-shape="props.shape"
     :data-variant="props.variant"
@@ -245,6 +246,7 @@ function optionClasses(option: SegmentOption): string[] {
         :ref="(element) => setOptionRef(element, index)"
         type="button"
         role="radio"
+        data-neoverse-size-motion
         :aria-checked="isSelected(option)"
         :aria-label="option.ariaLabel ?? (props.variant === 'icon' ? option.label : undefined)"
         :tabindex="index === rovingIndex ? 0 : -1"

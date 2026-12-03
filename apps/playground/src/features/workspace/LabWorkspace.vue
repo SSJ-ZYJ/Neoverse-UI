@@ -3,6 +3,7 @@ import { startViewTransition } from '@neoverse-ui/motion';
 import { isMaterial, layoutBreakpoints } from '@neoverse-ui/tokens';
 import { UiDrawer } from '@neoverse-ui/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
+import { isPreviewLoaded } from '../../app/lazy-component';
 import { isLocale, resolveWorkspaceLocale } from '../../content/locale';
 import {
   applyMaterialMode,
@@ -57,8 +58,10 @@ function hrefFor(hash: string | null): string {
 const initialHash = readHash();
 const initialRoute = resolveLabHash(initialHash);
 const route = shallowRef(initialRoute);
-const previewPending = ref(initialRoute !== null);
-const initialPreview = initialRoute === null ? undefined : preloadLabRoute(window.location.hash);
+const initialNeedsPreload =
+  initialRoute !== null && !isPreviewLoaded(specimenById(initialRoute.specimenId)?.preview);
+const previewPending = ref(initialNeedsPreload);
+const initialPreview = initialNeedsPreload ? preloadLabRoute(window.location.hash) : undefined;
 if (window.location.hash !== '' && route.value?.canonicalHash !== initialHash) {
   window.history.replaceState(null, '', hrefFor(route.value?.canonicalHash ?? null));
 }
@@ -228,10 +231,16 @@ function focusRoute(): void {
 }
 
 function applyRoute(next: ReturnType<typeof resolveLabHash>): void {
-  previewPending.value = false;
+  const needsPreload = next !== null && !isPreviewLoaded(specimenById(next.specimenId)?.preview);
+  previewPending.value = needsPreload;
   route.value = next;
   closePanel(false);
   focusRoute();
+  if (needsPreload && next !== null) {
+    void preloadLabRoute(`#${next.canonicalHash}`).finally(() => {
+      if (route.value === next) previewPending.value = false;
+    });
+  }
 }
 
 function navigate(hash: string | null): void {

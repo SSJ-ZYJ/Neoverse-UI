@@ -193,9 +193,6 @@
 
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *):where(
-        .ui-tabs__list,
-        .ui-pagination__pages,
-        .ui-navigation-item,
         .ui-input,
         .ui-input-group,
         .ui-select,
@@ -205,10 +202,6 @@
       --neoverse-frosted-hover-wash: linear-gradient(
         var(--neoverse-material-frosted-hover),
         var(--neoverse-material-frosted-hover)
-      );
-      --neoverse-frosted-press-wash: linear-gradient(
-        var(--neoverse-material-frosted-press),
-        var(--neoverse-material-frosted-press)
       );
     }
   }

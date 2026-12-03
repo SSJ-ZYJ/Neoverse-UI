@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { UiSegmentedControl } from '@neoverse-ui/vue';
-import { computed } from 'vue';
+import { attachLayoutSizeMotion } from '@neoverse-ui/motion';
+import { UiSegmentedControl, UiSkeleton } from '@neoverse-ui/vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
   appCopy,
   catalogueSecondary,
@@ -40,10 +41,25 @@ const backgroundOptions = computed(() =>
     label: localize(appCopy.stageBackground.options[value], props.locale),
   })),
 );
+const docsRef = ref<HTMLElement | null>(null);
+let detachHeadingMotion: (() => void) | undefined;
+
+onMounted(() => {
+  if (docsRef.value !== null) {
+    // The heading opts in with the shared size-motion marker; its copy wraps by
+    // design, so it carries no compact label for the single-line lock.
+    detachHeadingMotion = attachLayoutSizeMotion(docsRef.value);
+  }
+});
+
+onBeforeUnmount(() => {
+  detachHeadingMotion?.();
+});
 </script>
 
 <template>
   <div
+    ref="docsRef"
     data-playground-page
     :data-docs-width="specimen?.width ?? 'reading'"
     :class="[
@@ -60,7 +76,12 @@ const backgroundOptions = computed(() =>
       data-design-lab-region="docs"
       class="playground-docs__page"
     >
-      <header class="playground-docs__heading">
+      <header
+        class="playground-docs__heading"
+        data-neoverse-layout-handoff="docs-heading"
+        data-neoverse-layout-handoff-resize
+        data-neoverse-size-motion
+      >
         <div class="playground-docs__heading-row">
           <div class="playground-docs__heading-copy">
             <span v-if="family" class="text-label font-label text-secondary">
@@ -93,10 +114,44 @@ const backgroundOptions = computed(() =>
           {{ localize(description, locale) }}
         </p>
       </header>
-      <div class="playground-docs__body" :aria-busy="previewPending || undefined">
-        <p v-if="previewPending" role="status" class="text-body text-secondary">
-          {{ localize(appCopy.loadingPreview, locale) }}
-        </p>
+      <div
+        class="playground-docs__body"
+        data-neoverse-layout-handoff="docs-body"
+        :aria-busy="previewPending || undefined"
+      >
+        <template v-if="previewPending">
+          <p role="status" class="sr-only">
+            {{ localize(appCopy.loadingPreview, locale) }}
+          </p>
+          <div class="playground-startup__docs-stack" aria-hidden="true">
+            <div v-for="card in 2" :key="card" class="playground-startup__docs-card">
+              <UiSkeleton
+                variant="title"
+                effect="pulse"
+                :lines="1"
+                width="34%"
+                class="text-title-sm font-title"
+              />
+              <UiSkeleton effect="pulse" :lines="2" class="text-body-sm" />
+              <div class="playground-startup__docs-grid">
+                <UiSkeleton
+                  variant="rect"
+                  effect="pulse"
+                  width="100%"
+                  height="6.5rem"
+                  radius="var(--neoverse-radius-control)"
+                />
+                <UiSkeleton
+                  variant="rect"
+                  effect="pulse"
+                  width="100%"
+                  height="6.5rem"
+                  radius="var(--neoverse-radius-control)"
+                />
+              </div>
+            </div>
+          </div>
+        </template>
         <FocusedSpecimen v-else />
       </div>
     </section>

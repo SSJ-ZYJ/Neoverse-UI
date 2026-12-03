@@ -23,10 +23,13 @@ export function UiStatusIndicator({
   return (
     <span
       {...rest}
+      data-neoverse-size-motion=""
       className={`ui-status-indicator ui-status-indicator--${status} ui-status-indicator--${size}${pulse && !loading ? ' ui-status-indicator--pulse' : ''}${loading ? ' ui-status-indicator--loading' : ''} ${className}`}
     >
       <i className="ui-status-indicator__dot" aria-hidden="true" />
-      <span className="ui-status-indicator__label">{children}</span>
+      <span className="ui-status-indicator__label" data-neoverse-size-motion-label>
+        {children}
+      </span>
     </span>
   );
 }

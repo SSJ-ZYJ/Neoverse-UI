@@ -1,8 +1,7 @@
 /**
- * Hashes that must paint the docs canvas before the browser entry loads.
- * The inline startup script cannot import the catalogue (it would pull Vue and
- * the component chunks into the shell), so this small cache is checked against
- * `labModules`/`labSpecimens` by the playground unit suite.
+ * Route layout caches read by the inline pre-paint startup script before Vue
+ * and the catalogue bundle load. The playground unit suite verifies every list
+ * against `labFamilies` and `labSpecimens`.
  */
 export const docsCanvasHashes = [
   'foundation-colors',
@@ -28,4 +27,92 @@ export const docsCanvasHashes = [
   'composition-accessibility-mode',
   'lab-consumer-parity',
   'giscus-themes',
+] as const;
+
+export const wideDocsCanvasHashes = [
+  'materials-core',
+  'materials-foundation',
+  'materials-presets',
+  'foundation-motion-page',
+  'composition-standard-mode',
+  'composition-accessibility-mode',
+  'lab-consumer-parity',
+  'giscus-themes',
+] as const;
+
+export const stageCanvasHashes = [
+  'foundation-motion-presence',
+  'foundation-motion-playground',
+  'foundation-motion-disclosure',
+  'controls-button',
+  'controls-icon-button',
+  'controls-action',
+  'forms-input',
+  'forms-search-box',
+  'forms-number-input',
+  'forms-textarea',
+  'forms-select',
+  'forms-slider',
+  'forms-checkbox',
+  'forms-radio-group',
+  'forms-switch',
+  'forms-input-group',
+  'forms-otp-input',
+  'forms-combobox',
+  'forms-multiselect',
+  'forms-date-picker',
+  'controls-segmented-control',
+  'forms-field-states',
+  'controls-breadcrumb',
+  'controls-navigation-item',
+  'data-display-tabs',
+  'data-display-pagination',
+  'dock-component',
+  'navigation-toc',
+  'navigation-sidebar',
+  'overlays-popover',
+  'overlays-dropdown-menu',
+  'overlays-context-menu',
+  'overlays-hover-card',
+  'overlays-image-preview',
+  'overlays-command',
+  'overlays-dialog',
+  'overlays-drawer',
+  'status-feedback-tooltip',
+  'status-feedback-badge',
+  'status-feedback-tag',
+  'status-feedback-indicator',
+  'status-feedback-progress',
+  'status-feedback-spinner',
+  'status-feedback-skeleton',
+  'status-feedback-notice',
+  'status-feedback-toast',
+  'data-display-avatar',
+  'data-display-prose',
+  'data-display-table',
+  'data-display-disclosure',
+  'data-display-empty-state',
+  'data-display-stat-card',
+  'data-display-timeline',
+  'data-display-step-flow',
+  'data-display-data-table',
+  'materials-surface',
+  'card-card',
+  'controls-surface',
+  'scrollbar-component',
+  'surfaces-scroll-area',
+  'content-code-block',
+  'content-divider',
+  'terminal-composition',
+  'composition-docs-toolbar',
+  'composition-control-cluster',
+  'composition-project-card',
+  'composition-floating-toolbar',
+] as const;
+
+export const compositionStageHashes = [
+  'composition-docs-toolbar',
+  'composition-control-cluster',
+  'composition-project-card',
+  'composition-floating-toolbar',
 ] as const;

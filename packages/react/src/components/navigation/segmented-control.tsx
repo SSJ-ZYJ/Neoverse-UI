@@ -84,6 +84,7 @@ export function UiSegmentedControl({
   return (
     <div
       {...rest}
+      data-neoverse-size-motion=""
       role="radiogroup"
       aria-orientation="horizontal"
       aria-label={ariaLabel ?? rest['aria-label']}
@@ -121,6 +122,7 @@ export function UiSegmentedControl({
             }}
             type="button"
             role="radio"
+            data-neoverse-size-motion=""
             aria-checked={index === active}
             aria-label={option.ariaLabel ?? (variant === 'icon' ? option.label : undefined)}
             tabIndex={index === roving ? 0 : -1}

@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/form-control-contract.md)
 
 <!-- Source: docs/architecture/form-control-contract.md -->
-<!-- Source-SHA256: c6a673ba3c52c9e6faacc10d10dc57932211e1114f39b9c0b85bfa8058b90029 -->
+<!-- Source-SHA256: 1200a8294df7a2569f4fc5cfc485617a3ad394a1ae81341f2d15e2fb5db20ba1 -->
 
 Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障碍与样式规则。原生 HTML 控件仍是交互语义的来源；组件层增加 Neoverse 材质、几何、状态语言与框架绑定。
 
@@ -32,7 +32,7 @@ Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障�
 
 - `UiInput`、`UiTextarea` 与 `UiSelect` 用于文本和选择输入。`UiInput` 与 `UiTextarea` 在极光玻璃输入层之上同步绘制光标；选择、IME 组合、掩码、email、number 等没有文本选择的类型，以及强制颜色模式，继续使用浏览器光标。只读与禁用的文本框不绘制插入光标。消费项目提供的 `class` 与 `style` 落在多行文本外壳上，因此宽度约束会让缩放手柄、边缘处理与阴影始终跟随可见输入区域。
 - `UiCheckbox`、`UiRadioGroup` 与 `UiSwitch` 用于选择输入。
-- `UiNumberInput`、`UiSlider`、`UiInputGroup` 与 `UiOTPInput` 用于步进、范围、组合与分段输入，复用同一套校验词汇、禁用/只读阻止规则与 `aria-invalid` 优先级。`UiInputGroup` 为控件、前缀和后缀绘制同一个字段表面，不持有值。
+- `UiNumberInput`、`UiSlider`、`UiInputGroup` 与 `UiOTPInput` 用于步进、范围、组合与分段输入，复用同一套校验词汇、禁用/只读阻止规则与 `aria-invalid` 优先级。`UiInputGroup` 使用与独立输入框相同的材质，控件、前缀和后缀共用一层背景。它不持有值。
 - `UiSearchBox` 用于输入查询文本和组合可选筛选控件。
 - `UiField` 用于标签、描述、必填标记、控件放置与校验消息组合。
 

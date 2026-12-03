@@ -3,6 +3,8 @@
  * Border targets compare the top edge with the immediately surrounding surface.
  * Fill targets compare the plate with its track; paired text reads a sibling
  * indicator's paint when the label itself has no background.
+ * Uniform backdrop colors include the brightness and contrast of the sampling
+ * surface; spatial blur and background images are not measured here.
  *
  * The function runs inside the page, so it carries its own canvas-based color
  * parsing: the engine serializes colors as `rgb()`, `rgba()`, `color(srgb ...)`
@@ -26,6 +28,9 @@ type ContrastTarget =
   | { placeholder: string }
   | { text: string; plate: string };
 
+type Rgb = [number, number, number];
+type Rgba = [number, number, number, number];
+
 export function measureContrast(targets: readonly ContrastTarget[]): ContrastSample[] {
   const canvas = document.createElement('canvas');
   canvas.width = 1;
@@ -33,7 +38,7 @@ export function measureContrast(targets: readonly ContrastTarget[]): ContrastSam
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (context === null) throw new Error('A 2D canvas context is required');
 
-  const parse = (value: string): [number, number, number, number] => {
+  const parse = (value: string): Rgba => {
     context.clearRect(0, 0, 1, 1);
     context.fillStyle = '#000000';
     context.fillStyle = value;
@@ -68,17 +73,36 @@ export function measureContrast(targets: readonly ContrastTarget[]): ContrastSam
     return (lighter + 0.05) / (darker + 0.05);
   };
 
-  const backdrop = (element: Element | null): [number, number, number] => {
-    const layers: number[][] = [];
+  const tone = (color: Rgb, filter: string) => {
+    for (const [, kind, amount, percent] of filter.matchAll(
+      /(brightness|contrast)\(([\d.]+)(%)?\)/g,
+    )) {
+      const scale = Number(amount) / (percent ? 100 : 1);
+      const pivot = kind === 'contrast' ? 127.5 : 0;
+      color = color.map((value) =>
+        Math.max(0, Math.min(255, (value - pivot) * scale + pivot)),
+      ) as Rgb;
+    }
+    return color;
+  };
+
+  const backdrop = (element: Element | null): Rgb => {
+    const layers: { color: Rgba; filter: string }[] = [];
     let node: Element | null = element;
     while (node !== null) {
-      const color = parse(getComputedStyle(node).backgroundColor);
-      if ((color[3] ?? 1) > 0) layers.push([...color]);
-      if ((color[3] ?? 1) >= 0.999) break;
+      const style = getComputedStyle(node);
+      const color = parse(style.backgroundColor);
+      layers.push({
+        color,
+        filter:
+          style.getPropertyValue('backdrop-filter') ||
+          style.getPropertyValue('-webkit-backdrop-filter'),
+      });
+      if (color[3] >= 0.999) break;
       node = node.parentElement;
     }
     let base: [number, number, number] = [255, 255, 255];
-    for (const layer of layers.reverse()) base = composite(layer, base);
+    for (const { color, filter } of layers.reverse()) base = composite(color, tone(base, filter));
     return base;
   };
 
@@ -112,9 +136,14 @@ export function measureContrast(targets: readonly ContrastTarget[]): ContrastSam
         underlay = background;
       } else {
         background = backdrop(element.parentElement);
-        paint = 'border' in target ? style.borderTopColor : style.backgroundColor;
-        underlay =
-          'border' in target ? composite(parse(style.backgroundColor), background) : background;
+        if ('fill' in target) {
+          const foreground = backdrop(element);
+          paint = `rgb(${foreground.join(' ')})`;
+          underlay = background;
+        } else {
+          paint = style.borderTopColor;
+          underlay = backdrop(element);
+        }
       }
       const foreground = composite(parse(paint), underlay);
       samples.push({

@@ -154,6 +154,24 @@ describe('display components', () => {
     expect(sizedRect.attributes('style')).toContain('width: 7rem');
     expect(sizedRect.attributes('style')).toContain('height: 2rem');
     expect(sizedRect.attributes('style')).toContain('--ui-skeleton-radius: 1rem');
+
+    const singleLine = mount(UiSkeleton, {
+      props: { variant: 'title', effect: 'pulse', lines: 1, width: '60%' },
+      attrs: { class: 'text-heading' },
+    });
+    expect(singleLine.classes()).toEqual(
+      expect.arrayContaining(['ui-skeleton-line', 'text-heading']),
+    );
+    expect(singleLine.find('.ui-skeleton').attributes('style')).toContain('width: 60%');
+
+    const multiLine = mount(UiSkeleton, {
+      props: { effect: 'pulse', lines: 3 },
+      attrs: { class: 'text-body-md' },
+    });
+    expect(multiLine.classes()).toEqual(
+      expect.arrayContaining(['ui-skeleton-lines', 'text-body-md']),
+    );
+    expect(multiLine.findAll('.ui-skeleton-line')).toHaveLength(3);
   });
 });
 

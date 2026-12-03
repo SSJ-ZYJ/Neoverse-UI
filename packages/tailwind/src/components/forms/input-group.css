@@ -72,8 +72,9 @@
     border-end-start-radius: 0;
   }
 
-  .ui-input-group[data-disabled] {
+  .ui-input-group:where([data-disabled]) {
     cursor: not-allowed;
+    background: var(--neoverse-form-control-disabled-background);
   }
 
   .ui-input-group[data-disabled] .ui-input-group__addon {

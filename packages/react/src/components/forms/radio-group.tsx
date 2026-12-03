@@ -42,6 +42,7 @@ export function UiRadioGroup({
   return (
     <div
       {...props}
+      data-neoverse-size-motion=""
       className={mergeClassNames('ui-radio-group', className)}
       role="radiogroup"
       aria-disabled={disabled || readOnly || undefined}

@@ -4,6 +4,31 @@ import { expect, test, themes } from '../../support/e2e';
 const materials = ['solid', 'frosted', 'glass'] as const;
 
 test.describe('component material integration', () => {
+  test('dark Glass fields, selections, and reading surfaces stay translucent', async ({ page }) => {
+    await page.goto('/react-fixture?theme=dark&material=glass&lang=en&contract-fixtures=1');
+    for (const [selector, alpha] of [
+      ['[data-react-adapter="UiInput"]', 0.15],
+      ['[data-react-adapter="UiSelect"]', 0.15],
+      ['[data-react-adapter="UiDisclosure"]', 0.15],
+      ['[data-react-adapter="UiSegmentedControl"] .ui-segmented-control__slider', 0.28],
+      ['[data-react-adapter="UiTabs"] .ui-tabs__indicator', 0.28],
+      ['[data-react-adapter="UiPagination"] .ui-pagination__indicator', 0.28],
+      ['[data-parity-navigation] .ui-navigation-selection[data-ready="true"]', 0.28],
+    ] as const) {
+      const plate = page.locator(selector).first();
+      await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+      const opacity = await plate.evaluate((element) => {
+        const canvas = new OffscreenCanvas(1, 1);
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('A 2D canvas context is required');
+        context.fillStyle = getComputedStyle(element).backgroundColor;
+        context.fillRect(0, 0, 1, 1);
+        return (context.getImageData(0, 0, 1, 1).data[3] ?? 0) / 255;
+      });
+      expect(opacity, selector).toBeCloseTo(alpha, 2);
+    }
+  });
+
   for (const [framework, url, selector] of [
     [
       'Vue',

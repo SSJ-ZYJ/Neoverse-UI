@@ -79,6 +79,7 @@ function handleDisabledClick(event: MouseEvent): void {
   <component
     :is="tag"
     v-bind="{ ...forwardedAttrs, ...targetProps }"
+    data-neoverse-size-motion
     :aria-label="props.label"
     :aria-busy="ariaBusy"
     :data-loading="props.loading && !props.disabled ? '' : undefined"

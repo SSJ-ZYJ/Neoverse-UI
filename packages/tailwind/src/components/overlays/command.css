@@ -111,15 +111,10 @@
     color: var(--neoverse-color-text-muted);
   }
 
-  .ui-command__close,
-  .ui-command__option {
-    --neoverse-control-ghost-hover-background: var(--neoverse-command-option-active-background);
+  .ui-command__close {
     background-color: var(--neoverse-quiet-control-feedback);
     transition: background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
-  }
-
-  .ui-command__close {
     display: inline-grid;
     place-items: center;
     inline-size: var(--neoverse-command-input-height);
@@ -178,13 +173,21 @@
     border: 0;
     border-radius: var(--neoverse-command-option-radius);
     color: inherit;
+    background-color: transparent;
     font: inherit;
     text-align: start;
     cursor: pointer;
   }
 
-  .ui-command__option[data-active] {
-    --neoverse-quiet-control-rest-feedback: var(--neoverse-command-option-active-background);
+  .ui-command__option[data-active]:not(:disabled) {
+    background-color: var(--neoverse-command-option-active-background);
+  }
+
+  @media (forced-colors: active) {
+    .ui-command__option[data-active]:not(:disabled) {
+      outline: var(--neoverse-focus-ring-width) solid Highlight;
+      outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
+    }
   }
 
   .ui-command__option:disabled {
@@ -275,8 +278,8 @@
       border-block-end-color: var(--neoverse-material-solid-divider);
     }
 
-    :where(:scope, :scope *):where(.ui-command__close, .ui-command__option) {
-      --neoverse-command-option-active-background: var(--neoverse-material-solid-hover);
+    :where(:scope, :scope *).ui-command__option {
+      --neoverse-command-option-active-background: var(--neoverse-effect-overlay-row-solid-fill);
     }
   }
 
@@ -289,8 +292,12 @@
       border-block-end-color: var(--neoverse-material-frosted-divider);
     }
 
-    :where(:scope, :scope *):where(.ui-command__close, .ui-command__option) {
-      --neoverse-command-option-active-background: var(--neoverse-material-frosted-hover);
+    :where(:scope, :scope *).ui-command__option {
+      --neoverse-command-option-active-background: var(--neoverse-material-frosted-selection);
+
+      @media (prefers-reduced-transparency: reduce) {
+        --neoverse-command-option-active-background: var(--neoverse-effect-overlay-row-solid-fill);
+      }
     }
   }
 }

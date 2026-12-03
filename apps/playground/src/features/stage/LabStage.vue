@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { UiButton, UiIconButton, UiSegmentedControl, UiSlider } from '@neoverse-ui/vue';
-import { computed } from 'vue';
+import { attachLayoutSizeMotion } from '@neoverse-ui/motion';
+import { UiButton, UiIconButton, UiSegmentedControl, UiSkeleton, UiSlider } from '@neoverse-ui/vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import {
   appCopy,
   catalogueSecondary,
@@ -102,10 +103,25 @@ const overviewSummary = computed(() =>
     ),
   }),
 );
+const stageRef = ref<HTMLElement | null>(null);
+let detachHeadingMotion: (() => void) | undefined;
+
+onMounted(() => {
+  if (stageRef.value !== null) {
+    // Stage headings opt in with the shared size-motion marker; they carry
+    // wrapping copy, so no compact label is locked during the resize.
+    detachHeadingMotion = attachLayoutSizeMotion(stageRef.value);
+  }
+});
+
+onBeforeUnmount(() => {
+  detachHeadingMotion?.();
+});
 </script>
 
 <template>
   <div
+    ref="stageRef"
     data-playground-page
     class="playground-stage"
     :class="{
@@ -113,7 +129,7 @@ const overviewSummary = computed(() =>
       'playground-stage--composition': specimen?.kind === 'composition',
     }"
   >
-    <div class="playground-stage__chrome">
+    <div class="playground-stage__chrome" data-neoverse-layout-handoff="stage-chrome">
       <div class="playground-stage__identity">
         <p class="playground-stage__label text-label-sm font-label text-secondary">
           <span aria-hidden="true" />
@@ -206,7 +222,12 @@ const overviewSummary = computed(() =>
       data-design-lab-region="specimen"
       class="playground-stage__specimen"
     >
-      <header class="playground-stage__heading">
+      <header
+        class="playground-stage__heading"
+        data-neoverse-layout-handoff="stage-heading"
+        data-neoverse-layout-handoff-resize
+        data-neoverse-size-motion
+      >
         <p v-if="family" class="text-label-sm font-label text-secondary">
           {{ localize(family.label, locale) }}
         </p>
@@ -227,6 +248,7 @@ const overviewSummary = computed(() =>
       </header>
       <div
         class="playground-stage__specimen-content"
+        data-neoverse-layout-handoff="stage-content"
         data-specimen-variant-region
         :data-neoverse-material="
           session?.supportsMaterialScope && session.materialScope !== 'inherit'
@@ -243,9 +265,21 @@ const overviewSummary = computed(() =>
         @pointercancel="endDrag"
         @lostpointercapture="endDrag"
       >
-        <p v-if="previewPending" role="status" class="text-body text-secondary">
-          {{ localize(appCopy.loadingPreview, locale) }}
-        </p>
+        <template v-if="previewPending">
+          <p role="status" class="sr-only">
+            {{ localize(appCopy.loadingPreview, locale) }}
+          </p>
+          <div class="playground-startup__specimen-box" aria-hidden="true">
+            <UiSkeleton
+              variant="title"
+              effect="pulse"
+              :lines="1"
+              width="48%"
+              class="text-title-sm"
+            />
+            <UiSkeleton variant="text" effect="pulse" :lines="1" width="74%" class="text-body-sm" />
+          </div>
+        </template>
         <FocusedSpecimen v-else />
       </div>
     </section>

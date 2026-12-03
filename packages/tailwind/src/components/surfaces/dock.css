@@ -62,6 +62,45 @@
     flex: 0 0 auto;
   }
 
+  .ui-dock
+    > .ui-control-surface__group--primary:has(> .ui-control-surface__indicator--selection)
+    .ui-navigation-item {
+    z-index: 1;
+  }
+
+  /* A center anchor keeps the selection from jumping sideways when the new
+     destination has a different width. One transform carries both paints. */
+  .ui-control-surface__indicator--selection {
+    z-index: 0;
+    translate: -50% -50%;
+    background: none;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+      background: var(--neoverse-navigation-item-indicator-color);
+      content: '';
+    }
+  }
+
+  .ui-control-surface__indicator--selection > .ui-dock__selection {
+    --neoverse-navigation-selection-radius: var(--neoverse-control-surface-inner-radius);
+    inset: var(--neoverse-selection-block-offset) auto auto var(--neoverse-selection-offset);
+    /* Keep the soft selection shadow without a second painted rim. */
+    border-width: 0;
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-control-surface__indicator--selection[data-ready='true'] > .ui-dock__selection {
+      transition: background-color var(--neoverse-motion-feedback-duration)
+        var(--neoverse-motion-feedback-easing);
+    }
+  }
+
   .ui-dock--compact {
     --neoverse-control-segmented-embedded-option-min-width: var(
       --neoverse-control-segmented-option-min-width-compact

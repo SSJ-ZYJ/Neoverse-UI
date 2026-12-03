@@ -43,6 +43,7 @@ function onOptionChange(value: FormControlValue, event: Event) {
   <div
     v-bind="forwardedAttrs"
     class="ui-radio-group"
+    data-neoverse-size-motion
     :class="attrs.class"
     :style="attrs.style"
     role="radiogroup"

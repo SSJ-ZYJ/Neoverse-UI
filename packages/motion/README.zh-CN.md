@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 2c83e74cbe243f9514d072a4777acb08088b509cbbf7934023323b22ced0b43a -->
+<!-- Source-SHA256: 93ef3cefdc03ad8cde1450de1107bf7bfb30b0f9ff48eec31a3a8efa6ea6ad61 -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -24,7 +24,7 @@ bun add @neoverse-ui/motion
 1. **变量尺度**（`@neoverse-ui/tokens`）：时长（`fast` / `standard` / `expressive`）、缓动（`linear` / `standard` / `emphasized` / `accelerate` / `spring`）、位移距离、Presence 几何与粒子消散时序。在 `prefers-reduced-motion` 下，整个尺度折叠为瞬时。
 2. **语义角色**：`feedback`、`state`、`spatial`、`enter` 与 `exit`。组件引用角色而不是原始值，因此修改一个变量即可重新调节整个系统。
 3. **Presence 引擎**（`.nv-*` 类）：为所有框架提供统一的入场/出场行为，由 `data-neoverse-motion` 预设属性驱动。
-4. **布局宽度动效**：`captureLayoutWidths` / `animateLayoutWidths` 让一组盒子在内容尺寸变化时保持同步。
+4. **布局动效**：`captureLayoutWidths` / `animateLayoutWidths` 让一组盒子在内容尺寸变化时保持同步，`attachLayoutSizeMotion` / `attachLayoutReflow` 追踪已挂载 DOM 变更，`captureLayoutHandoff` / `reconcileLayoutHandoff` 在 DOM 替换前后（如首屏骨架屏切换为真实内容）平滑交接具名地标。
 5. **页面切换动画**：由 `startViewTransition()` 编排的 9 种标准 View Transition 预设（`fade`、`glide`、`slide`、`push`、`depth`、`veil`、`curtain`、`iris`、`morph`），支持 `nv-page` / `nv-morph-*` 快照与 WAAPI 回退，并保留可选的 WebGL 粒子 `dissolve` 管线。
 
 ## 锚点滚动
@@ -86,6 +86,23 @@ animateLayoutWidths(samples);
 - 终点从渲染布局测量，因此消费项目必须在测量前等待字体加载完成（`document.fonts.ready`）——更新期间的字体切换会在动画开始后改变自然宽度。
 
 `captureLayoutWidths` 与 `animateLayoutWidths` 与框架无关；Vue 适配为 `@neoverse-ui/vue` 的 `useLayoutWidthMotion`。Design Lab 的「切换动效」样例（`foundation-motion-playground`）展示了语言切换下的结果。
+
+## 布局交接动效
+
+当首屏预绘制外壳或骨架屏子树被已挂载的真实内容替换时，持久节点观察器无法跟随旧节点一起跨越替换边界。给对应地标标上 `data-neoverse-layout-handoff="<key>"`（`layoutHandoffAttribute`），并为高度可能变化的容器（例如包含长描述的页面头部）加上 `data-neoverse-layout-handoff-resize`（`layoutHandoffResizeAttribute`）：
+
+```ts
+import { captureLayoutHandoff, reconcileLayoutHandoff } from '@neoverse-ui/motion';
+
+const snapshot = captureLayoutHandoff(root);
+mountLiveApp(root);
+const handle = reconcileLayoutHandoff(root, snapshot);
+// handle.cancel() 会立即停止动画并释放填充。
+```
+
+- 可变高度地标会先在 `spatial` 角色上过渡 `height`，使下方流式兄弟节点自然随动，不产生双重位移。
+- 其余残余位置偏移以叠加 `translate3d` 做 FLIP 滑行，并在结束后释放填充，不在极光玻璃表面外引入透明度层。
+- 未发生明显变化的盒子（在 `tolerance` 内，默认 1px）、减少动效或视口缩放时，自动跳过或干净取消。
 
 ## 披露区域动效
 

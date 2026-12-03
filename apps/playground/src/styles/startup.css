@@ -1,38 +1,29 @@
-html:lang(en) [data-startup-language='zh'],
-html:lang(zh) [data-startup-language='en'],
-[data-playground-startup] .playground-shell__panel,
-:where(html[data-startup-persistent]) .playground-startup__menu {
-  display: none;
-}
-
-html[data-startup-persistent] [data-playground-startup] .playground-shell__panel {
-  display: flex;
-}
-
-/* Only the unavailable content gets placeholder ink; the workspace grid and
-   material surfaces are the same ones the live workspace uses. */
-.playground-startup__placeholder {
-  display: block;
+/* Shared skeleton ink, material adaptation, and `1lh` line boxes come from
+   `@neoverse-ui/tailwind`'s `.ui-skeleton` / `.ui-skeleton-line` rules.
+   This sheet only owns Design Lab shell slot geometry and pre-paint visibility. */
+.playground-startup__bar {
   block-size: var(--neoverse-space-2);
-  border-radius: var(--neoverse-radius-pill);
-  background: var(--neoverse-color-border-default);
+  --ui-skeleton-radius: var(--neoverse-radius-pill);
 }
 
-.playground-startup__menu {
-  inline-size: var(--neoverse-control-surface-control-height);
+.playground-startup__menu,
+.playground-startup__icon-slot {
+  display: inline-flex;
+  inline-size: var(--neoverse-button-height-sm);
+  block-size: var(--neoverse-button-height-sm);
+  flex: none;
+  align-items: center;
+  justify-content: center;
   padding-inline: var(--neoverse-space-2);
 }
 
 .playground-startup__compact {
-  gap: var(--neoverse-space-2);
-  padding-inline: var(--neoverse-space-2);
-}
-
-.playground-startup__compact > span {
-  inline-size: var(--neoverse-space-5);
+  align-items: center;
+  gap: var(--neoverse-space-1);
 }
 
 .playground-startup__options {
+  box-sizing: border-box;
   min-block-size: calc(
     var(--neoverse-control-segmented-option-height-sm) +
     var(--neoverse-control-segmented-inset) *
@@ -42,31 +33,79 @@ html[data-startup-persistent] [data-playground-startup] .playground-shell__panel
   );
   max-inline-size: 100%;
   align-items: center;
-  gap: var(--neoverse-space-2);
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-control-segmented-border);
+  gap: var(--neoverse-control-segmented-gap);
+  border: var(--neoverse-control-segmented-boundary-width) solid
+    var(--neoverse-control-segmented-border);
   border-radius: var(--neoverse-control-segmented-corner-radius);
-  padding-inline: var(--neoverse-space-2);
+  padding: var(--neoverse-control-segmented-inset);
   background: var(--neoverse-control-segmented-background-color);
 }
 
 .playground-startup__options > span {
+  margin-inline: var(--neoverse-space-2);
   inline-size: var(--neoverse-space-6);
+}
+
+.playground-startup__options--icon > span {
+  inline-size: var(--neoverse-space-4);
+  margin-inline: var(--neoverse-space-1);
+}
+
+.playground-startup__options--material > :nth-child(1) {
+  inline-size: 2.75rem;
+}
+
+.playground-startup__options--material > :nth-child(2) {
+  inline-size: 3.5rem;
+}
+
+.playground-startup__options--material > :nth-child(3) {
+  inline-size: 5.25rem;
+}
+
+html:lang(zh) .playground-startup__options--material > :nth-child(1),
+html:lang(zh) .playground-startup__options--material > :nth-child(2) {
+  inline-size: 2.25rem;
+}
+
+html:lang(zh) .playground-startup__options--material > :nth-child(3) {
+  inline-size: 3.5rem;
+}
+
+.playground-startup__options--language > span {
+  inline-size: 1.75rem;
 }
 
 .playground-startup__stage-options {
   display: inline-flex;
-  inline-size: min(100%, 14.5rem);
+  inline-size: min(100%, 16rem);
   justify-content: space-around;
 }
 
-.playground-startup__panel-lines {
-  display: grid;
-  align-content: start;
-  gap: var(--neoverse-space-4);
+.playground-startup__hero-options {
+  display: inline-flex;
+  inline-size: min(100%, 11.5rem);
+  justify-content: space-around;
 }
 
-.playground-startup__search {
+.playground-startup__domains {
+  display: flex;
+  inline-size: 100%;
+  --neoverse-control-segmented-inset: 0.18rem;
+  --neoverse-control-segmented-gap: 0.125rem;
+  --neoverse-control-segmented-option-height-sm: 1.75rem;
+}
+
+.playground-startup__domains > span {
+  flex: 1 1 0;
+  inline-size: auto;
+  margin-inline: var(--neoverse-space-1);
+}
+
+.playground-startup__search,
+.playground-startup__control {
   display: grid;
+  inline-size: 100%;
   min-block-size: var(--neoverse-form-control-min-height);
   align-items: center;
   border-radius: var(--neoverse-form-control-radius);
@@ -75,12 +114,189 @@ html[data-startup-persistent] [data-playground-startup] .playground-shell__panel
 }
 
 .playground-startup__search > span,
-.playground-startup__panel-lines > :nth-child(even) {
+.playground-startup__control > span {
   inline-size: 64%;
 }
 
-/* A docs deep link must not flash the three-column inspection shell before the
-   mounted workspace takes over. */
+.playground-startup__nav-row {
+  display: flex;
+  block-size: var(--neoverse-navigation-item-height-md);
+  align-items: center;
+  padding-inline: var(--neoverse-navigation-item-padding-inline-md);
+}
+
+.playground-startup__family-row {
+  display: flex;
+  min-block-size: var(--neoverse-space-8);
+  align-items: center;
+  padding-block: var(--neoverse-space-1);
+  padding-inline: var(--neoverse-navigation-item-padding-inline-md);
+}
+
+.playground-startup__grip {
+  inline-size: var(--neoverse-space-6);
+  block-size: var(--neoverse-space-6);
+  flex: none;
+  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-default);
+  border-radius: var(--neoverse-radius-pill);
+  background: var(--neoverse-color-surface-raised);
+}
+
+.playground-startup__zoom {
+  flex-wrap: wrap;
+  flex: none;
+  align-items: center;
+}
+
+.playground-startup__zoom-range {
+  display: inline-flex;
+  inline-size: clamp(7rem, 22vw, 12rem);
+  block-size: var(--neoverse-button-height-sm);
+  align-items: center;
+  margin-inline: var(--neoverse-space-1);
+}
+
+@media (pointer: coarse) {
+  .playground-startup__zoom-range {
+    block-size: calc(var(--neoverse-space-7) + var(--neoverse-control-touch-hit-area) * 2);
+  }
+}
+
+.playground-startup__zoom-value {
+  display: inline-flex;
+  min-inline-size: 5ch;
+  block-size: var(--neoverse-button-height-sm);
+  align-items: center;
+  padding-inline: var(--neoverse-button-padding-inline-sm);
+}
+
+.playground-startup__button {
+  inline-size: 6rem;
+  block-size: var(--neoverse-button-height-sm);
+  --ui-skeleton-radius: var(--neoverse-radius-control-compact);
+}
+
+.playground-startup__action {
+  display: inline-flex;
+  inline-size: 9.5rem;
+  block-size: var(--neoverse-button-height-sm);
+  align-items: center;
+}
+
+.playground-startup__card,
+.playground-startup__specimen-box,
+.playground-startup__docs-card {
+  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
+  border-radius: var(--neoverse-radius-card);
+  background: var(--neoverse-color-surface-subtle);
+}
+
+.playground-startup__specimen-box {
+  display: grid;
+  inline-size: min(100%, 24rem);
+  min-block-size: 9rem;
+  align-content: center;
+  justify-items: center;
+  gap: var(--neoverse-space-3);
+  padding: var(--neoverse-space-6);
+}
+
+.playground-startup__specimen-box > * {
+  inline-size: 100%;
+  justify-content: center;
+}
+
+.playground-startup__docs-stack {
+  display: grid;
+  gap: var(--neoverse-space-5);
+}
+
+.playground-startup__docs-card {
+  display: grid;
+  gap: var(--neoverse-space-3);
+  padding: var(--neoverse-space-5);
+}
+
+.playground-startup__docs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--neoverse-space-3);
+}
+
+.playground-startup__block {
+  block-size: 6.5rem;
+  --ui-skeleton-radius: var(--neoverse-radius-control);
+}
+
+[data-playground-startup] .playground-stage__specimen-title,
+[data-playground-startup] .playground-docs__title {
+  inline-size: 100%;
+}
+
+[data-playground-startup] .playground-docs__heading-copy {
+  flex: 1 1 16rem;
+}
+
+html:lang(en) [data-startup-language='zh'],
+html:lang(zh) [data-startup-language='en'],
+[data-playground-startup] .playground-shell__panel,
+:where(html[data-startup-persistent]) .playground-startup__menu,
+html[data-startup-fps='0'] [data-playground-startup] .playground-startup__fps,
+[data-playground-startup] [data-startup-view='docs'],
+[data-playground-startup] [data-startup-body='specimen'],
+[data-playground-startup] .playground-startup__grip,
+[data-playground-startup] .playground-startup__zoom,
+[data-playground-startup] [data-startup-inspector='stage'] {
+  display: none;
+}
+
+html[data-startup-persistent] [data-playground-startup] .playground-shell__panel {
+  display: flex;
+}
+
+/* Stage deep links use the full focused canvas width and stage inspection tools. */
+html[data-startup-canvas='stage'] [data-playground-startup] [data-startup-view='stage'] {
+  max-inline-size: none;
+}
+
+html[data-startup-canvas='stage'] [data-playground-startup] [data-startup-body='overview'],
+html[data-startup-canvas='stage'] [data-playground-startup] [data-startup-inspector='overview'] {
+  display: none;
+}
+
+html[data-startup-canvas='stage'] [data-playground-startup] [data-startup-body='specimen'] {
+  display: grid;
+}
+
+html[data-startup-canvas='stage'] [data-playground-startup] .playground-startup__grip {
+  display: inline-flex;
+}
+
+html[data-startup-canvas='stage'] [data-playground-startup] .playground-startup__zoom {
+  display: flex;
+}
+
+html[data-startup-canvas='stage'] [data-playground-startup] [data-startup-inspector='stage'] {
+  display: grid;
+}
+
+.playground-stage--composition .playground-startup__specimen-box,
+html[data-startup-canvas='stage'][data-startup-stage='composition']
+  [data-playground-startup]
+  .playground-startup__specimen-box {
+  inline-size: 100%;
+  max-inline-size: var(--neoverse-layout-reading-width);
+  min-block-size: 14rem;
+}
+
+html[data-startup-canvas='stage'][data-startup-stage='composition']
+  [data-playground-startup]
+  .playground-stage__specimen-content {
+  align-items: start;
+  padding-block: var(--neoverse-space-6) var(--neoverse-space-12);
+}
+
+/* Docs deep links replace the three-column inspection shell with the reading or wide column. */
 html[data-startup-canvas='docs'][data-startup-persistent] [data-playground-startup] {
   grid-template:
     'toolbar toolbar' auto
@@ -89,10 +305,18 @@ html[data-startup-canvas='docs'][data-startup-persistent] [data-playground-start
 }
 
 html[data-startup-canvas='docs'] [data-playground-startup] .playground-shell__inspector,
-html[data-startup-canvas='docs']
-  [data-playground-startup]
-  .playground-shell__toolbar-actions
-  > .playground-startup__menu,
-html[data-startup-canvas='docs'] [data-playground-startup] .playground-stage__chrome {
+html[data-startup-canvas='docs'] [data-playground-startup] .playground-startup__inspector-trigger,
+html[data-startup-canvas='docs'] [data-playground-startup] [data-startup-view='stage'] {
   display: none;
+}
+
+html[data-startup-canvas='docs'] [data-playground-startup] [data-startup-view='docs'] {
+  display: block;
+  max-inline-size: var(--neoverse-layout-reading-wide-width);
+}
+
+html[data-startup-canvas='docs'][data-startup-docs-width='wide']
+  [data-playground-startup]
+  [data-startup-view='docs'] {
+  max-inline-size: var(--neoverse-layout-page-max-width);
 }

@@ -130,7 +130,7 @@ Consumers without their own Tailwind build can import `@neoverse-ui/react/index.
 - `UiBadge`: `variant` (neutral/info/success/warning/danger), `size` (sm/md/lg), and label children.
 - `UiStatusIndicator`: `status`, `size` (sm/md), `pulse`, `loading`, and label children.
 - `UiTooltipSurface`: `as`, `variant` (neutral/accent), and content; caller controls tooltip visibility and associations.
-- `UiSkeleton`: `variant` (text/title/avatar/circle/rect), `effect` (shimmer/pulse/none), `width`, `height`, and rectangular `radius`. Numeric dimensions use CSS pixels.
+- `UiSkeleton`: `variant` (text/title/avatar/circle/rect), `effect` (shimmer/pulse/none), `width`, `height`, rectangular `radius`, and optional `lines` for typography-matched `1lh` line-box placeholders. Numeric dimensions use CSS pixels.
 - `UiStatCard`: `label`, `value`, optional `unit`, `trend`, `footnote` and `surface`; label/value/trend/footnote accept ReactNode content.
 - `UiTimeline`: `items`, `ariaLabel`, and optional `renderItem({ item, index })`.
 - `UiStepFlow`: `items` with pending/current/complete state, `ariaLabel`, `renderItem`, and `renderStatus`.

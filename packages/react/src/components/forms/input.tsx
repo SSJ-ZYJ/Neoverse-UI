@@ -136,6 +136,7 @@ export function UiInput({
   const control = (
     <input
       {...props}
+      data-neoverse-size-motion=""
       ref={(node) => {
         input.current = node;
         if (typeof forwardedRef === 'function') forwardedRef(node);

@@ -9,6 +9,7 @@ export interface UiSkeletonProps extends Omit<HTMLAttributes<HTMLSpanElement>, '
   width?: string | number;
   height?: string | number;
   radius?: string;
+  lines?: number;
 }
 
 export function UiSkeleton({
@@ -17,16 +18,63 @@ export function UiSkeleton({
   width,
   height,
   radius,
+  lines,
   style,
   className = '',
   ...rest
 }: UiSkeletonProps) {
+  const barClass = `ui-skeleton skeleton-surface ui-skeleton--${variant} ui-skeleton--${effect === 'none' ? 'static' : effect}`;
+  const lineCount = typeof lines === 'number' && Number.isFinite(lines) ? Math.floor(lines) : 0;
+
+  if (lineCount === 1) {
+    return (
+      <span
+        {...rest}
+        aria-hidden="true"
+        className={className ? `ui-skeleton-line ${className}` : 'ui-skeleton-line'}
+        style={style}
+      >
+        <span
+          data-effect={effect}
+          className={barClass}
+          style={width === undefined ? undefined : ({ width } as CSSProperties)}
+        />
+      </span>
+    );
+  }
+
+  if (lineCount > 1) {
+    const lineKeys = Array.from(
+      { length: lineCount },
+      (_, offset) => `skeleton-line-${offset + 1}`,
+    );
+    return (
+      <span
+        {...rest}
+        aria-hidden="true"
+        className={className ? `ui-skeleton-lines ${className}` : 'ui-skeleton-lines'}
+        style={
+          {
+            ...style,
+            ...(width === undefined ? {} : { width }),
+          } as CSSProperties
+        }
+      >
+        {lineKeys.map((lineKey) => (
+          <span key={lineKey} className="ui-skeleton-line">
+            <span data-effect={effect} className={barClass} />
+          </span>
+        ))}
+      </span>
+    );
+  }
+
   return (
     <span
       {...rest}
       aria-hidden="true"
       data-effect={effect}
-      className={`ui-skeleton skeleton-surface ui-skeleton--${variant} ui-skeleton--${effect === 'none' ? 'static' : effect} ${className}`}
+      className={className ? `${barClass} ${className}` : barClass}
       style={
         {
           ...style,

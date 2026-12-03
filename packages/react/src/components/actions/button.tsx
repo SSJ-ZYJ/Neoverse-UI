@@ -46,6 +46,7 @@ export function UiButton({
   return (
     <button
       {...rest}
+      data-neoverse-size-motion=""
       type={type}
       disabled={disabled || loading}
       aria-busy={loading ? true : rest['aria-busy']}
@@ -93,7 +94,9 @@ export function UiButton({
           {!loading ? leading : null}
         </span>
       ) : null}
-      <span className="ui-button__content">{children}</span>
+      <span className="ui-button__content" data-neoverse-size-motion-label>
+        {children}
+      </span>
       {trailing ? <span className="ui-button__trailing">{trailing}</span> : null}
     </button>
   );

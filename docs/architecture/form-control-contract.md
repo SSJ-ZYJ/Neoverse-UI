@@ -31,7 +31,7 @@ The canonical control set is:
 
 - `UiInput`, `UiTextarea`, and `UiSelect` for text and selection input. `UiInput` and `UiTextarea` mirror the caret above their Glass fields; selection, IME composition, masked, email, number and other types without a text selection, and forced colors keep the browser caret. Readonly and disabled controls do not paint an insertion caret. The host `class` and `style` land on the textarea shell, so a width constraint keeps the resize handle, edge treatment and shadow attached to the visible field.
 - `UiCheckbox`, `UiRadioGroup`, and `UiSwitch` for choice input.
-- `UiNumberInput`, `UiSlider`, `UiInputGroup`, and `UiOTPInput` for stepped, ranged, composed, and segmented entry. They reuse the same validation vocabulary, disabled/readonly blocking, and `aria-invalid` precedence. `UiInputGroup` paints one shared field surface behind the control, prefix, and suffix. It never owns a value.
+- `UiNumberInput`, `UiSlider`, `UiInputGroup`, and `UiOTPInput` for stepped, ranged, composed, and segmented entry. They reuse the same validation vocabulary, disabled/readonly blocking, and `aria-invalid` precedence. `UiInputGroup` paints the same material field surface as a standalone input, once across the control, prefix, and suffix. It never owns a value.
 - `UiSearchBox` for search text and optional consumer-owned filters.
 - `UiField` for label, description, required marker, control placement, and validation message composition.
 

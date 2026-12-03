@@ -267,6 +267,7 @@ onBeforeUnmount(() => {
         ref="inputRef"
         v-bind="forwardedAttrs"
         class="ui-input ui-combobox__input"
+        data-neoverse-size-motion
         :class="fieldSurfaceClass"
         type="text"
         role="combobox"

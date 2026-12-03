@@ -1,3 +1,4 @@
+import { captureLayoutHandoff, reconcileLayoutHandoff } from '@neoverse-ui/motion';
 import { createApp } from 'vue';
 import App from './app/App.vue';
 import { LabBoard, LabWorkspace } from './app/app-views';
@@ -26,8 +27,13 @@ if (frameView) {
 } else {
   await preloadComponent(LabWorkspace);
 }
+const startupSnapshot = frameView ? undefined : captureLayoutHandoff(root);
 createApp(App).mount(root);
 delete document.documentElement.dataset.startupPersistent;
 delete document.documentElement.dataset.startupBackground;
 delete document.documentElement.dataset.startupCanvas;
+delete document.documentElement.dataset.startupDocsWidth;
+delete document.documentElement.dataset.startupStage;
+delete document.documentElement.dataset.startupFps;
+if (startupSnapshot) reconcileLayoutHandoff(root, startupSnapshot);
 mountPlaygroundEffects(root);

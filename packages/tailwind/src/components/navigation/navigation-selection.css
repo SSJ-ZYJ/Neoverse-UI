@@ -21,8 +21,14 @@
       --neoverse-navigation-selection-radius,
       var(--neoverse-radius-control-compact)
     );
-    background-image: var(--neoverse-navigation-item-active-background);
-    background-color: var(--neoverse-navigation-item-active-fill);
+    background-image: var(
+      --neoverse-navigation-selection-image,
+      var(--neoverse-navigation-item-active-background)
+    );
+    background-color: var(
+      --neoverse-navigation-selection-fill,
+      var(--neoverse-navigation-item-active-fill)
+    );
     background-origin: padding-box;
     background-repeat: no-repeat;
     background-clip: padding-box;
@@ -60,6 +66,37 @@
     transition: none;
   }
 
+  @media (hover: hover) {
+    :is(.ui-dock > .ui-control-surface__group--primary, .ui-navigation-selection-track):has(
+        .ui-navigation-item--active:hover:not(:active, :disabled, [aria-disabled='true'])
+      )
+      .ui-navigation-selection {
+      --neoverse-navigation-selection-image: var(
+        --neoverse-navigation-selection-hover-image,
+        var(--neoverse-navigation-item-active-hover-background)
+      );
+      --neoverse-navigation-selection-fill: var(--neoverse-navigation-item-active-hover-fill);
+      --neoverse-navigation-selection-opaque-fill: var(
+        --neoverse-navigation-item-active-hover-fill-opaque
+      );
+    }
+  }
+
+  :is(.ui-dock > .ui-control-surface__group--primary, .ui-navigation-selection-track):has(
+      .ui-navigation-item--active:active:not(:disabled, [aria-disabled='true'])
+    )
+    .ui-navigation-selection {
+    --neoverse-navigation-selection-image: var(
+      --neoverse-navigation-selection-press-image,
+      var(--neoverse-navigation-item-active-press-background)
+    );
+    --neoverse-navigation-selection-fill: var(--neoverse-navigation-item-active-press-fill);
+    --neoverse-navigation-selection-opaque-fill: var(
+      --neoverse-navigation-item-active-press-fill-opaque
+    );
+    transition-property: transform, width, height;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .ui-navigation-selection[data-ready='true'] {
       transition: none;
@@ -68,7 +105,10 @@
 
   @media (prefers-reduced-transparency: reduce) {
     .ui-navigation-selection {
-      background-color: var(--neoverse-navigation-item-active-fill-opaque);
+      background-color: var(
+        --neoverse-navigation-selection-opaque-fill,
+        var(--neoverse-navigation-item-active-fill-opaque)
+      );
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
     }
@@ -78,8 +118,14 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     .ui-navigation-selection {
+      --neoverse-navigation-selection-hover-image: var(
+        --neoverse-control-selection-neutral-hover-image
+      );
+      --neoverse-navigation-selection-press-image: var(
+        --neoverse-control-selection-neutral-press-image
+      );
       border-color: transparent;
-      background-image: none;
+      background-image: var(--neoverse-navigation-selection-image, none);
       background-color: var(--neoverse-navigation-solid-selection-fill);
       box-shadow: none;
       -webkit-backdrop-filter: none;
@@ -95,8 +141,14 @@
 
   @scope (.material-frosted-scope) {
     .ui-navigation-selection {
+      --neoverse-navigation-selection-hover-image: var(
+        --neoverse-control-selection-neutral-hover-image
+      );
+      --neoverse-navigation-selection-press-image: var(
+        --neoverse-control-selection-neutral-press-image
+      );
       border-color: transparent;
-      background-image: none;
+      background-image: var(--neoverse-navigation-selection-image, none);
       background-color: var(--neoverse-navigation-frosted-selection-fallback);
       box-shadow: none;
       -webkit-backdrop-filter: none;
@@ -128,7 +180,10 @@
 
   @media (forced-colors: none) {
     .ui-navigation-selection-track:has(.ui-navigation-selection[data-ready='true'])
-      :is(.ui-navigation-item--active.ui-button--ghost) {
+      .ui-navigation-item--active.ui-button--ghost,
+    .ui-dock[data-neoverse-navigation-indicator-ready='true']
+      > .ui-control-surface__group--primary:has(> .ui-control-surface__indicator--selection)
+      .ui-navigation-item--active.ui-button--ghost {
       background-image: none;
       background-color: transparent;
       border-color: transparent;

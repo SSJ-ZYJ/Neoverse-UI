@@ -214,6 +214,7 @@ export function UiDataTable<Row extends Record<string, unknown>>({
                   <button
                     className="ui-data-table__sort"
                     type="button"
+                    data-neoverse-size-motion=""
                     data-direction={
                       resolvedSortKey === column.key ? resolvedSortDirection : undefined
                     }

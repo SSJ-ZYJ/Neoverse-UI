@@ -11,6 +11,7 @@
         .ui-surface-inset,
         .ui-input,
         .ui-textarea,
+        .ui-input-group,
         .ui-select,
         .ui-select__popover,
         .ui-overlay-panel,
@@ -33,6 +34,9 @@
       --neoverse-material-glass-elevated-background: var(--neoverse-material-glass-base-tint);
       --neoverse-material-glass-subtle-filter: none;
       --neoverse-material-glass-elevated-filter: none;
+      --neoverse-glass-readable-filter: none;
+      --neoverse-form-control-rest-fill: var(--neoverse-material-glass-base-tint);
+      --neoverse-reading-plate-glass-fill: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-neutral-base: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-info-background: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-success-background: var(--neoverse-material-glass-base-tint);
@@ -51,6 +55,7 @@
         .ui-surface-inset,
         .ui-input,
         .ui-textarea,
+        .ui-input-group,
         .ui-select,
         .ui-select__popover,
         .ui-overlay-panel,
@@ -73,6 +78,9 @@
       --neoverse-material-glass-elevated-background: var(--neoverse-material-glass-base-tint);
       --neoverse-material-glass-subtle-filter: none;
       --neoverse-material-glass-elevated-filter: none;
+      --neoverse-glass-readable-filter: none;
+      --neoverse-form-control-rest-fill: var(--neoverse-material-glass-base-tint);
+      --neoverse-reading-plate-glass-fill: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-neutral-base: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-info-background: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-success-background: var(--neoverse-material-glass-base-tint);

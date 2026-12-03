@@ -111,6 +111,14 @@ An animated native modal restores focus when it finishes closing. If the user
 presses Tab or Shift+Tab during its exit, it closes immediately so the same
 keystroke continues through the browser's normal focus order from the trigger.
 
+## List row feedback
+
+Combobox (including search suggestions), MultiSelect, and Select keep a tinted
+row and a check mark on the chosen option. A separate wash follows keyboard
+navigation in Combobox and MultiSelect, and Command highlights its current
+result. In forced colors, virtual focus uses a system-colored outline. Row
+feedback does not change the surface material, blur, or rim.
+
 ## Shared-element motion
 
 Popover and DropdownMenu expand from their trigger's viewport rectangle and collapse back to it. A ContextMenu uses the invocation point; its submenu uses the parent row. Switching rows replays the entrance from the new row, but reactivating the same row does not restart it.

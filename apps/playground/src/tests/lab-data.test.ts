@@ -1,7 +1,12 @@
 import { expect, test } from 'bun:test';
 
 import { cssVariables } from '@neoverse-ui/tokens';
-import { docsCanvasHashes } from '../app/startup-canvas';
+import {
+  compositionStageHashes,
+  docsCanvasHashes,
+  stageCanvasHashes,
+  wideDocsCanvasHashes,
+} from '../app/startup-canvas';
 import {
   componentContracts,
   contractLabSummary,
@@ -279,12 +284,19 @@ test('registers Code Block only on its canonical inspection page', () => {
   expect(resolveLabHash('data-display-code-block')).toBeNull();
 });
 
-test('keeps the pre-paint docs hash cache equal to the docs catalogue', () => {
-  const docsPages = labFamilies
-    .flatMap((family) => specimensForFamily(family.id))
-    .filter((page) => canvasForSpecimen(page.id) === 'docs');
+test('keeps the pre-paint route layout caches equal to the catalogue', () => {
+  const allPages = labFamilies.flatMap((family) => specimensForFamily(family.id));
+  const docsPages = allPages.filter((page) => canvasForSpecimen(page.id) === 'docs');
+  const wideDocsPages = docsPages.filter((page) => page.width === 'wide');
+  const stagePages = allPages.filter((page) => canvasForSpecimen(page.id) === 'stage');
+  const compositionPages = stagePages.filter((page) => page.kind === 'composition');
 
   expect(docsPages.map((page) => page.id).sort()).toEqual([...docsCanvasHashes].sort());
+  expect(wideDocsPages.map((page) => page.id).sort()).toEqual([...wideDocsCanvasHashes].sort());
+  expect(stagePages.map((page) => page.id).sort()).toEqual([...stageCanvasHashes].sort());
+  expect(compositionPages.map((page) => page.id).sort()).toEqual(
+    [...compositionStageHashes].sort(),
+  );
   for (const page of docsPages) {
     expect(page.description, page.id).toBeDefined();
   }

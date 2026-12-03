@@ -161,6 +161,20 @@ describe('expansion form controls', () => {
     expect((input.element as HTMLInputElement).value).toBe('6');
   });
 
+  it('UiNumberInput marks pointer activation and stepping without the Tab ring', async () => {
+    const wrapper = mount(UiNumberInput, { props: { modelValue: 3, max: 10 } });
+    const input = wrapper.get('input');
+    await input.trigger('pointerdown');
+    expect(input.attributes('data-neoverse-focus-origin')).toBe('pointer');
+    await input.trigger('blur');
+    expect(input.attributes('data-neoverse-focus-origin')).toBeUndefined();
+
+    await wrapper.get('.ui-input-number__step').trigger('click');
+    expect(input.attributes('data-neoverse-focus-origin')).toBe('pointer');
+    await input.trigger('blur');
+    expect(input.attributes('data-neoverse-focus-origin')).toBeUndefined();
+  });
+
   it('UiInputGroup composes addons without owning the field value', () => {
     const wrapper = mount(UiInputGroup, {
       props: { ariaLabel: 'Project address' },

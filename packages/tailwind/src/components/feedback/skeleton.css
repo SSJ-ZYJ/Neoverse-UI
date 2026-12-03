@@ -50,6 +50,32 @@
       border-radius: var(--ui-skeleton-radius, var(--neoverse-radius-xs));
     }
 
+    /* Line-box skeletons adopt the enclosing typography's exact `1lh` height
+       so headings and wrapped paragraphs swap in without vertical layout shift. */
+    .ui-skeleton-lines {
+      display: grid;
+      inline-size: 100%;
+    }
+
+    .ui-skeleton-line {
+      display: flex;
+      inline-size: 100%;
+      min-block-size: 1lh;
+      align-items: center;
+    }
+
+    .ui-skeleton-line > :is(.ui-skeleton, .skeleton-surface) {
+      block-size: 0.72em;
+      min-height: 0;
+      border-radius: var(--neoverse-radius-pill);
+    }
+
+    .ui-skeleton-lines
+      > .ui-skeleton-line:last-child:not(:first-child)
+      > :is(.ui-skeleton, .skeleton-surface) {
+      inline-size: var(--ui-skeleton-last-line-width, 68%);
+    }
+
     .ui-skeleton--shimmer::after,
     .skeleton-surface--shimmer::after {
       position: absolute;

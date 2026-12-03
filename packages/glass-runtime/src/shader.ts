@@ -144,6 +144,10 @@ export const glassFragmentShader = `
     );
     float diagonalArc = 2.0 * (cornerCatch - opposingCornerCatch);
 
+    // Let shallow rails share the panel transfer without changing compact controls.
+    float darkPanelResponse = darkSurface ? max(darkSurfaceScale,
+      smoothstep(40.0, 54.0, shortSide) * smoothstep(3.0, 5.0, aspect)) : 0.0;
+
     // Edge width controls light gain while the perimeter stays narrow.
     float thicknessScale = clamp(0.82 + (u_edge_width * 0.55), 0.9, 1.65);
     float chromaticStrength = clamp(0.9 + ((thicknessScale - 1.0) * 1.4), 0.9, 1.8);
@@ -208,12 +212,14 @@ export const glassFragmentShader = `
     float bottomRightDistance = length(point - halfSize);
     float darkCorner = 0.0;
     if (darkSurface) {
-      // Match Light's exact diagonal reach (min(shortSide * 0.36, 96.0)) so dark
-      // catches taper smoothly onto adjacent edge ends without flooding straight
-      // sides or compact controls.
+      // The extension travels along straight edges, so allow it on shallow
+      // panels before the large-surface normal easing reaches full strength.
+      // Compact controls keep just their rounded diagonal catches.
       float reach = min(shortSide * 0.36, 96.0);
       float distanceToCorner = min(topLeftDistance, bottomRightDistance);
-      float extension = (1.0 - smoothstep(reach * 0.25, reach, distanceToCorner)) * darkSurfaceScale;
+      float shoulderScale = smoothstep(40.0, 88.0, shortSide) * (1.0 - roundButton);
+      float extension =
+        (1.0 - smoothstep(reach * 0.25, reach * 1.25, distanceToCorner)) * shoulderScale;
       darkCorner = mix(diagonalArc * diagonalArc, 1.0, extension * 0.85);
     }
     float topLeftFocus = 1.0 - smoothstep(cornerReach * 0.3, cornerReach, topLeftDistance);
@@ -301,6 +307,11 @@ export const glassFragmentShader = `
         float darkCoverageCap = mix(0.32, 0.58 + 0.06 * darkCorner, darkSurfaceScale);
         coverage = min(coverage + 0.06 * darkSurfaceScale * darkCorner, darkCoverageCap);
         lift = darkBaseScale * lift + darkCornerWeight * coverage * darkCorner;
+        // In 0.4 the overlay transfer supplied a proportional lift of edgeGain
+        // over dark backdrop channels. Recover part of its continuous shoulder
+        // in the current compositor, without adding a flat painted stroke.
+        float shoulder = 1.0 - clamp(max(darkCorner, abs(diagonalArc)), 0.0, 1.0);
+        lift = mix(lift, max(lift, 0.78 * edgeGain), darkPanelResponse * shoulder);
       }
       if (lift <= 0.0) discard;
       // Covered dodge yields lift = coverage * dodge / (1 - dodge) before clipping.

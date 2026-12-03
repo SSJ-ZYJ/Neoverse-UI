@@ -94,6 +94,22 @@ function stepBy(direction: number) {
   inputElement.value?.focus({ preventScroll: true });
 }
 
+function onPointerDown(event: PointerEvent) {
+  (event.currentTarget as HTMLElement).dataset.neoverseFocusOrigin = 'pointer';
+}
+
+function stepFromPointer(direction: number) {
+  const input = inputElement.value;
+  // Stepping is a pointer gesture even though focus stays in the field.
+  if (input) input.dataset.neoverseFocusOrigin = 'pointer';
+  stepBy(direction);
+}
+
+function onBlur(event: FocusEvent) {
+  delete (event.currentTarget as HTMLElement).dataset.neoverseFocusOrigin;
+  commit();
+}
+
 function onKeydown(event: KeyboardEvent) {
   if (props.disabled) return;
   if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
@@ -123,6 +139,7 @@ function onKeydown(event: KeyboardEvent) {
     <input
       ref="inputElement"
       class="ui-input"
+      data-neoverse-size-motion
       :class="fieldSurfaceClass"
       type="text"
       inputmode="decimal"
@@ -140,7 +157,8 @@ function onKeydown(event: KeyboardEvent) {
       :aria-invalid="ariaInvalid"
       :data-validation="props.validation"
       @input="onInput"
-      @blur="commit"
+      @blur="onBlur"
+      @pointerdown="onPointerDown"
       @keydown="onKeydown"
       @compositionstart="composing = true"
       @compositionend="
@@ -159,7 +177,7 @@ function onKeydown(event: KeyboardEvent) {
         :title="direction > 0 ? props.incrementLabel : props.decrementLabel"
         :disabled="props.disabled || props.readonly"
         @mousedown.prevent
-        @click.prevent="stepBy(direction)"
+        @click.prevent="stepFromPointer(direction)"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" class="ui-input-number__indicator">
           <path :d="direction > 0 ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'" />

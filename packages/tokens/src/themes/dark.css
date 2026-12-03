@@ -87,8 +87,8 @@
   --neoverse-material-frosted-status-danger: var(--neoverse-color-status-danger);
 
   --neoverse-control-selection-neutral-fill: #3a4e65;
-  --neoverse-control-selection-neutral-hover-wash: rgb(255 255 255 / 5%);
-  --neoverse-control-selection-neutral-press-wash: rgb(255 255 255 / 10%);
+  --neoverse-control-selection-neutral-hover-wash: rgb(255 255 255 / 12%);
+  --neoverse-control-selection-neutral-press-wash: rgb(255 255 255 / 18%);
   --neoverse-control-selection-strong-fill: #aecdf0;
   --neoverse-control-selection-strong-ink: #132335;
   --neoverse-control-selection-rest-ink: #edf4fb;
@@ -112,6 +112,13 @@
   --neoverse-material-edge-filter-subtle: brightness(125%);
   --neoverse-material-edge-filter-elevated: brightness(135%);
   --neoverse-material-edge-filter-immersive: brightness(145%);
+  /* Scale the sampled light without lifting black or flattening the backdrop into gray. */
+  --neoverse-glass-readable-tone: brightness(0.35);
+  --neoverse-glass-readable-secondary: color-mix(
+    in srgb,
+    var(--neoverse-color-text-primary) 35%,
+    var(--neoverse-color-text-secondary)
+  );
   --neoverse-effect-grouped-inset-field: var(--neoverse-effect-grouped-inset-field-dark);
   --neoverse-effect-grouped-inset-border: var(--neoverse-effect-grouped-inset-border-dark);
   /* Effect identity is theme-specific; Aurora Glass blur and alpha remain tier-owned. */
@@ -160,6 +167,7 @@
     --neoverse-effect-choice-selected-inset-shadow-dark
   );
   --neoverse-effect-choice-selected-foreground: var(--neoverse-color-blue-300);
+  --neoverse-effect-choice-selected-hover-foreground: var(--neoverse-color-blue-200);
   --neoverse-effect-choice-filled-field: var(--neoverse-effect-choice-filled-field-dark);
   --neoverse-effect-choice-filled-field-opaque: var(
     --neoverse-effect-choice-filled-field-dark-opaque
@@ -354,20 +362,9 @@
   --neoverse-control-active-highlight: var(--neoverse-effect-selection-highlight);
   --neoverse-control-active-shadow: var(--neoverse-effect-selection-shadow);
   --neoverse-control-primary-foreground: #081324;
-  /* Keep the shared selected ink readable even over a pale Dock backdrop. */
-  --navigation-item-selection-tint: color-mix(
-    in srgb,
-    var(--neoverse-effect-choice-selected-fill-dark-opaque),
-    var(--neoverse-color-blue-200) 8%
-  );
   --neoverse-navigation-item-active-fill: color-mix(
     in srgb,
-    var(--navigation-item-selection-tint) 90%,
-    transparent
-  );
-  --neoverse-navigation-item-active-hover-fill: color-mix(
-    in srgb,
-    color-mix(in srgb, var(--navigation-item-selection-tint), var(--neoverse-color-blue-200) 2%) 90%,
+    var(--navigation-item-selection-tint) var(--neoverse-glass-selection-opacity, 100%),
     transparent
   );
   --neoverse-navigation-item-active-press-fill: color-mix(
@@ -377,7 +374,7 @@
         var(--navigation-item-selection-tint),
         var(--neoverse-effect-choice-selected-press-fill-dark-opaque) 24%
       )
-      90%,
+      var(--neoverse-glass-selection-opacity, 100%),
     transparent
   );
   --navigation-item-glass-foreground: color-mix(
@@ -401,18 +398,18 @@
   /* Keep interactive fields distinct from passive inset surfaces. */
   --neoverse-form-control-rest-tint: color-mix(
     in srgb,
-    var(--neoverse-color-neutral-800) 85%,
-    #142034
+    var(--neoverse-color-neutral-700),
+    var(--neoverse-color-blue-600) 20%
   );
   --neoverse-form-control-rest-fill: color-mix(
     in srgb,
-    var(--neoverse-form-control-rest-tint) 78%,
+    var(--neoverse-form-control-rest-tint) var(--neoverse-material-glass-subtle-transparency),
     transparent
   );
   --neoverse-reading-plate-tint: color-mix(in srgb, #0a1220, var(--neoverse-color-neutral-800) 46%);
   --neoverse-reading-plate-glass-fill: color-mix(
     in srgb,
-    var(--neoverse-reading-plate-tint) 62%,
+    var(--neoverse-reading-plate-tint) var(--neoverse-material-glass-subtle-transparency),
     transparent
   );
   --neoverse-choice-control-rest-edge: color-mix(

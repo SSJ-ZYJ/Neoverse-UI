@@ -266,7 +266,9 @@
             .material-recipe-glass-subtle,
             .material-recipe-glass-elevated,
             .material-recipe-glass-immersive
-          ):is(.ui-card, .ui-surface):where(:not(.ui-button, [data-neoverse-glass-edge-stroke])) {
+          ):is(.ui-card, .ui-surface, .ui-dock):where(
+            :not(.ui-button, [data-neoverse-glass-edge-stroke])
+          ) {
           /* Keep the border box for sampling and layout. Feather only the static
              hairline, not the directional optical edge or the body blur. */
           border-color: transparent;
@@ -282,7 +284,7 @@
             .material-recipe-glass-subtle,
             .material-recipe-glass-elevated,
             .material-recipe-glass-immersive
-          ):not(.ui-button):not(.ui-card):not(.ui-surface):not(.ui-segmented-control):not(
+          ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(.ui-segmented-control):not(
             .ui-overlay-panel,
             .ui-select__popover
           ):not([data-neoverse-surface-hover='static']):hover {
@@ -420,7 +422,7 @@
           .material-recipe-glass-subtle,
           .material-recipe-glass-elevated,
           .material-recipe-glass-immersive
-        ):not(.ui-button):not(.ui-card):not(.ui-surface):not(.ui-segmented-control):not(
+        ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(.ui-segmented-control):not(
           .ui-overlay-panel,
           .ui-select__popover
         ):not([data-neoverse-surface-hover='static']):hover {
@@ -480,7 +482,7 @@
           .material-recipe-glass-subtle,
           .material-recipe-glass-elevated,
           .material-recipe-glass-immersive
-        ):not(.ui-button):not(.ui-card):not(.ui-surface):not(.ui-segmented-control):not(
+        ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(.ui-segmented-control):not(
           .ui-overlay-panel,
           .ui-select__popover
         ):not([data-neoverse-surface-hover='static']):not(:focus-visible):hover {

@@ -277,10 +277,11 @@ export const controlsModuleCopy = {
       circle: localized('Circle', '圆形'),
       pulse: localized('Pulse', '脉冲'),
       static: localized('Static', '静态'),
+      lines: localized('Lines', '行盒'),
     },
     body: localized(
-      'Skeleton is aria-hidden by default; the loading relationship belongs to the surrounding content container.',
-      'Skeleton 默认设置为 aria-hidden；加载关系应由外层内容容器负责。',
+      'Skeleton is aria-hidden by default; the loading relationship belongs to the surrounding content container. Pass lines to keep each bar on the surrounding text line box so wrapped copy is replaced without a vertical jump.',
+      'Skeleton 默认设置为 aria-hidden；加载关系应由外层内容容器负责。传入 lines 可让每根占位条贴合外层文本行盒，替换真实文案时不会产生纵向跳动。',
     ),
   },
 } as const;

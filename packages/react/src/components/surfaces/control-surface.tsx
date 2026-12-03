@@ -28,6 +28,8 @@ export interface UiControlSurfaceProps extends HTMLAttributes<HTMLElement> {
 type ControlSurfaceCompositionProps = UiControlSurfaceProps & {
   /** Material role of the enclosing adapter; standalone groups use the default. */
   surfaceRole?: SurfaceRole;
+  /** Move the active item background with the shared indicator in Dock. */
+  navigationSelection?: boolean;
 };
 
 type IndicatorRect = { left: number; top: number; width: number; height: number };
@@ -48,7 +50,9 @@ const writeIndicatorGeometry = (element: HTMLElement, rect: IndicatorRect): void
   element.style.width = `${rect.width}px`;
   element.style.height = `${rect.height}px`;
   element.style.transform = '';
-  element.style.visibility = 'visible';
+  // Inherit ancestor visibility so a hidden host (e.g. an inert boot shell)
+  // never leaks a floating indicator before the navigation surface appears.
+  element.style.visibility = 'inherit';
 };
 
 // The commit must land while the transform transition is disabled; otherwise
@@ -73,6 +77,7 @@ export function UiControlSurface({
   hoverMode = 'auto',
   edgeMode = 'auto',
   navigationIndicator = false,
+  navigationSelection = false,
   trailing,
   children,
   className = '',
@@ -100,7 +105,8 @@ export function UiControlSurface({
       const marker = group.querySelector<HTMLElement>(
         '.ui-navigation-item--active .ui-navigation-item__indicator',
       );
-      if (!marker || !element) {
+      const item = marker?.closest('.ui-navigation-item');
+      if (!marker || !item || !element) {
         indicatorBase.current = undefined;
         indicatorTarget.current = undefined;
         setReady(false);
@@ -125,9 +131,22 @@ export function UiControlSurface({
       }
       const origin = group.getBoundingClientRect();
       const rect = marker.getBoundingClientRect();
+      if (navigationSelection) {
+        const plate = item.getBoundingClientRect();
+        element.style.setProperty(
+          '--neoverse-selection-offset',
+          `${(plate.left - rect.left) / zoom}px`,
+        );
+        element.style.setProperty(
+          '--neoverse-selection-block-offset',
+          `${(plate.top - rect.top) / zoom}px`,
+        );
+        element.style.setProperty('--neoverse-selection-width', `${plate.width / zoom}px`);
+        element.style.setProperty('--neoverse-selection-height', `${plate.height / zoom}px`);
+      }
       const target = {
-        left: (rect.left - origin.left) / zoom,
-        top: (rect.top - origin.top) / zoom,
+        left: (rect.left - origin.left + (navigationSelection ? rect.width / 2 : 0)) / zoom,
+        top: (rect.top - origin.top + (navigationSelection ? rect.height / 2 : 0)) / zoom,
         width: rect.width / zoom,
         height: rect.height / zoom,
       };
@@ -199,7 +218,7 @@ export function UiControlSurface({
       cancelAnimationFrame(frame);
       cancelAnimationFrame(readyFrame);
     };
-  }, [navigationIndicator]);
+  }, [navigationIndicator, navigationSelection]);
   const settleIndicator = (event: TransitionEvent<HTMLSpanElement>) => {
     if (event.propertyName !== 'transform' || event.target !== indicator.current) return;
     const element = indicator.current;
@@ -214,6 +233,7 @@ export function UiControlSurface({
     as,
     {
       ...rest,
+      'data-neoverse-size-motion': '',
       className: `ui-control-surface ${getSurfaceClass(surface, surfaceRole)} ui-control-surface--scale-${scale}${navigationIndicator ? ' ui-control-surface--shared-indicator' : ''} ${className}`,
       'data-surface': surface,
       'data-neoverse-navigation-indicator-ready': navigationIndicator && ready ? 'true' : undefined,
@@ -226,12 +246,20 @@ export function UiControlSurface({
         {navigationIndicator ? (
           <span
             ref={indicator}
-            className="ui-control-surface__indicator"
+            className={
+              navigationSelection
+                ? 'ui-control-surface__indicator ui-control-surface__indicator--selection'
+                : 'ui-control-surface__indicator'
+            }
             style={indicatorHiddenStyle}
             data-ready={ready}
             aria-hidden="true"
             onTransitionEnd={settleIndicator}
-          />
+          >
+            {navigationSelection ? (
+              <span className="ui-navigation-selection ui-dock__selection" />
+            ) : null}
+          </span>
         ) : null}
       </div>
       {trailing != null ? (

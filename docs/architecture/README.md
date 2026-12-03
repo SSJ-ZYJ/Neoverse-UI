@@ -163,9 +163,14 @@ with `surface="none"`. ControlSurface owns grouped chrome and trailing
 separation. `hoverMode="static"` holds the surface steady as descendants hover,
 and `edgeMode="local"` requests the CSS Aurora Glass edge. Dock specializes
 that composition for reusable floating navigation; routing, destination state,
-icons, and trailing controls stay consumer-owned. The shared indicator divides
-out CSS `zoom` and ancestor `scale` to commit geometry in the group's layout
-pixels. `UiStatusIndicator` leaves live-region announcements to the caller.
+icons, and trailing controls stay consumer-owned. Dock moves the active background
+and indicator together, with a single soft boundary on the background. The
+background uses a distinct hover tint for each material without changing the
+resting tint, blur, or indicator position. With reduced motion, both settle
+directly on the destination.
+The shared indicator divides out CSS `zoom` and ancestor `scale` to commit
+geometry in the group's layout pixels. `UiStatusIndicator` leaves live-region
+announcements to the caller.
 
 ## React components
 
@@ -397,6 +402,8 @@ own their appearance. The component stylesheet imports Motion CSS before its
 component rules, including when imported directly.
 
 Mounted disclosure regions use the reusable `animateDisclosure()` primitive. It animates one region between zero and its natural height on the `state` role, applies `hidden`/`inert`/`aria-hidden` while closed, continues from the visible frame when reversed, and restores the consumer's inline `height` and `overflow` when it settles. The Motion Disclosure specimen and the Explorer family lists use it.
+
+Cross-replacement handoffs (such as replacing a pre-paint startup shell or skeleton subtree with mounted content) use `captureLayoutHandoff()` and `reconcileLayoutHandoff()` keyed by `data-neoverse-layout-handoff`. Regions marked `data-neoverse-layout-handoff-resize` animate their block size on the `spatial` role first so flow siblings ride along without double displacement, while residual position deltas FLIP-glide with additive transforms and no opacity layers.
 
 In the Motion specimen, spacing that leaves with the list is inside the animated
 region, so applying `hidden` at the end of the exit does not shift the hint.
@@ -661,6 +668,15 @@ Intentional multiline Explorer labels are not constrained. The overview hero's
 glass sample is also a size-motion target: translation changes its copy length,
 so its height animates on the `spatial` role instead of jumping between layouts.
 Its multiline copy is never locked to one line.
+
+Controls declare their own participation: a size-motion target carries
+`data-neoverse-size-motion` and a compact label inside it carries
+`data-neoverse-size-motion-label`. Vue and React adapters emit both markers, so
+the shell group watches one marker selector instead of an enumerated list of
+component classes and newly published controls animate without an app-side edit.
+A control that observes its own scoped group keeps that ownership; the shell
+group excludes marked elements it must not animate twice, and it still excludes
+the multiline Explorer rows and the width-motion specimen.
 
 `@neoverse-ui/motion` exposes the appearance transition and size observer
 independently of the Playground. The [Motion package guide](../../packages/motion/README.md#appearance-and-control-size-transitions)

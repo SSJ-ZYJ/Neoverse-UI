@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { measureContrast } from '../../support/contrast';
 import { expect, test } from '../../support/e2e';
 
 test.describe('segmented control', () => {
@@ -472,30 +473,18 @@ test.describe('segmented control', () => {
       const activeOption = pill.getByRole('radio', { checked: true });
       const slider = pill.locator('.ui-segmented-control__slider');
       if (theme === 'dark') {
-        const { ink, plate } = await activeOption.evaluate((option, fill) => {
-          const canvas = document.createElement('canvas');
-          canvas.width = canvas.height = 1;
-          const context = canvas.getContext('2d');
-          if (!context) throw new Error('A 2D canvas context is required');
-          const luminanceOnWhite = (color: string) => {
-            context.fillStyle = 'white';
-            context.fillRect(0, 0, 1, 1);
-            context.fillStyle = color;
-            context.fillRect(0, 0, 1, 1);
-            const pixel = context.getImageData(0, 0, 1, 1).data;
-            const linear = (channel: number) => {
-              const value = (pixel[channel] ?? 0) / 255;
-              return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-            };
-            return 0.2126 * linear(0) + 0.7152 * linear(1) + 0.0722 * linear(2);
-          };
-          return {
-            ink: luminanceOnWhite(getComputedStyle(option).color),
-            plate: luminanceOnWhite(fill),
-          };
-        }, pillMetrics.sliderBgColor);
-        // The base plate must stay dark enough for light labels even over a pale backdrop.
-        expect((ink + 0.05) / (plate + 0.05)).toBeGreaterThanOrEqual(4.5);
+        await pill.evaluate((element) => {
+          if (!element.parentElement) throw new Error('Missing segmented control backdrop');
+          element.parentElement.style.backgroundColor = 'white';
+          element.setAttribute('data-contrast-segmented', '');
+        });
+        const [sample] = await page.evaluate(measureContrast, [
+          {
+            text: '[data-contrast-segmented] [aria-checked="true"]',
+            plate: '[data-contrast-segmented] .ui-segmented-control__slider',
+          },
+        ]);
+        expect(sample?.ratio).toBeGreaterThanOrEqual(4.5);
       }
 
       if (!testInfo.project.use.hasTouch) {

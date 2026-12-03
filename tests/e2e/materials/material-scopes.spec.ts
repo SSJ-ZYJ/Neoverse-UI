@@ -81,6 +81,27 @@ for (const [adapter, url] of [
   });
 }
 
+interactionTest('dark Glass numbers preserve backdrop color and black levels', async ({ page }) => {
+  await page.goto('/frame?theme=dark&material=glass&lang=en#forms-number-input');
+  const selector = '#forms-number-input input[role="spinbutton"]';
+  const input = page.locator(selector);
+  await expect(input).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+  const sampleOn = async (background: string) => {
+    await input.evaluate((element, color) => {
+      if (!element.parentElement) throw new Error('Missing number input backdrop');
+      element.parentElement.style.background = color;
+    }, background);
+    const [sample] = await page.evaluate(measureContrast, [{ fill: selector }]);
+    if (!sample) throw new Error('Missing number input contrast sample');
+    return sample;
+  };
+  const black = await sampleOn('black');
+  expect(black.ratio, 'black should not acquire a gray veil').toBeLessThan(1.15);
+  const blue = await sampleOn('rgb(0 25 90)');
+  const blueChannel = (color: string) => Number(color.match(/\d+(?=\)$)/)?.[0]);
+  expect(blueChannel(blue.foreground) - blueChannel(black.foreground)).toBeGreaterThan(22);
+});
+
 for (const theme of themes) {
   interactionTest(
     `Solid and Frosted selection stays distinct and labels stay readable in ${theme}`,
@@ -125,7 +146,10 @@ for (const theme of themes) {
             const hoverMetrics = await page
               .locator(segmentPlate)
               .evaluate((element, currentTheme) => {
-                const context = new OffscreenCanvas(1, 1).getContext('2d');
+                const canvas = document.createElement('canvas');
+                canvas.width = 1;
+                canvas.height = 1;
+                const context = canvas.getContext('2d');
                 if (!context) throw new Error('2D canvas unavailable');
                 const host = element.closest('.ui-segmented-control');
                 if (!host) throw new Error('Segmented control host missing');
@@ -147,6 +171,7 @@ for (const theme of themes) {
                 };
                 return {
                   wash,
+                  restingPlate: luminance(base),
                   hoveredPlate: luminance(base, wash),
                   trackTone: luminance(track),
                   afterInset: getComputedStyle(element, '::after').top,
@@ -154,8 +179,12 @@ for (const theme of themes) {
               }, theme);
             expect(hoverMetrics.wash, `${material} active hover wash`).not.toBe('rgba(0, 0, 0, 0)');
             expect(
-              hoverMetrics.hoveredPlate - hoverMetrics.trackTone,
-              `${material} hovered thumb stays clearly brighter than track`,
+              Math.abs(hoverMetrics.hoveredPlate - hoverMetrics.restingPlate),
+              `${material} hovered thumb differs visibly from its resting fill`,
+            ).toBeGreaterThanOrEqual(15);
+            expect(
+              Math.abs(hoverMetrics.hoveredPlate - hoverMetrics.trackTone),
+              `${material} hovered thumb stays distinct from its track`,
             ).toBeGreaterThanOrEqual(8);
             expect(hoverMetrics.afterInset, `${material} wash covers border box`).toBe('-1px');
           }
@@ -183,12 +212,18 @@ for (const theme of themes) {
         const dock = `[data-core-material="${material}"] [data-core-role="dock"]`;
         const activeSelector = `${dock} .ui-navigation-item--active`;
         const restSelector = `${dock} .ui-navigation-item:not(.ui-navigation-item--active)`;
+        const plateSelector = `${dock} .ui-dock__selection`;
+        const selection = page.locator(plateSelector);
         const active = page.locator(activeSelector);
         await expect(active).toBeVisible();
+        await expect(selection).toBeVisible();
         if (contrast === 'no-preference') {
-          const plate = await active.evaluate((element) => {
+          const plate = await selection.evaluate((element) => {
             const style = getComputedStyle(element);
-            const context = new OffscreenCanvas(1, 1).getContext('2d');
+            const canvas = document.createElement('canvas');
+            canvas.width = 1;
+            canvas.height = 1;
+            const context = canvas.getContext('2d');
             if (!context) throw new Error('2D canvas unavailable');
             context.fillStyle = style.backgroundColor;
             context.fillRect(0, 0, 1, 1);
@@ -213,14 +248,17 @@ for (const theme of themes) {
           }
         }
 
-        const samples = await page.evaluate(measureContrast, [activeSelector, restSelector]);
+        const samples = await page.evaluate(measureContrast, [
+          { text: activeSelector, plate: plateSelector },
+          restSelector,
+        ]);
         expect(samples).toHaveLength(2);
         for (const sample of samples) {
           expect(sample.ratio, `${material} ${contrast} ${sample.selector}`).toBeGreaterThanOrEqual(
             4.5,
           );
         }
-        const [plateFill] = await page.evaluate(measureContrast, [{ fill: activeSelector }]);
+        const [plateFill] = await page.evaluate(measureContrast, [{ fill: plateSelector }]);
         expect(plateFill).toBeDefined();
         if (contrast === 'more') {
           expect(plateFill?.ratio, `${material} high-contrast plate`).toBeGreaterThanOrEqual(3);
@@ -229,10 +267,10 @@ for (const theme of themes) {
         }
       }
       if (contrast === 'no-preference') {
-        const glassActive = page.locator(
-          '[data-core-material="glass"] [data-core-role="dock"] .ui-navigation-item--active',
+        const glassSelection = page.locator(
+          '[data-core-material="glass"] [data-core-role="dock"] .ui-dock__selection',
         );
-        await expect(glassActive).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+        await expect(glassSelection).toHaveCSS('backdrop-filter', /blur\(12px\)/);
       }
     }
   });

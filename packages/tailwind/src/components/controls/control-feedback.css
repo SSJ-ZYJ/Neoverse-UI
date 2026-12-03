@@ -32,7 +32,7 @@
 
   /* Menu rows can already own an open, selected or focused background. Keep
      that layer and put the transient wash below the text, not over it. */
-  :where(.ui-dropdown-menu__item, .ui-context-menu__item, .ui-select__option) {
+  :where(.ui-dropdown-menu__item, .ui-context-menu__item, .ui-select__option, .ui-command__option) {
     position: relative;
     isolation: isolate;
 
@@ -61,6 +61,34 @@
 }
 
 @layer neoverse-material-mode {
+  :where(.ui-tabs__list, .ui-pagination__pages, .ui-navigation-item, .ui-navigation-selection) {
+    --neoverse-control-selection-neutral-hover-image: linear-gradient(
+      var(--neoverse-control-selection-neutral-hover-wash),
+      var(--neoverse-control-selection-neutral-hover-wash)
+    );
+    --neoverse-control-selection-neutral-press-image: linear-gradient(
+      var(--neoverse-control-selection-neutral-press-wash),
+      var(--neoverse-control-selection-neutral-press-wash)
+    );
+  }
+
+  @media (hover: hover) and (forced-colors: none) {
+    @scope (.material-glass-scope) {
+      :is(
+          .ui-segmented-control:not(.material-frosted) .ui-segmented-control__option--active,
+          .ui-tabs:not([data-variant='underline'])
+            .ui-tabs__list:not(.material-frosted) > .ui-tabs__tab--active,
+          .ui-pagination__button--current,
+          .ui-navigation-item--active.ui-button--ghost:not(.material-frosted)
+        ):hover:not(:active, :disabled, [aria-disabled='true']) {
+        color: var(
+          --neoverse-effect-choice-selected-hover-foreground,
+          var(--neoverse-effect-choice-selected-foreground)
+        );
+      }
+    }
+  }
+
   :where(.ui-tabs__list, .ui-segmented-control) {
     --neoverse-control-neutral-selection-fill: var(--neoverse-control-selection-neutral-fill);
     --neoverse-control-neutral-selection-ink: var(--neoverse-control-selection-rest-ink);
@@ -97,7 +125,7 @@
     }
 
     :where(:scope, :scope *):where(.ui-dropdown-menu__item, .ui-context-menu__item) {
-      --neoverse-overlay-item-active-background: var(--neoverse-material-solid-selection);
+      --neoverse-overlay-item-active-background: var(--neoverse-effect-overlay-row-solid-fill);
     }
 
     /* Keyboard focus paints the selection plate instead of the overlay's own
@@ -144,9 +172,7 @@
 
     @media (prefers-reduced-transparency: reduce) {
       :where(:scope, :scope *):where(.ui-dropdown-menu__item, .ui-context-menu__item) {
-        --neoverse-overlay-item-active-background: var(
-          --neoverse-material-frosted-selection-fallback
-        );
+        --neoverse-overlay-item-active-background: var(--neoverse-effect-overlay-row-solid-fill);
       }
     }
 

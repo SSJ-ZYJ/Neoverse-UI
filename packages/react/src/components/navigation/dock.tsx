@@ -47,6 +47,7 @@ export function UiDock({
       hoverMode,
       edgeMode,
       navigationIndicator,
+      navigationSelection: true,
       trailing,
       className: mergeClassNames('ui-dock', compact && 'ui-dock--compact', className),
     },

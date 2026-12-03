@@ -79,7 +79,7 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
 </script>
 
 <template>
-  <div class="ui-tabs" :data-variant="variant">
+  <div class="ui-tabs" :data-variant="variant" data-neoverse-size-motion>
     <div
       ref="track"
       class="ui-tabs__list"
@@ -98,6 +98,7 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
         type="button"
         role="tab"
         class="ui-tabs__tab"
+        data-neoverse-size-motion
         :class="{ 'ui-tabs__tab--active': selected === option.value }"
         :aria-selected="selected === option.value"
         :aria-controls="`${id}-panel`"

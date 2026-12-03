@@ -48,6 +48,7 @@ const forwardedAttrs = computed(() => {
   <div
     v-bind="forwardedAttrs"
     class="ui-field"
+    data-neoverse-size-motion
     :class="attrs.class"
     :style="attrs.style"
     :data-validation="props.validation"

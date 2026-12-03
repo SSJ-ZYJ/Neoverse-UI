@@ -21,6 +21,17 @@ export {
 } from './foundation/motion-tokens.js';
 export { prefersReducedMotion } from './foundation/reduced-motion.js';
 export { syncCaretFlight } from './layout/caret-flight.js';
+export type {
+  LayoutHandoffHandle,
+  LayoutHandoffOptions,
+  LayoutHandoffRect,
+} from './layout/layout-handoff.js';
+export {
+  captureLayoutHandoff,
+  layoutHandoffAttribute,
+  layoutHandoffResizeAttribute,
+  reconcileLayoutHandoff,
+} from './layout/layout-handoff.js';
 export { attachLayoutReflow } from './layout/layout-reflow.js';
 export type { LayoutSizeMotionOptions } from './layout/layout-size.js';
 export { attachLayoutSizeMotion } from './layout/layout-size.js';

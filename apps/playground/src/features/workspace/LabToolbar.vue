@@ -137,6 +137,7 @@ function selectTheme(value: string): void {
       </UiIconButton>
       <UiSegmentedControl
         data-playground-theme-control="segments"
+        data-neoverse-layout-handoff="toolbar-theme"
         class="hidden sm:inline-flex"
         :aria-label="localize(appCopy.theme.label, locale)"
         :options="themeOptions"
@@ -146,6 +147,7 @@ function selectTheme(value: string): void {
       />
       <UiSegmentedControl
         data-playground-material-control="segments"
+        data-neoverse-layout-handoff="toolbar-material"
         class="hidden sm:inline-flex"
         :aria-label="localize(appCopy.materialLabel, locale)"
         :options="materialOptions"
@@ -153,6 +155,7 @@ function selectTheme(value: string): void {
         @update:model-value="emit('material', $event)"
       />
       <UiSegmentedControl
+        data-neoverse-layout-handoff="toolbar-language"
         class="hidden sm:inline-flex"
         :aria-label="localize(appCopy.language.label, locale)"
         :options="languageOptions"

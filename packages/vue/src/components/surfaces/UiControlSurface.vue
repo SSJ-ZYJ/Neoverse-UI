@@ -8,6 +8,8 @@ defineOptions({ inheritAttrs: false });
 type ControlSurfaceCompositionProps = ControlSurfaceProps & {
   /** Material role of the enclosing adapter; standalone groups use the default. */
   surfaceRole?: SurfaceRole;
+  /** Move the active item background with the shared indicator in Dock. */
+  navigationSelection?: boolean;
 };
 
 const props = withDefaults(defineProps<ControlSurfaceCompositionProps>(), {
@@ -69,7 +71,9 @@ function writeIndicatorGeometry(element: HTMLElement, rect: IndicatorRect): void
   element.style.width = `${rect.width}px`;
   element.style.height = `${rect.height}px`;
   element.style.transform = '';
-  element.style.visibility = 'visible';
+  // Inherit ancestor visibility so a hidden host (e.g. an inert boot shell)
+  // never leaks a floating indicator before the navigation surface appears.
+  element.style.visibility = 'inherit';
 }
 
 // The commit must land while the transform transition is disabled; otherwise
@@ -93,7 +97,8 @@ function measureIndicator() {
   const marker = primary.value.querySelector<HTMLElement>(
     '.ui-navigation-item--active .ui-navigation-item__indicator',
   );
-  if (!marker || !element) {
+  const item = marker?.closest('.ui-navigation-item');
+  if (!marker || !item || !element) {
     indicatorBase = undefined;
     indicatorTarget = undefined;
     indicatorReady.value = false;
@@ -106,9 +111,19 @@ function measureIndicator() {
   const group = primary.value.getBoundingClientRect();
   const rect = marker.getBoundingClientRect();
   const zoom = getCumulativeScale(primary.value);
+  if (props.navigationSelection) {
+    const plate = item.getBoundingClientRect();
+    element.style.setProperty('--neoverse-selection-offset', `${(plate.left - rect.left) / zoom}px`);
+    element.style.setProperty(
+      '--neoverse-selection-block-offset',
+      `${(plate.top - rect.top) / zoom}px`,
+    );
+    element.style.setProperty('--neoverse-selection-width', `${plate.width / zoom}px`);
+    element.style.setProperty('--neoverse-selection-height', `${plate.height / zoom}px`);
+  }
   const target: IndicatorRect = {
-    left: (rect.left - group.left) / zoom,
-    top: (rect.top - group.top) / zoom,
+    left: (rect.left - group.left + (props.navigationSelection ? rect.width / 2 : 0)) / zoom,
+    top: (rect.top - group.top + (props.navigationSelection ? rect.height / 2 : 0)) / zoom,
     width: rect.width / zoom,
     height: rect.height / zoom,
   };
@@ -228,6 +243,7 @@ const forwardedAttrs = computed(() => {
   <component
     :is="props.as"
     v-bind="forwardedAttrs"
+    data-neoverse-size-motion
     :class="[
       classes,
       { 'ui-control-surface--shared-indicator': props.navigationIndicator },
@@ -247,11 +263,14 @@ const forwardedAttrs = computed(() => {
         v-if="props.navigationIndicator"
         ref="indicator"
         class="ui-control-surface__indicator"
+        :class="{ 'ui-control-surface__indicator--selection': props.navigationSelection }"
         style="visibility: hidden"
         :data-ready="indicatorReady"
         aria-hidden="true"
         @transitionend="settleIndicator"
-      />
+      >
+        <span v-if="props.navigationSelection" class="ui-navigation-selection ui-dock__selection" />
+      </span>
     </div>
     <template v-if="slots.trailing">
       <span class="ui-control-surface__divider" aria-hidden="true" />

@@ -285,13 +285,15 @@ the upper-left and lower-right catches use the same inward falloff. The
 lighting eases from each straight edge into its arc, so the join does not
 create a second highlight. Dark surfaces share one moderate diagonal corner
 focus (`0.5`) across both wide panels and controls so straight button rims do
-not vanish and card corners remain legible. Dark catches align their diagonal
-reach (`shortSide * 0.36`, capped) and tangential normal easing with light mode
-and apply a restrained, covered-area lift scaled by surface size (`64..144px`):
-compact controls and circular icon buttons stay confined to their diagonal arcs
-without blooming into bright brackets, while cards, tables, and larger surfaces
-extend soft, balanced diagonal catches onto adjacent edge ends without
-overpowering the continuous fine rim.
+not vanish and card corners remain legible. The catches use the same nominal
+diagonal reach (`shortSide * 0.36`, capped) and tangential normal easing as
+Light. The dark straight-edge shoulders taper farther along wide, shallow
+surfaces without changing the compact-control arcs. Covered-area lift stays
+restrained and scaled by surface size (`64..144px`). To recover the quiet
+straight-edge response of the 0.4 release on dark backdrops, large panels and
+wide, shallow rails apply a partial overlay-equivalent lift through the current
+compositor. The diagonal lighting profile still shapes the catches. Body blur and light
+transfer are unchanged, and both catches remain part of the continuous fine rim.
 Reduced transparency disables the renderer. The CSS fallback uses alpha-only
 gradient masks and backdrop brightness. The historical `backend: 'native'`
 option remains available for compatibility, but must not be used as the repair
@@ -341,9 +343,10 @@ material highlights. The stroke is geometry, not refraction: it does not track
 backdrop color, which is what keeps a nav bar's silhouette readable while it
 scrolls over both empty and content-heavy areas.
 
-Standard Glass Card and Surface boundaries use a softly painted inset hairline
-in normal transparency, keeping rounded corners smooth at fractional zoom.
-The hairline does not affect layout or replace the sampled rim or backdrop blur.
+Glass Card, Surface, and Dock share a softly painted inset hairline in normal
+transparency, keeping rounded corners smooth at fractional zoom. The hairline
+does not affect layout or replace the backdrop-dependent rim or body blur. The
+Dock keeps the same boundary on hover instead of adding a decorative edge wash.
 Forced colors and reduced transparency retain the native border.
 
 Token and runtime tests guard tier optics, shader composition, frame scheduling,
@@ -444,11 +447,10 @@ and their TypeScript exports are removed. Customize the selected Aurora Glass ti
 material and `--neoverse-control-surface-*` for grouping geometry instead.
 The `inset` preset on Surface and Card keeps the Light-tier filter and soft
 inset shadow. A translucent, theme-aware fill separates it from the canvas
-without a border. Top-level prose quotes, code blocks, and disclosures share a
-slightly brighter blue-gray reading plate in Dark Glass and Solid so they
-separate from the canvas without brightening tables or inset cards. Glass
-quotes and code blocks keep the Light-tier blur, optional optical edge
-renderer, and CSS fallback. All three materials identify the outer quote with an
+without a border. In Dark Glass, top-level prose quotes, code blocks, and
+disclosures use a blue-gray reading tint at the same Light-tier fill opacity
+as Light. Glass quotes and code blocks keep the Light-tier blur, optional
+optical edge renderer, and CSS fallback. All three materials identify the outer quote with an
 inset rounded vertical rail inside the card and body-sized secondary prose text,
 avoiding curved leading borders on rounded corners. Nested quotes share their
 parent's plane in all three materials; indentation and a thinner, softer vertical
@@ -588,14 +590,17 @@ remain text and future steps retain neutral markers. Container-based horizontal/
 list/date semantics and consumer-owned state remain unchanged.
 
 In Aurora Glass, SegmentedControl, Tabs, Pagination, and NavigationItem share
-the persistent selection palette. Light uses the ice-azure plate and Primary-matched feedback.
-Dark uses a low-chroma blue-gray plate with restrained inset depth on glass
-selections. Navigation lifts this blue-gray tint without removing the sampled
-backdrop. Selected text uses the same color as SegmentedControl. Unselected
-navigation labels use a lighter muted text color over colored glass.
-Hover brightens the base and press or drag darkens it without replacing
-the gradient. Reduced transparency uses opaque blue-gray fills. Dock trailing
-groups retain a local grouping wash and match the embedded SegmentedControl shape.
+the persistent selection palette, with a 28% resting tint in both themes.
+Light uses the ice-azure plate and Primary-matched feedback. Dark uses a
+low-chroma blue-gray tint with restrained inset depth; navigation lifts the tint
+without making it denser. Selected text uses the same color as SegmentedControl.
+Unselected navigation labels use a lighter muted text color over colored glass.
+Dark dims the sampled backdrop for text contrast without lifting its black
+point. Hover visibly brightens the selected tint without replacing the Dark
+gradient; press or drag deepens it. Reduced transparency preserves the state
+distinction with opaque fills. Solid and Frosted share a neutral wash for
+selected controls without adding an optical layer. Dock trailing groups retain
+a local grouping wash and match the embedded SegmentedControl shape.
 Unselected segmented options, navigation items, tabs, pagination buttons, menu
 items, toast dismiss buttons, and number steppers share the quiet button wash
 (`--neoverse-quiet-control-feedback`). Hover adds the wash; press uses a deeper
@@ -629,10 +634,11 @@ shows through, and every mark keeps at least 3:1 non-text contrast on the fill.
 Dark uses a deeper azure and keeps the fine illuminated edge. Reduced
 transparency restores the fully opaque field. A quiet top catch adds depth.
 The Switch keeps the same outer footprint, with a smaller thumb and even inset.
-Dark input and select plates use a shared blue-gray tint to separate them
-from passive inset surfaces. Unchecked checkboxes and radios use the same
-tint and a 1px functional outline, including when WebGL draws the Aurora Glass
-edge. Materials retain their own backdrop filters and opaque fallbacks.
+Dark input and select plates use a shared blue-gray tint at the Light-tier fill
+opacity to separate them from passive inset surfaces. Inputs and reading plates
+retain their tier blur and dim the sampled backdrop without adding a gray veil.
+Unchecked checkboxes and radios use the same field tint and a 1px functional
+outline, including when WebGL draws the edge. Opaque fallbacks remain available.
 The unchecked Switch thumb keeps its porcelain white fill in Light Aurora Glass
 and light neutral fill in Dark Aurora Glass, while Solid and Frosted use muted
 ink so the thumb stays distinct on opaque and frosted tracks;

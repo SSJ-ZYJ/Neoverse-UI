@@ -50,7 +50,10 @@ const ariaCurrent = computed(() => attrs['aria-current'] ?? (props.active ? 'pag
     :style="attrs.style"
   >
     <template v-if="$slots.icon" #leading><slot name="icon" /></template>
-    <span class="ui-navigation-item__label" :class="{ 'sr-only': props.compact }"
+    <span
+      class="ui-navigation-item__label"
+      data-neoverse-size-motion-label
+      :class="{ 'sr-only': props.compact }"
       >{{ props.label }}<slot name="suffix" /></span
     >
     <template #decoration>

@@ -186,6 +186,7 @@ function onBlur(event: FocusEvent) {
       ref="numberInput"
       v-bind="forwardedAttrs"
       class="ui-input"
+      data-neoverse-size-motion
       :class="[fieldSurfaceClass, attrs.class]"
       :style="attrs.style"
       :value="props.modelValue"
@@ -227,6 +228,7 @@ function onBlur(event: FocusEvent) {
       v-model="value"
       v-bind="forwardedAttrs"
       class="ui-input"
+      data-neoverse-size-motion
       :class="[fieldSurfaceClass, attrs.class]"
       :style="attrs.style"
       :disabled="props.disabled"

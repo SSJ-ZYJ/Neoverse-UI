@@ -47,6 +47,7 @@ export function UiAvatar({
   return (
     <span
       {...rest}
+      data-neoverse-size-motion=""
       className={[
         'ui-avatar',
         getSurfaceClass('auto', 'group'),

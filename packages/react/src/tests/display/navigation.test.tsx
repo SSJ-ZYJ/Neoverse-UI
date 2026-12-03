@@ -181,7 +181,7 @@ test('shared indicator flies on transform and commits the settled geometry', asy
       await flushObserver();
     });
     expect(indicator.style.left).toBe('10px');
-    expect(indicator.style.visibility).toBe('visible');
+    expect(indicator.style.visibility).toBe('inherit');
 
     await act(async () => {
       firstItem.classList.remove('ui-navigation-item--active');

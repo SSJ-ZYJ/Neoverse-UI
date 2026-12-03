@@ -41,7 +41,12 @@ const showcaseOptions = computed(() =>
 
 <template>
   <section data-overview-hero aria-labelledby="stage-title" class="playground-overview-hero">
-    <header class="playground-stage__heading playground-overview-hero__intro">
+    <header
+      class="playground-stage__heading playground-overview-hero__intro"
+      data-neoverse-layout-handoff="hero-intro"
+      data-neoverse-layout-handoff-resize
+      data-neoverse-size-motion
+    >
       <p class="text-label-sm font-label text-secondary">
         {{ localize(appCopy.overview.eyebrow, locale) }}
       </p>
@@ -61,13 +66,14 @@ const showcaseOptions = computed(() =>
       </p>
     </header>
 
-    <div class="playground-overview-hero__stage">
+    <div class="playground-overview-hero__stage" data-neoverse-layout-handoff="hero-stage">
       <p class="text-label-sm font-label text-secondary">
         {{ localize(copy.caption, locale) }}
       </p>
       <UiSurface
         :surface="props.surface"
         data-neoverse-surface-hover="static"
+        data-neoverse-size-motion
         content-overflow="visible"
         class="playground-overview-hero__sample grid gap-4 rounded-card p-5"
       >

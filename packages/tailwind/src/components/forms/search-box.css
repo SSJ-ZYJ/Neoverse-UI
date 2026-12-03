@@ -3,12 +3,17 @@
     min-inline-size: 0;
   }
 
-  .ui-search-box__query:not([data-disabled]) {
-    --neoverse-input-group-addon-background: var(--neoverse-form-control-background);
-  }
-
   .ui-search-box__input {
     --neoverse-form-control-placeholder: var(--neoverse-color-text-secondary);
+  }
+
+  @scope (.material-glass-scope) {
+    .ui-search-box__input {
+      --neoverse-form-control-placeholder: var(
+        --neoverse-glass-readable-secondary,
+        var(--neoverse-color-text-secondary)
+      );
+    }
   }
 
   .ui-search-box__query > .ui-input-group__addon--prefix {

@@ -30,6 +30,7 @@ export function UiSwitch({
   return (
     <label
       className={mergeClassNames('ui-choice ui-switch', className)}
+      data-neoverse-size-motion=""
       data-validation={validation}
       data-disabled={disabled || undefined}
       data-readonly={readOnly || undefined}

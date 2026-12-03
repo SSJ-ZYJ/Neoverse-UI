@@ -1,15 +1,10 @@
 import { attachLayoutSizeMotion } from '@neoverse-ui/motion';
 import { mountPlaygroundGlass } from './glass-runtime';
 
-// Multiline catalogue rows reflow as part of the locale snapshot so that
-// a newly added line never has to fit inside the old row height.
-const controls = `:is(
-  button, input:not([type='hidden']), select, textarea, [role='tab'], [role='switch'],
-  .ui-action, .ui-segmented-control, .ui-navigation-item, .ui-control-surface, .ui-dock,
-  .ui-input, .ui-textarea, .ui-select, .ui-field, .ui-checkbox, .ui-radio-group,
-  .ui-tabs, .ui-disclosure, .ui-avatar, .ui-badge, .ui-status-indicator,
-  .playground-overview-hero__sample
-):not(
+// Controls opt into size motion from their own component markup with
+// `data-neoverse-size-motion`; the shell only owns the exclusions it must keep
+// stable (multiline catalogue rows and the width-motion specimen).
+const controls = `[data-neoverse-size-motion]:not(
   [data-motion-width-stage] *,
   .playground-explorer__link,
   .playground-explorer__section-toggle,
@@ -58,14 +53,7 @@ function mountDialogBackdropState(root: HTMLElement): () => void {
 export function mountPlaygroundEffects(root: HTMLElement): () => void {
   const detachSizeMotion = attachLayoutSizeMotion(root, {
     targets: controls,
-    singleLineLabels: [
-      '.ui-button__content',
-      '.ui-action__content',
-      '.ui-navigation-item__label:not(.sr-only)',
-      '.ui-badge__label',
-      '.ui-status-indicator__label',
-      '.ui-select__value',
-    ].join(', '),
+    singleLineLabels: '[data-neoverse-size-motion-label]',
     attributes: [
       'class',
       'data-size',

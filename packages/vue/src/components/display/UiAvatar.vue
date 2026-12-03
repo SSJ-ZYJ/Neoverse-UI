@@ -26,6 +26,7 @@ const initials = computed(() => {
 <template>
   <span
     class="ui-avatar"
+    data-neoverse-size-motion
     :class="[getSurfaceClass('auto', 'group'), `ui-avatar--${size}`, `ui-avatar--${shape}`]"
     role="img"
     :aria-label="name"

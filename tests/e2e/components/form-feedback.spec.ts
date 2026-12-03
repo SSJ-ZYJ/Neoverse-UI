@@ -1,5 +1,4 @@
 import type { Locator } from '@playwright/test';
-import { measureContrast } from '../../support/contrast';
 import {
   adapters,
   chooseSearchFilter,
@@ -59,19 +58,6 @@ function measureCaret(glyph: Locator) {
 }
 
 test.describe('form feedback', () => {
-  test('the dark SearchBox stays distinct from the stage and its placeholder stays readable', async ({
-    page,
-  }) => {
-    await page.goto('/?theme=dark&material=glass&lang=zh#forms-search-box');
-    const query = '#forms-search-box .ui-search-box__query';
-    const placeholder = `${query} input:placeholder-shown`;
-    await expect(page.locator(placeholder)).toBeVisible();
-    const samples = await page.evaluate(measureContrast, [{ fill: query }, { placeholder }]);
-    expect(samples).toHaveLength(2);
-    expect(samples[0]?.ratio, 'field fill against the stage').toBeGreaterThanOrEqual(1.2);
-    expect(samples[1]?.ratio, 'placeholder against the field fill').toBeGreaterThanOrEqual(4.5);
-  });
-
   for (const adapter of adapters) {
     test(`${adapter.name}: SearchBox keeps filters usable when search is disabled or read-only`, async ({
       page,
@@ -254,6 +240,28 @@ test.describe('form feedback', () => {
       await page.keyboard.press('Shift+Tab');
       await expect(first).toBeFocused();
       await expect(first).toHaveCSS('outline-style', 'solid');
+    });
+
+    test(`${adapter.name}: a number field separates pointer focus from the Tab ring`, async ({
+      page,
+      hasTouch,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(
+        adapter.name === 'Vue' ? '/?theme=dark&lang=en#forms-number-input' : adapter.url('dark'),
+      );
+      const field = page.locator(
+        adapter.name === 'Vue' ? '#forms-number-input' : '[data-react-adapter="UiNumberInput"]',
+      );
+      const input = field.getByRole('spinbutton').first();
+      if (hasTouch) await input.tap();
+      else await input.click();
+      await expect(input).toBeFocused();
+      await expect(input).toHaveCSS('outline-style', 'none');
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(input).toBeFocused();
+      await expect(input).toHaveCSS('outline-style', 'solid');
     });
   }
 

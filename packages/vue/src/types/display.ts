@@ -323,6 +323,7 @@ export interface SkeletonProps {
   width?: string | number;
   height?: string | number;
   radius?: string;
+  lines?: number;
 }
 
 export interface ScrollbarProps {

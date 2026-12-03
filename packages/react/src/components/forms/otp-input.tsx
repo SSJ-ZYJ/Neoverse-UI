@@ -179,6 +179,7 @@ export function UiOTPInput({
             ref={(element) => {
               cells.current[index] = element;
             }}
+            data-neoverse-size-motion=""
             className={mergeClassNames('ui-input ui-otp__input', getSurfaceClass('auto', 'field'))}
             type="text"
             inputMode={mode === 'numeric' ? 'numeric' : 'text'}

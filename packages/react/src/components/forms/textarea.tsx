@@ -34,6 +34,7 @@ export function UiTextarea({
     >
       <textarea
         {...props}
+        data-neoverse-size-motion=""
         ref={(node) => {
           control.current = node;
           if (typeof forwardedRef === 'function') forwardedRef(node);

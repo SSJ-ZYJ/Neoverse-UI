@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/react/README.md -->
-<!-- Source-SHA256: 81d200bfdde5170e26c73b73a8eb85bb21ec7a05223cd41a576a2c78163efd05 -->
+<!-- Source-SHA256: 754f223ed0cfec770ff28b57d6717cb1ee61cf7006535a8d518b94f810c1b6c2 -->
 
 Neoverse-UI 的 React 适配器，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -135,7 +135,7 @@ import { UiPresence } from '@neoverse-ui/react';
 - `UiBadge`：`variant`（neutral/info/success/warning/danger）、`size`（sm/md/lg）与标签子节点。
 - `UiStatusIndicator`：`status`、`size`（sm/md）、`pulse`、`loading` 与标签子节点。
 - `UiTooltipSurface`：`as`、`variant`（neutral/accent）与内容；调用方控制提示可见性与关联。
-- `UiSkeleton`：`variant`（text/title/avatar/circle/rect）、`effect`（shimmer/pulse/none）、`width`、`height` 与矩形 `radius`。数值尺寸使用 CSS 像素。
+- `UiSkeleton`：`variant`（text/title/avatar/circle/rect）、`effect`（shimmer/pulse/none）、`width`、`height`、矩形 `radius` 与可选 `lines`（按所在排版 `1lh` 行盒高度生成单行或多行占位）。数值尺寸使用 CSS 像素。
 - `UiStatCard`：`label`、`value`、可选 `unit`、`trend`、`footnote` 与 `surface`；label/value/trend/footnote 接受 ReactNode 内容。
 - `UiTimeline`：`items`、`ariaLabel` 与可选 `renderItem({ item, index })`。
 - `UiStepFlow`：`items` 带 pending/current/complete 状态、`ariaLabel`、`renderItem` 与 `renderStatus`。

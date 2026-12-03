@@ -30,12 +30,13 @@ const backgrounds: Record<OpticsBackdrop, string> = {
   warm: 'linear-gradient(125deg, rgb(171 86 53), rgb(235 177 115))',
 };
 
-export type OpticsProbeKind = 'surface' | 'primary-button';
+export type OpticsProbeKind = 'surface' | 'primary-button' | 'dock';
 
 const probe = { left: 224, top: 208, width: 320, height: 180, radius: 24 };
 const padding = 12;
 const probeFor = (backdrop: OpticsBackdrop, kind: OpticsProbeKind = 'surface') => {
   if (kind === 'primary-button') return { left: 224, top: 208, width: 140, height: 36, radius: 10 };
+  if (kind === 'dock') return { ...probe, width: 390, height: 50, radius: 15 };
   if (backdrop === 'terminal-pale') return { ...probe, width: 640, height: 384, radius: 20 };
   if (backdrop === 'dark-canvas') return { ...probe, width: 640, height: 88, radius: 16 };
   return probe;
@@ -99,10 +100,15 @@ export async function installOpticsProbe(
       });
       const surface = document.createElement(probeKind === 'primary-button' ? 'button' : 'div');
       surface.dataset.neoverseOpticsProbe = '';
-      surface.className =
+      const component =
         probeKind === 'primary-button'
-          ? `ui-button ui-button--primary material-glass-${surfaceTier}`
-          : `${componentSurface ? 'ui-surface ' : ''}material-glass-${surfaceTier}`;
+          ? 'ui-button ui-button--primary'
+          : probeKind === 'dock'
+            ? 'ui-control-surface ui-dock'
+            : componentSurface
+              ? 'ui-surface'
+              : '';
+      surface.className = [component, `material-glass-${surfaceTier}`].filter(Boolean).join(' ');
       if (probeKind === 'primary-button') {
         surface.setAttribute('type', 'button');
         surface.textContent = 'Run example';

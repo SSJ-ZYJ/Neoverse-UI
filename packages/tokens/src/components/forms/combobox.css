@@ -7,8 +7,8 @@
     --neoverse-combobox-option-padding-inline: var(--neoverse-space-3);
     --neoverse-combobox-option-radius: var(--neoverse-radius-control-inner);
     --neoverse-combobox-option-hover-background: var(--neoverse-control-ghost-hover-background);
-    --neoverse-combobox-option-active-background: var(--neoverse-surface-inset-strong-background);
-    --neoverse-combobox-option-selected-foreground: var(--neoverse-color-accent-primary);
+    --neoverse-combobox-option-active-background: var(--neoverse-control-ghost-hover-background);
+    --neoverse-combobox-option-selected-foreground: var(--neoverse-color-text-primary);
     --neoverse-combobox-option-description-foreground: var(--neoverse-color-text-secondary);
     --neoverse-combobox-empty-foreground: var(--neoverse-color-text-secondary);
     --neoverse-combobox-toggle-size: var(--neoverse-space-6);

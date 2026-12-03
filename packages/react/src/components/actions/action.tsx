@@ -124,7 +124,9 @@ export function UiAction({
           {leading}
         </span>
       ) : null}
-      <span className="ui-action__content">{content}</span>
+      <span className="ui-action__content" data-neoverse-size-motion-label>
+        {content}
+      </span>
       {trailing ? (
         <span className="ui-action__trailing" aria-hidden="true">
           {trailing}
@@ -174,6 +176,7 @@ export function UiAction({
     return (
       <button
         {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+        data-neoverse-size-motion=""
         type={type}
         disabled={disabled}
         data-surface={surface}
@@ -189,6 +192,7 @@ export function UiAction({
   return (
     <a
       {...rest}
+      data-neoverse-size-motion=""
       href={disabled ? undefined : href}
       aria-disabled={disabled || undefined}
       tabIndex={disabled ? -1 : rest.tabIndex}

@@ -489,4 +489,194 @@ test.describe('playground shell navigation and links', () => {
       }
     }
   });
+
+  test('the pre-paint skeleton matches the live layout geometry across overview, stage, composition and docs pages', async ({
+    page,
+  }, testInfo) => {
+    const desktop = testInfo.project.name === 'desktop';
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    const measure = () =>
+      page.evaluate(() => {
+        const box = (selector: string) => {
+          const element = document.querySelector<HTMLElement>(selector);
+          if (!element) return null;
+          const rect = element.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return null;
+          return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+        };
+        const explorerHeader = box('.playground-shell__explorer .playground-shell__panel-header');
+        const explorerBody = box('[data-neoverse-layout-handoff="explorer-body"]');
+        const inspectorHeader = box('.playground-shell__inspector .playground-shell__panel-header');
+        const inspectorInfo = box('[data-neoverse-layout-handoff="inspector-info"]');
+        return {
+          toolbar: box('.playground-shell__toolbar'),
+          explorerHeader,
+          explorerBody,
+          inspectorHeader,
+          inspectorInfo,
+          stageChrome: box('[data-neoverse-layout-handoff="stage-chrome"]'),
+          heroIntro: box('[data-neoverse-layout-handoff="hero-intro"]'),
+          heroStage: box('[data-neoverse-layout-handoff="hero-stage"]'),
+          stageHeading: box('[data-neoverse-layout-handoff="stage-heading"]'),
+          stageContent: box('[data-neoverse-layout-handoff="stage-content"]'),
+          docsContainer: box('.playground-docs'),
+          docsHeading: box('[data-neoverse-layout-handoff="docs-heading"]'),
+        };
+      });
+
+    const cases = [
+      { hash: '', canvas: 'overview' },
+      { hash: '#controls-button', canvas: 'stage' },
+      { hash: '#composition-control-cluster', canvas: 'stage' },
+      { hash: '#foundation-prose', canvas: 'docs' },
+      { hash: '#materials-core', canvas: 'docs' },
+    ] as const;
+
+    for (const entry of cases) {
+      await page.route('**/assets/playground.js', (route) => route.abort());
+      await page.goto(
+        `/?theme=light&lang=en&prepaint=${entry.canvas}-${entry.hash.slice(1)}${entry.hash}`,
+        {
+          waitUntil: 'domcontentloaded',
+        },
+      );
+      await expect(page.locator('[data-playground-startup]')).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('data-startup-canvas', entry.canvas);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const before = await measure();
+
+      await page.unroute('**/assets/playground.js');
+      await page.goto(`/?theme=light&lang=en${entry.hash}`, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('[data-playground-startup]')).toHaveCount(0);
+      await expect(page.locator('[data-design-lab-workspace]')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const after = await measure();
+
+      expect(before.toolbar).not.toBeNull();
+      expect(after.toolbar).not.toBeNull();
+      expect(
+        Math.abs((before.toolbar?.height ?? 0) - (after.toolbar?.height ?? 0)),
+      ).toBeLessThanOrEqual(1.5);
+
+      if (desktop) {
+        expect(
+          Math.abs((before.explorerHeader?.height ?? 0) - (after.explorerHeader?.height ?? 0)),
+        ).toBeLessThanOrEqual(1.5);
+        expect(
+          Math.abs((before.explorerBody?.top ?? 0) - (after.explorerBody?.top ?? 0)),
+        ).toBeLessThanOrEqual(1.5);
+      }
+
+      if (entry.canvas === 'docs') {
+        expect(before.docsContainer).not.toBeNull();
+        expect(after.docsContainer).not.toBeNull();
+        expect(
+          Math.abs((before.docsContainer?.width ?? 0) - (after.docsContainer?.width ?? 0)),
+        ).toBeLessThanOrEqual(1.5);
+        expect(
+          Math.abs((before.docsHeading?.top ?? 0) - (after.docsHeading?.top ?? 0)),
+        ).toBeLessThanOrEqual(1.5);
+      } else {
+        expect(
+          Math.abs((before.stageChrome?.top ?? 0) - (after.stageChrome?.top ?? 0)),
+        ).toBeLessThanOrEqual(1.5);
+        expect(
+          Math.abs((before.stageChrome?.height ?? 0) - (after.stageChrome?.height ?? 0)),
+        ).toBeLessThanOrEqual(2);
+        if (desktop) {
+          expect(
+            Math.abs((before.inspectorHeader?.height ?? 0) - (after.inspectorHeader?.height ?? 0)),
+          ).toBeLessThanOrEqual(1.5);
+          expect(
+            Math.abs((before.inspectorInfo?.top ?? 0) - (after.inspectorInfo?.top ?? 0)),
+          ).toBeLessThanOrEqual(1.5);
+        }
+        if (entry.canvas === 'overview') {
+          expect(
+            Math.abs((before.heroIntro?.top ?? 0) - (after.heroIntro?.top ?? 0)),
+          ).toBeLessThanOrEqual(2);
+          expect(
+            Math.abs((before.heroIntro?.height ?? 0) - (after.heroIntro?.height ?? 0)),
+          ).toBeLessThanOrEqual(2);
+          expect(
+            Math.abs((before.heroStage?.height ?? 0) - (after.heroStage?.height ?? 0)),
+          ).toBeLessThanOrEqual(2);
+        } else {
+          expect(
+            Math.abs((before.stageHeading?.top ?? 0) - (after.stageHeading?.top ?? 0)),
+          ).toBeLessThanOrEqual(2);
+          if (desktop || entry.hash === '#controls-button') {
+            expect(
+              Math.abs((before.stageHeading?.height ?? 0) - (after.stageHeading?.height ?? 0)),
+            ).toBeLessThanOrEqual(2);
+            expect(
+              Math.abs((before.stageContent?.top ?? 0) - (after.stageContent?.top ?? 0)),
+            ).toBeLessThanOrEqual(2);
+          }
+        }
+      }
+    }
+  });
+
+  test('unavoidable description-height changes animate smoothly through the motion runtime', async ({
+    page,
+  }, testInfo) => {
+    const mobile = testInfo.project.name === 'mobile';
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript(() => {
+      const target = window as unknown as { __neoverseStartupMotionCount?: number };
+      target.__neoverseStartupMotionCount = 0;
+      document.addEventListener('neoverse-motion-start', () => {
+        target.__neoverseStartupMotionCount = (target.__neoverseStartupMotionCount ?? 0) + 1;
+      });
+    });
+    const handoffHash = mobile ? '#composition-accessibility-mode' : '#layout-shape-radius';
+    await page.goto(`/?theme=light&lang=en&fps=0${handoffHash}`, {
+      waitUntil: 'domcontentloaded',
+    });
+    await expect(page.locator(`${handoffHash} .playground-docs__heading`)).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window as unknown as { __neoverseStartupMotionCount?: number })
+              .__neoverseStartupMotionCount ?? 0,
+        ),
+      )
+      .toBeGreaterThan(0);
+
+    await page.goto('/?theme=light&lang=en&fps=0#foundation-motion-page', {
+      waitUntil: 'domcontentloaded',
+    });
+    const heading = page.locator('.playground-docs__heading');
+    await expect(heading).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+    const motionStarted = page.evaluate(
+      () =>
+        new Promise<boolean>((resolve) => {
+          const timer = window.setTimeout(() => resolve(false), 1500);
+          document.addEventListener(
+            'neoverse-motion-start',
+            () => {
+              window.clearTimeout(timer);
+              resolve(true);
+            },
+            { once: true },
+          );
+        }),
+    );
+
+    if (mobile) {
+      await page.getByRole('button', { name: /Switch language/ }).click();
+    } else {
+      await page
+        .getByRole('radiogroup', { name: 'Language' })
+        .getByRole('radio', { name: '中文' })
+        .click();
+    }
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+    expect(await motionStarted).toBe(true);
+  });
 });

@@ -145,6 +145,7 @@ export function UiIconButton(props: UiIconButtonProps) {
   return (
     <button
       {...buttonProps}
+      data-neoverse-size-motion=""
       ref={ref as Ref<HTMLButtonElement>}
       type={type}
       disabled={isDisabled}

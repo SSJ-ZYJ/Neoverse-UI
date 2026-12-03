@@ -202,6 +202,7 @@ export function UiSelect({
     >
       <summary
         {...props}
+        data-neoverse-size-motion=""
         className={mergeClassNames('ui-select', getSurfaceClass('auto', 'field'), className)}
         role="combobox"
         aria-haspopup="listbox"
@@ -247,6 +248,7 @@ export function UiSelect({
             'ui-select__value',
             !selected && 'ui-select__value--placeholder',
           )}
+          data-neoverse-size-motion-label
         >
           {selected?.label ?? placeholder ?? ''}
         </span>

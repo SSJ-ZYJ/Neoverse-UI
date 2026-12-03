@@ -171,6 +171,7 @@ watch(
             <button
               v-if="column.sortable"
               class="ui-data-table__sort"
+              data-neoverse-size-motion
               type="button"
               :data-direction="resolvedSortKey === column.key ? resolvedSortDirection : undefined"
               @click="toggleSort(column)"

@@ -50,6 +50,12 @@ const copy = moduleCopy.skeleton;
         </div>
       </div>
     </UiSurface>
+    <UiSurface as="article" surface="none" class="playground-specimen-panel grid gap-3">
+      <h3 class="text-label font-label text-primary">
+        {{ localize(copy.controls.lines, props.locale) }}
+      </h3>
+      <UiSkeleton :lines="3" class="text-body-sm" />
+    </UiSurface>
   </div>
   <UiSurface surface="none" class="playground-specimen-panel grid self-start gap-2 sm:grid-cols-2">
     <div class="grid gap-2">

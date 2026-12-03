@@ -29,7 +29,7 @@ const classes = computed(() => [
 </script>
 
 <template>
-  <span :class="classes">
-    <span class="ui-badge__label"><slot /></span>
+  <span :class="classes" data-neoverse-size-motion>
+    <span class="ui-badge__label" data-neoverse-size-motion-label><slot /></span>
   </span>
 </template>

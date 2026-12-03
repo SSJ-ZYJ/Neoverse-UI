@@ -166,6 +166,7 @@ function onBlur(event: FocusEvent) {
       v-model="value"
       v-bind="forwardedAttrs"
       class="ui-textarea"
+      data-neoverse-size-motion
       :class="getSurfaceClass('auto', 'field')"
       :disabled="props.disabled"
       :readonly="props.readonly"

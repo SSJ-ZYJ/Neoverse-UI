@@ -88,7 +88,9 @@ test('form controls preserve native props and compose canonical classes', () => 
   );
   expect(textareaHtml).toContain('<span class="ui-textarea-shell consumer-notes"');
   expect(textareaHtml).toContain('data-caret="native"');
-  expect(textareaHtml).toContain('<textarea name="notes" rows="4" class="ui-textarea ');
+  expect(textareaHtml).toContain('<textarea name="notes" rows="4" ');
+  expect(textareaHtml).toContain('class="ui-textarea ');
+  expect(textareaHtml).toContain('data-neoverse-size-motion');
 
   const selectHtml = renderToStaticMarkup(
     createElement(UiSelect, {

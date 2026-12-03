@@ -28,7 +28,7 @@
     --neoverse-overlay-item-line-height: var(--neoverse-line-height-snug);
     --neoverse-overlay-item-foreground: var(--neoverse-color-text-primary);
     --neoverse-overlay-item-hover-background: var(--neoverse-control-ghost-hover-background);
-    --neoverse-overlay-item-active-background: var(--neoverse-control-active-background);
+    --neoverse-overlay-item-active-background: var(--neoverse-effect-overlay-row-glass-fill);
     --neoverse-overlay-item-danger-foreground: var(--neoverse-effect-status-danger-text);
     --neoverse-overlay-item-disabled-opacity: var(--neoverse-effect-disabled-content-opacity);
     --neoverse-dialog-width-sm: calc(var(--neoverse-layout-container-sm) * 0.65);

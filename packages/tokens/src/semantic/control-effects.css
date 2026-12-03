@@ -241,10 +241,11 @@
       var(--neoverse-color-blue-300) var(--neoverse-effect-strength-28),
       transparent
     );
-    /* Dark passes 20% of the backdrop through the plate, so a coloured or photographic backdrop tints the selection. The sky-blue ink caps this at 4.5:1 on white. */
+    /* Dark uses the same translucent selection weight and tones the live backdrop instead. */
     --neoverse-effect-choice-selected-fill-dark: color-mix(
       in srgb,
-      var(--neoverse-effect-choice-selected-fill-dark-opaque) 80%,
+      var(--neoverse-effect-choice-selected-fill-dark-opaque)
+        var(--neoverse-glass-selection-opacity, 100%),
       transparent
     );
     --neoverse-effect-choice-selected-fill-light-opaque: color-mix(
@@ -276,7 +277,10 @@
     );
     --neoverse-effect-choice-selected-hover-fill-dark: color-mix(
       in srgb,
-      var(--neoverse-effect-choice-selected-hover-fill-dark-opaque) 80%,
+      color-mix(in srgb,
+        var(--neoverse-effect-choice-selected-fill-dark-opaque),
+        var(--neoverse-color-blue-200) var(--neoverse-effect-strength-36)
+      ) var(--neoverse-glass-selection-opacity, 100%),
       transparent
     );
     --neoverse-effect-choice-selected-hover-fill-light-opaque: color-mix(
@@ -287,7 +291,7 @@
     --neoverse-effect-choice-selected-hover-fill-dark-opaque: color-mix(
       in srgb,
       var(--neoverse-effect-choice-selected-fill-dark-opaque),
-      var(--neoverse-color-blue-300) 6%
+      var(--neoverse-color-blue-200) var(--neoverse-effect-strength-16)
     );
     --neoverse-effect-choice-selected-hover-wash-light: rgb(
       137 195 250 /
@@ -317,7 +321,8 @@
     );
     --neoverse-effect-choice-selected-press-fill-dark: color-mix(
       in srgb,
-      var(--neoverse-effect-choice-selected-press-fill-dark-opaque) 80%,
+      var(--neoverse-effect-choice-selected-press-fill-dark-opaque)
+        var(--neoverse-glass-selection-opacity, 100%),
       transparent
     );
     --neoverse-effect-choice-selected-press-fill-light-opaque: color-mix(
@@ -584,7 +589,7 @@
     --neoverse-effect-choice-selected-inset-shadow: var(
       --neoverse-effect-choice-selected-inset-shadow-light
     );
-    --neoverse-effect-choice-selected-filter: var(--neoverse-material-glass-subtle-filter);
+    --neoverse-effect-choice-selected-filter: var(--neoverse-glass-readable-filter);
     --neoverse-effect-choice-selected-foreground: var(--neoverse-color-text-primary);
     --neoverse-effect-command-edge-field: var(--neoverse-effect-command-edge-field-light);
     --neoverse-effect-command-edge-carrier: var(--neoverse-effect-command-edge-carrier-light);

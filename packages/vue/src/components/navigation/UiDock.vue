@@ -33,6 +33,7 @@ const forwardedAttrs = computed(() => {
     :edge-mode="props.edgeMode"
     :scale="props.scale"
     :navigation-indicator="props.navigationIndicator"
+    navigation-selection
     :class="['ui-dock', { 'ui-dock--compact': props.compact }, attrs.class]"
     :style="attrs.style"
   >

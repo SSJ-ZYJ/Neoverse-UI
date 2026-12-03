@@ -2,6 +2,23 @@
    Aurora Glass base alpha/filter belong exclusively to material.css. */
 @layer neoverse.tokens {
   :root {
+    /* An overlay row borrows the selection palette without sampling a second backdrop. */
+    --neoverse-effect-overlay-row-solid-fill: color-mix(
+      in srgb,
+      var(--neoverse-material-solid-selection),
+      var(--neoverse-color-accent-primary) var(--neoverse-effect-strength-12)
+    );
+    --neoverse-effect-overlay-row-glass-fill: color-mix(
+      in srgb,
+      color-mix(
+          in srgb,
+          var(--neoverse-material-solid-selection),
+          var(--neoverse-color-accent-primary) var(--neoverse-effect-strength-28)
+        )
+        62%,
+      transparent
+    );
+
     /* Local grouping contrast borrows the parent's material; it has no blur. */
     --neoverse-effect-grouped-inset-field-light:
       linear-gradient(

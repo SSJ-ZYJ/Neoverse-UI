@@ -309,6 +309,7 @@ onBeforeUnmount(() => {
       ref="fieldRef"
       v-bind="forwardedAttrs"
       class="ui-input ui-date-picker__field"
+      data-neoverse-size-motion
       :class="fieldSurfaceClass"
       type="button"
       aria-haspopup="dialog"

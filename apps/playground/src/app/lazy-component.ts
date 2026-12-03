@@ -3,7 +3,9 @@ import { type Component, defineAsyncComponent, defineComponent, h } from 'vue';
 type Loader<T extends Component> = () => Promise<{ default: T }>;
 
 const componentLoaders = new WeakMap<object, () => Promise<void>>();
+const componentLoaded = new WeakMap<object, () => boolean>();
 const previewLoaders = new WeakMap<object, () => Promise<void>>();
+const previewLoaded = new WeakMap<object, () => boolean>();
 
 /**
  * Defer loading a Playground view, module, or preview until needed, while
@@ -35,6 +37,7 @@ export function lazyComponent<T extends Component>(loader: Loader<T>): T {
   componentLoaders.set(wrapper, async () => {
     await load();
   });
+  componentLoaded.set(wrapper, () => cached !== undefined);
   return wrapper as unknown as T;
 }
 
@@ -53,7 +56,16 @@ export function withPreload<T extends object>(
   previewLoaders.set(preview, async () => {
     await Promise.all(targets.map((component) => preloadComponent(component)));
   });
+  previewLoaded.set(preview, () =>
+    targets.every((component) => componentLoaded.get(component)?.() ?? true),
+  );
   return preview;
+}
+
+/** Report whether all lazy chunks registered for a preview are already cached. */
+export function isPreviewLoaded(preview: object | undefined): boolean {
+  if (preview === undefined) return true;
+  return previewLoaded.get(preview)?.() ?? true;
 }
 
 /** Resolve any lazy chunks registered for a focused specimen preview. */

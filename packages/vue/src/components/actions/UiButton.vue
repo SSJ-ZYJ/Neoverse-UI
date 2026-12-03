@@ -52,6 +52,7 @@ const classes = computed(() => [
 <template>
   <button
     v-bind="attrs"
+    data-neoverse-size-motion
     :type="props.type"
     :disabled="props.disabled || props.loading"
     :aria-busy="ariaBusy"
@@ -74,7 +75,7 @@ const classes = computed(() => [
         <slot v-else name="leading" />
       </span>
     </Transition>
-    <span class="ui-button__content">
+    <span class="ui-button__content" data-neoverse-size-motion-label>
       <slot />
     </span>
     <span v-if="$slots.trailing" class="ui-button__trailing">

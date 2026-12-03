@@ -29,8 +29,11 @@ Import the shared motion layer with:
    the system.
 3. **Presence engine** (`.nv-*` classes): one enter/exit contract for every
    framework, driven by the `data-neoverse-motion` preset attribute.
-4. **Layout width motion**: `captureLayoutWidths` / `animateLayoutWidths` keep a
-   group of boxes in step when their content changes size.
+4. **Layout motion**: `captureLayoutWidths` / `animateLayoutWidths` keep a group
+   of boxes in step when their content changes size, `attachLayoutSizeMotion` /
+   `attachLayoutReflow` track live DOM mutations, and `captureLayoutHandoff` /
+   `reconcileLayoutHandoff` reconcile keyed landmarks across DOM replacement
+   (such as a pre-paint startup shell or skeleton swapping to live content).
 5. **Page-change choreography**: nine standard View Transition presets
    (`fade`, `glide`, `slide`, `push`, `depth`, `veil`, `curtain`, `iris`, `morph`)
    with scoped `nv-page` / `nv-morph-*` snapshots and WAAPI fallbacks, plus the
@@ -138,6 +141,33 @@ The two phases are required: the natural width only exists after the update.
 adapter is `useLayoutWidthMotion` from `@neoverse-ui/vue`. The Design Lab's
 Transitions specimen (`foundation-motion-playground`) shows the result on a
 language switch.
+
+## Layout handoff motion
+
+When a pre-paint startup shell or skeleton subtree is replaced by mounted live
+content, persistent-element observers cannot follow the swap because the DOM
+nodes themselves are replaced. Mark corresponding landmarks with
+`data-neoverse-layout-handoff="<key>"` (`layoutHandoffAttribute`) and opt
+variable-height containers (such as a page heading with a long description)
+into height interpolation with `data-neoverse-layout-handoff-resize`
+(`layoutHandoffResizeAttribute`):
+
+```ts
+import { captureLayoutHandoff, reconcileLayoutHandoff } from '@neoverse-ui/motion';
+
+const snapshot = captureLayoutHandoff(root);
+mountLiveApp(root);
+const handle = reconcileLayoutHandoff(root, snapshot);
+// handle.cancel() stops the run immediately and releases fills.
+```
+
+- Variable-height landmarks animate their `height` first on the `spatial` role
+  so flow siblings ride along naturally instead of double-translating.
+- Any remaining position offset FLIP-glides with an additive `translate3d`
+  transform and releases its fill on settle without adding an opacity layer
+  around Aurora Glass surfaces.
+- Unchanged boxes (within `tolerance`, 1px by default), reduced motion, or
+  viewport resize skip or cancel the run cleanly.
 
 ## Disclosure motion
 

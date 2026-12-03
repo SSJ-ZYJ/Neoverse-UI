@@ -89,6 +89,7 @@ export function UiTabs({
   return (
     <div
       {...rest}
+      data-neoverse-size-motion=""
       className={['ui-tabs', className].filter(Boolean).join(' ')}
       data-variant={variant}
     >
@@ -115,6 +116,7 @@ export function UiTabs({
             }}
             type="button"
             role="tab"
+            data-neoverse-size-motion=""
             className={['ui-tabs__tab', selected === item.value && 'ui-tabs__tab--active']
               .filter(Boolean)
               .join(' ')}

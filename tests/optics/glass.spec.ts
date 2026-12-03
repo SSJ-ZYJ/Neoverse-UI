@@ -89,6 +89,32 @@ test.describe('Aurora Glass optical diagnostics', () => {
     }
   }
 
+  test('a shallow dark Glass Dock keeps its fine edge on all sides @optics-smoke', async ({
+    page,
+  }, testInfo) => {
+    const graphics = await installOpticsProbe(page, 'dark', 'elevated', 'dark-canvas', 'dock');
+    const captures = await measureOptics(
+      page,
+      testInfo,
+      'dark',
+      'elevated',
+      'dark-canvas',
+      graphics,
+      'dock',
+    );
+    try {
+      expect(captures.metrics.bodyFilter).toContain('blur(18px)');
+      for (const [side, edge] of Object.entries(captures.metrics.sides)) {
+        expect(edge.p10, side).toBeGreaterThanOrEqual(4);
+        expect(edge.widthP90, side).toBeLessThanOrEqual(6);
+      }
+      expect(captures.metrics.interior.p95).toBeLessThanOrEqual(3);
+    } catch (error) {
+      await attachOpticalFailure(testInfo, captures);
+      throw error;
+    }
+  });
+
   test('the light lower-right rim keeps its color over near-white blue @optics-smoke', async ({
     page,
   }, testInfo) => {

@@ -42,7 +42,7 @@ function choose(value: FormControlValue): void {
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-1" :data-specimen-control="field.key">
+  <div class="grid min-w-0 gap-1" :data-specimen-control="field.key" data-neoverse-size-motion>
     <UiSwitch
       v-if="field.kind === 'boolean'"
       :model-value="field.value === true"

@@ -257,6 +257,7 @@ onBeforeUnmount(() => {
     <summary
       v-bind="forwardedAttrs"
       class="ui-select"
+      data-neoverse-size-motion
       :class="[triggerSurfaceClass, attrs.class]"
       :style="attrs.style"
       role="combobox"
@@ -271,7 +272,11 @@ onBeforeUnmount(() => {
       @pointerdown="markTriggerPointerFocus"
       @blur="clearTriggerFocusOrigin"
     >
-      <span class="ui-select__value" :class="{ 'ui-select__value--placeholder': !selectedOption }">
+      <span
+        class="ui-select__value"
+        data-neoverse-size-motion-label
+        :class="{ 'ui-select__value--placeholder': !selectedOption }"
+      >
         {{ selectedOption?.label ?? props.placeholder ?? '' }}
       </span>
       <svg class="ui-select__indicator" viewBox="0 0 24 24" aria-hidden="true">

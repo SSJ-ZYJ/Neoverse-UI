@@ -85,9 +85,6 @@
 
     /* Set feedback values on their owners so nested Glass or Frosted never inherits them. */
     :where(:scope, :scope *):where(
-        .ui-tabs__list,
-        .ui-pagination__pages,
-        .ui-navigation-item,
         .ui-input,
         .ui-input-group,
         .ui-select,
@@ -97,10 +94,6 @@
       --neoverse-solid-hover-wash: linear-gradient(
         var(--neoverse-material-solid-hover),
         var(--neoverse-material-solid-hover)
-      );
-      --neoverse-solid-press-wash: linear-gradient(
-        var(--neoverse-material-solid-press),
-        var(--neoverse-material-solid-press)
       );
     }
 

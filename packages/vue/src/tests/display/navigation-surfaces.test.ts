@@ -258,7 +258,7 @@ describe('UiControlSurface', () => {
     // The first selection commits geometry directly; later selections keep the
     // committed base and fly on transform so the flight never writes layout.
     expect(indicator.element.style.left).toBe('10px');
-    expect(indicator.element.style.visibility).toBe('visible');
+    expect(indicator.element.style.visibility).toBe('inherit');
 
     firstItem.element.classList.remove('ui-navigation-item--active');
     secondItem.element.classList.add('ui-navigation-item--active');

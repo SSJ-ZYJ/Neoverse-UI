@@ -237,12 +237,12 @@
 
       @media (hover: hover) {
         &:hover:not(:active, :disabled, [aria-disabled='true']) {
-          background-image: var(--neoverse-solid-hover-wash);
+          background-image: var(--neoverse-control-selection-neutral-hover-image);
         }
       }
 
       &:active:not(:disabled, [aria-disabled='true']) {
-        background-image: var(--neoverse-solid-press-wash);
+        background-image: var(--neoverse-control-selection-neutral-press-image);
       }
     }
 
@@ -302,12 +302,12 @@
 
       @media (hover: hover) {
         &:hover:not(:active, :disabled, [aria-disabled='true']) {
-          background-image: var(--neoverse-frosted-hover-wash);
+          background-image: var(--neoverse-control-selection-neutral-hover-image);
         }
       }
 
       &:active:not(:disabled, [aria-disabled='true']) {
-        background-image: var(--neoverse-frosted-press-wash);
+        background-image: var(--neoverse-control-selection-neutral-press-image);
       }
     }
 

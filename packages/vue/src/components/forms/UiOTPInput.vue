@@ -176,6 +176,7 @@ function onBlur(event: FocusEvent): void {
       <input
         :ref="(element) => setInput(element, index)"
         class="ui-input ui-otp__input"
+        data-neoverse-size-motion
         :class="fieldSurfaceClass"
         type="text"
         :inputmode="props.mode === 'numeric' ? 'numeric' : 'text'"

@@ -278,6 +278,7 @@ export function UiDatePicker({
     <div className={mergeClassNames('ui-date-picker', className)}>
       <button
         ref={fieldRef}
+        data-neoverse-size-motion=""
         className={mergeClassNames(
           'ui-input ui-date-picker__field',
           getSurfaceClass('auto', 'field'),

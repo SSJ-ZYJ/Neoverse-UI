@@ -141,7 +141,7 @@
       ) {
       &[aria-selected='true'] {
         color: var(--neoverse-material-solid-selection-text);
-        background: var(--neoverse-material-solid-selection);
+        background: var(--neoverse-effect-overlay-row-solid-fill);
         box-shadow: none;
       }
     }
@@ -330,7 +330,7 @@
           .material-recipe-auto.ui-select__popover > .ui-select__option,
           .material-recipe-auto.ui-combobox__popover .ui-combobox__option
         )[aria-selected='true'] {
-        background: var(--neoverse-material-frosted-selection-fallback);
+        background: var(--neoverse-effect-overlay-row-solid-fill);
       }
     }
   }

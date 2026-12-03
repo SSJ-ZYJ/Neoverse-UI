@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: 1d22ea1ad38f11c9e39def7b4a7a6d2c116ef225ccbc642d3250048793b3f574 -->
+<!-- Source-SHA256: 4dca7235b301187b0daf7f08ae9859f69202cedc951adbaeb016e1a6b564e263 -->
 
 Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、DropdownMenu 与锚定的表单面板共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 
@@ -67,6 +67,10 @@ SearchBox 也使用文档浮层。筛选组使用固定定位，但在 DOM 中�
 关闭请求是改变受控 `open` 的请求。父级更新后，适配器让实际面板与最终生效的 prop 保持一致。如果父级保持 `open=true`，面板保持打开，而不是留下已展开触发器与隐藏面板。原生 toggle 事件按同一策略处理。跟踪与关闭清理会捕获已挂载面板，因此卸载不依赖已被清空的 ref。
 
 带动效的原生模态对话框在关闭完成时恢复焦点。如果在退场期间按 Tab 或 Shift+Tab，对话框会立即关闭，同一次按键会按浏览器的正常焦点顺序从触发器继续导航。
+
+## 列表选项反馈
+
+Combobox（含搜索建议）、MultiSelect 和 Select 使用高亮底色与勾号标记已选项。Combobox 和 MultiSelect 使用另一层淡色来标记键盘导航的当前项，Command 命令面板也会高亮当前项。强制颜色模式下，虚拟焦点使用系统颜色的轮廓。选项反馈不改变浮层的材质、模糊或边缘。
 
 ## 共享元素动画
 

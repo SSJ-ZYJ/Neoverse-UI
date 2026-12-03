@@ -179,8 +179,12 @@
       --neoverse-pagination-current-press-background-color: var(
         --neoverse-material-solid-selection
       );
-      --neoverse-pagination-current-hover-background-image: var(--neoverse-solid-hover-wash);
-      --neoverse-pagination-current-press-background-image: var(--neoverse-solid-press-wash);
+      --neoverse-pagination-current-hover-background-image: var(
+        --neoverse-control-selection-neutral-hover-image
+      );
+      --neoverse-pagination-current-press-background-image: var(
+        --neoverse-control-selection-neutral-press-image
+      );
       --neoverse-pagination-current-shadow: none;
       --neoverse-pagination-current-filter: none;
     }
@@ -206,8 +210,12 @@
       --neoverse-pagination-current-press-background-color: var(
         --neoverse-material-frosted-selection
       );
-      --neoverse-pagination-current-hover-background-image: var(--neoverse-frosted-hover-wash);
-      --neoverse-pagination-current-press-background-image: var(--neoverse-frosted-press-wash);
+      --neoverse-pagination-current-hover-background-image: var(
+        --neoverse-control-selection-neutral-hover-image
+      );
+      --neoverse-pagination-current-press-background-image: var(
+        --neoverse-control-selection-neutral-press-image
+      );
       --neoverse-pagination-current-shadow: none;
       --neoverse-pagination-current-filter: none;
     }

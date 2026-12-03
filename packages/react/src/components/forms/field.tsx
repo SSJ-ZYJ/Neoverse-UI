@@ -61,6 +61,7 @@ export function UiField({
   return (
     <div
       {...props}
+      data-neoverse-size-motion=""
       className={mergeClassNames('ui-field', className)}
       data-validation={validation}
       data-disabled={disabled || undefined}

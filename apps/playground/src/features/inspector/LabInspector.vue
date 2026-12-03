@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attachLayoutSizeMotion } from '@neoverse-ui/motion';
 import { defaultMaterial, type Material } from '@neoverse-ui/tokens';
 import {
   type FormControlValue,
@@ -7,7 +8,7 @@ import {
   UiIconButton,
   UiSelect,
 } from '@neoverse-ui/vue';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { componentContracts } from '../../catalogue/compositions/contract-lab';
 import { appCopy, type Locale, localize, localized } from '../../content/playground-content';
 import { readMaterialFromSearch } from '../../runtime/material-runtime';
@@ -143,6 +144,22 @@ function selectMaterialScope(value: FormControlValue): void {
   const session = props.session;
   if (session) emit('editPreview', () => session.setMaterialScope(value), false);
 }
+
+const inspectorBodyRef = ref<HTMLElement | null>(null);
+let detachInspectorMotion: (() => void) | undefined;
+
+onMounted(() => {
+  if (inspectorBodyRef.value !== null) {
+    // The body owns one size-motion group: sections and compact controls opt in
+    // with the shared `data-neoverse-size-motion` markers, so language and
+    // property changes ride the same `spatial` role as the rest of the shell.
+    detachInspectorMotion = attachLayoutSizeMotion(inspectorBodyRef.value);
+  }
+});
+
+onBeforeUnmount(() => {
+  detachInspectorMotion?.();
+});
 </script>
 
 <template>
@@ -164,10 +181,16 @@ function selectMaterialScope(value: FormControlValue): void {
     </div>
   </header>
   <div
+    ref="inspectorBodyRef"
     v-scroll-edges
     class="playground-shell__panel-body playground-inspector scrollbar-immersive ui-scroll-top__viewport"
   >
-    <section aria-labelledby="inspector-information">
+    <section
+      aria-labelledby="inspector-information"
+      data-neoverse-layout-handoff="inspector-info"
+      data-neoverse-layout-handoff-resize
+      data-neoverse-size-motion
+    >
       <h3 id="inspector-information" class="playground-inspector__label">
         {{ localize(copy.information, locale) }}
       </h3>
@@ -203,14 +226,21 @@ function selectMaterialScope(value: FormControlValue): void {
           variant="ghost"
           surface="none"
           class="playground-inspector__frame-link"
+          data-neoverse-size-motion
         >
-          <span class="truncate">{{ localize(copy.frame, locale) }}</span>
+          <span class="truncate" data-neoverse-size-motion-label>{{
+            localize(copy.frame, locale)
+          }}</span>
           <template #trailing><LabIcon name="arrow-right" /></template>
         </UiAction>
       </template>
       <p v-else class="text-body-sm text-secondary">{{ localize(copy.overview, locale) }}</p>
     </section>
-    <section aria-labelledby="inspector-properties">
+    <section
+      aria-labelledby="inspector-properties"
+      data-neoverse-layout-handoff="inspector-props"
+      data-neoverse-size-motion
+    >
       <h3 id="inspector-properties" class="playground-inspector__label">
         {{ localize(copy.properties, locale) }}
       </h3>
@@ -223,6 +253,7 @@ function selectMaterialScope(value: FormControlValue): void {
           v-if="session.supportsMaterialScope"
           class="grid min-w-0 gap-1"
           data-specimen-control="materialScope"
+          data-neoverse-size-motion
         >
           <label for="inspector-control-material-scope" class="text-body-sm text-primary">
             {{ localize(copy.materialScope, locale) }}

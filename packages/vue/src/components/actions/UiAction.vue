@@ -68,6 +68,7 @@ function handleDisabledClick(event: MouseEvent): void {
   <!-- biome-ignore lint/a11y/noStaticElementInteractions: the polymorphic tag is a consumer-provided interactive destination. -->
   <component
     :is="tag"
+    data-neoverse-size-motion
     v-bind="{ ...forwardedAttrs, ...targetProps }"
     :aria-disabled="props.as === 'button' ? undefined : props.disabled || undefined"
     :tabindex="props.disabled ? -1 : (attrs.tabindex as number | string | undefined)"
@@ -79,7 +80,7 @@ function handleDisabledClick(event: MouseEvent): void {
     <span v-if="$slots.leading" class="ui-action__leading" aria-hidden="true">
       <slot name="leading" />
     </span>
-    <span class="ui-action__content"><slot /></span>
+    <span class="ui-action__content" data-neoverse-size-motion-label><slot /></span>
     <span v-if="$slots.trailing" class="ui-action__trailing" aria-hidden="true">
       <slot name="trailing" />
     </span>

@@ -164,6 +164,8 @@ export const expectedSelectors = [
   '.ui-segmented-control--rounded',
   '.ui-segmented-control__slider',
   '.ui-skeleton',
+  '.ui-skeleton-line',
+  '.ui-skeleton-lines',
   '.skeleton-surface',
   '.duration-fast',
   '.duration-standard',

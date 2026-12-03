@@ -240,6 +240,7 @@ export function UiCombobox({
           {...props}
           ref={inputRef}
           id={id}
+          data-neoverse-size-motion=""
           className={mergeClassNames(
             'ui-input ui-combobox__input',
             getSurfaceClass('auto', 'field'),

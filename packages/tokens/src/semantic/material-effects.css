@@ -44,6 +44,8 @@
       saturate(var(--neoverse-material-glass-subtle-saturation))
       contrast(var(--neoverse-material-backdrop-contrast))
       brightness(var(--neoverse-material-backdrop-brightness));
+    --neoverse-glass-readable-filter: var(--neoverse-material-glass-subtle-filter)
+      var(--neoverse-glass-readable-tone,);
     --neoverse-material-glass-elevated-filter: blur(var(--neoverse-material-glass-elevated-blur))
       saturate(var(--neoverse-material-glass-elevated-saturation))
       contrast(var(--neoverse-material-backdrop-contrast))
@@ -96,7 +98,7 @@
     --neoverse-form-control-focus-background: var(--neoverse-form-control-background);
     --neoverse-form-control-disabled-background: var(--neoverse-surface-inset-fill);
     --neoverse-form-control-readonly-background: var(--neoverse-surface-inset-fill);
-    --neoverse-form-control-filter: var(--neoverse-surface-inset-filter);
+    --neoverse-form-control-filter: var(--neoverse-glass-readable-filter);
     --neoverse-glass-field-interaction-fill: color-mix(
       in srgb,
       var(--neoverse-form-control-background),
@@ -110,7 +112,7 @@
     --neoverse-disclosure-hover-fill: var(--neoverse-reading-plate-fill);
     --neoverse-disclosure-open-fill: var(--neoverse-reading-plate-fill);
     --neoverse-disclosure-open-hover-fill: var(--neoverse-reading-plate-fill);
-    --neoverse-disclosure-filter: var(--neoverse-surface-inset-filter);
+    --neoverse-disclosure-filter: var(--neoverse-glass-readable-filter);
     --neoverse-table-background: var(--neoverse-surface-inset-fill);
     --neoverse-table-header-background: var(--neoverse-surface-inset-fill);
     --neoverse-table-stripe-background: var(--neoverse-surface-inset-fill);
@@ -122,9 +124,9 @@
     --neoverse-select-popover-background: var(--neoverse-material-glass-elevated-background);
     --neoverse-select-popover-filter: var(--neoverse-material-glass-elevated-filter);
     --neoverse-prose-quote-background: var(--neoverse-reading-plate-fill);
-    --neoverse-prose-quote-filter: var(--neoverse-surface-inset-filter);
+    --neoverse-prose-quote-filter: var(--neoverse-glass-readable-filter);
     --neoverse-prose-code-block-background: var(--neoverse-reading-plate-fill);
-    --neoverse-prose-code-block-filter: var(--neoverse-surface-inset-filter);
+    --neoverse-prose-code-block-filter: var(--neoverse-glass-readable-filter);
     --neoverse-effect-label-neutral-background: color-mix(
       in srgb,
       var(--neoverse-color-text-secondary) var(--neoverse-effect-label-fill-strength),
@@ -353,6 +355,28 @@
       in srgb,
       var(--neoverse-color-status-danger) var(--neoverse-material-glass-subtle-transparency),
       transparent
+    );
+  }
+
+  :root {
+    /* Lift only the dark navigation tint; its backdrop weight matches the other selections. */
+    --navigation-item-selection-tint: color-mix(
+      in srgb,
+      var(--neoverse-effect-choice-selected-fill-dark-opaque),
+      var(--neoverse-color-blue-200) 8%
+    );
+  }
+
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    :root {
+      --neoverse-glass-selection-opacity: var(--neoverse-effect-strength-28);
+    }
+  }
+
+  :where(.neoverse-prose blockquote) {
+    --neoverse-prose-quote-foreground: var(
+      --neoverse-glass-readable-secondary,
+      var(--neoverse-color-text-secondary)
     );
   }
 

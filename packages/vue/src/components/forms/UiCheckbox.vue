@@ -51,6 +51,7 @@ function onChange(event: Event) {
 <template>
   <span
     class="ui-choice ui-checkbox"
+    data-neoverse-size-motion
     :class="attrs.class"
     :style="attrs.style"
     :data-neoverse-material="attrs['data-neoverse-material']"

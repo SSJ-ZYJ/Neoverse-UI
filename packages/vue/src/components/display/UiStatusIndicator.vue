@@ -21,8 +21,8 @@ const classes = computed(() => [
 </script>
 
 <template>
-  <span :class="classes">
+  <span :class="classes" data-neoverse-size-motion>
     <i class="ui-status-indicator__dot" aria-hidden="true" />
-    <span class="ui-status-indicator__label"><slot /></span>
+    <span class="ui-status-indicator__label" data-neoverse-size-motion-label><slot /></span>
   </span>
 </template>

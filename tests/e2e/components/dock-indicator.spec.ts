@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { measureContrast } from '../../support/contrast';
 import { expect, test } from '../../support/e2e';
 
 /** The committed layout box of the indicator, independent of any flight. */
@@ -10,7 +11,11 @@ type IndicatorBox = {
 };
 
 /** One style write of the indicator while a flight is running. */
-type FlightSample = IndicatorBox & { transform: string };
+type FlightSample = IndicatorBox & {
+  transform: string;
+  backgroundOffset: number;
+  indicatorOffset: number;
+};
 
 /** The committed layout box the flight landed on. */
 type FlightCommit = { box: IndicatorBox };
@@ -49,6 +54,8 @@ const clickAndRecordIndicatorFlight = async (
 ): Promise<{ samples: FlightSample[]; commit: FlightCommit }> => {
   await indicator.evaluate((element) => {
     const node = element as HTMLElement;
+    const background = node.querySelector('.ui-dock__selection');
+    if (!background) throw new Error('The Dock selection background is missing');
     const samples: FlightSample[] = [];
     let started = false;
     let commit: FlightCommit | undefined;
@@ -60,8 +67,17 @@ const clickAndRecordIndicatorFlight = async (
     });
     const record = () => {
       if (commit) return;
+      const item = node.parentElement?.querySelector('.ui-navigation-item--active');
+      const marker = item?.querySelector('.ui-navigation-item__indicator');
+      if (!item || !marker) return;
       const box = readBox();
-      samples.push({ ...box, transform: node.style.transform });
+      samples.push({
+        ...box,
+        transform: node.style.transform,
+        backgroundOffset:
+          background.getBoundingClientRect().left - item.getBoundingClientRect().left,
+        indicatorOffset: node.getBoundingClientRect().left - marker.getBoundingClientRect().left,
+      });
       if (node.style.transform !== '') {
         started = true;
         return;
@@ -108,7 +124,11 @@ const clickAndRecordIndicatorFlight = async (
 const expectTransformFlight = (samples: FlightSample[], commit: FlightCommit): void => {
   const flying = samples.filter((sample) => sample.transform.includes('translate'));
   if (flying.length === 0) throw new Error('The indicator never started a transform flight');
+  expect(
+    Math.max(...flying.map(({ backgroundOffset }) => Math.abs(backgroundOffset))),
+  ).toBeGreaterThan(1);
   for (const sample of flying) {
+    expect(Math.abs(sample.backgroundOffset - sample.indicatorOffset)).toBeLessThan(0.5);
     // The layout box (left/width and offsetLeft/offsetWidth) excludes the
     // transform, so it must stay at the committed geometry while the plate
     // flies: a per-frame layout would move it with the animation.
@@ -176,8 +196,33 @@ test.describe('navigation', () => {
       expect(geometry.radius).toBe(geometry.markerRadius);
     };
 
+    const expectBackgroundOnActiveItem = async (dock: Locator): Promise<void> => {
+      const background = dock.locator('.ui-dock__selection');
+      const active = dock.locator('.ui-navigation-item--active');
+      await expect(background).toBeVisible();
+      await expect(active).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect
+        .poll(() =>
+          background.evaluate((element) => {
+            const item = element
+              .closest('.ui-control-surface__group--primary')
+              ?.querySelector('.ui-navigation-item--active');
+            if (!item) throw new Error('Active Dock item is missing');
+            const plate = element.getBoundingClientRect();
+            const target = item.getBoundingClientRect();
+            return Math.max(
+              Math.abs(plate.left - target.left),
+              Math.abs(plate.top - target.top),
+              Math.abs(plate.width - target.width),
+              Math.abs(plate.height - target.height),
+            );
+          }),
+        )
+        .toBeLessThan(0.5);
+    };
+
     for (const theme of ['light', 'dark'] as const) {
-      test(`the indicator glides on transform and settles on the active item in ${theme}`, async ({
+      test(`the Dock selection background and indicator glide together in ${theme}`, async ({
         page,
       }) => {
         await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -212,6 +257,7 @@ test.describe('navigation', () => {
           expect(commit.box.width).not.toBe(before.width);
           expect(commit.box).not.toEqual(before);
           await expectIndicatorOnActiveMarker(indicator);
+          await expectBackgroundOnActiveItem(dock);
         };
 
         await settleOn(1);
@@ -225,6 +271,7 @@ test.describe('navigation', () => {
           .poll(() => indicator.evaluate((element) => (element as HTMLElement).style.transform))
           .toBe('');
         await expectIndicatorOnActiveMarker(indicator);
+        await expectBackgroundOnActiveItem(dock);
         expect(errors).toEqual([]);
       });
     }
@@ -259,7 +306,7 @@ test.describe('navigation', () => {
       await settleInside(2);
     });
 
-    test('the indicator commits directly to the active item when motion is reduced', async ({
+    test('the Dock selection background and indicator land directly when motion is reduced', async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -272,6 +319,7 @@ test.describe('navigation', () => {
         '',
       );
       await expectIndicatorOnActiveMarker(indicator);
+      await expectBackgroundOnActiveItem(dock);
       const fraction = await indicator.evaluate((bar) => {
         const item = bar.parentElement?.querySelector('.ui-navigation-item--active');
         if (!item) throw new Error('Missing active Dock item');
@@ -300,12 +348,13 @@ test.describe('navigation', () => {
         .poll(() => indicator.evaluate((element) => (element as HTMLElement).style.transform))
         .toBe('');
       await expectIndicatorOnActiveMarker(indicator);
+      await expectBackgroundOnActiveItem(compact);
       expect(await indicator.evaluate((element) => (element as HTMLElement).offsetWidth)).toBe(
         compactWidth,
       );
     });
 
-    test('the React dock indicator shares the transform flight contract', async ({ page }) => {
+    test('the React Dock selection background and indicator glide together', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
@@ -323,7 +372,145 @@ test.describe('navigation', () => {
       expectTransformFlight(samples, commit);
       expect(commit.box).not.toEqual(before);
       await expectIndicatorOnActiveMarker(indicator);
+      await expectBackgroundOnActiveItem(dock);
       expect(errors).toEqual([]);
     });
   });
+});
+
+test.describe('Dock glass boundary', () => {
+  for (const [framework, url, selector, selectionDockSelector = selector] of [
+    [
+      'Vue',
+      '/frame?theme=dark&material=glass&lang=en#dock',
+      '[data-dock-specimen="standard"] .ui-dock',
+    ],
+    [
+      'React',
+      '/react-fixture?theme=dark&material=glass&lang=en&contract-fixtures=1',
+      '[data-react-adapter="UiDock"]',
+      '[data-parity-dock]',
+    ],
+  ] as const) {
+    test(`${framework}: the dark Glass Dock keeps one soft boundary on hover`, async ({ page }) => {
+      await page.goto(url);
+      const dock = page.locator(selector).first();
+      await dock.scrollIntoViewIfNeeded();
+      await expect(dock).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+      await expect(dock).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      const boundary = await dock.evaluate((element) => getComputedStyle(element).boxShadow);
+      expect(boundary).toContain('inset');
+
+      const canHover = await page.evaluate(() => matchMedia('(hover: hover)').matches);
+      if (canHover) {
+        await dock.hover();
+        await expect(dock).toHaveCSS('box-shadow', boundary);
+        await expect(dock).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+      }
+    });
+
+    test(`${framework}: the dark Glass Dock selection keeps one soft edge on hover`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(url);
+
+      const selectionDock = page.locator(selectionDockSelector);
+      const selection = selectionDock.locator('.ui-dock__selection');
+      const active = selectionDock.locator('.ui-navigation-item--active');
+      await expect(selection).toBeVisible();
+      await expect(selection).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+      await expect(selection).toHaveCSS('border-top-width', '0px');
+      const selectionShadow = await selection.evaluate(
+        (element) => getComputedStyle(element).boxShadow,
+      );
+      expect(selectionShadow).toContain('inset');
+      await expect(active).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      await expect(active).toHaveCSS('box-shadow', 'none');
+
+      const canHover = await page.evaluate(() => matchMedia('(hover: hover)').matches);
+      if (canHover) {
+        const plate = `${selectionDockSelector} .ui-dock__selection`;
+        const contrastTargets = [
+          { fill: plate },
+          { text: `${selectionDockSelector} .ui-navigation-item--active`, plate },
+        ];
+        const [rest] = await page.evaluate(measureContrast, contrastTargets);
+        const restFill = await selection.evaluate(
+          (element) => getComputedStyle(element).backgroundColor,
+        );
+        await expect(selection).toHaveCSS('transition-property', 'background-color');
+        await expect(selection).not.toHaveCSS('transition-duration', '0s');
+        await active.hover();
+        await expect(selection).not.toHaveCSS('background-color', restFill);
+        const hoverFill = await selection.evaluate(async (element) => {
+          await Promise.all(element.getAnimations().map((animation) => animation.finished));
+          return getComputedStyle(element).backgroundColor;
+        });
+        const [hover, label] = await page.evaluate(measureContrast, contrastTargets);
+        expect(hover?.ratio ?? 0).toBeGreaterThanOrEqual((rest?.ratio ?? 0) + 0.15);
+        expect(label?.ratio ?? 0).toBeGreaterThanOrEqual(4.5);
+        await expect(selection).toHaveCSS('border-top-width', '0px');
+        await expect(selection).toHaveCSS('box-shadow', selectionShadow);
+        await expect(active).toHaveCSS('box-shadow', 'none');
+        await page.mouse.down();
+        try {
+          await expect(selection).not.toHaveCSS('background-color', restFill);
+          await expect(selection).not.toHaveCSS('background-color', hoverFill);
+          await expect(selection).toHaveCSS('border-top-width', '0px');
+        } finally {
+          await page.mouse.up();
+        }
+        await page.mouse.move(0, 0);
+        await expect(selection).toHaveCSS('background-color', restFill);
+      }
+    });
+  }
+
+  for (const material of ['solid', 'frosted'] as const) {
+    test(`the Dock selection keeps ${material} feedback on hover and press`, async ({
+      page,
+      hasTouch,
+    }) => {
+      await page.goto(`/frame?theme=light&material=${material}&lang=en#dock`);
+      const dock = page.locator('[data-dock-specimen="standard"] .ui-dock');
+      const active = dock.locator('.ui-navigation-item--active');
+      const selection = dock.locator('.ui-dock__selection');
+      await expect(selection).toBeVisible();
+      await expect(selection).toHaveCSS('background-image', 'none');
+      if (hasTouch) {
+        await active.tap();
+        await expect(selection).toHaveCSS('background-image', 'none');
+        return;
+      }
+
+      const quietHover = await active.evaluate((element, material) => {
+        const color = getComputedStyle(element).getPropertyValue(
+          `--neoverse-material-${material}-hover`,
+        );
+        const reference = document.createElement('span').style;
+        reference.backgroundImage = `linear-gradient(${color}, ${color})`;
+        return reference.backgroundImage;
+      }, material);
+      await active.hover();
+      const hover = await selection.evaluate(
+        (element) => getComputedStyle(element).backgroundImage,
+      );
+      expect(hover).toMatch(/^linear-gradient\((\w+\([^()]+\)), \1\)$/);
+      expect(hover).not.toBe(quietHover);
+      await page.mouse.down();
+      try {
+        const press = await selection.evaluate(
+          (element) => getComputedStyle(element).backgroundImage,
+        );
+        expect(press).toMatch(/^linear-gradient\((\w+\([^()]+\)), \1\)$/);
+        expect(press).not.toBe(hover);
+      } finally {
+        await page.mouse.up();
+      }
+      await expect(selection).toHaveCSS('background-image', hover);
+      await page.mouse.move(0, 0);
+      await expect(selection).toHaveCSS('background-image', 'none');
+    });
+  }
 });

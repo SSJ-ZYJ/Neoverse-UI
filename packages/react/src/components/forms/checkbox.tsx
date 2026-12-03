@@ -30,6 +30,7 @@ export function UiCheckbox({
   return (
     <label
       className={mergeClassNames('ui-choice ui-checkbox', className)}
+      data-neoverse-size-motion=""
       data-validation={validation}
       data-disabled={disabled || undefined}
       data-readonly={readOnly || undefined}

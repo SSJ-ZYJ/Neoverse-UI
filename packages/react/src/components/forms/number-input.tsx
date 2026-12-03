@@ -43,6 +43,7 @@ export function UiNumberInput({
   ref: forwardedRef,
   onBlur,
   onKeyDown,
+  onPointerDown,
   ...rest
 }: UiNumberInputProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -114,6 +115,12 @@ export function UiNumberInput({
     inputRef.current?.focus({ preventScroll: true });
   }
 
+  function stepFromPointer(direction: number) {
+    // Stepping is a pointer gesture even though focus stays in the field.
+    if (inputRef.current) inputRef.current.dataset.neoverseFocusOrigin = 'pointer';
+    stepBy(direction);
+  }
+
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (rest.disabled) {
       onKeyDown?.(event);
@@ -143,6 +150,7 @@ export function UiNumberInput({
       <input
         {...rest}
         ref={inputRef}
+        data-neoverse-size-motion=""
         className={mergeClassNames('ui-input', getSurfaceClass('auto', 'field'), className)}
         type="text"
         inputMode="decimal"
@@ -156,7 +164,12 @@ export function UiNumberInput({
         aria-invalid={ariaInvalid || undefined}
         data-validation={validation}
         onChange={handleInput}
+        onPointerDown={(event) => {
+          event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
+          onPointerDown?.(event);
+        }}
         onBlur={(event) => {
+          delete event.currentTarget.dataset.neoverseFocusOrigin;
           commit();
           onBlur?.(event);
         }}
@@ -183,7 +196,7 @@ export function UiNumberInput({
             onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => {
               event.preventDefault();
-              stepBy(direction);
+              stepFromPointer(direction);
             }}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" className="ui-input-number__indicator">

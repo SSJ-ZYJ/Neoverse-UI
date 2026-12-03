@@ -327,7 +327,7 @@
       "name": "UiSkeleton",
       "vueType": "SkeletonProps",
       "reactType": "UiSkeletonProps",
-      "props": ["variant", "effect", "width", "height", "radius"]
+      "props": ["variant", "effect", "width", "height", "radius", "lines"]
     },
     {
       "name": "UiTerminalPrompt",

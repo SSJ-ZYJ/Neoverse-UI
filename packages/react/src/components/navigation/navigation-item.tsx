@@ -32,7 +32,10 @@ export function UiNavigationItem({
   if (asChild && !children)
     throw new Error('UiNavigationItem with asChild expects one routed element.');
   const content = (
-    <span className={`ui-navigation-item__label${compact ? ' sr-only' : ''}`}>
+    <span
+      className={`ui-navigation-item__label${compact ? ' sr-only' : ''}`}
+      data-neoverse-size-motion-label
+    >
       {label}
       {suffix}
     </span>

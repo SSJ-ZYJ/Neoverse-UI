@@ -367,10 +367,14 @@ html[data-startup-persistent] [data-playground-startup] {
   inline-size: 100%;
   max-inline-size: 100%;
   min-inline-size: 0;
-  /* The explorer uses a flat soft azure selection plate rather than the raised
-     neutral choice plate, keeping its rail on the same primary accent. */
+}
+
+/* Both the moving plate and links need the Explorer palette. */
+.playground-explorer,
+.playground-explorer__link {
   --neoverse-navigation-item-indicator-color: var(--neoverse-color-accent-primary);
   --neoverse-navigation-item-active-foreground: var(--neoverse-color-text-primary);
+  --neoverse-effect-choice-selected-hover-foreground: var(--neoverse-color-text-primary);
   --neoverse-navigation-item-active-background: none;
   --neoverse-navigation-item-active-fill: var(--neoverse-color-accent-soft);
   --neoverse-navigation-item-active-hover-background: linear-gradient(
@@ -378,11 +382,17 @@ html[data-startup-persistent] [data-playground-startup] {
     var(--neoverse-control-ghost-hover-background)
   );
   --neoverse-navigation-item-active-hover-fill: var(--neoverse-color-accent-soft);
+  --neoverse-navigation-item-active-hover-fill-opaque: var(
+    --neoverse-navigation-item-active-fill-opaque
+  );
   --neoverse-navigation-item-active-press-background: linear-gradient(
     var(--neoverse-control-ghost-active-background),
     var(--neoverse-control-ghost-active-background)
   );
   --neoverse-navigation-item-active-press-fill: var(--neoverse-color-accent-soft);
+  --neoverse-navigation-item-active-press-fill-opaque: var(
+    --neoverse-navigation-item-active-fill-opaque
+  );
   --neoverse-navigation-item-active-shadow: var(--neoverse-shadow-none);
   --neoverse-navigation-item-filter: none;
 }
