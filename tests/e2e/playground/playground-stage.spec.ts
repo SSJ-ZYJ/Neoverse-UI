@@ -1,5 +1,86 @@
 import { expect, test } from '@playwright/test';
 import { expectNoPageOverflow } from '../../support/e2e';
+import { chooseOption, showInspector } from '../../support/playground';
+
+test('Divider captions glide left and right as alignment changes', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?theme=light&material=solid&lang=en#content-divider');
+  const divider = page.locator('[data-specimen-divider]');
+  const inspector = await showInspector(page, testInfo.project.name === 'mobile');
+  await divider.evaluate((element) =>
+    element.style.setProperty('--neoverse-motion-spatial-duration', '1s'),
+  );
+  for (const [side, direction] of [
+    ['Start', -1],
+    ['End', 1],
+  ] as const) {
+    await chooseOption(inspector, 'align', side);
+    const [from, middle, to] = await divider.evaluate(async (element) => {
+      const tracks = element
+        .getAnimations({ subtree: true })
+        .filter(
+          (animation): animation is CSSTransition =>
+            animation instanceof CSSTransition && animation.transitionProperty === 'flex-grow',
+        );
+      if (tracks.length === 0) throw new Error('Divider alignment did not move');
+      for (const track of tracks) track.pause();
+      await Promise.all(tracks.map((track) => track.ready));
+      const caption = document.createRange();
+      caption.selectNodeContents(element);
+      function positionAt(progress: number): number {
+        for (const track of tracks) {
+          track.currentTime = Number(track.effect?.getTiming().duration) * progress;
+        }
+        return caption.getBoundingClientRect().left - element.getBoundingClientRect().left;
+      }
+      const samples = [positionAt(0), positionAt(0.25), positionAt(1)] as const;
+      for (const track of tracks) track.finish();
+      return samples;
+    });
+    expect(direction * (middle - from)).toBeGreaterThan(1);
+    expect(direction * (to - middle)).toBeGreaterThan(1);
+    if (side === 'Start') {
+      await chooseOption(inspector, 'align', 'Center');
+      await divider.evaluate(async (element) => {
+        await Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished));
+      });
+    }
+  }
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await chooseOption(inspector, 'align', 'Center');
+  expect(
+    await divider.evaluate((node) =>
+      ['::before', '::after'].map((pseudo) => getComputedStyle(node, pseudo).flexGrow),
+    ),
+  ).toEqual(['1', '1']);
+});
+
+test('an Inspector appearance change fades the preview and leaves the Inspector operable', async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?theme=light&material=solid&lang=en#status-feedback-badge');
+  const badge = page.locator('#status-feedback-badge .ui-badge');
+  await expect(badge).toHaveText('Neutral');
+  const inspector = await showInspector(page, testInfo.project.name === 'mobile');
+  const fading = page.waitForFunction(() =>
+    document.getAnimations().some((animation) => {
+      const effect = animation.effect;
+      return (
+        effect instanceof KeyframeEffect &&
+        !(animation instanceof CSSAnimation) &&
+        effect.target?.hasAttribute('data-specimen-variant-region') &&
+        effect.getKeyframes().some(({ opacity }) => Number(opacity) === 0)
+      );
+    }),
+  );
+  await chooseOption(inspector, 'variant', 'Danger');
+  await (await fading).dispose();
+  await expect(badge).toHaveText('Danger');
+  await inspector.getByRole('button', { name: 'Reset specimen' }).press('Enter');
+  await expect(badge).toHaveText('Neutral');
+});
 
 test.describe('playground stage', () => {
   test('the focused stage remains a plain canvas in both themes', async ({ page }) => {

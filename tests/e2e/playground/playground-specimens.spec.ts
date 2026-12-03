@@ -1,6 +1,48 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { chooseSearchFilter, expectSearchResults } from '../../support/e2e';
 import { chooseOption, showInspector } from '../../support/playground';
+
+test('inline project filters stay visible and retained results glide unless motion is reduced', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?theme=light&material=solid&lang=en#forms-search-box');
+  const form = page.locator('#forms-search-box [data-contract-searchbox]');
+  const query = form.getByRole('searchbox');
+  const filters = form.locator('[data-contract-searchbox-filter]');
+  const retained = form.locator('[data-contract-searchbox-result="beacon-api"]');
+  const offset = () =>
+    retained.evaluate((node) => {
+      const region = node.parentElement?.parentElement;
+      if (!region) throw new Error('Project list is missing');
+      return node.getBoundingClientRect().top - region.getBoundingClientRect().top;
+    });
+  await query.click();
+  await expect(filters.nth(0)).toBeVisible();
+  await expect(filters.nth(1)).toBeVisible();
+  await expect(filters.nth(0)).toHaveAttribute('aria-expanded', 'false');
+  await retained.evaluate(async (node) => {
+    await Promise.all(node.getAnimations().map(({ finished }) => finished));
+  });
+  const initial = await offset();
+  await form.evaluate((node) => node.style.setProperty('--neoverse-motion-spatial-duration', '1s'));
+  await query.fill('beacon');
+  expect(await offset()).toBeGreaterThan(1);
+  await expect.poll(offset).toBeLessThan(1);
+  await expectSearchResults(form, ['beacon-api', 'beacon-design']);
+  await query.fill('no matches');
+  await expect(form.locator('[data-contract-searchbox-empty]')).toBeVisible();
+  await query.fill('beacon');
+  expect(Math.abs(await offset())).toBeLessThan(1);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await query.fill('');
+  expect(Math.abs((await offset()) - initial)).toBeLessThan(1);
+  await chooseSearchFilter(form, 'team', 1);
+  await chooseSearchFilter(form, 'status', 2);
+  await expectSearchResults(form, ['atlas-archive']);
+});
 
 test('every Explorer specimen opens a nonempty, independently sized preview', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });

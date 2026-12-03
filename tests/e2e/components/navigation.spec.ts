@@ -38,6 +38,56 @@ test.describe('navigation', () => {
     expect(errors).toEqual([]);
   });
 
+  test('contents links glide to the target and preserve native anchor navigation', async ({
+    page,
+    hasTouch,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?theme=light&material=solid&lang=en#navigation-toc');
+    const stage = page.locator('#navigation-toc');
+    const pane = stage.locator('[data-specimen-reading-pane]');
+    const link = stage.locator('a[href="#spec-toc-validation"]');
+    const target = pane.locator('#spec-toc-validation');
+    const firstScroll = await pane.evaluateHandle((element) => {
+      const sample = { top: 0 };
+      element.addEventListener(
+        'scroll',
+        () => {
+          sample.top = element.scrollTop;
+        },
+        { once: true },
+      );
+      return sample;
+    });
+    if (hasTouch) await link.tap();
+    else await link.click();
+    await expect(page).toHaveURL(/#spec-toc-validation$/);
+    await expect
+      .poll(() =>
+        target.evaluate((section) => {
+          const scroller = section.parentElement;
+          if (!scroller) throw new Error('The reading pane is missing');
+          const paneTop = scroller.getBoundingClientRect().top + scroller.clientTop;
+          const margin = Number.parseFloat(getComputedStyle(section).scrollMarginTop);
+          return Math.abs(section.getBoundingClientRect().top - paneTop - margin);
+        }),
+      )
+      .toBeLessThan(2);
+    const firstTop = await firstScroll.evaluate(({ top }) => top);
+    await firstScroll.dispose();
+    expect(firstTop).toBeGreaterThan(0);
+    const finalTop = await pane.evaluate((element) => element.scrollTop);
+    expect(firstTop).toBeLessThan(finalTop - 1);
+    await expect(link).toHaveAttribute('aria-current', 'location');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await stage.locator('a[href="#spec-toc-overview"]').press('Enter');
+    await expect(page).toHaveURL(/#spec-toc-overview$/);
+    expect(await pane.evaluate((element) => element.scrollTop)).toBe(0);
+    await page.goBack();
+    await expect(page).toHaveURL(/#spec-toc-validation$/);
+  });
+
   test('breadcrumb hover paints a large readable plate without moving the trail', async ({
     page,
   }, testInfo) => {

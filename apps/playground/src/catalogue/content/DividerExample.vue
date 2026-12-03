@@ -30,7 +30,10 @@ const copy = {
         </span>
         <code class="text-caption text-muted">UiDivider</code>
       </div>
-      <div :class="props.configuration.orientation === 'vertical' && 'flex items-center'">
+      <div
+        :class="props.configuration.orientation === 'vertical' && 'flex items-center'"
+        data-specimen-variant-target
+      >
         <p class="m-0 text-body-sm text-secondary">{{ localize(copy.before, props.locale) }}</p>
         <UiDivider
           v-bind="props.configuration"

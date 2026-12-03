@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attachLayoutReflow } from '@neoverse-ui/motion';
 import {
   type AnchoredOverlayOptions,
   filterComboboxOptions,
@@ -42,6 +43,7 @@ const open = ref(false);
 const query = ref('');
 const activeIndex = ref(-1);
 let restoringInputFocus = false;
+let stopOptionReflow: (() => void) | undefined;
 const listboxId = `${useId()}-listbox`;
 const popoverSurfaceClass = getSurfaceClass('auto', 'overlay');
 
@@ -96,9 +98,12 @@ async function syncOverlay(value: boolean) {
   await nextTick();
   const options = overlayOptions();
   if (options === undefined) return;
+  stopOptionReflow?.();
+  stopOptionReflow = undefined;
   if (value && !blocked.value) {
     showAnchoredOverlay(options);
     bind(options.trigger);
+    stopOptionReflow = attachLayoutReflow(options.overlay, options.overlay, '*');
   } else {
     release();
     hideAnchoredOverlay(options);
@@ -139,7 +144,6 @@ function clearInputFocusOrigin(event: FocusEvent) {
 function close(focus = false) {
   if (!open.value) return;
   open.value = false;
-  query.value = '';
   activeIndex.value = -1;
   void syncOverlay(false);
   if (focus) focusInput();
@@ -249,6 +253,7 @@ watch(blocked, (value) => {
 });
 
 onBeforeUnmount(() => {
+  stopOptionReflow?.();
   release();
   const options = overlayOptions();
   if (options !== undefined) hideAnchoredOverlay(options);
@@ -312,8 +317,8 @@ onBeforeUnmount(() => {
           <button
             v-for="(option, index) in filtered"
             :id="`${listboxId}-option-${index}`"
-            :key="`${String(option.value)}-${index}`"
-            class="ui-combobox__option"
+            :key="`${String(option.value)}-${option.label}`"
+            class="ui-combobox__option nv-appear"
             type="button"
             tabindex="-1"
             role="option"
@@ -338,7 +343,9 @@ onBeforeUnmount(() => {
               <path d="m5 12 4 4L19 6" />
             </svg>
           </button>
-          <p v-if="filtered.length === 0" class="ui-combobox__empty">{{ props.emptyLabel }}</p>
+          <p v-if="filtered.length === 0" class="ui-combobox__empty nv-appear">
+            {{ props.emptyLabel }}
+          </p>
         </div>
       </div>
     </Teleport>

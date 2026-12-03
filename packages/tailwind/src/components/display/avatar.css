@@ -11,6 +11,7 @@
     vertical-align: middle;
     color: var(--neoverse-avatar-fallback-foreground);
     background: var(--neoverse-avatar-fallback-background);
+    transition: var(--neoverse-motion-shape-transition);
   }
   .ui-avatar--rounded {
     border-radius: var(--neoverse-avatar-rounded-radius);

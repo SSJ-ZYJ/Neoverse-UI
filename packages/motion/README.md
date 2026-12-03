@@ -37,6 +37,14 @@ Import the shared motion layer with:
    optional WebGL particle `dissolve` pipeline, all orchestrated by
    `startViewTransition()`.
 
+## Anchor scrolling
+
+Apply `.nv-scroll-smooth` to the element that scrolls, or to `html` for the
+document viewport. With nested scrolling regions, apply it to each region that
+needs to move. The browser animates native fragment navigation without changing
+anchor alignment, keyboard behavior, or history. Reduced motion keeps the jump
+immediate.
+
 ## Presence engine
 
 Pick a preset, and elements arrive and leave along the same path — an exit is
@@ -309,6 +317,7 @@ The Design Lab's Page transitions specimen demonstrates this with a work grid.
 - **Morph element matching (`[data-neoverse-page-morph]`)**: Mark persistent or corresponding elements across outgoing and incoming views with matching `data-neoverse-page-morph="<key>"` attributes. `variant: 'morph'` temporarily assigns deterministic `nv-morph-<key>` snapshot names (with duplicate-key protection and full cleanup on settle or cancel), and falls back to non-sticky WAAPI FLIP transforms when `document.startViewTransition` is unavailable.
 - **Scoped region (`target`, `scope`, `resizeTarget`)**: Pass `target` (with default `scope: 'auto'` or `'region'`) to assign `view-transition-name: nv-page` solely within that outlet while disabling the `root` snapshot. Surrounding docks, toolbars, and sidebars remain live and unclipped, and `::view-transition-group(nv-page)` inherits the outlet corner radius (`--neoverse-page-transition-radius`). Pass `scope: 'document'` and `background: 'surface'` (or a whole-page preset) to snapshot the whole root. When consecutive pages have different natural heights, `resizeTarget` (defaulting to `target`) smoothly animates the container height across pages once the transition snapshots are ready.
 - **Mask and blur fallbacks**: Without `CSS.registerProperty`, `curtain` falls back to `glide` and `iris` falls back to `depth` in View Transitions. Under `no-filter` or `@supports not (filter: blur(1px))`, `veil` and `depth` omit the blur pass cleanly.
+- **Live region (`nativeSnapshot: false`)**: Force the standard preset's WAAPI path on `target`, even when the browser supports native View Transitions. Use this for local edits that must remain inside the region's own clipping and stacking order.
 - **WAAPI outlet fallback**: Without `document.startViewTransition`, passing `target` animates the incoming view via the Web Animations API (`fill: 'none'`) so Glass backdrop sampling is never locked after settle.
 
 ### Particle dissolve (`variant: 'dissolve'`)

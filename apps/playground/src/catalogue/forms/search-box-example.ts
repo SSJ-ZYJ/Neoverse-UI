@@ -2,6 +2,10 @@ import { type Locale, localize, localized } from '../../content/locale';
 
 const labels = {
   query: localized('Search projects', '搜索项目'),
+  suggestions: localized('Project suggestions', '项目搜索建议'),
+  suggestionPlaceholder: localized('Search projects…', '输入项目名称、团队或状态…'),
+  suggestionToggle: localized('Show project suggestions', '显示项目搜索建议'),
+  inline: localized('Filter the project list', '筛选项目列表'),
   placeholder: localized('Search by project name…', '按项目名称搜索…'),
   clear: localized('Clear search', '清空搜索'),
   filters: localized('Filters', '筛选条件'),
@@ -83,17 +87,23 @@ const projects = [
 ] as const;
 
 function createSearchCatalogue(locale: Locale) {
+  const localizedProjects = projects.map(({ id, name, team, status }) => ({
+    id,
+    name: localize(name, locale),
+    team,
+    teamLabel: localize(teams[team], locale),
+    status,
+    statusLabel: localize(statuses[status], locale),
+  }));
   return {
     labels,
     teams: searchTeams.map(({ value, label }) => ({ value, label: localize(label, locale) })),
     statuses: searchStatuses.map(({ value, label }) => ({ value, label: localize(label, locale) })),
-    projects: projects.map(({ id, name, team, status }) => ({
-      id,
-      name: localize(name, locale),
-      team,
-      teamLabel: localize(teams[team], locale),
-      status,
-      statusLabel: localize(statuses[status], locale),
+    projects: localizedProjects,
+    suggestions: localizedProjects.map(({ id, name, teamLabel, statusLabel }) => ({
+      value: id,
+      label: name,
+      description: `${teamLabel} · ${statusLabel}`,
     })),
   };
 }

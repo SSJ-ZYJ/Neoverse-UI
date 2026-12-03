@@ -457,6 +457,42 @@ test.describe('forms', () => {
     await expect.poll(fillOpacity).toBe(1);
   });
 
+  test('project suggestions narrow as the user types and support keyboard and pointer selection', async ({
+    page,
+    hasTouch,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?theme=dark&material=solid&lang=zh#forms-search-box');
+    const input = page.locator('[data-specimen-search-suggestions]').getByRole('combobox');
+    await input.press('ArrowDown');
+    const panel = await controlledPanel(input);
+    await expect(panel).toHaveCSS('opacity', '1');
+    await panel.evaluate((node) =>
+      node.style.setProperty('--neoverse-motion-spatial-duration', '1s'),
+    );
+    const height = () => panel.evaluate((node) => node.getBoundingClientRect().height);
+    await input.fill('图谱');
+    const changingHeight = await height();
+    await expect.poll(height).toBeLessThan(changingHeight - 8);
+    await expect(panel.getByRole('option')).toHaveText([/图谱接口/, /图谱设计系统/, /图谱迁移/]);
+    await input.press('ArrowDown');
+    await input.press('Enter');
+    await expect(input).toHaveValue('图谱设计系统');
+    await expect(panel).toBeHidden();
+
+    await input.fill('信标');
+    const suggestion = panel.getByRole('option', { name: /信标样式指南/ });
+    if (hasTouch) await suggestion.tap();
+    else await suggestion.click();
+    await expect(input).toHaveValue('信标样式指南');
+    await input.fill('没有对应的名字');
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('option')).toHaveCount(0);
+    await expect(panel).toContainText('没有匹配的项目');
+    await input.press('Escape');
+    await expect(panel).toBeHidden();
+  });
+
   for (const adapter of adapters) {
     test(`${adapter.name}: SearchBox filters results and clears only the query`, async ({
       page,

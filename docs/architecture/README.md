@@ -441,6 +441,11 @@ that is itself the specimen retains its configured material. Button, IconButton,
 and Action preview sessions let the Inspector switch corners without adding
 a corner prop to their public API.
 
+Discrete appearance choices in the Inspector use Motion's live region fade; no
+snapshot can cover the shell or Inspector. Live geometry changes, such as
+Divider label alignment, use the component's spatial motion instead. Reduced
+motion applies both kinds of edit without a visible transition.
+
 A focused specimen exposes a move handle in the stage header: drag it, or use the arrow keys with Shift for a larger step, to place the component anywhere inside the stage; Home or a double-click recenters it. Movement translates the preview directly, so it never joins the specimen's tab order, never wraps the component in a shrink-to-fit container, and never creates a backdrop root around nested Aurora Glass. The isolated `/frame` route paints its comparison stages with the same optical field, so a specimen keeps one backdrop language between the shell and its isolated render.
 
 Focused previews start at 100%. The Stage zoom slider scales continuously from

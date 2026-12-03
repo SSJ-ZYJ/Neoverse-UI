@@ -27,7 +27,7 @@ const props = defineProps<{
   specimen: LabSpecimen | undefined;
   session: SpecimenSession | undefined;
 }>();
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: []; editPreview: [update: () => void, fade: boolean] }>();
 const copy = {
   information: localized('Information', '信息'),
   overview: localized(
@@ -106,8 +106,42 @@ const frameHref = computed(() => {
   return `/frame?${query}#${selection.value.id}`;
 });
 
+const visualChoices = new Set([
+  'appearance',
+  'corner',
+  'density',
+  'measure',
+  'orientation',
+  'placeholder',
+  'surface',
+  'tone',
+  'variant',
+]);
+
+function usesPreviewFade(field: SpecimenField): boolean {
+  return (
+    field.source === 'props' &&
+    (field.kind === 'select' || field.kind === 'boolean') &&
+    (field.group === 'appearance' || field.group === 'layout' || visualChoices.has(field.key))
+  );
+}
+
+function editField(field: SpecimenField, value: unknown): void {
+  const session = props.session;
+  if (!session || Object.is(value, field.value)) return;
+  emit('editPreview', () => session.edit(field.source, field.key, value), usesPreviewFade(field));
+}
+
+function resetSpecimen(): void {
+  const session = props.session;
+  if (!session) return;
+  const fade = session.fields.some((field) => field.edited && usesPreviewFade(field));
+  emit('editPreview', () => session.reset(), fade);
+}
+
 function selectMaterialScope(value: FormControlValue): void {
-  props.session?.setMaterialScope(value);
+  const session = props.session;
+  if (session) emit('editPreview', () => session.setMaterialScope(value), false);
 }
 </script>
 
@@ -220,10 +254,10 @@ function selectMaterialScope(value: FormControlValue): void {
             :key="`${specimen?.id}-${field.source}-${field.key}`"
             :field="field"
             :locale="locale"
-            @edit="session.edit(field.source, field.key, $event)"
+            @edit="editField(field, $event)"
           />
         </div>
-        <UiButton variant="secondary" size="sm" class="justify-self-start" @click="session.reset()">
+        <UiButton variant="secondary" size="sm" class="justify-self-start" @click="resetSpecimen">
           {{ localize(copy.reset, locale) }}
         </UiButton>
       </template>

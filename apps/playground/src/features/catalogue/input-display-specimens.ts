@@ -77,8 +77,8 @@ export const formAndSurfaceBottomSpecimens = [
     preview: interactive.searchBox,
     label: localized('Search box', '搜索框'),
     description: localized(
-      'Search a project catalogue and refine results with independent team and status filters.',
-      '搜索项目，并按团队和状态分别筛选结果。',
+      'Find a project in the suggestion dropdown, or filter the full list by name, team and status.',
+      '从下拉建议中查找项目，或按名称、团队和状态筛选项目列表。',
     ),
     apiNames: ['UiSearchBox'],
     tags: ['form', 'search', 'filter', 'clear', 'keyboard'],

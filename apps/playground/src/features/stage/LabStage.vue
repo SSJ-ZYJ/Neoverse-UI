@@ -227,6 +227,7 @@ const overviewSummary = computed(() =>
       </header>
       <div
         class="playground-stage__specimen-content"
+        data-specimen-variant-region
         :data-neoverse-material="
           session?.supportsMaterialScope && session.materialScope !== 'inherit'
             ? session.materialScope

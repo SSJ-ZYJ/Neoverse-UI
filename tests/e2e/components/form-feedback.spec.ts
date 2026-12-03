@@ -493,6 +493,23 @@ for (const adapter of adapters) {
       await expect.poll(() => entry.evaluate((state) => state.started)).toBe(true);
       await entry.dispose();
       await expect(panel).toHaveCSS('opacity', '1');
+      if (component === 'UiCombobox') {
+        const option = panel.getByRole('option', { name: /^Engineering/ });
+        const optionTop = () =>
+          option.evaluate((node) => {
+            const bounds = node.parentElement?.getBoundingClientRect();
+            return node.getBoundingClientRect().top - (bounds?.top ?? Number.NaN);
+          });
+        await panel.evaluate((node) =>
+          node.style.setProperty('--neoverse-motion-spatial-duration', '1s'),
+        );
+        await trigger.fill('Engineering');
+        expect(await optionTop()).toBeGreaterThan(20);
+        await expect.poll(optionTop).toBeLessThan(12);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await trigger.fill('');
+        expect(await optionTop()).toBeGreaterThan(20);
+      }
       await expect(panel).toHaveCSS('background-image', 'none');
       expect(
         await panel.evaluate((node) => getComputedStyle(node, '::after').backgroundImage),

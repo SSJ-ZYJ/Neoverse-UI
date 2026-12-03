@@ -1,3 +1,4 @@
+import { attachLayoutReflow } from '@neoverse-ui/motion';
 import {
   type AnchoredOverlayOptions,
   filterComboboxOptions,
@@ -112,10 +113,10 @@ export function UiCombobox({
     if (open && !blocked) {
       showAnchoredOverlay(options);
       bind(trigger);
-    } else {
-      release();
-      hideAnchoredOverlay(options);
+      return attachLayoutReflow(overlay, overlay, '*');
     }
+    release();
+    hideAnchoredOverlay(options);
   }, [open, blocked]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: The binding is released once on unmount.
@@ -153,7 +154,6 @@ export function UiCombobox({
 
   function close(focus = false) {
     setOpen(false);
-    setQuery('');
     setActiveIndex(-1);
     if (focus) focusInput();
   }
@@ -315,7 +315,7 @@ export function UiCombobox({
             <button
               key={`${String(option.value)}-${option.label}`}
               id={`${listboxId}-option-${index}`}
-              className="ui-combobox__option"
+              className="ui-combobox__option nv-appear"
               type="button"
               tabIndex={-1}
               role="option"
@@ -338,7 +338,9 @@ export function UiCombobox({
               ) : null}
             </button>
           ))}
-          {filtered.length === 0 ? <p className="ui-combobox__empty">{emptyLabel}</p> : null}
+          {filtered.length === 0 ? (
+            <p className="ui-combobox__empty nv-appear">{emptyLabel}</p>
+          ) : null}
         </div>
       </FormOverlayPortal>
 

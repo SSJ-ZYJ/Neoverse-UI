@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 6d117ec28763cd7ffe617728158cdf31286cc09cbd5499c39b911144685dedef -->
+<!-- Source-SHA256: 2c83e74cbe243f9514d072a4777acb08088b509cbbf7934023323b22ced0b43a -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -26,6 +26,10 @@ bun add @neoverse-ui/motion
 3. **Presence 引擎**（`.nv-*` 类）：为所有框架提供统一的入场/出场行为，由 `data-neoverse-motion` 预设属性驱动。
 4. **布局宽度动效**：`captureLayoutWidths` / `animateLayoutWidths` 让一组盒子在内容尺寸变化时保持同步。
 5. **页面切换动画**：由 `startViewTransition()` 编排的 9 种标准 View Transition 预设（`fade`、`glide`、`slide`、`push`、`depth`、`veil`、`curtain`、`iris`、`morph`），支持 `nv-page` / `nv-morph-*` 快照与 WAAPI 回退，并保留可选的 WebGL 粒子 `dissolve` 管线。
+
+## 锚点滚动
+
+将 `.nv-scroll-smooth` 加到实际滚动的元素上；如果滚动的是文档视口，则加到 `html` 上。滚动区域嵌套时，为每个需要移动的区域添加该类。浏览器负责锚点滚动动画，保留原生对齐位置、键盘行为和历史记录。启用减少动态效果时，锚点立即跳转。
 
 ## Presence 引擎
 
@@ -195,6 +199,7 @@ Design Lab 的“页面切换”样例展示作品网格的往返效果。
 - **平滑元素匹配（`[data-neoverse-page-morph]`）**：在前后两页对应的持久或同类元素上标注相同的 `data-neoverse-page-morph="<key>"` 属性。启用 `variant: 'morph'` 时，运行时会临时分配确定性的 `nv-morph-<key>` 快照名（带重名去重保护并在结束或中断时自动清理）；当 `document.startViewTransition` 不可用时，回退为非粘滞的 WAAPI FLIP 变换。
 - **局部区域快照（`target`、`scope`、`resizeTarget`）**：传入 `target`（`scope` 默认 `'auto'`，也可显式指定 `'region'`）时，仅在该容器范围内分配 `view-transition-name: nv-page` 并停用 `root` 快照。外围导航栏、工具栏与侧栏保持实时可交互，且 `::view-transition-group(nv-page)` 会继承容器圆角（`--neoverse-page-transition-radius`）。使用 `scope: 'document'` 且传入 `background: 'surface'`（或整体预设）时可对整页根视图做快照。相邻页面自然高度不一致时，`resizeTarget`（默认随 `target`）会在切换快照就绪后平滑伸缩容器高度。
 - **遮罩与模糊回退**：缺少 `CSS.registerProperty` 时，View Transitions 中的 `curtain` 自动回退为 `glide`，`iris` 自动回退为 `depth`。在 `no-filter` 或 `@supports not (filter: blur(1px))` 下，`veil` 与 `depth` 会跳过模糊通道。
+- **实时区域（`nativeSnapshot: false`）**：即使浏览器支持原生 View Transitions，也在 `target` 上使用标准预设的 WAAPI 路径。局部编辑需要保留容器自身的裁剪与层叠顺序时，可以使用此选项。
 - **WAAPI 局部回退**：不支持 `document.startViewTransition` 且传入 `target` 时，通过 Web Animations API（`fill: 'none'`）播放新页面入场，确保结束后不锁定极光玻璃的背景采样。
 
 ### 粒子消散（`variant: 'dissolve'`）

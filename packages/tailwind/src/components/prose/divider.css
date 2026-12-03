@@ -113,6 +113,14 @@
     }
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-divider--label::before,
+    .ui-divider--label::after {
+      transition: flex-grow var(--neoverse-motion-spatial-duration)
+        var(--neoverse-motion-spatial-easing);
+    }
+  }
+
   .ui-divider--start::before,
   .ui-divider--end::after {
     flex-grow: 0;

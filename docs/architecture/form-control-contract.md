@@ -102,6 +102,10 @@ and trailing whitespace removed. Empty queries show all options. With
 `allowCustom`, an exact existing label is not offered as a custom value,
 even if the custom predicate excludes that option.
 
+Filtering an open Combobox animates the listbox height and moves retained options
+to their new positions. New options fade in place. Reduced motion applies
+filter changes immediately.
+
 `UiDatePicker` infers the first column of the calendar from `locale`, or the
 environment's locale when it is omitted. `firstDayOfWeek` overrides it with a
 number from `0` (Sunday) to `6` (Saturday). Home and End use the same week

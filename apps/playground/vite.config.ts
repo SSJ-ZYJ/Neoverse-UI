@@ -51,7 +51,12 @@ const playgroundDocuments = (): Plugin => ({
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/assets/' : '/',
   appType: 'custom',
-  plugins: command === 'serve' ? [vue(), react(), playgroundDocuments()] : [vue()],
+  plugins: [
+    // Keep the native landmark even though Vue's HTML tag registry omits it.
+    vue({ template: { compilerOptions: { isCustomElement: (tag) => tag === 'search' } } }),
+    command === 'serve' && react(),
+    command === 'serve' && playgroundDocuments(),
+  ],
   server: {
     port: Number(process.env.PORT ?? 3000),
   },

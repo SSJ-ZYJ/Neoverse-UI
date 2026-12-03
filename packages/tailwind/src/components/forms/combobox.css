@@ -68,6 +68,7 @@
 
   .ui-overlay-panel.ui-combobox__popover.ui-overlay-panel--fallback-open {
     display: grid;
+    align-content: start;
   }
 
   .ui-combobox__option {

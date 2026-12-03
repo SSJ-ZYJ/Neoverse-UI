@@ -79,6 +79,8 @@ export interface ViewTransitionOptions {
   origin?: PageTransitionOrigin | null;
   /** Whether to transition the full document or only `target`. */
   scope?: PageTransitionScope;
+  /** Set false to animate the live region without native View Transition snapshots. */
+  nativeSnapshot?: boolean;
   /** Which choreography to run when dissolving; see `ParticlePipelinePreference`. */
   particle?: ParticlePipelinePreference;
   /** Element captured into particles; defaults to `target` or `[data-neoverse-dissolve]`. */
@@ -240,6 +242,7 @@ export async function startViewTransition(
     background = 'auto',
     origin = null,
     scope = 'auto',
+    nativeSnapshot = true,
     particle = true,
     dissolveSource,
   } = options;
@@ -299,10 +302,10 @@ export async function startViewTransition(
 
   const standardVariant: Exclude<PageTransitionVariant, 'dissolve'> =
     selectedVariant === 'dissolve' ? 'fade' : selectedVariant;
-  const effectiveVariant =
-    typeof document.startViewTransition === 'function'
-      ? resolveStandardVariant(standardVariant)
-      : standardVariant;
+  const useNativeSnapshot = nativeSnapshot && typeof document.startViewTransition === 'function';
+  const effectiveVariant = useNativeSnapshot
+    ? resolveStandardVariant(standardVariant)
+    : standardVariant;
   const candidateTarget =
     target ?? (options.variant !== undefined ? (dissolveSource ?? null) : null);
   const surfaceTarget =
@@ -318,7 +321,7 @@ export async function startViewTransition(
 
   const morphScope: ParentNode = regionTarget ?? root;
 
-  if (typeof document.startViewTransition !== 'function') {
+  if (!useNativeSnapshot) {
     const morphRects: Map<string, CapturedMorphRect> | null =
       effectiveVariant === 'morph' ? captureMorphRects(morphScope, morphKey) : null;
     await runUpdate();

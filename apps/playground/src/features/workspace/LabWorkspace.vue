@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { startViewTransition } from '@neoverse-ui/motion';
 import { isMaterial, layoutBreakpoints } from '@neoverse-ui/tokens';
 import { UiDrawer } from '@neoverse-ui/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
@@ -150,6 +151,35 @@ const workspace = ref<HTMLElement | null>(null);
 const focusReveal = ref(false);
 let returnFocus: HTMLElement | null = null;
 let focusFrame = 0;
+
+function editPreview(update: () => void, fade: boolean): void {
+  if (!fade) {
+    update();
+    return;
+  }
+
+  const region = workspace.value?.querySelector<HTMLElement>('[data-specimen-variant-region]');
+  const target = region?.querySelector<HTMLElement>('[data-specimen-variant-target]') ?? region;
+  if (!target?.getClientRects().length) {
+    update();
+    return;
+  }
+
+  void startViewTransition(
+    async () => {
+      update();
+      await nextTick();
+    },
+    {
+      variant: 'fade',
+      scope: 'region',
+      target,
+      contentTarget: target,
+      resizeTarget: null,
+      nativeSnapshot: false,
+    },
+  );
+}
 
 function revealFocus(): void {
   focusReveal.value = true;
@@ -319,7 +349,7 @@ onBeforeUnmount(() => {
     <main
       ref="workspace"
       data-design-lab-workspace
-      class="playground-shell__workspace scrollbar-immersive"
+      class="playground-shell__workspace scrollbar-immersive nv-scroll-smooth"
       :data-stage-background="stageBackground"
       aria-labelledby="stage-title"
     >
@@ -368,6 +398,7 @@ onBeforeUnmount(() => {
         :specimen="specimen"
         :session="session"
         @close="closePanel()"
+        @edit-preview="editPreview"
       />
     </UiDrawer>
   </div>

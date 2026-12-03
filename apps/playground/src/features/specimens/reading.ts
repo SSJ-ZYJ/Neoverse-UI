@@ -146,7 +146,7 @@ export const tableOfContents = defineSpecimen<
           'div',
           {
             class:
-              'grid max-h-96 gap-12 overflow-auto rounded-panel border border-subtle bg-surface-subtle p-6',
+              'nv-scroll-smooth grid max-h-96 gap-12 overflow-auto rounded-panel border border-subtle bg-surface-subtle p-6',
             'data-specimen-reading-pane': '',
             onScroll: ({ currentTarget }: Event) => {
               if (currentTarget instanceof HTMLElement) {
