@@ -202,6 +202,62 @@ describe('attachSelectionPlate', () => {
     detach();
   });
 
+  test('clamps the plate to a collapsing disclosure ancestor', async () => {
+    const { win, track, indicator, first } = createTrack();
+    const doc = win.document;
+    const list = doc.createElement('ul');
+    list.style.overflow = 'hidden';
+    first.parentElement?.insertBefore(list, first);
+    list.append(first);
+    let clipHeight = 40;
+    Object.defineProperty(list, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => box(20, 40, 180, clipHeight),
+    });
+    Object.defineProperty(list, 'offsetWidth', { configurable: true, value: 180 });
+    Object.defineProperty(list, 'offsetHeight', { configurable: true, value: 40 });
+    Object.defineProperty(list, 'clientWidth', { configurable: true, value: 180 });
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 40 });
+
+    let running = false;
+    const animation = {
+      playState: 'running',
+      effect: {
+        target: list,
+        getKeyframes: () => [{ height: '40px' }, { height: '0px' }],
+        getComputedTiming: () => ({ endTime: 200 }),
+      },
+    } as unknown as Animation;
+    Object.defineProperty(track, 'getAnimations', {
+      configurable: true,
+      value: () => (running ? [animation] : []),
+    });
+
+    const detach = attachSelectionPlate(track, indicator, '.active');
+    await frame(win);
+    await frame(win);
+    expect(indicator.style.getPropertyValue('--neoverse-selection-height')).toBe('32px');
+
+    // The disclosure has started; only the top 10px of the selected row remains
+    // inside the clipped list. The plate must shrink with it.
+    running = true;
+    clipHeight = 10;
+    list.style.overflow = 'clip';
+    await Promise.resolve();
+    await frame(win);
+    await frame(win);
+    expect(indicator.style.getPropertyValue('--neoverse-selection-block-offset')).toBe('18px');
+    expect(indicator.style.getPropertyValue('--neoverse-selection-height')).toBe('10px');
+
+    clipHeight = 0;
+    list.style.overflow = 'hidden';
+    await Promise.resolve();
+    await frame(win);
+    await frame(win);
+    expect(indicator.dataset.ready).toBe('false');
+    detach();
+  });
+
   test('keeps the spatial transition for paint-only animations', async () => {
     const { win, track, indicator, first } = createTrack();
     const doc = win.document;

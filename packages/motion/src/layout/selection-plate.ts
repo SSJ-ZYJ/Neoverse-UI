@@ -111,6 +111,48 @@ export function attachSelectionPlate(
     return scale;
   }
 
+  // The plate lives above nested layout wrappers, so its own box is not clipped
+  // by a collapsing disclosure or a nested scrollport the way the selected item
+  // is. Intersect the measured rect with those clipping ancestors between the
+  // item and the track; the plate then shrinks with the visible row instead of
+  // lingering over empty space.
+  function visibleSelectionRect(selected: HTMLElement): {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly scale: number;
+  } {
+    const selectedRect = selected.getBoundingClientRect();
+    let left = selectedRect.left;
+    let top = selectedRect.top;
+    let right = selectedRect.right;
+    let bottom = selectedRect.bottom;
+    for (
+      let ancestor = selected.parentElement;
+      ancestor !== null && ancestor !== track;
+      ancestor = ancestor.parentElement
+    ) {
+      const style = ownerView.getComputedStyle(ancestor);
+      const overflowX = style.overflowX || style.overflow;
+      const overflowY = style.overflowY || style.overflow;
+      if (
+        (overflowX === '' || overflowX === 'visible') &&
+        (overflowY === '' || overflowY === 'visible')
+      ) {
+        continue;
+      }
+      const clip = ancestor.getBoundingClientRect();
+      const scaleX = ancestor.offsetWidth > 0 ? clip.width / ancestor.offsetWidth : 1;
+      const scaleY = ancestor.offsetHeight > 0 ? clip.height / ancestor.offsetHeight : 1;
+      left = Math.max(left, clip.left + ancestor.clientLeft * scaleX);
+      right = Math.min(right, clip.left + (ancestor.clientLeft + ancestor.clientWidth) * scaleX);
+      top = Math.max(top, clip.top + ancestor.clientTop * scaleY);
+      bottom = Math.min(bottom, clip.top + (ancestor.clientTop + ancestor.clientHeight) * scaleY);
+    }
+    return { left, top, right, bottom, scale: cumulativeScale(track) };
+  }
+
   function write(name: string, value: string): void {
     if (indicator.style.getPropertyValue(name) !== value) {
       indicator.style.setProperty(name, value);
@@ -145,8 +187,10 @@ export function attachSelectionPlate(
       return;
     }
     const trackRect = track.getBoundingClientRect();
-    const selectedRect = selected.getBoundingClientRect();
-    if (selectedRect.width === 0 || selectedRect.height === 0) {
+    const selectedRect = visibleSelectionRect(selected);
+    const width = selectedRect.right - selectedRect.left;
+    const height = selectedRect.bottom - selectedRect.top;
+    if (width <= 0 || height <= 0) {
       previousSelected = undefined;
       ownerView.cancelAnimationFrame(readyFrame);
       ready = false;
@@ -160,7 +204,7 @@ export function attachSelectionPlate(
       previousSelected !== undefined &&
       previousSelected.closest(groupSelector) !== selected.closest(groupSelector);
     const following = layoutInMotion();
-    const scale = cumulativeScale(track);
+    const { scale } = selectedRect;
     const offset =
       (selectedRect.left - trackRect.left) / scale - track.clientLeft + track.scrollLeft;
     const blockOffset =
@@ -168,8 +212,8 @@ export function attachSelectionPlate(
     if (following || crossesGroup) indicator.dataset.instant = '';
     write('--neoverse-selection-offset', `${offset}px`);
     write('--neoverse-selection-block-offset', `${blockOffset}px`);
-    write('--neoverse-selection-width', `${selectedRect.width / scale}px`);
-    write('--neoverse-selection-height', `${selectedRect.height / scale}px`);
+    write('--neoverse-selection-width', `${width / scale}px`);
+    write('--neoverse-selection-height', `${height / scale}px`);
     previousSelected = selected;
     if (following) {
       // Follow the moving layout for as long as it animates; the run ends on the
@@ -205,7 +249,9 @@ export function attachSelectionPlate(
     if (selected) resize.observe(selected);
   };
 
-  const changes = new ownerView.MutationObserver(() => {
+  const changes = new ownerView.MutationObserver((records) => {
+    // The plate publishes its own inline geometry; that is not a track change.
+    if (records.every((record) => record.target === indicator)) return;
     observeSizes();
     schedule();
   });
@@ -213,7 +259,9 @@ export function attachSelectionPlate(
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ['class', 'aria-current', 'aria-selected', 'hidden'],
+    // Disclosure motion writes inline height/overflow before animating; that
+    // first mutation starts the frame loop that follows the clipping region.
+    attributeFilter: ['class', 'aria-current', 'aria-selected', 'hidden', 'style'],
   });
   observeSizes();
   measure();
