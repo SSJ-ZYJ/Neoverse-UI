@@ -1,6 +1,6 @@
 import { createNativeGlassRenderer, supportsNativeRefraction } from '../native.js';
 import type { GlassRenderer, GlassRendererOptions, GlassSuspendOptions } from '../types.js';
-import { GlassFrameScheduler, glassMotionEvents } from './frame-scheduler.js';
+import { GlassFrameScheduler } from './frame-scheduler.js';
 import {
   glassRendererAttribute,
   isDecorativeMotionMutation,
@@ -29,6 +29,7 @@ import {
   resolveDevicePixelRatio,
   syncCanvasDrawingSize,
 } from './viewport.js';
+import { getDocument, getWindow, observeGlassViewport } from './viewport-observation.js';
 import {
   createChromaCanvasResources,
   createWebGLPassResources,
@@ -43,25 +44,13 @@ export { glassRendererAttribute };
 const reducedTransparencyQuery = '(prefers-reduced-transparency: reduce)';
 const systemDarkQuery = '(prefers-color-scheme: dark)';
 
-type GlassWindow = Window & {
-  CSS?: Pick<typeof CSS, 'supports'>;
-  ResizeObserver?: typeof ResizeObserver;
-  MutationObserver?: typeof MutationObserver;
-  Document?: typeof Document;
-};
-
 const activeRenderers = new WeakMap<Document, GlassRenderer>();
-
-const getDocument = (candidate?: Document): Document | undefined =>
-  candidate ?? (typeof document === 'undefined' ? undefined : document);
-
-const getWindow = (ownerDocument?: Document): GlassWindow | undefined =>
-  (ownerDocument?.defaultView as GlassWindow | null | undefined) ?? undefined;
 
 class GlassRendererImpl implements GlassRenderer {
   private readonly ownerDocument: Document | undefined;
   private readonly maxDevicePixelRatio: number;
   private mounted = false;
+  private stopViewportObservation: (() => void) | undefined;
   private active = false;
   private suspended = false;
   private suspendedExcluded: readonly Element[] = [];
@@ -250,14 +239,13 @@ class GlassRendererImpl implements GlassRenderer {
     this.transparencyQuery?.addEventListener('change', this.handleTransparencyChange);
     this.systemSchemeQuery = view?.matchMedia?.(systemDarkQuery);
     this.systemSchemeQuery?.addEventListener('change', this.handleSystemSchemeChange);
-    this.ownerDocument.addEventListener('scroll', this.handleScroll, true);
-    this.ownerDocument.addEventListener('toggle', this.handleToggle, true);
-    this.ownerDocument.addEventListener('visibilitychange', this.handleVisibilityChange);
-    for (const event of glassMotionEvents) {
-      this.ownerDocument.addEventListener(event, this.handleMotion, true);
-    }
-    view?.addEventListener('scroll', this.handleScroll, { passive: true });
-    view?.addEventListener('resize', this.handleViewportResize);
+    this.stopViewportObservation = observeGlassViewport(this.ownerDocument, view, {
+      scroll: this.handleScroll,
+      toggle: this.handleToggle,
+      visibility: this.handleVisibilityChange,
+      motion: this.handleMotion,
+      resize: this.handleViewportResize,
+    });
     // Observation starts without optics: a page with no eligible Glass surface
     // must not create a canvas, GL context, program or buffer.
     removeStaleGlassCanvases(this.ownerDocument, glassRendererAttribute);
@@ -301,14 +289,8 @@ class GlassRendererImpl implements GlassRenderer {
     this.transparencyQuery = undefined;
     this.systemSchemeQuery?.removeEventListener('change', this.handleSystemSchemeChange);
     this.systemSchemeQuery = undefined;
-    this.ownerDocument?.removeEventListener('scroll', this.handleScroll, true);
-    this.ownerDocument?.removeEventListener('toggle', this.handleToggle, true);
-    this.ownerDocument?.removeEventListener('visibilitychange', this.handleVisibilityChange);
-    for (const event of glassMotionEvents) {
-      this.ownerDocument?.removeEventListener(event, this.handleMotion, true);
-    }
-    getWindow(this.ownerDocument)?.removeEventListener('scroll', this.handleScroll);
-    getWindow(this.ownerDocument)?.removeEventListener('resize', this.handleViewportResize);
+    this.stopViewportObservation?.();
+    this.stopViewportObservation = undefined;
     this.releaseOptics();
     this.tracker.disconnectMutations();
     this.tracker.clearTopLayer();

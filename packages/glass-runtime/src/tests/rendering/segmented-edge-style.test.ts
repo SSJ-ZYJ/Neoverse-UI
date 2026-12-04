@@ -13,7 +13,8 @@ const feedbackCss = [
   '../../../../tokens/src/semantic/effects.css',
   '../../../../tokens/src/semantic/material-effects.css',
 ]
-  .map((path) => unwrap(read(path)))
+  // This fixture exercises inherited tokens on the root, not the full :where() selector.
+  .map((path) => unwrap(read(path)).replace(/:root,\s*:where\(.*?\) \{/s, ':root {'))
   .join('\n');
 const effectsCss = unwrap(read('../../../../tokens/src/semantic/control-effects.css'));
 const sharedControlCss = unwrap(
@@ -27,7 +28,10 @@ const navigationTokenCss = unwrap(
   read('../../../../tokens/src/components/navigation/navigation-item.css'),
 );
 const lightCss = unwrap(read('../../../../tokens/src/themes/light.css'));
-const darkCss = unwrap(read('../../../../tokens/src/themes/dark.css'));
+const darkCss =
+  unwrap(read('../../../../tokens/src/themes/dark.css')) +
+  '\n' +
+  unwrap(read('../../../../tokens/src/themes/dark-glass.css'));
 
 // happy-dom does not resolve every nested CSS variable, so resolve them against
 // the actual theme and component declarations without claiming rendered pixels.

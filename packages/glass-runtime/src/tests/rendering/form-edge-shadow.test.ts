@@ -67,7 +67,10 @@ const disclosureTokenCss = unwrap(
   '@layer',
 );
 const lightCss = unwrap(read('../../../../tokens/src/themes/light.css'), '@neoverse-light-tokens');
-const darkCss = unwrap(read('../../../../tokens/src/themes/dark.css'), '@neoverse-dark-tokens');
+const darkCss =
+  unwrap(read('../../../../tokens/src/themes/dark.css'), '@neoverse-dark-tokens') +
+  '\n' +
+  unwrap(read('../../../../tokens/src/themes/dark-glass.css'), '@neoverse-dark-tokens');
 
 const resolveVars = (element: Element, input: string, seen = new Set<string>()): string => {
   const start = input.indexOf('var(');

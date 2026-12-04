@@ -4,6 +4,7 @@ import {
   firstShadowLayer,
   parseShadowLayers,
   readBuiltTokenCss,
+  readDarkTokenCss,
   readTokenCss,
   shadowDeclarations,
   shadowReach,
@@ -11,7 +12,9 @@ import {
 
 test('keeps default keyboard focus on the primary accent in both themes', async () => {
   for (const theme of ['light', 'dark']) {
-    const themesCss = await readTokenCss(`themes/${theme}.css`);
+    const themesCss = await (theme === 'dark'
+      ? readDarkTokenCss()
+      : readTokenCss('themes/light.css'));
     const focusRings = themesCss.match(/--neoverse-color-focus-ring:\s*([^;]+);/g);
 
     expect(focusRings).toHaveLength(1);
@@ -24,7 +27,7 @@ test('keeps default keyboard focus on the primary accent in both themes', async 
 });
 
 test('renders one dark source into matching explicit and system wrappers', async () => {
-  const darkSource = await readTokenCss('themes/dark.css');
+  const darkSource = await readDarkTokenCss();
   const declarations = [...darkSource.matchAll(/^\s*(--neoverse-[\w-]+):/gm)].map(
     (match) => match[1],
   );
@@ -46,7 +49,7 @@ test('renders one dark source into matching explicit and system wrappers', async
 test('keeps light Glass surfaces free of dark hairline borders', async () => {
   const [materialCss, themesCss] = await Promise.all([
     readTokenCss('materials/glass.css'),
-    readTokenCss('themes/dark.css'),
+    readDarkTokenCss(),
   ]);
   const variants = ['subtle', 'elevated', 'immersive'];
   for (const variant of variants) {
@@ -67,7 +70,7 @@ test('keeps light Glass surfaces free of dark hairline borders', async () => {
 test('keeps dark shadows aligned with the light hierarchy', async () => {
   const [geometryCss, themesCss] = await Promise.all([
     readTokenCss('foundation/geometry.css'),
-    readTokenCss('themes/dark.css'),
+    readDarkTokenCss(),
   ]);
 
   for (const name of ['xs', 'sm', 'md', 'lg', 'xl']) {
@@ -93,7 +96,7 @@ test('keeps inset material distinct between light and dark surfaces', async () =
   const [geometryCss, materialCss, themesCss] = await Promise.all([
     readTokenCss('foundation/geometry.css'),
     readTokenCss('materials/glass.css'),
-    readTokenCss('themes/dark.css'),
+    readDarkTokenCss(),
   ]);
   const lightValue = shadowDeclarations(geometryCss, 'inset')[0];
   const lightEdgeHighlight = materialCss.match(
@@ -167,7 +170,7 @@ test('keeps inset material distinct between light and dark surfaces', async () =
 test('keeps sm and md shadows visibly separated from xs', async () => {
   const [geometryCss, themesCss] = await Promise.all([
     readTokenCss('foundation/geometry.css'),
-    readTokenCss('themes/dark.css'),
+    readDarkTokenCss(),
   ]);
 
   const lightValue = shadowDeclarations(geometryCss, 'xs')[0];
@@ -213,7 +216,7 @@ test('keeps sm and md shadows visibly separated from xs', async () => {
 test('resets every light theme custom property in dark theme to prevent system-dark leaks', async () => {
   const [lightSource, darkSource] = await Promise.all([
     readTokenCss('themes/light.css'),
-    readTokenCss('themes/dark.css'),
+    readDarkTokenCss(),
   ]);
   const extractProperties = (source: string) =>
     new Set([...source.matchAll(/^\s*(--neoverse-[\w-]+):/gm)].map((match) => match[1]));

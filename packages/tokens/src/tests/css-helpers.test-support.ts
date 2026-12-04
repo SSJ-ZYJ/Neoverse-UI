@@ -81,6 +81,9 @@ export const readTokenCss = async (fileName: string): Promise<string> => {
   return normalizeCss(await Bun.file(new URL(`../../src/${fileName}`, import.meta.url)).text());
 };
 
+export const readDarkTokenCss = async (): Promise<string> =>
+  (await Promise.all(['themes/dark.css', 'themes/dark-glass.css'].map(readTokenCss))).join('\n');
+
 export const readBuiltTokenCss = (): Promise<string> =>
   readCssFile(new URL('../../dist/tokens.css', import.meta.url));
 

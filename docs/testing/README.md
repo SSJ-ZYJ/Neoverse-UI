@@ -44,7 +44,7 @@ running every theme, width, and language combination.
 | Spec | Covers |
 | --- | --- |
 | `components/forms.spec.ts` | Field wiring, text submission and IME, Select keyboard and controlled rejection, readonly choice submission and consumer reset, number inputs, SearchBox pointer and keyboard activation, outside and Tab dismissal, nested Escape order, full-field anchored entry and exit, reduced motion, query clearing, filter independence and native submission, accessibility roles |
-| `components/form-feedback.spec.ts` | Pointer and Tab focus, caret painting and motion, dark form contrast, SearchBox filters with a locked query, InputGroup material continuity, anchored form popup motion and stacking, and MultiSelect tag motion |
+| `components/form-feedback.spec.ts` | Pointer and Tab focus, caret painting and motion, dark form contrast, SearchBox filters with a locked query, InputGroup material continuity, anchored form popup motion and stacking |
 | `components/form-contrast.spec.ts` | SearchBox placeholder legibility, contrast of search selection and keyboard targets, and surface parity between standalone and grouped inputs across themes and materials |
 | `overlays/overlays.spec.ts` | Dialog, popover and dropdown lifecycle, dismissal, focus return, anchor tracking, tooltip and toast behavior, unified overlay typography and destructive confirmation |
 | `overlays/image-preview.spec.ts` | Image preview entrance, exit and zoom motion, toolbar press feedback, direct panning, focus return, Tab after Escape, and reduced motion in both adapters |
@@ -59,6 +59,7 @@ running every theme, width, and language combination.
 | `components/tag.spec.ts` | Tag semantic frame colors, neutral ink across variants, and selected-border deepening |
 | `components/terminal.spec.ts` | Transcript composition, suggestions, IME guard, tail following, reader intent |
 | `motion/motion.spec.ts` | List reorder, entrance replay, page transitions, page dissolve, disclosure expansion and collapse, React presence exit, reduced motion, layout width on a language switch, theme reveal reversal and thumb color continuity |
+| `motion/multiselect-tags.spec.ts` | MultiSelect tag entry, in-place exit, and keyboard removal in both adapters |
 | `motion/layout-size.spec.ts` | Card and visible surface size-motion participation, outer-card height animation without locking nested control labels, and terminal root opt-out with scoped expand motion |
 | `motion/motion-hierarchy.spec.ts` | Promoted Motion section, right-hand Inspector category switching, distinct-scene zero-flash transitions |
 | `materials/materials.spec.ts` | Solid opacity and contrast, Glass tier paint and reduced transparency, adapter/portal paint, Prose and focus |

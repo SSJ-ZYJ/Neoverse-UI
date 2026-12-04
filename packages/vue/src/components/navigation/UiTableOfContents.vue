@@ -101,7 +101,12 @@ watch(
     :aria-label="props.ariaLabel"
     data-neoverse-size-motion
   >
-    <span ref="indicatorRef" class="ui-navigation-selection" aria-hidden="true" data-ready="false" />
+    <span
+      ref="indicatorRef"
+      class="ui-navigation-selection"
+      aria-hidden="true"
+      data-ready="false"
+    />
     <ol class="ui-toc__list">
       <li v-for="(item, index) in visibleItems" :key="item.id">
         <UiNavigationItem

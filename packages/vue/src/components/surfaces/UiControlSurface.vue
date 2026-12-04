@@ -113,7 +113,10 @@ function measureIndicator() {
   const zoom = getCumulativeScale(primary.value);
   if (props.navigationSelection) {
     const plate = item.getBoundingClientRect();
-    element.style.setProperty('--neoverse-selection-offset', `${(plate.left - rect.left) / zoom}px`);
+    element.style.setProperty(
+      '--neoverse-selection-offset',
+      `${(plate.left - rect.left) / zoom}px`,
+    );
     element.style.setProperty(
       '--neoverse-selection-block-offset',
       `${(plate.top - rect.top) / zoom}px`,

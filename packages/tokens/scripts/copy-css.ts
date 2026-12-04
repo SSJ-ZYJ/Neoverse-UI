@@ -61,9 +61,10 @@ const sourceFiles = [
   'semantic/surface-effects.css',
   'semantic/prose-effects.css',
   'semantic/control-effects.css',
+  'semantic/scrollbar-effects.css',
 ] as const;
 const lightSource = new URL('themes/light.css', sourceDirectory);
-const darkSource = new URL('themes/dark.css', sourceDirectory);
+const darkSources = ['themes/dark.css', 'themes/dark-glass.css'];
 const outputDirectory = new URL('dist/', packageDirectory);
 const output = new URL('tokens.css', outputDirectory);
 
@@ -137,7 +138,16 @@ for (const fileName of sourceFiles) {
   sourceParts.push(await Bun.file(new URL(fileName, sourceDirectory)).text());
 }
 sourceParts.push(renderLightTheme(await Bun.file(lightSource).text()));
-sourceParts.push(renderDarkTheme(await Bun.file(darkSource).text()));
+const darkBodies = await Promise.all(
+  darkSources.map(async (name) =>
+    extractCanonicalBody(
+      await Bun.file(new URL(name, sourceDirectory)).text(),
+      '@neoverse-dark-tokens',
+      name,
+    ),
+  ),
+);
+sourceParts.push(renderDarkTheme(`@neoverse-dark-tokens {\n  ${darkBodies.join('\n\n  ')}\n}`));
 const source = sourceParts.join('\n\n');
 
 await mkdir(outputDirectory, { recursive: true });

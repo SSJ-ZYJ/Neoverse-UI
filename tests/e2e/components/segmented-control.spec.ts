@@ -593,6 +593,26 @@ test.describe('segmented control', () => {
         return true;
       }, time);
 
+    // The compositor can finish the reversal before click() returns.
+    const observeCutout = () =>
+      page.evaluateHandle(() => {
+        let painted = false;
+        const observer = new MutationObserver((records) => {
+          painted ||= records.some((record) =>
+            [...record.addedNodes].some(
+              (node) =>
+                node instanceof HTMLElement &&
+                node.matches('[data-neoverse-appearance-mirror="theme-reveal"]'),
+            ),
+          );
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        return () => {
+          observer.disconnect();
+          return painted;
+        };
+      });
+
     // 1. Light -> Dark expands from Dark button's center (not the control's center).
     const darkCenter = await centerOf(dark);
     const lightCenter = await centerOf(light);
@@ -605,13 +625,13 @@ test.describe('segmented control', () => {
     expect(Math.abs(darkOrigin.x - controlCenter.x)).toBeGreaterThan(20);
 
     // 2. Rapid reversal Light -> Dark -> Light mounts the outgoing-palette mirror inside the cutout so neither the old button nor the control shell flashes.
+    const firstCutout = await observeCutout();
     await light.click();
-    await expect(root).toHaveAttribute('data-neoverse-appearance-cutout', '');
-    await expect(page.locator('[data-neoverse-appearance-mirror="theme-reveal"]')).toHaveCount(1);
     await expect(light).toBeChecked();
     await expect(root).toHaveAttribute('data-theme', 'light');
     await expect(root).not.toHaveAttribute('data-neoverse-appearance-cutout');
     await expect(page.locator('[data-neoverse-appearance-mirror]')).toHaveCount(0);
+    expect(await firstCutout.evaluate((read) => read())).toBe(true);
 
     // 3. Dark -> Light expands from Light button's center, then rapid reversal back to Dark cuts out and settles cleanly.
     await dark.click();
@@ -624,11 +644,12 @@ test.describe('segmented control', () => {
     expect(Math.abs(lightOrigin.x - lightCenter.x)).toBeLessThan(1);
     expect(Math.abs(lightOrigin.y - lightCenter.y)).toBeLessThan(1);
 
+    const secondCutout = await observeCutout();
     await dark.click();
-    await expect(root).toHaveAttribute('data-neoverse-appearance-cutout', '');
     await expect(dark).toBeChecked();
     await expect(root).toHaveAttribute('data-theme', 'dark');
     await expect(root).not.toHaveAttribute('data-neoverse-appearance-cutout');
+    expect(await secondCutout.evaluate((read) => read())).toBe(true);
 
     // 4. Dark -> System (Light OS) expands from System button's center.
     const systemCenter = await centerOf(system);

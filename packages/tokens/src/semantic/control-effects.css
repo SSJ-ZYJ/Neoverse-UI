@@ -277,10 +277,12 @@
     );
     --neoverse-effect-choice-selected-hover-fill-dark: color-mix(
       in srgb,
-      color-mix(in srgb,
-        var(--neoverse-effect-choice-selected-fill-dark-opaque),
-        var(--neoverse-color-blue-200) var(--neoverse-effect-strength-36)
-      ) var(--neoverse-glass-selection-opacity, 100%),
+      color-mix(
+          in srgb,
+          var(--neoverse-effect-choice-selected-fill-dark-opaque),
+          var(--neoverse-color-blue-200) var(--neoverse-effect-strength-36)
+        )
+        var(--neoverse-glass-selection-opacity, 100%),
       transparent
     );
     --neoverse-effect-choice-selected-hover-fill-light-opaque: color-mix(
@@ -511,40 +513,6 @@
       var(--neoverse-color-accent-primary) var(--neoverse-effect-strength-22),
       transparent
     );
-    /* Scrollbar rails are ink, not light: one neutral that darkens in light
-       themes and lifts in dark ones, a single inset crown for physicality, and
-       no outer shadow. Outer scrollbar shadows render a stray arc around the
-       native thumb cap and a wide bloom hazes the canvas. Accent never colours
-       the resting rail; it only enters the grip while it is being dragged. */
-    --neoverse-effect-rail-track: color-mix(
-      in srgb,
-      var(--neoverse-color-text-secondary) var(--neoverse-effect-strength-12),
-      transparent
-    );
-    --neoverse-effect-rail-thumb: color-mix(
-      in srgb,
-      var(--neoverse-color-text-secondary) var(--neoverse-effect-strength-44),
-      transparent
-    );
-    --neoverse-effect-rail-thumb-hover: color-mix(
-      in srgb,
-      var(--neoverse-color-text-secondary) var(--neoverse-effect-strength-60),
-      transparent
-    );
-    --neoverse-effect-rail-thumb-active: color-mix(
-      in srgb,
-      var(--neoverse-effect-rail-thumb-hover) var(--neoverse-effect-strength-88),
-      var(--neoverse-color-accent-primary) var(--neoverse-effect-strength-12)
-    );
-    --neoverse-effect-rail-thumb-background: var(--neoverse-effect-rail-thumb);
-    --neoverse-effect-rail-thumb-hover-background: var(--neoverse-effect-rail-thumb-hover);
-    --neoverse-effect-rail-thumb-active-background: var(--neoverse-effect-rail-thumb-active);
-    --neoverse-effect-rail-thumb-edge: inset 0 1px 0
-      color-mix(
-        in srgb,
-        var(--neoverse-color-edge-light) var(--neoverse-effect-strength-62),
-        transparent
-      );
     --neoverse-effect-compact-rest-shadow: var(--neoverse-effect-compact-rest-shadow-light);
     --neoverse-effect-compact-hover-shadow: var(--neoverse-effect-compact-hover-shadow-light);
     --neoverse-effect-selection-highlight: var(--neoverse-effect-selection-highlight-light);

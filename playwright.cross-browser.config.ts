@@ -30,6 +30,7 @@ export default defineConfig({
     '**/components/surfaces.spec.ts',
     '**/components/scroll-area.spec.ts',
     '**/motion/layout-size.spec.ts',
+    '**/motion/multiselect-tags.spec.ts',
     '**/motion/motion.spec.ts',
     '**/parity/parity.spec.ts',
   ],

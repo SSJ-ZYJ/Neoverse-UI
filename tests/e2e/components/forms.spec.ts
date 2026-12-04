@@ -607,7 +607,9 @@ test.describe('forms', () => {
       await expect(filters).toHaveAttribute('aria-expanded', 'true');
       await expect(submitted).toHaveCount(0);
 
-      await query.press('Enter');
+      await expect(query).toBeFocused();
+      await expect(await controlledPanel(filters)).toBeVisible();
+      await page.keyboard.press('Enter');
       await expect(submitted).toHaveText('atlas');
       await expect(query).toHaveValue('atlas');
     });

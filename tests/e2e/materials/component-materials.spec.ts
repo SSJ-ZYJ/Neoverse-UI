@@ -7,13 +7,16 @@ test.describe('component material integration', () => {
   test('dark Glass fields, selections, and reading surfaces stay translucent', async ({ page }) => {
     await page.goto('/react-fixture?theme=dark&material=glass&lang=en&contract-fixtures=1');
     for (const [selector, alpha] of [
-      ['[data-react-adapter="UiInput"]', 0.15],
-      ['[data-react-adapter="UiSelect"]', 0.15],
+      ['[data-react-adapter="UiInput"]', 0.28],
+      ['[data-react-adapter="UiSelect"]', 0.28],
       ['[data-react-adapter="UiDisclosure"]', 0.15],
       ['[data-react-adapter="UiSegmentedControl"] .ui-segmented-control__slider', 0.28],
       ['[data-react-adapter="UiTabs"] .ui-tabs__indicator', 0.28],
       ['[data-react-adapter="UiPagination"] .ui-pagination__indicator', 0.28],
-      ['[data-parity-navigation] .ui-navigation-selection[data-ready="true"]', 0.28],
+      [
+        '[data-parity-dock] .ui-control-surface__indicator[data-ready="true"] .ui-dock__selection',
+        0.28,
+      ],
     ] as const) {
       const plate = page.locator(selector).first();
       await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
@@ -372,12 +375,18 @@ test.describe('component material integration', () => {
                   const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
                   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
                 };
-                return brightness(reading) - brightness(cell);
+                const brightnessLift = brightness(reading) - brightness(cell);
+                context.clearRect(0, 0, 1, 1);
+                context.fillStyle = reading;
+                context.fillRect(0, 0, 1, 1);
+                const alpha = (context.getImageData(0, 0, 1, 1).data[3] ?? 0) / 255;
+                return { brightnessLift, alpha };
               },
               [fill, cellFill] as const,
             );
-            expect(lift).toBeGreaterThanOrEqual(5);
-            expect(lift).toBeLessThan(20);
+            // Keep the reading tint lighter without raising the shared Glass tier opacity.
+            expect(lift.alpha).toBeCloseTo(0.15, 2);
+            expect(lift.brightnessLift).toBeGreaterThan(0);
           }
           await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
         }

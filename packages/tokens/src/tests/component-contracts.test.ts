@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { cssVariables } from '../index.js';
-import { readCssFile, readTokenCss } from './css-helpers.test-support.js';
+import { readCssFile, readDarkTokenCss, readTokenCss } from './css-helpers.test-support.js';
 
 test('keeps inset component states on shared material roles', async () => {
   const [materialCss, formCss, tableCss, disclosureCss, proseCss] = await Promise.all([
@@ -68,7 +68,7 @@ test('keeps skeletons visibly tinted and blurred with an opaque accessibility fa
   const [tokens, skeletonCss, darkTheme, materialEffects] = await Promise.all([
     readTokenCss('components/feedback/skeleton.css'),
     readCssFile(new URL('../../../tailwind/src/components/feedback/skeleton.css', import.meta.url)),
-    readTokenCss('themes/dark.css'),
+    readDarkTokenCss(),
     readTokenCss('semantic/material-effects.css'),
   ]);
 
@@ -318,17 +318,18 @@ test('keeps grouped controls on a compact, shared geometry contract', async () =
   );
 });
 
-test('keeps the dark selection plate translucent so coloured backgrounds tint it', async () => {
-  const css = await readTokenCss('semantic/control-effects.css');
-  const shares = Array.from(
-    css.matchAll(
-      /--neoverse-effect-choice-selected(?:-hover|-press)?-fill-dark:\s*color-mix\(\s*in srgb,\s*var\(--neoverse-effect-choice-selected(?:-hover|-press)?-fill-dark-opaque\)\s+(\d+)%,/g,
-    ),
-    (match) => Number(match[1]),
+test('keeps dark selection states on the same translucent Glass opacity role', async () => {
+  const [controls, materials] = await Promise.all([
+    readTokenCss('semantic/control-effects.css'),
+    readTokenCss('semantic/material-effects.css'),
+  ]);
+  for (const state of ['', '-hover', '-press']) {
+    const name = `--neoverse-effect-choice-selected${state}-fill-dark`;
+    const fill = controls.split(`${name}:`)[1]?.split(';')[0];
+    expect(fill).toContain('var(--neoverse-glass-selection-opacity, 100%)');
+    expect(fill?.trim()).toMatch(/transparent\s*\)$/);
+  }
+  expect(materials).toContain(
+    '--neoverse-glass-selection-opacity: var(--neoverse-effect-strength-28);',
   );
-  expect(shares).toHaveLength(3);
-  expect(new Set(shares).size).toBe(1);
-  const [share] = shares;
-  expect(share).toBeGreaterThanOrEqual(78);
-  expect(share).toBeLessThanOrEqual(82);
 });

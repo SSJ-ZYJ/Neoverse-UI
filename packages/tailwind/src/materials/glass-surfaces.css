@@ -261,7 +261,7 @@
         backdrop-filter: var(--neoverse-material-filter);
       }
 
-      @media not ((forced-colors: active) or (prefers-reduced-transparency: reduce)) {
+      @media (forced-colors: none) {
         :is(
             .material-recipe-glass-subtle,
             .material-recipe-glass-elevated,
@@ -276,6 +276,13 @@
             inset 0 0 var(--neoverse-material-border-width) var(--neoverse-material-border-width)
             var(--neoverse-material-border),
             var(--neoverse-material-tier-shadow);
+
+          /* Some engines do not expose the preference. Keep the ordinary
+             sampled plane active there and opt out only on a positive match. */
+          @media (prefers-reduced-transparency: reduce) {
+            border-color: var(--neoverse-material-border);
+            --neoverse-material-shadow: var(--neoverse-material-tier-shadow);
+          }
         }
       }
 
@@ -284,10 +291,11 @@
             .material-recipe-glass-subtle,
             .material-recipe-glass-elevated,
             .material-recipe-glass-immersive
-          ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(.ui-segmented-control):not(
-            .ui-overlay-panel,
-            .ui-select__popover
-          ):not([data-neoverse-surface-hover='static']):hover {
+          ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(
+            .ui-segmented-control
+          ):not(.ui-overlay-panel, .ui-select__popover):not(
+            [data-neoverse-surface-hover='static']
+          ):hover {
           box-shadow:
             var(--neoverse-material-bloom),
             var(--neoverse-material-hover-shadow, var(--neoverse-material-shadow));
@@ -422,10 +430,11 @@
           .material-recipe-glass-subtle,
           .material-recipe-glass-elevated,
           .material-recipe-glass-immersive
-        ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(.ui-segmented-control):not(
-          .ui-overlay-panel,
-          .ui-select__popover
-        ):not([data-neoverse-surface-hover='static']):hover {
+        ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(
+          .ui-segmented-control
+        ):not(.ui-overlay-panel, .ui-select__popover):not(
+          [data-neoverse-surface-hover='static']
+        ):hover {
         box-shadow:
           var(--neoverse-material-edge-highlight), var(--neoverse-material-inner-glow),
           var(--neoverse-material-seam-glow), var(--neoverse-material-bloom),
@@ -482,10 +491,11 @@
           .material-recipe-glass-subtle,
           .material-recipe-glass-elevated,
           .material-recipe-glass-immersive
-        ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(.ui-segmented-control):not(
-          .ui-overlay-panel,
-          .ui-select__popover
-        ):not([data-neoverse-surface-hover='static']):not(:focus-visible):hover {
+        ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(
+          .ui-segmented-control
+        ):not(.ui-overlay-panel, .ui-select__popover):not(
+          [data-neoverse-surface-hover='static']
+        ):not(:focus-visible):hover {
         box-shadow:
           var(--neoverse-material-bloom),
           var(--neoverse-material-hover-shadow, var(--neoverse-material-shadow));

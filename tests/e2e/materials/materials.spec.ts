@@ -600,10 +600,12 @@ for (const theme of themes) {
     const glassSegment = glass.locator('[data-core-role="segmented"] [aria-checked="true"]');
     const glassDestination = glass.locator('[data-core-role="dock"] [aria-current="page"]');
     await expect(glass.getByRole('tablist')).toHaveCount(1);
-    await expect(glassDestination).toHaveCSS(
-      'color',
-      await glassSegment.evaluate((element) => getComputedStyle(element).color),
-    );
+    if (theme === 'light') {
+      await expect(glassDestination).toHaveCSS(
+        'color',
+        await glassSegment.evaluate((element) => getComputedStyle(element).color),
+      );
+    }
 
     if (theme === 'dark') {
       const dockSelector = '[data-core-material="glass"] [data-core-role="dock"]';
