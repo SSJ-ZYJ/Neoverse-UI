@@ -1,6 +1,0 @@
----
-'@neoverse-ui/tokens': patch
-'@neoverse-ui/tailwind': patch
----
-
-Make nested control corners geometrically concentric. Inner radii now subtract the visible boundary and the actual inset instead of a shared `0.22rem` offset: ControlSurface and Tabs controls use 7px, rounded SegmentedControl options use 7px, overlay and Select items use 8px, Disclosure summaries use 12px, and code-block language tabs use 6px inside their 8px strip. Dock takes a larger 16px outer radius so its navigation plate uses a readable 9px inner radius instead of the cramped 5px derived from the compact shell. ControlSurface horizontal padding now matches its 4px block inset on every surface, not only navigation surfaces. Standalone compact controls keep an independent 8px radius through the new `--neoverse-radius-control-compact`; the public inner radius becomes the standard 7px value. A trailing tray that carries a segmented control adopts that control's shape: pill with pill options, rounded with rounded options. A non-segmented full-height Dock tray follows the Dock contour at `9px / 11px`; a rounded tray must never wrap a pill segmented control.

@@ -1,6 +1,6 @@
 {
   "name": "@neoverse-ui/vue",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "SEE LICENSE IN LICENSE",
   "description": "Vue 3 components for the Neoverse UI design system.",
   "type": "module",
@@ -35,10 +35,10 @@
     "vue": ">=3.5.0 <4.0.0"
   },
   "dependencies": {
-    "@neoverse-ui/motion": "^0.2.2",
-    "@neoverse-ui/overlay-runtime": "^0.3.1",
-    "@neoverse-ui/tailwind": "^0.3.1",
-    "@neoverse-ui/tokens": "^0.3.1"
+    "@neoverse-ui/motion": "^0.3.0",
+    "@neoverse-ui/overlay-runtime": "^0.4.0",
+    "@neoverse-ui/tailwind": "^0.4.0",
+    "@neoverse-ui/tokens": "^0.4.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.10",
