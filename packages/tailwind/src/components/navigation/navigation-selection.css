@@ -15,8 +15,6 @@
     box-sizing: border-box;
     width: var(--neoverse-selection-width, 0);
     height: var(--neoverse-selection-height, 0);
-    border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
-      var(--neoverse-navigation-item-active-border);
     border-radius: var(
       --neoverse-navigation-selection-radius,
       var(--neoverse-radius-control-compact)
@@ -29,9 +27,7 @@
       --neoverse-navigation-selection-fill,
       var(--neoverse-navigation-item-active-fill)
     );
-    background-origin: padding-box;
     background-repeat: no-repeat;
-    background-clip: padding-box;
     box-shadow: var(--neoverse-navigation-item-active-shadow);
     -webkit-backdrop-filter: var(--neoverse-navigation-item-filter);
     backdrop-filter: var(--neoverse-navigation-item-filter);
@@ -44,7 +40,6 @@
   }
 
   .ui-navigation-selection--flat {
-    border-color: transparent;
     background-image: none;
     background-color: var(--neoverse-navigation-item-active-fill);
     box-shadow: none;
@@ -124,7 +119,6 @@
       --neoverse-navigation-selection-press-image: var(
         --neoverse-control-selection-neutral-press-image
       );
-      border-color: transparent;
       background-image: var(--neoverse-navigation-selection-image, none);
       background-color: var(--neoverse-navigation-solid-selection-fill);
       box-shadow: none;
@@ -147,7 +141,6 @@
       --neoverse-navigation-selection-press-image: var(
         --neoverse-control-selection-neutral-press-image
       );
-      border-color: transparent;
       background-image: var(--neoverse-navigation-selection-image, none);
       background-color: var(--neoverse-navigation-frosted-selection-fallback);
       box-shadow: none;

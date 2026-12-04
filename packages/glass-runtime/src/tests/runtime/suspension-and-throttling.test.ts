@@ -311,9 +311,25 @@ describe('Glass renderer suspension and frame throttling', () => {
     expect(gl.drawArrays).toHaveBeenCalledTimes(1);
     expect(hitTest).toHaveBeenCalledTimes(probesAfterSuspend);
 
+    // A viewport resize moves the retained Dock while the route still slides.
+    // Clear its old rim without putting the sliding card back on the canvas.
+    gl.clear.mockClear();
+    gl.uniform4f.mockClear();
+    setRect(stationaryDock, { left: 90, top: 710, width: 240, height: 48 });
+    window.dispatchEvent(new Event('resize'));
+    expect(gl.clear).toHaveBeenCalledTimes(1);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+    expect(gl.uniform4f).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'u_rect' }),
+      90,
+      710,
+      240,
+      48,
+    );
+
     gl.uniform4f.mockClear();
     renderer.resume();
-    expect(gl.drawArrays).toHaveBeenCalledTimes(3);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(4);
     expect(gl.uniform4f).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'u_rect' }),
       500,
@@ -546,5 +562,69 @@ describe('Glass renderer suspension and frame throttling', () => {
     expect(frames.size()).toBe(0);
     frames.flush(16);
     expect(gl.drawArrays).not.toHaveBeenCalled();
+  });
+
+  it('resume schedules follow-up realignment frames when an ancestor edge motion is still active', () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const routeContainer = document.createElement('div');
+    const slidingCard = document.createElement('article');
+    slidingCard.className = 'material-glass-elevated';
+    setRect(slidingCard, { left: -80, top: 80, width: 320, height: 180 });
+    routeContainer.append(slidingCard);
+    document.body.append(routeContainer);
+    const frames = installFrameQueue();
+    let playing = true;
+    const mockAnimation = {
+      get playState() {
+        return playing ? 'running' : 'finished';
+      },
+      pending: false,
+      effect: {
+        target: routeContainer,
+        getKeyframes: () => [
+          { transform: 'translate3d(-100%, 0, 0)' },
+          { transform: 'translate3d(0, 0, 0)' },
+        ],
+      },
+    } as unknown as Animation;
+    Object.defineProperty(document, 'getAnimations', {
+      configurable: true,
+      value: () => (playing ? [mockAnimation] : []),
+    });
+
+    try {
+      const renderer = createTestRenderer();
+      renderer.mount();
+      playing = false;
+      renderer.suspend({ exclude: routeContainer });
+
+      playing = true;
+      gl.uniform4f.mockClear();
+      renderer.resume();
+      expect(gl.uniform4f).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'u_rect' }),
+        -80,
+        80,
+        320,
+        180,
+      );
+      expect(frames.size()).toBe(1);
+
+      setRect(slidingCard, { left: 0, top: 80, width: 320, height: 180 });
+      playing = false;
+      gl.uniform4f.mockClear();
+      frames.flush(16);
+      expect(gl.uniform4f).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'u_rect' }),
+        0,
+        80,
+        320,
+        180,
+      );
+      expect(frames.size()).toBe(0);
+    } finally {
+      Reflect.deleteProperty(document, 'getAnimations');
+    }
   });
 });

@@ -17,6 +17,7 @@ import {
 } from './surface-observer.js';
 import {
   clearGlassCanvases,
+  isInsideExcluded,
   normalizeExcludedElements,
   querySurfaceCandidates,
   sameElementList,
@@ -107,6 +108,14 @@ class GlassRendererImpl implements GlassRenderer {
   };
 
   private readonly handleViewportResize = (): void => {
+    if (this.suspended) {
+      // The retained frame is in viewport coordinates, so even fixed chrome
+      // can move when the CSS viewport or device pixel ratio changes.
+      if (this.suspendedExcluded.length > 0 && !this.ownerDocument?.hidden) {
+        this.render(false, this.suspendedExcluded);
+      }
+      return;
+    }
     this.sceneSignature = 0;
     if (!this.active) {
       this.scheduler.queueActivationProbe();
@@ -115,8 +124,18 @@ class GlassRendererImpl implements GlassRenderer {
     this.scheduler.scheduleRefresh(false);
   };
 
-  private readonly handleElementResize = (): void => {
-    if (!this.active || this.suspended || this.isRendering || this.ownerDocument?.hidden) return;
+  private readonly handleElementResize: ResizeObserverCallback = (entries) => {
+    if (!this.active || this.isRendering || this.ownerDocument?.hidden) return;
+    if (this.suspended) {
+      const excluded = this.suspendedExcluded;
+      if (
+        excluded.length > 0 &&
+        entries.some(({ target }) => !isInsideExcluded(target, excluded))
+      ) {
+        this.render(false, excluded);
+      }
+      return;
+    }
     this.sceneSignature = 0;
     this.render(false);
     if (this.scheduler.hasLiveEdgeMotion()) this.scheduler.scheduleRefresh(true);
@@ -270,6 +289,7 @@ class GlassRendererImpl implements GlassRenderer {
     this.suspendedExcluded = [];
     this.invalidateScene();
     this.refresh(true);
+    if (this.active && this.scheduler.hasLiveEdgeMotion()) this.scheduler.scheduleRefresh(true);
   }
 
   public destroy(): void {
@@ -444,7 +464,7 @@ class GlassRendererImpl implements GlassRenderer {
         elements,
       );
       if (!force && this.paintedEdges && this.sceneSignature === sceneSignature) return;
-      this.sceneSignature = excluded.length > 0 ? 0 : sceneSignature;
+      this.sceneSignature = sceneSignature;
 
       const { drawingWidth, drawingHeight } = syncCanvasDrawingSize(
         this.resources.canvas,

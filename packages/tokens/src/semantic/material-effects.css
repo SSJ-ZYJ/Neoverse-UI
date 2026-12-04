@@ -359,17 +359,21 @@
   }
 
   :root {
-    /* Lift only the dark navigation tint; its backdrop weight matches the other selections. */
-    --navigation-item-selection-tint: color-mix(
-      in srgb,
-      var(--neoverse-effect-choice-selected-fill-dark-opaque),
-      var(--neoverse-color-blue-200) 8%
+    --navigation-item-selection-tint: var(--neoverse-effect-choice-selected-fill-dark-opaque);
+    --navigation-item-selection-hover-tint: var(
+      --neoverse-effect-choice-selected-hover-fill-dark-opaque
     );
   }
 
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     :root {
       --neoverse-glass-selection-opacity: var(--neoverse-effect-strength-28);
+      --navigation-item-selection-tint: var(--neoverse-color-blue-600);
+      --navigation-item-selection-hover-tint: color-mix(
+        in srgb,
+        var(--navigation-item-selection-tint),
+        var(--neoverse-color-blue-400) 58%
+      );
     }
   }
 

@@ -78,8 +78,7 @@
           .ui-segmented-control:not(.material-frosted) .ui-segmented-control__option--active,
           .ui-tabs:not([data-variant='underline'])
             .ui-tabs__list:not(.material-frosted) > .ui-tabs__tab--active,
-          .ui-pagination__button--current,
-          .ui-navigation-item--active.ui-button--ghost:not(.material-frosted)
+          .ui-pagination__button--current
         ):hover:not(:active, :disabled, [aria-disabled='true']) {
         color: var(
           --neoverse-effect-choice-selected-hover-foreground,

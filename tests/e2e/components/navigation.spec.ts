@@ -84,21 +84,27 @@ test.describe('navigation', () => {
     const stage = page.locator('#navigation-toc');
     const pane = stage.locator('[data-specimen-reading-pane]');
     const link = stage.locator('a[href="#spec-toc-validation"]');
-    const target = pane.locator('#spec-toc-validation');
-    // Smoothness is a style contract, not an observable frame sequence. The
-    // browser animates the scroll on the compositor while the main thread keeps
-    // working, so a slow runner coalesces the scroll events and delivers the
-    // first one already at the destination. Assert the contract that turns the
-    // animation on, then the landing the reader actually sees.
     await expect(pane).toHaveCSS('scroll-behavior', 'smooth');
-    const initialTop = await pane.evaluate((element) => element.scrollTop);
-    expect(initialTop).toBe(0);
+    expect(await pane.evaluate((element) => element.scrollTop)).toBe(0);
+    const readPrematureSelection = await link.evaluateHandle((anchor) => {
+      const scroller = document.querySelector('[data-specimen-reading-pane]');
+      let selectedBeforeScroll = false;
+      const observer = new MutationObserver(() => {
+        selectedBeforeScroll ||=
+          scroller?.scrollTop === 0 && anchor.getAttribute('aria-current') === 'location';
+      });
+      observer.observe(anchor, { attributeFilter: ['aria-current'] });
+      return () => {
+        observer.disconnect();
+        return selectedBeforeScroll;
+      };
+    });
     if (hasTouch) await link.tap();
     else await link.click();
     await expect(page).toHaveURL(/#spec-toc-validation$/);
     await expect
       .poll(() =>
-        target.evaluate((section) => {
+        pane.locator('#spec-toc-validation').evaluate((section) => {
           const scroller = section.parentElement;
           if (!scroller) throw new Error('The reading pane is missing');
           const paneTop = scroller.getBoundingClientRect().top + scroller.clientTop;
@@ -107,10 +113,14 @@ test.describe('navigation', () => {
         }),
       )
       .toBeLessThan(2);
-    const finalTop = await pane.evaluate((element) => element.scrollTop);
-    expect(finalTop).toBeGreaterThan(initialTop + 1);
+    await link.evaluate((anchor) => {
+      anchor.scrollIntoView({ block: 'start', behavior: 'instant' });
+      const { promise, resolve } = Promise.withResolvers<number>();
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+      return promise;
+    });
     await expect(link).toHaveAttribute('aria-current', 'location');
-
+    expect(await readPrematureSelection.evaluate((read) => read())).toBe(false);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(pane).toHaveCSS('scroll-behavior', 'auto');
     await stage.locator('a[href="#spec-toc-overview"]').press('Enter');
@@ -368,11 +378,12 @@ test.describe('navigation', () => {
       };
       if (theme === 'dark') {
         await expect(current).toHaveCSS('backdrop-filter', /blur\(/);
-        await current.evaluate((node) => {
-          if (!(node.parentElement instanceof HTMLElement)) {
-            throw new Error('Missing navigation backdrop');
-          }
-          node.parentElement.style.backgroundColor = 'white';
+        await expect(current).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+        const [depth] = await page.evaluate(measureContrast, [{ fill: currentSelector }]);
+        expect(depth?.ratio).toBeGreaterThanOrEqual(1.6);
+        await current.locator('..').evaluate((backdrop) => {
+          if (!(backdrop instanceof HTMLElement)) throw new Error('Missing navigation backdrop');
+          backdrop.style.backgroundColor = 'white';
         });
         await expectReadableSelection();
       }
@@ -402,7 +413,6 @@ test.describe('navigation', () => {
       await expect(current).toHaveCSS('background-image', hover);
     });
   }
-
   test('a compact large navigation item scales its icon with the size token', async ({
     page,
   }, testInfo) => {

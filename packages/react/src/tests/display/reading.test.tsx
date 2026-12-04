@@ -175,11 +175,8 @@ test('table of contents exposes depth and the current location', () => {
       ]}
     />,
   );
-  expect(html).toContain(
-    '<nav class="ui-toc ui-toc--rail" aria-label="On this page" data-neoverse-size-motion="">',
-  );
-  expect(html).toContain('ui-toc__indicator');
-  expect(html.match(/class="ui-toc__link(?: |")/g)).toHaveLength(2);
+  expect(html).toContain('aria-label="On this page"');
+  expect(html.match(/<a /g)).toHaveLength(2);
   expect(html).toContain('aria-current="location"');
   expect(html).toContain('--ui-toc-level:1');
 });
@@ -196,9 +193,11 @@ test('an author can number the contents without changing the current anchor', ()
       ]}
     />,
   );
-  expect(html).toContain('class="ui-toc ui-toc--numbered"');
-  expect(html).toContain('href="#details" aria-current="location"');
-  expect(html).toContain('aria-hidden="true">2</span><span class="ui-toc__label">Details</span>');
+  const { document } = new Window();
+  document.body.innerHTML = html;
+  const current = document.querySelector('a[aria-current="location"]');
+  expect(current?.getAttribute('href')).toBe('#details');
+  expect(current?.querySelector('[aria-hidden="true"]')?.textContent).toBe('2');
 });
 
 test('hover card exposes a button trigger and a labelled dialog panel', () => {

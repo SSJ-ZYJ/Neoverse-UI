@@ -590,14 +590,14 @@ label, with no full-height side accent inside the content card; other status lab
 remain text and future steps retain neutral markers. Container-based horizontal/vertical layout, native
 list/date semantics and consumer-owned state remain unchanged.
 
-In Aurora Glass, SegmentedControl, Tabs, Pagination, and NavigationItem share
-the persistent selection palette, with a 28% resting tint in both themes.
-Light uses the ice-azure plate and Primary-matched feedback. Dark uses a
-low-chroma blue-gray tint with restrained inset depth; navigation lifts the tint
-without making it denser. Selected text uses the same color as SegmentedControl.
-Unselected navigation labels use a lighter muted text color over colored glass.
-Dark dims the sampled backdrop for text contrast without lifting its black
-point. Hover visibly brightens the selected tint without replacing the Dark
+In Aurora Glass, SegmentedControl, Tabs, Pagination, and NavigationItem use a
+28% resting selection tint in both themes. Light uses the ice-azure plate and
+Primary-matched feedback. Dark SegmentedControl, Tabs, and Pagination use
+restrained blue-gray and dim the sample without lifting its black point.
+Dark navigation uses a deep blue tint, pale blue text, and an azure indicator.
+The plate keeps subtle backdrop blur, a gradient from a blue catch to a deeper
+blue, and a soft shadow without a border.
+Hover visibly brightens the selected tint without replacing the Dark
 gradient; press or drag deepens it. Reduced transparency preserves the state
 distinction with opaque fills. Solid and Frosted share a neutral wash for
 selected controls without adding an optical layer. Dock trailing groups retain
@@ -616,12 +616,11 @@ The container clips with `overflow-clip-margin` rather than hard
 `overflow: hidden`, which would cut the plate and the focus ring.
 A navigation surface owns one accent: a surface that retunes its indicator
 retunes the start rail and the bottom bar together, and the placement alias
-resolves on the item rather than at the document root. Light pairs the frosted
-ice-azure selection plate with `--neoverse-color-accent-primary`, while Dark
-pairs the muted blue-gray selection plate (`--neoverse-navigation-item-active-fill`)
-with light azure (`--neoverse-color-blue-300`) on
-`--neoverse-navigation-item-indicator-color` so the active bar keeps its
-separation from both the plate and the dark canvas.
+resolves on the item rather than at the document root. Light pairs the ice-azure
+selection plate with `--neoverse-color-accent-primary`, while Dark pairs the
+deep blue selection plate with `--neoverse-color-blue-300` on
+`--neoverse-navigation-item-indicator-color`. The indicator must remain distinct
+from both the plate and the dark canvas.
 The bottom bar spans 33% of item width (30% for compact items). The start rail
 spans 56% of item height, including in the Explorer. Both placements keep the
 same default thickness.

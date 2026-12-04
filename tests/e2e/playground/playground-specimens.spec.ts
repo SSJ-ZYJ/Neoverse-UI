@@ -840,14 +840,21 @@ test('readers can compare distinct contents outlines and follow the same current
   const rail = stage.locator('[data-specimen-contents="rail"]');
   await expect(outlines).toHaveCount(1);
   await expect(rail.getByRole('list')).toHaveCSS('border-inline-start-width', '0px');
-  const current = rail.locator('a[aria-current="location"]');
-  await expect(current).toHaveCount(1);
-  expect(await current.evaluate((link) => getComputedStyle(link, '::before').content)).toBe('none');
-  const geometry = await rail.getByRole('link').evaluateAll((links) => ({
-    rootIndent: Number.parseFloat(getComputedStyle(links[0]!).paddingInlineStart),
-    childIndent: Number.parseFloat(getComputedStyle(links[2]!).paddingInlineStart),
-  }));
-  expect(geometry.childIndent).toBeGreaterThan(geometry.rootIndent);
+  const geometry = await rail.getByRole('link').evaluateAll(([root, , child]) => {
+    if (!root || !child) throw new Error('Missing outline rows');
+    const [rootLabel, childLabel] = [root, child].map((link) =>
+      link.querySelector('.ui-navigation-item__label'),
+    );
+    if (!rootLabel || !childLabel) throw new Error('Missing outline labels');
+    return {
+      rootStart: rootLabel.getBoundingClientRect().left,
+      childStart: childLabel.getBoundingClientRect().left,
+      aligned: root.getBoundingClientRect().left === child.getBoundingClientRect().left,
+      equalWidths: root.clientWidth === child.clientWidth,
+    };
+  });
+  expect(geometry.childStart).toBeGreaterThan(geometry.rootStart);
+  expect(geometry.aligned && geometry.equalWidths).toBe(true);
 
   const mobile = testInfo.project.name === 'mobile';
   const inspector = await showInspector(page, mobile);
@@ -857,9 +864,9 @@ test('readers can compare distinct contents outlines and follow the same current
 
   const bulleted = stage.locator('[data-specimen-contents="bulleted"]');
   const markers = await bulleted
-    .getByRole('link')
-    .evaluateAll((links) =>
-      links.slice(1, 3).map((link) => getComputedStyle(link, '::before').backgroundColor),
+    .locator('.ui-toc__bullet')
+    .evaluateAll((bullets) =>
+      bullets.slice(1, 3).map((bullet) => getComputedStyle(bullet).backgroundColor),
     );
   expect(markers[0]).not.toBe(markers[1]);
   const numbered = stage.locator('[data-specimen-contents="numbered"]');
@@ -872,15 +879,15 @@ test('readers can compare distinct contents outlines and follow the same current
     pane.scrollTop += heading.getBoundingClientRect().top - pane.getBoundingClientRect().top - 48;
   });
   for (const outline of [rail, bulleted, numbered]) {
-    await expect(outline.locator('a[aria-current="location"]')).toHaveAttribute(
-      'href',
-      '#spec-toc-adapters',
-    );
-    const marker = outline.locator('.ui-toc__indicator');
+    const current = outline.locator('a[aria-current="location"]');
+    await expect(current).toHaveAttribute('href', '#spec-toc-adapters');
+    await expect(current.locator('.ui-navigation-item__indicator')).toHaveCSS('opacity', '1');
+    const marker = outline.locator('.ui-navigation-selection');
+    await expect(marker).toHaveCSS('border-top-width', '0px');
     await expect
       .poll(() =>
         outline.evaluate((root) => {
-          const indicator = root.querySelector('.ui-toc__indicator');
+          const indicator = root.querySelector('.ui-navigation-selection');
           const active = root.querySelector('a[aria-current="location"]');
           if (!indicator || !active) return Number.POSITIVE_INFINITY;
           const indicatorBox = indicator.getBoundingClientRect();
@@ -896,17 +903,16 @@ test('readers can compare distinct contents outlines and follow the same current
       .toBeLessThanOrEqual(1);
     const paint = await marker.evaluate((indicator) => {
       const style = getComputedStyle(indicator);
-      const rect = indicator.getBoundingClientRect();
       return {
         fill: style.backgroundColor,
         radius: Number.parseFloat(style.borderRadius),
-        width: rect.width,
+        outlineWidth: indicator.getBoundingClientRect().width,
         duration: style.transitionDuration,
       };
     });
     expect(paint.fill).not.toBe('rgba(0, 0, 0, 0)');
     expect(paint.radius).toBeGreaterThan(0);
-    expect(paint.width).toBeGreaterThan(0);
+    expect(paint.outlineWidth).toBeGreaterThan(0);
     expect(paint.duration).not.toBe('0s');
   }
 });

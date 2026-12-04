@@ -20,8 +20,8 @@ export const readingSpecimens = [
     preview: interactive.tableOfContents,
     label: localized('Table of contents', '目录'),
     description: localized(
-      'Compare minimal, bulleted, and numbered outlines that follow the same reading position.',
-      '对照简约、圆点和编号目录，观察当前项随同一阅读位置更新。',
+      'Compare three outlines with shared navigation item feedback and scroll tracking.',
+      '对照三种目录，查看共用的导航项反馈和滚动联动。',
     ),
     apiNames: ['UiTableOfContents'],
     tags: ['navigation', 'toc', 'scroll-spy', 'anchor'],

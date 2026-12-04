@@ -88,8 +88,6 @@
   .ui-control-surface__indicator--selection > .ui-dock__selection {
     --neoverse-navigation-selection-radius: var(--neoverse-control-surface-inner-radius);
     inset: var(--neoverse-selection-block-offset) auto auto var(--neoverse-selection-offset);
-    /* Keep the soft selection shadow without a second painted rim. */
-    border-width: 0;
     opacity: 1;
     transform: none;
   }

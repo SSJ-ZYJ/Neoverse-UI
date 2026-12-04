@@ -194,9 +194,7 @@ describe('reading navigation', () => {
         maxLevel: 2,
       },
     });
-    expect(wrapper.classes()).toContain('ui-toc--rail');
-    expect(wrapper.find('.ui-toc__indicator').exists()).toBe(true);
-    const links = wrapper.findAll('.ui-toc__link');
+    const links = wrapper.findAll('a');
     expect(links).toHaveLength(2);
     expect(links[0]?.attributes('aria-current')).toBe('location');
     expect(links[1]?.attributes('style')).toContain('--ui-toc-level: 1');

@@ -72,10 +72,10 @@ whole-page position/opacity transitions (for example a route slide). Calling
 `suspend()` clears the viewport-fixed edge canvas so sliding surfaces never leave
 frozen edge residue behind, withdraws any pending frame, and skips automatic
 repaints: no document-wide surface enumeration, no `elementsFromPoint` occlusion
-probes, no canvas redraw. Passing `suspend({ exclude })` omits only those
-transitioning subtrees in one upfront pass while keeping stationary chrome
-(such as a fixed dock) painted until `resume()`. `resume()` ends the pause and
-runs one full forced refresh so edges, occlusion and theme match the settled DOM.
+probes, no canvas redraw. Passing `suspend({ exclude })` omits the transitioning
+subtrees while keeping stationary chrome (such as a fixed dock) painted.
+WebGL redraws only the retained scene on viewport or retained-surface resize.
+`resume()` runs a full forced refresh against the settled DOM.
 Both calls are idempotent, and `mount` / `refresh` / `destroy` keep their existing
 semantics; existing callers upgrade without changes.
 
@@ -88,12 +88,10 @@ renderer.resume();
 ```
 
 Safety boundary: the lightweight path is only for position and opacity changes.
-Because excluded/cleared subtrees omit edges until `resume()`, any size, stacking-order or
-top-layer (popover/modal) change while suspended needs a full refresh — call
-`refresh()` (which still paints while suspended) or `resume()`. Do not suspend
-across transitions that scale surfaces or open overlays. Reduced transparency
-and WebGL context loss still release the canvas while suspended; a suspended
-mount defers its first paint until `resume()`.
+Stacking-order and top-layer (popover/modal) changes still require `refresh()`
+or `resume()`. Do not suspend across transitions that scale surfaces or open
+overlays. Reduced transparency and WebGL context loss still release the canvas
+while suspended.
 
 Pointer-transparent overlays that are guaranteed to sit above ordinary Glass
 surfaces can opt into edge occlusion with

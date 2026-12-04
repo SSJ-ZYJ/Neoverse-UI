@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { UiNavigationItem } from './navigation-item.js';
 
 export type TableOfContentsItem = {
   id: string;
@@ -53,7 +54,7 @@ export function UiTableOfContents({
 
   useEffect(() => {
     if (!nav.current || !indicator.current) return;
-    return attachSelectionPlate(nav.current, indicator.current, '[aria-current="location"]');
+    return attachSelectionPlate(nav.current, indicator.current, '.ui-navigation-item--active');
   }, []);
 
   const updateActive = useCallback(
@@ -107,35 +108,50 @@ export function UiTableOfContents({
     <nav
       {...rest}
       ref={nav}
-      className={mergeClassNames('ui-toc', `ui-toc--${appearance}`, className)}
+      className={mergeClassNames(
+        'ui-toc ui-navigation-selection-track',
+        `ui-toc--${appearance}`,
+        className,
+      )}
       aria-label={ariaLabel}
       data-neoverse-size-motion=""
     >
-      <span className="ui-toc__indicator" ref={indicator} aria-hidden="true" data-ready="false" />
+      <span
+        className="ui-navigation-selection"
+        ref={indicator}
+        aria-hidden="true"
+        data-ready="false"
+      />
       <ol className="ui-toc__list">
         {visibleItems.map((item, index) => (
           <li key={item.id}>
-            <a
+            <UiNavigationItem
               className={mergeClassNames(
                 'ui-toc__link',
                 (item.level ?? 1) <= 1 && 'ui-toc__link--root',
               )}
               href={`#${item.id}`}
+              label={item.label}
+              active={item.id === active}
+              indicatorPlacement="start"
+              icon={
+                appearance === 'bulleted' ? (
+                  <span className="ui-toc__bullet" />
+                ) : appearance === 'numbered' ? (
+                  <span className="ui-toc__number">{index + 1}</span>
+                ) : undefined
+              }
               aria-current={item.id === active ? 'location' : undefined}
               style={
                 {
                   '--ui-toc-level': Math.max(0, (item.level ?? 1) - 1),
                 } as CSSProperties
               }
-              onClick={() => updateActive(item.id)}
-            >
-              {appearance === 'numbered' && (
-                <span className="ui-toc__number" aria-hidden="true">
-                  {index + 1}
-                </span>
-              )}
-              <span className="ui-toc__label">{item.label}</span>
-            </a>
+              onClick={() => {
+                // Scroll tracking owns existing targets so smooth jumps do not briefly select ahead.
+                if (!document.getElementById(item.id)) updateActive(item.id);
+              }}
+            />
           </li>
         ))}
       </ol>

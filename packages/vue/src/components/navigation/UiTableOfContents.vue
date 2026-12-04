@@ -2,6 +2,7 @@
 import { attachSelectionPlate } from '@neoverse-ui/motion';
 import { computed, onBeforeUnmount, onMounted, ref, watch, watchPostEffect } from 'vue';
 import type { TableOfContentsProps } from '../../types';
+import UiNavigationItem from './UiNavigationItem.vue';
 
 const props = withDefaults(defineProps<TableOfContentsProps>(), {
   activeId: undefined,
@@ -27,7 +28,7 @@ watchPostEffect((onCleanup) => {
   const nav = navRef.value;
   const indicator = indicatorRef.value;
   if (nav && indicator) {
-    onCleanup(attachSelectionPlate(nav, indicator, '[aria-current="location"]'));
+    onCleanup(attachSelectionPlate(nav, indicator, '.ui-navigation-item--active'));
   }
 });
 
@@ -54,6 +55,8 @@ function schedule() {
 }
 
 function select(id: string) {
+  // Scroll tracking owns existing targets so smooth jumps do not briefly select ahead.
+  if (document.getElementById(id)) return;
   internalActive.value = id;
   emit('update:activeId', id);
   emit('change', id);
@@ -93,27 +96,30 @@ watch(
 <template>
   <nav
     ref="navRef"
-    class="ui-toc"
+    class="ui-toc ui-navigation-selection-track"
     :class="`ui-toc--${props.appearance}`"
     :aria-label="props.ariaLabel"
     data-neoverse-size-motion
   >
-    <span ref="indicatorRef" class="ui-toc__indicator" aria-hidden="true" data-ready="false" />
+    <span ref="indicatorRef" class="ui-navigation-selection" aria-hidden="true" data-ready="false" />
     <ol class="ui-toc__list">
       <li v-for="(item, index) in visibleItems" :key="item.id">
-        <a
+        <UiNavigationItem
           class="ui-toc__link"
           :class="{ 'ui-toc__link--root': (item.level ?? 1) <= 1 }"
           :href="`#${item.id}`"
+          :label="item.label"
+          :active="item.id === activeId"
+          indicator-placement="start"
           :aria-current="item.id === activeId ? 'location' : undefined"
           :style="{ '--ui-toc-level': Math.max(0, (item.level ?? 1) - 1) }"
           @click="select(item.id)"
         >
-          <span v-if="props.appearance === 'numbered'" class="ui-toc__number" aria-hidden="true">
-            {{ index + 1 }}
-          </span>
-          <span class="ui-toc__label">{{ item.label }}</span>
-        </a>
+          <template v-if="props.appearance !== 'rail'" #icon>
+            <span v-if="props.appearance === 'bulleted'" class="ui-toc__bullet" />
+            <span v-else class="ui-toc__number">{{ index + 1 }}</span>
+          </template>
+        </UiNavigationItem>
       </li>
     </ol>
   </nav>

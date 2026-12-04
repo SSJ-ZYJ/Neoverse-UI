@@ -362,9 +362,31 @@
   --neoverse-control-active-highlight: var(--neoverse-effect-selection-highlight);
   --neoverse-control-active-shadow: var(--neoverse-effect-selection-shadow);
   --neoverse-control-primary-foreground: #081324;
+  /* Leave room for pale blue text over bright samples without flattening the dark canvas. */
+  --neoverse-navigation-item-tone: contrast(0.32) brightness(0.34);
+  --neoverse-navigation-item-active-background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--neoverse-color-blue-400) 20%, transparent),
+    transparent 48%,
+    color-mix(in srgb, var(--neoverse-color-blue-950) 26%, transparent)
+  );
+  --neoverse-navigation-item-active-hover-background: var(
+    --neoverse-navigation-item-active-background
+  );
+  --neoverse-navigation-item-active-press-background: var(
+    --neoverse-navigation-item-active-background
+  );
+  --neoverse-navigation-item-active-foreground: var(--neoverse-color-blue-200);
+  --neoverse-navigation-item-active-shadow: var(--neoverse-effect-choice-selected-inset-shadow-dark),
+    var(--neoverse-shadow-control);
   --neoverse-navigation-item-active-fill: color-mix(
     in srgb,
     var(--navigation-item-selection-tint) var(--neoverse-glass-selection-opacity, 100%),
+    transparent
+  );
+  --neoverse-navigation-item-active-hover-fill: color-mix(
+    in srgb,
+    var(--navigation-item-selection-hover-tint) var(--neoverse-glass-selection-opacity, 100%),
     transparent
   );
   --neoverse-navigation-item-active-press-fill: color-mix(

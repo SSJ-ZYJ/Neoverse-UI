@@ -12,7 +12,7 @@
       --neoverse-effect-choice-selected-press-field
     );
     --neoverse-navigation-item-active-press-fill: var(--neoverse-effect-choice-selected-press-fill);
-    --neoverse-navigation-item-active-border: var(--neoverse-effect-choice-selected-border);
+    --neoverse-navigation-item-active-border: transparent;
     --neoverse-navigation-item-active-foreground: var(--neoverse-effect-choice-selected-foreground);
     --neoverse-navigation-item-active-shadow: var(--neoverse-effect-choice-selected-shadow);
     --neoverse-navigation-item-active-fill-opaque: var(
@@ -25,10 +25,8 @@
       --neoverse-effect-choice-selected-press-fill-opaque
     );
     --neoverse-navigation-item-indicator-color: var(--neoverse-color-accent-primary);
-    /* The selected plate samples the page behind it. A flat fill over a
-       photographic or optical backdrop left content sharp inside the plate,
-       which read as a highlight rather than a frosted glass selection. */
-    --neoverse-navigation-item-filter: var(--neoverse-effect-choice-selected-filter);
+    --neoverse-navigation-item-filter: var(--neoverse-material-glass-subtle-filter)
+      var(--neoverse-navigation-item-tone,);
     --neoverse-navigation-item-gap: 0.375rem;
     --neoverse-navigation-item-compact-gap: var(--neoverse-space-1);
     --neoverse-navigation-item-height-sm: var(--neoverse-space-7);

@@ -24,11 +24,11 @@ export interface GlassRenderer {
   mount(): void;
   /** Force a repaint by default; pass false to let the frame cache deduplicate. */
   refresh(force?: boolean): void;
-  /** Defer automatic edge repaints while a position/opacity transition runs.
-   * Clears the fixed edge canvas unless `exclude` keeps stationary surfaces
-   * painted while omitting only the transitioning subtrees until `resume()`.
-   * Only position/opacity transitions may run while suspended; size, stacking and
-   * top-layer changes need `refresh` or `resume`. Explicit `refresh` still paints. */
+  /** Defer animation-driven edge repaints while a position/opacity transition runs.
+   * Clears the fixed edge canvas unless `exclude` keeps surfaces outside the
+   * transitioning subtrees painted. WebGL repaints those surfaces on viewport
+   * or retained-surface resize. Stacking and top-layer changes still require
+   * `refresh` or `resume`. */
   suspend(options?: GlassSuspendOptions): void;
   /** End the suspension and repaint the full scene once against the settled DOM. */
   resume(): void;

@@ -347,4 +347,52 @@ describe('Glass motion tracking', () => {
       window.ResizeObserver = OriginalResizeObserver;
     }
   });
+
+  it('repaints only retained Glass when a surface resizes during an excluded transition', () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    let resizeCallback: ResizeObserverCallback | undefined;
+    const OriginalResizeObserver = window.ResizeObserver;
+    window.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        resizeCallback = callback;
+      }
+      public observe = vi.fn();
+      public unobserve = vi.fn();
+      public disconnect = vi.fn();
+    } as unknown as typeof ResizeObserver;
+    const notifyResize = (target: Element) =>
+      resizeCallback?.([{ target } as ResizeObserverEntry], {} as ResizeObserver);
+
+    try {
+      const route = document.createElement('article');
+      const dock = document.createElement('nav');
+      route.className = dock.className = 'material-glass-elevated';
+      setRect(route, { left: 40, top: 80 });
+      setRect(dock, { left: 50, top: 400, width: 240, height: 48 });
+      document.body.append(route, dock);
+      const renderer = createTestRenderer();
+      renderer.mount();
+      renderer.suspend({ exclude: route });
+      gl.drawArrays.mockClear();
+      gl.uniform4f.mockClear();
+
+      setRect(route, { left: 60, top: 80, height: 180 });
+      notifyResize(route);
+      expect(gl.drawArrays).not.toHaveBeenCalled();
+
+      setRect(dock, { left: 30, top: 400, width: 280, height: 48 });
+      notifyResize(dock);
+      expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+      expect(gl.uniform4f).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'u_rect' }),
+        30,
+        400,
+        280,
+        48,
+      );
+    } finally {
+      window.ResizeObserver = OriginalResizeObserver;
+    }
+  });
 });

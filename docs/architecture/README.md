@@ -183,15 +183,15 @@ Framework parity is declared in `contracts/framework-parity.json` and validated 
 ### Table of contents appearance
 
 `UiTableOfContents` shares one `appearance` prop in Vue and React. `rail`
-(default, retained as the compatibility identifier) presents an unmarked,
-minimal outline without vertical rules. `bulleted` uses compact filled root
-bullets, hollow nested bullets, and a filled current bullet. `numbered`
-presents a numeric index. All variants use the shared rounded navigation
-selection fill without extra indicator bars or underlines. The fill is one
-plate that moves between entries with the shared spatial motion while the
-current link keeps its foreground. All three keep level indentation, native
-anchors, and `aria-current="location"`; `maxLevel` and scroll tracking are
-unchanged.
+(default, retained as the compatibility identifier) has no structural guide or
+entry markers. `bulleted` adds filled root and hollow nested bullets; `numbered`
+adds entry numbers. All three compose `UiNavigationItem` with a start indicator
+and the same moving selection plate as Sidebar. Hover, press, focus, and
+selection follow the navigation item's material and motion. The outline owns
+level indentation, wrapping, native anchors, `aria-current="location"`, and
+`maxLevel`. When a link targets an existing section, selection follows the
+reading position during the scroll instead of jumping ahead to the destination.
+Customize row feedback through the shared navigation item tokens.
 
 ### Sidebar navigation selection
 

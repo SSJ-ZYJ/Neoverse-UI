@@ -9,7 +9,7 @@ import {
   UiProse,
   UiTableOfContents,
 } from '@neoverse-ui/vue';
-import { h } from 'vue';
+import { defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue';
 import sampleImage from '../../assets/image-preview-sample.svg';
 import { localize, localized } from '../../content/playground-content';
 import { defineSpecimen } from './lab-specimen-config';
@@ -83,6 +83,39 @@ const tableOfContentsItems = {
   zh: tableOfContentsSections.map(({ id, title, level }) => ({ id, label: title.zh, level })),
 };
 
+const TableOfContentsReadingPane = defineComponent({
+  emits: ['positionChange'],
+  setup(_, { emit, slots }) {
+    const pane = ref<HTMLElement | null>(null);
+    function reportPosition() {
+      if (pane.value) emit('positionChange', pane.value.getBoundingClientRect().top);
+    }
+
+    onMounted(() => {
+      // The component's offset uses viewport coordinates, even when only the outer page scrolls.
+      window.addEventListener('scroll', reportPosition, { capture: true, passive: true });
+      window.addEventListener('resize', reportPosition, { passive: true });
+      reportPosition();
+    });
+    onBeforeUnmount(() => {
+      window.removeEventListener('scroll', reportPosition, { capture: true });
+      window.removeEventListener('resize', reportPosition);
+    });
+
+    return () =>
+      h(
+        'div',
+        {
+          ref: pane,
+          class:
+            'nv-scroll-smooth grid max-h-96 gap-12 overflow-auto rounded-panel border border-subtle bg-surface-subtle p-6',
+          'data-specimen-reading-pane': '',
+        },
+        slots.default?.(),
+      );
+  },
+});
+
 /** The editable TableOfContents specimen */
 export const tableOfContents = defineSpecimen<
   Pick<TableOfContentsProps, 'offset' | 'maxLevel'> & {
@@ -143,40 +176,33 @@ export const tableOfContents = defineSpecimen<
           }),
         ),
         h(
-          'div',
-          {
-            class:
-              'nv-scroll-smooth grid max-h-96 gap-12 overflow-auto rounded-panel border border-subtle bg-surface-subtle p-6',
-            'data-specimen-reading-pane': '',
-            onScroll: ({ currentTarget }: Event) => {
-              if (currentTarget instanceof HTMLElement) {
-                setState('paneTop', currentTarget.getBoundingClientRect().top);
-              }
-            },
-          },
-          items.map(({ id, label }, index) =>
-            h(
-              'section',
-              {
-                id,
-                class: index === items.length - 1 ? 'min-h-96 scroll-mt-6' : 'min-h-40 scroll-mt-6',
-              },
-              [
-                h('h3', { class: 'm-0 text-title-sm font-title text-primary' }, label),
-                h(
-                  'p',
-                  { class: 'mt-2 text-body-sm text-secondary' },
-                  localize(
-                    localized(
-                      'Scroll this panel to watch the current section follow the reading position.',
-                      '滚动此面板，观察当前章节随阅读位置更新。',
+          TableOfContentsReadingPane,
+          { onPositionChange: (top: number) => setState('paneTop', top) },
+          () =>
+            items.map(({ id, label }, index) =>
+              h(
+                'section',
+                {
+                  id,
+                  class:
+                    index === items.length - 1 ? 'min-h-96 scroll-mt-6' : 'min-h-40 scroll-mt-6',
+                },
+                [
+                  h('h3', { class: 'm-0 text-title-sm font-title text-primary' }, label),
+                  h(
+                    'p',
+                    { class: 'mt-2 text-body-sm text-secondary' },
+                    localize(
+                      localized(
+                        'Scroll this panel to watch the current section follow the reading position.',
+                        '滚动此面板，观察当前章节随阅读位置更新。',
+                      ),
+                      locale,
                     ),
-                    locale,
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
         ),
       ],
     );

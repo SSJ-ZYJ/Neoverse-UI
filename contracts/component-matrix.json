@@ -1318,7 +1318,8 @@
       "runtime": "validated",
       "evidence": [
         "packages/vue/src/tests/reading.test.ts",
-        "packages/react/src/tests/display/reading.test.tsx"
+        "packages/react/src/tests/display/reading.test.tsx",
+        "tests/e2e/components/navigation.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",
