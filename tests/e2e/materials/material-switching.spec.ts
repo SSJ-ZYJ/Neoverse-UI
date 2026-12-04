@@ -273,7 +273,14 @@ test.describe('material switching', () => {
     });
     const root = page.locator('html');
     const textarea = page.locator('#forms-textarea').getByRole('textbox');
-    await textarea.fill('Theme and material together');
+    // The specimen receives scheduled route focus after mounting. Wait for it
+    // before filling so the pending focus change cannot interrupt native input.
+    await expect(
+      page.locator('[data-design-lab-region="specimen"], [data-design-lab-region="docs"]'),
+    ).toBeFocused();
+    const draft = 'Theme and material together';
+    await textarea.fill(draft);
+    await expect(textarea).toHaveValue(draft);
     const handle = await textarea.elementHandle();
 
     // Trigger Theme and Material switches back-to-back without waiting for the first snapshot.
@@ -292,7 +299,7 @@ test.describe('material switching', () => {
     await expect(root).toHaveAttribute('data-neoverse-material', 'frosted');
     await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
     await expect(page.locator('[data-neoverse-glass-renderer-canvas]')).toHaveCount(0);
-    await expect(textarea).toHaveValue('Theme and material together');
+    await expect(textarea).toHaveValue(draft);
     expect(await textarea.evaluate((node, before) => node === before, handle)).toBe(true);
 
     // Reload must preserve the persisted interactive choices rather than reverting to URL query.
