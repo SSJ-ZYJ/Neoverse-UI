@@ -51,19 +51,22 @@ export function renderWorkspaceStartupScript(
   (() => {
     const preferences = (${readPreferences.toString()})(${JSON.stringify(playgroundPreferencesKey)});
     const root = document.documentElement;
+    const query = new URLSearchParams(location.search);
+    const queryTheme = query.get('theme');
     const theme = (${selectInitialThemeMode.toString()})(
-      ${JSON.stringify(theme) ?? 'undefined'}, preferences.theme, (${isReloadNavigation.toString()})(),
+      ${JSON.stringify(theme) ?? 'undefined'} ?? (${JSON.stringify(themeModes)}.includes(queryTheme) ? queryTheme : undefined), preferences.theme, (${isReloadNavigation.toString()})(),
       ${JSON.stringify(themeModes)}, ${JSON.stringify(defaultThemeMode)}
     );
     if (theme === 'system') root.removeAttribute('data-theme');
     else root.dataset.theme = theme;
+    const queryMaterial = query.get('material');
     const material = (${selectInitialMaterialMode.toString()})(
-      ${JSON.stringify(material) ?? 'undefined'}, preferences.material, (${isReloadNavigation.toString()})(),
+      ${JSON.stringify(material) ?? 'undefined'} ?? (${materialRegistry}.includes(queryMaterial) ? queryMaterial : undefined), preferences.material, (${isReloadNavigation.toString()})(),
       ${JSON.stringify(defaultMaterial)}, (value) => ${materialRegistry}.includes(value)
     );
     root.dataset.neoverseMaterial = material;
     const locale = (${resolveWorkspaceLocale.toString()})(
-      ${JSON.stringify(locale) ?? 'undefined'}, preferences.locale, navigator.language, (${isLocale.toString()})
+      ${JSON.stringify(locale) ?? 'undefined'} ?? query.get('lang'), preferences.locale, navigator.language, (${isLocale.toString()})
     );
     root.lang = locale === 'zh' ? 'zh-CN' : 'en';
     root.toggleAttribute('data-startup-persistent', matchMedia(${JSON.stringify(desktopQuery)}).matches);
@@ -89,7 +92,7 @@ export function renderWorkspaceStartupScript(
       : backgrounds.includes(preferences.stageBackground)
         ? preferences.stageBackground
         : ${JSON.stringify(defaultStageBackground)};
-    if (new URLSearchParams(location.search).get('fps') === '0') {
+    if (query.get('fps') === '0') {
       root.dataset.startupFps = '0';
     }
   })();
@@ -101,8 +104,9 @@ export function renderMaterialStartupScript(material: Material | undefined): str
   return `<script>
   (() => {
     const preferences = (${readPreferences.toString()})(${JSON.stringify(playgroundPreferencesKey)});
+    const queryMaterial = new URLSearchParams(location.search).get('material');
     const material = (${selectInitialMaterialMode.toString()})(
-      ${JSON.stringify(material) ?? 'undefined'}, preferences.material, (${isReloadNavigation.toString()})(),
+      ${JSON.stringify(material) ?? 'undefined'} ?? (${materialRegistry}.includes(queryMaterial) ? queryMaterial : undefined), preferences.material, (${isReloadNavigation.toString()})(),
       ${JSON.stringify(defaultMaterial)}, (value) => ${materialRegistry}.includes(value)
     );
     document.documentElement.dataset.neoverseMaterial = material;

@@ -1,11 +1,5 @@
 import { defaultMaterial, materialAttribute } from '@neoverse-ui/tokens';
-import {
-  appCopy,
-  formatLocalized,
-  isLocale,
-  type Locale,
-  localize,
-} from '../content/playground-content';
+import { appCopy, isLocale, type Locale, localize } from '../content/playground-content';
 import { readMaterialFromSearch } from '../runtime/material-runtime';
 import { defaultThemeMode, isFrameTheme, readThemeModeFromSearch } from '../runtime/theme-runtime';
 import {
@@ -13,6 +7,7 @@ import {
   renderWorkspaceStartupScript,
   workspaceStartupMarkup,
 } from './playground-startup';
+import { framePageTitle, renderStaticFrameStartupScript } from './static-frame-startup';
 
 const builtAssets = {
   stylesheet: '/styles.css',
@@ -29,6 +24,7 @@ type DocumentRoute = { entry: 'playground' | 'react-fixture'; html: string } | {
 export const resolvePlaygroundDocument = (
   url: URL,
   assets: DocumentAssets = builtAssets,
+  { staticSite = false }: { staticSite?: boolean } = {},
 ): DocumentRoute | undefined => {
   const frame = url.pathname === '/frame';
   const react = url.pathname === '/react-fixture';
@@ -47,10 +43,7 @@ export const resolvePlaygroundDocument = (
   const title = react
     ? 'Neoverse UI React Fixture'
     : frame && isFrameTheme(theme)
-      ? formatLocalized(appCopy.framePageTitle, locale, {
-          title: localize(appCopy.pageTitle, locale),
-          theme: localize(appCopy.module.themeNames[theme], locale),
-        })
+      ? framePageTitle(locale, theme)
       : localize(appCopy.pageTitle, locale);
   const scopedStylesheet = react ? undefined : assets.scopedStylesheet;
   const root = react ? 'react-root' : 'app';
@@ -75,6 +68,7 @@ export const resolvePlaygroundDocument = (
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     ${startupScript}
     <title>${title}</title>
+    ${staticSite && frame ? renderStaticFrameStartupScript() : ''}
     ${scopedStylesheet === undefined ? '' : `<link rel="stylesheet" href="${scopedStylesheet}" />`}
     ${workspaceLink}
     <link rel="stylesheet" href="${assets.stylesheet}" />

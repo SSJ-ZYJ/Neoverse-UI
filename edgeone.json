@@ -1,0 +1,12 @@
+{
+  "installCommand": "bun install --frozen-lockfile",
+  "buildCommand": "bun run build:playground:site",
+  "outputDirectory": "apps/playground/dist-site",
+  "nodeVersion": "24.11.0",
+  "rewrites": [
+    {
+      "source": "/frame",
+      "destination": "/frame/index.html"
+    }
+  ]
+}

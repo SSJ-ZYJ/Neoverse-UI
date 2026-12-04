@@ -8,6 +8,7 @@
     "dev": "vite --configLoader runner",
     "build:client": "vite build --mode production --configLoader runner",
     "build": "bun run build:client && bun build ./src/index.ts --outdir ./dist --target bun --sourcemap",
+    "export:site": "bun src/export-site.ts",
     "typecheck": "vue-tsc --noEmit",
     "test": "bun run --filter @neoverse-ui/tokens build && bun run --filter @neoverse-ui/motion build && bun test src/tests"
   },

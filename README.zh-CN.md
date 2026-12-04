@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: 12876a5071452474ffbfa4bc96c1a6db151dfd9918426ab5f8fb30b21854ee72 -->
+<!-- Source-SHA256: 61d70930188692098a38bcfc3580788dddddaafada42453846f1ceb6766b35b2 -->
 
 ## 设计语言
 
@@ -181,6 +181,13 @@ bun run dev
 设计台使用 Vite 热更新 Vue、React 和 CSS。修改单个组件或样式时，不会重载页面，未受影响区域的状态会保留。修改热更新边界之外的共享入口时，仍可能重载页面。
 
 `bun run check` 运行全部检查。架构、测试与发布规则见 [AGENTS.md](AGENTS.md) 与[文档规范](docs/AGENTS.md)。
+
+
+## 部署设计实验室
+
+在仓库根目录运行 `bun run build:playground:site`，站点会生成到 `apps/playground/dist-site`。把仓库导入 EdgeOne Makers，项目根目录保持为仓库根目录。仓库里的 [EdgeOne 配置](edgeone.json) 会安装依赖、构建站点，并将 `/frame` 映射到独立的 HTML 页面。Bun 只在构建时运行，不需要 Functions 或常驻服务。
+
+绑定正式域名前，先在预览域名打开 `/frame?lang=zh&theme=dark&material=glass#forms-input-group`，并验证刷新和 iframe 嵌入。
 
 ## 许可
 

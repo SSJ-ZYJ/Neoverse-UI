@@ -3,7 +3,7 @@ import { isLocale, type Locale } from '../content/playground-content';
 import { syncResolvedThemeFromDocument } from '../runtime/theme-state';
 
 /** Whether the current document is the isolated diagnostic view */
-export const frameView = window.location.pathname === '/frame';
+export const frameView = document.documentElement.dataset.playgroundView === 'frame';
 
 /* The isolated frame keeps content alive across theme and language switches by
    observing this document's attributes. Theme resolution itself is shared

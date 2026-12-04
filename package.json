@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "bun run scripts/dev/dev.ts",
     "build": "bun run --parallel --filter @neoverse-ui/tokens --filter @neoverse-ui/motion --filter @neoverse-ui/overlay-runtime --filter @neoverse-ui/glass-runtime build && bun run --parallel --filter @neoverse-ui/giscus-theme --filter @neoverse-ui/tailwind --filter @neoverse-ui/vue --filter @neoverse-ui/react build && bun run --filter @neoverse-ui/playground build",
+    "build:playground:site": "bun run build && bun run --filter @neoverse-ui/playground export:site",
     "build:types": "bun run --parallel --filter @neoverse-ui/tokens --filter @neoverse-ui/motion --filter @neoverse-ui/overlay-runtime --filter @neoverse-ui/glass-runtime build && bun run --parallel --filter @neoverse-ui/vue --filter @neoverse-ui/react build",
     "test:e2e": "bun run build && playwright test",
     "test:e2e:cross-browser": "bun run build && bunx playwright test --config=playwright.cross-browser.config.ts --workers=2 --reporter=line",
