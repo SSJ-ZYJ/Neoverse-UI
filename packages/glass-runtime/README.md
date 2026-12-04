@@ -68,24 +68,27 @@ renderer still activates the canvas if the page needs one, but paints on
 ## Pausing edge repaints for page transitions
 
 `suspend()` and `resume()` are an incremental, opt-in lightweight path for
-whole-page position/opacity transitions (for example a route slide). While
-suspended, the renderer keeps the last painted frame, withdraws any pending
-frame, and skips automatic repaints: no document-wide surface enumeration, no
-`elementsFromPoint` occlusion probes, no canvas redraw. `resume()` ends the pause
-and runs one full forced refresh so edges, occlusion and theme match the settled
-DOM. Both calls are idempotent, and `mount` / `refresh` / `destroy` keep their
-existing semantics; existing callers upgrade without changes.
+whole-page position/opacity transitions (for example a route slide). Calling
+`suspend()` clears the viewport-fixed edge canvas so sliding surfaces never leave
+frozen edge residue behind, withdraws any pending frame, and skips automatic
+repaints: no document-wide surface enumeration, no `elementsFromPoint` occlusion
+probes, no canvas redraw. Passing `suspend({ exclude })` omits only those
+transitioning subtrees in one upfront pass while keeping stationary chrome
+(such as a fixed dock) painted until `resume()`. `resume()` ends the pause and
+runs one full forced refresh so edges, occlusion and theme match the settled DOM.
+Both calls are idempotent, and `mount` / `refresh` / `destroy` keep their existing
+semantics; existing callers upgrade without changes.
 
 ```ts
-// Start of a whole-page translate/opacity transition:
-renderer.suspend();
+// Start of a whole-page translate/opacity transition (omitting sliding route content):
+renderer.suspend({ exclude: routeContainer });
 // When the transition settles (and from a failsafe timeout, in case the
 // transitionend/animationend event never fires in a background tab):
 renderer.resume();
 ```
 
 Safety boundary: the lightweight path is only for position and opacity changes.
-The frozen frame does not track geometry, so any size, stacking-order or
+Because excluded/cleared subtrees omit edges until `resume()`, any size, stacking-order or
 top-layer (popover/modal) change while suspended needs a full refresh — call
 `refresh()` (which still paints while suspended) or `resume()`. Do not suspend
 across transitions that scale surfaces or open overlays. Reduced transparency

@@ -3,7 +3,7 @@ import {
   glassSelector,
   materialModeAttribute,
 } from './rendering/style-resolution.js';
-import type { GlassRenderer } from './types.js';
+import type { GlassRenderer, GlassSuspendOptions } from './types.js';
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const internalSelector = '[data-neoverse-glass-native-defs], [data-neoverse-particle-capture]';
@@ -123,7 +123,7 @@ export class NativeGlassRenderer implements GlassRenderer {
       this.refresh();
     });
   };
-  suspend(): void {
+  suspend(_options?: GlassSuspendOptions): void {
     if (this.suspended) return;
     this.suspended = true;
     if (this.frame !== undefined) {
@@ -464,3 +464,20 @@ export class NativeGlassRenderer implements GlassRenderer {
     this.release(this);
   }
 }
+
+export const createNativeGlassRenderer = (
+  document: Document,
+  activeRenderers: WeakMap<Document, GlassRenderer>,
+): GlassRenderer =>
+  new NativeGlassRenderer(
+    document,
+    (renderer) => {
+      const existing = activeRenderers.get(document);
+      if (existing && existing !== renderer) return false;
+      activeRenderers.set(document, renderer);
+      return true;
+    },
+    (renderer) => {
+      if (activeRenderers.get(document) === renderer) activeRenderers.delete(document);
+    },
+  );

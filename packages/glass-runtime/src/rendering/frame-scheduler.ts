@@ -81,7 +81,7 @@ export class GlassFrameScheduler {
   }
 
   public trackMotionEvent(event: Event): void {
-    if (!this.host.isActive()) return;
+    if (!this.host.isActive() || this.host.isSuspended()) return;
     const target = event.target as Element | null;
     if (
       typeof target?.matches !== 'function' ||
@@ -171,7 +171,7 @@ export class GlassFrameScheduler {
     const frame = view.requestAnimationFrame((timestamp: number) => {
       completedSynchronously = true;
       this.animationFrame = undefined;
-      if (this.host.getDocument()?.hidden) return;
+      if (this.host.isSuspended() || this.host.getDocument()?.hidden) return;
       const immediate = this.uncappedRefresh;
       this.uncappedRefresh = false;
       const movingEdges = this.hasLiveEdgeMotion();

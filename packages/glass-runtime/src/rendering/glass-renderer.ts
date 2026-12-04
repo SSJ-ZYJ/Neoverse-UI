@@ -1,12 +1,12 @@
-import { NativeGlassRenderer, supportsNativeRefraction } from '../native.js';
-import type { GlassRenderer, GlassRendererOptions } from '../types.js';
+import { createNativeGlassRenderer, supportsNativeRefraction } from '../native.js';
+import type { GlassRenderer, GlassRendererOptions, GlassSuspendOptions } from '../types.js';
 import { GlassFrameScheduler, glassMotionEvents } from './frame-scheduler.js';
 import {
   glassRendererAttribute,
   isDecorativeMotionMutation,
   isRelevantScrollTarget,
 } from './mutation-filter.js';
-import { maxOccluders, type OcclusionCandidate } from './occlusion.js';
+import { maxOccluders } from './occlusion.js';
 import { OcclusionCache } from './occlusion-cache.js';
 import { SceneColorCache } from './scene-colors.js';
 import { glassSelector } from './style-resolution.js';
@@ -16,10 +16,17 @@ import {
   GlassSurfaceTracker,
 } from './surface-observer.js';
 import {
+  clearGlassCanvases,
+  normalizeExcludedElements,
+  querySurfaceCandidates,
+  sameElementList,
+} from './suspension.js';
+import {
   getCanvasViewport,
   intersectsViewport,
   normalizeMaxDevicePixelRatio,
   resolveDevicePixelRatio,
+  syncCanvasDrawingSize,
 } from './viewport.js';
 import {
   createChromaCanvasResources,
@@ -56,6 +63,7 @@ class GlassRendererImpl implements GlassRenderer {
   private mounted = false;
   private active = false;
   private suspended = false;
+  private suspendedExcluded: readonly Element[] = [];
   private resources: WebGLPassResources | undefined;
   private chromaCanvas: HTMLCanvasElement | undefined;
   private chromaContext: CanvasRenderingContext2D | undefined;
@@ -182,11 +190,8 @@ class GlassRendererImpl implements GlassRenderer {
   };
 
   private readonly handleTransparencyChange = (event: MediaQueryListEvent): void => {
-    if (event.matches) {
-      this.releaseOptics();
-    } else if (this.mounted && !this.active && !this.contextLost) {
-      this.refresh(true);
-    }
+    if (event.matches) this.releaseOptics();
+    else if (this.mounted && !this.active && !this.contextLost) this.syncAfterActivation();
   };
 
   private readonly handleContextLoss = (event: Event): void => {
@@ -211,7 +216,7 @@ class GlassRendererImpl implements GlassRenderer {
       getWindow(this.ownerDocument),
       this.handleMutations,
     );
-    if (this.transparencyQuery?.matches !== true) this.refresh(true);
+    if (this.transparencyQuery?.matches !== true) this.syncAfterActivation();
   };
 
   public mount(): void {
@@ -238,26 +243,31 @@ class GlassRendererImpl implements GlassRenderer {
     // must not create a canvas, GL context, program or buffer.
     removeStaleGlassCanvases(this.ownerDocument, glassRendererAttribute);
     this.tracker.observeMutations(this.ownerDocument, view, this.handleMutations);
-    if (this.suspended) this.activateIfNeeded();
-    else this.refresh(true);
+    this.syncAfterActivation();
   }
 
   public refresh(force = true): void {
     if (!this.mounted) return;
     if (!this.active && !this.activateIfNeeded()) return;
-    if (this.active) this.render(force);
+    if (this.active) this.render(force, this.suspended ? this.suspendedExcluded : []);
   }
 
-  public suspend(): void {
-    if (this.suspended) return;
+  public suspend(options?: GlassSuspendOptions): void {
+    const excluded = normalizeExcludedElements(options?.exclude);
+    if (this.suspended && sameElementList(this.suspendedExcluded, excluded)) return;
     this.suspended = true;
+    this.suspendedExcluded = excluded;
     this.scheduler.cancel();
     this.scheduler.clearMotionState();
+    if (!this.active || !this.resources) return;
+    if (excluded.length > 0) this.render(true, excluded);
+    else this.clearSuspendedFrame();
   }
 
   public resume(): void {
     if (!this.suspended) return;
     this.suspended = false;
+    this.suspendedExcluded = [];
     this.invalidateScene();
     this.refresh(true);
   }
@@ -266,6 +276,7 @@ class GlassRendererImpl implements GlassRenderer {
     if (!this.mounted) return;
     this.mounted = false;
     this.suspended = false;
+    this.suspendedExcluded = [];
     this.transparencyQuery?.removeEventListener('change', this.handleTransparencyChange);
     this.transparencyQuery = undefined;
     this.systemSchemeQuery?.removeEventListener('change', this.handleSystemSchemeChange);
@@ -283,6 +294,13 @@ class GlassRendererImpl implements GlassRenderer {
     this.tracker.clearTopLayer();
     if (this.ownerDocument !== undefined && activeRenderers.get(this.ownerDocument) === this) {
       activeRenderers.delete(this.ownerDocument);
+    }
+  }
+
+  private syncAfterActivation(): void {
+    if (!this.suspended) this.refresh(true);
+    else if (this.activateIfNeeded() && this.suspendedExcluded.length > 0) {
+      this.render(true, this.suspendedExcluded);
     }
   }
 
@@ -342,15 +360,10 @@ class GlassRendererImpl implements GlassRenderer {
   }
 
   private restoreRendererAttribute(): void {
-    if (!this.ownerDocument) return;
-    if (this.previousRendererAttribute === null) {
-      this.ownerDocument.documentElement.removeAttribute(glassRendererAttribute);
-    } else {
-      this.ownerDocument.documentElement.setAttribute(
-        glassRendererAttribute,
-        this.previousRendererAttribute,
-      );
-    }
+    const root = this.ownerDocument?.documentElement;
+    if (!root) return;
+    if (this.previousRendererAttribute === null) root.removeAttribute(glassRendererAttribute);
+    else root.setAttribute(glassRendererAttribute, this.previousRendererAttribute);
   }
 
   private detachResources(deleteGpuObjects: boolean): void {
@@ -373,6 +386,13 @@ class GlassRendererImpl implements GlassRenderer {
     this.contextLost = false;
   }
 
+  private clearSuspendedFrame(): void {
+    if (!this.resources) return;
+    clearGlassCanvases(this.resources, this.chromaCanvas, this.chromaContext);
+    this.paintedEdges = false;
+    this.sceneSignature = 0;
+  }
+
   /** Remove every optical resource; structural observation stays installed. */
   private releaseOptics(): void {
     this.scheduler.cancel();
@@ -384,7 +404,7 @@ class GlassRendererImpl implements GlassRenderer {
     this.active = false;
   }
 
-  private render(force = false): void {
+  private render(force = false, excluded: readonly Element[] = []): void {
     const view = getWindow(this.ownerDocument);
     if (!this.active || !this.ownerDocument || !this.resources || !view) return;
     this.isRendering = true;
@@ -392,11 +412,10 @@ class GlassRendererImpl implements GlassRenderer {
       const getStyle = createStyleGetter(view);
       const topLayer = this.tracker.getTopLayer(this.ownerDocument);
       const viewport = getCanvasViewport(this.resources.canvas, this.ownerDocument, view);
-      const candidates = Array.from(
-        this.ownerDocument.querySelectorAll<HTMLElement>(
-          `${glassSelector}, [data-neoverse-glass-occluder='topmost']`,
-        ),
-        (element): OcclusionCandidate => ({ element, rect: element.getBoundingClientRect() }),
+      const candidates = querySurfaceCandidates(
+        this.ownerDocument,
+        `${glassSelector}, [data-neoverse-glass-occluder='topmost']`,
+        excluded,
       );
       const elements = this.tracker.collectElements(
         this.ownerDocument,
@@ -404,10 +423,11 @@ class GlassRendererImpl implements GlassRenderer {
         getStyle,
         new Map(),
         topLayer,
-        this.active,
+        this.active && excluded.length === 0,
       );
       if (elements.length === 0) {
-        this.releaseOptics();
+        if (excluded.length > 0) this.clearSuspendedFrame();
+        else this.releaseOptics();
         return;
       }
       const measuredRects = new Map(candidates.map(({ element, rect }) => [element, rect]));
@@ -424,19 +444,15 @@ class GlassRendererImpl implements GlassRenderer {
         elements,
       );
       if (!force && this.paintedEdges && this.sceneSignature === sceneSignature) return;
-      this.sceneSignature = sceneSignature;
+      this.sceneSignature = excluded.length > 0 ? 0 : sceneSignature;
 
-      const drawingWidth = Math.max(Math.round(viewport.width * pixelRatio), 1);
-      const drawingHeight = Math.max(Math.round(viewport.height * pixelRatio), 1);
-      if (this.resources.canvas.width !== drawingWidth) this.resources.canvas.width = drawingWidth;
-      if (this.resources.canvas.height !== drawingHeight) {
-        this.resources.canvas.height = drawingHeight;
-      }
-      const { gl } = this.resources;
-      gl.viewport(0, 0, drawingWidth, drawingHeight);
-      gl.disable(gl.SCISSOR_TEST);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
+      const { drawingWidth, drawingHeight } = syncCanvasDrawingSize(
+        this.resources.canvas,
+        viewport,
+        pixelRatio,
+      );
+      this.resources.gl.viewport(0, 0, drawingWidth, drawingHeight);
+      clearGlassCanvases(this.resources);
       this.paintedEdges = true;
 
       const sceneColors = this.sceneColorCache.resolve(
@@ -466,7 +482,7 @@ class GlassRendererImpl implements GlassRenderer {
         occluderRects: this.occluderRects,
         occluderRadii: this.occluderRadii,
       });
-      this.tracker.syncTableCells(visibleTableCells);
+      if (excluded.length === 0) this.tracker.syncTableCells(visibleTableCells);
     } finally {
       this.isRendering = false;
     }
@@ -476,18 +492,7 @@ class GlassRendererImpl implements GlassRenderer {
 export const createGlassRenderer = (options: GlassRendererOptions = {}): GlassRenderer => {
   const doc = getDocument(options.document);
   if (options.backend === 'native' && doc && supportsNativeRefraction(doc)) {
-    return new NativeGlassRenderer(
-      doc,
-      (renderer) => {
-        const existing = activeRenderers.get(doc);
-        if (existing && existing !== renderer) return false;
-        activeRenderers.set(doc, renderer);
-        return true;
-      },
-      (renderer) => {
-        if (activeRenderers.get(doc) === renderer) activeRenderers.delete(doc);
-      },
-    );
+    return createNativeGlassRenderer(doc, activeRenderers);
   }
   return new GlassRendererImpl(options);
 };

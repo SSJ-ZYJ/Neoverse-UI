@@ -325,8 +325,9 @@ stroke grows with magnification, its path moves inward to keep the stroke from
 extending past the rounded contour.
 
 Whole-page position/opacity transitions can opt into the renderer's
-`suspend()` / `resume()` lightweight path, which retains the last painted frame
-and defers enumeration and occlusion probes until one full refresh on resume;
+`suspend()` / `resume()` lightweight path, which clears transitioning edges
+(or keeps stationary chrome painted via `suspend({ exclude })`) and defers
+enumeration and occlusion probes until one full refresh on resume;
 see the [glass-runtime README](../../packages/glass-runtime/README.md#pausing-edge-repaints-for-page-transitions)
 for the safety boundary.
 

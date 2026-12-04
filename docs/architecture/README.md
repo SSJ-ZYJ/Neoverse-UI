@@ -377,10 +377,11 @@ For directional lighting, fallback behavior, and optical limits, see
 [Aurora Glass edge reflection](material-standards.md#aurora-glass-edge-reflection).
 
 For whole-page position/opacity transitions the renderer exposes an opt-in
-`suspend()` / `resume()` lightweight path: it retains the last painted frame and
-skips per-frame enumeration and occlusion probes until one full refresh on
-resume. Size, stacking and top-layer changes still need a full refresh. The
-contract and recommended wiring live in the
+`suspend()` / `resume()` lightweight path: it clears transitioning edges (or
+omits only excluded subtrees via `suspend({ exclude })` so stationary chrome
+stays painted) and skips per-frame enumeration and occlusion probes until one
+full refresh on resume. Size, stacking and top-layer changes still need a full
+refresh. The contract and recommended wiring live in the
 [glass-runtime README](../../packages/glass-runtime/README.md#pausing-edge-repaints-for-page-transitions).
 
 Unit tests verify runtime ownership, composition, scheduling and accessibility

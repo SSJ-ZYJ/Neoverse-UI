@@ -104,7 +104,7 @@ test.describe('Aurora Glass runtime', () => {
     expect(optedIn.filter).toContain('blur(18px)');
   });
 
-  test('suspend freezes the edge canvas through a page translation and resume realigns it once', async ({
+  test('suspend clears or filters the edge canvas through a page translation and resume realigns it', async ({
     page,
   }) => {
     // Read back the WebGL canvas after compositing; the drawing buffer is
@@ -162,36 +162,45 @@ test.describe('Aurora Glass runtime', () => {
 
     const before = await readCanvas();
     expect(before.length).toBeGreaterThan(1000);
-    await page.evaluate(() => {
-      (
-        window as Window & { __neoverseGlassRenderer?: { suspend(): void } }
-      ).__neoverseGlassRenderer?.suspend();
-    });
+    const callRenderer = (action: 'exclude' | 'suspend' | 'resume' | 'refresh') =>
+      page.evaluate((mode) => {
+        const api = Reflect.get(window, '__neoverseGlassRenderer') as
+          | {
+              suspend(options?: { exclude?: Element | null }): void;
+              resume(): void;
+              refresh(force?: boolean): void;
+            }
+          | undefined;
+        if (!api) return;
+        if (mode === 'exclude')
+          api.suspend({ exclude: document.querySelector('[data-surface="glass-elevated"]') });
+        else if (mode === 'suspend') api.suspend();
+        else if (mode === 'resume') api.resume();
+        else api.refresh(true);
+      }, action);
+
+    await callRenderer('exclude');
+    const excludedFrame = await readCanvas();
+    expect(excludedFrame).not.toBe(before);
+
+    await callRenderer('suspend');
+    const cleared = await readCanvas();
+    expect(cleared).not.toBe(before);
+    expect(cleared).not.toBe(excludedFrame);
     const probesAtSuspend = await probes();
-    // Shift the surface a modest amount that keeps it inside the viewport on
-    // both desktop and mobile, so its WebGL edge visibly moves on resume.
     await surface.evaluate((element) => {
       (element as HTMLElement).style.transform = 'translate(32px, 24px)';
     });
     await settleFrames();
-    // No occlusion hit tests and no repaint while the page translation runs.
     expect(await probes()).toBe(probesAtSuspend);
-    expect(await readCanvas()).toBe(before);
+    expect(await readCanvas()).toBe(cleared);
 
-    await page.evaluate(() => {
-      (
-        window as Window & { __neoverseGlassRenderer?: { resume(): void } }
-      ).__neoverseGlassRenderer?.resume();
-    });
+    await callRenderer('resume');
     const after = await readCanvas();
     expect(after).not.toBe(before);
+    expect(after).not.toBe(cleared);
     expect(await probes()).toBeGreaterThan(probesAtSuspend);
-    // The resume frame matches a full per-frame refresh of the settled scene.
-    await page.evaluate(() => {
-      (
-        window as Window & { __neoverseGlassRenderer?: { refresh(force?: boolean): void } }
-      ).__neoverseGlassRenderer?.refresh(true);
-    });
+    await callRenderer('refresh');
     expect(await readCanvas()).toBe(after);
   });
 });

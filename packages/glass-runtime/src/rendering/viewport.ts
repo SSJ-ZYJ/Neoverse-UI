@@ -58,3 +58,15 @@ export const intersectsViewport = (rect: CanvasViewport, viewport: CanvasViewpor
   rect.bottom > viewport.top &&
   rect.left < viewport.right &&
   rect.top < viewport.bottom;
+
+export const syncCanvasDrawingSize = (
+  canvas: HTMLCanvasElement,
+  viewport: CanvasViewport,
+  pixelRatio: number,
+): { drawingWidth: number; drawingHeight: number } => {
+  const drawingWidth = Math.max(Math.round(viewport.width * pixelRatio), 1);
+  const drawingHeight = Math.max(Math.round(viewport.height * pixelRatio), 1);
+  if (canvas.width !== drawingWidth) canvas.width = drawingWidth;
+  if (canvas.height !== drawingHeight) canvas.height = drawingHeight;
+  return { drawingWidth, drawingHeight };
+};
