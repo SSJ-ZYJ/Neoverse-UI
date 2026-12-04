@@ -5,6 +5,8 @@ Status: historical
 This records the 0.5.0 candidate's current design after the shared Glass edge and
 dark field separation corrections. It supersedes the six material references
 in the [M9 acceptance record](acceptance-2026-11-27-m9.md) for the scenes below.
+Dark Glass field references were refreshed after correcting the black-level
+regression; the input blur and shared rim are unchanged.
 
 | Scene | Reference |
 | --- | --- |

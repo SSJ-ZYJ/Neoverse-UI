@@ -1,4 +1,4 @@
-import type { FamilyId, SpecimenId } from './lab-modules';
+import type { FamilyId } from './lab-families';
 
 /**
  * The single classification source. Order inside each family defines the
@@ -106,4 +106,4 @@ export const familyPages = {
     'composition-floating-toolbar',
   ],
   lab: ['lab-consumer-parity', 'giscus-themes'],
-} as const satisfies Record<FamilyId, readonly SpecimenId[]>;
+} as const satisfies Record<FamilyId, readonly string[]>;

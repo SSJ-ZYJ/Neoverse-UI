@@ -71,7 +71,8 @@ running every theme, width, and language combination.
 | `playground/playground.spec.ts` | Explorer disclosure and specimen search, theme and layout continuity on reload, preview persistence and reading position, browser history and deep links, drawer focus, responsive shell overflow |
 | `materials/material-switching.spec.ts` | Three-material desktop and touch switching, specimen form/zoom/scroll continuity, last-request-wins, appearance snapshot cleanup, Solid status and selection |
 | `playground/playground-stage.spec.ts` | Focused stage canvas, stage background switcher and persistence, specimen move handle and Home recentering, preview zoom, wheel zoom around the pointer, magnified pan without clipping the shadow, chrome and heading above a magnified preview |
-| `playground/playground-specimens.spec.ts` | Catalogue previews at their own size, Markdown article composition, material switching and typography, specimen title hierarchy, and focused and QA galleries |
+| `playground/playground-explorer-previews.spec.ts` | Each Explorer deep link opens one nonempty, independently sized preview |
+| `playground/playground-specimens.spec.ts` | Markdown article composition, material switching and typography, specimen title hierarchy, and focused and QA galleries |
 | `playground/playground-colors.spec.ts` | Primitive and semantic color previews, token overrides, and gallery overflow |
 | `playground/playground-composition.spec.ts` | Composition presets and reset without remounting, dynamic focus fallback, mobile composition drawer, preset geometry at representative widths in both languages, reduced motion, anchored overlay isolation and cleanup |
 | `playground/playground-inspector.spec.ts` | Inspector edits shared with Button, Badge, SegmentedControl, Select, Checkbox, Tabs, Card and Dock |

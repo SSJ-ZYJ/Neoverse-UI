@@ -146,25 +146,92 @@ export function expectSearchResults(form: Locator, ids: string[]) {
     .toEqual(ids);
 }
 
+/** Replay only a key the browser driver did not deliver, never a failed submission. */
+export async function pressObservedEnter(control: Locator): Promise<void> {
+  const page = control.page();
+  await page.bringToFront();
+  const probe = await control.evaluateHandle((element) => {
+    const controller = new AbortController();
+    const state = { controller, destination: null as 'control' | 'elsewhere' | null };
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'Enter' && event.isTrusted) {
+          state.destination = event.target === element ? 'control' : 'elsewhere';
+        }
+      },
+      { capture: true, signal: controller.signal },
+    );
+    return state;
+  });
+  try {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await control.focus();
+      await expect(control).toBeFocused();
+      await page.keyboard.press('Enter', { delay: 80 });
+      const destination = await probe.evaluate((state) => state.destination);
+      if (destination === 'control') return;
+      if (destination === 'elsewhere') throw new Error('Enter reached a different control');
+    }
+    throw new Error('The browser driver did not deliver a trusted Enter keydown');
+  } finally {
+    await probe.evaluate(({ controller }) => controller.abort());
+    await probe.dispose();
+  }
+}
+
 /** Read the actual transition endpoints rather than a runner-dependent frame. */
-export async function sampleSearchFilterMotion(page: Page, panelId: string) {
-  const sample = await page.waitForFunction((id) => {
+export async function sampleSearchFilterMotion(
+  page: Page,
+  panelId: string,
+  trigger: () => Promise<void>,
+) {
+  const capture = await page.evaluateHandle((id) => {
+    const observer = new AbortController();
     const panel = document.getElementById(id);
-    if (panel === null) return null;
-    const transitions = panel
-      .getAnimations()
-      .filter(
-        (animation): animation is CSSTransition =>
-          animation instanceof CSSTransition &&
-          ['opacity', 'translate', 'scale'].includes(animation.transitionProperty),
+    if (panel === null) throw new Error('The SearchBox filter panel is missing');
+    const result = new Promise<{
+      panel: Element;
+      transitions: CSSTransition[];
+      times: (CSSNumberish | null)[];
+    } | null>((resolve) => {
+      const captureTransitions = () => {
+        const transitions = panel
+          .getAnimations()
+          .filter(
+            (animation): animation is CSSTransition =>
+              animation instanceof CSSTransition &&
+              ['opacity', 'translate', 'scale'].includes(animation.transitionProperty),
+          );
+        if (transitions.length !== 3) return;
+        const times = transitions.map((transition) => transition.currentTime);
+        for (const transition of transitions) transition.pause();
+        observer.abort();
+        resolve({ panel, transitions, times });
+      };
+      // Inspect the committed overlay state before paint, with transitionrun as a fallback.
+      const changes = new MutationObserver(captureTransitions);
+      changes.observe(panel, { attributes: true });
+      panel.addEventListener('transitionrun', captureTransitions, { signal: observer.signal });
+      const timer = window.setTimeout(() => {
+        observer.abort();
+        resolve(null);
+      }, 8_000);
+      observer.signal.addEventListener(
+        'abort',
+        () => {
+          window.clearTimeout(timer);
+          changes.disconnect();
+        },
+        { once: true },
       );
-    if (transitions.length !== 3) return null;
-    const times = transitions.map((transition) => transition.currentTime);
-    for (const transition of transitions) transition.pause();
-    return { panel, transitions, times };
+    });
+    return { observer, result };
   }, panelId);
   try {
-    return await sample.evaluate(async (state) => {
+    await trigger();
+    return await capture.evaluate(async ({ result }) => {
+      const state = await result;
       if (state === null) throw new Error('The SearchBox filter motion did not start');
       const { panel, transitions, times } = state;
       await Promise.all(transitions.map((transition) => transition.ready));
@@ -186,7 +253,8 @@ export async function sampleSearchFilterMotion(page: Page, panelId: string) {
       return { from, to };
     });
   } finally {
-    await sample.dispose();
+    await capture.evaluate(({ observer }) => observer.abort());
+    await capture.dispose();
   }
 }
 

@@ -14,7 +14,8 @@ export function attachLayoutReflow(
   const view = root.ownerDocument.defaultView;
   if (!view?.ResizeObserver || typeof root.animate !== 'function') return () => undefined;
 
-  const reduced = view.matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
+  const reduced = view.matchMedia(reducedMotionQuery);
   const moving = new Map<Element, { animation: Animation; x: number; y: number }>();
   let resizing: Animation | undefined;
 
@@ -77,7 +78,8 @@ export function attachLayoutReflow(
     const originHeight = resizing ? root.offsetHeight : previous.height;
     const origins = previous.positions;
     reset();
-    if (reduced.matches) return;
+    // WebKit can update a fresh query before notifying existing media listeners.
+    if (view.matchMedia(reducedMotionQuery).matches) return;
 
     const style = view.getComputedStyle(root);
     const time = style.getPropertyValue(motionRoles.spatial.duration).trim();

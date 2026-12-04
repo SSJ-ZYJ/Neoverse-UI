@@ -6,7 +6,7 @@ import { compositionSpecimens } from './composition-specimens';
 import { contentSpecimens } from './content-specimens';
 import { controlOverlaySpecimens } from './control-overlay-specimens';
 import { expansionSpecimens } from './expansion-specimens';
-import { familyPages } from './family-pages';
+import { familyPages as familyPageIds } from './family-pages';
 import { foundationSpecimens } from './foundation-specimens';
 import { dataDisplayTopSpecimens, formAndSurfaceBottomSpecimens } from './input-display-specimens';
 import {
@@ -228,6 +228,8 @@ export const labSpecimens = [
 ] as const satisfies readonly LabSpecimen[];
 
 export type SpecimenId = (typeof labSpecimens)[number]['id'];
+
+const familyPages: Readonly<Record<FamilyId, readonly SpecimenId[]>> = familyPageIds;
 
 export function isModuleId(value: unknown): value is ModuleId {
   return typeof value === 'string' && labModules.some((module) => module.id === value);

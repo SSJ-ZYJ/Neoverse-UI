@@ -7,8 +7,8 @@ test.describe('component material integration', () => {
   test('dark Glass fields, selections, and reading surfaces stay translucent', async ({ page }) => {
     await page.goto('/react-fixture?theme=dark&material=glass&lang=en&contract-fixtures=1');
     for (const [selector, alpha] of [
-      ['[data-react-adapter="UiInput"]', 0.28],
-      ['[data-react-adapter="UiSelect"]', 0.28],
+      ['[data-react-adapter="UiInput"]', 0.13],
+      ['[data-react-adapter="UiSelect"]', 0.13],
       ['[data-react-adapter="UiDisclosure"]', 0.15],
       ['[data-react-adapter="UiSegmentedControl"] .ui-segmented-control__slider', 0.28],
       ['[data-react-adapter="UiTabs"] .ui-tabs__indicator', 0.28],

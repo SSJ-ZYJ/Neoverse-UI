@@ -7,6 +7,7 @@ import {
   expect,
   expectSearchResults,
   formValues,
+  pressObservedEnter,
   sampleSearchFilterMotion,
   searchFilterButton,
   test,
@@ -588,31 +589,32 @@ test.describe('forms', () => {
       ]);
     });
 
-    test(`${adapter.name}: SearchBox preserves IME Escape and submits a native search with Enter`, async ({
-      page,
-    }) => {
-      await page.goto(adapter.url('light'));
-      const form = page.locator('[data-contract-searchbox]');
-      const query = form.getByRole('searchbox');
-      const submitted = form.locator('[data-contract-searchbox-submitted]');
-      const filters = searchFilterButton(form);
-
-      await query.fill('atlas');
-      await query.press('ArrowDown');
-      await expect(filters).toHaveAttribute('aria-expanded', 'true');
-      await query.dispatchEvent('compositionstart');
-      await query.dispatchEvent('keydown', { key: 'Escape', isComposing: true });
-      await query.dispatchEvent('compositionend');
-      await expect(query).toHaveValue('atlas');
-      await expect(filters).toHaveAttribute('aria-expanded', 'true');
-      await expect(submitted).toHaveCount(0);
-
-      await expect(query).toBeFocused();
-      await expect(await controlledPanel(filters)).toBeVisible();
-      await page.keyboard.press('Enter');
-      await expect(submitted).toHaveText('atlas');
-      await expect(query).toHaveValue('atlas');
-    });
+    for (const ime of [true, false]) {
+      const behavior = ime ? 'keeps filters open during IME Escape' : 'submits natively with Enter';
+      test(`${adapter.name}: SearchBox ${behavior}`, async ({ page }) => {
+        await page.goto(adapter.url('light'));
+        const form = page.locator('[data-contract-searchbox]');
+        const query = form.getByRole('searchbox');
+        const submitted = form.locator('[data-contract-searchbox-submitted]');
+        const filters = searchFilterButton(form);
+        await query.fill('atlas');
+        await query.press('ArrowDown');
+        await expect(filters).toHaveAttribute('aria-expanded', 'true');
+        await expect(await controlledPanel(filters)).toBeVisible();
+        if (ime) {
+          await query.dispatchEvent('compositionstart');
+          await query.dispatchEvent('keydown', { key: 'Escape', isComposing: true });
+          await query.dispatchEvent('compositionend');
+          await expect(filters).toHaveAttribute('aria-expanded', 'true');
+          await expect(submitted).toHaveCount(0);
+        } else {
+          await expect(await controlledPanel(filters)).toHaveCSS('opacity', '1');
+          await pressObservedEnter(query);
+          await expect(submitted).toHaveText('atlas');
+        }
+        await expect(query).toHaveValue('atlas');
+      });
+    }
   }
 
   test('SearchBox filters expand from the full field and retract to it', async ({ page }) => {
@@ -631,10 +633,7 @@ test.describe('forms', () => {
     const source = await field.boundingBox();
     if (source === null) throw new Error('The SearchBox field is missing');
 
-    const [entry] = await Promise.all([
-      sampleSearchFilterMotion(page, id),
-      page.keyboard.press('Enter'),
-    ]);
+    const entry = await sampleSearchFilterMotion(page, id, () => filters.press('Enter'));
     for (const dimension of ['x', 'y', 'width', 'height'] as const) {
       expect(Math.abs(entry.from[dimension] - source[dimension])).toBeLessThan(2);
     }
@@ -660,10 +659,7 @@ test.describe('forms', () => {
     const resting = await panel.boundingBox();
     const closingAnchor = await field.boundingBox();
     if (resting === null || closingAnchor === null) throw new Error('The open filters are missing');
-    const [exit] = await Promise.all([
-      sampleSearchFilterMotion(page, id),
-      page.keyboard.press('Enter'),
-    ]);
+    const exit = await sampleSearchFilterMotion(page, id, () => filters.press('Enter'));
     for (const dimension of ['x', 'y', 'width', 'height'] as const) {
       expect(Math.abs(exit.from[dimension] - resting[dimension])).toBeLessThan(2);
       expect(Math.abs(exit.to[dimension] - closingAnchor[dimension])).toBeLessThan(2);

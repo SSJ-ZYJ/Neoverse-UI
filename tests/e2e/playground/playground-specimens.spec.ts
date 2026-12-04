@@ -44,51 +44,6 @@ test('inline project filters stay visible and retained results glide unless moti
   await expectSearchResults(form, ['atlas-archive']);
 });
 
-test('every Explorer specimen opens a nonempty, independently sized preview', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/?theme=system&lang=en', { waitUntil: 'domcontentloaded' });
-  const explorer = page.locator('[data-playground-navigation]');
-  const links = explorer.locator('.playground-explorer__specimens a[href^="#"]');
-  await expect(links.first()).toBeAttached();
-  const hashes = await links.evaluateAll((items) =>
-    items.flatMap((item) => (item instanceof HTMLAnchorElement ? [item.hash] : [])),
-  );
-  const stage = page.locator('[data-design-lab-workspace]');
-  for (const hash of [...hashes, '#foundation-layout-shape']) {
-    await test.step(hash, async () => {
-      await page.goto(`/?theme=system&lang=en${hash}`, { waitUntil: 'domcontentloaded' });
-      const docs = stage.locator(`[data-design-lab-region="docs"]${hash}`);
-      const specimen = stage.locator(`[data-design-lab-region="specimen"]${hash}`);
-      const region = docs.or(specimen);
-      await expect(region).toBeVisible();
-      await expect(page.locator(hash)).toHaveCount(1);
-      await expect(
-        stage.locator('[data-design-lab-region="module"], [data-qa-matrix]'),
-      ).toHaveCount(0);
-      const content = region
-        .locator('.playground-docs__body, .playground-stage__specimen-content')
-        .first();
-      await expect(content.locator(':scope > *').first()).toBeAttached();
-      expect(
-        await content.evaluate((element) => {
-          const { height, width } = element.getBoundingClientRect();
-          return (
-            width > 0 &&
-            height > 0 &&
-            Array.from(element.children).some((child) => {
-              const rect = child.getBoundingClientRect();
-              return rect.width > 0 && rect.height > 0;
-            })
-          );
-        }),
-      ).toBe(true);
-      expect(
-        await stage.evaluate((element) => element.scrollWidth - element.clientWidth),
-      ).toBeLessThanOrEqual(1);
-    });
-  }
-});
-
 test('foundation and comparison entries open the docs canvas without stage inspection tools', async ({
   page,
 }) => {

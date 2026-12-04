@@ -116,7 +116,7 @@
   --neoverse-glass-readable-tone: brightness(0.35);
   --neoverse-glass-readable-secondary: color-mix(
     in srgb,
-    var(--neoverse-color-text-primary) 35%,
+    var(--neoverse-color-text-primary) 55%,
     var(--neoverse-color-text-secondary)
   );
   --neoverse-effect-grouped-inset-field: var(--neoverse-effect-grouped-inset-field-dark);
@@ -417,15 +417,11 @@
   --neoverse-control-ghost-active-background: rgb(74 99 140 / var(--neoverse-effect-strength-22));
   /* Dark keeps the validated glass rim as its compact-control silhouette. */
   --neoverse-control-silhouette: var(--neoverse-color-border-subtle);
-  /* Keep interactive fields distinct from passive inset surfaces. */
-  --neoverse-form-control-rest-tint: color-mix(
-    in srgb,
-    var(--neoverse-color-neutral-700),
-    var(--neoverse-color-blue-600) 20%
-  );
+  /* Use chroma instead of extra opacity so interactive fields preserve black levels. */
+  --neoverse-form-control-rest-tint: rgb(0 170 249);
   --neoverse-form-control-rest-fill: color-mix(
     in srgb,
-    var(--neoverse-form-control-rest-tint) var(--neoverse-effect-strength-28),
+    var(--neoverse-form-control-rest-tint) 13%,
     transparent
   );
   --neoverse-reading-plate-tint: color-mix(in srgb, #0a1220, var(--neoverse-color-neutral-800) 46%);

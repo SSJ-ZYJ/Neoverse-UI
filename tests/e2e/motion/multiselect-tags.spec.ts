@@ -22,22 +22,44 @@ for (const adapter of adapters) {
       .first();
     await expect(option).toBeVisible();
 
-    const [enter] = await Promise.all([
-      page.waitForFunction(
-        ({ container, index }) => {
-          const chip = document.querySelectorAll(`${container} .ui-multiselect__tag`)[index];
-          if (chip === undefined) return null;
-          const { opacity, scale } = getComputedStyle(chip);
-          if (Number(opacity) >= 1) return null;
-          return scale;
-        },
-        { container, index: initialCount },
-        { timeout: 4_000 },
-      ),
-      option.click(),
-    ]);
-    expect(await enter.jsonValue()).toMatch(/^(none|1(?: 1)?)$/);
     const chip = chips.nth(initialCount);
+    if (adapter.name === 'React') {
+      await option.click();
+      await expect(chips).toHaveCount(initialCount + 1);
+      const entrance = await chip.evaluate((element) => {
+        // The filled CSS animation remains seekable after WebKit paints its last frame.
+        const fade = element
+          .getAnimations()
+          .find((entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-appear');
+        if (!fade?.effect) throw new Error('Missing chip entrance animation');
+        const time = fade.currentTime;
+        const { delay, duration } = fade.effect.getTiming();
+        fade.currentTime = (delay ?? 0) + Number(duration) / 2;
+        const { opacity, scale } = getComputedStyle(element);
+        const sample = { opacity: Number(opacity), scale };
+        fade.currentTime = time;
+        return sample;
+      });
+      expect(entrance.opacity).toBeGreaterThan(0);
+      expect(entrance.opacity).toBeLessThan(1);
+      expect(entrance.scale).toMatch(/^(none|1(?: 1)?)$/);
+    } else {
+      const [enter] = await Promise.all([
+        page.waitForFunction(
+          ({ container, index }) => {
+            const chip = document.querySelectorAll(`${container} .ui-multiselect__tag`)[index];
+            if (chip === undefined) return null;
+            const { opacity, scale } = getComputedStyle(chip);
+            if (Number(opacity) >= 1) return null;
+            return scale;
+          },
+          { container, index: initialCount },
+          { timeout: 4_000 },
+        ),
+        option.click(),
+      ]);
+      expect(await enter.jsonValue()).toMatch(/^(none|1(?: 1)?)$/);
+    }
     await expect(chip).toHaveCSS('opacity', '1');
     const label = await chip.getByRole('button').getAttribute('aria-label');
     if (label === null) throw new Error('The new chip has no remove action');

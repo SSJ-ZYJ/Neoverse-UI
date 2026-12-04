@@ -515,8 +515,23 @@ for (const adapter of adapters) {
         expect(await optionTop()).toBeGreaterThan(20);
         await expect.poll(optionTop).toBeLessThan(12);
         await page.emulateMedia({ reducedMotion: 'reduce' });
+        await expect
+          .poll(() => page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))
+          .toBe(true);
         await trigger.fill('');
         expect(await optionTop()).toBeGreaterThan(20);
+        expect(
+          await option.evaluate((node) =>
+            node
+              .getAnimations()
+              .some(
+                (animation) =>
+                  animation.effect instanceof KeyframeEffect &&
+                  animation.effect.getKeyframes().some((frame) => 'transform' in frame) &&
+                  animation.playState === 'running',
+              ),
+          ),
+        ).toBe(false);
       }
       await expect(panel).toHaveCSS('background-image', 'none');
       expect(
