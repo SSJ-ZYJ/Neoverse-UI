@@ -1,0 +1,11 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-scroll-area-max-block-size: calc(var(--neoverse-space-32) * 2);
+    --neoverse-scroll-area-shadow-size: var(--neoverse-space-4);
+    --neoverse-scroll-area-shadow-color: var(--neoverse-effect-scroll-shadow);
+    --neoverse-scroll-area-header-background: transparent;
+    --neoverse-scroll-area-header-padding-block: var(--neoverse-space-2);
+    --neoverse-scroll-area-header-padding-inline: var(--neoverse-space-3);
+    --neoverse-scroll-area-radius: var(--neoverse-radius-card);
+  }
+}

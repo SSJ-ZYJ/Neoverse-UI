@@ -126,6 +126,45 @@
       "props": ["caption", "striped", "hoverable"]
     },
     {
+      "name": "UiTabs",
+      "vueType": "TabsProps",
+      "reactType": "UiTabsProps",
+      "props": ["options", "ariaLabel", "defaultValue", "variant"],
+      "aliases": {
+        "value": ["modelValue", "value"]
+      }
+    },
+    {
+      "name": "UiAvatar",
+      "vueType": "AvatarProps",
+      "reactType": "UiAvatarProps",
+      "props": ["name", "src", "fallback", "size", "shape", "placeholder"]
+    },
+    {
+      "name": "UiPagination",
+      "vueType": "PaginationProps",
+      "reactType": "UiPaginationProps",
+      "props": [
+        "page",
+        "totalPages",
+        "ariaLabel",
+        "previousLabel",
+        "nextLabel",
+        "pageLabel",
+        "formatPageLabel"
+      ]
+    },
+    {
+      "name": "UiEmptyState",
+      "vueType": "EmptyStateProps",
+      "reactType": "UiEmptyStateProps",
+      "props": ["title", "description", "variant"],
+      "slots": {
+        "icon": "icon",
+        "action": "action"
+      }
+    },
+    {
       "name": "UiDisclosure",
       "vueType": "DisclosureProps",
       "reactType": "UiDisclosureProps",
@@ -148,8 +187,30 @@
         "placement",
         "matchTriggerWidth",
         "ariaLabel",
-        "triggerVariant"
+        "triggerVariant",
+        "triggerSize"
       ]
+    },
+    {
+      "name": "UiDialog",
+      "vueType": "DialogProps",
+      "reactType": "UiDialogProps",
+      "props": [
+        "open",
+        "title",
+        "description",
+        "size",
+        "role",
+        "closeOnEscape",
+        "closeOnBackdrop",
+        "motionSource"
+      ]
+    },
+    {
+      "name": "UiDrawer",
+      "vueType": "DrawerProps",
+      "reactType": "UiDrawerProps",
+      "props": ["open", "modal", "side", "width", "closeOnOutside"]
     },
     {
       "name": "UiDropdownMenu",
@@ -162,14 +223,24 @@
         "disabled",
         "placement",
         "ariaLabel",
-        "triggerVariant"
+        "triggerVariant",
+        "triggerSize"
       ]
+    },
+    {
+      "name": "UiContextMenu",
+      "vueType": "ContextMenuProps",
+      "reactType": "UiContextMenuProps",
+      "props": ["entries", "open", "ariaLabel", "point", "focusReturn", "autoFocus"]
     },
     {
       "name": "UiBreadcrumb",
       "vueType": "BreadcrumbProps",
       "reactType": "UiBreadcrumbProps",
-      "props": ["items", "ariaLabel", "separator"]
+      "props": ["items", "ariaLabel", "separator"],
+      "slots": {
+        "separator": "renderSeparator"
+      }
     },
     {
       "name": "UiControlSurface",
@@ -198,13 +269,26 @@
         "stretch",
         "surface",
         "indicatorPlacement"
-      ]
+      ],
+      "slots": {
+        "suffix": "suffix",
+        "decoration": "decoration"
+      }
     },
     {
       "name": "UiSegmentedControl",
       "vueType": "SegmentedControlProps",
       "reactType": "UiSegmentedControlProps",
-      "props": ["options", "defaultValue", "size", "disabled", "loading", "ariaLabel", "surface"],
+      "props": [
+        "options",
+        "defaultValue",
+        "size",
+        "shape",
+        "variant",
+        "disabled",
+        "ariaLabel",
+        "surface"
+      ],
       "aliases": {
         "value": ["modelValue", "value"]
       }
@@ -228,6 +312,12 @@
       "props": ["as", "variant"]
     },
     {
+      "name": "UiToast",
+      "vueType": "ToastProps",
+      "reactType": "UiToastProps",
+      "props": ["open", "message", "dismissLabel", "variant", "presentation", "duration"]
+    },
+    {
       "name": "UiTooltipSurface",
       "vueType": "TooltipSurfaceProps",
       "reactType": "UiTooltipSurfaceProps",
@@ -237,13 +327,23 @@
       "name": "UiSkeleton",
       "vueType": "SkeletonProps",
       "reactType": "UiSkeletonProps",
-      "props": ["variant", "effect", "width", "height", "radius"]
+      "props": ["variant", "effect", "width", "height", "radius", "lines"]
     },
     {
       "name": "UiTerminalPrompt",
       "vueType": "TerminalPromptProps",
       "reactType": "UiTerminalPromptProps",
-      "props": ["id", "label", "suggestion", "type", "symbol", "segments", "disabled", "error"],
+      "props": [
+        "id",
+        "label",
+        "suggestion",
+        "type",
+        "symbol",
+        "preset",
+        "segments",
+        "disabled",
+        "error"
+      ],
       "aliases": {
         "value": ["modelValue", "value"],
         "readonly": ["readonly", "readOnly"]
@@ -253,13 +353,23 @@
       "name": "UiTerminalEcho",
       "vueType": "TerminalEchoProps",
       "reactType": "UiTerminalEchoProps",
-      "props": ["text", "symbol", "segments", "error"]
+      "props": ["text", "symbol", "preset", "segments", "error"]
     },
     {
       "name": "UiTerminalSurface",
       "vueType": "TerminalSurfaceProps",
       "reactType": "UiTerminalSurfaceProps",
-      "props": ["title", "ariaLabel", "density", "surface"]
+      "props": [
+        "title",
+        "ariaLabel",
+        "density",
+        "surface",
+        "titlebar",
+        "maximized",
+        "showExpand",
+        "maximizeLabel",
+        "restoreLabel"
+      ]
     },
     {
       "name": "UiTerminalLine",
@@ -296,6 +406,355 @@
       "vueType": "ScrollbarProps",
       "reactType": "UiScrollbarProps",
       "props": ["autoHideMs", "minThumbRatio", "refreshKey", "hideNative"]
+    },
+    {
+      "name": "UiSlider",
+      "vueType": "SliderProps",
+      "reactType": "UiSliderProps",
+      "props": [
+        "min",
+        "max",
+        "step",
+        "orientation",
+        "showTicks",
+        "showValue",
+        "label",
+        "ariaLabel",
+        "ariaValueText",
+        "inputId",
+        "rangeStartLabel",
+        "rangeEndLabel",
+        "name",
+        "validation",
+        "disabled"
+      ],
+      "aliases": {
+        "value": ["modelValue", "value"],
+        "readonly": ["readonly", "readOnly"]
+      }
+    },
+    {
+      "name": "UiNumberInput",
+      "vueType": "NumberInputProps",
+      "reactType": "UiNumberInputProps",
+      "props": [
+        "min",
+        "max",
+        "step",
+        "precision",
+        "placeholder",
+        "name",
+        "validation",
+        "disabled",
+        "ariaLabel",
+        "incrementLabel",
+        "decrementLabel"
+      ],
+      "aliases": {
+        "value": ["modelValue", "value"],
+        "readonly": ["readonly", "readOnly"]
+      }
+    },
+    {
+      "name": "UiInputGroup",
+      "vueType": "InputGroupProps",
+      "reactType": "UiInputGroupProps",
+      "props": ["disabled", "validation", "ariaLabel"],
+      "slots": {
+        "prefix": "prefix",
+        "suffix": "suffix"
+      }
+    },
+    {
+      "name": "UiSearchBox",
+      "vueType": "SearchBoxProps",
+      "reactType": "UiSearchBoxProps",
+      "props": ["disabled", "validation", "clearLabel", "filterLabel"],
+      "aliases": {
+        "value": ["modelValue", "value"],
+        "readonly": ["readonly", "readOnly"]
+      },
+      "slots": {
+        "filters": "filters"
+      }
+    },
+    {
+      "name": "UiOTPInput",
+      "vueType": "OTPInputProps",
+      "reactType": "UiOTPInputProps",
+      "props": [
+        "length",
+        "mode",
+        "groupSize",
+        "separator",
+        "ariaLabel",
+        "digitLabel",
+        "name",
+        "validation",
+        "disabled"
+      ],
+      "aliases": {
+        "value": ["modelValue", "value"],
+        "readonly": ["readonly", "readOnly"]
+      }
+    },
+    {
+      "name": "UiProgress",
+      "vueType": "ProgressProps",
+      "reactType": "UiProgressProps",
+      "props": [
+        "value",
+        "max",
+        "variant",
+        "tone",
+        "size",
+        "indeterminate",
+        "showValue",
+        "label",
+        "ariaLabel",
+        "disabled"
+      ]
+    },
+    {
+      "name": "UiSpinner",
+      "vueType": "SpinnerProps",
+      "reactType": "UiSpinnerProps",
+      "props": ["size", "label", "ariaLabel", "block"]
+    },
+    {
+      "name": "UiDivider",
+      "vueType": "DividerProps",
+      "reactType": "UiDividerProps",
+      "props": ["orientation", "variant", "align", "label", "decorative"]
+    },
+    {
+      "name": "UiTag",
+      "vueType": "TagProps",
+      "reactType": "UiTagProps",
+      "props": [
+        "variant",
+        "size",
+        "selected",
+        "interactive",
+        "removable",
+        "disabled",
+        "removeLabel"
+      ]
+    },
+    {
+      "name": "UiProse",
+      "vueType": "ProseProps",
+      "reactType": "UiProseProps",
+      "props": ["as", "measure"]
+    },
+    {
+      "name": "UiCodeBlock",
+      "vueType": "CodeBlockProps",
+      "reactType": "UiCodeBlockProps",
+      "props": [
+        "code",
+        "language",
+        "variants",
+        "appearance",
+        "languageLabel",
+        "title",
+        "showLineNumbers",
+        "highlight",
+        "startLine",
+        "wrap",
+        "collapsible",
+        "maxHeight",
+        "copyable",
+        "copyLabel",
+        "copiedLabel",
+        "expandLabel",
+        "collapseLabel"
+      ],
+      "slots": {
+        "language-icon": "renderLanguageIcon"
+      }
+    },
+    {
+      "name": "UiTableOfContents",
+      "vueType": "TableOfContentsProps",
+      "reactType": "UiTableOfContentsProps",
+      "props": ["items", "activeId", "ariaLabel", "appearance", "offset", "maxLevel"]
+    },
+    {
+      "name": "UiHoverCard",
+      "vueType": "HoverCardProps",
+      "reactType": "UiHoverCardProps",
+      "props": [
+        "open",
+        "defaultOpen",
+        "openDelay",
+        "closeDelay",
+        "disabled",
+        "placement",
+        "ariaLabel"
+      ],
+      "slots": {
+        "trigger": "trigger"
+      }
+    },
+    {
+      "name": "UiImagePreview",
+      "vueType": "ImagePreviewProps",
+      "reactType": "UiImagePreviewProps",
+      "props": [
+        "src",
+        "alt",
+        "caption",
+        "open",
+        "defaultOpen",
+        "minScale",
+        "maxScale",
+        "step",
+        "closeLabel",
+        "zoomInLabel",
+        "zoomOutLabel",
+        "resetLabel"
+      ]
+    },
+    {
+      "name": "UiCombobox",
+      "vueType": "ComboboxProps",
+      "reactType": "UiComboboxProps",
+      "props": [
+        "options",
+        "placeholder",
+        "emptyLabel",
+        "allowCustom",
+        "filterOption",
+        "name",
+        "validation",
+        "disabled",
+        "ariaLabel",
+        "toggleLabel"
+      ],
+      "aliases": {
+        "value": ["modelValue", "value"],
+        "readonly": ["readonly", "readOnly"]
+      }
+    },
+    {
+      "name": "UiMultiSelect",
+      "vueType": "MultiSelectProps",
+      "reactType": "UiMultiSelectProps",
+      "props": [
+        "options",
+        "placeholder",
+        "emptyLabel",
+        "maxSelected",
+        "name",
+        "validation",
+        "disabled",
+        "ariaLabel",
+        "clearLabel",
+        "removeLabel",
+        "toggleLabel"
+      ],
+      "aliases": {
+        "value": ["modelValue", "value"],
+        "readonly": ["readonly", "readOnly"]
+      }
+    },
+    {
+      "name": "UiCommand",
+      "vueType": "CommandProps",
+      "reactType": "UiCommandProps",
+      "props": [
+        "open",
+        "defaultOpen",
+        "items",
+        "filterItem",
+        "placeholder",
+        "emptyLabel",
+        "ariaLabel",
+        "closeLabel"
+      ]
+    },
+    {
+      "name": "UiSidebar",
+      "vueType": "SidebarProps",
+      "reactType": "UiSidebarProps",
+      "props": [
+        "collapsed",
+        "defaultCollapsed",
+        "navigationIndicator",
+        "ariaLabel",
+        "expandLabel",
+        "collapseLabel"
+      ],
+      "slots": {
+        "header": "header",
+        "footer": "footer"
+      }
+    },
+    {
+      "name": "UiScrollArea",
+      "vueType": "ScrollAreaProps",
+      "reactType": "UiScrollAreaProps",
+      "props": ["orientation", "maxHeight", "ariaLabel"],
+      "slots": {
+        "header": "header"
+      }
+    },
+    {
+      "name": "UiDataTable",
+      "vueType": "DataTableProps",
+      "reactType": "UiDataTableProps",
+      "props": [
+        "columns",
+        "rows",
+        "rowKey",
+        "caption",
+        "ariaLabel",
+        "selectable",
+        "selectedKeys",
+        "defaultSelectedKeys",
+        "pageSize",
+        "page",
+        "defaultPage",
+        "sortKey",
+        "sortDirection",
+        "defaultSortKey",
+        "defaultSortDirection",
+        "emptyLabel",
+        "stickyHeader",
+        "previousLabel",
+        "nextLabel",
+        "pageLabel",
+        "formatPageLabel",
+        "selectedLabel",
+        "selectAllLabel",
+        "selectRowLabel",
+        "formatSelectRowLabel"
+      ]
+    },
+    {
+      "name": "UiDatePicker",
+      "vueType": "DatePickerProps",
+      "reactType": "UiDatePickerProps",
+      "props": [
+        "min",
+        "max",
+        "name",
+        "placeholder",
+        "ariaLabel",
+        "firstDayOfWeek",
+        "previousMonthLabel",
+        "nextMonthLabel",
+        "todayLabel",
+        "clearLabel",
+        "locale",
+        "disabled",
+        "validation"
+      ],
+      "aliases": {
+        "value": ["modelValue", "value"],
+        "readonly": ["readonly", "readOnly"]
+      }
     }
   ],
   "dataContracts": [
@@ -321,7 +780,23 @@
       "name": "DropdownMenuItem",
       "vueType": "DropdownMenuItem",
       "reactType": "UiDropdownMenuItem",
-      "props": ["id", "label", "disabled", "tone"]
+      "props": ["id", "label", "disabled", "tone", "checked", "shortcut"]
+    },
+    {
+      "name": "ContextMenuItem",
+      "vueType": "ContextMenuItem",
+      "reactType": "UiContextMenuItem",
+      "props": [
+        "id",
+        "label",
+        "disabled",
+        "tone",
+        "shortcut",
+        "checked",
+        "group",
+        "selection",
+        "children"
+      ]
     },
     {
       "name": "BreadcrumbItem",
@@ -345,13 +820,19 @@
       "name": "SegmentOption",
       "vueType": "SegmentOption",
       "reactType": "SegmentOption",
-      "props": ["value", "label", "disabled", "ariaLabel"]
+      "props": ["value", "label", "disabled", "ariaLabel", "icon"]
     },
     {
       "name": "TerminalPromptSegment",
       "vueType": "TerminalPromptSegment",
       "reactType": "TerminalPromptSegment",
-      "props": ["id", "label", "tone"]
+      "props": ["id", "label", "tone", "icon", "iconOnly"]
+    },
+    {
+      "name": "CodeBlockVariant",
+      "vueType": "CodeBlockVariant",
+      "reactType": "UiCodeBlockVariant",
+      "props": ["language", "code", "label"]
     }
   ],
   "literalUnions": [
@@ -373,12 +854,32 @@
     {
       "name": "SurfacePreset",
       "vueType": "SurfacePreset",
-      "reactType": "SurfacePreset"
+      "reactType": "SurfacePreset",
+      "tokenType": "SurfacePreset"
     },
     {
       "name": "ControlSurfacePreset",
       "vueType": "ControlSurfacePreset",
-      "reactType": "ControlSurfacePreset"
+      "reactType": "ControlSurfacePreset",
+      "tokenType": "ControlSurfacePreset"
+    },
+    {
+      "name": "Material",
+      "vueType": "Material",
+      "reactType": "Material",
+      "tokenType": "Material"
+    },
+    {
+      "name": "SurfaceRole",
+      "vueType": "SurfaceRole",
+      "reactType": "SurfaceRole",
+      "tokenType": "SurfaceRole"
+    },
+    {
+      "name": "GlassTier",
+      "vueType": "GlassTier",
+      "reactType": "GlassTier",
+      "tokenType": "GlassTier"
     },
     {
       "name": "FormControlValidation",
@@ -391,6 +892,11 @@
       "reactType": "UiDropdownMenuItemTone"
     },
     {
+      "name": "ContextMenuItemTone",
+      "vueType": "ContextMenuItemTone",
+      "reactType": "UiContextMenuItemTone"
+    },
+    {
       "name": "BadgeVariant",
       "vueType": "BadgeVariant",
       "reactType": "BadgeVariant"
@@ -399,6 +905,26 @@
       "name": "BadgeSize",
       "vueType": "BadgeSize",
       "reactType": "BadgeSize"
+    },
+    {
+      "name": "TabsVariant",
+      "vueType": "TabsVariant",
+      "reactType": "UiTabsVariant"
+    },
+    {
+      "name": "CodeBlockAppearance",
+      "vueType": "CodeBlockAppearance",
+      "reactType": "UiCodeBlockAppearance"
+    },
+    {
+      "name": "AvatarShape",
+      "vueType": "AvatarShape",
+      "reactType": "UiAvatarShape"
+    },
+    {
+      "name": "AvatarPlaceholder",
+      "vueType": "AvatarPlaceholder",
+      "reactType": "UiAvatarPlaceholder"
     },
     {
       "name": "StatusIndicatorStatus",
@@ -431,9 +957,29 @@
       "reactType": "StepFlowStatus"
     },
     {
+      "name": "TerminalPromptPreset",
+      "vueType": "TerminalPromptPreset",
+      "reactType": "TerminalPromptPreset"
+    },
+    {
       "name": "TerminalPromptTone",
       "vueType": "TerminalPromptTone",
       "reactType": "TerminalPromptTone"
+    },
+    {
+      "name": "TerminalTitlebar",
+      "vueType": "TerminalTitlebar",
+      "reactType": "TerminalTitlebar"
+    },
+    {
+      "name": "TerminalWindowAction",
+      "vueType": "TerminalWindowAction",
+      "reactType": "TerminalWindowAction"
+    },
+    {
+      "name": "TerminalSegmentIcon",
+      "vueType": "TerminalSegmentIcon",
+      "reactType": "TerminalSegmentIcon"
     },
     {
       "name": "ControlSurfaceScale",
@@ -459,6 +1005,37 @@
       "name": "SegmentedControlSize",
       "vueType": "SegmentedControlSize",
       "reactType": "SegmentedControlSize"
+    },
+    {
+      "name": "SegmentedControlShape",
+      "vueType": "SegmentedControlShape",
+      "reactType": "SegmentedControlShape"
+    },
+    {
+      "name": "SegmentedControlVariant",
+      "vueType": "SegmentedControlVariant",
+      "reactType": "SegmentedControlVariant"
+    },
+    {
+      "name": "TableOfContentsAppearance",
+      "vueType": "TableOfContentsAppearance",
+      "reactType": "TableOfContentsAppearance",
+      "tokenType": "TableOfContentsAppearance"
+    },
+    {
+      "name": "DialogSize",
+      "vueType": "DialogSize",
+      "reactType": "DialogSize"
+    },
+    {
+      "name": "DrawerSide",
+      "vueType": "DrawerSide",
+      "reactType": "DrawerSide"
+    },
+    {
+      "name": "DialogRole",
+      "vueType": "DialogRole",
+      "reactType": "DialogRole"
     }
   ]
 }

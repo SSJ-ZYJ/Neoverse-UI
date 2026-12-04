@@ -1,5 +1,7 @@
 # @neoverse-ui/motion
 
+[Chinese](README.zh-CN.md)
+
 The single motion contract for Neoverse UI: tokens, the presence engine, and the
 page-change choreography. Everything animated in the library resolves to what is
 shipped here — components never hardcode durations, easings, or keyframes.
@@ -19,16 +21,32 @@ Import the shared motion layer with:
 ## Layers
 
 1. **Token scale** (`@neoverse-ui/tokens`): durations (`fast` / `standard` /
-   `expressive`), easings (`linear` / `standard` / `emphasized` / `accelerate`),
-   travel distances, presence geometry, and the particle-dissolve timing. Under
-   `prefers-reduced-motion` the whole scale collapses to instant.
+   `expressive`), easings (`linear` / `standard` / `emphasized` / `accelerate` /
+   `spring`), travel distances, presence geometry, and the particle-dissolve
+   timing. Under `prefers-reduced-motion` the whole scale collapses to instant.
 2. **Semantic roles**: `feedback`, `state`, `spatial`, `enter`, and `exit`.
    Components reference a role, never a raw value, so one token edit retunes
    the system.
 3. **Presence engine** (`.nv-*` classes): one enter/exit contract for every
    framework, driven by the `data-neoverse-motion` preset attribute.
-4. **Page-change choreography**: the WebGL particle dissolve with a CSS
-   snapshot fallback, orchestrated by `startViewTransition()`.
+4. **Layout motion**: `captureLayoutWidths` / `animateLayoutWidths` keep a group
+   of boxes in step when their content changes size, `attachLayoutSizeMotion` /
+   `attachLayoutReflow` track live DOM mutations, and `captureLayoutHandoff` /
+   `reconcileLayoutHandoff` reconcile keyed landmarks across DOM replacement
+   (such as a pre-paint startup shell or skeleton swapping to live content).
+5. **Page-change choreography**: nine standard View Transition presets
+   (`fade`, `glide`, `slide`, `push`, `depth`, `veil`, `curtain`, `iris`, `morph`)
+   with scoped `nv-page` / `nv-morph-*` snapshots and WAAPI fallbacks, plus the
+   optional WebGL particle `dissolve` pipeline, all orchestrated by
+   `startViewTransition()`.
+
+## Anchor scrolling
+
+Apply `.nv-scroll-smooth` to the element that scrolls, or to `html` for the
+document viewport. With nested scrolling regions, apply it to each region that
+needs to move. The browser animates native fragment navigation without changing
+anchor alignment, keyboard behavior, or history. Reduced motion keeps the jump
+immediate.
 
 ## Presence engine
 
@@ -45,9 +63,14 @@ import { presence } from '@neoverse-ui/vue';
 </Transition>
 ```
 
-Presets: `fade`, `rise`, `sink`, `pop`, `veil`, `slide-start`, `slide-end`.
+Presets: `fade`, `rise`, `sink`, `pop`, `veil`, `bloom`, `haze`, `sway`,
+`spring`, `slide-start`, `slide-end`.
 `pop` grows from the origin edge — point the origin at the launching edge with
 `presence('pop', 'top')` so a popover grows out of its trigger (edge to edge).
+`veil`, `bloom`, and `haze` carry the blur pass; `bloom` also grows from the far
+scale, `haze` settles over the expressive duration without travel, `sway` lands
+slightly tilted, and `spring` travels a short distance on a curve that passes
+its endpoint once.
 
 - `<TransitionGroup name="nv">` adds FLIP continuity: repositioned siblings
   glide (`nv-move`) instead of teleporting. Stagger entries with
@@ -55,56 +78,302 @@ Presets: `fade`, `rise`, `sink`, `pop`, `veil`, `slide-start`, `slide-end`.
 - `.nv-appear` (or `presenceAppearClassName`) plays the preset on first
   render with zero JavaScript — mount-time entrances for spinners, check
   marks, tooltips.
-- `.nv-vanish` + `useUiPresence()` / `<UiPresence show>` in React: an
-  animation-driven exit that unmounts on `animationend`.
+- `.nv-vanish` drives the shared `UiPresence` exit in Vue and React, and React's
+  `useUiPresence()` hook. The element stays mounted until its applied exit
+  finishes or is canceled. If no exit animation applies, it unmounts immediately.
 - `.nv-presence`: zero-JS enter/exit for top-layer `[popover]` surfaces via
   `@starting-style` + `allow-discrete`. Enter and exit are both interruptible:
   CSS transitions re-target from the current frame, and entering/exiting
   elements of the same list animate in parallel.
+
+### Fallback profiles
+
+Blur is a depth cue, not a requirement. Set `data-neoverse-motion-fallback`
+(`presenceFallbackAttribute`) on any ancestor to force the declared fallback:
+
+| Profile | Result |
+| --- | --- |
+| `no-filter` | Skips the blur passes; `veil` and `haze` arrive through near scale, `bloom` keeps its far scale. Also applied automatically by `@supports not (filter: blur(1px))` and usable as a low-power opt-out. |
+| `fade-only` | Reproduces an engine without individual `translate` / `scale` / `rotate` properties: every preset collapses to its opacity change. |
+
+`presenceFallbacks` lists both values. The Design Lab's Presence specimen renders
+the same presets under each profile so the result is visible, not described.
+
+## Layout width motion
+
+A language, theme, or label swap changes how much room a group of boxes needs.
+Animating that size change keeps the group on one curve instead of letting each
+box — or the grid around it — jump.
+
+```ts
+import { animateLayoutWidths, captureLayoutWidths } from '@neoverse-ui/motion';
+
+const samples = captureLayoutWidths(document.querySelectorAll('[data-resizing]'));
+// …swap the content…
+animateLayoutWidths(samples);
+```
+
+The two phases are required: the natural width only exists after the update.
+
+- Only boxes with client rects are sampled, so a hidden breakpoint or a detached
+  node never becomes an animation target.
+- Every natural endpoint is resolved before the first animation starts. Animating
+  one box changes the surrounding grid, which would otherwise skew the endpoint
+  read for the boxes that follow.
+- The animation is written as a `width` keyframe pair on the `spatial` role and
+  releases its fill when it ends, so each box returns to automatic sizing.
+- Boxes that **grow** keep their replacement copy on one line while the width
+  catches up: `white-space: nowrap` and `overflow: clip` are applied inline,
+  then removed at the end of the run or on cancellation. Without this lock the
+  new, longer copy wraps inside the still-narrow box, raising its height and
+  shifting the surrounding layout until the animation finishes. Shrinking boxes
+  are left untouched.
+- A box whose width did not change (within `tolerance`, 0.5px by default) is left
+  alone. Calling `animateLayoutWidths` again during a run continues from the frame
+  it reached, because the captured width is read from the animated style.
+- Reduced motion, a missing duration token, or no Web Animations API resolves to
+  no animation and the natural width.
+- Endpoints are measured from the rendered layout, so consumers must let their
+  fonts finish loading (`document.fonts.ready`) before measuring — a font swap
+  during the update changes the natural width after the animation has started.
+
+`captureLayoutWidths` and `animateLayoutWidths` are framework-agnostic; the Vue
+adapter is `useLayoutWidthMotion` from `@neoverse-ui/vue`. The Design Lab's
+Transitions specimen (`foundation-motion-playground`) shows the result on a
+language switch.
+
+## Layout handoff motion
+
+When a pre-paint startup shell or skeleton subtree is replaced by mounted live
+content, persistent-element observers cannot follow the swap because the DOM
+nodes themselves are replaced. Mark corresponding landmarks with
+`data-neoverse-layout-handoff="<key>"` (`layoutHandoffAttribute`) and opt
+variable-height containers (such as a page heading with a long description)
+into height interpolation with `data-neoverse-layout-handoff-resize`
+(`layoutHandoffResizeAttribute`):
+
+```ts
+import { captureLayoutHandoff, reconcileLayoutHandoff } from '@neoverse-ui/motion';
+
+const snapshot = captureLayoutHandoff(root);
+mountLiveApp(root);
+const handle = reconcileLayoutHandoff(root, snapshot);
+// handle.cancel() stops the run immediately and releases fills.
+```
+
+- Variable-height landmarks animate their `height` first on the `spatial` role
+  so flow siblings ride along naturally instead of double-translating.
+- Any remaining position offset FLIP-glides with an additive `translate3d`
+  transform and releases its fill on settle without adding an opacity layer
+  around Aurora Glass surfaces.
+- Unchanged boxes (within `tolerance`, 1px by default), reduced motion, or
+  viewport resize skip or cancel the run cleanly.
+
+## Disclosure motion
+
+`animateDisclosure(element, expanded)` animates one mounted disclosure region
+between zero and its natural height on the `state` role. Closing applies
+`inert` and `aria-hidden` immediately and `hidden` when the height reaches zero;
+opening removes those guards before measuring. An interrupted run continues
+from the height currently on screen, inline `height` and `overflow` are restored
+when the run settles, and reduced motion or a missing Web Animations API applies
+the target state immediately.
+
+```ts
+import { animateDisclosure } from '@neoverse-ui/motion';
+
+const animation = animateDisclosure(list, expanded);
+await animation.finished;
+// animation.cancel() stops at the current height.
+```
+
+The Design Lab uses it for Explorer specimen leaves and demonstrates it in the
+Motion module's Disclosure motion specimen.
+
+## Appearance and control size transitions
+
+`animateAppearanceChange` takes the update rather than owning the application's
+theme or language state. Keep the control and surrounding UI mounted, and
+update the live DOM inside the callback:
+
+```ts
+import { animateAppearanceChange, attachLayoutSizeMotion } from '@neoverse-ui/motion';
+
+await animateAppearanceChange(
+  () => { document.documentElement.dataset.theme = 'dark'; },
+  {
+    kind: 'theme-reveal',
+    origin: themeControl,
+    theme: { current: readAppliedPalette, next: 'dark' },
+  },
+);
+
+await animateAppearanceChange(
+  () => renderLocale('en'), // Update the UI and documentElement.lang together.
+  { kind: 'locale' },
+);
+
+// Mark the descendants that should resize with `data-neoverse-size-motion`.
+const detach = attachLayoutSizeMotion(controlGroup);
+// Call detach() when the group unmounts.
+```
+
+- `theme-reveal` uses the trigger's center (even on keyboard activation) and a
+  feathered circle. `theme-fade` preserves a uniform crossfade; it also runs
+  when a usable origin or animated mask is unavailable. The reveal duration and
+  feather width are `--neoverse-motion-theme-reveal-duration` and
+  `--neoverse-motion-theme-reveal-feather`.
+- Appearance motion animates only an outgoing snapshot; the live incoming DOM
+  stays clickable beneath it. A new appearance request interrupts the current
+  effect rather than queuing, without dropping the earlier DOM update.
+  Pass `theme.current` and `theme.next` as resolved palette keys on each theme
+  request. A request for the currently covered palette reverses the visible
+  effect in place, without discarding the snapshot or repainting the viewport
+  from a fresh start. Read the applied palette in `current`; the control can
+  show the latest requested selection immediately. On reversal the update
+  callback commits the requested palette once the old snapshot covers the
+  live page again. Keep that callback scoped to applying the palette.
+  The snapshot owns the palette interpolation. Color and shadow transitions
+  started by the callback commit to their end values before the live page is
+  revealed; existing effects and layout motion keep running.
+- `locale` fades the outgoing view over the updated UI. Set the new content and
+  `document.documentElement.lang` in the same render batch. In Vue, return
+  `nextTick()` after the state update. In React, commit the update with
+  `flushSync` inside the callback. With reduced motion, updates apply immediately;
+  without View Transitions, the theme falls back to a token color transition
+  and the language updates directly.
+- `attachLayoutSizeMotion` animates the actual `width` and `height` of the same
+  elements. Pass `targets` to select a scoped group, and `attributes` when
+  data attributes drive its sizes. The default watches `class`, `style`, and
+  `hidden`, plus content changes. Use `rootAttributesOnly: true` to observe only
+  the root attributes, for example when a terminal expands independently of
+  streaming output. Keep the group small, use stable DOM nodes,
+  and detach on unmount. New elements, viewport resizes, and native resize
+  gestures do not animate. Explicit CSS `zoom` changes can use a `zoom`
+  transition on the spatial role.
+  Mark a compact label inside a target with `data-neoverse-size-motion-label`,
+  or pass its selector as `singleLineLabels`. During a size change, including
+  a language change, the label stays on one line and clips only the text that
+  does not yet fit. Label locking is scoped to the nearest owning target
+  (`label.closest(targets) === element`), so an outer card or surface resize
+  never locks labels inside nested child controls that did not resize. The label
+  uses its normal typography and full text at rest without reserving space for
+  other translations. Do not mark content intended to wrap, such as a description.
+  Set `singleLineLabels: false` for containers with no compact labels. Size
+  observation pauses during the animation and resumes after the fill is released.
+  Disclosure calls that repeat the active target reuse the current run; direct
+  state updates skip layout measurements.
+
+### Keep translated actions on one line
+
+For compact actions with a trailing icon, let the current label set the natural
+width and keep it on one line. Keep the icon in a non-shrinking slot, use the
+component's gap, and let the text alone truncate in a very narrow container.
+Do not set the label track to the longest translation unless the surrounding
+layout needs a fixed-width control; otherwise short labels leave a large gap
+before the icon. For fixed-width controls, reserve space outside the label
+and icon pair, and render only the current translation as the accessible label.
+For intentional width animation, use the temporary no-wrap behavior in
+`attachLayoutSizeMotion` or the dedicated layout width primitive.
+
+The Transitions specimen (`foundation-motion-playground`) demonstrates all
+three effects. The Inspector's isolated preview link follows its visible label.
 
 ## Page-change choreography
 
 ```ts
 import { startViewTransition } from '@neoverse-ui/motion';
 
-await startViewTransition(() => {
-  route.content = next; // swap the DOM
-});
+await startViewTransition(
+  () => {
+    route.content = next; // swap the DOM
+  },
+  {
+    variant: 'push',
+    direction: 'forward',
+    target: outletElement,
+  },
+);
 ```
 
-Preference order:
+### Presets
 
-1. **WebGL particle dissolve** — if the browser has WebGL2, the element marked
-   `data-neoverse-dissolve` is rasterized (HTML-in-Canvas capture where
-   available, synthetic theme-colored dust otherwise) and erodes into fine
-   dust on a pointer-transparent fullscreen canvas; the incoming region fades
-   in late (`--neoverse-motion-particle-enter-delay/-duration`). The shared
-   sampling spacing favors a lighter field; tune further with
-   `particleDissolvePresets` (`high` / `medium`).
-2. **Crossfade** — without WebGL2 the View Transition's own crossfade runs,
-   timed by the spatial role. A dissolve that cannot be particles simply
-   fades.
-3. **Plain update** — reduced motion, or no View Transition support: the DOM
-   update runs directly.
+Nine standard presets run on baseline View Transitions (with non-sticky WAAPI entrance and FLIP morph fallbacks when `document.startViewTransition` is unavailable) and require no experimental browser flags.
 
-Force a pipeline with `particle: 'capture' | 'synthetic' | 'crossfade' | false`.
+Following the shared-background continuity principle, **content-only presets** (`fade`, `glide`, `depth`, `veil`, `morph`) keep a shared page or card background stationary by targeting `contentTarget` / `[data-neoverse-page-content]` unless `background: 'surface'` is passed for genuinely distinct backdrops. **Whole-page presets** (`slide`, `push`, `curtain`, `iris`) transition the complete canvas-backed surface:
+
+| Preset | Group | Motion | Best for |
+| --- | --- | --- | --- |
+| `fade` | Shared backdrop | Asymmetric content fade-through (`exit` before `enter`) | Unrelated lateral destinations |
+| `glide` | Shared backdrop | Shared-axis content exit-then-enter (`--neoverse-motion-page-glide-distance`) | Documentation pages and workspace tabs |
+| `depth` | Shared backdrop | Subtle Z-axis content zoom (`1.02` / `0.985`, exit before enter) | Overview-to-detail navigation |
+| `veil` | Shared backdrop | Sequential foreground focus pull via `--neoverse-motion-page-blur` | Glass-rich surfaces with a static plate |
+| `morph` | Shared backdrop | Smooth PPT-style shared-element geometry morph (`[data-neoverse-page-morph]`) over fade-through unmatched copy | Slide decks, hero element handoffs, and evolving layouts |
+| `slide` | Whole page | Edge-to-edge side-by-side slide (`100%`) with canvas backing | Sequential steps and slide decks |
+| `push` | Whole page | Opaque layered sheet glides over a dimmed recessed backdrop (`24%` parallax) | Hierarchical drill-down and pop back |
+| `curtain` | Whole page | Opaque directional linear wipe with `--neoverse-motion-page-feather` | Editorial reveals and storytelling slides |
+| `iris` | Whole page | Opaque feathered radial reveal anchored to `origin` (`Element` or `{ x, y }`) | Card or button launches into a detail page |
+
+Set `variant: 'none'` (or `particle: false`) to run the update immediately, or call `stopViewTransition()` to cancel an active choreography. Check baseline View Transition availability with `supportsViewTransition()`.
+
+### Shared-element preview and return
+
+Give each work's cover a stable `data-neoverse-page-morph` key, and reuse that
+key on its cover in the detail view. Pass the selected key as `morphKey` so
+other covers fade with the grid instead of moving as separate snapshots:
+
+```ts
+function showWork(key: string, direction: 'forward' | 'backward') {
+  return startViewTransition(
+    () => renderWork(direction === 'forward' ? key : null),
+    { variant: 'morph', morphKey: key, direction, target: galleryOutlet, resizeTarget: null },
+  );
+}
+```
+
+Use the same key on return, including when the router handles browser Back.
+Keep the outlet mounted across the update, and render one visible cover for
+that key per view. The update callback must commit the DOM and any scroll
+restoration before it resolves (for example, return `nextTick()` in Vue or
+commit with `flushSync` in React). The transition measures both endpoints;
+the direction flag does not choose the card. Restore focus to the originating
+card on return. Without View Transitions, WAAPI moves the incoming cover
+between the same bounds. Reduced motion updates the view without animation.
+
+The Design Lab's Page transitions specimen demonstrates this with a work grid.
+
+### Direction, background mode, scope, and fallbacks
+
+- **Direction (`direction`)**: `'forward' | 'backward' | 'up' | 'down'` (defaults to `'forward'`). Inline travel and `curtain` angles mirror automatically in `:dir(rtl)`.
+- **Shared backdrop preservation (`contentTarget`, `background`, `[data-neoverse-page-content]`)**: Under default `background: 'auto'`, `fade`, `glide`, `depth`, `veil`, and `morph` resolve `contentTarget` or `[data-neoverse-page-content]` and apply `nv-page` to that transparent slot while leaving its outer card, shell, or document canvas stationary. Pass `background: 'surface'` when the next page introduces a different background, or use a whole-page preset (`slide`, `push`, `curtain`, `iris`).
+- **Morph element matching (`[data-neoverse-page-morph]`)**: Mark persistent or corresponding elements across outgoing and incoming views with matching `data-neoverse-page-morph="<key>"` attributes. `variant: 'morph'` temporarily assigns deterministic `nv-morph-<key>` snapshot names (with duplicate-key protection and full cleanup on settle or cancel), and falls back to non-sticky WAAPI FLIP transforms when `document.startViewTransition` is unavailable.
+- **Scoped region (`target`, `scope`, `resizeTarget`)**: Pass `target` (with default `scope: 'auto'` or `'region'`) to assign `view-transition-name: nv-page` solely within that outlet while disabling the `root` snapshot. Surrounding docks, toolbars, and sidebars remain live and unclipped, and `::view-transition-group(nv-page)` inherits the outlet corner radius (`--neoverse-page-transition-radius`). Pass `scope: 'document'` and `background: 'surface'` (or a whole-page preset) to snapshot the whole root. When consecutive pages have different natural heights, `resizeTarget` (defaulting to `target`) smoothly animates the container height across pages once the transition snapshots are ready.
+- **Mask and blur fallbacks**: Without `CSS.registerProperty`, `curtain` falls back to `glide` and `iris` falls back to `depth` in View Transitions. Under `no-filter` or `@supports not (filter: blur(1px))`, `veil` and `depth` omit the blur pass cleanly.
+- **Live region (`nativeSnapshot: false`)**: Force the standard preset's WAAPI path on `target`, even when the browser supports native View Transitions. Use this for local edits that must remain inside the region's own clipping and stacking order.
+- **WAAPI outlet fallback**: Without `document.startViewTransition`, passing `target` animates the incoming view via the Web Animations API (`fill: 'none'`) so Glass backdrop sampling is never locked after settle.
+
+### Particle dissolve (`variant: 'dissolve'`)
+
+1. **WebGL particle dissolve** — selected by `variant: 'dissolve'` (or by default when `dissolveSource` or `[data-neoverse-dissolve]` is present without another `variant`). When the browser has WebGL2, the leaving element is rasterized (experimental HTML-in-Canvas capture where available, synthetic theme-colored dust otherwise) and erodes into fine dust on a pointer-transparent fullscreen canvas; the incoming region fades in late (`--neoverse-motion-particle-enter-delay/-duration`). Tune sampling with `particleDissolvePresets` (`high` / `medium`).
+2. **Crossfade** — without WebGL2 or with `particle: 'crossfade'`, the transition falls back to `fade`.
+3. **Plain update** — reduced motion, or no View Transition support: the DOM update runs directly.
+
+Force a dissolve pipeline with `particle: 'capture' | 'synthetic' | 'crossfade' | false`.
 
 Guarantees:
 
-- **Interruptible** — a new call skips the running choreography at its current
-  frame; rapid navigation never queues.
-- **Parallel** — every layer is `pointer-events: none` while animating; the
-  new page is interactive while the old one is still dissolving.
-- **Stable chrome** — give persistent elements `view-transition-name` so they
-  never flash between states.
+- **Interruptible** — a new call skips the running choreography at its current frame; rapid navigation never queues.
+- **Parallel** — every layer is `pointer-events: none` while animating; the new page is interactive while the old one is still settling.
+- **Stable chrome** — use `target` for region scoping, or give persistent elements `view-transition-name` so they never flash between states.
 
 ## Token reference
 
 | Group | Values |
 | --- | --- |
 | Durations | `fast` 140ms · `standard` 240ms · `expressive` 420ms |
-| Easings | `linear` · `standard` · `emphasized` · `accelerate` |
+| Easings | `linear` · `standard` · `emphasized` · `accelerate` · `spring` |
 | Distances | `near` · `mid` · `far` (space-2 / space-4 / space-8) |
+| Page | `duration` 360ms · `expressive` 520ms · `exit` 140ms · `enter` 240ms · `delay` 120ms · `blur` 8px |
 | Particle | `duration` 910ms · `enter-delay` 455ms · `enter-duration` 234ms |
 
 For architecture and contribution guidance, see the

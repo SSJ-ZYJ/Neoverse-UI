@@ -1,0 +1,28 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-code-block-copy-size: var(--neoverse-space-6);
+    --neoverse-code-block-copy-radius: var(--neoverse-radius-control-compact);
+    --neoverse-code-block-language-tabs-radius: var(--neoverse-radius-control-compact);
+    --neoverse-code-block-language-tab-radius: max(
+      0px,
+      calc(var(--neoverse-code-block-language-tabs-radius) - (var(--neoverse-space-1) / 2))
+    );
+    --neoverse-code-block-language-tabs-divider: var(--neoverse-prose-code-block-header-border);
+    --neoverse-code-block-copy-foreground: var(--neoverse-prose-code-block-meta-foreground);
+    --neoverse-code-block-copy-hover-background: var(--neoverse-control-ghost-hover-background);
+    --neoverse-code-block-copy-copied-foreground: var(--neoverse-effect-status-success-text);
+    --neoverse-code-block-copy-copied-background: var(--neoverse-effect-code-copy-success-field);
+    --neoverse-code-block-copy-copied-ring: var(--neoverse-effect-code-copy-success-ring);
+    --neoverse-code-block-tab-foreground: var(--neoverse-prose-code-block-meta-foreground);
+    --neoverse-code-block-tab-hover-background: var(--neoverse-control-ghost-hover-background);
+    --neoverse-code-block-tab-active-foreground: var(--neoverse-color-accent-primary);
+    --neoverse-code-block-tab-active-background: var(--neoverse-color-accent-soft);
+    --neoverse-code-block-tab-padding-block: var(--neoverse-space-1);
+    --neoverse-code-block-tab-padding-inline: var(--neoverse-space-2);
+    --neoverse-code-block-toolbar-gap: var(--neoverse-space-2);
+    --neoverse-code-block-collapsed-max-block-size: calc(var(--neoverse-space-32) * 2);
+    --neoverse-code-block-toggle-background: var(--neoverse-prose-code-block-header-background);
+    --neoverse-code-block-toggle-foreground: var(--neoverse-prose-strong-foreground);
+    --neoverse-code-block-toggle-hover-background: var(--neoverse-control-ghost-hover-background);
+  }
+}

@@ -1,0 +1,206 @@
+@layer components {
+  .ui-image-preview {
+    --neoverse-image-preview-presence-timing: var(--neoverse-motion-exit-duration)
+      var(--neoverse-motion-exit-easing);
+    position: fixed;
+    inset: 0;
+    inline-size: 100vw;
+    block-size: 100dvh;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+    /* Preserve the combined tint of the former dialog and backdrop fills. */
+    background: rgb(from var(--neoverse-image-preview-scrim) r g b / calc(alpha * (2 - alpha)));
+    color: var(--neoverse-image-preview-caption-foreground);
+    opacity: 0;
+    transition: opacity var(--neoverse-image-preview-presence-timing);
+  }
+
+  .ui-image-preview::backdrop {
+    /* The full-viewport dialog paints the scrim so it fades with the content. */
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .ui-image-preview[open] {
+    display: grid;
+  }
+
+  .ui-image-preview[open]:not([data-neoverse-closing]) {
+    --neoverse-image-preview-presence-timing: var(--neoverse-motion-enter-duration)
+      var(--neoverse-motion-enter-easing);
+    opacity: 1;
+  }
+
+  .ui-image-preview:not([open]) {
+    display: none;
+  }
+
+  .ui-image-preview__stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-block-size: 0;
+    overflow: hidden;
+    padding: var(--neoverse-image-preview-stage-padding);
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .ui-image-preview__stage[data-dragging] {
+    cursor: grabbing;
+  }
+
+  .ui-image-preview__stage:is([data-dragging], [data-pinching]) {
+    --neoverse-image-preview-zoom-duration: 0s;
+  }
+
+  .ui-image-preview__image {
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    border-radius: var(--neoverse-image-preview-radius);
+    object-fit: contain;
+    transform-origin: center;
+    user-select: none;
+    -webkit-user-drag: none;
+    /* Keep presence scale separate from the gesture-controlled transform. */
+    scale: var(--neoverse-motion-scale-far);
+    transition:
+      transform
+      var(--neoverse-image-preview-zoom-duration, var(--neoverse-motion-feedback-duration))
+      var(--neoverse-motion-feedback-easing),
+      scale var(--neoverse-image-preview-presence-timing);
+  }
+
+  .ui-image-preview[open]:not([data-neoverse-closing]) .ui-image-preview__image {
+    scale: 1;
+  }
+
+  @starting-style {
+    .ui-image-preview[open]:not([data-neoverse-closing]) {
+      opacity: 0;
+    }
+
+    .ui-image-preview[open]:not([data-neoverse-closing]) .ui-image-preview__image {
+      scale: var(--neoverse-motion-scale-far);
+    }
+  }
+
+  .ui-image-preview__footer {
+    display: grid;
+    justify-items: center;
+    gap: var(--neoverse-space-2);
+    padding-block: var(--neoverse-space-3);
+  }
+
+  .ui-image-preview__toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--neoverse-image-preview-toolbar-gap);
+    inline-size: max-content;
+    max-inline-size: calc(100% - var(--neoverse-space-8));
+    padding: var(--neoverse-space-1);
+    border-radius: var(--neoverse-radius-pill);
+    color: var(--neoverse-image-preview-toolbar-foreground);
+    background: var(--neoverse-image-preview-toolbar-background);
+    box-shadow: var(--neoverse-image-preview-toolbar-shadow);
+  }
+
+  .ui-image-preview__button {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--neoverse-image-preview-button-size);
+    block-size: var(--neoverse-image-preview-button-size);
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--neoverse-image-preview-button-radius);
+    color: inherit;
+    background-color: var(--neoverse-quiet-control-feedback);
+    cursor: pointer;
+    transition: background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-image-preview__button:focus-visible {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
+  }
+
+  .ui-image-preview__button:disabled {
+    color: var(--neoverse-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .ui-image-preview__glyph {
+    inline-size: var(--neoverse-icon-size-md);
+    block-size: var(--neoverse-icon-size-md);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--neoverse-border-width-strong);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+    transition: scale var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-image-preview__button:active:not(:disabled) .ui-image-preview__glyph {
+    scale: var(--neoverse-effect-press-scale);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-image-preview,
+    .ui-image-preview__image,
+    .ui-image-preview__button,
+    .ui-image-preview__glyph {
+      transition: none;
+    }
+
+    .ui-image-preview__button:active:not(:disabled) .ui-image-preview__glyph {
+      scale: none;
+    }
+  }
+
+  .ui-image-preview__zoom {
+    min-inline-size: var(--neoverse-space-12);
+    padding-inline: var(--neoverse-space-1);
+    color: inherit;
+    font-family: var(--neoverse-typography-label-font-family);
+    font-size: var(--neoverse-image-preview-caption-size);
+    line-height: var(--neoverse-typography-caption-line-height);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    user-select: none;
+  }
+
+  .ui-image-preview__caption {
+    margin: 0;
+    padding-inline: var(--neoverse-space-4);
+    color: var(--neoverse-image-preview-caption-foreground);
+    font-family: var(--neoverse-typography-label-font-family);
+    font-size: var(--neoverse-image-preview-caption-size);
+    line-height: var(--neoverse-typography-caption-line-height);
+    text-align: center;
+  }
+
+  @media (forced-colors: active) {
+    .ui-image-preview {
+      background: Canvas;
+      color: CanvasText;
+    }
+
+    .ui-image-preview__toolbar {
+      border: var(--neoverse-border-width-thin) solid CanvasText;
+      background: Canvas;
+      box-shadow: none;
+    }
+
+    .ui-image-preview__button:disabled {
+      color: GrayText;
+    }
+  }
+}

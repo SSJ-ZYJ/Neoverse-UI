@@ -1,0 +1,350 @@
+@layer components {
+  .ui-navigation-item {
+    position: relative;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    /* Placement changes the bar's orientation, never its colour. The token
+       package aliases the start rail to the shared indicator colour, but a
+       `:root` alias substitutes once against the document default; re-declaring
+       it here resolves it against this item's value, so a surface that retunes
+       the navigation accent moves the bottom bar and the start rail together. */
+    --neoverse-navigation-item-start-indicator-color: var(
+      --neoverse-navigation-item-indicator-color
+    );
+    --ui-action-icon-size: var(--neoverse-navigation-item-icon-size);
+    gap: var(--neoverse-navigation-item-gap);
+    line-height: var(--neoverse-control-compact-line-height);
+  }
+
+  @scope (.material-glass-scope) {
+    .ui-navigation-item.ui-button--ghost {
+      color: var(--navigation-item-glass-foreground, var(--neoverse-control-ghost-foreground));
+    }
+  }
+
+  .ui-navigation-item.ui-action--sm {
+    --ui-action-icon-size: var(--neoverse-navigation-item-icon-size-sm);
+    height: var(--neoverse-navigation-item-height-sm);
+    min-height: var(--neoverse-navigation-item-height-sm);
+    padding-block: var(--neoverse-navigation-item-padding-block-sm);
+    padding-inline: var(--neoverse-navigation-item-padding-inline-sm);
+    font-size: var(--neoverse-navigation-item-font-size-sm);
+  }
+
+  .ui-navigation-item.ui-action--md {
+    --ui-action-icon-size: var(--neoverse-navigation-item-icon-size-md);
+    height: var(--neoverse-navigation-item-height-md);
+    min-height: var(--neoverse-navigation-item-height-md);
+    padding-block: var(--neoverse-navigation-item-padding-block-md);
+    padding-inline: var(--neoverse-navigation-item-padding-inline-md);
+    font-size: var(--neoverse-navigation-item-font-size-md);
+  }
+
+  .ui-navigation-item.ui-action--lg {
+    --ui-action-icon-size: var(--neoverse-navigation-item-icon-size-lg);
+    height: var(--neoverse-navigation-item-height-lg);
+    min-height: var(--neoverse-navigation-item-height-lg);
+    padding-block: var(--neoverse-navigation-item-padding-block-lg);
+    padding-inline: var(--neoverse-navigation-item-padding-inline-lg);
+    font-size: var(--neoverse-navigation-item-font-size-lg);
+  }
+
+  .ui-navigation-item.ui-navigation-item--compact {
+    gap: 0;
+    padding-inline: var(--neoverse-navigation-item-compact-padding-inline);
+  }
+
+  .ui-navigation-item--compact.ui-action--sm {
+    width: var(--neoverse-navigation-item-height-sm);
+  }
+
+  .ui-navigation-item--compact.ui-action--md {
+    width: var(--neoverse-navigation-item-height-md);
+  }
+
+  .ui-navigation-item--compact.ui-action--lg {
+    width: var(--neoverse-navigation-item-height-lg);
+  }
+
+  /* A grouped compact navigation can stretch to its grid track while keeping
+     the same compact label semantics. Standalone compact items retain their
+     square tokenized width. */
+  .ui-navigation-item.ui-navigation-item--compact.ui-navigation-item--stretch.ui-action--sm,
+  .ui-navigation-item.ui-navigation-item--compact.ui-navigation-item--stretch.ui-action--md,
+  .ui-navigation-item.ui-navigation-item--compact.ui-navigation-item--stretch.ui-action--lg {
+    width: auto;
+  }
+
+  .ui-navigation-item__label {
+    min-inline-size: 0;
+    overflow: hidden;
+    flex: 0 1 auto;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ui-navigation-item__indicator {
+    position: absolute;
+    z-index: 2;
+    /* Keep the same centered marker when placement moves it to another edge. */
+    top: calc(
+      100% -
+      var(--neoverse-navigation-item-indicator-height) /
+      2 -
+      var(--neoverse-navigation-item-indicator-inset)
+    );
+    left: 50%;
+    --navigation-indicator-length: var(--neoverse-navigation-item-indicator-width);
+    --navigation-indicator-scale-x: 0.55;
+    --navigation-indicator-scale-y: 1;
+    width: var(--navigation-indicator-length);
+    height: var(--neoverse-navigation-item-indicator-height);
+    border-radius: var(--neoverse-radius-pill);
+    background: var(--neoverse-navigation-item-indicator-color);
+    opacity: 0;
+    transform: translate(-50%, -50%)
+      scale(var(--navigation-indicator-scale-x), var(--navigation-indicator-scale-y));
+    transition:
+      opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      top var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      left var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      width var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      height var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+  }
+
+  .ui-navigation-item--compact .ui-navigation-item__indicator {
+    --navigation-indicator-length: var(--neoverse-navigation-item-compact-indicator-width);
+  }
+
+  .ui-navigation-item--active .ui-navigation-item__indicator {
+    opacity: 1;
+    --navigation-indicator-scale-x: 1;
+  }
+
+  .ui-navigation-item--indicator-start .ui-navigation-item__indicator {
+    top: 50%;
+    left: calc(var(--neoverse-navigation-item-start-indicator-width) / 2);
+    /* The start token defaults to the shared indicator colour; keeping the
+       reference lets consumers retheme one placement without splitting the
+       navigation identity. */
+    background: var(--neoverse-navigation-item-start-indicator-color);
+    --navigation-indicator-scale-x: 1;
+    --navigation-indicator-scale-y: 0.55;
+    width: var(--neoverse-navigation-item-start-indicator-width);
+    height: var(--neoverse-navigation-item-start-indicator-length);
+  }
+
+  .ui-navigation-item--indicator-start.ui-navigation-item--active .ui-navigation-item__indicator {
+    --navigation-indicator-scale-y: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-navigation-item__indicator {
+      transition: none;
+    }
+  }
+}
+
+@layer utilities {
+  /* Persistent selection gets its own hover and press states without a second wash. */
+  .ui-navigation-item.ui-navigation-item--active.ui-button--ghost {
+    --neoverse-quiet-control-feedback: transparent;
+    color: var(--neoverse-navigation-item-active-foreground);
+    background-origin: padding-box;
+    background-repeat: no-repeat;
+    background-image: var(--neoverse-navigation-item-active-background);
+    background-color: var(--neoverse-navigation-item-active-fill);
+    border-color: var(--neoverse-navigation-item-active-border);
+    background-clip: padding-box;
+    box-shadow: var(--neoverse-navigation-item-active-shadow);
+    /* The selection plate is a sampled material, so it softens the page it
+       covers. Without the sample the accent gradient read as a flat overlay on
+       the optical stage instead of Aurora Glass. */
+    -webkit-backdrop-filter: var(--neoverse-navigation-item-filter);
+    backdrop-filter: var(--neoverse-navigation-item-filter);
+  }
+
+  @media (hover: hover) {
+    .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:hover:not(
+        :active,
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background-image: var(--neoverse-navigation-item-active-hover-background);
+      background-color: var(--neoverse-navigation-item-active-hover-fill);
+    }
+  }
+
+  .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:active:not(
+    :disabled,
+    [aria-disabled='true']
+  ) {
+    background-image: var(--neoverse-navigation-item-active-press-background);
+    background-color: var(--neoverse-navigation-item-active-press-fill);
+    transition: none;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .ui-navigation-item.ui-navigation-item--active.ui-button--ghost {
+      background-color: var(--neoverse-navigation-item-active-fill-opaque);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    @media (hover: hover) {
+      .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:hover:not(
+          :active,
+          :disabled,
+          [aria-disabled='true']
+        ) {
+        background-color: var(--neoverse-navigation-item-active-hover-fill-opaque);
+      }
+    }
+
+    .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:active:not(
+        :disabled,
+        [aria-disabled='true']
+      ) {
+      background-color: var(--neoverse-navigation-item-active-press-fill-opaque);
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *).ui-navigation-item.ui-button--ghost:is(
+        .material-recipe-auto,
+        [data-surface='none']
+      ) {
+      --neoverse-control-ghost-foreground: var(
+        --neoverse-navigation-rest-foreground,
+        var(--neoverse-color-text-secondary)
+      );
+    }
+
+    :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
+        .material-recipe-auto,
+        [data-surface='none']
+      ) {
+      color: var(--neoverse-material-solid-selection-text);
+      background-color: var(--neoverse-navigation-solid-selection-fill);
+      background-image: none;
+      border-color: transparent;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+
+      @media (hover: hover) {
+        &:hover:not(:active, :disabled, [aria-disabled='true']) {
+          background-image: var(--neoverse-control-selection-neutral-hover-image);
+        }
+      }
+
+      &:active:not(:disabled, [aria-disabled='true']) {
+        background-image: var(--neoverse-control-selection-neutral-press-image);
+      }
+    }
+
+    @media (prefers-contrast: more) {
+      :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
+          .material-recipe-auto,
+          [data-surface='none']
+        ) {
+        --neoverse-navigation-item-indicator-color: var(--neoverse-control-selection-strong-ink);
+        color: var(--neoverse-control-selection-strong-ink);
+        background-color: var(--neoverse-control-selection-strong-fill);
+      }
+    }
+
+    @media (forced-colors: active) {
+      :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
+          .material-recipe-auto,
+          [data-surface='none']
+        ) {
+        background-color: Canvas;
+        background-image: none;
+        border-color: Highlight;
+        box-shadow: none;
+        color: CanvasText;
+      }
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *).ui-navigation-item.ui-button--ghost:is(
+        .material-recipe-auto,
+        .material-frosted,
+        [data-surface='none']
+      ) {
+      --neoverse-control-ghost-foreground: var(
+        --neoverse-navigation-rest-foreground,
+        var(--neoverse-color-text-secondary)
+      );
+    }
+
+    :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
+        .material-recipe-auto,
+        .material-frosted,
+        [data-surface='none']
+      ) {
+      color: var(--neoverse-material-frosted-selection-text);
+      background-color: var(--neoverse-navigation-frosted-selection-fallback);
+      background-image: none;
+      border-color: transparent;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+
+      @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
+        background-color: var(--neoverse-navigation-frosted-selection-fill);
+      }
+
+      @media (hover: hover) {
+        &:hover:not(:active, :disabled, [aria-disabled='true']) {
+          background-image: var(--neoverse-control-selection-neutral-hover-image);
+        }
+      }
+
+      &:active:not(:disabled, [aria-disabled='true']) {
+        background-image: var(--neoverse-control-selection-neutral-press-image);
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
+          .material-recipe-auto,
+          .material-frosted,
+          [data-surface='none']
+        ) {
+        background-color: var(--neoverse-navigation-frosted-selection-fallback);
+      }
+    }
+
+    @media (prefers-contrast: more) {
+      :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
+          .material-recipe-auto,
+          .material-frosted,
+          [data-surface='none']
+        ) {
+        --neoverse-navigation-item-indicator-color: var(--neoverse-control-selection-strong-ink);
+        color: var(--neoverse-control-selection-strong-ink);
+        background-color: var(--neoverse-control-selection-strong-fill);
+      }
+    }
+
+    @media (forced-colors: active) {
+      :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
+          .material-recipe-auto,
+          .material-frosted,
+          [data-surface='none']
+        ) {
+        background-color: Canvas;
+        background-image: none;
+        border-color: Highlight;
+        box-shadow: none;
+        color: CanvasText;
+      }
+    }
+  }
+}

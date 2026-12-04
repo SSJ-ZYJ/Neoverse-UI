@@ -1,0 +1,131 @@
+/* Shared effect vocabulary. Components consume roles, never independent alpha recipes. */
+@layer neoverse.tokens {
+  :root {
+    --neoverse-effect-alpha-faint: 5%;
+    --neoverse-effect-alpha-quiet: 10%;
+    --neoverse-effect-alpha-subtle: 15%;
+    --neoverse-effect-alpha-soft: 20%;
+    --neoverse-effect-alpha-medium: 30%;
+    --neoverse-effect-alpha-strong: 40%;
+    --neoverse-effect-alpha-intense: 60%;
+    --neoverse-effect-alpha-dominant: 80%;
+    --neoverse-effect-alpha-full: 100%;
+    /* Text-only feedback stays readable when the status field is pastel. */
+    --neoverse-effect-status-info-text: var(--neoverse-color-status-info);
+    --neoverse-effect-status-success-text: var(--neoverse-color-status-success);
+    --neoverse-effect-status-warning-text: var(--neoverse-color-status-warning);
+    --neoverse-effect-status-danger-text: var(--neoverse-color-status-danger);
+    /* Tone fields carry one translucent status or accent color over the
+       sampled material. Component tokens alias them instead of deriving their
+       own mix, so Button, Notice and future surfaces share one recipe. */
+    --neoverse-effect-success-rest-field: color-mix(
+      in srgb,
+      var(--neoverse-color-status-success) var(--neoverse-effect-strength-86),
+      transparent
+    );
+    --neoverse-effect-success-hover-field: color-mix(
+      in srgb,
+      var(--neoverse-color-status-success) var(--neoverse-effect-strength-88),
+      transparent
+    );
+    --neoverse-effect-warning-rest-field: color-mix(
+      in srgb,
+      var(--neoverse-color-status-warning) var(--neoverse-effect-strength-86),
+      transparent
+    );
+    --neoverse-effect-warning-hover-field: color-mix(
+      in srgb,
+      var(--neoverse-color-status-warning) var(--neoverse-effect-strength-88),
+      transparent
+    );
+    --neoverse-effect-danger-rest-field: color-mix(
+      in srgb,
+      var(--neoverse-color-status-danger) var(--neoverse-effect-strength-86),
+      transparent
+    );
+    --neoverse-effect-danger-hover-field: color-mix(
+      in srgb,
+      var(--neoverse-color-status-danger) var(--neoverse-effect-strength-88),
+      transparent
+    );
+    --neoverse-effect-accent-rest-field: color-mix(
+      in srgb,
+      var(--neoverse-color-accent-tertiary-filled) var(--neoverse-effect-strength-86),
+      transparent
+    );
+    --neoverse-effect-accent-hover-field: color-mix(
+      in srgb,
+      var(--neoverse-color-accent-tertiary-filled) var(--neoverse-effect-strength-88),
+      transparent
+    );
+    /* Rest fills exist only when a theme defines a tinted field; the hover mix follows it. */
+    --neoverse-effect-choice-rest-hover-field: color-mix(
+      in srgb,
+      var(--neoverse-form-control-rest-fill),
+      var(--neoverse-form-control-foreground) var(--neoverse-effect-alpha-faint)
+    );
+    --neoverse-effect-disabled-content-opacity: 0.6;
+    --neoverse-effect-disabled-foreground: color-mix(
+      in srgb,
+      var(--neoverse-color-text-primary)
+        calc(var(--neoverse-effect-disabled-content-opacity) * 100%),
+      transparent
+    );
+    --neoverse-effect-hover-opacity: 0.3;
+    --neoverse-effect-press-opacity: 1;
+    --neoverse-effect-press-scale: 0.97;
+    --neoverse-effect-pulse-rest-opacity: 0.9;
+    --neoverse-effect-pulse-mid-opacity: 0.58;
+    --neoverse-effect-glow-alpha: 42%;
+    --neoverse-effect-pulse-alpha: 88%;
+    --neoverse-effect-terminal-dim-opacity: 0.25;
+    --neoverse-effect-terminal-muted-opacity: 0.5;
+    --neoverse-effect-terminal-soft-opacity: 0.75;
+    --neoverse-effect-highlight-color: color-mix(
+      in srgb,
+      var(--neoverse-color-text-primary) var(--neoverse-effect-alpha-subtle),
+      transparent
+    );
+    --neoverse-effect-hover-wash: color-mix(
+      in srgb,
+      var(--neoverse-color-text-secondary) var(--neoverse-effect-alpha-faint),
+      transparent
+    );
+    --neoverse-effect-press-wash: color-mix(
+      in srgb,
+      var(--neoverse-color-text-secondary) var(--neoverse-effect-alpha-quiet),
+      transparent
+    );
+    --neoverse-effect-rest-shadow: var(--neoverse-shadow-inset);
+    --neoverse-effect-selected-shadow:
+      var(--neoverse-material-edge-highlight-subtle), var(--neoverse-shadow-control);
+    --neoverse-effect-loading-base: color-mix(
+      in srgb,
+      var(--neoverse-color-text-secondary) var(--neoverse-effect-alpha-subtle),
+      var(--neoverse-color-surface-canvas)
+    );
+    --neoverse-effect-affordance-track: color-mix(
+      in srgb,
+      var(--neoverse-color-text-secondary) var(--neoverse-effect-alpha-faint),
+      transparent
+    );
+    --neoverse-effect-affordance-rest: color-mix(
+      in srgb,
+      var(--neoverse-color-text-secondary) var(--neoverse-effect-alpha-strong),
+      transparent
+    );
+    --neoverse-effect-affordance-hover: var(--neoverse-color-accent-primary);
+    --neoverse-effect-affordance-press: var(--neoverse-color-accent-secondary);
+    --neoverse-effect-hover-shadow: var(--neoverse-shadow-control);
+    --neoverse-effect-press-shadow: var(--neoverse-shadow-inset);
+    --neoverse-effect-press-light: radial-gradient(
+      ellipse at var(--neoverse-button-press-x, 50%) var(--neoverse-button-press-y, 50%),
+      color-mix(
+        in srgb,
+        var(--neoverse-color-edge-light) var(--neoverse-effect-alpha-strong),
+        transparent
+      ),
+      transparent 68%
+    );
+  }
+}

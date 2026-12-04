@@ -1,0 +1,213 @@
+.playground-dock-preview {
+  min-width: 0;
+  min-height: var(--neoverse-playground-preview-stage-height);
+  display: grid;
+  align-items: center;
+  overflow-x: auto;
+  border: 0;
+  padding-inline: var(--neoverse-space-3);
+  padding-block: var(--neoverse-space-2);
+}
+
+[data-playground-view='frame'] .playground-dock-preview {
+  border-radius: var(--neoverse-radius-control);
+  background:
+    var(--neoverse-playground-stage-optical-field), var(--neoverse-playground-stage-underlay),
+    var(--neoverse-color-surface-canvas);
+  background-size: var(--neoverse-playground-stage-optical-size);
+  box-shadow: var(--neoverse-shadow-inset);
+}
+
+.playground-dock-preview__content {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  justify-content: center;
+}
+
+/* These local simulations explicitly scope their samples to Glass. The package
+   media query also handles opt-in edge strokes and per-component fallbacks. */
+.playground-reduced-transparency-preview
+  :is(
+    .material-glass-subtle,
+    .material-glass-elevated,
+    .material-glass-immersive,
+    .material-role-control,
+    .material-role-panel,
+    .material-role-group,
+    .material-role-overlay,
+    .material-role-compact-overlay
+  ):not(.material-frosted) {
+  &:not(.ui-button--ghost) {
+    background-color: var(--neoverse-material-background-fallback);
+    box-shadow:
+      var(--neoverse-material-edge-highlight), var(--neoverse-material-inner-glow),
+      var(--neoverse-material-shadow);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  &:not(.ui-button) {
+    background-image: none;
+  }
+
+  &:not(.ui-button)::before,
+  &:not(.ui-tooltip-surface)::after {
+    display: none;
+  }
+
+  &.ui-segmented-control {
+    background-color: var(--neoverse-material-background-fallback);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.playground-reduced-transparency-preview
+  :is(
+    .material-frosted,
+    [data-neoverse-material='frosted']
+      :is(
+        .material-role-control,
+        .material-role-panel,
+        .material-role-group,
+        .material-role-field,
+        .material-role-overlay,
+        .material-role-compact-overlay
+      )
+  ):not(.ui-button--ghost) {
+  background-color: var(--neoverse-frosted-plate-fallback);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.playground-reduced-transparency-preview
+  [data-neoverse-material='frosted']
+  :is(.ui-badge, .ui-notice) {
+  background: var(
+    --neoverse-frosted-status-fallback,
+    var(--neoverse-material-frosted-status-plate-neutral-fallback)
+  );
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.playground-reduced-transparency-preview
+  :is(
+    .ui-segmented-control__slider,
+    .ui-tabs__indicator,
+    .ui-tabs__tab--active,
+    .ui-pagination__indicator,
+    .ui-pagination__button--current,
+    .ui-navigation-item.ui-navigation-item--active.ui-button--ghost
+  ) {
+  background-color: var(--neoverse-effect-choice-selected-fill-opaque);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (hover: hover) {
+  .playground-reduced-transparency-preview
+    .ui-segmented-control__options:has(
+      .ui-segmented-control__option--active:hover:not(:active, :disabled)
+    )
+    .ui-segmented-control__slider:not([data-pressed], [data-dragging]),
+  .playground-reduced-transparency-preview .ui-tabs__tab--active:hover:not(:active, :disabled),
+  .playground-reduced-transparency-preview
+    .ui-tabs__list:has(.ui-tabs__tab--active:hover:not(:active, :disabled))
+    .ui-tabs__indicator[data-ready='true'],
+  .playground-reduced-transparency-preview
+    .ui-pagination__button--current:hover:not(:active, :disabled),
+  .playground-reduced-transparency-preview
+    .ui-pagination__pages:has(.ui-pagination__button--current:hover:not(:active, :disabled))
+    .ui-pagination__indicator[data-ready='true'],
+  .playground-reduced-transparency-preview
+    .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:hover:not(
+      :active,
+      :disabled,
+      [aria-disabled='true']
+    ) {
+    background-color: var(--neoverse-effect-choice-selected-hover-fill-opaque);
+  }
+}
+
+.playground-reduced-transparency-preview
+  :is(
+    .ui-segmented-control__options:has(.ui-segmented-control__option--active:active:not(:disabled))
+      .ui-segmented-control__slider,
+    .ui-segmented-control__options
+      .ui-segmented-control__slider:is([data-pressed], [data-dragging]),
+    .ui-tabs__tab--active:active:not(:disabled),
+    .ui-tabs__list:has(.ui-tabs__tab--active:active:not(:disabled))
+      .ui-tabs__indicator[data-ready='true'],
+    .ui-pagination__button--current:active:not(:disabled),
+    .ui-pagination__pages:has(.ui-pagination__button--current:active:not(:disabled))
+      .ui-pagination__indicator[data-ready='true'],
+    .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:active:not(
+      :disabled,
+      [aria-disabled='true']
+    )
+  ) {
+  background-color: var(--neoverse-effect-choice-selected-press-fill-opaque);
+}
+
+.playground-reduced-transparency-preview
+  :is(
+    .ui-tabs__indicator[data-ready='true'] ~ .ui-tabs__tab--active,
+    .ui-pagination__indicator[data-ready='true'] ~ .ui-pagination__button--current
+  ) {
+  background-color: transparent;
+}
+
+@supports (clip-path: shape(from 0 0, line to 100% 100%, close)) {
+  .playground-reduced-transparency-preview
+    .ui-tooltip-surface:is(
+      .material-glass-subtle,
+      .material-role-compact-overlay:not(.material-frosted)
+    )[data-neoverse-tooltip-surface][data-surface] {
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  .playground-reduced-transparency-preview
+    .ui-tooltip-surface:is(
+      .material-glass-subtle,
+      .material-role-compact-overlay:not(.material-frosted)
+    )[data-neoverse-tooltip-surface][data-surface]::before {
+    display: block;
+    background-color: var(--neoverse-material-background-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.playground-specimen-panel {
+  padding: var(--neoverse-space-4);
+}
+
+[data-playground-view='frame'] .playground-specimen-panel {
+  border-radius: var(--neoverse-radius-card);
+}
+
+.playground-motion-stage {
+  display: grid;
+  min-height: var(--neoverse-playground-preview-stage-height);
+  align-items: center;
+  justify-items: center;
+}
+
+[data-playground-view='frame'] .playground-motion-stage {
+  border-radius: var(--neoverse-radius-control);
+  background:
+    var(--neoverse-playground-stage-optical-field), var(--neoverse-playground-stage-underlay),
+    var(--neoverse-color-surface-canvas);
+  background-size: var(--neoverse-playground-stage-optical-size);
+  box-shadow: var(--neoverse-shadow-inset);
+}
+
+/* The shell shows product specimens; the computed-material readout is a
+   diagnostic for the isolated QA frame. */
+[data-playground-view='shell'] [data-material-legend] {
+  display: none;
+}

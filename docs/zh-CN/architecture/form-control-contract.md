@@ -1,0 +1,127 @@
+# 表单控件行为规范
+
+Status: adopted
+
+[English](../../architecture/form-control-contract.md)
+
+<!-- Source: docs/architecture/form-control-contract.md -->
+<!-- Source-SHA256: 1200a8294df7a2569f4fc5cfc485617a3ad394a1ae81341f2d15e2fb5db20ba1 -->
+
+Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障碍与样式规则。原生 HTML 控件仍是交互语义的来源；组件层增加 Neoverse 材质、几何、状态语言与框架绑定。
+
+## 状态模型
+
+所有规范表单控件使用同一套校验词汇：
+
+| 状态 | 规则 |
+| --- | --- |
+| `validation="none"` | 默认状态，不渲染校验强调。 |
+| `validation="error"` | 使用 danger 语义变量，并把 `aria-invalid` 默认设为 true。 |
+| `validation="warning"` | 使用 warning 语义变量，但不把值标记为无效。 |
+| `validation="success"` | 使用 success 语义变量，不改变原生有效性。 |
+| `disabled` | 把控件移出交互，并使用禁用前景/背景角色。 |
+| `readonly` / `readOnly` | 保持控件可聚焦、可提交，同时阻止值变化。 |
+
+消费项目显式提供的 `aria-invalid` 始终优先于由校验状态推导的默认值。
+错误、警告和成功状态默认绘制 1.5 px 外描边，不改变字段尺寸，也不取代键盘焦点指示。
+指针聚焦后可直接编辑，不显示键盘焦点环；使用 Tab 导航时保留清晰的焦点环。
+
+## 共享控件
+
+规范控件集合：
+
+- `UiInput`、`UiTextarea` 与 `UiSelect` 用于文本和选择输入。`UiInput` 与 `UiTextarea` 在极光玻璃输入层之上同步绘制光标；选择、IME 组合、掩码、email、number 等没有文本选择的类型，以及强制颜色模式，继续使用浏览器光标。只读与禁用的文本框不绘制插入光标。消费项目提供的 `class` 与 `style` 落在多行文本外壳上，因此宽度约束会让缩放手柄、边缘处理与阴影始终跟随可见输入区域。
+- `UiCheckbox`、`UiRadioGroup` 与 `UiSwitch` 用于选择输入。
+- `UiNumberInput`、`UiSlider`、`UiInputGroup` 与 `UiOTPInput` 用于步进、范围、组合与分段输入，复用同一套校验词汇、禁用/只读阻止规则与 `aria-invalid` 优先级。`UiInputGroup` 使用与独立输入框相同的材质，控件、前缀和后缀共用一层背景。它不持有值。
+- `UiSearchBox` 用于输入查询文本和组合可选筛选控件。
+- `UiField` 用于标签、描述、必填标记、控件放置与校验消息组合。
+
+文本未改动时，光标在同一行水平拉伸，在多行文本框中则沿两行之间的直线路径拉伸。前缘先到，尾缘随后收拢，光标恢复原有形状与闪烁。连续移动从当前绘制的形状继续。滑行时长受 glide 变量限制；编辑文本、滚动控件或启用减少动态效果偏好时，光标直接落在插入位置。
+
+选择控件保留原生 `input` 元素。Checkbox 与 Switch 使用原生 checkbox 状态；RadioGroup 使用按 `name` 分组的原生 radio 输入。视觉控件是相邻的展示层，不替代浏览器语义。
+
+透明的选择输入显式填满其视觉行；在 WebKit 中，单独使用 `inset: 0` 不会拉伸替换型 checkbox 输入。这样既让可见选择文本位于原生命中区域内，又不改变已绘制控件的尺寸。鼠标聚焦策略仍归浏览器所有；键盘聚焦与空格激活与指针激活分开测试。
+
+Slider 的每个滑块均使用原生范围输入。单值滑块以 `ariaLabel` 或可见的 `label` 为无障碍名称；区间滑块在名称后附加各端点的标签。`inputId` 可将外部标签关联到首个输入，`ariaValueText` 可为单值补充单位。`step="any"` 保留小数，不按步长取整，也不显示刻度。Slider 与 Progress 共用中性胶囊轨道与主题色填充。Glass 可使用克制的内部高光，Solid 与 Frosted 保持纯色填充。滑块采用紧凑圆片手柄（无常驻光环）、短线刻度，并保留键盘焦点环。滑块填充条即时跟随原生手柄，不加过渡延迟。三种材质均使用不透明的中性手柄，不叠加材质专属渐变或背景滤镜。
+
+## 框架绑定
+
+| 行为 | Vue | React |
+| --- | --- | --- |
+| 文本值 | `v-model` | 原生 `value/defaultValue/onChange` |
+| SearchBox 查询值 | `v-model`（`modelValue` / `update:modelValue`） | `value` / `onValueChange` |
+| SearchBox 筛选控件 | `#filters` | `filters`（`ReactNode`） |
+| SearchBox 筛选标签 | `filterLabel` | `filterLabel` |
+| Checkbox / Switch 值 | `v-model<boolean>` | `checked/defaultChecked/onChange` 加 `onCheckedChange` |
+| RadioGroup 值 | `v-model<string \| number>` | `value/defaultValue` 加 `onValueChange` |
+| 只读 | `readonly` | `readOnly` |
+| 校验 | `validation` | `validation` |
+| Field 关联 | `control-id` | `controlId` |
+
+框架特定的绑定语法有意保留。对应关系意味着语义与视觉状态等价，而不是在所用框架已有原生约定时强行统一 prop 拼写。
+
+Vue 的 Input 与 Textarea 使用感知组合输入的原生 `v-model` 行为：未完成的 IME 文本不会提交到模型，也不会被无关的消费项目重渲染覆盖。数字输入的模型更新保留字符串值事件规则。React 文本输入保留原生 `value/defaultValue/onChange` 与组合事件；消费项目应使用框架自身的组合输入约定。Vue 模型状态归消费项目所有；省略模型不是独立的非受控/默认值 API。React 原生 Input/Textarea 支持非受控 `defaultValue` 与原生表单重置。
+
+Select 在两套适配器中都是受控选择组件：Vue 使用 `modelValue`/`update:modelValue`，React 使用 `value`/`onValueChange`。两者都不承诺非受控 `defaultValue` 模式。被拒绝的更新不会改变显示的选择或隐藏的提交值。触发器上的 ArrowDown/ArrowUp 打开列表框并聚焦当前选中的启用项，无法聚焦时回退到第一个/最后一个启用项。方向键、Home 与 End 在启用项之间导航；Escape 关闭并恢复触发器焦点。禁用/只读控件不接受变化。SSR 稳定 ID 通过 `aria-controls` 关联 combobox 与 listbox。
+
+表单弹层遵循[文档浮层](overlay-contract.md)。新增或移除 MultiSelect 标签时，新标签淡入，被移除的标签在原位淡出，其余标签与输入框滑动到新位置；启用减少动态效果时，所有变化立即完成。
+
+`UiCombobox` 默认对标签、说明和关键词执行不区分大小写的子串匹配。`filterOption(option, query)` 替换非空查询的匹配规则。回调收到去掉首尾空白、保留大小写的原始查询；空查询显示全部选项。启用 `allowCustom` 时，即使匹配规则排除了已有选项，也不会把同名选项作为自定义值。
+
+筛选已展开的 Combobox 时，列表框高度平滑变化，仍匹配的选项移动到新位置，新增选项在原位淡入。启用减少动态效果时，筛选结果立即更新。
+
+`UiDatePicker` 按 `locale` 决定日历的第一列；省略时采用当前环境的地区设置。`firstDayOfWeek` 接受 `0`（周日）到 `6`（周六），用于显式覆盖默认值。Home 和 End 按日历显示的周边界移动。
+
+## 搜索组合
+
+`UiSearchBox` 复用组合字段表面，包含固定为 `type="search"` 的原生 `input` 和行内清除按钮。`id`、`name`、`placeholder`、`aria-label` 和数据属性等原生属性传给输入框。类名（Vue 中的 `class`、React 中的 `className`）、`style` 和局部 `data-neoverse-material` 作用域应用于外层元素。通过关联标签或 `aria-label` 为输入框提供无障碍名称。
+
+查询值为由消费项目控制的字符串，省略时默认为空字符串。`disabled`、`readonly` / `readOnly` 和 `validation` 作用于搜索输入框；显式设置的 `aria-invalid` 优先。清除按钮仅在查询非空且可编辑时显示，激活后焦点返回输入框。无障碍名称由 `clearLabel` 设置，默认为 `Clear search`。在查询输入框中按 Enter 保留原生表单提交行为。
+
+可选筛选控件可由任意控件组成，放在默认关闭的下拉浮层中。点击或轻触查询输入框，或在其中按 ArrowDown，会打开浮层且不移走焦点；仅聚焦输入框不会打开浮层。点击、轻触末尾的筛选按钮，或在按钮上按 Enter 或空格键，可切换浮层的开关状态，查询输入框禁用或只读时也可使用。`filterLabel` 同时设置按钮和浮层中 `group` 的无障碍名称，默认为 `Filters`。按钮使用 `aria-expanded` 表示展开状态，并通过 `aria-controls` 关联筛选组。
+
+Tab 按 DOM 顺序在控件间移动，不限制焦点范围。在外部按压，或焦点移到搜索字段及其筛选浮层之外时，下拉浮层关闭，不把焦点拉回。Escape 首先关闭已打开的嵌套 Select 列表框，再关闭筛选浮层，并把焦点归还给打开它的输入框或筛选按钮。两者均已关闭时，在输入框中按 Escape 清除非空且可编辑的查询。Escape 不干预 IME 组合输入。
+
+筛选组遵循[文档浮层定位](overlay-contract.md#顶层行为)和[锚定动画](overlay-contract.md#共享元素动画)规范。消费项目管理筛选控件的值和禁用或只读状态。打开或关闭浮层以及清除查询都不会重置筛选条件。SearchBox 不创建表单，不持有搜索数据，也不执行匹配或请求结果。
+
+## Field 组合
+
+`UiField` 不执行校验，也不持有应用状态。它只组合：
+
+1. 通过 `controlId` 关联的可选标签，
+2. 可选描述，
+3. 控件插槽/子节点，
+4. 可选校验或帮助消息，
+5. 必填与禁用展示状态。
+
+校验规则、消息内容、表单提交与服务端错误仍由消费项目负责。
+
+### 可访问控件绑定
+
+Field 为描述与消息节点渲染 ID，这些 ID 从 `controlId` 派生；未提供控件 ID 时使用 SSR 稳定的框架 ID。`descriptionId` 与 `messageId` 可以覆盖默认值。
+
+Vue 默认作用域插槽暴露 `{ controlAttrs }`；React 接受函数子节点 `(controlAttrs) => ReactNode`。公开的 `FieldControlAttrs` / `UiFieldControlAttrs` 包含：
+
+- 提供 `controlId` 时的 `id`，
+- 当前已渲染描述与消息对应的 `aria-describedby`，
+- Field 标记为真时的原生 `required` 与 `disabled`。
+
+消费项目把这些属性绑定/展开到真实控件上。Field 不克隆任意子节点，也不静默传播状态；普通子节点仍受支持。从 Field 移除的描述/消息也会移除其关联。消费项目提供的额外描述 ID 必须显式合并。校验状态仍独立传给控件。
+
+### 表单重置
+
+提交由原生名称与值决定。表单重置期间，Vue `v-model` 与 React 受控状态仍归消费项目所有；消费项目必须显式重置该状态。React 非受控原生选择输入使用浏览器 `defaultChecked` 与表单重置行为。Field 没有独立值模型或重置引擎。
+
+React Switch 通过 `role="switch"` 暴露原生 checkbox 的 `checked` 状态，但不在 `aria-checked` 中重复它。这样在原生表单重置与消费项目重渲染后，无障碍状态仍然正确，遵循 [WAI-ARIA Switch 模式](https://www.w3.org/WAI/ARIA/apg/patterns/switch/)。
+
+## 样式归属
+
+表单几何、状态颜色、选择控件尺寸、Switch 几何与 Field 间距归 `components.formControl` 下的变量所有。Tailwind 组件 CSS 消费这些变量。框架适配器不得引入硬编码几何或独立颜色配方。
+
+公开接口流程：
+
+```text
+Token -> form-control.css -> Vue/React adapter -> unit contract -> Playground -> consumer validation
+```
+
+新增表单控件必须在导出它的同一次改动中登记到组件成熟度矩阵。

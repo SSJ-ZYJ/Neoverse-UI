@@ -1,0 +1,17 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-tag-remove-size: var(--neoverse-space-4);
+    --neoverse-tag-remove-radius: var(--neoverse-radius-pill);
+    --neoverse-tag-remove-foreground: currentColor;
+    --neoverse-tag-hover-background: var(--neoverse-control-ghost-hover-background);
+    --neoverse-tag-active-background: var(--neoverse-control-ghost-active-background);
+    --neoverse-tag-info-border: var(--neoverse-effect-label-info-foreground);
+    --neoverse-tag-success-border: var(--neoverse-effect-label-success-foreground);
+    --neoverse-tag-warning-border: var(--neoverse-effect-label-warning-foreground);
+    --neoverse-tag-danger-border: var(--neoverse-effect-label-danger-foreground);
+    --neoverse-tag-selected-ring: var(--neoverse-color-accent-primary);
+    --neoverse-tag-selected-background: var(--neoverse-color-accent-soft);
+    --neoverse-tag-disabled-opacity: var(--neoverse-effect-disabled-content-opacity);
+    --neoverse-tag-press-scale: 0.97;
+  }
+}

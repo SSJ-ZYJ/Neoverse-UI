@@ -1,7 +1,7 @@
 {
   "name": "@neoverse-ui/react",
   "version": "0.4.0",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "description": "React adapters for the Neoverse UI design system.",
   "type": "module",
   "repository": {
@@ -32,16 +32,18 @@
     "test": "NODE_ENV=test bun test src"
   },
   "peerDependencies": {
-    "react": ">=19.0.0 <20.0.0"
+    "react": ">=19.0.0 <20.0.0",
+    "react-dom": ">=19.0.0 <20.0.0"
   },
   "dependencies": {
     "@neoverse-ui/motion": "^0.2.2",
     "@neoverse-ui/overlay-runtime": "^0.3.1",
-    "@neoverse-ui/tailwind": "^0.3.1"
+    "@neoverse-ui/tailwind": "^0.3.1",
+    "@neoverse-ui/tokens": "^0.3.1"
   },
   "devDependencies": {
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.7",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "happy-dom": "^21.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

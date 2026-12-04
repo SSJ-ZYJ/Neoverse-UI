@@ -1,0 +1,475 @@
+[data-playground-view='shell'] {
+  /* The shell and the original-size preview use the consumer's root size. */
+  font-size: 1rem;
+}
+
+/* Chromium can leave a stale Inspector or Stage tile under a translucent
+   modal scrim when several backdrop-filter planes are sampled at once. The
+   dimmed background is inert, so stop sampling it while the dialog is open.
+   The portaled dialog keeps its own blur. */
+html[data-theme='light'][data-neoverse-material='glass'][data-playground-dialog-open]
+  .playground-shell,
+html[data-theme='light'][data-neoverse-material='glass'][data-playground-dialog-open]
+  .playground-shell
+  *,
+html[data-theme='light'][data-neoverse-material='glass'][data-playground-dialog-open]
+  .playground-shell
+  *::before,
+html[data-theme='light'][data-neoverse-material='glass'][data-playground-dialog-open]
+  .playground-shell
+  *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+@media (prefers-color-scheme: light) {
+  html[data-theme='system'][data-neoverse-material='glass'][data-playground-dialog-open]
+    .playground-shell,
+  html[data-theme='system'][data-neoverse-material='glass'][data-playground-dialog-open]
+    .playground-shell
+    *,
+  html[data-theme='system'][data-neoverse-material='glass'][data-playground-dialog-open]
+    .playground-shell
+    *::before,
+  html[data-theme='system'][data-neoverse-material='glass'][data-playground-dialog-open]
+    .playground-shell
+    *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+.playground-shell {
+  display: grid;
+  block-size: 100dvh;
+  grid-template: 'toolbar' auto 'stage' minmax(0, 1fr) / minmax(0, 1fr);
+  gap: var(--neoverse-playground-shell-gap);
+  padding: var(--neoverse-playground-shell-inset);
+  background: var(--neoverse-color-surface-canvas);
+}
+
+.playground-shell[data-persistent],
+html[data-startup-persistent] [data-playground-startup] {
+  grid-template:
+    'toolbar toolbar toolbar' auto
+    'explorer stage inspector' minmax(0, 1fr)
+    / var(--neoverse-playground-explorer-width) minmax(0, 1fr) var(
+      --neoverse-playground-inspector-width
+    );
+}
+
+/* Docs entries are read, not inspected: the reading column replaces both the
+   stage tools and the Inspector. */
+.playground-shell[data-persistent][data-canvas='docs'] {
+  grid-template:
+    'toolbar toolbar' auto
+    'explorer stage' minmax(0, 1fr)
+    / var(--neoverse-playground-explorer-width) minmax(0, 1fr);
+}
+
+.playground-shell__toolbar {
+  grid-area: toolbar;
+  display: flex;
+  min-block-size: var(--neoverse-playground-toolbar-min-height);
+  min-inline-size: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--neoverse-space-2);
+  border-radius: var(--neoverse-radius-panel);
+  padding-inline: var(--neoverse-space-3);
+}
+
+.playground-shell__identity,
+.playground-shell__toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--neoverse-space-1);
+}
+
+.playground-shell__identity {
+  min-inline-size: 0;
+}
+
+.playground-shell__toolbar-actions {
+  flex: none;
+}
+
+.playground-shell__fps {
+  display: inline-flex;
+  gap: var(--neoverse-space-1);
+  align-items: baseline;
+  margin-inline-end: var(--neoverse-space-1);
+  padding-inline-end: var(--neoverse-space-2);
+  border-inline-end: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-default);
+  font-variant-numeric: tabular-nums;
+}
+
+.playground-shell__fps-value {
+  inline-size: 4ch;
+  flex: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: end;
+}
+
+.playground-shell__brand-wordmark {
+  display: block;
+  inline-size: clamp(4.75rem, 20vw, 6rem);
+  block-size: 2rem;
+  flex: none;
+  mask-image: url('../assets/neoverse-wordmark.svg');
+  background-color: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.playground-shell__name {
+  overflow: hidden;
+  margin-inline-start: var(--neoverse-space-1);
+  border-inline-start: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-default);
+  padding-inline-start: var(--neoverse-space-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playground-shell__panel-header {
+  display: grid;
+  min-inline-size: 0;
+  flex: none;
+  gap: var(--neoverse-space-3);
+  padding: var(--neoverse-playground-navigation-inset);
+  padding-block-end: var(--neoverse-space-2);
+}
+
+.playground-shell__panel-title {
+  display: flex;
+  min-block-size: var(--neoverse-space-8);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--neoverse-space-2);
+}
+
+/* The panel clips at a 24px corner while a native rail runs to its own bottom
+   edge, cutting the thumb cap; the block-end inset keeps the rail on the
+   straight edge, reusing the document overlay rail's inset. The stage is
+   excluded because its plate carries its own backdrop. */
+.playground-shell__panel-body {
+  display: grid;
+  /* Implicit grid tracks are auto, so one unbreakable row widens the track past
+     the panel and adds a horizontal scrollbar. */
+  grid-template-columns: minmax(0, 1fr);
+  flex: auto;
+  align-content: start;
+  margin-block-end: var(--neoverse-scrollbar-overlay-inset-block);
+  padding: var(--neoverse-space-2) var(--neoverse-playground-navigation-inset)
+    var(--neoverse-playground-navigation-inset);
+}
+
+.playground-explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  align-content: start;
+  gap: 0;
+}
+
+.playground-explorer__domains {
+  inline-size: 100%;
+  min-inline-size: 0;
+  --neoverse-control-segmented-inset: 0.18rem;
+  --neoverse-control-segmented-gap: 0.125rem;
+  --neoverse-control-segmented-option-min-width: 0;
+  --neoverse-control-segmented-option-height-sm: 1.75rem;
+  --neoverse-control-segmented-option-padding-inline-sm: var(--neoverse-space-1);
+  --neoverse-control-segmented-option-font-size-sm: var(--neoverse-font-size-2xs);
+}
+
+.playground-explorer__domains .ui-segmented-control__options {
+  display: flex;
+  inline-size: 100%;
+}
+
+.playground-explorer__domains .ui-segmented-control__option {
+  flex: 1 0 auto;
+  min-inline-size: 0;
+}
+
+.playground-explorer__domain-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  margin-block-start: var(--neoverse-space-4);
+}
+
+.playground-explorer__domain-group:first-of-type {
+  margin-block-start: var(--neoverse-space-1);
+}
+
+.playground-explorer__domain-group + .playground-explorer__domain-group {
+  border-block-start: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
+  padding-block-start: var(--neoverse-space-3);
+}
+
+.playground-explorer__domain-eyebrow {
+  margin: 0 0 var(--neoverse-space-1);
+  padding-inline: var(--neoverse-navigation-item-padding-inline-md);
+  color: var(--neoverse-color-text-muted);
+  font-family: var(--neoverse-typography-label-font-family);
+  font-size: var(--neoverse-font-size-2xs);
+  font-weight: var(--neoverse-font-weight-semibold);
+  letter-spacing: var(--neoverse-letter-spacing-wide);
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+
+.playground-explorer__overview {
+  margin-block-end: var(--neoverse-space-2);
+  font-weight: var(--neoverse-font-weight-medium);
+}
+
+/* Two levels: a muted 12px family label and 13px component page links below
+   a rail. */
+.playground-explorer__section {
+  min-inline-size: 0;
+  margin-block-start: var(--neoverse-space-1);
+}
+
+.playground-explorer__section:first-of-type {
+  margin-block-start: 0;
+}
+
+.playground-explorer__section[data-kind='utility'] {
+  margin-block-start: 0;
+}
+
+.playground-explorer__section-toggle {
+  display: flex;
+  min-block-size: var(--neoverse-space-8);
+  align-items: center;
+  gap: var(--neoverse-space-1);
+  border: 0;
+  border-radius: var(--neoverse-radius-control-compact);
+  padding-inline: var(--neoverse-navigation-item-padding-inline-md);
+  background: none;
+  color: var(--neoverse-color-text-muted);
+  font-family: var(--neoverse-font-family-sans);
+  cursor: pointer;
+  transition:
+    background-color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+    color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
+}
+
+.playground-explorer__section-toggle {
+  inline-size: 100%;
+  padding-block: var(--neoverse-space-1);
+  font-size: var(--neoverse-font-size-2xs);
+  font-weight: var(--neoverse-font-weight-medium);
+  text-align: start;
+}
+
+.playground-explorer__section[data-active] .playground-explorer__section-toggle {
+  color: var(--neoverse-color-text-secondary);
+}
+
+.playground-explorer__section-label {
+  flex: 1;
+  letter-spacing: var(--neoverse-letter-spacing-wide);
+}
+
+.playground-explorer__section-label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.playground-catalogue-label__secondary {
+  display: block;
+  color: var(--neoverse-color-text-muted);
+  font-size: 0.85em;
+  font-weight: var(--neoverse-font-weight-regular);
+  letter-spacing: normal;
+}
+
+/* Specimen links retain their compact inline reading aid. */
+.playground-explorer__leaf .playground-catalogue-label__secondary {
+  display: inline;
+  margin-inline-start: var(--neoverse-space-1);
+}
+
+.playground-explorer__heading {
+  margin: 0;
+}
+
+.playground-explorer__specimens {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.playground-explorer__specimens > li {
+  min-inline-size: 0;
+}
+
+.playground-explorer__leaf,
+.playground-explorer__overview,
+.playground-inspector__frame-link {
+  justify-content: start;
+  text-align: start;
+}
+
+.playground-explorer__count {
+  color: var(--neoverse-color-text-muted);
+  font-size: var(--neoverse-font-size-2xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--neoverse-font-weight-regular);
+}
+
+@media (hover: hover) {
+  .playground-explorer__section-toggle:hover:not(:active) {
+    background-color: var(--neoverse-control-ghost-hover-background);
+    color: var(--neoverse-color-text-secondary);
+  }
+
+  .playground-explorer__section[data-active]
+    .playground-explorer__section-toggle:hover:not(:active) {
+    color: var(--neoverse-color-text-primary);
+  }
+}
+
+.playground-explorer__section-toggle:active {
+  background-color: var(--neoverse-control-ghost-active-background);
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playground-explorer__section-toggle,
+  .playground-explorer__chevron {
+    transition: none;
+  }
+}
+
+.playground-explorer__section-toggle:focus-visible {
+  outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+  outline-offset: var(--neoverse-focus-ring-offset);
+}
+
+.playground-explorer__chevron {
+  flex: none;
+  transition: rotate var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+}
+
+.playground-explorer__section-toggle[aria-expanded='true'] .playground-explorer__chevron {
+  rotate: 90deg;
+}
+
+.playground-explorer__link {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* Both the moving plate and links need the Explorer palette. */
+.playground-explorer,
+.playground-explorer__link {
+  --neoverse-navigation-item-indicator-color: var(--neoverse-color-accent-primary);
+  --neoverse-navigation-item-active-foreground: var(--neoverse-color-text-primary);
+  --neoverse-effect-choice-selected-hover-foreground: var(--neoverse-color-text-primary);
+  --neoverse-navigation-item-active-background: none;
+  --neoverse-navigation-item-active-fill: var(--neoverse-color-accent-soft);
+  --neoverse-navigation-item-active-hover-background: linear-gradient(
+    var(--neoverse-control-ghost-hover-background),
+    var(--neoverse-control-ghost-hover-background)
+  );
+  --neoverse-navigation-item-active-hover-fill: var(--neoverse-color-accent-soft);
+  --neoverse-navigation-item-active-hover-fill-opaque: var(
+    --neoverse-navigation-item-active-fill-opaque
+  );
+  --neoverse-navigation-item-active-press-background: linear-gradient(
+    var(--neoverse-control-ghost-active-background),
+    var(--neoverse-control-ghost-active-background)
+  );
+  --neoverse-navigation-item-active-press-fill: var(--neoverse-color-accent-soft);
+  --neoverse-navigation-item-active-press-fill-opaque: var(
+    --neoverse-navigation-item-active-fill-opaque
+  );
+  --neoverse-navigation-item-active-shadow: var(--neoverse-shadow-none);
+  --neoverse-navigation-item-filter: none;
+}
+
+/* Let page labels expand for both languages and English names wrap. */
+html[lang='en'] .playground-explorer__link .ui-navigation-item__label {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.playground-explorer__leaf {
+  font-size: var(--neoverse-font-size-xs);
+  font-weight: var(--neoverse-font-weight-regular);
+}
+
+/* The active row receives its ink from the shared Navigation selection recipe;
+   the English secondary term follows it instead of keeping the muted tone. */
+.playground-explorer__link[aria-current] .playground-catalogue-label__secondary {
+  color: inherit;
+  opacity: 0.82;
+}
+
+.playground-explorer__specimens {
+  margin-inline-start: var(--neoverse-space-2);
+  border-inline-start: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-default);
+  padding-inline-start: var(--neoverse-space-2);
+}
+
+.playground-inspector,
+.playground-inspector section {
+  display: grid;
+  gap: var(--neoverse-space-3);
+}
+
+.playground-inspector section {
+  padding-block: var(--neoverse-space-3);
+  border-block-start: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
+}
+
+.playground-inspector__numeric-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--neoverse-space-1);
+}
+
+.playground-inspector__numeric-status {
+  flex: none;
+  inline-size: 9ch;
+  max-inline-size: 45%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: end;
+  text-overflow: ellipsis;
+}
+
+.playground-inspector__label {
+  color: var(--neoverse-color-text-secondary);
+  font-size: var(--neoverse-typography-label-sm-size);
+  font-weight: var(--neoverse-font-weight-semibold);
+}
+
+.playground-inspector__details {
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--neoverse-space-2) var(--neoverse-space-3);
+  overflow-wrap: anywhere;
+}
+
+.playground-inspector__details dt {
+  color: var(--neoverse-color-text-secondary);
+}
+
+.playground-inspector__frame-link {
+  justify-self: start;
+  max-inline-size: 100%;
+}

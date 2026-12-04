@@ -1,0 +1,69 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-motion-duration-fast: 140ms;
+    --neoverse-motion-duration-standard: 240ms;
+    --neoverse-motion-duration-expressive: 420ms;
+
+    --neoverse-motion-easing-linear: linear;
+    /* Decelerating families settle gently; elements arrive instead of stopping. */
+    --neoverse-motion-easing-standard: cubic-bezier(0.22, 1, 0.36, 1);
+    --neoverse-motion-easing-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+    /* Mirror curve for departures: exits accelerate away from the pointer. */
+    --neoverse-motion-easing-accelerate: cubic-bezier(0.5, 0, 0.75, 0);
+    /* Symmetric sine curve: soft at both ends, never mechanical. */
+    --neoverse-motion-easing-symmetric: cubic-bezier(0.37, 0, 0.63, 1);
+    /* A curve that passes its endpoint before settling. Only presets that opt
+       in use it, so the interface never bounces by default. */
+    --neoverse-motion-easing-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    /* Softly damped spring (~0.75% overshoot) for smooth sliding indicators. */
+    --neoverse-motion-easing-spring-soft: cubic-bezier(0.3, 1.16, 0.48, 1);
+
+    --neoverse-motion-spatial-distance: var(--neoverse-space-4);
+    --neoverse-motion-distance-near: var(--neoverse-space-2);
+    --neoverse-motion-distance-mid: var(--neoverse-space-4);
+    --neoverse-motion-distance-far: var(--neoverse-space-8);
+
+    /* Presence geometry shared by enter/exit presets and top-layer surfaces. */
+    --neoverse-motion-scale-near: 0.97;
+    --neoverse-motion-scale-far: 0.92;
+    --neoverse-motion-veil-blur: 8px;
+    --neoverse-motion-bloom-blur: 12px;
+    --neoverse-motion-haze-blur: 18px;
+    --neoverse-motion-sway-angle: -2deg;
+    /* The arrival a blur preset falls back to when the filter pass is absent.
+       The default of 1 keeps the preset's own geometry untouched; the
+       no-filter profile lowers it so the element still moves. */
+    --neoverse-motion-veil-fallback-scale: 1;
+    --neoverse-motion-haze-fallback-scale: 1;
+
+    /* Caret cadence shared by every editable surface: one calm breath per
+       native blink cycle instead of a hard cut. */
+    --neoverse-motion-caret-duration: 1000ms;
+    --neoverse-motion-caret-easing: var(--neoverse-motion-easing-symmetric);
+    /* The longest glide; shorter hops take proportionally less time. */
+    --neoverse-motion-caret-glide-duration: 200ms;
+
+    /* Particle dissolve — the shared page-change choreography. The WebGL
+       path reads duration/enter timing from these tokens; without WebGL2 the
+       chain ends at a plain crossfade. */
+    --neoverse-motion-particle-duration: 910ms;
+    --neoverse-motion-particle-enter-delay: 455ms;
+    --neoverse-motion-particle-enter-duration: 234ms;
+
+    /* Page transitions — shared durations, optical depth, feather width and
+       directional travel for standard View Transitions and scoped swaps. */
+    --neoverse-motion-page-duration: 360ms;
+    --neoverse-motion-page-expressive-duration: 520ms;
+    --neoverse-motion-page-exit-duration: var(--neoverse-motion-duration-fast);
+    --neoverse-motion-page-enter-duration: var(--neoverse-motion-duration-standard);
+    --neoverse-motion-page-enter-delay: 120ms;
+    --neoverse-motion-page-glide-distance: var(--neoverse-motion-distance-mid);
+    --neoverse-motion-page-parallax-offset: 24%;
+    --neoverse-motion-page-depth-in-scale: 1.02;
+    --neoverse-motion-page-depth-out-scale: 0.985;
+    --neoverse-motion-page-veil-scale: 0.99;
+    --neoverse-motion-page-blur: var(--neoverse-motion-veil-blur);
+    --neoverse-motion-page-feather: clamp(0.75rem, 2vmin, 1.25rem);
+    --neoverse-motion-page-backdrop-opacity: 0.35;
+  }
+}

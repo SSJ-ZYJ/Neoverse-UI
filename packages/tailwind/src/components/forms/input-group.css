@@ -1,0 +1,126 @@
+@layer components {
+  /* One material plane spans the editable control and its addons. */
+  .ui-input-group {
+    display: flex;
+    align-items: stretch;
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--neoverse-input-group-radius);
+    background: var(--neoverse-input-group-addon-background);
+    box-shadow:
+      var(--neoverse-form-control-current-shadow), var(--neoverse-form-control-validation-shadow);
+  }
+
+  .ui-input-group:has(
+    .ui-input-group__control :focus-visible:not([data-neoverse-focus-origin='pointer'])
+  ) {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: var(--neoverse-focus-ring-offset);
+  }
+
+  .ui-input-group[data-validation='error'] {
+    --neoverse-form-control-validation-shadow: var(--neoverse-form-control-validation-error-shadow);
+  }
+
+  .ui-input-group[data-validation='warning'] {
+    --neoverse-form-control-validation-shadow: var(
+      --neoverse-form-control-validation-warning-shadow
+    );
+  }
+
+  .ui-input-group[data-validation='success'] {
+    --neoverse-form-control-validation-shadow: var(
+      --neoverse-form-control-validation-success-shadow
+    );
+  }
+
+  .ui-input-group__control {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: stretch;
+    min-inline-size: 0;
+  }
+
+  .ui-input-group__control
+    > :where(.ui-input, .ui-input-shell, .ui-input-number, .ui-select-shell) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  .ui-input-group__addon {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--neoverse-space-1);
+    flex: 0 0 auto;
+    min-height: var(--neoverse-input-group-min-height);
+    padding-inline: var(--neoverse-input-group-addon-padding-inline);
+    color: var(--neoverse-input-group-addon-foreground);
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .ui-input-group__addon--prefix {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .ui-input-group__addon--suffix {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  .ui-input-group:where([data-disabled]) {
+    cursor: not-allowed;
+    background: var(--neoverse-form-control-disabled-background);
+  }
+
+  .ui-input-group[data-disabled] .ui-input-group__addon {
+    color: var(--neoverse-input-group-addon-disabled-foreground);
+  }
+
+  .ui-input-group[data-validation='error']:not([data-disabled]) .ui-input-group__addon {
+    color: var(--neoverse-form-control-validation-error);
+  }
+
+  .ui-input-group[data-validation='warning']:not([data-disabled]) .ui-input-group__addon {
+    color: var(--neoverse-form-control-validation-warning);
+  }
+
+  .ui-input-group[data-validation='success']:not([data-disabled]) .ui-input-group__addon {
+    color: var(--neoverse-form-control-validation-success);
+  }
+
+  @media (forced-colors: active) {
+    .ui-input-group {
+      border: var(--neoverse-border-width-thin) solid ButtonText;
+      background: Field;
+    }
+
+    .ui-input-group[data-disabled] .ui-input-group__addon {
+      color: GrayText;
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  .ui-input-group
+    :is(
+      .ui-input-group__control,
+      .ui-input-group__control > :is(.ui-input-shell, .ui-input-number, .ui-select-shell)
+    )
+    > :is(.ui-input, .ui-select) {
+    --neoverse-glass-tier: initial;
+    background: transparent;
+    box-shadow: var(--neoverse-form-control-validation-shadow);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    outline: none;
+  }
+
+  .ui-input-group__control > .ui-select-shell > .ui-select::before {
+    content: none;
+  }
+}

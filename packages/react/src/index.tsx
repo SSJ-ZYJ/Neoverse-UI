@@ -1,1511 +1,253 @@
-import {
-  type AnchoredOverlayOptions,
-  hideAnchoredOverlay,
-  isOverlayOpen,
-  showAnchoredOverlay,
-  stopOverlayTracking,
-} from '@neoverse-ui/overlay-runtime';
-import {
-  type AnchorHTMLAttributes,
-  type ButtonHTMLAttributes,
-  Children,
-  type ComponentPropsWithRef,
-  cloneElement,
-  createElement,
-  type ElementType,
-  type HTMLAttributes,
-  isValidElement,
-  type MouseEventHandler,
-  type PointerEventHandler,
-  type ReactElement,
-  type ReactNode,
-  type Ref,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react';
-
-import {
-  type ButtonVariant,
-  buttonVariantClasses,
-  mergeClassNames,
-  resolveAriaInvalid,
-} from './internal';
-
-export * from './display';
-export * from './navigation';
-export * from './overlays';
-export type { UiPresenceProps, UiPresenceState } from './presence';
-export { UiPresence, useUiPresence } from './presence';
-export * from './scrollbar';
-export * from './terminal';
-
-import { UiControlSurface } from './navigation';
-import { type SurfacePreset, surfaceClasses } from './surface';
-
-export type { ButtonVariant } from './internal';
-export type { SurfacePreset } from './surface';
-export type NoticeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-export type FormControlValidation = 'none' | 'error' | 'warning' | 'success';
-export type ActionSize = 'sm' | 'md' | 'lg';
-export type ActionScale = 'md' | 'lg';
-export type ControlSurfaceScale = 'md' | 'lg';
-export type SurfaceHoverMode = 'auto' | 'static';
-export type SurfaceEdgeMode = 'auto' | 'local';
-export type ControlSurfacePreset = 'none' | 'glass-subtle' | 'glass-elevated' | 'glass-immersive';
-
-const actionSizeClasses: Record<ActionSize, string> = {
-  sm: 'ui-action--sm',
-  md: 'ui-action--md',
-  lg: 'ui-action--lg',
-};
-
-const actionScaleClasses: Record<ActionScale, string> = {
-  md: 'ui-action--scale-md',
-  lg: 'ui-action--scale-lg',
-};
-
-const buttonSizeClasses: Record<ActionSize, string> = {
-  sm: 'ui-button--sm',
-  md: 'ui-button--md',
-  lg: 'ui-button--lg',
-};
-
-const buttonStretchSizeClasses: Record<ActionSize, string> = {
-  sm: 'ui-button--sm ui-button--stretch',
-  md: 'ui-button--md ui-button--stretch',
-  lg: 'ui-button--lg ui-button--stretch',
-};
-
-const iconButtonSizeClasses: Record<ActionSize, string> = {
-  sm: 'ui-icon-button--sm',
-  md: 'ui-icon-button--md',
-  lg: 'ui-icon-button--lg',
-};
-
-const iconButtonStretchSizeClasses: Record<ActionSize, string> = {
-  sm: 'ui-icon-button--sm ui-icon-button--stretch',
-  md: 'ui-icon-button--md ui-icon-button--stretch',
-  lg: 'ui-icon-button--lg ui-icon-button--stretch',
-};
-
-const loadingIndicatorClass = 'ui-loading-indicator';
-
-const actionBaseClasses = 'ui-button ui-action';
-
-/**
- * The two decorative layers every button-family surface renders.
- *
- * `packages/tailwind/src/components/button.css` selects these classes
- * directly, so the markup is a public visual contract shared by UiButton,
- * UiAction and UiIconButton. Keep the elements as direct children: sibling
- * selectors such as `.ui-button > .ui-button__tone-field` depend on that.
- */
-function ButtonMaterialShell() {
-  return (
-    <>
-      <span className="ui-button__tone-field" aria-hidden="true" />
-      <span className="ui-button__edge-field" aria-hidden="true" />
-    </>
-  );
-}
-
-const clampPercentage = (value: number): number =>
-  Math.round(Math.min(Math.max(value, 0), 100) * 100) / 100;
-
-function updateButtonPointerGlow(event: Parameters<PointerEventHandler<HTMLElement>>[0]): void {
-  const target = event.currentTarget;
-  const rect = target.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return;
-
-  target.style.setProperty(
-    '--neoverse-button-press-x',
-    `${clampPercentage(((event.clientX - rect.left) / rect.width) * 100)}%`,
-  );
-  target.style.setProperty(
-    '--neoverse-button-press-y',
-    `${clampPercentage(((event.clientY - rect.top) / rect.height) * 100)}%`,
-  );
-}
-
-export interface ActionClassNameOptions {
-  variant?: ButtonVariant;
-  size?: ActionSize;
-  scale?: ActionScale;
-  stretch?: boolean;
-  surface?: ControlSurfacePreset;
-  className?: string;
-}
-
-export function uiActionClassName({
-  variant = 'primary',
-  size = 'md',
-  scale = 'md',
-  stretch = false,
-  surface = 'glass-subtle',
-  className,
-}: ActionClassNameOptions = {}): string {
-  return mergeClassNames(
-    actionBaseClasses,
-    surfaceClasses[surface],
-    buttonVariantClasses[variant],
-    actionSizeClasses[size],
-    actionScaleClasses[scale],
-    stretch && 'ui-action--stretch',
-    className,
-  );
-}
-
-export interface UiActionProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
-  as?: 'a' | 'button';
-  asChild?: boolean;
-  href?: string;
-  variant?: ButtonVariant;
-  size?: ActionSize;
-  scale?: ActionScale;
-  disabled?: boolean;
-  stretch?: boolean;
-  surface?: ControlSurfacePreset;
-  type?: ButtonHTMLAttributes<HTMLButtonElement>['type'];
-  rel?: AnchorHTMLAttributes<HTMLAnchorElement>['rel'];
-  target?: AnchorHTMLAttributes<HTMLAnchorElement>['target'];
-  leading?: ReactNode;
-  trailing?: ReactNode;
-  decoration?: ReactNode;
-  children: ReactNode;
-}
-
-type SlottableElementProps = {
-  className?: string | undefined;
-  children?: ReactNode | undefined;
-  href?: string | undefined;
-  tabIndex?: number | undefined;
-  type?: ButtonHTMLAttributes<HTMLButtonElement>['type'] | undefined;
-  onClick?: MouseEventHandler<HTMLElement> | undefined;
-  onPointerDown?: PointerEventHandler<HTMLElement> | undefined;
-  [key: `data-${string}`]: unknown;
-  [key: `aria-${string}`]: unknown;
-};
-
-export function UiAction({
-  as = 'a',
-  asChild = false,
-  href,
-  variant = 'primary',
-  size = 'md',
-  scale = 'md',
-  disabled = false,
-  stretch = false,
-  surface = 'glass-subtle',
-  type = 'button',
-  leading,
-  trailing,
-  decoration,
-  children,
-  className,
-  onClick,
-  onPointerDown,
-  ...rest
-}: UiActionProps) {
-  const classes = uiActionClassName({
-    variant,
-    size,
-    scale,
-    stretch,
-    surface,
-    className: className ?? '',
-  });
-  const renderContent = (content: ReactNode) => (
-    <>
-      <ButtonMaterialShell />
-      {leading ? (
-        <span className="ui-action__leading" aria-hidden="true">
-          {leading}
-        </span>
-      ) : null}
-      <span className="ui-action__content">{content}</span>
-      {trailing ? (
-        <span className="ui-action__trailing" aria-hidden="true">
-          {trailing}
-        </span>
-      ) : null}
-      {decoration}
-    </>
-  );
-
-  if (asChild) {
-    const child = Children.only(children);
-    if (!isValidElement<SlottableElementProps>(child)) {
-      throw new Error('UiAction with asChild expects one valid React element.');
-    }
-
-    const childProps = child.props;
-    const childOnClick = childProps.onClick;
-    const childOnPointerDown = childProps.onPointerDown;
-    const handleChildClick: MouseEventHandler<HTMLElement> = (event) => {
-      if (disabled) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      onClick?.(event);
-      childOnClick?.(event);
-    };
-    const handleChildPointerDown: PointerEventHandler<HTMLElement> = (event) => {
-      if (!disabled) updateButtonPointerGlow(event);
-      onPointerDown?.(event);
-      childOnPointerDown?.(event);
-    };
-
-    return cloneElement(child as ReactElement<SlottableElementProps>, {
-      ...rest,
-      className: mergeClassNames(classes, childProps.className),
-      href: disabled ? undefined : (href ?? childProps.href),
-      tabIndex: disabled ? -1 : childProps.tabIndex,
-      'aria-disabled': disabled || undefined,
-      'data-surface': surface,
-      onClick: handleChildClick,
-      onPointerDown: handleChildPointerDown,
-      children: renderContent(childProps.children),
-    });
-  }
-
-  if (as === 'button') {
-    return (
-      <button
-        {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
-        type={type}
-        disabled={disabled}
-        data-surface={surface}
-        className={classes}
-        onClick={onClick}
-        onPointerDown={(event) => {
-          if (!disabled) updateButtonPointerGlow(event);
-          onPointerDown?.(event);
-        }}
-      >
-        {renderContent(children)}
-      </button>
-    );
-  }
-
-  return (
-    <a
-      {...rest}
-      href={disabled ? undefined : href}
-      aria-disabled={disabled || undefined}
-      tabIndex={disabled ? -1 : rest.tabIndex}
-      data-surface={surface}
-      className={classes}
-      onPointerDown={(event) => {
-        if (!disabled) updateButtonPointerGlow(event);
-        onPointerDown?.(event);
-      }}
-      onClick={(event) => {
-        if (disabled) {
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-        onClick?.(event);
-      }}
-    >
-      {renderContent(children)}
-    </a>
-  );
-}
-
-export interface UiDockProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
-  as?: 'nav' | 'div';
-  surface?: SurfacePreset;
-  scale?: ControlSurfaceScale;
-  compact?: boolean;
-  hoverMode?: SurfaceHoverMode;
-  edgeMode?: SurfaceEdgeMode;
-  navigationIndicator?: boolean;
-  trailing?: ReactNode;
-  children?: ReactNode;
-}
-
-/** Reusable Dock shell. Product routing, navigation semantics, and trailing controls stay caller-owned. */
-export function UiDock({
-  as = 'nav',
-  surface = 'glass-elevated',
-  scale = 'lg',
-  compact = false,
-  hoverMode = 'static',
-  edgeMode = 'auto',
-  navigationIndicator = true,
-  trailing,
-  children,
-  className,
-  ...rest
-}: UiDockProps) {
-  return createElement(
-    UiControlSurface,
-    {
-      ...rest,
-      as,
-      surface,
-      scale,
-      hoverMode,
-      edgeMode,
-      navigationIndicator,
-      trailing,
-      className: mergeClassNames('ui-dock', compact && 'ui-dock--compact', className),
-    },
-    children,
-  );
-}
-
-export interface BreadcrumbItem {
-  id?: string;
-  label: string;
-  href?: string;
-  current?: boolean;
-}
-
-export interface BreadcrumbRenderState {
-  item: BreadcrumbItem;
-  index: number;
-  current: boolean;
-}
-
-export interface UiBreadcrumbProps
-  extends Omit<ComponentPropsWithRef<'nav'>, 'aria-label' | 'children'> {
-  items: readonly BreadcrumbItem[];
-  ariaLabel?: string;
-  separator?: ReactNode;
-  renderItem?: (state: BreadcrumbRenderState) => ReactNode;
-}
-
-/** Compact route hierarchy with native breadcrumb semantics and local overflow handling.
- * 紧凑的路径层级导航，保留原生 breadcrumb 语义与局部截断策略。 */
-export function UiBreadcrumb({
-  items,
-  ariaLabel = 'Breadcrumb',
-  separator = '›',
-  renderItem,
-  className,
-  ...rest
-}: UiBreadcrumbProps) {
-  const explicitCurrentIndex = items.findIndex((item) => item.current === true);
-
-  return (
-    <nav {...rest} aria-label={ariaLabel} className={mergeClassNames('ui-breadcrumb', className)}>
-      <ol className="ui-breadcrumb__list">
-        {items.map((item, index) => {
-          const current =
-            explicitCurrentIndex >= 0 ? index === explicitCurrentIndex : index === items.length - 1;
-          const content =
-            renderItem?.({ item, index, current }) ??
-            (current ? (
-              <span className="ui-breadcrumb__current" aria-current="page" title={item.label}>
-                {item.label}
-              </span>
-            ) : item.href !== undefined ? (
-              <a className="ui-breadcrumb__link" href={item.href} title={item.label}>
-                {item.label}
-              </a>
-            ) : (
-              <span className="ui-breadcrumb__label" title={item.label}>
-                {item.label}
-              </span>
-            ));
-
-          return (
-            <li
-              className="ui-breadcrumb__item"
-              key={item.id ?? `${item.href ?? item.label}-${index}`}
-            >
-              {index > 0 ? (
-                <span className="ui-breadcrumb__separator" aria-hidden="true">
-                  {separator}
-                </span>
-              ) : null}
-              {content}
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
-  );
-}
-
-export interface UiSurfaceProps extends HTMLAttributes<HTMLElement> {
-  as?: ElementType;
-  surface?: SurfacePreset;
-  glassNesting?: 'inherit' | 'local';
-  contentOverflow?: 'clip' | 'visible';
-}
-
-export function UiSurface({
-  as = 'div',
-  surface = 'none',
-  glassNesting = 'local',
-  contentOverflow = 'clip',
-  className,
-  children,
-  ...rest
-}: UiSurfaceProps) {
-  return createElement(
-    as,
-    {
-      ...rest,
-      className: mergeClassNames('ui-surface', surfaceClasses[surface], className),
-      'data-surface': surface,
-      'data-neoverse-glass-nesting': glassNesting,
-      'data-neoverse-surface-overflow': contentOverflow,
-    },
-    children,
-  );
-}
-
-export type UiCardProps<T extends ElementType = 'div'> = {
-  as?: T;
-  surface?: SurfacePreset;
-  className?: string;
-} & Omit<ComponentPropsWithRef<T>, 'as' | 'className' | 'surface'>;
-
-/** Surface-backed card geometry with a consumer-owned native or routed root.
- * 复用 Surface 表面的卡片几何，根节点由消费端保留原生或路由语义。 */
-export function UiCard<T extends ElementType = 'div'>(props: UiCardProps<T>) {
-  const { as, surface = 'glass-elevated', className, ...rest } = props;
-
-  return createElement(as ?? 'div', {
-    ...rest,
-    className: mergeClassNames('ui-card', surfaceClasses[surface], className),
-    'data-surface': surface,
-  });
-}
-
-export interface UiInputProps extends ComponentPropsWithRef<'input'> {
-  validation?: FormControlValidation;
-  incrementLabel?: string;
-  decrementLabel?: string;
-}
-
-function stepNumberInput(input: HTMLInputElement | null, direction: number) {
-  if (!input || input.disabled || input.readOnly) return;
-  const previous = input.value;
-  if (input.step === 'any') {
-    const next = Number(((input.valueAsNumber || 0) + direction).toPrecision(12));
-    input.valueAsNumber = Math.min(
-      input.max === '' ? Infinity : Number(input.max),
-      Math.max(input.min === '' ? -Infinity : Number(input.min), next),
-    );
-  } else if (direction > 0) {
-    input.stepUp();
-  } else {
-    input.stepDown();
-  }
-  input.dataset.neoverseFocusOrigin = 'pointer';
-  input.focus({ preventScroll: true });
-  if (input.value !== previous) {
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-}
-
-export function UiInput({
-  validation = 'none',
-  incrementLabel = 'Increase value',
-  decrementLabel = 'Decrease value',
-  className,
-  onPointerDown,
-  onBlur,
-  'aria-invalid': ariaInvalid,
-  ...props
-}: UiInputProps) {
-  const control = (
-    <input
-      {...props}
-      className={mergeClassNames('ui-input', className)}
-      data-validation={validation}
-      aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
-      onPointerDown={(event) => {
-        event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
-        onPointerDown?.(event);
-      }}
-      onBlur={(event) => {
-        delete event.currentTarget.dataset.neoverseFocusOrigin;
-        onBlur?.(event);
-      }}
-    />
-  );
-  if (props.type !== 'number') return control;
-  return (
-    <span className="ui-input-number">
-      {control}
-      <span className="ui-input-number__steps">
-        {[1, -1].map((direction) => (
-          <button
-            key={direction}
-            className="ui-input-number__step"
-            type="button"
-            tabIndex={-1}
-            aria-label={direction > 0 ? incrementLabel : decrementLabel}
-            title={direction > 0 ? incrementLabel : decrementLabel}
-            disabled={props.disabled || props.readOnly}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={(event) => {
-              event.preventDefault();
-              stepNumberInput(
-                event.currentTarget.closest('.ui-input-number')?.querySelector('input') ?? null,
-                direction,
-              );
-            }}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="ui-input-number__indicator">
-              <path d={direction > 0 ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />
-            </svg>
-          </button>
-        ))}
-      </span>
-    </span>
-  );
-}
-
-export interface UiTextareaProps extends ComponentPropsWithRef<'textarea'> {
-  validation?: FormControlValidation;
-}
-
-export function UiTextarea({
-  validation = 'none',
-  className,
-  onPointerDown,
-  onBlur,
-  'aria-invalid': ariaInvalid,
-  ...props
-}: UiTextareaProps) {
-  return (
-    <span className="ui-textarea-shell">
-      <textarea
-        {...props}
-        className={mergeClassNames('ui-textarea', className)}
-        data-validation={validation}
-        aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
-        onPointerDown={(event) => {
-          event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
-          onPointerDown?.(event);
-        }}
-        onBlur={(event) => {
-          delete event.currentTarget.dataset.neoverseFocusOrigin;
-          onBlur?.(event);
-        }}
-      />
-    </span>
-  );
-}
-
-export type FormControlValue = string | number;
-
-// Keyboard entry resumes on the selected option and falls back to the first or
-// last enabled one. The panel's display is transitioned with `allow-discrete`,
-// so the option only accepts focus on the frame after the open class lands;
-// retry across frames until the focus actually sticks.
-function focusSelectKeyboardTarget(details: HTMLDetailsElement, key: string, attempt = 0) {
-  const enabled = details.querySelectorAll<HTMLButtonElement>('.ui-select__option:not(:disabled)');
-  const selectedOption = details.querySelector<HTMLButtonElement>(
-    '.ui-select__option[aria-selected="true"]:not(:disabled)',
-  );
-  const target = selectedOption ?? (key === 'ArrowDown' ? enabled[0] : enabled[enabled.length - 1]);
-  if (target === undefined) return;
-  target.focus();
-  if (document.activeElement === target || !details.open || attempt >= 6) return;
-  requestAnimationFrame(() => {
-    if (details.open) focusSelectKeyboardTarget(details, key, attempt + 1);
-  });
-}
-
-function selectOverlayOptions(details: HTMLDetailsElement): AnchoredOverlayOptions | undefined {
-  const popover = details.querySelector<HTMLElement>('.ui-select__popover');
-  const trigger = details.querySelector<HTMLElement>('.ui-select');
-  if (popover === null || trigger === null) return undefined;
-
-  return {
-    trigger,
-    overlay: popover,
-    gapVariable: '--neoverse-select-popover-gap',
-    leftVariable: '--neoverse-select-popover-left',
-    topVariable: '--neoverse-select-popover-top',
-    inlineSizeVariable: '--neoverse-select-popover-inline-size',
-    matchTriggerWidth: true,
-    fallbackOpenClass: 'ui-select__popover--fallback-open',
-    onDismiss: () => {
-      details.open = false;
-    },
-  };
-}
-
-function openSelectPopover(details: HTMLDetailsElement) {
-  const options = selectOverlayOptions(details);
-  if (options !== undefined) showAnchoredOverlay(options);
-}
-
-function closeSelectPopover(details: HTMLDetailsElement) {
-  const options = selectOverlayOptions(details);
-  if (options !== undefined) hideAnchoredOverlay(options);
-}
-
-export interface UiSelectOption {
-  value: FormControlValue;
-  label: ReactNode;
-  disabled?: boolean;
-}
-
-export interface UiSelectProps
-  extends Omit<ComponentPropsWithRef<'summary'>, 'children' | 'onChange'> {
-  options: readonly UiSelectOption[];
-  value?: FormControlValue;
-  placeholder?: ReactNode;
-  name?: string;
-  disabled?: boolean;
-  readOnly?: boolean;
-  validation?: FormControlValidation;
-  onValueChange?: (value: FormControlValue) => void;
-}
-
-export function UiSelect({
-  options,
-  value,
-  placeholder,
-  name,
-  disabled = false,
-  readOnly = false,
-  validation = 'none',
-  onValueChange,
-  className,
-  onClick,
-  onPointerDown,
-  onKeyDown,
-  onBlur,
-  'aria-invalid': ariaInvalid,
-  ...props
-}: UiSelectProps) {
-  const [open, setOpen] = useState(false);
-  const detailsRef = useRef<HTMLDetailsElement | null>(null);
-  const listboxId = `${useId()}-listbox`;
-  const blocked = disabled || readOnly;
-  useEffect(() => {
-    if (!blocked) return;
-    const details = detailsRef.current;
-    if (details !== null) {
-      details.open = false;
-      closeSelectPopover(details);
-    }
-    setOpen(false);
-  }, [blocked]);
-
-  // The overlay runtime owns document/window listeners while a panel is open.
-  // Unmounting an open Select must hand that tracking back, otherwise the
-  // listeners keep detached DOM alive for the page lifetime. Tracking is keyed
-  // by the overlay element, so hold that element rather than re-resolving it
-  // from a ref that React has already detached.
-  const overlayRef = useRef<HTMLElement | null>(null);
-  useEffect(
-    () => () => {
-      const overlay = overlayRef.current;
-      if (overlay === null) return;
-      stopOverlayTracking(overlay);
-      if (typeof overlay.showPopover === 'function' && overlay.matches(':popover-open')) {
-        overlay.hidePopover();
-      }
-      overlay.classList.remove('ui-select__popover--fallback-open');
-    },
-    [],
-  );
-  const selected = options.find((option) => String(option.value) === String(value ?? ''));
-
-  const focusRelativeOption = (current: HTMLButtonElement, direction: 1 | -1) => {
-    const optionElements = Array.from(
-      current
-        .closest('.ui-select__popover')
-        ?.querySelectorAll<HTMLButtonElement>('.ui-select__option:not(:disabled)') ?? [],
-    );
-    if (optionElements.length === 0) return;
-    const index = optionElements.indexOf(current);
-    optionElements[(index + direction + optionElements.length) % optionElements.length]?.focus();
-  };
-
-  const onOptionKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      focusRelativeOption(event.currentTarget, event.key === 'ArrowDown' ? 1 : -1);
-      return;
-    }
-
-    if (event.key === 'Home' || event.key === 'End') {
-      event.preventDefault();
-      const optionElements = Array.from(
-        event.currentTarget
-          .closest('.ui-select__popover')
-          ?.querySelectorAll<HTMLButtonElement>('.ui-select__option:not(:disabled)') ?? [],
-      );
-      (event.key === 'Home' ? optionElements[0] : optionElements.at(-1))?.focus();
-      return;
-    }
-
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      const details = event.currentTarget.closest('details');
-      if (details !== null) {
-        details.open = false;
-        closeSelectPopover(details);
-        details.querySelector<HTMLElement>('.ui-select')?.focus();
-      }
-      setOpen(false);
-    }
-  };
-
-  return (
-    <details
-      ref={detailsRef}
-      className={mergeClassNames(
-        'ui-select-shell',
-        disabled && 'ui-select-shell--disabled',
-        readOnly && 'ui-select-shell--readonly',
-      )}
-      onToggle={(event) => {
-        const details = event.currentTarget;
-        if ((disabled || readOnly) && details.open) {
-          details.open = false;
-          setOpen(false);
-          return;
-        }
-        setOpen(details.open);
-        if (details.open) openSelectPopover(details);
-        else closeSelectPopover(details);
-      }}
-    >
-      <summary
-        {...props}
-        className={mergeClassNames('ui-select', className)}
-        role="combobox"
-        aria-haspopup="listbox"
-        aria-expanded={open && !blocked}
-        aria-controls={listboxId}
-        aria-disabled={blocked || undefined}
-        aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
-        data-validation={validation}
-        onClick={(event) => {
-          if (disabled || readOnly) event.preventDefault();
-          onClick?.(event);
-        }}
-        onKeyDown={(event) => {
-          onKeyDown?.(event);
-          if (
-            event.defaultPrevented ||
-            blocked ||
-            (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')
-          )
-            return;
-          event.preventDefault();
-          const details = detailsRef.current;
-          if (details === null) return;
-          details.open = true;
-          setOpen(true);
-          openSelectPopover(details);
-          focusSelectKeyboardTarget(details, event.key);
-        }}
-        onPointerDown={(event) => {
-          event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
-          onPointerDown?.(event);
-        }}
-        onBlur={(event) => {
-          delete event.currentTarget.dataset.neoverseFocusOrigin;
-          onBlur?.(event);
-        }}
-      >
-        <span
-          className={mergeClassNames(
-            'ui-select__value',
-            !selected && 'ui-select__value--placeholder',
-          )}
-        >
-          {selected?.label ?? placeholder ?? ''}
-        </span>
-        <svg className="ui-select__indicator" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m5 12 4 4L19 6" />
-        </svg>
-      </summary>
-
-      <div
-        id={listboxId}
-        ref={(element) => {
-          // Keep the last attached element: React detaches refs before passive
-          // effect cleanup, and the runtime cleanup needs the element identity.
-          if (element !== null) overlayRef.current = element;
-        }}
-        className="ui-select__popover nv-presence"
-        role="listbox"
-        popover="auto"
-        data-neoverse-motion="pop"
-        data-neoverse-motion-origin="top"
-        onToggle={(event) => {
-          const popover = event.currentTarget;
-          if (isOverlayOpen(popover, 'ui-select__popover--fallback-open')) return;
-
-          stopOverlayTracking(popover);
-          const details = popover.closest('details');
-          if (details?.open) details.open = false;
-          setOpen(false);
-        }}
-      >
-        {options.map((option) => {
-          const selectedOption = String(option.value) === String(value ?? '');
-          return (
-            <button
-              key={String(option.value)}
-              className="ui-select__option"
-              type="button"
-              role="option"
-              disabled={option.disabled}
-              aria-selected={selectedOption}
-              onPointerDown={(event) => {
-                const trigger = event.currentTarget
-                  .closest('details')
-                  ?.querySelector<HTMLElement>('.ui-select');
-                if (trigger) trigger.dataset.neoverseFocusOrigin = 'pointer';
-              }}
-              onClick={(event) => {
-                if (option.disabled || disabled || readOnly) return;
-                onValueChange?.(option.value);
-                const details = event.currentTarget.closest('details');
-                if (details) {
-                  details.open = false;
-                  closeSelectPopover(details);
-                }
-                setOpen(false);
-                details?.querySelector<HTMLElement>('.ui-select')?.focus();
-              }}
-              onKeyDown={onOptionKeyDown}
-            >
-              <span>{option.label}</span>
-              {selectedOption ? (
-                <svg
-                  className="ui-select__check nv-appear"
-                  data-neoverse-motion="pop"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <path d="m5 12 4 4L19 6" />
-                </svg>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-
-      {name ? <input type="hidden" name={name} value={value ?? ''} disabled={disabled} /> : null}
-    </details>
-  );
-}
-
-export interface UiCheckboxProps extends Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'> {
-  validation?: FormControlValidation;
-  children?: ReactNode;
-  onCheckedChange?: (checked: boolean) => void;
-}
-
-export function UiCheckbox({
-  validation = 'none',
-  readOnly = false,
-  disabled = false,
-  className,
-  children,
-  onClick,
-  onChange,
-  onCheckedChange,
-  'aria-invalid': ariaInvalid,
-  ...props
-}: UiCheckboxProps) {
-  return (
-    <label
-      className={mergeClassNames('ui-choice ui-checkbox', className)}
-      data-validation={validation}
-      data-disabled={disabled || undefined}
-      data-readonly={readOnly || undefined}
-    >
-      <input
-        {...props}
-        className="ui-choice__native"
-        type="checkbox"
-        disabled={disabled}
-        aria-disabled={disabled || readOnly || undefined}
-        aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
-        onClick={(event) => {
-          if (readOnly) event.preventDefault();
-          onClick?.(event);
-        }}
-        onChange={(event) => {
-          if (readOnly) return;
-          onChange?.(event);
-          onCheckedChange?.(event.currentTarget.checked);
-        }}
-      />
-      <span className="ui-choice__control" aria-hidden="true">
-        <svg className="ui-choice__indicator" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m5 12 4 4L19 6" />
-        </svg>
-      </span>
-      <span className="ui-choice__content">{children}</span>
-    </label>
-  );
-}
-
-export interface UiRadioGroupOption {
-  value: FormControlValue;
-  label: ReactNode;
-  description?: ReactNode;
-  disabled?: boolean;
-}
-
-export interface UiRadioGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
-  options: readonly UiRadioGroupOption[];
-  value?: FormControlValue;
-  defaultValue?: FormControlValue;
-  name?: string;
-  disabled?: boolean;
-  readOnly?: boolean;
-  validation?: FormControlValidation;
-  onValueChange?: (value: FormControlValue) => void;
-}
-
-export function UiRadioGroup({
-  options,
-  value,
-  defaultValue,
-  name,
-  disabled = false,
-  readOnly = false,
-  validation = 'none',
-  onValueChange,
-  className,
-  'aria-invalid': ariaInvalid,
-  ...props
-}: UiRadioGroupProps) {
-  const resolvedAriaInvalid = resolveAriaInvalid(ariaInvalid, validation);
-
-  return (
-    <div
-      {...props}
-      className={mergeClassNames('ui-radio-group', className)}
-      role="radiogroup"
-      aria-disabled={disabled || readOnly || undefined}
-      aria-invalid={resolvedAriaInvalid}
-      data-validation={validation}
-      data-disabled={disabled || undefined}
-      data-readonly={readOnly || undefined}
-    >
-      {options.map((option) => {
-        const selected = value !== undefined && String(option.value) === String(value);
-        const defaultSelected =
-          value === undefined &&
-          defaultValue !== undefined &&
-          String(option.value) === String(defaultValue);
-        const optionDisabled = disabled || option.disabled === true;
-
-        return (
-          <label
-            key={String(option.value)}
-            className="ui-choice ui-radio"
-            data-disabled={optionDisabled || undefined}
-            data-readonly={readOnly || undefined}
-          >
-            <input
-              className="ui-choice__native"
-              type="radio"
-              name={name}
-              value={option.value}
-              checked={value === undefined ? undefined : selected}
-              defaultChecked={defaultSelected}
-              disabled={optionDisabled}
-              aria-disabled={optionDisabled || readOnly || undefined}
-              aria-invalid={resolvedAriaInvalid}
-              onClick={(event) => {
-                if (readOnly) event.preventDefault();
-              }}
-              onChange={(event) => {
-                if (readOnly || !event.currentTarget.checked) return;
-                onValueChange?.(option.value);
-              }}
-            />
-            <span className="ui-choice__control" aria-hidden="true">
-              <span className="ui-choice__indicator" />
-            </span>
-            <span className="ui-choice__content">
-              <span className="ui-choice__label">{option.label}</span>
-              {option.description !== undefined && option.description !== null ? (
-                <span className="ui-choice__description">{option.description}</span>
-              ) : null}
-            </span>
-          </label>
-        );
-      })}
-    </div>
-  );
-}
-
-export interface UiSwitchProps extends Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'> {
-  validation?: FormControlValidation;
-  children?: ReactNode;
-  onCheckedChange?: (checked: boolean) => void;
-}
-
-export function UiSwitch({
-  validation = 'none',
-  readOnly = false,
-  disabled = false,
-  className,
-  children,
-  onClick,
-  onChange,
-  onCheckedChange,
-  'aria-invalid': ariaInvalid,
-  ...props
-}: UiSwitchProps) {
-  return (
-    <label
-      className={mergeClassNames('ui-choice ui-switch', className)}
-      data-validation={validation}
-      data-disabled={disabled || undefined}
-      data-readonly={readOnly || undefined}
-    >
-      <input
-        {...props}
-        className="ui-choice__native ui-switch__native"
-        type="checkbox"
-        // biome-ignore lint/a11y/useAriaPropsForRole: WAI-ARIA Switch pattern uses native checkbox checked state instead of aria-checked.
-        role="switch"
-        disabled={disabled}
-        aria-disabled={disabled || readOnly || undefined}
-        aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
-        onClick={(event) => {
-          if (readOnly) event.preventDefault();
-          onClick?.(event);
-        }}
-        onChange={(event) => {
-          if (readOnly) return;
-          onChange?.(event);
-          onCheckedChange?.(event.currentTarget.checked);
-        }}
-      />
-      <span className="ui-choice__control ui-switch__control" aria-hidden="true">
-        <span className="ui-switch__thumb" />
-      </span>
-      <span className="ui-choice__content">{children}</span>
-    </label>
-  );
-}
-
-export interface UiFieldControlAttrs {
-  id?: string;
-  'aria-describedby'?: string;
-  required?: boolean;
-  disabled?: boolean;
-}
-
-export interface UiFieldProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
-  controlId?: string;
-  descriptionId?: string;
-  messageId?: string;
-  label?: ReactNode;
-  description?: ReactNode;
-  message?: ReactNode;
-  validation?: FormControlValidation;
-  required?: boolean;
-  disabled?: boolean;
-  children?: ReactNode | ((controlAttrs: UiFieldControlAttrs) => ReactNode);
-}
-
-export function UiField({
-  controlId,
-  descriptionId,
-  messageId,
-  label,
-  description,
-  message,
-  validation = 'none',
-  required = false,
-  disabled = false,
-  className,
-  children,
-  ...props
-}: UiFieldProps) {
-  const generatedId = useId();
-  const hasDescription =
-    description !== undefined &&
-    description !== null &&
-    description !== false &&
-    description !== '';
-  const hasMessage =
-    message !== undefined && message !== null && message !== false && message !== '';
-  const resolvedDescriptionId = descriptionId ?? `${controlId ?? generatedId}-description`;
-  const resolvedMessageId = messageId ?? `${controlId ?? generatedId}-message`;
-  const describedBy = [
-    hasDescription ? resolvedDescriptionId : undefined,
-    hasMessage ? resolvedMessageId : undefined,
-  ]
-    .filter(Boolean)
-    .join(' ');
-  const controlAttrs: UiFieldControlAttrs = {
-    ...(controlId ? { id: controlId } : {}),
-    ...(describedBy ? { 'aria-describedby': describedBy } : {}),
-    ...(required ? { required: true } : {}),
-    ...(disabled ? { disabled: true } : {}),
-  };
-  return (
-    <div
-      {...props}
-      className={mergeClassNames('ui-field', className)}
-      data-validation={validation}
-      data-disabled={disabled || undefined}
-      aria-disabled={disabled || undefined}
-    >
-      {(label !== undefined && label !== null) || required ? (
-        <div className="ui-field__label-row">
-          {createElement(
-            controlId ? 'label' : 'span',
-            {
-              className: 'ui-field__label',
-              ...(controlId ? { htmlFor: controlId } : {}),
-            },
-            label,
-          )}
-          {required ? (
-            <span className="ui-field__required" aria-hidden="true">
-              *
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-      {hasDescription ? (
-        <p id={resolvedDescriptionId} className="ui-field__description">
-          {description}
-        </p>
-      ) : null}
-      <div className="ui-field__control">
-        {typeof children === 'function' ? children(controlAttrs) : children}
-      </div>
-      {hasMessage ? (
-        <p id={resolvedMessageId} className="ui-field__message">
-          {message}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-export interface UiTableProps extends Omit<ComponentPropsWithRef<'table'>, 'children'> {
-  caption?: ReactNode;
-  striped?: boolean;
-  hoverable?: boolean;
-  children?: ReactNode;
-}
-
-/** Native table semantics with a shared inset data surface and local horizontal overflow. */
-export function UiTable({
-  caption,
-  striped = true,
-  hoverable = true,
-  className,
-  children,
-  ...rest
-}: UiTableProps) {
-  return (
-    <div className="ui-table-region" data-ui-table-region="">
-      <table
-        {...rest}
-        className={mergeClassNames(
-          'ui-table',
-          striped && 'ui-table--striped',
-          hoverable && 'ui-table--hoverable',
-          className,
-        )}
-      >
-        {caption !== undefined && caption !== null ? (
-          <caption className="ui-table__caption">{caption}</caption>
-        ) : null}
-        {children}
-      </table>
-    </div>
-  );
-}
-
-export interface UiDisclosureProps extends Omit<ComponentPropsWithRef<'details'>, 'children'> {
-  summary: ReactNode;
-  children?: ReactNode;
-}
-
-/** Native details/summary semantics with the shared inset progressive-disclosure material. */
-export function UiDisclosure({ summary, className, children, ...rest }: UiDisclosureProps) {
-  return (
-    <details {...rest} className={mergeClassNames('ui-disclosure', className)}>
-      <summary className="ui-disclosure__summary">{summary}</summary>
-      <div className="ui-disclosure__content">{children}</div>
-    </details>
-  );
-}
-
-export interface UiNoticeProps extends HTMLAttributes<HTMLElement> {
-  as?: 'div' | 'aside' | 'section';
-  variant?: NoticeVariant;
-  action?: ReactNode;
-}
-
-/** Status callout surface shared by Vue and React consumers.
- * Vue 与 React 消费端共用的状态提示容器。 */
-export function UiNotice({
-  as = 'div',
-  variant = 'neutral',
-  action,
-  className,
-  children,
-  ...rest
-}: UiNoticeProps) {
-  return createElement(
-    as,
-    {
-      ...rest,
-      className: mergeClassNames('ui-notice', `ui-notice--${variant}`, className),
-    },
-    createElement('div', { className: 'ui-notice__content' }, children),
-    action !== undefined && action !== null
-      ? createElement('div', { className: 'ui-notice__action' }, action)
-      : null,
-  );
-}
-export interface UiButtonProps extends ComponentPropsWithRef<'button'> {
-  variant?: ButtonVariant;
-  size?: ActionSize;
-  loading?: boolean;
-  stretch?: boolean;
-  surface?: ControlSurfacePreset;
-  leading?: ReactNode;
-  trailing?: ReactNode;
-}
-
-/** Native React 19 ref and attributes stay on the button, including form semantics.
- * 原生 ref 和属性保留在按钮上；loading 使用原生 disabled 阻止重复操作。 */
-export function UiButton({
-  variant = 'primary',
-  size = 'md',
-  loading = false,
-  disabled = false,
-  stretch = false,
-  surface = 'glass-subtle',
-  type = 'button',
-  leading,
-  trailing,
-  children,
-  className,
-  onPointerDown,
-  ...rest
-}: UiButtonProps) {
-  return (
-    <button
-      {...rest}
-      type={type}
-      disabled={disabled || loading}
-      aria-busy={loading ? true : rest['aria-busy']}
-      data-surface={surface}
-      className={mergeClassNames(
-        'ui-button',
-        buttonVariantClasses[variant],
-        stretch ? buttonStretchSizeClasses[size] : buttonSizeClasses[size],
-        surfaceClasses[surface],
-        className,
-      )}
-      onPointerDown={(event) => {
-        updateButtonPointerGlow(event);
-        onPointerDown?.(event);
-      }}
-    >
-      <ButtonMaterialShell />
-      {leading || loading ? (
-        <span className="ui-button__leading">
-          {loading && leading ? (
-            <span className="ui-button__leading-placeholder" aria-hidden="true">
-              {leading}
-            </span>
-          ) : null}
-          {loading && (
-            <span
-              className="ui-button__spinner nv-appear"
-              data-neoverse-motion="pop"
-              aria-hidden="true"
-            >
-              <svg
-                className={loadingIndicatorClass}
-                viewBox="0 0 16 16"
-                fill="none"
-                aria-hidden="true"
-              >
-                <circle
-                  cx="8"
-                  cy="8"
-                  r="6"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeDasharray="28 10"
-                />
-              </svg>
-            </span>
-          )}
-          {!loading ? leading : null}
-        </span>
-      ) : null}
-      <span className="ui-button__content">{children}</span>
-      {trailing ? <span className="ui-button__trailing">{trailing}</span> : null}
-    </button>
-  );
-}
-
-interface UiIconButtonSharedProps {
-  label: string;
-  variant?: ButtonVariant;
-  size?: ActionSize;
-  disabled?: boolean;
-  loading?: boolean;
-  stretch?: boolean;
-  surface?: ControlSurfacePreset;
-  children: ReactNode;
-}
-
-export type UiIconButtonProps =
-  | (UiIconButtonSharedProps &
-      Omit<
-        ComponentPropsWithRef<'button'>,
-        'aria-label' | 'children' | 'disabled' | 'size' | 'type'
-      > & {
-        as?: 'button';
-        type?: ButtonHTMLAttributes<HTMLButtonElement>['type'];
-      })
-  | (UiIconButtonSharedProps &
-      Omit<ComponentPropsWithRef<'a'>, 'aria-label' | 'children' | 'href' | 'size'> & {
-        as: 'a';
-        href?: string;
-        type?: never;
-      });
-
-/** Accessible icon-only button or link using the same control and Surface contract.
- * 复用共享控件与 Surface 契约的无障碍纯图标按钮或链接。 */
-export function UiIconButton(props: UiIconButtonProps) {
-  const {
-    as = 'button',
-    label,
-    variant = 'primary',
-    size = 'md',
-    disabled = false,
-    loading = false,
-    stretch = false,
-    surface = 'glass-subtle',
-    type = 'button',
-    children,
-    className,
-    ref,
-    ...rest
-  } = props;
-  const href = 'href' in props ? props.href : undefined;
-  const isDisabled = disabled || loading;
-  const classes = mergeClassNames(
-    'ui-button ui-icon-button',
-    buttonVariantClasses[variant],
-    stretch ? iconButtonStretchSizeClasses[size] : iconButtonSizeClasses[size],
-    surfaceClasses[surface],
-    className,
-  );
-  const ariaBusy = loading ? true : rest['aria-busy'];
-  const icon = loading ? (
-    <svg
-      className={`${loadingIndicatorClass} nv-appear`}
-      data-neoverse-motion="pop"
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle
-        cx="8"
-        cy="8"
-        r="6"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeDasharray="28 10"
-      />
-    </svg>
-  ) : (
-    children
-  );
-  const content = (
-    <>
-      <ButtonMaterialShell />
-      <span className="ui-icon-button__content" aria-hidden="true">
-        {icon}
-      </span>
-    </>
-  );
-
-  if (as === 'a') {
-    const anchorProps = rest as Omit<
-      ComponentPropsWithRef<'a'>,
-      'aria-label' | 'children' | 'href' | 'size'
-    >;
-    const handleClick: MouseEventHandler<HTMLAnchorElement> = (event) => {
-      if (isDisabled) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      anchorProps.onClick?.(event);
-    };
-
-    return (
-      <a
-        {...anchorProps}
-        ref={ref as Ref<HTMLAnchorElement>}
-        href={isDisabled ? undefined : href}
-        aria-label={label}
-        aria-disabled={isDisabled || undefined}
-        aria-busy={ariaBusy}
-        tabIndex={isDisabled ? -1 : anchorProps.tabIndex}
-        data-surface={surface}
-        className={classes}
-        onPointerDown={(event) => {
-          if (!isDisabled) updateButtonPointerGlow(event);
-          anchorProps.onPointerDown?.(event);
-        }}
-        onClick={handleClick}
-      >
-        {content}
-      </a>
-    );
-  }
-
-  const buttonProps = rest as Omit<
-    ComponentPropsWithRef<'button'>,
-    'aria-label' | 'children' | 'disabled' | 'size' | 'type'
-  >;
-
-  return (
-    <button
-      {...buttonProps}
-      ref={ref as Ref<HTMLButtonElement>}
-      type={type}
-      disabled={isDisabled}
-      aria-label={label}
-      aria-busy={ariaBusy}
-      data-surface={surface}
-      className={classes}
-      onPointerDown={(event) => {
-        if (!isDisabled) updateButtonPointerGlow(event);
-        buttonProps.onPointerDown?.(event);
-      }}
-    >
-      {content}
-    </button>
-  );
-}
+export {
+  type ControlSurfacePreset,
+  type GlassTier,
+  getSurfaceClass,
+  isGlassSurface,
+  type Material,
+  type SurfacePreset,
+  type SurfaceRole,
+  type TableOfContentsAppearance,
+} from '@neoverse-ui/tokens';
+export {
+  type ActionClassNameOptions,
+  type ActionScale,
+  UiAction,
+  type UiActionProps,
+  uiActionClassName,
+} from './components/actions/action.js';
+export type { ActionSize } from './components/actions/action-size.js';
+export { UiButton, type UiButtonProps } from './components/actions/button.js';
+export type { ButtonVariant } from './components/actions/button-variants.js';
+export { UiIconButton, type UiIconButtonProps } from './components/actions/icon-button.js';
+export {
+  UiAvatar,
+  type UiAvatarPlaceholder,
+  type UiAvatarProps,
+  type UiAvatarShape,
+} from './components/display/avatar.js';
+export {
+  type BadgeSize,
+  type BadgeVariant,
+  UiBadge,
+  type UiBadgeProps,
+} from './components/display/badge.js';
+export {
+  UiCodeBlock,
+  type UiCodeBlockAppearance,
+  type UiCodeBlockProps,
+  type UiCodeBlockVariant,
+} from './components/display/code-block.js';
+export {
+  type DataTableSortDirection,
+  UiDataTable,
+  type UiDataTableColumn,
+  type UiDataTableProps,
+} from './components/display/data-table.js';
+export { UiDisclosure, type UiDisclosureProps } from './components/display/disclosure.js';
+export {
+  type DividerAlign,
+  type DividerOrientation,
+  type DividerVariant,
+  UiDivider,
+  type UiDividerProps,
+} from './components/display/divider.js';
+export { UiEmptyState, type UiEmptyStateProps } from './components/display/empty-state.js';
+export { type NoticeVariant, UiNotice, type UiNoticeProps } from './components/display/notice.js';
+export {
+  type ProgressSize,
+  type ProgressTone,
+  type ProgressVariant,
+  UiProgress,
+  type UiProgressProps,
+} from './components/display/progress.js';
+export { type ProseMeasure, UiProse, type UiProseProps } from './components/display/prose.js';
+export {
+  type SkeletonEffect,
+  type SkeletonVariant,
+  UiSkeleton,
+  type UiSkeletonProps,
+} from './components/display/skeleton.js';
+export { type SpinnerSize, UiSpinner, type UiSpinnerProps } from './components/display/spinner.js';
+export { UiStatCard, type UiStatCardProps } from './components/display/stat-card.js';
+export {
+  type StatusIndicatorSize,
+  type StatusIndicatorStatus,
+  UiStatusIndicator,
+  type UiStatusIndicatorProps,
+} from './components/display/status-indicator.js';
+export { UiTable, type UiTableProps } from './components/display/table.js';
+export { type TagSize, type TagVariant, UiTag, type UiTagProps } from './components/display/tag.js';
+export {
+  type TimelineItem,
+  UiTimeline,
+  type UiTimelineProps,
+} from './components/display/timeline.js';
+export { UiCheckbox, type UiCheckboxProps } from './components/forms/checkbox.js';
+export {
+  UiCombobox,
+  type UiComboboxOption,
+  type UiComboboxProps,
+} from './components/forms/combobox.js';
+export { UiDatePicker, type UiDatePickerProps } from './components/forms/date-picker.js';
+export { UiField, type UiFieldControlAttrs, type UiFieldProps } from './components/forms/field.js';
+export type { FormControlValidation, FormControlValue } from './components/forms/form-control.js';
+export { UiInput, type UiInputProps } from './components/forms/input.js';
+export { UiInputGroup, type UiInputGroupProps } from './components/forms/input-group.js';
+export { UiMultiSelect, type UiMultiSelectProps } from './components/forms/multiselect.js';
+export { UiNumberInput, type UiNumberInputProps } from './components/forms/number-input.js';
+export {
+  type OTPInputMode,
+  UiOTPInput,
+  type UiOTPInputProps,
+} from './components/forms/otp-input.js';
+export {
+  UiRadioGroup,
+  type UiRadioGroupOption,
+  type UiRadioGroupProps,
+} from './components/forms/radio-group.js';
+export { UiSearchBox, type UiSearchBoxProps } from './components/forms/search-box.js';
+export { UiSelect, type UiSelectOption, type UiSelectProps } from './components/forms/select.js';
+export {
+  type SliderOrientation,
+  type SliderValue,
+  UiSlider,
+  type UiSliderProps,
+} from './components/forms/slider.js';
+export { UiSwitch, type UiSwitchProps } from './components/forms/switch.js';
+export { UiTextarea, type UiTextareaProps } from './components/forms/textarea.js';
+export {
+  UiPresence,
+  type UiPresenceProps,
+  type UiPresenceState,
+  useUiPresence,
+} from './components/motion/presence.js';
+export {
+  type BreadcrumbItem,
+  type BreadcrumbRenderState,
+  UiBreadcrumb,
+  type UiBreadcrumbProps,
+} from './components/navigation/breadcrumb.js';
+export { UiDock, type UiDockProps } from './components/navigation/dock.js';
+export {
+  type NavigationIndicatorPlacement,
+  UiNavigationItem,
+  type UiNavigationItemProps,
+} from './components/navigation/navigation-item.js';
+export { UiPagination, type UiPaginationProps } from './components/navigation/pagination.js';
+export {
+  type SegmentedControlShape,
+  type SegmentedControlSize,
+  type SegmentedControlVariant,
+  type SegmentOption,
+  UiSegmentedControl,
+  type UiSegmentedControlProps,
+} from './components/navigation/segmented-control.js';
+export { UiSidebar, type UiSidebarProps } from './components/navigation/sidebar.js';
+export {
+  type StepFlowItem,
+  type StepFlowStatus,
+  UiStepFlow,
+  type UiStepFlowProps,
+} from './components/navigation/step-flow.js';
+export {
+  type UiTabOption,
+  UiTabs,
+  type UiTabsProps,
+  type UiTabsVariant,
+} from './components/navigation/tabs.js';
+export {
+  type TableOfContentsItem,
+  UiTableOfContents,
+  type UiTableOfContentsProps,
+} from './components/navigation/toc.js';
+export {
+  UiCommand,
+  type UiCommandItem,
+  type UiCommandProps,
+} from './components/overlays/command.js';
+export { UiContextMenu } from './components/overlays/context-menu.js';
+export {
+  checkableState,
+  contextMenuItemRole,
+  isContextMenuItem,
+  type UiContextMenuEntry,
+  type UiContextMenuHeading,
+  type UiContextMenuItem,
+  type UiContextMenuItemTone,
+  type UiContextMenuProps,
+  type UiContextMenuSeparator,
+} from './components/overlays/context-menu-types.js';
+export {
+  type DialogRole,
+  type DialogSize,
+  UiDialog,
+  type UiDialogProps,
+} from './components/overlays/dialog.js';
+export { type DrawerSide, UiDrawer, type UiDrawerProps } from './components/overlays/drawer.js';
+export {
+  UiDropdownMenu,
+  type UiDropdownMenuItem,
+  type UiDropdownMenuItemTone,
+  type UiDropdownMenuProps,
+} from './components/overlays/dropdown-menu.js';
+export { UiHoverCard, type UiHoverCardProps } from './components/overlays/hover-card.js';
+export { UiImagePreview, type UiImagePreviewProps } from './components/overlays/image-preview.js';
+export { UiPopover, type UiPopoverProps } from './components/overlays/popover.js';
+export { UiToast, type UiToastProps } from './components/overlays/toast.js';
+export {
+  type TooltipSurfaceVariant,
+  UiTooltipSurface,
+  type UiTooltipSurfaceProps,
+} from './components/overlays/tooltip-surface.js';
+export { UiCard, type UiCardProps } from './components/surfaces/card.js';
+export {
+  type ControlSurfaceScale,
+  type SurfaceEdgeMode,
+  type SurfaceHoverMode,
+  UiControlSurface,
+  type UiControlSurfaceProps,
+} from './components/surfaces/control-surface.js';
+export {
+  type ScrollAreaOrientation,
+  UiScrollArea,
+  type UiScrollAreaProps,
+} from './components/surfaces/scroll-area.js';
+export { UiScrollbar, type UiScrollbarProps } from './components/surfaces/scrollbar.js';
+export { UiSurface, type UiSurfaceProps } from './components/surfaces/surface.js';
+export { UiTerminalEcho, type UiTerminalEchoProps } from './components/terminal/terminal-echo.js';
+export {
+  detectTerminalEnvironment,
+  matchTerminalSegmentIcon,
+  type ResolvedTerminalSegmentIcon,
+  type ResolvedTerminalTitlebar,
+  readTerminalNavigatorHints,
+  resolveTerminalSegmentIcon,
+  resolveTerminalTitlebar,
+  type TerminalEnvironmentInfo,
+  type TerminalIconGlyph,
+  type TerminalNavigatorHints,
+  type TerminalSegmentIcon,
+  type TerminalSvgNode,
+  type TerminalTitlebar,
+  type TerminalWindowAction,
+  terminalSegmentIconNames,
+} from './components/terminal/terminal-environment.js';
+export { terminalSegmentGlyphs } from './components/terminal/terminal-icons.js';
+export { UiTerminalLine, type UiTerminalLineProps } from './components/terminal/terminal-line.js';
+export {
+  UiTerminalPrompt,
+  type UiTerminalPromptProps,
+} from './components/terminal/terminal-prompt.js';
+export type {
+  TerminalPromptPreset,
+  TerminalPromptSegment,
+  TerminalPromptTone,
+} from './components/terminal/terminal-prompt-context.js';
+export {
+  UiTerminalSurface,
+  type UiTerminalSurfaceProps,
+} from './components/terminal/terminal-surface.js';
+export {
+  UiTerminalTranscript,
+  type UiTerminalTranscriptProps,
+} from './components/terminal/terminal-transcript.js';

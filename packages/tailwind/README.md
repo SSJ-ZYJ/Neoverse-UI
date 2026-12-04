@@ -1,5 +1,7 @@
 # @neoverse-ui/tailwind
 
+[Chinese](README.zh-CN.md)
+
 Tailwind CSS v4 semantic theme and component styles for Neoverse UI.
 
 ```sh
@@ -17,6 +19,10 @@ For a Tailwind build, import the shared theme and scan your application sources:
 
 The package also exposes `@neoverse-ui/tailwind/index.css` as a compiled consumer bundle, `@neoverse-ui/tailwind/components.css` as the component selector facade, and `@neoverse-ui/tailwind/prose.css` for the shared `.neoverse-prose` reading semantics.
 
-`.neoverse-prose` covers semantic headings, nested lists, definition lists, inline code, quotations, tables and captions, disclosures, media, keyboard hints, marks, and abbreviation states. It intentionally does not own line length. Pair it with semantic layout roles such as `max-w-reading` or `max-w-reading-wide` so typography and page composition remain independent.
+Surface recipes resolve automatically from the nearest `data-neoverse-material` scope (`solid`, `frosted`, or `glass`) across all seven `SurfaceRole`s (`control`, `panel`, `group`, `field`, `overlay`, `compactOverlay`, `table`) via symmetrical CSS `@scope` boundaries, with opaque fallbacks, nested blur suppression in Frosted, and reduced-transparency/forced-colors support. Use `.ui-surface-well` for recessed tracks or embedded preview frames that need clear contrast across all three materials.
+
+Apply `.scrollbar-immersive` on `<html>` or a scroll container for the shared immersive scrollbar rail. Tracks automatically inset along the scroll axis via `--neoverse-scrollbar-immersive-track-margin` so thumbs never protrude past rounded corners (override on large `rounded-panel` scroll containers when needed). Keep any `scrollbar-width` / `scrollbar-color` fallbacks inside `@supports not selector(::-webkit-scrollbar)` so Chromium retains the custom rail.
+
+`.neoverse-prose` covers semantic headings, nested lists, definition lists, inline code, quotations, tables and captions, disclosures, media, keyboard hints, marks, and abbreviation states. The six heading levels share one weight and line height, then step down through `--neoverse-prose-heading-h1-size` through `--neoverse-prose-heading-h6-size`, so Markdown headings never collide with the interface title roles. Bold, italic, bold italic, inline code, strikethrough and links render from the same layer; bold or deleted text nested in a link keeps the link color. It intentionally does not own line length. Pair it with semantic layout roles such as `max-w-reading` or `max-w-reading-wide` so typography and page composition remain independent.
 
 For architecture and contribution guidance, see the [Neoverse-UI repository](https://github.com/SSJ-ZYJ/Neoverse-UI).

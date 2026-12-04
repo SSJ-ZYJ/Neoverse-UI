@@ -1,0 +1,64 @@
+[data-playground-view='shell'],
+[data-playground-view='shell'] body,
+[data-playground-view='shell'] #app {
+  height: 100%;
+}
+
+[data-playground-view='shell'],
+[data-playground-view='shell'] body {
+  overflow: hidden;
+}
+
+.playground-shell__panel-body,
+.playground-shell__workspace {
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* Do not promote these ports with will-change: scroll-position. Chromium can
+   leave a stale, vertically offset scroll tile above a dialog scrim when a
+   promoted scroll layer repaints during a hover state change. Native scrolling
+   and the overflow containment above keep the same geometry without that
+   compositor hazard. */
+
+/* The panel body starts below the fixed header and its block-end margin
+   already holds the rail clear of the panel's 24px bottom corner. Inheriting
+   the drawer's full clearance would add a second, oversized end gap. */
+.playground-shell__panel-body {
+  --neoverse-scrollbar-immersive-track-margin: var(--neoverse-space-2);
+}
+
+.playground-shell__panel.ui-scroll-top {
+  --ui-scroll-top-header-overlap: var(--neoverse-space-4);
+  --ui-scroll-top-bottom-inset: var(--neoverse-scrollbar-overlay-inset-block);
+}
+
+.playground-shell__panel-header.ui-scroll-top__header {
+  /* Draw the feather below the fixed heading on top of the scrolling body. */
+  z-index: 2;
+}
+
+.playground-shell__panel-body.ui-scroll-top__viewport {
+  scroll-padding-block-start: var(--ui-scroll-top-fade-size);
+  scroll-padding-block-end: var(--ui-scroll-top-fade-size);
+}
+
+/* A hidden selection plate must not keep its old row in the scroll extent. */
+.playground-explorer > .ui-navigation-selection[data-ready='false'] {
+  display: none;
+}
+
+/* Give horizontal scroll strips breathing room so outer component shadows
+   (such as UiSegmentedControl wells) are never sliced flat vertically. */
+.playground-scroll-strip {
+  display: inline-flex;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding-block: var(--neoverse-space-2);
+  padding-inline: var(--neoverse-space-1);
+  margin-block: calc(var(--neoverse-space-2) * -1);
+}

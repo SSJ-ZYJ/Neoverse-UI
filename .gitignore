@@ -1,5 +1,8 @@
 node_modules/
 dist/
+/apps/playground/.dev/
+/apps/playground/dist-site/
+/apps/playground/.site-build-*/
 .release/
 *.tsbuildinfo
 test-results/

@@ -1,0 +1,40 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-tabs-list-gap: var(--neoverse-space-1);
+    --neoverse-tabs-list-padding: var(--neoverse-space-1);
+    --neoverse-tabs-list-radius: var(--neoverse-control-corner-radius);
+    --neoverse-tabs-list-boundary-width: var(--neoverse-border-width-thin);
+    --neoverse-tabs-tab-radius: max(
+      0px,
+      calc(
+        var(--neoverse-tabs-list-radius) -
+        var(--neoverse-tabs-list-boundary-width) -
+        var(--neoverse-tabs-list-padding)
+      )
+    );
+    --neoverse-tabs-tab-height: var(--neoverse-control-surface-control-height);
+    --neoverse-tabs-tab-padding: var(--neoverse-space-3);
+    --neoverse-tabs-tab-font-size: var(--neoverse-font-size-sm);
+    --neoverse-tabs-selected-background-image: var(--neoverse-effect-choice-selected-field);
+    --neoverse-tabs-selected-background-color: var(--neoverse-effect-choice-selected-fill);
+    --neoverse-tabs-selected-hover-background-image: var(
+      --neoverse-effect-choice-selected-hover-field
+    );
+    --neoverse-tabs-selected-hover-background-color: var(
+      --neoverse-effect-choice-selected-hover-fill
+    );
+    --neoverse-tabs-selected-press-background-image: var(
+      --neoverse-effect-choice-selected-press-field
+    );
+    --neoverse-tabs-selected-press-background-color: var(
+      --neoverse-effect-choice-selected-press-fill
+    );
+    --neoverse-tabs-selected-border: var(--neoverse-effect-choice-selected-border);
+    --neoverse-tabs-selected-foreground: var(--neoverse-effect-choice-selected-foreground);
+    --neoverse-tabs-selected-shadow: var(--neoverse-effect-choice-selected-shadow);
+    --neoverse-tabs-selected-filter: var(--neoverse-effect-choice-selected-filter);
+    --neoverse-tabs-underline-marker-color: var(--neoverse-color-accent-primary);
+    --neoverse-tabs-underline-marker-width: var(--neoverse-border-width-strong);
+    --neoverse-tabs-panel-padding-block: var(--neoverse-space-4);
+  }
+}

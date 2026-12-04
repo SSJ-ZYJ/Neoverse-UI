@@ -1,0 +1,77 @@
+@layer components {
+  .ui-spinner {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--neoverse-spinner-gap);
+    color: var(--neoverse-spinner-foreground);
+    vertical-align: middle;
+  }
+
+  .ui-spinner--block {
+    display: flex;
+  }
+
+  .ui-spinner__glyph {
+    inline-size: var(--neoverse-spinner-size-md);
+    block-size: var(--neoverse-spinner-size-md);
+    flex: 0 0 auto;
+    animation: ui-loading-indicator-spin var(--neoverse-spinner-duration)
+      var(--neoverse-motion-easing-linear) infinite;
+  }
+
+  .ui-spinner--sm .ui-spinner__glyph {
+    inline-size: var(--neoverse-spinner-size-sm);
+    block-size: var(--neoverse-spinner-size-sm);
+  }
+
+  .ui-spinner--lg .ui-spinner__glyph {
+    inline-size: var(--neoverse-spinner-size-lg);
+    block-size: var(--neoverse-spinner-size-lg);
+  }
+
+  .ui-spinner__track {
+    stroke: var(--neoverse-spinner-track);
+    stroke-width: var(--neoverse-spinner-stroke-width);
+  }
+
+  .ui-spinner__arc {
+    stroke: currentColor;
+    stroke-width: var(--neoverse-spinner-stroke-width);
+    stroke-linecap: round;
+    stroke-dasharray: 28 100;
+    fill: none;
+  }
+
+  .ui-spinner__label {
+    color: var(--neoverse-spinner-label-foreground);
+    font-family: var(--neoverse-typography-label-font-family);
+    font-size: var(--neoverse-typography-caption-size);
+    line-height: var(--neoverse-typography-caption-line-height);
+  }
+
+  .ui-spinner__label--hidden {
+    position: absolute;
+    inline-size: var(--neoverse-border-width-thin);
+    block-size: var(--neoverse-border-width-thin);
+    margin: calc(var(--neoverse-border-width-thin) * -1);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-spinner__glyph {
+      animation: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ui-spinner__track {
+      stroke: GrayText;
+    }
+
+    .ui-spinner__arc {
+      stroke: CanvasText;
+    }
+  }
+}

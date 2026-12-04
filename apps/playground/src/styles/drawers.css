@@ -1,0 +1,39 @@
+.playground-shell__panel {
+  min-inline-size: 0;
+  min-block-size: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--neoverse-radius-panel);
+  padding: 0;
+  color: var(--neoverse-color-text-primary);
+}
+
+.playground-shell__panel[open] {
+  display: flex;
+}
+
+.playground-shell__explorer {
+  grid-area: explorer;
+}
+
+.playground-shell__inspector {
+  grid-area: inspector;
+}
+
+.playground-shell[data-persistent] .playground-shell__panel,
+html[data-startup-persistent] [data-playground-startup] .playground-shell__panel {
+  position: relative;
+  inset: auto;
+  inline-size: auto;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+}
+
+@media (forced-colors: active) {
+  .playground-shell__panel {
+    border: var(--neoverse-border-width-thin) solid CanvasText;
+  }
+}

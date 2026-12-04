@@ -3,36 +3,68 @@ import { mkdir } from 'node:fs/promises';
 const packageDirectory = new URL('../', import.meta.url);
 const sourceDirectory = new URL('src/', packageDirectory);
 const sourceFiles = [
-  'fonts.css',
-  'primitives.css',
-  'material.css',
-  'motion.css',
-  'typography.css',
-  'geometry.css',
-  'layout.css',
-  'components/shared-control.css',
-  'components/button.css',
-  'components/action.css',
-  'components/navigation-item.css',
-  'components/breadcrumb.css',
-  'components/control-surface.css',
-  'components/status-indicator.css',
-  'components/segmented-control.css',
-  'components/badge.css',
-  'components/notice.css',
-  'components/tooltip.css',
-  'components/skeleton.css',
-  'components/scrollbar.css',
-  'components/table.css',
-  'components/disclosure.css',
-  'components/prose.css',
-  'components/form-control.css',
-  'components/overlay.css',
-  'effects.css',
-  'control-effects.css',
+  'foundation/fonts.css',
+  'foundation/primitives.css',
+  'materials/glass.css',
+  'materials/solid.css',
+  'materials/frosted.css',
+  'foundation/motion.css',
+  'foundation/typography.css',
+  'foundation/geometry.css',
+  'foundation/layout.css',
+  'components/actions/shared-control.css',
+  'components/actions/button.css',
+  'components/actions/action.css',
+  'components/navigation/navigation-item.css',
+  'components/navigation/breadcrumb.css',
+  'components/surfaces/control-surface.css',
+  'components/feedback/status-indicator.css',
+  'components/navigation/segmented-control.css',
+  'components/navigation/tabs.css',
+  'components/display/avatar.css',
+  'components/navigation/pagination.css',
+  'components/feedback/badge.css',
+  'components/feedback/notice.css',
+  'components/display/empty-state.css',
+  'components/overlays/tooltip.css',
+  'components/feedback/skeleton.css',
+  'components/surfaces/scrollbar.css',
+  'components/surfaces/scroll-area.css',
+  'components/display/data/table.css',
+  'components/display/data/data-table.css',
+  'components/display/content/disclosure.css',
+  'components/display/content/prose.css',
+  'components/display/content/code-block.css',
+  'components/navigation/toc.css',
+  'components/navigation/sidebar.css',
+  'components/overlays/command.css',
+  'components/overlays/hover-card.css',
+  'components/overlays/image-preview.css',
+  'components/display/progress.css',
+  'components/display/spinner.css',
+  'components/display/tag.css',
+  'components/terminal/terminal.css',
+  'components/forms/combobox.css',
+  'components/forms/date-picker.css',
+  'components/forms/form-control.css',
+  'components/forms/multiselect.css',
+  'components/forms/slider.css',
+  'components/forms/otp-input.css',
+  'components/forms/input-group.css',
+  'components/forms/search-box.css',
+  'components/overlays/overlay.css',
+  'components/overlays/drawer.css',
+  'components/overlays/context-menu.css',
+  'semantic/effects.css',
+  'semantic/material-effects.css',
+  'semantic/effect-fallbacks.css',
+  'semantic/surface-effects.css',
+  'semantic/prose-effects.css',
+  'semantic/control-effects.css',
+  'semantic/scrollbar-effects.css',
 ] as const;
 const lightSource = new URL('themes/light.css', sourceDirectory);
-const darkSource = new URL('themes/dark.css', sourceDirectory);
+const darkSources = ['themes/dark.css', 'themes/dark-glass.css'];
 const outputDirectory = new URL('dist/', packageDirectory);
 const output = new URL('tokens.css', outputDirectory);
 
@@ -106,7 +138,16 @@ for (const fileName of sourceFiles) {
   sourceParts.push(await Bun.file(new URL(fileName, sourceDirectory)).text());
 }
 sourceParts.push(renderLightTheme(await Bun.file(lightSource).text()));
-sourceParts.push(renderDarkTheme(await Bun.file(darkSource).text()));
+const darkBodies = await Promise.all(
+  darkSources.map(async (name) =>
+    extractCanonicalBody(
+      await Bun.file(new URL(name, sourceDirectory)).text(),
+      '@neoverse-dark-tokens',
+      name,
+    ),
+  ),
+);
+sourceParts.push(renderDarkTheme(`@neoverse-dark-tokens {\n  ${darkBodies.join('\n\n  ')}\n}`));
 const source = sourceParts.join('\n\n');
 
 await mkdir(outputDirectory, { recursive: true });

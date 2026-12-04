@@ -1,0 +1,210 @@
+import { getSurfaceClass } from '@neoverse-ui/tokens';
+import {
+  type ChangeEvent,
+  type ComponentPropsWithRef,
+  type KeyboardEvent,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
+import { mergeClassNames } from '../../internal.js';
+import { type FormControlValidation, resolveAriaInvalid } from './form-control.js';
+
+export interface UiNumberInputProps
+  extends Omit<
+    ComponentPropsWithRef<'input'>,
+    'value' | 'defaultValue' | 'onChange' | 'type' | 'aria-label'
+  > {
+  value?: number | null;
+  min?: number;
+  max?: number;
+  step?: number;
+  precision?: number;
+  validation?: FormControlValidation;
+  ariaLabel?: string;
+  incrementLabel?: string;
+  decrementLabel?: string;
+  onValueChange?: (value: number | null) => void;
+}
+
+export function UiNumberInput({
+  value = null,
+  min,
+  max,
+  step = 1,
+  precision,
+  validation = 'none',
+  ariaLabel,
+  incrementLabel = 'Increase value',
+  decrementLabel = 'Decrease value',
+  onValueChange,
+  className = '',
+  ref: forwardedRef,
+  onBlur,
+  onKeyDown,
+  onPointerDown,
+  ...rest
+}: UiNumberInputProps) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  useImperativeHandle(forwardedRef, () => inputRef.current as HTMLInputElement);
+
+  const format = (candidate: number | null | undefined) => {
+    if (candidate === null || candidate === undefined || !Number.isFinite(candidate)) return '';
+    return precision === undefined ? String(candidate) : candidate.toFixed(precision);
+  };
+  const [draft, setDraft] = useState(() => format(value));
+  const [invalid, setInvalid] = useState(false);
+  const composing = useRef(false);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: value and precision are the only model inputs that rewrite the draft.
+  useEffect(() => {
+    if (composing.current) return;
+    setDraft(format(value));
+    setInvalid(false);
+  }, [value, precision]);
+
+  const parse = (text: string): number | null => {
+    const trimmed = text.trim();
+    if (trimmed === '' || trimmed === '-' || trimmed.endsWith('.')) return null;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const round = (candidate: number) =>
+    precision === undefined ? candidate : Number(candidate.toFixed(precision));
+  const clamp = (candidate: number) => {
+    let next = candidate;
+    if (Number.isFinite(min) && next < (min as number)) next = min as number;
+    if (Number.isFinite(max) && next > (max as number)) next = max as number;
+    return round(next);
+  };
+
+  const parsedDraft = parse(draft);
+  const ariaInvalid = invalid || resolveAriaInvalid(undefined, validation) === 'true';
+
+  function handleInput(event: ChangeEvent<HTMLInputElement>) {
+    if (composing.current) return;
+    const next = event.currentTarget.value;
+    setDraft(next);
+    const parsed = parse(next);
+    setInvalid(parsed === null && next.trim() !== '');
+    if (parsed !== null && !rest.disabled && !rest.readOnly) onValueChange?.(parsed);
+  }
+
+  function commit() {
+    if (rest.disabled || rest.readOnly) return;
+    const parsed = parse(draft);
+    if (parsed === null) {
+      setDraft(format(value));
+      setInvalid(false);
+      return;
+    }
+    const next = clamp(parsed);
+    setDraft(format(next));
+    setInvalid(false);
+    if (next !== value) onValueChange?.(next);
+  }
+
+  function stepBy(direction: number) {
+    if (rest.disabled || rest.readOnly) return;
+    const base = parse(draft) ?? value ?? min ?? 0;
+    const next = clamp(base + direction * step);
+    setDraft(format(next));
+    setInvalid(false);
+    if (next !== value) onValueChange?.(next);
+    inputRef.current?.focus({ preventScroll: true });
+  }
+
+  function stepFromPointer(direction: number) {
+    // Stepping is a pointer gesture even though focus stays in the field.
+    if (inputRef.current) inputRef.current.dataset.neoverseFocusOrigin = 'pointer';
+    stepBy(direction);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (rest.disabled) {
+      onKeyDown?.(event);
+      return;
+    }
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      if (rest.readOnly) return;
+      event.preventDefault();
+      stepBy(event.key === 'ArrowUp' ? 1 : -1);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      commit();
+    } else if (event.key === 'Escape' && !rest.readOnly) {
+      setDraft(format(value));
+      setInvalid(false);
+    } else {
+      onKeyDown?.(event);
+    }
+  }
+
+  return (
+    <div
+      className="ui-input-number"
+      data-disabled={rest.disabled ? '' : undefined}
+      data-readonly={rest.readOnly ? '' : undefined}
+    >
+      <input
+        {...rest}
+        ref={inputRef}
+        data-neoverse-size-motion=""
+        className={mergeClassNames('ui-input', getSurfaceClass('auto', 'field'), className)}
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        role="spinbutton"
+        value={draft}
+        aria-label={ariaLabel}
+        aria-valuenow={parsedDraft ?? undefined}
+        aria-valuemin={Number.isFinite(min) ? min : undefined}
+        aria-valuemax={Number.isFinite(max) ? max : undefined}
+        aria-invalid={ariaInvalid || undefined}
+        data-validation={validation}
+        onChange={handleInput}
+        onPointerDown={(event) => {
+          event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
+          onPointerDown?.(event);
+        }}
+        onBlur={(event) => {
+          delete event.currentTarget.dataset.neoverseFocusOrigin;
+          commit();
+          onBlur?.(event);
+        }}
+        onKeyDown={handleKeyDown}
+        onCompositionStart={(event) => {
+          composing.current = true;
+          rest.onCompositionStart?.(event);
+        }}
+        onCompositionEnd={(event) => {
+          composing.current = false;
+          rest.onCompositionEnd?.(event);
+        }}
+      />
+      <span className="ui-input-number__steps">
+        {[1, -1].map((direction) => (
+          <button
+            key={direction}
+            className="ui-input-number__step"
+            type="button"
+            tabIndex={-1}
+            aria-label={direction > 0 ? incrementLabel : decrementLabel}
+            title={direction > 0 ? incrementLabel : decrementLabel}
+            disabled={rest.disabled || rest.readOnly}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => {
+              event.preventDefault();
+              stepFromPointer(direction);
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="ui-input-number__indicator">
+              <path d={direction > 0 ? 'm6 15 6-6 6 6' : 'm6 9 6 6-6 6'} />
+            </svg>
+          </button>
+        ))}
+      </span>
+    </div>
+  );
+}

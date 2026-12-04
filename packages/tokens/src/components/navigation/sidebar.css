@@ -1,0 +1,16 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-sidebar-inline-size: calc(var(--neoverse-space-32) + var(--neoverse-space-16));
+    --neoverse-sidebar-collapsed-inline-size: var(--neoverse-space-14);
+    --neoverse-sidebar-padding-block: var(--neoverse-space-4);
+    --neoverse-sidebar-padding-inline: var(--neoverse-space-2);
+    --neoverse-sidebar-gap: var(--neoverse-space-1);
+    --neoverse-sidebar-header-gap: var(--neoverse-space-2);
+    --neoverse-sidebar-toggle-size: var(--neoverse-space-8);
+    --neoverse-sidebar-toggle-radius: var(--neoverse-radius-control-inner);
+    --neoverse-sidebar-toggle-hover-background: var(--neoverse-control-ghost-hover-background);
+    --neoverse-sidebar-background: var(--neoverse-surface-inset-rest-background);
+    --neoverse-sidebar-border-color: var(--neoverse-color-border-subtle);
+    --neoverse-sidebar-radius: var(--neoverse-radius-card);
+  }
+}

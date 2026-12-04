@@ -1,0 +1,168 @@
+/* Prose rules and standalone separators share one line treatment. */
+@layer components {
+  :where(.neoverse-prose hr, .neoverse-prose [data-divider='label'], .ui-divider) {
+    --neoverse-divider-color: var(--neoverse-prose-rule);
+    --ui-divider-border-size: var(--neoverse-border-width-thin);
+    --ui-divider-border-style: solid;
+    --ui-divider-line-color: var(--neoverse-divider-color);
+    --ui-divider-mark-size: var(--neoverse-space-1);
+    --ui-divider-mark: radial-gradient(
+      circle closest-side,
+      var(--neoverse-prose-rule-dot) 80%,
+      transparent
+    );
+    --ui-divider-mark-start: calc(50% - var(--neoverse-space-2)) center;
+    --ui-divider-mark-end: calc(50% + var(--neoverse-space-2)) center;
+    --ui-divider-fade: var(--neoverse-prose-rule-fade);
+    --ui-divider-segment-size: var(--neoverse-space-4);
+    box-sizing: content-box;
+    block-size: var(--ui-divider-image-size, var(--neoverse-border-width-none));
+    margin-block: var(--neoverse-space-8);
+    border: 0;
+    border-block-start: var(--ui-divider-border-size) var(--ui-divider-border-style)
+      var(--ui-divider-line-color);
+    background: var(--ui-divider-image, none);
+  }
+
+  .ui-divider {
+    margin-block: var(--neoverse-space-4);
+  }
+
+  .ui-divider--vertical {
+    --ui-divider-mark-start: center calc(50% - var(--neoverse-space-2));
+    --ui-divider-mark-end: center calc(50% + var(--neoverse-space-2));
+    --ui-divider-fade: linear-gradient(
+      to bottom,
+      transparent,
+      var(--neoverse-prose-rule-strong),
+      transparent
+    );
+    align-self: stretch;
+    min-inline-size: var(--neoverse-space-6);
+    margin-block: var(--neoverse-space-3);
+    writing-mode: vertical-rl;
+  }
+
+  .ui-divider--vertical:not(.ui-divider--label) {
+    display: inline-block;
+  }
+
+  :where(.neoverse-prose hr[data-divider='dashed'], .ui-divider--dashed) {
+    --ui-divider-border-style: dashed;
+    --ui-divider-line-color: var(--neoverse-prose-rule-strong);
+  }
+
+  :where(.neoverse-prose hr[data-divider='dotted'], .ui-divider--dotted) {
+    --ui-divider-border-size: var(--neoverse-border-width-strong);
+    --ui-divider-border-style: dotted;
+    --ui-divider-line-color: var(--neoverse-prose-rule-strong);
+  }
+
+  :where(.neoverse-prose hr[data-divider='strong'], .ui-divider--strong) {
+    --ui-divider-border-size: var(--neoverse-border-width-strong);
+    --ui-divider-line-color: var(--neoverse-prose-rule-strong);
+  }
+
+  :where(.neoverse-prose hr[data-divider='double'], .ui-divider--double) {
+    --ui-divider-border-size: calc(var(--neoverse-border-width-thin) * 3);
+    --ui-divider-border-style: double;
+    --ui-divider-line-color: var(--neoverse-prose-rule-strong);
+  }
+
+  :where(.neoverse-prose hr[data-divider='fade'], .ui-divider--fade) {
+    --ui-divider-border-size: var(--neoverse-border-width-none);
+    --ui-divider-image-size: var(--neoverse-border-width-strong);
+    --ui-divider-image: var(--ui-divider-fade);
+  }
+
+  :where(.neoverse-prose hr[data-divider='dots'], .ui-divider--dots) {
+    --ui-divider-border-size: var(--neoverse-border-width-none);
+    --ui-divider-image-size: var(--ui-divider-mark-size);
+    --ui-divider-segment-size: var(--neoverse-space-6);
+    --ui-divider-image:
+      var(--ui-divider-mark) var(--ui-divider-mark-start) / var(--ui-divider-mark-size)
+      var(--ui-divider-mark-size) no-repeat,
+      var(--ui-divider-mark) center / var(--ui-divider-mark-size) var(--ui-divider-mark-size)
+      no-repeat,
+      var(--ui-divider-mark) var(--ui-divider-mark-end) / var(--ui-divider-mark-size)
+      var(--ui-divider-mark-size) no-repeat;
+  }
+
+  :where(.neoverse-prose [data-divider='label']:not(hr), .ui-divider--label) {
+    display: flex;
+    align-items: center;
+    gap: var(--neoverse-space-3);
+    block-size: auto;
+    border: 0;
+    background: none;
+    color: var(--neoverse-prose-muted-foreground);
+    font-family: var(--neoverse-typography-label-font-family);
+    font-size: var(--neoverse-typography-caption-size);
+    font-weight: var(--neoverse-font-weight-medium);
+    line-height: var(--neoverse-typography-caption-line-height);
+    overflow-wrap: anywhere;
+
+    &::before,
+    &::after {
+      flex: 1 0 var(--ui-divider-segment-size);
+      block-size: var(--ui-divider-image-size, var(--neoverse-border-width-none));
+      border-block-start: var(--ui-divider-border-size) var(--ui-divider-border-style)
+        var(--ui-divider-line-color);
+      background: var(--ui-divider-image, none);
+      content: '';
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-divider--label::before,
+    .ui-divider--label::after {
+      transition: flex-grow var(--neoverse-motion-spatial-duration)
+        var(--neoverse-motion-spatial-easing);
+    }
+  }
+
+  .ui-divider--start::before,
+  .ui-divider--end::after {
+    flex-grow: 0;
+  }
+
+  @media (forced-colors: active) {
+    :where(.neoverse-prose hr, .neoverse-prose [data-divider='label'], .ui-divider) {
+      --ui-divider-line-color: CanvasText;
+      --ui-divider-mark: radial-gradient(circle closest-side, CanvasText 80%, transparent);
+    }
+
+    :where(.neoverse-prose hr[data-divider='fade'], .ui-divider--fade) {
+      --ui-divider-border-size: var(--neoverse-border-width-thin);
+      --ui-divider-image-size: var(--neoverse-border-width-none);
+      --ui-divider-image: none;
+    }
+
+    :where(.neoverse-prose hr[data-divider='dots'], .ui-divider--dots) {
+      forced-color-adjust: none;
+      color: CanvasText;
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *):is(
+        .neoverse-prose hr,
+        .neoverse-prose [data-divider='label'],
+        .ui-divider
+      ) {
+      --neoverse-divider-color: var(--neoverse-material-solid-divider);
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *):is(
+        .neoverse-prose hr,
+        .neoverse-prose [data-divider='label'],
+        .ui-divider
+      ) {
+      --neoverse-divider-color: var(--neoverse-material-frosted-divider);
+    }
+  }
+}

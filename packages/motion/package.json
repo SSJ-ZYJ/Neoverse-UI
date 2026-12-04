@@ -1,7 +1,7 @@
 {
   "name": "@neoverse-ui/motion",
   "version": "0.2.2",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Framework-agnostic motion tokens and reduced-motion CSS for Neoverse UI.",
   "type": "module",
   "repository": {
@@ -27,13 +27,16 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "bun run build:css && tsc --project tsconfig.build.json",
+    "build": "rm -rf dist tsconfig.build.tsbuildinfo && bun run build:css && tsc --project tsconfig.build.json",
     "build:css": "bun ./scripts/copy-css.ts",
     "typecheck": "tsc --project tsconfig.json --noEmit",
-    "test": "bun run --filter @neoverse-ui/tokens build && bun run build:css && bun ./scripts/assert-css.ts && bun test src/index.test.ts"
+    "test": "bun run --filter @neoverse-ui/tokens build && bun run build:css && bun ./scripts/assert-css.ts && bun test src"
   },
   "dependencies": {
     "@neoverse-ui/tokens": "^0.3.1"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4"
   },
   "publishConfig": {
     "access": "public",

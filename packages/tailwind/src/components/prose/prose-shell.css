@@ -1,0 +1,13 @@
+@layer components {
+  .ui-prose {
+    min-inline-size: 0;
+  }
+
+  .ui-prose--reading {
+    max-inline-size: var(--neoverse-layout-reading-width);
+  }
+
+  .ui-prose--wide {
+    max-inline-size: var(--neoverse-layout-reading-wide-width);
+  }
+}

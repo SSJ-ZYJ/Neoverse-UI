@@ -1,0 +1,28 @@
+{
+  "limits": {
+    "source": [300, 500],
+    "css": [400, 600],
+    "test": [400, 700]
+  },
+  "directoryLimits": {
+    "source": [15, 25],
+    "css": [15, 25],
+    "test": [15, 25]
+  },
+  "forbiddenDirectoryNames": ["utils", "helpers", "common", "misc"],
+  "exceptions": {
+    "packages/tokens/src/foundation/fonts.css": {
+      "ceiling": 1512,
+      "reason": "2026-11-22: Font face declarations with embedded subsets; remove when font assets move to a generated sheet."
+    },
+    "tests/e2e/playground/playground-specimens.spec.ts": {
+      "ceiling": 920,
+      "reason": "2026-11-30: Expanded specimen coverage for all 64 adapters; split by family when the registry adds browser-level grouping."
+    },
+    "tests/e2e/components/segmented-control.spec.ts": {
+      "ceiling": 740,
+      "reason": "2026-11-30: Additional keyboard and invalid-state coverage; split by interaction mode when the suite is next revised."
+    }
+  },
+  "directoryExceptions": {}
+}

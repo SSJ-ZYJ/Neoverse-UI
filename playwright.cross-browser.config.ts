@@ -1,29 +1,38 @@
 import { defineConfig, devices } from '@playwright/test';
 import baseConfig from './playwright.config';
 
-const playgroundPort = Number(process.env.NEOVERSE_UI_PLAYWRIGHT_PORT ?? 3100);
+const playgroundPort = Number(process.env.NEOVERSE_UI_PLAYWRIGHT_PORT ?? 3200);
 const playgroundBaseUrl = `http://127.0.0.1:${playgroundPort}`;
 
 export default defineConfig({
   ...baseConfig,
-  // The Playground catalogue runs infinite shimmer/pulse/spinner animations.
-  // WebKit's software compositor spends whole seconds per protocol round trip
-  // while they run, so interaction checks never reach a stable frame. The
-  // component stylesheets already disable them for this media preference.
+  // The component stylesheets already disable the Playground's infinite
+  // shimmer/pulse/spinner animations for this media preference, which keeps the
+  // software compositor responsive enough for interaction checks.
+  // Tests that assert a transition explicitly opt back into normal motion.
   use: { reducedMotion: 'reduce' },
-  // Chromium owns the platform release snapshots; this suite validates behavior.
-  ignoreSnapshots: true,
+  grepInvert: /@chromium-materials/,
   testMatch: [
-    '**/component-interactions.spec.ts',
-    '**/react-parity.spec.ts',
-    '**/audit-regressions.spec.ts',
-    '**/form-control-ax.spec.ts',
-    '**/form-control-behavior.spec.ts',
-    '**/choice-control-behavior.spec.ts',
-    '**/overlay-review-regressions.spec.ts',
-    '**/overlay-tracking.spec.ts',
-    '**/glass-scheduling.spec.ts',
-    '**/scrollbar-states.spec.ts',
+    '**/materials/materials.spec.ts',
+    '**/materials/material-scopes.spec.ts',
+    '**/materials/component-materials.spec.ts',
+    '**/materials/material-switching.spec.ts',
+    '**/components/forms.spec.ts',
+    '**/components/form-feedback.spec.ts',
+    '**/overlays/overlays.spec.ts',
+    '**/overlays/image-preview.spec.ts',
+    '**/overlays/command.spec.ts',
+    '**/overlays/overlay-layering.spec.ts',
+    '**/overlays/context-menu.spec.ts',
+    '**/components/navigation.spec.ts',
+    '**/components/dock-indicator.spec.ts',
+    '**/components/segmented-control.spec.ts',
+    '**/components/surfaces.spec.ts',
+    '**/components/scroll-area.spec.ts',
+    '**/motion/layout-size.spec.ts',
+    '**/motion/multiselect-tags.spec.ts',
+    '**/motion/motion.spec.ts',
+    '**/parity/parity.spec.ts',
   ],
   projects: [
     {

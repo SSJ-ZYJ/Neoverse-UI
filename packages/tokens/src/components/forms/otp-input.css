@@ -1,0 +1,20 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-otp-cell-size: var(--neoverse-space-10);
+    --neoverse-otp-cell-block-size: var(--neoverse-space-12);
+    --neoverse-otp-gap: var(--neoverse-space-2);
+    --neoverse-otp-separator-gap: var(--neoverse-space-3);
+    --neoverse-otp-cell-radius: var(--neoverse-form-control-radius);
+    --neoverse-otp-cell-background: var(--neoverse-form-control-background);
+    --neoverse-otp-cell-hover-background: var(--neoverse-form-control-hover-background);
+    --neoverse-otp-cell-focus-background: var(--neoverse-form-control-focus-background);
+    --neoverse-otp-cell-disabled-background: var(--neoverse-form-control-disabled-background);
+    --neoverse-otp-cell-foreground: var(--neoverse-form-control-foreground);
+    --neoverse-otp-cell-shadow: var(--neoverse-form-control-shadow);
+    --neoverse-otp-cell-focus-shadow: var(--neoverse-form-control-focus-shadow);
+    --neoverse-otp-cell-font-size: var(--neoverse-font-size-md);
+    --neoverse-otp-cell-font-weight: var(--neoverse-font-weight-semibold);
+    --neoverse-otp-separator-foreground: var(--neoverse-color-text-muted);
+    --neoverse-otp-separator-size: var(--neoverse-font-size-lg);
+  }
+}

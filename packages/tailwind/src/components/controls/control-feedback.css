@@ -1,0 +1,188 @@
+@layer components {
+  /* Breadcrumb links are not listed here: they draw their own animated plate,
+     but read the same quiet-control hover wash through their component token. */
+  :where(
+    .ui-button--ghost,
+    .ui-button[data-surface='none'],
+    .ui-segmented-control__option,
+    .ui-tabs__tab,
+    .ui-pagination__button,
+    .ui-input-number__step,
+    .ui-toast__dismiss,
+    .ui-image-preview__button,
+    .ui-command__close,
+    .ui-command__option,
+    .ui-select__option,
+    .ui-dropdown-menu__item,
+    .ui-context-menu__item
+  ) {
+    --neoverse-quiet-control-feedback: var(--neoverse-quiet-control-rest-feedback, transparent);
+
+    @media (hover: hover) {
+      &:hover:not(:active, :disabled, [aria-disabled='true']) {
+        --neoverse-quiet-control-feedback: var(--neoverse-control-ghost-hover-background);
+      }
+    }
+
+    &:active:not(:disabled, [aria-disabled='true']) {
+      --neoverse-quiet-control-feedback: var(--neoverse-control-ghost-active-background);
+      transition: none;
+    }
+  }
+
+  /* Menu rows can already own an open, selected or focused background. Keep
+     that layer and put the transient wash below the text, not over it. */
+  :where(.ui-dropdown-menu__item, .ui-context-menu__item, .ui-select__option, .ui-command__option) {
+    position: relative;
+    isolation: isolate;
+
+    &::after {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: inherit;
+      background-color: var(--neoverse-quiet-control-feedback);
+      pointer-events: none;
+      content: '';
+      transition: background-color var(--neoverse-motion-feedback-duration)
+        var(--neoverse-motion-feedback-easing);
+    }
+
+    &:active:not(:disabled, [aria-disabled='true'])::after {
+      transition: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &::after {
+        transition: none;
+      }
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  :where(.ui-tabs__list, .ui-pagination__pages, .ui-navigation-item, .ui-navigation-selection) {
+    --neoverse-control-selection-neutral-hover-image: linear-gradient(
+      var(--neoverse-control-selection-neutral-hover-wash),
+      var(--neoverse-control-selection-neutral-hover-wash)
+    );
+    --neoverse-control-selection-neutral-press-image: linear-gradient(
+      var(--neoverse-control-selection-neutral-press-wash),
+      var(--neoverse-control-selection-neutral-press-wash)
+    );
+  }
+
+  @media (hover: hover) and (forced-colors: none) {
+    @scope (.material-glass-scope) {
+      :is(
+          .ui-segmented-control:not(.material-frosted) .ui-segmented-control__option--active,
+          .ui-tabs:not([data-variant='underline'])
+            .ui-tabs__list:not(.material-frosted)
+            > .ui-tabs__tab--active,
+          .ui-pagination__button--current
+        ):hover:not(:active, :disabled, [aria-disabled='true']) {
+        color: var(
+          --neoverse-effect-choice-selected-hover-foreground,
+          var(--neoverse-effect-choice-selected-foreground)
+        );
+      }
+    }
+  }
+
+  :where(.ui-tabs__list, .ui-segmented-control) {
+    --neoverse-control-neutral-selection-fill: var(--neoverse-control-selection-neutral-fill);
+    --neoverse-control-neutral-selection-ink: var(--neoverse-control-selection-rest-ink);
+
+    @media (prefers-contrast: more) {
+      --neoverse-control-neutral-selection-fill: var(--neoverse-control-selection-strong-fill);
+      --neoverse-control-neutral-selection-ink: var(--neoverse-control-selection-strong-ink);
+    }
+  }
+
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *):where(
+        .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
+        .ui-tabs__tab,
+        .ui-pagination__button,
+        .ui-breadcrumb__link,
+        .ui-input-number__step,
+        .ui-toast__dismiss,
+        .ui-image-preview__button,
+        .ui-command__close,
+        .ui-command__option,
+        .ui-dropdown-menu__item,
+        .ui-context-menu__item,
+        .ui-select__option
+      ) {
+      --neoverse-control-ghost-hover-background: var(--neoverse-material-solid-hover);
+      --neoverse-control-ghost-active-background: var(--neoverse-material-solid-press);
+      --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
+    }
+
+    :where(:scope, :scope *).ui-breadcrumb__link {
+      --neoverse-breadcrumb-focus-color: var(--neoverse-material-solid-focus);
+      --neoverse-breadcrumb-link-plate-background: var(--neoverse-material-solid-hover);
+    }
+
+    :where(:scope, :scope *):where(.ui-dropdown-menu__item, .ui-context-menu__item) {
+      --neoverse-overlay-item-active-background: var(--neoverse-effect-overlay-row-solid-fill);
+    }
+
+    /* Keyboard focus paints the selection plate instead of the overlay's own
+       row, so the focused label, shortcut and marker take the paired selection
+       ink instead of their muted or accent colors. */
+    :where(:scope, :scope *):where(
+        .ui-dropdown-menu__item,
+        .ui-context-menu__item
+      ):focus-visible:not([data-neoverse-focus-origin='pointer']) {
+      --neoverse-context-menu-shortcut-foreground: var(--neoverse-material-solid-selection-text);
+      --neoverse-context-menu-check-foreground: var(--neoverse-material-solid-selection-text);
+      color: var(--neoverse-material-solid-selection-text);
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *):where(
+        .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
+        .ui-tabs__tab,
+        .ui-pagination__button,
+        .ui-breadcrumb__link,
+        .ui-input-number__step,
+        .ui-toast__dismiss,
+        .ui-image-preview__button,
+        .ui-command__close,
+        .ui-command__option,
+        .ui-dropdown-menu__item,
+        .ui-context-menu__item,
+        .ui-select__option
+      ) {
+      --neoverse-control-ghost-hover-background: var(--neoverse-material-frosted-hover);
+      --neoverse-control-ghost-active-background: var(--neoverse-material-frosted-press);
+      --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
+    }
+
+    :where(:scope, :scope *).ui-breadcrumb__link {
+      --neoverse-breadcrumb-focus-color: var(--neoverse-material-frosted-focus);
+      --neoverse-breadcrumb-link-plate-background: var(--neoverse-material-frosted-hover);
+    }
+
+    :where(:scope, :scope *):where(.ui-dropdown-menu__item, .ui-context-menu__item) {
+      --neoverse-overlay-item-active-background: var(--neoverse-material-frosted-selection);
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      :where(:scope, :scope *):where(.ui-dropdown-menu__item, .ui-context-menu__item) {
+        --neoverse-overlay-item-active-background: var(--neoverse-effect-overlay-row-solid-fill);
+      }
+    }
+
+    :where(:scope, :scope *):where(
+        .ui-dropdown-menu__item,
+        .ui-context-menu__item
+      ):focus-visible:not([data-neoverse-focus-origin='pointer']) {
+      --neoverse-context-menu-shortcut-foreground: var(--neoverse-material-frosted-selection-text);
+      --neoverse-context-menu-check-foreground: var(--neoverse-material-frosted-selection-text);
+      color: var(--neoverse-material-frosted-selection-text);
+    }
+  }
+}

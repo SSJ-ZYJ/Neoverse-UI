@@ -1,0 +1,228 @@
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
+import UiDivider from '../components/display/UiDivider.vue';
+import UiProgress from '../components/display/UiProgress.vue';
+import UiSpinner from '../components/display/UiSpinner.vue';
+import UiTag from '../components/display/UiTag.vue';
+import UiInputGroup from '../components/forms/UiInputGroup.vue';
+import UiNumberInput from '../components/forms/UiNumberInput.vue';
+import UiOTPInput from '../components/forms/UiOTPInput.vue';
+import UiSlider from '../components/forms/UiSlider.vue';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.innerHTML = '';
+});
+
+describe('expansion display controls', () => {
+  it('UiDivider exposes separator semantics and keeps decorative rules out of the tree', () => {
+    const divider = mount(UiDivider, { props: { variant: 'dashed' } });
+    expect(divider.attributes('role')).toBe('separator');
+    expect(divider.attributes('aria-orientation')).toBe('horizontal');
+    expect(divider.classes()).toContain('ui-divider--dashed');
+
+    const vertical = mount(UiDivider, {
+      props: { orientation: 'vertical', label: 'Section' },
+    });
+    expect(vertical.classes()).toEqual(
+      expect.arrayContaining(['ui-divider--vertical', 'ui-divider--label']),
+    );
+    expect(vertical.attributes('aria-orientation')).toBe('vertical');
+
+    const decorative = mount(UiDivider, { props: { decorative: true } });
+    expect(decorative.attributes('role')).toBeUndefined();
+    expect(decorative.attributes('aria-hidden')).toBe('true');
+  });
+
+  it('UiSpinner announces its label and hides the visible copy from duplicate reading', () => {
+    const wrapper = mount(UiSpinner, { props: { size: 'lg', label: 'Loading projects' } });
+    expect(wrapper.attributes('role')).toBe('status');
+    expect(wrapper.classes()).toContain('ui-spinner--lg');
+    expect(wrapper.get('.ui-spinner__label').text()).toBe('Loading projects');
+    expect(wrapper.find('.ui-spinner__label--hidden').exists()).toBe(false);
+
+    const unlabeled = mount(UiSpinner, { props: { ariaLabel: 'Loading' } });
+    expect(unlabeled.get('.ui-spinner__label--hidden').text()).toBe('Loading');
+  });
+
+  it('UiProgress clamps values and omits the current value while indeterminate', () => {
+    const wrapper = mount(UiProgress, { props: { value: 140, max: 100, showValue: true } });
+    expect(wrapper.attributes('aria-valuenow')).toBe('100');
+    expect(wrapper.attributes('aria-valuetext')).toBe('100%');
+    expect(wrapper.get('.ui-progress__fill').attributes('style')).toContain('inline-size: 100%');
+
+    const circular = mount(UiProgress, {
+      props: { variant: 'circular', value: 25, showValue: true },
+    });
+    expect(circular.find('.ui-progress__circular-fill').attributes('stroke-dashoffset')).toBe(
+      String(2 * Math.PI * 20 * 0.75),
+    );
+
+    const indeterminate = mount(UiProgress, { props: { indeterminate: true } });
+    expect(indeterminate.attributes('aria-valuenow')).toBeUndefined();
+    expect(indeterminate.classes()).toContain('ui-progress--indeterminate');
+  });
+
+  it('UiTag separates selection from removal and keeps the remove action labelled', async () => {
+    const wrapper = mount(UiTag, {
+      props: { selected: true, interactive: true, removable: true, removeLabel: 'Remove tag' },
+      slots: { default: 'Design' },
+    });
+    const action = wrapper.get('.ui-tag__action');
+    expect(action.attributes('aria-pressed')).toBe('true');
+    await action.trigger('click');
+    expect(wrapper.emitted('update:selected')).toEqual([[false]]);
+
+    const remove = wrapper.get('.ui-tag__remove');
+    expect(remove.attributes('aria-label')).toBe('Remove tag');
+    await remove.trigger('click');
+    expect(wrapper.emitted('remove')).toHaveLength(1);
+    expect(wrapper.emitted('update:selected')).toHaveLength(1);
+  });
+});
+
+describe('expansion form controls', () => {
+  it('UiSlider keeps range handles ordered and emits quantized values', async () => {
+    const wrapper = mount(UiSlider, {
+      props: { modelValue: [20, 60] as [number, number], min: 0, max: 100, step: 10 },
+    });
+    const inputs = wrapper.findAll('input[type="range"]');
+    expect(inputs).toHaveLength(2);
+
+    const start = inputs[0] as (typeof inputs)[number];
+    const end = inputs[1] as (typeof inputs)[number];
+    (start.element as HTMLInputElement).value = '80';
+    await start.trigger('input');
+    expect(wrapper.emitted('update:modelValue')).toEqual([[[60, 60]]]);
+
+    (end.element as HTMLInputElement).value = '40';
+    await end.trigger('change');
+    expect(wrapper.emitted('change')).toEqual([[[20, 40]]]);
+  });
+
+  it('UiSlider renders ticks and reflects a single value readout', () => {
+    const wrapper = mount(UiSlider, {
+      props: { modelValue: 30, min: 0, max: 100, step: 25, showTicks: true, showValue: true },
+    });
+    expect(wrapper.findAll('.ui-slider__tick')).toHaveLength(5);
+    expect(wrapper.get('.ui-slider__readout').text()).toBe('30');
+    expect(wrapper.find('input[type="range"]').attributes('aria-label')).toBe('Value');
+  });
+
+  it('UiSlider preserves fractional input and allows Tab to leave a readonly slider', async () => {
+    const wrapper = mount(UiSlider, {
+      props: {
+        modelValue: 1,
+        step: 'any',
+        inputId: 'zoom',
+        ariaValueText: '100%',
+      },
+    });
+    const input = wrapper.get('input');
+    expect(input.attributes('aria-label')).toBeUndefined();
+    expect(input.attributes('aria-valuetext')).toBe('100%');
+    await input.setValue('1.25');
+    expect(wrapper.emitted('update:modelValue')).toEqual([[1.25]]);
+
+    await wrapper.setProps({ readonly: true });
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
+    const arrow = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
+    expect(input.element.dispatchEvent(tab)).toBe(true);
+    expect(input.element.dispatchEvent(arrow)).toBe(false);
+  });
+
+  it('UiNumberInput clamps on commit, honours precision, and rejects non-numeric drafts', async () => {
+    const wrapper = mount(UiNumberInput, {
+      props: { modelValue: 3, min: 0, max: 10, step: 2, precision: 1 },
+    });
+    const input = wrapper.get('input');
+
+    await input.setValue('12');
+    await input.trigger('blur');
+    expect(wrapper.emitted('update:modelValue')).toContainEqual([10]);
+
+    await input.setValue('2.345');
+    await input.trigger('blur');
+    expect(wrapper.emitted('update:modelValue')).toContainEqual([2.3]);
+
+    await input.setValue('not a number');
+    await input.trigger('blur');
+    expect((input.element as HTMLInputElement).value).toBe('3.0');
+  });
+
+  it('UiNumberInput steps from the current draft with the arrow keys', async () => {
+    const wrapper = mount(UiNumberInput, {
+      props: { modelValue: 4, min: 0, max: 10, step: 2 },
+    });
+    const input = wrapper.get('input');
+    await input.trigger('keydown', { key: 'ArrowUp' });
+    expect(wrapper.emitted('update:modelValue')).toEqual([[6]]);
+    expect((input.element as HTMLInputElement).value).toBe('6');
+  });
+
+  it('UiNumberInput marks pointer activation and stepping without the Tab ring', async () => {
+    const wrapper = mount(UiNumberInput, { props: { modelValue: 3, max: 10 } });
+    const input = wrapper.get('input');
+    await input.trigger('pointerdown');
+    expect(input.attributes('data-neoverse-focus-origin')).toBe('pointer');
+    await input.trigger('blur');
+    expect(input.attributes('data-neoverse-focus-origin')).toBeUndefined();
+
+    await wrapper.get('.ui-input-number__step').trigger('click');
+    expect(input.attributes('data-neoverse-focus-origin')).toBe('pointer');
+    await input.trigger('blur');
+    expect(input.attributes('data-neoverse-focus-origin')).toBeUndefined();
+  });
+
+  it('UiInputGroup composes addons without owning the field value', () => {
+    const wrapper = mount(UiInputGroup, {
+      props: { ariaLabel: 'Project address' },
+      slots: {
+        prefix: '<span data-prefix>https://</span>',
+        default: '<input class="ui-input" data-control value="neoverse" />',
+        suffix: '<span data-suffix>.dev</span>',
+      },
+    });
+    expect(wrapper.element.tagName).toBe('FIELDSET');
+    expect(wrapper.attributes('aria-label')).toBe('Project address');
+    expect(wrapper.find('[data-prefix]').exists()).toBe(true);
+    expect(wrapper.find('[data-suffix]').exists()).toBe(true);
+    expect(wrapper.find('[data-control]').element).toBeInstanceOf(HTMLInputElement);
+  });
+
+  it('UiOTPInput distributes paste input and reports completion once', async () => {
+    const wrapper = mount(UiOTPInput, {
+      props: { modelValue: '', length: 6, separator: '-', groupSize: 3 },
+    });
+    const cells = wrapper.findAll('input.ui-otp__input');
+    expect(cells).toHaveLength(6);
+    expect(wrapper.findAll('.ui-otp__separator')).toHaveLength(1);
+
+    await cells[0]?.trigger('paste', {
+      clipboardData: { getData: () => '123456' },
+    });
+    expect(wrapper.emitted('update:modelValue')).toEqual([['123456']]);
+    expect(wrapper.emitted('complete')).toEqual([['123456']]);
+
+    await wrapper.setProps({ modelValue: '123' });
+    const updated = wrapper.findAll('input.ui-otp__input');
+    await updated[3]?.trigger('keydown', { key: 'Backspace' });
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['12']);
+  });
+
+  it('UiOTPInput sanitizes numeric input and moves focus forward', async () => {
+    const wrapper = mount(UiOTPInput, {
+      props: { modelValue: '', length: 4, mode: 'numeric' },
+      attachTo: document.body,
+    });
+    const cells = wrapper.findAll('input.ui-otp__input');
+    (cells[0]?.element as HTMLInputElement).value = 'a7';
+    await cells[0]?.trigger('input');
+    expect(wrapper.emitted('update:modelValue')).toEqual([['7']]);
+    await nextTick();
+    await nextTick();
+    expect(document.activeElement).toBe(cells[1]?.element);
+    wrapper.unmount();
+  });
+});

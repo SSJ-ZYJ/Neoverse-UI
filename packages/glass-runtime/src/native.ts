@@ -1,7 +1,11 @@
-import type { GlassRenderer } from './index';
+import {
+  canRenderGlassEdge,
+  glassSelector,
+  materialModeAttribute,
+} from './rendering/style-resolution.js';
+import type { GlassRenderer, GlassSuspendOptions } from './types.js';
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
-const selector = '.material-glass-subtle, .material-glass-elevated, .material-glass-immersive';
 const internalSelector = '[data-neoverse-glass-native-defs], [data-neoverse-particle-capture]';
 let rendererSequence = 0;
 type SharedMap = { id: string; node: SVGFilterElement; refs: number };
@@ -36,7 +40,7 @@ export function supportsNativeRefraction(document: Document): boolean {
 }
 
 /** The browser supplies the live composited backdrop, including DOM, canvas
- * and video. Only a local displacement vector map is cached, never its colour.
+ * and video. Only a local displacement vector map is cached, never its color.
  */
 export class NativeGlassRenderer implements GlassRenderer {
   private owners = new Map<HTMLElement, Owner>();
@@ -47,12 +51,12 @@ export class NativeGlassRenderer implements GlassRenderer {
   private media: MediaQueryList | undefined;
   private frame: number | undefined;
   private mounted = false;
+  private suspended = false;
   private previous: string | null = null;
   private readonly prefix = `nv-backdrop-${++rendererSequence}-`;
   private sequence = 0;
   constructor(
     private document: Document,
-    private eligible: (element: HTMLElement) => boolean,
     private claim: (renderer: GlassRenderer) => boolean,
     private release: (renderer: GlassRenderer) => void,
   ) {}
@@ -100,6 +104,7 @@ export class NativeGlassRenderer implements GlassRenderer {
           'hidden',
           'data-theme',
           'data-neoverse-glass-nesting',
+          materialModeAttribute,
           'data-surface',
         ],
       });
@@ -108,16 +113,29 @@ export class NativeGlassRenderer implements GlassRenderer {
     view?.addEventListener('resize', this.schedule);
     // No scroll listener or per-frame map updates. CSS local coordinates move
     // with their owner in the same compositor frame as the actual backdrop.
-    this.refresh();
+    if (!this.suspended) this.refresh();
   }
   private readonly schedule = (): void => {
     const view = this.document.defaultView;
-    if (!this.mounted || !view || this.frame !== undefined) return;
+    if (!this.mounted || this.suspended || !view || this.frame !== undefined) return;
     this.frame = view.requestAnimationFrame(() => {
       this.frame = undefined;
       this.refresh();
     });
   };
+  suspend(_options?: GlassSuspendOptions): void {
+    if (this.suspended) return;
+    this.suspended = true;
+    if (this.frame !== undefined) {
+      this.document.defaultView?.cancelAnimationFrame(this.frame);
+      this.frame = undefined;
+    }
+  }
+  resume(): void {
+    if (!this.suspended) return;
+    this.suspended = false;
+    this.refresh();
+  }
   refresh(): void {
     if (!this.mounted) return;
     if (this.media?.matches) {
@@ -127,10 +145,11 @@ export class NativeGlassRenderer implements GlassRenderer {
     }
     const view = this.document.defaultView;
     if (!view) return;
-    this.document.documentElement.setAttribute('data-neoverse-glass-renderer', 'native');
+    const candidates = this.document.querySelectorAll<HTMLElement>(glassSelector);
+    const getStyle = (element: Element) => view.getComputedStyle(element);
     const seen = new Set<HTMLElement>();
-    for (const element of this.document.querySelectorAll<HTMLElement>(selector)) {
-      if (element.closest(internalSelector) || !this.eligible(element)) continue;
+    for (const element of candidates) {
+      if (element.closest(internalSelector) || !canRenderGlassEdge(element, getStyle)) continue;
       let entry = this.owners.get(element);
       if (entry) {
         const current = element.style.getPropertyValue('backdrop-filter');
@@ -143,7 +162,7 @@ export class NativeGlassRenderer implements GlassRenderer {
         }
         this.restoreInline(element, entry);
       }
-      const style = view.getComputedStyle(element);
+      const style = getStyle(element);
       if (element.getClientRects().length === 0 || style.visibility === 'hidden') {
         if (entry) this.remove(element, entry);
         continue;
@@ -262,6 +281,14 @@ export class NativeGlassRenderer implements GlassRenderer {
       seen.add(element);
     }
     for (const [element, entry] of this.owners) if (!seen.has(element)) this.remove(element, entry);
+    if (this.owners.size === 0) {
+      // The last effective surface opted out or disappeared. Drop empty SVG
+      // defs as well as the document-wide renderer marker.
+      this.clear();
+      this.restoreAttribute();
+    } else {
+      this.document.documentElement.setAttribute('data-neoverse-glass-renderer', 'native');
+    }
   }
 
   private createMap(
@@ -424,6 +451,7 @@ export class NativeGlassRenderer implements GlassRenderer {
   destroy(): void {
     if (!this.mounted) return;
     this.mounted = false;
+    this.suspended = false;
     const view = this.document.defaultView;
     if (this.frame !== undefined) view?.cancelAnimationFrame(this.frame);
     this.frame = undefined;
@@ -436,3 +464,20 @@ export class NativeGlassRenderer implements GlassRenderer {
     this.release(this);
   }
 }
+
+export const createNativeGlassRenderer = (
+  document: Document,
+  activeRenderers: WeakMap<Document, GlassRenderer>,
+): GlassRenderer =>
+  new NativeGlassRenderer(
+    document,
+    (renderer) => {
+      const existing = activeRenderers.get(document);
+      if (existing && existing !== renderer) return false;
+      activeRenderers.set(document, renderer);
+      return true;
+    },
+    (renderer) => {
+      if (activeRenderers.get(document) === renderer) activeRenderers.delete(document);
+    },
+  );

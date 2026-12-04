@@ -1,0 +1,38 @@
+@layer neoverse.tokens {
+  :root {
+    /* Controls keep a shared visual geometry. Coarse pointers get a
+       transparent hit-area expansion in the component layer instead of a
+       larger painted control. */
+    --neoverse-control-hit-area: 0px;
+    --neoverse-control-touch-hit-area: 8px;
+
+    /* Compact grouped controls still need readable labels at a 16px root. */
+    --neoverse-control-compact-height: var(--neoverse-space-8);
+    --neoverse-control-compact-radius: var(--neoverse-radius-control-compact);
+    --neoverse-control-compact-line-height: normal;
+
+    /* Secondary and segmented controls share tier optics in both themes.
+       Ghost retains a transparent plane and shared interaction effects. */
+    --neoverse-control-secondary-border: var(--neoverse-color-border-default);
+    /* Compact controls own one 1px silhouette instead of borrowing the tier
+       material border. Light substitutes a fine hairline because its pale
+       canvas cannot separate a transparent plate; Dark keeps the glass rim. */
+    --neoverse-control-silhouette: var(--neoverse-color-border-subtle);
+    --neoverse-control-button-border: var(--neoverse-control-silhouette);
+    --neoverse-control-secondary-background: none;
+    /* The plate uses one background-color; no full-surface gradient. */
+    --neoverse-control-secondary-fill: var(--neoverse-material-glass-subtle-background);
+    --neoverse-control-secondary-hover-background: none;
+    --neoverse-control-secondary-hover-fill: var(--neoverse-control-secondary-fill);
+    --neoverse-control-secondary-shadow: var(--neoverse-effect-compact-rest-shadow);
+    --neoverse-control-secondary-hover-shadow: var(--neoverse-effect-compact-hover-shadow);
+    --neoverse-control-secondary-filter: var(--neoverse-material-filter-subtle);
+
+    /* Active and hover fields are shared by buttons and segmented controls. */
+    --neoverse-control-active-background: var(--neoverse-effect-selection-field);
+    --neoverse-control-active-border: transparent;
+    --neoverse-control-active-highlight: var(--neoverse-effect-selection-highlight);
+    --neoverse-control-active-shadow: var(--neoverse-effect-selection-shadow);
+    --neoverse-control-hover-background: var(--neoverse-effect-hover-field);
+  }
+}

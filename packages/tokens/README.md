@@ -1,5 +1,7 @@
 # @neoverse-ui/tokens
 
+[Chinese](README.zh-CN.md)
+
 Design tokens, CSS variables, and token-name maps for Neoverse UI.
 
 ```sh
@@ -13,6 +15,14 @@ Use the generated CSS variables with:
 ```
 
 TypeScript consumers can import the public token-name maps from `@neoverse-ui/tokens`.
+
+## Materials
+
+Neoverse-UI provides three equal, independent material families:
+
+- **Solid** (`cssVariables.material.solid`): opaque tonal surfaces, nested panel stepping, grouped controls, filled semantic actions, and status plates using native CSS.
+- **Frosted** (`cssVariables.material.frosted`): translucent surfaces with matte diffusion, role-based `backdrop-filter`, nested blur suppression, and opaque theme-owned fallbacks using native CSS only.
+- **Aurora Glass** (`cssVariables.material.glass` / `glassMaterial`): optical translucent glass with Light (`glass-subtle`), Standard (`glass-elevated`), and Immersive (`glass-immersive`) tiers.
 
 ## Aurora Glass
 
@@ -36,7 +46,7 @@ glassMaterial.tiers.immersive; // { en: 'Immersive', zh: Chinese tier name }
 `tiers` exports short tier names; combine them with `name` when a full material
 label is needed. The `zh` entries hold the localized Chinese names for
 consumers that display them in Chinese. CSS classes, variables, and existing
-TypeScript APIs retain their technical names. See [material standards](../../docs/material-standards.md)
+TypeScript APIs retain their technical names. See [material standards](../../docs/architecture/material-standards.md)
 for optical values and usage.
 
 For architecture, theme contracts, and contribution guidance, see the [Neoverse-UI repository](https://github.com/SSJ-ZYJ/Neoverse-UI).

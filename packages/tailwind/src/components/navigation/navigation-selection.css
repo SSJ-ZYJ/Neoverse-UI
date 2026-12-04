@@ -1,0 +1,188 @@
+@layer components {
+  .ui-navigation-selection-track {
+    position: relative;
+  }
+
+  .ui-navigation-selection-track .ui-navigation-item {
+    z-index: 1;
+  }
+
+  .ui-navigation-selection {
+    position: absolute;
+    z-index: 0;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    width: var(--neoverse-selection-width, 0);
+    height: var(--neoverse-selection-height, 0);
+    border-radius: var(
+      --neoverse-navigation-selection-radius,
+      var(--neoverse-radius-control-compact)
+    );
+    background-image: var(
+      --neoverse-navigation-selection-image,
+      var(--neoverse-navigation-item-active-background)
+    );
+    background-color: var(
+      --neoverse-navigation-selection-fill,
+      var(--neoverse-navigation-item-active-fill)
+    );
+    background-repeat: no-repeat;
+    box-shadow: var(--neoverse-navigation-item-active-shadow);
+    -webkit-backdrop-filter: var(--neoverse-navigation-item-filter);
+    backdrop-filter: var(--neoverse-navigation-item-filter);
+    transform: translate(
+      var(--neoverse-selection-offset, 0),
+      var(--neoverse-selection-block-offset, 0)
+    );
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ui-navigation-selection--flat {
+    background-image: none;
+    background-color: var(--neoverse-navigation-item-active-fill);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .ui-navigation-selection[data-ready='true'] {
+    opacity: 1;
+    transition:
+      transform var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
+      width var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
+      height var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
+      background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-navigation-selection[data-ready='true'][data-instant] {
+    transition: none;
+  }
+
+  @media (hover: hover) {
+    :is(.ui-dock > .ui-control-surface__group--primary, .ui-navigation-selection-track):has(
+        .ui-navigation-item--active:hover:not(:active, :disabled, [aria-disabled='true'])
+      )
+      .ui-navigation-selection {
+      --neoverse-navigation-selection-image: var(
+        --neoverse-navigation-selection-hover-image,
+        var(--neoverse-navigation-item-active-hover-background)
+      );
+      --neoverse-navigation-selection-fill: var(--neoverse-navigation-item-active-hover-fill);
+      --neoverse-navigation-selection-opaque-fill: var(
+        --neoverse-navigation-item-active-hover-fill-opaque
+      );
+    }
+  }
+
+  :is(.ui-dock > .ui-control-surface__group--primary, .ui-navigation-selection-track):has(
+      .ui-navigation-item--active:active:not(:disabled, [aria-disabled='true'])
+    )
+    .ui-navigation-selection {
+    --neoverse-navigation-selection-image: var(
+      --neoverse-navigation-selection-press-image,
+      var(--neoverse-navigation-item-active-press-background)
+    );
+    --neoverse-navigation-selection-fill: var(--neoverse-navigation-item-active-press-fill);
+    --neoverse-navigation-selection-opaque-fill: var(
+      --neoverse-navigation-item-active-press-fill-opaque
+    );
+    transition-property: transform, width, height;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-navigation-selection[data-ready='true'] {
+      transition: none;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .ui-navigation-selection {
+      background-color: var(
+        --neoverse-navigation-selection-opaque-fill,
+        var(--neoverse-navigation-item-active-fill-opaque)
+      );
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    .ui-navigation-selection {
+      --neoverse-navigation-selection-hover-image: var(
+        --neoverse-control-selection-neutral-hover-image
+      );
+      --neoverse-navigation-selection-press-image: var(
+        --neoverse-control-selection-neutral-press-image
+      );
+      background-image: var(--neoverse-navigation-selection-image, none);
+      background-color: var(--neoverse-navigation-solid-selection-fill);
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    @media (prefers-contrast: more) {
+      .ui-navigation-selection {
+        background-color: var(--neoverse-control-selection-strong-fill);
+      }
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    .ui-navigation-selection {
+      --neoverse-navigation-selection-hover-image: var(
+        --neoverse-control-selection-neutral-hover-image
+      );
+      --neoverse-navigation-selection-press-image: var(
+        --neoverse-control-selection-neutral-press-image
+      );
+      background-image: var(--neoverse-navigation-selection-image, none);
+      background-color: var(--neoverse-navigation-frosted-selection-fallback);
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+
+      @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
+        background-color: var(--neoverse-navigation-frosted-selection-fill);
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .ui-navigation-selection {
+        background-color: var(--neoverse-navigation-frosted-selection-fallback);
+      }
+    }
+
+    @media (prefers-contrast: more) {
+      .ui-navigation-selection {
+        background-color: var(--neoverse-control-selection-strong-fill);
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ui-navigation-selection {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: none) {
+    .ui-navigation-selection-track:has(.ui-navigation-selection[data-ready='true'])
+      .ui-navigation-item--active.ui-button--ghost,
+    .ui-dock[data-neoverse-navigation-indicator-ready='true']
+      > .ui-control-surface__group--primary:has(> .ui-control-surface__indicator--selection)
+      .ui-navigation-item--active.ui-button--ghost {
+      background-image: none;
+      background-color: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}

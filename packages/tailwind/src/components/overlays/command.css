@@ -1,0 +1,303 @@
+@layer components {
+  .ui-command {
+    --neoverse-command-presence-timing: var(--neoverse-motion-exit-duration)
+      var(--neoverse-motion-exit-easing);
+    inset: 0;
+    inline-size: 100vw;
+    block-size: 100dvh;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--neoverse-color-text-primary);
+  }
+
+  .ui-command::backdrop {
+    background: var(--neoverse-dialog-scrim);
+    opacity: 0;
+    transition: opacity var(--neoverse-command-presence-timing);
+  }
+
+  .ui-command[open] {
+    display: grid;
+    justify-items: center;
+    align-items: start;
+    padding-block-start: 12vh;
+  }
+
+  .ui-command[open]:not([data-neoverse-closing]) {
+    --neoverse-command-presence-timing: var(--neoverse-motion-enter-duration)
+      var(--neoverse-motion-enter-easing);
+  }
+
+  .ui-command__panel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    inline-size: min(var(--neoverse-command-inline-size), calc(100vw - var(--neoverse-space-8)));
+    max-block-size: var(--neoverse-command-max-block-size);
+    overflow: hidden;
+    border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
+      var(--neoverse-color-border-subtle);
+    border-radius: var(--neoverse-radius-card);
+    background: var(--neoverse-overlay-background);
+    background-image: var(--neoverse-effect-overlay-sheen);
+    box-shadow: var(--neoverse-overlay-shadow);
+    -webkit-backdrop-filter: var(--neoverse-overlay-filter);
+    backdrop-filter: var(--neoverse-overlay-filter);
+    opacity: 0;
+    scale: var(--neoverse-motion-scale-near);
+    transform-origin: top center;
+    --neoverse-command-panel-transition:
+      opacity var(--neoverse-command-presence-timing), scale var(--neoverse-command-presence-timing);
+    transition: var(--neoverse-command-panel-transition);
+  }
+
+  .ui-command[open]:not([data-neoverse-closing])::backdrop,
+  .ui-command[open]:not([data-neoverse-closing]) .ui-command__panel {
+    opacity: 1;
+  }
+
+  .ui-command[open]:not([data-neoverse-closing]) .ui-command__panel {
+    scale: none;
+  }
+
+  @starting-style {
+    .ui-command[open]:not([data-neoverse-closing])::backdrop,
+    .ui-command[open]:not([data-neoverse-closing]) .ui-command__panel {
+      opacity: 0;
+    }
+
+    .ui-command[open]:not([data-neoverse-closing]) .ui-command__panel {
+      scale: var(--neoverse-motion-scale-near);
+    }
+  }
+
+  .ui-command__search {
+    display: flex;
+    align-items: center;
+    gap: var(--neoverse-space-2);
+    padding-inline: var(--neoverse-space-3);
+    border-block-end: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
+      var(--neoverse-color-border-subtle);
+  }
+
+  .ui-command__search-glyph {
+    inline-size: var(--neoverse-icon-size-md);
+    block-size: var(--neoverse-icon-size-md);
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--neoverse-border-width-strong);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--neoverse-color-text-muted);
+  }
+
+  .ui-command__input {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    block-size: var(--neoverse-command-input-height);
+    padding: 0;
+    border: 0;
+    outline: none;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+  }
+
+  .ui-command__input::placeholder {
+    color: var(--neoverse-color-text-muted);
+  }
+
+  .ui-command__close {
+    background-color: var(--neoverse-quiet-control-feedback);
+    transition: background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--neoverse-command-input-height);
+    block-size: var(--neoverse-command-input-height);
+    padding: 0;
+    border: 0;
+    border-radius: var(--neoverse-command-option-radius);
+    color: var(--neoverse-command-shortcut-foreground);
+    cursor: pointer;
+  }
+
+  .ui-command__close:focus-visible {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
+  }
+
+  .ui-command__close-glyph {
+    inline-size: var(--neoverse-icon-size-sm);
+    block-size: var(--neoverse-icon-size-sm);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--neoverse-border-width-strong);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ui-command__list {
+    margin: 0;
+    padding: var(--neoverse-command-list-padding);
+    overflow: auto;
+    list-style: none;
+  }
+
+  .ui-command__group + .ui-command__group {
+    margin-block-start: var(--neoverse-space-1);
+  }
+
+  .ui-command__group-label {
+    padding-block: var(--neoverse-space-2);
+    padding-inline: var(--neoverse-space-3);
+    color: var(--neoverse-command-group-foreground);
+    font-size: var(--neoverse-typography-caption-size);
+    line-height: var(--neoverse-typography-caption-line-height);
+    font-weight: var(--neoverse-font-weight-semibold);
+    letter-spacing: var(--neoverse-letter-spacing-wide);
+    text-transform: uppercase;
+  }
+
+  .ui-command__option {
+    display: flex;
+    align-items: center;
+    gap: var(--neoverse-space-2);
+    inline-size: 100%;
+    padding-block: var(--neoverse-command-option-padding-block);
+    padding-inline: var(--neoverse-command-option-padding-inline);
+    border: 0;
+    border-radius: var(--neoverse-command-option-radius);
+    color: inherit;
+    background-color: transparent;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .ui-command__option[data-active]:not(:disabled) {
+    background-color: var(--neoverse-command-option-active-background);
+  }
+
+  @media (forced-colors: active) {
+    .ui-command__option[data-active]:not(:disabled) {
+      outline: var(--neoverse-focus-ring-width) solid Highlight;
+      outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
+    }
+  }
+
+  .ui-command__option:disabled {
+    color: var(--neoverse-color-text-disabled);
+    cursor: not-allowed;
+  }
+
+  .ui-command__option-copy {
+    display: grid;
+    gap: var(--neoverse-space-0);
+    min-inline-size: 0;
+    flex: 1 1 auto;
+  }
+
+  .ui-command__option-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ui-command__option-description {
+    overflow: hidden;
+    color: var(--neoverse-color-text-secondary);
+    font-size: var(--neoverse-typography-caption-size);
+    line-height: var(--neoverse-typography-caption-line-height);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ui-command__shortcut {
+    flex: 0 0 auto;
+    color: var(--neoverse-command-shortcut-foreground);
+    font-family: var(--neoverse-typography-code-font-family);
+    font-size: var(--neoverse-font-size-2xs);
+  }
+
+  .ui-command__empty {
+    padding-block: var(--neoverse-space-12);
+    padding-inline: var(--neoverse-space-4);
+    color: var(--neoverse-command-empty-foreground);
+    font-size: var(--neoverse-typography-body-sm-size);
+    line-height: var(--neoverse-typography-body-sm-line-height);
+    text-align: center;
+  }
+
+  :is(.ui-command__close-glyph, .ui-command__option-copy, .ui-command__shortcut) {
+    transition: scale var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.ui-command__close, .ui-command__option):active:not(:disabled)
+      > :is(.ui-command__close-glyph, .ui-command__option-copy, .ui-command__shortcut) {
+      scale: var(--neoverse-effect-press-scale);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-command::backdrop,
+    .ui-command__panel,
+    .ui-command__close,
+    .ui-command__option {
+      transition: none;
+    }
+  }
+}
+
+@layer utilities {
+  @scope (.material-scopes) {
+    @media (prefers-reduced-motion: no-preference) {
+      .ui-command__panel.material-recipe-glass-elevated:not(.ui-button) {
+        transition: var(--neoverse-material-transition), var(--neoverse-command-panel-transition);
+      }
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *).ui-command__panel.material-recipe-auto {
+      border-color: transparent;
+      background-image: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    :where(:scope, :scope *).ui-command__search {
+      border-block-end-color: var(--neoverse-material-solid-divider);
+    }
+
+    :where(:scope, :scope *).ui-command__option {
+      --neoverse-command-option-active-background: var(--neoverse-effect-overlay-row-solid-fill);
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *).ui-command__panel.material-recipe-auto {
+      background-image: none;
+    }
+
+    :where(:scope, :scope *).ui-command__search {
+      border-block-end-color: var(--neoverse-material-frosted-divider);
+    }
+
+    :where(:scope, :scope *).ui-command__option {
+      --neoverse-command-option-active-background: var(--neoverse-material-frosted-selection);
+
+      @media (prefers-reduced-transparency: reduce) {
+        --neoverse-command-option-active-background: var(--neoverse-effect-overlay-row-solid-fill);
+      }
+    }
+  }
+}

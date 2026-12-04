@@ -1,0 +1,321 @@
+@layer utilities {
+  /* The immersive utility renders the same rail as the UiScrollbar overlay:
+     the canvas shows through the lane, and the thumb reuses the overlay's
+     widths, gradient, edge, and glow. One opt-in class therefore reads the
+     same on a document and on a nested container. The descendant selectors
+     keep that coverage for nested scroll containers in a Playground surface.
+     A native lane cannot repaint on rail hover, so the lane stays transparent
+     and the thumb carries every interaction state, as the overlay does at
+     rest. */
+
+  /* Standard scrollbar properties disable the WebKit pseudo-elements in
+     Chromium, which would flatten the rail to the platform "thin" bar. They are
+     therefore scoped to engines without those pseudo-elements. */
+  @supports not selector(::-webkit-scrollbar) {
+    .scrollbar-immersive,
+    .scrollbar-immersive * {
+      scrollbar-color: var(--neoverse-scrollbar-immersive-thumb) transparent;
+      scrollbar-width: thin;
+    }
+  }
+
+  .scrollbar-immersive::-webkit-scrollbar,
+  .scrollbar-immersive *::-webkit-scrollbar {
+    width: var(--neoverse-scrollbar-immersive-size);
+    height: var(--neoverse-scrollbar-immersive-size);
+  }
+
+  .scrollbar-immersive::-webkit-scrollbar-track,
+  .scrollbar-immersive *::-webkit-scrollbar-track {
+    border: var(--neoverse-scrollbar-immersive-rail-inset) solid transparent;
+    border-radius: var(--neoverse-radius-pill);
+    background-clip: padding-box;
+  }
+
+  /* Inset the native scrollbar rail away from rounded corners so thumbs stay on
+     the straight segment at both ends of cards, panels, and overlays. */
+  .scrollbar-immersive::-webkit-scrollbar-track:vertical,
+  .scrollbar-immersive *::-webkit-scrollbar-track:vertical {
+    margin-block: var(--neoverse-scrollbar-immersive-track-margin);
+  }
+
+  .scrollbar-immersive::-webkit-scrollbar-track:horizontal,
+  .scrollbar-immersive *::-webkit-scrollbar-track:horizontal {
+    margin-inline: var(--neoverse-scrollbar-immersive-track-margin);
+  }
+
+  .scrollbar-immersive::-webkit-scrollbar-thumb,
+  .scrollbar-immersive *::-webkit-scrollbar-thumb {
+    min-height: var(--neoverse-scrollbar-immersive-thumb-min-length);
+    border: var(--neoverse-scrollbar-immersive-thumb-border-width) solid transparent;
+    border-radius: var(--neoverse-radius-pill);
+    background: var(--neoverse-scrollbar-immersive-thumb-background);
+    background-clip: padding-box;
+    box-shadow: var(--neoverse-scrollbar-immersive-thumb-edge);
+  }
+
+  @media (hover: hover) {
+    .scrollbar-immersive::-webkit-scrollbar-thumb:hover,
+    .scrollbar-immersive *::-webkit-scrollbar-thumb:hover {
+      border-width: var(--neoverse-scrollbar-immersive-thumb-hover-border-width);
+      background: var(--neoverse-scrollbar-immersive-thumb-hover-background);
+      background-clip: padding-box;
+    }
+  }
+
+  .scrollbar-immersive::-webkit-scrollbar-thumb:active,
+  .scrollbar-immersive *::-webkit-scrollbar-thumb:active {
+    border-width: var(--neoverse-scrollbar-immersive-thumb-hover-border-width);
+    background: var(--neoverse-scrollbar-immersive-thumb-active-background);
+    background-clip: padding-box;
+  }
+
+  .scrollbar-immersive::-webkit-scrollbar-button,
+  .scrollbar-immersive *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .scrollbar-immersive::-webkit-scrollbar-corner,
+  .scrollbar-immersive *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  @media (forced-colors: active) {
+    .scrollbar-immersive,
+    .scrollbar-immersive * {
+      scrollbar-color: auto;
+    }
+
+    .scrollbar-immersive::-webkit-scrollbar-track,
+    .scrollbar-immersive *::-webkit-scrollbar-track {
+      border-color: transparent;
+      background: Canvas;
+    }
+
+    .scrollbar-immersive::-webkit-scrollbar-thumb,
+    .scrollbar-immersive *::-webkit-scrollbar-thumb {
+      border-color: Canvas;
+      background: ButtonText;
+      box-shadow: none;
+    }
+  }
+
+  .ui-scrollbar-target {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .ui-scrollbar-target::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  /* A server-rendered rail hides the native bar before hydration, so the first
+     paint never shows a native-then-immersive swap. The ownership class above
+     still covers client-only renders; scripting-off pages keep native bars
+     because a rail cannot reveal itself without the runtime. */
+  @media (scripting: enabled) {
+    html:has(.ui-scrollbar[data-hide-native='true']) {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    html:has(.ui-scrollbar[data-hide-native='true'])::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+  }
+
+  .ui-scrollbar {
+    --ui-scrollbar-inset: var(--neoverse-scrollbar-overlay-inset-block);
+    position: fixed;
+    z-index: var(--neoverse-layout-layer-toast);
+    top: max(var(--ui-scrollbar-inset), env(safe-area-inset-top));
+    right: max(var(--neoverse-scrollbar-overlay-inset-inline), env(safe-area-inset-right));
+    bottom: max(var(--ui-scrollbar-inset), env(safe-area-inset-bottom));
+    width: var(--neoverse-scrollbar-immersive-size);
+    border-radius: var(--neoverse-radius-pill);
+    cursor: pointer;
+    user-select: none;
+    transition:
+      opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+      background var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-scrollbar--dragging {
+    background: var(--neoverse-scrollbar-immersive-track);
+  }
+
+  .ui-scrollbar__thumb {
+    position: absolute;
+    left: 50%;
+    width: var(--neoverse-scrollbar-overlay-thumb-width);
+    border-radius: var(--neoverse-radius-pill);
+    background: var(--neoverse-scrollbar-immersive-thumb-background);
+    box-shadow: var(--neoverse-scrollbar-immersive-thumb-edge);
+    cursor: grab;
+    touch-action: none;
+    transform: translateX(-50%);
+    transition:
+      width var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+      background var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-scrollbar--dragging .ui-scrollbar__thumb {
+    width: var(--neoverse-scrollbar-overlay-thumb-width-hover);
+    background: var(--neoverse-scrollbar-immersive-thumb-hover-background);
+  }
+
+  @media (hover: hover) {
+    .ui-scrollbar:hover {
+      background: var(--neoverse-scrollbar-immersive-track);
+    }
+    .ui-scrollbar:hover:not(.ui-scrollbar--dragging) .ui-scrollbar__thumb {
+      width: var(--neoverse-scrollbar-overlay-thumb-width-hover);
+      background: var(--neoverse-scrollbar-immersive-thumb-hover-background);
+    }
+  }
+
+  .ui-scrollbar--dragging .ui-scrollbar__thumb {
+    background: var(--neoverse-scrollbar-immersive-thumb-active-background);
+    cursor: grabbing;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-scrollbar,
+    .ui-scrollbar__thumb {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ui-scrollbar__thumb {
+      background: ButtonText;
+      box-shadow: none;
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    @media (forced-colors: none) {
+      @supports not selector(::-webkit-scrollbar) {
+        :where(:scope, :scope *):is(.scrollbar-immersive, .scrollbar-immersive *) {
+          scrollbar-color: var(--neoverse-material-solid-field-edge) transparent;
+        }
+      }
+
+      :where(:scope, :scope *):is(
+          .scrollbar-immersive,
+          .scrollbar-immersive *
+        )::-webkit-scrollbar-thumb {
+        background: var(--neoverse-material-solid-field-edge);
+        background-clip: padding-box;
+        box-shadow: none;
+      }
+
+      .ui-scrollbar__thumb {
+        background: var(--neoverse-material-solid-field-edge);
+        background-clip: padding-box;
+        box-shadow: none;
+      }
+
+      @media (hover: hover) {
+        :where(:scope, :scope *):is(
+            .scrollbar-immersive,
+            .scrollbar-immersive *
+          )::-webkit-scrollbar-thumb:hover {
+          background-color: var(--neoverse-color-text-secondary);
+        }
+
+        .ui-scrollbar:hover:not(.ui-scrollbar--dragging) .ui-scrollbar__thumb {
+          background-color: var(--neoverse-color-text-secondary);
+        }
+      }
+
+      :where(:scope, :scope *):is(
+          .scrollbar-immersive,
+          .scrollbar-immersive *
+        )::-webkit-scrollbar-thumb:active {
+        background-color: var(--neoverse-color-text-primary);
+      }
+
+      .ui-scrollbar--dragging .ui-scrollbar__thumb {
+        background-color: var(--neoverse-color-text-primary);
+      }
+
+      .ui-scrollbar--dragging {
+        background: var(--neoverse-material-solid-hover);
+      }
+
+      @media (hover: hover) {
+        .ui-scrollbar:hover {
+          background: var(--neoverse-material-solid-hover);
+        }
+      }
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    @media (forced-colors: none) {
+      @supports not selector(::-webkit-scrollbar) {
+        :where(:scope, :scope *):is(.scrollbar-immersive, .scrollbar-immersive *) {
+          scrollbar-color: var(--neoverse-material-frosted-border-strong) transparent;
+        }
+      }
+
+      :where(:scope, :scope *):is(
+          .scrollbar-immersive,
+          .scrollbar-immersive *
+        )::-webkit-scrollbar-thumb {
+        background: var(--neoverse-material-frosted-border-strong);
+        background-clip: padding-box;
+        box-shadow: none;
+      }
+
+      .ui-scrollbar__thumb {
+        background: var(--neoverse-material-frosted-border-strong);
+        background-clip: padding-box;
+        box-shadow: none;
+      }
+
+      @media (hover: hover) {
+        :where(:scope, :scope *):is(
+            .scrollbar-immersive,
+            .scrollbar-immersive *
+          )::-webkit-scrollbar-thumb:hover {
+          background-color: var(--neoverse-color-text-secondary);
+        }
+
+        .ui-scrollbar:hover:not(.ui-scrollbar--dragging) .ui-scrollbar__thumb {
+          background-color: var(--neoverse-color-text-secondary);
+        }
+      }
+
+      :where(:scope, :scope *):is(
+          .scrollbar-immersive,
+          .scrollbar-immersive *
+        )::-webkit-scrollbar-thumb:active {
+        background-color: var(--neoverse-color-text-primary);
+      }
+
+      .ui-scrollbar--dragging .ui-scrollbar__thumb {
+        background-color: var(--neoverse-color-text-primary);
+      }
+
+      .ui-scrollbar--dragging {
+        background: var(--neoverse-material-frosted-hover);
+      }
+
+      @media (hover: hover) {
+        .ui-scrollbar:hover {
+          background: var(--neoverse-material-frosted-hover);
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,181 @@
+/* Shared prose optical and tonal mixes. Component prose tokens alias these
+   recipes instead of declaring independent color mixes or gradients. */
+@layer neoverse.tokens {
+  :root {
+    --neoverse-effect-prose-quote-rule: color-mix(
+      in srgb,
+      var(--neoverse-color-text-muted) 56%,
+      transparent
+    );
+    --neoverse-effect-prose-quote-nested-rule: color-mix(
+      in srgb,
+      var(--neoverse-color-text-muted) 36%,
+      transparent
+    );
+    --neoverse-effect-prose-code-header-background: color-mix(
+      in srgb,
+      var(--neoverse-color-text-secondary) 6%,
+      transparent
+    );
+    --neoverse-effect-prose-code-line-number: color-mix(
+      in srgb,
+      var(--neoverse-color-text-muted) 72%,
+      transparent
+    );
+    --neoverse-effect-prose-code-highlight: color-mix(
+      in srgb,
+      var(--neoverse-color-accent-primary) 12%,
+      transparent
+    );
+    --neoverse-effect-prose-code-diff-add: color-mix(
+      in srgb,
+      var(--neoverse-color-status-success) 14%,
+      transparent
+    );
+    --neoverse-effect-prose-code-diff-remove: color-mix(
+      in srgb,
+      var(--neoverse-color-status-danger) 14%,
+      transparent
+    );
+    --neoverse-effect-code-copy-success-field: color-mix(
+      in srgb,
+      var(--neoverse-effect-status-success-text) 16%,
+      transparent
+    );
+    --neoverse-effect-code-copy-success-ring: color-mix(
+      in srgb,
+      var(--neoverse-effect-status-success-text) 42%,
+      transparent
+    );
+    --neoverse-effect-prose-rule-strong: color-mix(
+      in srgb,
+      var(--neoverse-color-text-muted) 44%,
+      transparent
+    );
+    --neoverse-effect-prose-rule-fade: linear-gradient(
+      90deg,
+      transparent,
+      var(--neoverse-divider-color, var(--neoverse-effect-prose-rule-strong)),
+      transparent
+    );
+    --neoverse-effect-prose-rule-dot: color-mix(
+      in srgb,
+      var(--neoverse-color-text-muted) 68%,
+      transparent
+    );
+  }
+
+  /* Compose callout surface tints at callout owners so light/dark and nested
+     material scopes stay live without duplicating recipes in component CSS. */
+  :root,
+  :where(
+    .neoverse-callout,
+    .neoverse-prose .markdown-alert,
+    .neoverse-prose [data-callout],
+    .neoverse-prose blockquote[data-alert]
+  ) {
+    --neoverse-effect-prose-callout-note-background: color-mix(
+      in srgb,
+      var(--neoverse-color-status-info) 11%,
+      var(--neoverse-surface-inset-rest-background)
+    );
+    --neoverse-effect-prose-callout-tip-background: color-mix(
+      in srgb,
+      var(--neoverse-color-status-success) 11%,
+      var(--neoverse-surface-inset-rest-background)
+    );
+    --neoverse-effect-prose-callout-important-background: color-mix(
+      in srgb,
+      var(--neoverse-color-accent-tertiary) 12%,
+      var(--neoverse-surface-inset-rest-background)
+    );
+    --neoverse-effect-prose-callout-warning-background: color-mix(
+      in srgb,
+      var(--neoverse-color-status-warning) 13%,
+      var(--neoverse-surface-inset-rest-background)
+    );
+    --neoverse-effect-prose-callout-caution-background: color-mix(
+      in srgb,
+      var(--neoverse-color-status-danger) 11%,
+      var(--neoverse-surface-inset-rest-background)
+    );
+
+    --neoverse-effect-prose-callout-solid-note: color-mix(
+      in srgb,
+      var(--neoverse-color-status-info) 12%,
+      var(--neoverse-material-solid-inset)
+    );
+    --neoverse-effect-prose-callout-solid-tip: color-mix(
+      in srgb,
+      var(--neoverse-color-status-success) 12%,
+      var(--neoverse-material-solid-inset)
+    );
+    --neoverse-effect-prose-callout-solid-important: color-mix(
+      in srgb,
+      var(--neoverse-color-accent-tertiary) 12%,
+      var(--neoverse-material-solid-inset)
+    );
+    --neoverse-effect-prose-callout-solid-warning: color-mix(
+      in srgb,
+      var(--neoverse-color-status-warning) 14%,
+      var(--neoverse-material-solid-inset)
+    );
+    --neoverse-effect-prose-callout-solid-caution: color-mix(
+      in srgb,
+      var(--neoverse-color-status-danger) 12%,
+      var(--neoverse-material-solid-inset)
+    );
+
+    --neoverse-effect-prose-callout-frosted-note: color-mix(
+      in srgb,
+      var(--neoverse-color-status-info) 13%,
+      var(--neoverse-frosted-nested-field-fill, var(--neoverse-material-frosted-field-fill))
+    );
+    --neoverse-effect-prose-callout-frosted-tip: color-mix(
+      in srgb,
+      var(--neoverse-color-status-success) 13%,
+      var(--neoverse-frosted-nested-field-fill, var(--neoverse-material-frosted-field-fill))
+    );
+    --neoverse-effect-prose-callout-frosted-important: color-mix(
+      in srgb,
+      var(--neoverse-color-accent-tertiary) 14%,
+      var(--neoverse-frosted-nested-field-fill, var(--neoverse-material-frosted-field-fill))
+    );
+    --neoverse-effect-prose-callout-frosted-warning: color-mix(
+      in srgb,
+      var(--neoverse-color-status-warning) 15%,
+      var(--neoverse-frosted-nested-field-fill, var(--neoverse-material-frosted-field-fill))
+    );
+    --neoverse-effect-prose-callout-frosted-caution: color-mix(
+      in srgb,
+      var(--neoverse-color-status-danger) 13%,
+      var(--neoverse-frosted-nested-field-fill, var(--neoverse-material-frosted-field-fill))
+    );
+
+    --neoverse-effect-prose-callout-frosted-note-fallback: color-mix(
+      in srgb,
+      var(--neoverse-color-status-info) 13%,
+      var(--neoverse-material-frosted-field-fallback)
+    );
+    --neoverse-effect-prose-callout-frosted-tip-fallback: color-mix(
+      in srgb,
+      var(--neoverse-color-status-success) 13%,
+      var(--neoverse-material-frosted-field-fallback)
+    );
+    --neoverse-effect-prose-callout-frosted-important-fallback: color-mix(
+      in srgb,
+      var(--neoverse-color-accent-tertiary) 14%,
+      var(--neoverse-material-frosted-field-fallback)
+    );
+    --neoverse-effect-prose-callout-frosted-warning-fallback: color-mix(
+      in srgb,
+      var(--neoverse-color-status-warning) 15%,
+      var(--neoverse-material-frosted-field-fallback)
+    );
+    --neoverse-effect-prose-callout-frosted-caution-fallback: color-mix(
+      in srgb,
+      var(--neoverse-color-status-danger) 13%,
+      var(--neoverse-material-frosted-field-fallback)
+    );
+  }
+}

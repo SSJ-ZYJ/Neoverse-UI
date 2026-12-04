@@ -1,0 +1,62 @@
+@layer components {
+  .ui-toc {
+    min-inline-size: 0;
+  }
+
+  .ui-toc__list {
+    display: grid;
+    gap: var(--neoverse-toc-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ui-toc__link.ui-navigation-item {
+    display: flex;
+    height: auto;
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .ui-toc__link > :first-child {
+    margin-inline-start: calc(var(--ui-toc-level, 0) * var(--neoverse-toc-indent));
+  }
+
+  .ui-toc__link .ui-navigation-item__label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .ui-toc__bullet {
+    box-sizing: border-box;
+    inline-size: var(--neoverse-toc-bullet-size);
+    block-size: var(--neoverse-toc-bullet-size);
+    border: var(--neoverse-toc-rail-width) solid currentColor;
+    border-radius: var(--neoverse-radius-pill);
+  }
+
+  .ui-toc__link--root .ui-toc__bullet {
+    background-color: currentColor;
+  }
+
+  .ui-toc__link[aria-current='location'] .ui-toc__bullet {
+    border-color: var(--neoverse-toc-active-marker-color);
+    background-color: var(--neoverse-toc-active-marker-color);
+  }
+
+  .ui-toc__number {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: var(--neoverse-toc-number-size);
+    block-size: var(--neoverse-toc-number-badge-size);
+    border-radius: var(--neoverse-radius-pill);
+    font-size: var(--neoverse-typography-caption-size);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .ui-toc__link[aria-current='location'] .ui-toc__number {
+    color: var(--neoverse-toc-number-active-color);
+    background: var(--neoverse-toc-number-active-background);
+  }
+}

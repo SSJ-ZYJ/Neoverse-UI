@@ -1,0 +1,35 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-table-radius: var(--neoverse-radius-card);
+    --neoverse-table-cell-padding-block: var(--neoverse-space-3);
+    --neoverse-table-cell-padding-inline: var(--neoverse-space-4);
+    --neoverse-table-caption-gap: var(--neoverse-space-2);
+    --neoverse-table-font-size: var(--neoverse-typography-body-sm-size);
+    --neoverse-table-line-height: var(--neoverse-typography-body-sm-line-height);
+    --neoverse-table-foreground: var(--neoverse-color-text-secondary);
+    --neoverse-table-hover-foreground: var(--neoverse-color-text-primary);
+    --neoverse-table-header-foreground: var(--neoverse-color-text-primary);
+    --neoverse-table-caption-foreground: var(--neoverse-color-text-secondary);
+    --neoverse-table-background: var(--neoverse-surface-inset-rest-background);
+    --neoverse-table-header-background: var(--neoverse-surface-inset-header-background);
+    --neoverse-table-stripe-background: var(--neoverse-surface-inset-alternate-fill);
+    --neoverse-table-hover-background: var(--neoverse-surface-inset-hover-background);
+    --neoverse-table-elevated-shadow:
+      var(--neoverse-material-glass-elevated-shadow), var(--neoverse-material-glass-elevated-bloom);
+    --neoverse-table-shadow:
+      var(--neoverse-material-glass-subtle-edge-highlight),
+      var(--neoverse-material-glass-subtle-inner-glow), var(--neoverse-table-elevated-shadow);
+    --neoverse-table-cell-shadow: var(--neoverse-material-inner-glow-subtle);
+    --neoverse-table-cell-upper-shadow: var(--neoverse-material-inner-glow-subtle-top);
+    --neoverse-table-header-shadow:
+      var(--neoverse-material-inner-glow-elevated), var(--neoverse-surface-inset-active-highlight);
+    --neoverse-table-hover-shadow:
+      var(--neoverse-material-inner-glow-elevated), var(--neoverse-surface-inset-active-highlight);
+    --neoverse-table-active-upper-shadow:
+      var(--neoverse-material-inner-glow-elevated-top),
+      var(--neoverse-surface-inset-active-highlight);
+    --neoverse-table-grid-line: var(--neoverse-surface-inset-grid-line);
+    --neoverse-table-grid-line-strong: var(--neoverse-surface-inset-grid-line-strong);
+    --neoverse-table-filter: var(--neoverse-surface-inset-filter);
+  }
+}

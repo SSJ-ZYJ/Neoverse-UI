@@ -1,0 +1,70 @@
+{
+  "engine": "Chromium 159.0.8154.6",
+  "graphics": "SwiftShader",
+  "viewport": "1920x1080 @ 1x",
+  "captures": [
+    {
+      "name": "light-three-materials",
+      "route": "/frame?theme=light&material=glass&lang=en#materials-core",
+      "position": {
+        "top": 198.296875,
+        "windowScrollY": 0
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "dark-three-materials",
+      "route": "/frame?theme=dark&material=glass&lang=en#materials-core",
+      "position": {
+        "top": 198.296875,
+        "windowScrollY": 0
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "dark-glass-dock",
+      "route": "/frame?theme=dark&material=glass&lang=en#dock",
+      "position": {
+        "top": 176.6875,
+        "windowScrollY": 0
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "dark-glass-input-group",
+      "route": "/frame?theme=dark&material=glass&lang=en#forms-input-group",
+      "position": {
+        "top": 49.6875,
+        "windowScrollY": 0
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "dark-glass-search-filter",
+      "route": "/frame?theme=dark&material=glass&lang=en&contract-fixtures=1#forms",
+      "position": {
+        "top": 874.59375,
+        "windowScrollY": 2518
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "dark-frosted-search-filter",
+      "route": "/frame?theme=dark&material=frosted&lang=en&contract-fixtures=1#forms",
+      "position": {
+        "top": 872.59375,
+        "windowScrollY": 2518
+      },
+      "activeRenderer": null
+    },
+    {
+      "name": "dark-solid-search-filter",
+      "route": "/frame?theme=dark&material=solid&lang=en&contract-fixtures=1#forms",
+      "position": {
+        "top": 874.59375,
+        "windowScrollY": 2518
+      },
+      "activeRenderer": null
+    }
+  ]
+}

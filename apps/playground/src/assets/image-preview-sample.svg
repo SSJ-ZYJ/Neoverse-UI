@@ -1,0 +1,69 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 1600 1000"
+  role="img"
+  aria-label="Aurora over a calm mountain lake"
+>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#071a3d" />
+      <stop offset="0.55" stop-color="#1d4b7a" />
+      <stop offset="1" stop-color="#7fb7c9" />
+    </linearGradient>
+    <linearGradient id="aurora" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#6ff0c8" stop-opacity="0" />
+      <stop offset="0.45" stop-color="#6ff0c8" stop-opacity="0.85" />
+      <stop offset="0.7" stop-color="#8ab6ff" stop-opacity="0.7" />
+      <stop offset="1" stop-color="#d49bff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16364f" />
+      <stop offset="1" stop-color="#07121f" />
+    </linearGradient>
+    <linearGradient id="ridge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1f33" />
+      <stop offset="1" stop-color="#050c15" />
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)" />
+  <g fill="#ffffff">
+    <circle cx="240" cy="170" r="3" opacity="0.8" />
+    <circle cx="520" cy="110" r="2" opacity="0.65" />
+    <circle cx="880" cy="160" r="2.5" opacity="0.75" />
+    <circle cx="1210" cy="120" r="2" opacity="0.6" />
+    <circle cx="1420" cy="210" r="3" opacity="0.8" />
+    <circle cx="1080" cy="240" r="1.8" opacity="0.55" />
+    <circle cx="340" cy="290" r="1.8" opacity="0.5" />
+    <circle cx="700" cy="260" r="2.2" opacity="0.6" />
+  </g>
+  <path
+    d="M0 520 C220 360 360 430 540 470 C720 510 840 330 1040 400 C1220 462 1380 340 1600 430 L1600 620 L0 620 Z"
+    fill="url(#aurora)"
+    opacity="0.55"
+  />
+  <path
+    d="M0 620 C210 470 330 500 520 540 C700 578 820 420 1000 500 C1180 580 1360 470 1600 540 L1600 700 L0 700 Z"
+    fill="url(#aurora)"
+    opacity="0.35"
+  />
+  <path
+    d="M0 700 L240 560 L410 650 L610 520 L820 660 L1010 575 L1220 690 L1400 560 L1600 660 L1600 780 L0 780 Z"
+    fill="url(#ridge)"
+  />
+  <rect y="760" width="1600" height="240" fill="url(#water)" />
+  <g opacity="0.35">
+    <path
+      d="M0 790 C300 760 520 810 820 790 C1120 770 1350 820 1600 790 L1600 1000 L0 1000 Z"
+      fill="#2b6b84"
+    />
+    <path
+      d="M0 860 C280 830 560 890 860 860 C1140 832 1380 880 1600 850 L1600 1000 L0 1000 Z"
+      fill="#1d4b63"
+    />
+  </g>
+  <g fill="#9be8d2" opacity="0.18">
+    <ellipse cx="520" cy="792" rx="220" ry="8" />
+    <ellipse cx="1120" cy="848" rx="260" ry="7" />
+    <ellipse cx="760" cy="914" rx="300" ry="9" />
+  </g>
+</svg>

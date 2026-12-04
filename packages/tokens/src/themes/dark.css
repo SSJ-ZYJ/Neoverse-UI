@@ -7,17 +7,118 @@
 /* biome-ignore lint/suspicious/noUnknownAtRules: build-only source marker is stripped by copy-css.ts */
 @neoverse-dark-tokens {
   color-scheme: dark;
-  /* Restore the existing luminous outline when System resolves to Dark;
-     the default Light mapping intentionally uses directional catches alone. */
-  --neoverse-disclosure-edge-rest:
-    var(--neoverse-surface-inset-outline-rest), var(--neoverse-surface-inset-edge-rest);
-  --neoverse-disclosure-edge-active:
-    var(--neoverse-surface-inset-outline-active), var(--neoverse-surface-inset-edge-active);
+
+  --neoverse-material-solid-canvas: #0a1321;
+  --neoverse-material-solid-control: #2d4056;
+  --neoverse-material-solid-control-in-group: #33485f;
+  --neoverse-material-solid-group: #223247;
+  --neoverse-material-solid-raised: #19283b;
+  --neoverse-material-solid-raised-nested: #223348;
+  --neoverse-material-solid-inset: #111d2d;
+  --neoverse-material-solid-overlay: #23354b;
+  --neoverse-material-solid-compact-overlay: #2d4057;
+  --neoverse-material-solid-disabled: #1b2a3d;
+  --neoverse-material-solid-selection: #354a62;
+  --neoverse-material-solid-selection-text: var(--neoverse-color-text-primary);
+  --neoverse-material-solid-primary: #63b6ed;
+  --neoverse-material-solid-primary-text: var(--neoverse-color-neutral-950);
+  --neoverse-material-solid-danger: var(--neoverse-color-status-danger);
+  --neoverse-material-solid-danger-text: var(--neoverse-color-status-danger-foreground);
+  --neoverse-material-solid-success: var(--neoverse-color-status-success);
+  --neoverse-material-solid-success-text: var(--neoverse-color-status-success-foreground);
+  --neoverse-material-solid-warning: var(--neoverse-color-status-warning);
+  --neoverse-material-solid-warning-text: var(--neoverse-color-status-warning-foreground);
+  --neoverse-material-solid-accent: var(--neoverse-color-accent-tertiary-filled);
+  --neoverse-material-solid-accent-text: var(--neoverse-color-accent-tertiary-foreground);
+  --neoverse-material-solid-divider: #3a4e64;
+  --neoverse-material-solid-field-edge: #899fb5;
+  --neoverse-material-solid-focus: var(--neoverse-color-blue-300);
+  --neoverse-material-solid-hover: rgb(255 255 255 / 8%);
+  --neoverse-material-solid-press: rgb(255 255 255 / 15%);
+  --neoverse-material-solid-primary-hover: rgb(255 255 255 / 14%);
+  --neoverse-material-solid-primary-press: rgb(0 0 0 / 12%);
+  --neoverse-material-solid-control-shadow:
+    0 2px 6px -2px rgb(0 0 0 / 45%), 0 1px 2px rgb(0 0 0 / 24%);
+  --neoverse-material-solid-raised-shadow:
+    0 12px 30px -12px rgb(0 0 0 / 63%), 0 3px 8px -3px rgb(0 0 0 / 34%);
+  --neoverse-material-solid-nested-shadow:
+    0 4px 12px -5px rgb(0 0 0 / 47%), 0 1px 3px rgb(0 0 0 / 18%);
+  --neoverse-material-solid-overlay-shadow:
+    0 24px 52px -14px rgb(0 0 0 / 72%), 0 5px 15px -5px rgb(0 0 0 / 42%);
+  --neoverse-material-solid-compact-overlay-shadow: 0 8px 22px -6px rgb(0 0 0 / 56%);
+  --neoverse-material-solid-scrim: rgb(0 0 0 / 60%);
+
+  --neoverse-material-frosted-base: var(--neoverse-material-solid-raised);
+  --neoverse-material-frosted-base-elevated: var(--neoverse-material-solid-overlay);
+  --neoverse-material-frosted-base-recessed: var(--neoverse-material-solid-group);
+  --neoverse-material-frosted-base-inset: #34495e;
+  --neoverse-material-frosted-border: rgb(220 235 251 / 13%);
+  --neoverse-material-frosted-border-subtle: rgb(220 235 251 / 9%);
+  --neoverse-material-frosted-border-strong: rgb(220 235 251 / 16%);
+  --neoverse-material-frosted-divider: rgb(220 235 251 / 13%);
+  --neoverse-material-frosted-control-shadow: 0 3px 9px -3px rgb(0 0 0 / 39%);
+  --neoverse-material-frosted-panel-shadow:
+    0 16px 42px -14px rgb(0 0 0 / 57%), 0 4px 14px -5px rgb(0 0 0 / 31%);
+  --neoverse-material-frosted-panel-nested-shadow: 0 3px 10px -5px rgb(0 0 0 / 32%);
+  --neoverse-material-frosted-group-shadow: 0 4px 14px -6px rgb(0 0 0 / 37%);
+  --neoverse-material-frosted-overlay-shadow:
+    0 26px 60px -16px rgb(0 0 0 / 69%), 0 7px 20px -6px rgb(0 0 0 / 43%);
+  --neoverse-material-frosted-compact-overlay-shadow:
+    0 12px 32px -9px rgb(0 0 0 / 58%), 0 4px 10px -3px rgb(0 0 0 / 29%);
+  --neoverse-material-frosted-panel-nested-fill: rgb(220 235 251 / 8%);
+  --neoverse-material-frosted-group-nested-fill: rgb(7 17 30 / 22%);
+  --neoverse-material-frosted-control-nested-fill: rgb(220 235 251 / 14%);
+  --neoverse-material-frosted-field-nested-fill: rgb(76 104 134 / 64%);
+  --neoverse-material-frosted-table-nested-fill: rgb(220 235 251 / 5%);
+  --neoverse-material-frosted-hover: rgb(220 235 251 / 8%);
+  --neoverse-material-frosted-press: rgb(220 235 251 / 15%);
+  --neoverse-material-frosted-primary-fallback: #66b8ee;
+  --neoverse-material-frosted-primary-text: var(--neoverse-color-neutral-950);
+  --neoverse-material-frosted-primary-hover: rgb(255 255 255 / 14%);
+  --neoverse-material-frosted-primary-press: rgb(0 0 0 / 12%);
+  --neoverse-material-frosted-selection: rgb(64 88 115 / 78%);
+  --neoverse-material-frosted-selection-fallback: var(--neoverse-material-solid-selection);
+  --neoverse-material-frosted-selection-text: var(--neoverse-color-text-primary);
+  --neoverse-material-frosted-focus: var(--neoverse-color-blue-300);
+  --neoverse-material-frosted-scrim: rgb(4 10 18 / 52%);
+  --neoverse-material-frosted-status-info: var(--neoverse-color-blue-300);
+  --neoverse-material-frosted-status-success: var(--neoverse-color-status-success);
+  --neoverse-material-frosted-status-warning: var(--neoverse-color-status-warning);
+  --neoverse-material-frosted-status-danger: var(--neoverse-color-status-danger);
+
+  --neoverse-control-selection-neutral-fill: #3a4e65;
+  --neoverse-control-selection-neutral-hover-wash: rgb(255 255 255 / 12%);
+  --neoverse-control-selection-neutral-press-wash: rgb(255 255 255 / 18%);
+  --neoverse-control-selection-strong-fill: #aecdf0;
+  --neoverse-control-selection-strong-ink: #132335;
+  --neoverse-control-selection-rest-ink: #edf4fb;
+  --neoverse-control-frosted-selection-track: color-mix(
+    in srgb,
+    var(--neoverse-material-frosted-base-recessed) 90%,
+    transparent
+  );
+  --neoverse-navigation-solid-selection-fill: #253a52;
+  --neoverse-navigation-frosted-selection-fill: rgb(72 110 150 / 36%);
+  --neoverse-navigation-frosted-selection-fallback: var(--neoverse-navigation-solid-selection-fill);
+  --neoverse-navigation-rest-foreground: var(--navigation-item-glass-foreground);
+
+  /* Disclosure uses the same directional Aurora Glass catches as every other
+     dark inset surface. The generic inset outline turns its boundary into a
+     uniform luminous ring that does not match those refraction edges. */
+  --neoverse-disclosure-edge-rest: var(--neoverse-surface-inset-edge-rest);
+  --neoverse-disclosure-edge-active: var(--neoverse-surface-inset-edge-active);
   --neoverse-material-edge-refraction-gain: 1;
   --neoverse-material-edge-refraction-blend: overlay;
   --neoverse-material-edge-filter-subtle: brightness(125%);
   --neoverse-material-edge-filter-elevated: brightness(135%);
   --neoverse-material-edge-filter-immersive: brightness(145%);
+  /* Scale the sampled light without lifting black or flattening the backdrop into gray. */
+  --neoverse-glass-readable-tone: brightness(0.35);
+  --neoverse-glass-readable-secondary: color-mix(
+    in srgb,
+    var(--neoverse-color-text-primary) 55%,
+    var(--neoverse-color-text-secondary)
+  );
   --neoverse-effect-grouped-inset-field: var(--neoverse-effect-grouped-inset-field-dark);
   --neoverse-effect-grouped-inset-border: var(--neoverse-effect-grouped-inset-border-dark);
   /* Effect identity is theme-specific; Aurora Glass blur and alpha remain tier-owned. */
@@ -33,8 +134,40 @@
   --neoverse-effect-choice-rest-shadow: var(--neoverse-effect-choice-rest-shadow-dark);
   --neoverse-effect-choice-selected-field: var(--neoverse-effect-choice-selected-field-dark);
   --neoverse-effect-choice-selected-fill: var(--neoverse-effect-choice-selected-fill-dark);
+  --neoverse-effect-choice-selected-fill-opaque: var(
+    --neoverse-effect-choice-selected-fill-dark-opaque
+  );
+  --neoverse-effect-choice-selected-hover-field: var(
+    --neoverse-effect-choice-selected-hover-field-dark
+  );
+  --neoverse-effect-choice-selected-hover-fill: var(
+    --neoverse-effect-choice-selected-hover-fill-dark
+  );
+  --neoverse-effect-choice-selected-hover-fill-opaque: var(
+    --neoverse-effect-choice-selected-hover-fill-dark-opaque
+  );
+  --neoverse-effect-choice-selected-hover-wash: var(
+    --neoverse-effect-choice-selected-hover-wash-dark
+  );
+  --neoverse-effect-choice-selected-press-field: var(
+    --neoverse-effect-choice-selected-press-field-dark
+  );
+  --neoverse-effect-choice-selected-press-fill: var(
+    --neoverse-effect-choice-selected-press-fill-dark
+  );
+  --neoverse-effect-choice-selected-press-fill-opaque: var(
+    --neoverse-effect-choice-selected-press-fill-dark-opaque
+  );
+  --neoverse-effect-choice-selected-press-wash: var(
+    --neoverse-effect-choice-selected-press-wash-dark
+  );
   --neoverse-effect-choice-selected-border: var(--neoverse-effect-choice-selected-border-dark);
   --neoverse-effect-choice-selected-shadow: var(--neoverse-effect-choice-selected-shadow-dark);
+  --neoverse-effect-choice-selected-inset-shadow: var(
+    --neoverse-effect-choice-selected-inset-shadow-dark
+  );
+  --neoverse-effect-choice-selected-foreground: var(--neoverse-color-blue-300);
+  --neoverse-effect-choice-selected-hover-foreground: var(--neoverse-color-blue-200);
   --neoverse-effect-choice-filled-field: var(--neoverse-effect-choice-filled-field-dark);
   --neoverse-effect-choice-filled-field-opaque: var(
     --neoverse-effect-choice-filled-field-dark-opaque
@@ -66,8 +199,14 @@
   --neoverse-terminal-muted: var(--neoverse-color-text-secondary);
   --neoverse-terminal-command: var(--neoverse-color-text-primary);
   --neoverse-terminal-prompt: var(--neoverse-color-accent-secondary);
-  --neoverse-terminal-cursor: var(--neoverse-color-accent-secondary);
+  --neoverse-terminal-cursor: var(--neoverse-color-accent-primary);
   --neoverse-terminal-selection: var(--neoverse-color-accent-soft);
+  --neoverse-terminal-window-close: var(--neoverse-color-status-danger);
+  --neoverse-terminal-window-close-foreground: var(--neoverse-color-status-danger-foreground);
+  --neoverse-terminal-window-minimize: var(--neoverse-color-status-warning);
+  --neoverse-terminal-window-minimize-foreground: var(--neoverse-color-status-warning-foreground);
+  --neoverse-terminal-window-maximize: var(--neoverse-color-status-success);
+  --neoverse-terminal-window-maximize-foreground: var(--neoverse-color-status-success-foreground);
   /* Keep the layered terminal hierarchy while deriving its tint from the theme. */
   --neoverse-terminal-segment-host-background: color-mix(
     in srgb,
@@ -115,17 +254,18 @@
   --neoverse-color-border-strong: rgb(219 234 254 / 22%);
   --neoverse-color-border-interactive: rgb(56 189 248 / 50%);
   --neoverse-color-accent-primary: var(--neoverse-color-blue-400);
+  --neoverse-prose-link-foreground: var(--neoverse-color-blue-400);
   --neoverse-color-accent-primary-foreground: var(--neoverse-color-neutral-950);
   --neoverse-color-accent-secondary: var(--neoverse-color-mint-400);
-  --neoverse-color-accent-tertiary: #8c9bff;
+  --neoverse-color-accent-tertiary: var(--neoverse-color-violet-400);
+  /* Filled controls need a lighter violet than the ambient accent to stay
+     legible on the dark glass plate. */
+  --neoverse-color-accent-tertiary-filled: var(--neoverse-color-violet-300);
   --neoverse-color-accent-tertiary-foreground: var(--neoverse-color-neutral-950);
   --neoverse-color-accent-soft: rgb(56 189 248 / 12%);
   --neoverse-color-action-primary-hover: var(--neoverse-color-blue-300);
   --neoverse-color-action-primary-active: var(--neoverse-color-blue-500);
   --neoverse-color-action-primary-foreground: var(--neoverse-color-neutral-950);
-  --neoverse-color-action-secondary: var(--neoverse-color-mint-400);
-  --neoverse-color-action-secondary-hover: var(--neoverse-color-mint-300);
-  --neoverse-color-action-secondary-active: var(--neoverse-color-mint-500);
   --neoverse-color-action-disabled: var(--neoverse-color-neutral-800);
   --neoverse-color-status-info: var(--neoverse-color-blue-400);
   --neoverse-color-status-info-foreground: var(--neoverse-color-neutral-950);
@@ -135,8 +275,35 @@
   --neoverse-color-status-warning-foreground: var(--neoverse-color-neutral-950);
   --neoverse-color-status-danger: var(--neoverse-color-red-400);
   --neoverse-color-status-danger-foreground: var(--neoverse-color-neutral-950);
-  --neoverse-color-focus-ring: var(--neoverse-color-accent-secondary);
-  --neoverse-color-overlay-scrim: rgb(0 0 0 / 64%);
+  /* Solid status plates are soft tints, so the ink keeps the bright hue
+     instead of the saturated-fill foreground. */
+  --neoverse-material-solid-status-info: var(--neoverse-color-blue-300);
+  --neoverse-material-solid-status-success: var(--neoverse-color-status-success);
+  --neoverse-material-solid-status-warning: var(--neoverse-color-status-warning);
+  --neoverse-material-solid-status-danger: var(--neoverse-color-status-danger);
+  /* Reset light-only status text and quiet label overrides so system-dark
+     never inherits light mode's dark ink aliases. */
+  --neoverse-effect-status-info-text: var(--neoverse-color-status-info);
+  --neoverse-effect-status-success-text: var(--neoverse-color-status-success);
+  --neoverse-effect-status-warning-text: var(--neoverse-color-status-warning);
+  --neoverse-effect-status-danger-text: var(--neoverse-color-status-danger);
+  --neoverse-effect-label-info-foreground: var(--neoverse-color-status-info);
+  --neoverse-effect-label-success-foreground: var(--neoverse-color-status-success);
+  --neoverse-effect-label-important-foreground: var(--neoverse-color-violet-300);
+  --neoverse-effect-label-warning-foreground: var(--neoverse-color-status-warning);
+  --neoverse-effect-label-danger-foreground: var(--neoverse-color-status-danger);
+  --neoverse-prose-inline-code-shadow:
+    var(--neoverse-surface-inset-edge-active), var(--neoverse-surface-inset-active-highlight);
+  /* Default controls keep the primary azure ring in both themes. Mint
+     selection controls override this locally instead of retuning the theme. */
+  --neoverse-color-focus-ring: var(--neoverse-color-accent-primary);
+  --neoverse-color-overlay-scrim: rgb(4 10 16 / 52%);
+  --neoverse-dialog-scrim: rgb(4 10 16 / 64%);
+  --neoverse-dialog-background: color-mix(
+    in srgb,
+    var(--neoverse-material-glass-base-tint) 76%,
+    transparent
+  );
   --neoverse-color-ambient-ice: rgb(56 189 248 / 13%);
   --neoverse-color-ambient-mint: rgb(61 214 166 / 8%);
   --neoverse-color-ambient-violet: rgb(140 155 255 / 7%);
@@ -153,7 +320,6 @@
     var(--neoverse-material-edge-highlight-subtle), inset 0 -1px 2px rgb(0 0 0 / 18%);
 
   --neoverse-control-button-filled-background: var(--neoverse-effect-command-rest-field-dark);
-  --neoverse-control-button-tone-fill: transparent;
   /* Dark controls shade the sampled scene neutrally; no navy body or white veil. */
   --neoverse-control-button-glass-tint: var(--neoverse-color-black);
   /* Full panel blur erases the fine scene detail beneath a compact control. */
@@ -161,31 +327,31 @@
   --neoverse-control-button-filled-hover-background: var(
     --neoverse-effect-command-hover-field-dark
   );
+  --neoverse-control-button-active-background: var(--neoverse-effect-command-press-field-dark);
   --neoverse-control-primary-background: var(--neoverse-effect-primary-rest-field-dark);
   --neoverse-control-primary-hover-background: var(--neoverse-effect-primary-hover-field-dark);
   --neoverse-control-primary-active-background: var(--neoverse-effect-primary-press-field-dark);
 
   /* Dark control mappings. */
   --neoverse-control-secondary-border: var(--neoverse-color-border-subtle);
+  /* Give the well tonal depth over a flat dark canvas without tracing its edge. */
+  --neoverse-control-segmented-background-image: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--neoverse-color-text-muted) 12%, transparent),
+    color-mix(in srgb, var(--neoverse-color-text-muted) 4%, transparent)
+  );
   --neoverse-control-segmented-foreground: var(--neoverse-color-text-secondary);
-  --neoverse-control-segmented-active-foreground: var(--neoverse-color-accent-secondary);
-  --neoverse-control-segmented-border: var(--neoverse-control-button-border);
+  /* The sampled rim and inset catch remain separate from the well tint. */
+  --neoverse-control-segmented-border: transparent;
   --neoverse-control-segmented-shadow: var(--neoverse-effect-choice-rest-shadow);
-  /* Dark segmented controls use the same Aurora Glass edge field as system-dark.
-     Lower its opacity instead of disabling it: no hard monochrome outline. */
   --neoverse-control-segmented-edge-refraction-opacity: var(
     --neoverse-material-edge-refraction-opacity-subtle
   );
   --neoverse-control-segmented-edge-display: block;
-  --neoverse-control-segmented-option-radius: var(--neoverse-control-compact-radius);
-  --neoverse-control-segmented-active-background: var(--neoverse-effect-choice-selected-field);
-  --neoverse-control-segmented-active-fill: var(--neoverse-effect-choice-selected-fill);
-  --neoverse-control-segmented-active-border: var(--neoverse-effect-choice-selected-border);
-  --neoverse-control-segmented-active-shadow: var(--neoverse-effect-choice-selected-shadow);
   --neoverse-control-segmented-shell-hover-border: var(--neoverse-control-segmented-border);
   --neoverse-control-segmented-shell-hover-shadow: var(--neoverse-control-segmented-shadow);
-  /* Dark buttons keep the tier-owned translucent plate. Broad white/grey
-     washes make that plate look milky; interaction uses the shared state field. */
+
+  /* Compact buttons keep the tier-owned sampled plate. */
   --neoverse-control-secondary-shadow: var(--neoverse-effect-compact-rest-shadow);
   --neoverse-control-secondary-hover-shadow: var(--neoverse-effect-compact-hover-shadow);
   /* Command depth remains independent of the segmented/navigation plane. */
@@ -195,24 +361,83 @@
   --neoverse-control-active-border: transparent;
   --neoverse-control-active-highlight: var(--neoverse-effect-selection-highlight);
   --neoverse-control-active-shadow: var(--neoverse-effect-selection-shadow);
-  --neoverse-navigation-item-active-background: var(--neoverse-control-active-background);
-  --neoverse-navigation-item-active-fill: transparent;
-  --neoverse-navigation-item-active-border: var(--neoverse-control-active-border);
-  --neoverse-navigation-item-active-foreground: var(--neoverse-color-accent-secondary);
-  --neoverse-navigation-item-active-shadow: var(--neoverse-control-active-highlight);
-  /* Primary shares secondary's sampled plane; foreground and stronger depth
-     retain hierarchy while the broad resting tone field stays transparent. */
-  --neoverse-control-primary-foreground: var(--neoverse-color-text-primary);
-  --neoverse-control-primary-border: transparent;
+  --neoverse-control-primary-foreground: #081324;
+  /* Leave room for pale blue text over bright samples without flattening the dark canvas. */
+  --neoverse-navigation-item-tone: contrast(0.32) brightness(0.34);
+  --neoverse-navigation-item-active-background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--neoverse-color-blue-400) 20%, transparent),
+    transparent 48%,
+    color-mix(in srgb, var(--neoverse-color-blue-950) 26%, transparent)
+  );
+  --neoverse-navigation-item-active-hover-background: var(
+    --neoverse-navigation-item-active-background
+  );
+  --neoverse-navigation-item-active-press-background: var(
+    --neoverse-navigation-item-active-background
+  );
+  --neoverse-navigation-item-active-foreground: var(--neoverse-color-blue-200);
+  --neoverse-navigation-item-active-shadow:
+    var(--neoverse-effect-choice-selected-inset-shadow-dark), var(--neoverse-shadow-control);
+  --neoverse-navigation-item-active-fill: color-mix(
+    in srgb,
+    var(--navigation-item-selection-tint) var(--neoverse-glass-selection-opacity, 100%),
+    transparent
+  );
+  --neoverse-navigation-item-active-hover-fill: color-mix(
+    in srgb,
+    var(--navigation-item-selection-hover-tint) var(--neoverse-glass-selection-opacity, 100%),
+    transparent
+  );
+  --neoverse-navigation-item-active-press-fill: color-mix(
+    in srgb,
+    color-mix(
+        in srgb,
+        var(--navigation-item-selection-tint),
+        var(--neoverse-effect-choice-selected-press-fill-dark-opaque) 24%
+      )
+      var(--neoverse-glass-selection-opacity, 100%),
+    transparent
+  );
+  --navigation-item-glass-foreground: color-mix(
+    in srgb,
+    var(--neoverse-color-text-muted),
+    var(--neoverse-color-text-secondary) 36%
+  );
+  --neoverse-navigation-item-indicator-color: var(--neoverse-color-blue-300);
+  --neoverse-control-primary-border: #869cc8;
+  --neoverse-control-button-border: #566b8b;
   --neoverse-control-primary-shadow: var(--neoverse-effect-primary-rest-shadow);
   --neoverse-control-secondary-active-foreground: var(--neoverse-color-text-primary);
   --neoverse-control-ghost-foreground: var(--neoverse-color-text-muted);
   --neoverse-control-ghost-hover-foreground: var(--neoverse-color-text-primary);
   --neoverse-control-ghost-active-foreground: var(--neoverse-color-text-primary);
   --neoverse-control-ghost-border: transparent;
-  --neoverse-control-button-border: transparent;
+  --neoverse-control-ghost-hover-background: rgb(112 141 183 / var(--neoverse-effect-strength-22));
+  --neoverse-control-ghost-active-background: rgb(74 99 140 / var(--neoverse-effect-strength-22));
+  /* Dark keeps the validated glass rim as its compact-control silhouette. */
+  --neoverse-control-silhouette: var(--neoverse-color-border-subtle);
+  /* Use chroma instead of extra opacity so interactive fields preserve black levels. */
+  --neoverse-form-control-rest-tint: rgb(0 170 249);
+  --neoverse-form-control-rest-fill: color-mix(
+    in srgb,
+    var(--neoverse-form-control-rest-tint) 13%,
+    transparent
+  );
+  --neoverse-reading-plate-tint: color-mix(in srgb, #0a1220, var(--neoverse-color-neutral-800) 46%);
+  --neoverse-reading-plate-glass-fill: color-mix(
+    in srgb,
+    var(--neoverse-reading-plate-tint) var(--neoverse-material-glass-subtle-transparency),
+    transparent
+  );
+  --neoverse-choice-control-rest-edge: color-mix(
+    in srgb,
+    var(--neoverse-color-text-muted) 80%,
+    var(--neoverse-color-neutral-800)
+  );
+  --neoverse-switch-thumb-background: var(--neoverse-color-neutral-50);
   --neoverse-control-button-edge: var(--neoverse-control-button-filled-shadow);
-  --neoverse-control-button-edge-active: var(--neoverse-effect-command-hover-shadow);
+  --neoverse-control-button-edge-active: var(--neoverse-shadow-none);
   --neoverse-control-button-edge-hover: var(--neoverse-effect-command-hover-shadow);
   --neoverse-control-button-edge-refraction-opacity: 0.46;
   --neoverse-control-primary-hover-shadow: var(--neoverse-effect-primary-hover-shadow);
@@ -222,179 +447,4 @@
   --neoverse-control-button-refraction-gradient: var(--neoverse-effect-button-edge-field);
   --neoverse-control-button-press-glow: var(--neoverse-effect-command-press-light);
   --neoverse-control-button-hover-background: var(--neoverse-control-hover-background);
-  --neoverse-control-button-active-background: var(--neoverse-control-active-background);
-  --neoverse-control-button-ghost-active-background: var(--neoverse-control-active-background);
-
-  /* Material dark mapping. */
-  --neoverse-material-edge-highlight-subtle-bottom: inset 0 -1px 2px
-    color-mix(in srgb, var(--neoverse-color-text-primary) 3%, transparent);
-  --neoverse-material-edge-highlight-subtle:
-    inset 0 1px 2px
-    color-mix(in srgb, var(--neoverse-color-edge-light) 16%, transparent),
-    var(--neoverse-material-edge-highlight-subtle-bottom),
-    inset 1px 0 2px
-    color-mix(in srgb, var(--neoverse-color-edge-light) 6%, transparent),
-    inset -1px 0 2px
-    color-mix(in srgb, var(--neoverse-color-text-primary) 2%, transparent);
-  --neoverse-material-edge-highlight-elevated:
-    inset 0 1px 0
-    color-mix(in srgb, var(--neoverse-color-edge-light) 30%, transparent),
-    inset 0 -1px 2px
-    color-mix(in srgb, var(--neoverse-color-text-primary) 4%, transparent),
-    inset 1px 0 2px
-    color-mix(in srgb, var(--neoverse-color-edge-light) 7%, transparent),
-    inset -1px 0 2px
-    color-mix(in srgb, var(--neoverse-color-text-primary) 3%, transparent);
-  --neoverse-material-edge-highlight-immersive:
-    inset 0 1px 2px
-    color-mix(
-      in srgb,
-      var(--neoverse-color-edge-light) 27%,
-      var(--neoverse-color-accent-primary) 4%
-    ),
-    inset 0 -1px 2px
-    color-mix(
-      in srgb,
-      var(--neoverse-color-accent-secondary) 4%,
-      var(--neoverse-color-edge-light) 7%
-    ),
-    inset 1px 0 2px
-    color-mix(in srgb, var(--neoverse-color-accent-primary) 4%, var(--neoverse-color-edge-light) 7%),
-    inset -1px 0 2px
-    color-mix(
-      in srgb,
-      var(--neoverse-color-accent-tertiary) 4%,
-      var(--neoverse-color-edge-light) 7%
-    );
-  /* Retain visible neutral catches without the accent-coloured spectrum. */
-  --neoverse-material-edge-refraction-opacity-subtle: 0.5;
-  --neoverse-material-edge-refraction-opacity-elevated: 0.54;
-  --neoverse-material-edge-refraction-opacity-immersive: 0.58;
-  /* Keep the same dark material edge but remove the extra black inset falloff
-     when the shared WebGL renderer owns the control's rim. */
-  --neoverse-form-control-webgl-shadow:
-    var(--neoverse-material-edge-highlight-subtle), var(--neoverse-shadow-float),
-    var(--neoverse-material-glass-subtle-bloom);
-  --neoverse-form-control-webgl-hover-shadow:
-    var(--neoverse-material-edge-highlight-subtle), var(--neoverse-surface-inset-active-highlight),
-    var(--neoverse-shadow-float), var(--neoverse-material-glass-subtle-bloom);
-  --neoverse-form-control-webgl-focus-depth-shadow:
-    var(--neoverse-material-edge-highlight-subtle), var(--neoverse-surface-inset-active-highlight),
-    var(--neoverse-shadow-float), var(--neoverse-material-glass-subtle-bloom);
-  --neoverse-form-control-webgl-focus-shadow: var(--neoverse-form-control-webgl-focus-depth-shadow);
-  --neoverse-choice-control-webgl-shadow:
-    var(--neoverse-material-edge-highlight-subtle), var(--neoverse-shadow-control);
-  --neoverse-material-edge-refraction-chroma-subtle: 0.12;
-  --neoverse-material-edge-refraction-chroma-elevated: 0.12;
-  --neoverse-material-edge-refraction-chroma-immersive: 0.14464;
-  /* Reset the light catches in both explicit and system-dark wrappers. */
-  --neoverse-surface-glass-subtle-edge-opacity: var(
-    --neoverse-material-glass-subtle-edge-refraction-opacity
-  );
-  --neoverse-surface-glass-elevated-edge-opacity: var(
-    --neoverse-material-glass-elevated-edge-refraction-opacity
-  );
-  --neoverse-surface-glass-immersive-edge-opacity: var(
-    --neoverse-material-glass-immersive-edge-refraction-opacity
-  );
-  --neoverse-material-edge-refraction-carrier-subtle: color-mix(
-    in srgb,
-    var(--neoverse-color-edge-light) 45%,
-    transparent
-  );
-  --neoverse-material-edge-refraction-carrier-elevated: color-mix(
-    in srgb,
-    var(--neoverse-color-edge-light) 50%,
-    transparent
-  );
-  --neoverse-material-edge-refraction-carrier-immersive: color-mix(
-    in srgb,
-    var(--neoverse-color-edge-light) 32%,
-    transparent
-  );
-  /* Dark pages leave window-anchored chrome without backdrop light, so its stroke
-     uses the strong border role instead of the 13% edge-light the rim starts from. */
-  --neoverse-material-edge-stroke:
-    inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-color-border-strong),
-    inset 0 1px 0 var(--neoverse-color-edge-light);
-  --neoverse-material-glass-subtle-border: var(--neoverse-color-border-subtle);
-  --neoverse-material-glass-elevated-border: color-mix(
-    in srgb,
-    var(--neoverse-color-border-subtle) 72%,
-    transparent
-  );
-  --neoverse-material-glass-immersive-border: color-mix(
-    in srgb,
-    var(--neoverse-color-border-subtle) 70%,
-    transparent
-  );
-  --neoverse-material-inner-glow-subtle:
-    inset 0 1px 2px color-mix(in srgb, var(--neoverse-color-edge-light) 10%, transparent),
-    inset 0 -1px 2px color-mix(in srgb, var(--neoverse-color-text-primary) 3%, transparent);
-  --neoverse-material-inner-glow-elevated:
-    inset 0 1px 2px color-mix(in srgb, var(--neoverse-color-edge-light) 12%, transparent),
-    inset 0 -1px 2px color-mix(in srgb, var(--neoverse-color-text-primary) 4%, transparent);
-  --neoverse-material-inner-glow-immersive:
-    inset 0 1px 4px color-mix(in srgb, var(--neoverse-color-edge-light) 18%, transparent),
-    inset 0 -1px 4px color-mix(in srgb, var(--neoverse-color-accent-secondary) 6%, transparent);
-  --neoverse-material-seam-glow-subtle: 0 0 14px -4px
-    color-mix(in srgb, var(--neoverse-color-text-primary) 2%, transparent);
-  --neoverse-material-seam-glow-elevated: 0 0 16px -4px
-    color-mix(in srgb, var(--neoverse-color-text-primary) 3%, transparent);
-  --neoverse-material-seam-glow-immersive: 0 0 18px -4px
-    color-mix(in srgb, var(--neoverse-color-accent-tertiary) 9%, transparent);
-  --neoverse-material-bloom-subtle:
-    0 1.2rem 2.8rem -1.9rem rgb(0 0 0 / 20%), 0 0.35rem 1.2rem -0.85rem rgb(0 0 0 / 10%);
-  --neoverse-material-bloom-elevated:
-    0 1.35rem 3.2rem -1.8rem rgb(0 0 0 / 24%), 0 0.4rem 1.3rem -0.8rem rgb(0 0 0 / 12%);
-  --neoverse-material-glass-subtle-shadow:
-    0 0.75rem 2rem -1.25rem rgb(0 0 0 / 34%), 0 3px 8px -1px rgb(0 0 0 / 12%);
-  --neoverse-material-glass-elevated-shadow:
-    0 1rem 2.8rem -1.6rem rgb(0 0 0 / 55%), 0 4px 10px -1px rgb(0 0 0 / 20%);
-  --neoverse-material-bloom-immersive:
-    0 1.5rem 3.8rem -1.75rem
-    color-mix(in srgb, var(--neoverse-color-accent-primary) 18%, transparent),
-    0 0.5rem 1.5rem -0.75rem
-    color-mix(in srgb, var(--neoverse-color-accent-secondary) 8%, transparent);
-
-  --neoverse-material-refraction-gradient-subtle:
-    radial-gradient(72% 84% at 0% 0%, rgb(128 128 128 / 5%), transparent 72%),
-    radial-gradient(76% 82% at 100% 100%, rgb(128 128 128 / 2%), transparent 74%),
-    radial-gradient(52% 110% at 100% 0%, rgb(128 128 128 / 4%), transparent 78%),
-    radial-gradient(52% 110% at 0% 100%, rgb(128 128 128 / 3%), transparent 78%);
-  --neoverse-material-refraction-gradient-elevated:
-    linear-gradient(
-      125deg,
-      rgb(128 128 128 / 8%),
-      transparent 30%,
-      transparent 68%,
-      rgb(128 128 128 / 8%)
-    ),
-    radial-gradient(72% 84% at 0% 0%, rgb(128 128 128 / 6%), transparent 72%),
-    radial-gradient(76% 82% at 100% 100%, rgb(128 128 128 / 3%), transparent 74%),
-    radial-gradient(52% 110% at 100% 0%, rgb(128 128 128 / 5%), transparent 78%),
-    radial-gradient(52% 110% at 0% 100%, rgb(128 128 128 / 3%), transparent 78%);
-  --neoverse-material-refraction-gradient-immersive:
-    radial-gradient(72% 84% at 0% 0%, rgb(128 128 128 / 10%), transparent 72%),
-    radial-gradient(76% 82% at 100% 100%, rgb(128 128 128 / 18%), transparent 74%),
-    radial-gradient(52% 110% at 100% 0%, rgb(128 128 128 / 10%), transparent 78%),
-    radial-gradient(52% 110% at 0% 100%, rgb(128 128 128 / 12%), transparent 78%);
-
-  --neoverse-material-glass-subtle-hover-transparency: var(
-    --neoverse-material-glass-subtle-transparency
-  );
-  --neoverse-material-glass-elevated-hover-transparency: var(
-    --neoverse-material-glass-elevated-transparency
-  );
-  --neoverse-material-glass-immersive-hover-transparency: var(
-    --neoverse-material-glass-immersive-transparency
-  );
-  --neoverse-material-glass-subtle-hover-border: var(--neoverse-material-glass-subtle-border);
-  --neoverse-material-glass-elevated-hover-border: var(--neoverse-material-glass-elevated-border);
-  --neoverse-material-glass-immersive-hover-border: var(--neoverse-material-glass-immersive-border);
-  --neoverse-material-glass-subtle-hover-shadow: var(--neoverse-material-glass-subtle-shadow);
-  --neoverse-material-glass-elevated-hover-shadow:
-    0 1.25rem 3rem -1.7rem rgb(0 0 0 / 68%), 0 4px 12px -1px rgb(0 0 0 / 22%);
-  --neoverse-material-glass-immersive-hover-shadow: var(--neoverse-material-glass-immersive-shadow);
-  --neoverse-control-hover-background: var(--neoverse-effect-hover-field);
 }

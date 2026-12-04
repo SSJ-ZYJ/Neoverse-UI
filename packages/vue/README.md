@@ -1,6 +1,8 @@
 # @neoverse-ui/vue
 
-Vue 3 components for the Neoverse UI design system, with Aurora Glass as the shared glass material. Light, Standard, and Immersive are its tiers, not separate styles. Use the [Tokens `glassMaterial` metadata](../tokens/README.md#aurora-glass) for localized display labels; `glass-*` surface identifiers remain stable. See [material standards](../../docs/material-standards.md).
+[Chinese](README.zh-CN.md)
+
+Vue 3 components for the Neoverse UI design system, with Aurora Glass as the shared glass material. Light, Standard, and Immersive are its tiers, not separate styles. Use the [Tokens `glassMaterial` metadata](../tokens/README.md#aurora-glass) for localized display labels; `glass-*` surface identifiers remain stable. See [material standards](../../docs/architecture/material-standards.md).
 
 ```sh
 bun add @neoverse-ui/vue
@@ -16,21 +18,27 @@ Consumers without their own Tailwind build can import the packaged design-system
 @import '@neoverse-ui/vue/index.css';
 ```
 
-`UiDock` is a public floating-navigation shell built on the shared `UiControlSurface` contract. Consumers provide their own `UiNavigationItem` children, route state, icons, and optional `trailing` controls; the Dock owns chrome, scale, compact layout, divider geometry, and shared navigation-indicator behavior.
+`UiDock` is a public floating-navigation shell built on the shared `UiControlSurface` contract. Consumers provide their own `UiNavigationItem` children, route state, icons, and optional `trailing` controls; the Dock owns chrome, scale, compact layout, divider geometry, and shared navigation-indicator behavior. `UiNavigationItem` also exposes a `suffix` slot inside its label for secondary text that must share the primary text baseline, and forwards a `decoration` slot alongside its built-in selection indicator.
 
 Vue `>=3.5 <4` is required as a peer dependency. Field and choice-control IDs use the [SSR-stable `useId` API introduced in Vue 3.5](https://blog.vuejs.org/posts/vue-3-5#useid). The shared Tailwind, Motion, Tokens, and Overlay Runtime layers are installed through the package dependency graph.
 
 ## Public components
 
-`UiButton`, `UiIconButton`, `UiAction`, `UiBreadcrumb`, `UiNavigationItem`, `UiSegmentedControl`, `UiControlSurface`, `UiDock`, `UiSurface`, `UiCard`, `UiInput`, `UiTextarea`, `UiSelect`, `UiCheckbox`, `UiRadioGroup`, `UiSwitch`, `UiField`, `UiPopover`, `UiDropdownMenu`, `UiTable`, `UiDisclosure`, `UiBadge`, `UiStatusIndicator`, `UiSkeleton`, `UiScrollbar`, `UiNotice`, `UiTooltipSurface`, `UiPresence`, `UiTerminalSurface`, `UiTerminalLine`, `UiTerminalTranscript`, `UiTerminalPrompt`, `UiTerminalEcho`, `UiStatCard`, `UiTimeline`, and `UiStepFlow` are exported from the package root.
+`UiButton`, `UiIconButton`, `UiAction`, `UiBreadcrumb`, `UiNavigationItem`, `UiSegmentedControl`, `UiTableOfContents`, `UiSidebar`, `UiControlSurface`, `UiDock`, `UiSurface`, `UiCard`, `UiProse`, `UiCodeBlock`, `UiInput`, `UiSearchBox`, `UiTextarea`, `UiSelect`, `UiCheckbox`, `UiRadioGroup`, `UiSwitch`, `UiField`, `UiNumberInput`, `UiSlider`, `UiInputGroup`, `UiOTPInput`, `UiCombobox`, `UiMultiSelect`, `UiDatePicker`, `UiPopover`, `UiDropdownMenu`, `UiContextMenu`, `UiHoverCard`, `UiImagePreview`, `UiCommand`, `UiTable`, `UiDisclosure`, `UiBadge`, `UiStatusIndicator`, `UiSkeleton`, `UiProgress`, `UiSpinner`, `UiTag`, `UiDivider`, `UiDataTable`, `UiScrollbar`, `UiScrollArea`, `UiNotice`, `UiTooltipSurface`, `UiPresence`, `UiTerminalSurface`, `UiTerminalLine`, `UiTerminalTranscript`, `UiTerminalPrompt`, `UiTerminalEcho`, `UiStatCard`, `UiTimeline`, and `UiStepFlow` are exported from the package root.
 
-`UiTooltipSurface` animates its label while keeping the material plate and backdrop blur fully applied from the first frame. Keep opacity and filter animations off its root: they isolate the plate from the real backdrop and make blur appear only after entrance ends. Positioning, trigger state, and disclosure semantics remain consumer-owned.
+`UiSearchBox` binds the query with `v-model` and accepts filter controls through `#filters`. See [search composition](../../docs/architecture/form-control-contract.md#search-composition).
+
+`UiTooltipSurface` shows its material and content immediately. See [tooltip surface](../../docs/architecture/overlay-contract.md#tooltip-surface) for accessibility and optional motion composition.
 
 `UiBadge` sizes `sm` / `md` / `lg` share `--neoverse-badge-font-family` and `--neoverse-badge-font-weight`. Their font sizes follow the shared label scale (13 / 14 / 16px at a 16px root); size-specific line heights and padding retain the existing geometry.
 
-Terminal composition (Aurora Glass window, output lines, scrollback, and native terminal input) is documented in [Terminal composition](../../docs/terminal-composition.md). The embedded transcript uses `scrollbar-immersive`; `UiScrollbar` is reserved for document scrolling. A server-rendered `UiScrollbar` publishes `data-hide-native`, so the native bar disappears on the first paint instead of after hydration; wrapping it in `ClientOnly` keeps the older post-mount swap.
+Terminal composition (Aurora Glass window, titlebar presets, commandline environment icon recognition, output lines, scrollback, and native terminal input) is documented in [Terminal composition](../../docs/architecture/terminal-composition.md). `UiTerminalSurface` supports `titlebar` (`default`, `auto`, `macos`, `windows`, `linux`), `maximized`, and `@window-action`, while `TerminalPromptSegment` supports built-in OS-first, shell and runtime `icon` recognition (`auto` or explicit icon) and `iconOnly`. The live prompt and echo accept the same `preset`; the terminal composition guide also covers external icon libraries. The embedded transcript uses `scrollbar-immersive`; `UiScrollbar` is reserved for document scrolling. A server-rendered `UiScrollbar` publishes `data-hide-native`, so the native bar disappears on the first paint instead of after hydration; wrapping it in `ClientOnly` keeps the older post-mount swap.
 
-`UiTerminalEcho` displays recorded command `text` with the live prompt's `segments`, `symbol`, `error` state and `#segment` rendering, without an input or tab stop. Capture segment values when committing history; do not bind old commands to the live directory.
+`UiTerminalEcho` displays recorded command `text` with the live prompt's `segments`, `symbol`, `error` state and built-in or `#segment` rendering, without an input or tab stop. Capture segment values when committing history; do not bind old commands to the live directory.
+
+## Segmented selection
+
+`UiSegmentedControl` uses `options` with `value`, `label`, optional `disabled` and `ariaLabel`. Bind `v-model`, or use `defaultValue` for internal state. ArrowLeft/ArrowRight wrap through enabled choices; Home/End select the endpoints. `shape` is one geometry contract: `pill` keeps the well, options and slider pill; `rounded` keeps a rounded-rectangle well and derives the options and slider concentrically. Never pair a rounded well with pill options/slider, a pill well with rounded options, or override only one layer's radius. A host trailing tray that carries the segmented control adopts the same shape.
 
 ## Metrics, milestones, and steps
 
@@ -116,5 +124,45 @@ import { UiPresence, presence, staggerStyle } from '@neoverse-ui/vue';
 ```
 
 `UiPresence` retains its children through the shared exit animation, then unmounts, with a token-based timeout fallback. `presence(variant, origin?)` binds the shared preset attributes to native Vue transitions; `staggerStyle(index, options?)` sets entry delays for `TransitionGroup name="nv"` children. Presets, timing, and reduced-motion behavior belong to `@neoverse-ui/motion`.
+
+## Layout width motion
+
+```vue
+<script setup lang="ts">
+import { useLayoutWidthMotion } from '@neoverse-ui/vue';
+
+const header = ref<HTMLElement | null>(null);
+useLayoutWidthMotion({
+  root: header,
+  targets: '.brand, .navigation > [data-surface]',
+  trigger: () => [locale.value, theme.value],
+});
+</script>
+
+<template>
+  <div ref="header">
+    <div class="brand">…</div>
+    <nav class="navigation"><div data-surface>…</div></nav>
+  </div>
+</template>
+```
+
+The composable samples every visible target before the update and animates the
+changed widths on the shared `spatial` role afterwards, so a group of boxes that
+grows or shrinks with its copy — a language switch, a theme label — moves on one
+curve. Consumers provide the container, the selector, and the trigger values; the
+sampling, endpoint resolution, interruption, and cleanup stay in the shared
+library. An interrupted change continues from the frame it reached, and a resize,
+a reduced-motion change, or unmount ends the run instead of leaving a stale
+endpoint. Nothing plays on first render or hydration. Boxes that grow keep their
+replacement copy on one line for the duration of the run, so longer labels are
+revealed as the box opens instead of wrapping mid-animation; the shared primitive
+restores the consumer's inline styles when the run ends.
+
+The Design Lab uses the composable in two places: the Transitions specimen
+(`foundation-motion-playground`), where a language switch resizes the brand,
+navigation, and preference boxes, and its own toolbar, where the theme,
+language, and back-to-overview controls move together on a language switch.
+Both are driven by the laboratory language control.
 
 For the complete component API and architecture guidance, see the [Neoverse-UI repository](https://github.com/SSJ-ZYJ/Neoverse-UI).

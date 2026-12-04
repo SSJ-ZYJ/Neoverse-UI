@@ -1,19 +1,28 @@
 import { expect, test } from 'bun:test';
+import { Window } from 'happy-dom';
 
 import {
+  animateAppearanceChange,
   motionDistances,
   motionDurations,
   motionEasings,
   motionRoles,
+  observePresenceExit,
   prefersReducedMotion,
   presenceClassNames,
   presenceDataAttribute,
+  presenceFallbackAttribute,
+  presenceFallbacks,
   presenceLayerClassName,
   presenceOriginAttribute,
+  presenceReplayAttribute,
   presenceStagger,
   presenceTransitionName,
+  presenceVanishClassName,
   presenceVariants,
+  replayPresence,
   startViewTransition,
+  syncCaretFlight,
 } from './index.js';
 
 test('exposes the canonical Motion durations and easings', () => {
@@ -27,6 +36,7 @@ test('exposes the canonical Motion durations and easings', () => {
     standard: 'cubic-bezier(0.22, 1, 0.36, 1)',
     emphasized: 'cubic-bezier(0.16, 1, 0.3, 1)',
     accelerate: 'cubic-bezier(0.5, 0, 0.75, 0)',
+    spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
   });
 });
 
@@ -62,9 +72,15 @@ test('exposes the shared presence contract', () => {
     'sink',
     'pop',
     'veil',
+    'bloom',
+    'haze',
+    'sway',
+    'spring',
     'slide-start',
     'slide-end',
   ]);
+  expect(presenceFallbacks).toEqual(['no-filter', 'fade-only']);
+  expect(presenceFallbackAttribute).toBe('data-neoverse-motion-fallback');
   expect(presenceTransitionName).toBe('nv');
   expect(presenceDataAttribute).toBe('data-neoverse-motion');
   expect(presenceOriginAttribute).toBe('data-neoverse-motion-origin');
@@ -78,6 +94,27 @@ test('exposes the shared presence contract', () => {
     move: 'nv-move',
   });
   expect(presenceLayerClassName).toBe('nv-presence');
+});
+
+test('presence exits finish only after all current vanish animations settle', () => {
+  const short = Object.assign(new EventTarget(), {
+    animationName: presenceVanishClassName,
+    playState: 'running',
+  });
+  const long = Object.assign(new EventTarget(), {
+    animationName: presenceVanishClassName,
+    playState: 'running',
+  });
+  const finished = { animationName: presenceVanishClassName, playState: 'finished' };
+  const element = { getAnimations: () => [short, long, finished] } as unknown as Element;
+  let exits = 0;
+  observePresenceExit(element, () => exits++);
+
+  short.dispatchEvent(new Event('finish'));
+  short.dispatchEvent(new Event('cancel'));
+  expect(exits).toBe(0);
+  long.dispatchEvent(new Event('cancel'));
+  expect(exits).toBe(1);
 });
 
 test('exposes the travel distance tokens', () => {
@@ -171,28 +208,6 @@ test('startViewTransition applies the update directly under reduced motion', asy
   );
 });
 
-test('startViewTransition scopes the transition with the view-transitioning attribute', async () => {
-  await withFakeDom({ matchMediaMatches: false }, async (root) => {
-    const finished = Promise.withResolvers<void>();
-    const dom = globalThis as FakeGlobal;
-    (dom.document as FakeGlobal).startViewTransition = (update: () => Promise<void>) => {
-      void update();
-      return { finished: finished.promise };
-    };
-
-    let applied = false;
-    const result = startViewTransition(() => {
-      applied = true;
-    });
-    expect(applied).toBe(true);
-    expect(root.hasAttribute('data-neoverse-view-transitioning')).toBe(true);
-
-    finished.resolve();
-    await result;
-    expect(root.hasAttribute('data-neoverse-view-transitioning')).toBe(false);
-  });
-});
-
 test('startViewTransition interrupts the running transition when called again', async () => {
   await withFakeDom({ matchMediaMatches: false }, async (root) => {
     const dom = globalThis as FakeGlobal;
@@ -226,4 +241,273 @@ test('startViewTransition interrupts the running transition when called again', 
     await Promise.all([first, second]);
     expect(root.hasAttribute('data-neoverse-view-transitioning')).toBe(false);
   });
+});
+
+test('replayPresence pins and releases the enter frame once per request', () => {
+  const frames = new Map<number, () => void>();
+  let nextFrame = 0;
+  let reflows = 0;
+  const view = {
+    requestAnimationFrame: (callback: () => void) => {
+      nextFrame += 1;
+      frames.set(nextFrame, callback);
+      return nextFrame;
+    },
+    cancelAnimationFrame: (id: number) => {
+      frames.delete(id);
+    },
+  };
+  const attributes = new Map<string, string>();
+  const element = {
+    get offsetWidth() {
+      reflows += 1;
+      return 120;
+    },
+    ownerDocument: { defaultView: view },
+    setAttribute: (name: string, value: string) => {
+      attributes.set(name, value);
+    },
+    removeAttribute: (name: string) => {
+      attributes.delete(name);
+    },
+  } as unknown as HTMLElement;
+
+  replayPresence(element);
+  expect(attributes.get(presenceReplayAttribute)).toBe('from');
+  expect(reflows).toBe(1);
+  expect(frames.size).toBe(1);
+
+  replayPresence(element);
+  expect(attributes.get(presenceReplayAttribute)).toBe('from');
+  expect(frames.size).toBe(1);
+
+  const callback = [...frames.values()][0];
+  if (callback === undefined) throw new Error('A release frame must be scheduled');
+  callback();
+  expect(attributes.has(presenceReplayAttribute)).toBe(false);
+});
+
+test('replayPresence does nothing without a browsing context', () => {
+  const element = {
+    ownerDocument: { defaultView: null },
+    setAttribute: () => {
+      throw new Error('No attribute should be written without a window');
+    },
+  } as unknown as HTMLElement;
+  expect(() => replayPresence(element)).not.toThrow();
+});
+
+test('animateAppearanceChange expands from the origin center and cuts out a retargeted segmented control', async () => {
+  const win = new Window();
+  try {
+    const doc = win.document as unknown as Document;
+    const root = doc.documentElement;
+    class FakeKeyframeEffect {
+      readonly pseudoElement = '::view-transition-old(root)';
+      getComputedTiming() {
+        return { endTime: 640 };
+      }
+    }
+    const animation = {
+      animationName: 'nv-theme-reveal',
+      effect: new FakeKeyframeEffect(),
+      currentTime: 200,
+      pause: () => undefined,
+    };
+    const ready = Promise.withResolvers<void>();
+    const finished = Promise.withResolvers<void>();
+    const frames = new Map<number, (now: number) => void>();
+    let frameId = 0;
+    let currentPalette = 'light';
+
+    Object.defineProperty(win, 'innerWidth', { configurable: true, value: 1280 });
+    Object.defineProperty(win, 'innerHeight', { configurable: true, value: 800 });
+    Object.defineProperty(win, 'CSS', {
+      configurable: true,
+      value: { registerProperty: () => undefined },
+    });
+    Object.defineProperty(win, 'KeyframeEffect', {
+      configurable: true,
+      value: FakeKeyframeEffect,
+    });
+    Object.defineProperty(win, 'matchMedia', {
+      configurable: true,
+      value: () => ({
+        matches: false,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }),
+    });
+    Object.defineProperty(win, 'getComputedStyle', {
+      configurable: true,
+      value: () => ({ borderTopLeftRadius: '9999px' }),
+    });
+    Object.defineProperty(win, 'requestAnimationFrame', {
+      configurable: true,
+      value: (cb: (now: number) => void) => {
+        frameId += 1;
+        frames.set(frameId, cb);
+        return frameId;
+      },
+    });
+    Object.defineProperty(win, 'cancelAnimationFrame', {
+      configurable: true,
+      value: (id: number) => {
+        frames.delete(id);
+      },
+    });
+    (doc as unknown as FakeGlobal).getAnimations = () => [animation];
+    (doc as unknown as FakeGlobal).startViewTransition = (commit: () => Promise<void>) => {
+      void commit();
+      return {
+        ready: ready.promise,
+        finished: finished.promise,
+        skipTransition: () => finished.resolve(),
+      };
+    };
+
+    const control = doc.createElement('div');
+    control.className = 'ui-segmented-control';
+    control.setAttribute('data-playground-theme-control', 'segments');
+    control.getBoundingClientRect = () =>
+      ({ left: 820, top: 24, width: 108, height: 32, right: 928, bottom: 56 }) as DOMRect;
+    const makeButton = (left: number) => {
+      const button = doc.createElement('button');
+      button.setAttribute('role', 'radio');
+      button.getBoundingClientRect = () =>
+        ({ left, top: 24, width: 32, height: 32, right: left + 32, bottom: 56 }) as DOMRect;
+      control.append(button);
+      return button;
+    };
+    const lightButton = makeButton(856);
+    const darkButton = makeButton(891);
+    doc.body.append(control);
+
+    const first = animateAppearanceChange(
+      () => {
+        currentPalette = 'dark';
+      },
+      {
+        kind: 'theme-reveal',
+        origin: darkButton,
+        document: doc,
+        theme: { current: () => currentPalette, next: 'dark' },
+      },
+    );
+    expect(root.style.getPropertyValue('--neoverse-appearance-reveal-center')).toBe('907px 40px');
+    expect(root.hasAttribute('data-neoverse-appearance-cutout')).toBe(false);
+
+    ready.resolve();
+    await Promise.resolve();
+
+    const reversed = animateAppearanceChange(
+      () => {
+        currentPalette = 'light';
+      },
+      {
+        kind: 'theme-reveal',
+        origin: lightButton,
+        document: doc,
+        theme: { current: () => currentPalette, next: 'light' },
+      },
+    );
+    expect(root.hasAttribute('data-neoverse-appearance-cutout')).toBe(true);
+    expect(root.style.getPropertyValue('--neoverse-appearance-cutout-position')).toBe('820px 24px');
+    expect(root.style.getPropertyValue('--neoverse-appearance-cutout-size')).toBe('108px 32px');
+    expect(root.style.getPropertyValue('--neoverse-appearance-cutout-mask')).toContain(
+      'rx%3D%2216%22',
+    );
+    const mirror = doc.querySelector('[data-neoverse-appearance-mirror="theme-reveal"]');
+    expect(mirror?.getAttribute('aria-hidden')).toBe('true');
+    expect(mirror?.hasAttribute('inert')).toBe(true);
+    expect(doc.querySelectorAll('[data-playground-theme-control="segments"]').length).toBe(1);
+
+    // Advancing back to the originally captured dark button releases the cutout and mirror.
+    const resumed = animateAppearanceChange(
+      () => {
+        currentPalette = 'dark';
+      },
+      {
+        kind: 'theme-reveal',
+        origin: darkButton,
+        document: doc,
+        theme: { current: () => currentPalette, next: 'dark' },
+      },
+    );
+    expect(root.hasAttribute('data-neoverse-appearance-cutout')).toBe(false);
+    expect(doc.querySelector('[data-neoverse-appearance-mirror]')).toBeNull();
+
+    finished.resolve();
+    await Promise.all([first, reversed, resumed]);
+    expect(root.hasAttribute('data-neoverse-appearance-cutout')).toBe(false);
+    expect(doc.querySelector('[data-neoverse-appearance-mirror]')).toBeNull();
+    expect(root.style.getPropertyValue('--neoverse-appearance-cutout-mask')).toBe('');
+    expect(root.style.getPropertyValue('--neoverse-appearance-reveal-center')).toBe('');
+  } finally {
+    win.close();
+  }
+});
+
+test('caret flight stays in layout pixels when preview zoom magnifies the control', () => {
+  const win = new Window();
+  const doc = win.document as unknown as Document;
+  const frame = doc.createElement('span');
+  frame.className = 'ui-input-caret';
+  const glyph = doc.createElement('span');
+  glyph.className = 'ui-input-caret__glyph';
+  frame.append(glyph);
+  doc.body.append(frame);
+
+  // Rects are magnified 1.5x while the frame keeps its 500 x 40 layout size.
+  frame.getBoundingClientRect = () =>
+    ({ left: 0, top: 0, width: 750, height: 60, right: 750, bottom: 60 }) as DOMRect;
+  Object.defineProperty(frame, 'offsetWidth', { configurable: true, value: 500 });
+  Object.defineProperty(frame, 'offsetHeight', { configurable: true, value: 40 });
+
+  let left = 100;
+  glyph.getBoundingClientRect = () =>
+    ({
+      left: left * 1.5,
+      top: 11.25 * 1.5,
+      width: 3,
+      height: 26.25,
+      right: left * 1.5 + 3,
+      bottom: 11.25 * 1.5 + 26.25,
+    }) as DOMRect;
+
+  const frames: Keyframe[] = [];
+  const prototype = win.Element.prototype as unknown as { animate: Element['animate'] };
+  prototype.animate = ((keyframes: Keyframe[]) => {
+    frames.push(...keyframes);
+    return {
+      cancel: () => undefined,
+      effect: { getComputedTiming: () => ({ progress: 0 }) },
+    } as unknown as Animation;
+  }) as Element['animate'];
+
+  const originalGetComputedStyle = Object.getOwnPropertyDescriptor(globalThis, 'getComputedStyle');
+  Object.defineProperty(globalThis, 'getComputedStyle', {
+    configurable: true,
+    value: () => ({ getPropertyValue: () => '' }),
+  });
+  try {
+    syncCaretFlight(glyph, 'neoverse', false);
+    expect(frames).toHaveLength(0);
+    left = 12;
+    syncCaretFlight(glyph, 'neoverse', false);
+  } finally {
+    // Restoring only the value would leave a non-writable property behind and
+    // break every later test file that assigns getComputedStyle.
+    if (originalGetComputedStyle) {
+      Object.defineProperty(globalThis, 'getComputedStyle', originalGetComputedStyle);
+    } else {
+      Reflect.deleteProperty(globalThis, 'getComputedStyle');
+    }
+    win.close();
+  }
+
+  expect(frames).toHaveLength(13);
+  expect(frames[0]?.clipPath).toBe(
+    'polygon(100px 11.25px, 102px 11.25px, 102px 11.25px, 102px 28.75px, 102px 28.75px, 100px 28.75px, 100px 28.75px, 100px 11.25px)',
+  );
 });

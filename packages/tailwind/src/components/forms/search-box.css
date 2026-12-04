@@ -1,0 +1,67 @@
+@layer components {
+  .ui-search-box {
+    min-inline-size: 0;
+  }
+
+  .ui-search-box__input {
+    --neoverse-form-control-placeholder: var(--neoverse-color-text-secondary);
+  }
+
+  @scope (.material-glass-scope) {
+    .ui-search-box__input {
+      --neoverse-form-control-placeholder: var(
+        --neoverse-glass-readable-secondary,
+        var(--neoverse-color-text-secondary)
+      );
+    }
+  }
+
+  .ui-search-box__query > .ui-input-group__addon--prefix {
+    padding-inline-end: 0;
+  }
+
+  .ui-search-box__query > .ui-input-group__addon--suffix {
+    padding-inline: 0 var(--neoverse-search-box-clear-inset);
+  }
+
+  .ui-search-box__icon {
+    inline-size: var(--neoverse-search-box-icon-size);
+    block-size: var(--neoverse-search-box-icon-size);
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+  }
+
+  .ui-search-box__query .ui-icon-button svg {
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+  }
+
+  /* Browsers with a native cancel button use the same clear control as other engines. */
+  .ui-search-box__input::-webkit-search-cancel-button {
+    appearance: none;
+    display: none;
+  }
+
+  .ui-overlay-panel.ui-search-box__filters {
+    min-width: 0;
+    max-width: calc(100vw - var(--neoverse-space-4));
+  }
+
+  .ui-search-box__filters.ui-overlay-panel--fallback-open {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--neoverse-search-box-gap);
+  }
+
+  .ui-search-box__filters > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .ui-search-box__filters > :where(.ui-select-shell) {
+    inline-size: auto;
+  }
+}

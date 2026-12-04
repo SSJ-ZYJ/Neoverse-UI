@@ -1,0 +1,16 @@
+@layer neoverse.tokens {
+  :root {
+    /* Cursor menus reuse the overlay panel and item recipe, adding only a
+       check column, shortcut column, and group labels. */
+    --neoverse-context-menu-min-inline-size: var(--neoverse-space-28);
+    --neoverse-context-menu-check-inline-size: var(--neoverse-space-3);
+    --neoverse-context-menu-item-gap: var(--neoverse-overlay-item-gap);
+    --neoverse-context-menu-font-size: var(--neoverse-overlay-item-font-size);
+    --neoverse-context-menu-heading-foreground: var(--neoverse-color-text-muted);
+    --neoverse-context-menu-heading-font-size: var(--neoverse-font-size-2xs);
+    --neoverse-context-menu-shortcut-foreground: var(--neoverse-color-text-muted);
+    --neoverse-context-menu-separator-color: var(--neoverse-color-border-subtle);
+    --neoverse-context-menu-check-foreground: var(--neoverse-color-accent-primary);
+    --neoverse-context-menu-item-foreground: var(--neoverse-overlay-item-foreground);
+  }
+}

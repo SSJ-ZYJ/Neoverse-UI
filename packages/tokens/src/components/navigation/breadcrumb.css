@@ -1,0 +1,40 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-breadcrumb-gap: var(--neoverse-space-2);
+    --neoverse-breadcrumb-item-gap: var(--neoverse-space-2);
+    /* A trail is reading text, not a status label: it keeps the body role at the
+       16px consumer root instead of the 13px semibold label role, which read as
+       a badge and sat below every other navigation surface in the library. */
+    --neoverse-breadcrumb-font-size: var(--neoverse-typography-body-md-size);
+    --neoverse-breadcrumb-line-height: var(--neoverse-line-height-snug);
+    --neoverse-breadcrumb-font-weight: var(--neoverse-typography-body-md-weight);
+    --neoverse-breadcrumb-link-foreground: var(--neoverse-color-text-secondary);
+    --neoverse-breadcrumb-link-hover-foreground: var(--neoverse-color-text-primary);
+    --neoverse-breadcrumb-current-foreground: var(--neoverse-color-text-primary);
+    --neoverse-breadcrumb-separator-foreground: var(--neoverse-color-text-muted);
+    --neoverse-breadcrumb-separator-size: var(--neoverse-typography-body-sm-size);
+    --neoverse-breadcrumb-focus-color: var(--neoverse-color-focus-ring);
+    --neoverse-breadcrumb-focus-width: var(--neoverse-focus-ring-width);
+    --neoverse-breadcrumb-focus-offset: var(--neoverse-focus-ring-offset);
+    --neoverse-breadcrumb-focus-radius: var(--neoverse-radius-control-compact);
+
+    /* The link grows its own box by these insets and pulls the same amount back
+       with negative margins, so the hit area and the hover plate both reach
+       past the label while the trail keeps its exact geometry. The inline inset
+       is wider than the block inset: a breadcrumb plate needs visible side
+       clearance without borrowing a button's full horizontal padding. */
+    --neoverse-breadcrumb-link-plate-inset: calc(var(--neoverse-space-1) / 2);
+    --neoverse-breadcrumb-link-plate-inset-inline: calc(var(--neoverse-space-1) * 1.5);
+    /* The plate uses the global quiet-control hover wash so breadcrumb feedback
+       matches buttons, menu rows and navigation items instead of introducing a
+       second, more saturated accent field. */
+    --neoverse-breadcrumb-link-plate-background: var(--neoverse-control-ghost-hover-background);
+    /* The plate fades in while it grows from slightly smaller to the link box. */
+    --neoverse-breadcrumb-link-plate-rest-scale: 0.92;
+    /* The container must not clip the plate or the focus ring, which reaches
+       one inline plate inset plus one focus offset and width past the trail box.
+       This stays a plain length because Chromium rejects calc() in
+       overflow-clip-margin. */
+    --neoverse-breadcrumb-clip-margin: 0.625rem;
+  }
+}

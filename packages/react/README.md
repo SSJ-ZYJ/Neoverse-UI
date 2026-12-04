@@ -1,8 +1,10 @@
 # @neoverse-ui/react
 
-React adapters for Neoverse UI, with Aurora Glass as the shared glass material. Light, Standard, and Immersive are its tiers, not separate styles. Use the [Tokens `glassMaterial` metadata](../tokens/README.md#aurora-glass) for localized display labels; `glass-*` surface identifiers remain stable. See [material standards](../../docs/material-standards.md).
+[Chinese](README.zh-CN.md)
 
-The package provides the same 35 public components as the Vue package, including navigation, forms, feedback, data presentation, terminal composition and document scrollbars. Both adapters use the shared Tokens, Tailwind, Material, Motion and Overlay Runtime. See [framework parity](../../docs/framework-parity.md) for state bindings and validation scope.
+React adapters for Neoverse UI, with Aurora Glass as the shared glass material. Light, Standard, and Immersive are its tiers, not separate styles. Use the [Tokens `glassMaterial` metadata](../tokens/README.md#aurora-glass) for localized display labels; `glass-*` surface identifiers remain stable. See [material standards](../../docs/architecture/material-standards.md).
+
+The package provides the same public components as the Vue package, including navigation, forms, overlays, feedback, data presentation, terminal composition and document scrollbars. Both adapters use the shared Tokens, Tailwind, Material, Motion and Overlay Runtime. See [framework parity](../../docs/architecture/framework-parity.md) for state bindings and validation scope.
 
 ## Forms and overlays
 
@@ -25,6 +27,8 @@ Field function children receive `UiFieldControlAttrs`: supplied control ID, `ari
 Checkbox/Switch accept native `checked/defaultChecked/onChange` plus `onCheckedChange`; RadioGroup uses `value/defaultValue/onValueChange`. Controlled form resets must synchronize consumer state; uncontrolled native choice inputs preserve their browser reset behavior. `readOnly` prevents value changes while retaining focusability.
 
 `UiInput type="number"` renders themed up/down buttons while retaining the native numeric input, keyboard arrows, and `min`/`max`/`step` constraints. `incrementLabel` and `decrementLabel` localize their accessible names (defaults: `Increase value` / `Decrease value`). Button changes trigger native input/change events and controlled `onChange` updates. With `step="any"`, buttons change the value by 1 and retain its fractional part. Disabled and readOnly inputs disable both buttons; forwarded refs still target the input.
+
+`UiSearchBox` binds the query with `value` and `onValueChange` and accepts filter controls through `filters`. See [search composition](../../docs/architecture/form-control-contract.md#search-composition).
 
 Popover is non-modal; DropdownMenu supplies menu keyboard navigation. Both accept `open/defaultOpen/onOpenChange`, disabled state and placement, and share the Overlay Runtime with Select.
 
@@ -119,24 +123,24 @@ Consumers without their own Tailwind build can import `@neoverse-ui/react/index.
 
 `UiControlSurface` groups arbitrary controls with optional `trailing` content. `UiNavigationItem` supplies accessible `label`, `icon`, `active`, `compact`, `indicatorPlacement`, and disabled link/button semantics. It supports `asChild` with a routed element, like `UiAction`.
 
-`UiSegmentedControl` uses `options` with `value`, `label`, optional `disabled` and `ariaLabel`. Bind `value/onValueChange`, or use `defaultValue` for internal state. ArrowLeft/ArrowRight wrap through enabled choices; Home/End select the endpoints. Loading and disabled states prevent changes. A controlled parent can reject updates without changing the selected value.
+`UiSegmentedControl` uses `options` with `value`, `label`, optional `disabled` and `ariaLabel`. Bind `value/onValueChange`, or use `defaultValue` for internal state. ArrowLeft/ArrowRight wrap through enabled choices; Home/End select the endpoints. Loading and disabled states prevent changes. A controlled parent can reject updates without changing the selected value. `shape` is one geometry contract: `pill` keeps the well, options and slider pill; `rounded` keeps a rounded-rectangle well and derives the options and slider concentrically. Never pair a rounded well with pill options/slider, a pill well with rounded options, or override only one layer's radius. A host trailing tray that carries the segmented control adopts the same shape.
 
 ## Feedback and presentation
 
 - `UiBadge`: `variant` (neutral/info/success/warning/danger), `size` (sm/md/lg), and label children.
 - `UiStatusIndicator`: `status`, `size` (sm/md), `pulse`, `loading`, and label children.
 - `UiTooltipSurface`: `as`, `variant` (neutral/accent), and content; caller controls tooltip visibility and associations.
-- `UiSkeleton`: `variant` (text/title/avatar/circle/rect), `effect` (shimmer/pulse/none), `width`, `height`, and rectangular `radius`. Numeric dimensions use CSS pixels.
+- `UiSkeleton`: `variant` (text/title/avatar/circle/rect), `effect` (shimmer/pulse/none), `width`, `height`, rectangular `radius`, and optional `lines` for typography-matched `1lh` line-box placeholders. Numeric dimensions use CSS pixels.
 - `UiStatCard`: `label`, `value`, optional `unit`, `trend`, `footnote` and `surface`; label/value/trend/footnote accept ReactNode content.
 - `UiTimeline`: `items`, `ariaLabel`, and optional `renderItem({ item, index })`.
 - `UiStepFlow`: `items` with pending/current/complete state, `ariaLabel`, `renderItem`, and `renderStatus`.
 
 ## Terminal and scrollbars
 
-[Terminal composition](../../docs/terminal-composition.md) includes a React example. `UiTerminalSurface` accepts `status` and `actions` content. `UiTerminalTranscript` follows output only while the reader is at the tail, and retains a nested accessible log. `UiTerminalLine` renders escaped text or children.
+[Terminal composition](../../docs/architecture/terminal-composition.md) includes a React example. `UiTerminalSurface` accepts `titlebar` (`default | auto | macos | windows | linux`), `maximized`, `onWindowAction`, `status` and `actions` content. `UiTerminalTranscript` follows output only while the reader is at the tail, and retains a nested accessible log. `UiTerminalLine` renders escaped text or children.
 
-`UiTerminalPrompt` uses `value/defaultValue/onValueChange` and preserves native `onChange`, keyboard/composition events and an input ref. `suggestion` displays only a matching ghost suffix while focused at the end. `context` and `renderSegment(segment)` customize context content. Command execution and accepting suggestions belong to the application.
+`UiTerminalPrompt` uses `value/defaultValue/onValueChange` and preserves native `onChange`, keyboard/composition events and an input ref. `suggestion` displays only a matching ghost suffix while focused at the end. `TerminalPromptSegment` `icon` (`auto` or OS-first, shell or runtime preset) and `iconOnly` render built-in SVG glyphs automatically, while `context` and `renderSegment(segment)` customize context content. The live prompt and echo accept the same `preset`; see the terminal composition guide for external icon libraries. Command execution and accepting suggestions belong to the application.
 
-`UiTerminalEcho` displays escaped recorded `text` with the same `segments`, `symbol`, `error` state and `renderSegment` chrome as the live prompt, without an input or tab stop. Capture segment values when committing history so later directory changes do not rewrite old prompts.
+`UiTerminalEcho` displays escaped recorded `text` with the same `segments`, `symbol`, `error` state and built-in or `renderSegment` chrome as the live prompt, without an input or tab stop. Capture segment values when committing history so later directory changes do not rewrite old prompts.
 
 `UiScrollbar` decorates document scrolling with `autoHideMs` (1200), `minThumbRatio` (0.1), `refreshKey`, and `hideNative` (true). Set `autoHideMs={0}` to keep it revealed while the document has overflow. It supports track seeking and pointer dragging, and restores native-scrollbar ownership on unmount. It is decorative and does not replace native document keyboard scrolling. The rail renders on the server with `data-hide-native`, so a server-rendered rail removes the native bar on the first paint instead of after hydration; `hideNative={false}` keeps the native bar.

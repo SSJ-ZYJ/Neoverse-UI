@@ -1,0 +1,245 @@
+@layer components {
+  .ui-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    gap: var(--neoverse-pagination-gap);
+    flex-wrap: wrap;
+    align-content: start;
+  }
+  .ui-pagination__pages {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--neoverse-pagination-gap);
+  }
+  .ui-pagination__indicator {
+    position: absolute;
+    z-index: 0;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--neoverse-selection-width, var(--neoverse-space-0));
+    border: var(--neoverse-border-width-thin) solid var(--neoverse-pagination-current-border);
+    border-radius: var(--neoverse-pagination-button-radius);
+    background-origin: border-box;
+    background-repeat: no-repeat;
+    background-image: var(--neoverse-pagination-current-background-image);
+    background-color: var(--neoverse-pagination-current-background-color);
+    box-shadow: var(--neoverse-pagination-current-shadow);
+    -webkit-backdrop-filter: var(--neoverse-pagination-current-filter);
+    backdrop-filter: var(--neoverse-pagination-current-filter);
+    transform: translateX(var(--neoverse-selection-offset, var(--neoverse-space-0)));
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ui-pagination__indicator[data-ready='true'] {
+    opacity: 1;
+    transition:
+      transform var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
+      width var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
+      background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+  }
+  .ui-pagination__button {
+    position: relative;
+    z-index: 1;
+    display: inline-grid;
+    flex: none;
+    min-width: var(--neoverse-pagination-button-size);
+    min-height: var(--neoverse-pagination-button-size);
+    place-items: center;
+    border: var(--neoverse-border-width-thin) solid transparent;
+    border-radius: var(--neoverse-pagination-button-radius);
+    padding-inline: var(--neoverse-space-2);
+    background-color: var(--neoverse-quiet-control-feedback);
+    color: var(--neoverse-color-text-primary);
+    font-size: var(--neoverse-pagination-button-font-size);
+    cursor: pointer;
+    transition:
+      background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing),
+      color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
+  }
+  .ui-pagination__button--current {
+    --neoverse-quiet-control-feedback: transparent;
+    color: var(--neoverse-pagination-current-foreground);
+    border-color: var(--neoverse-pagination-current-border);
+    background-origin: border-box;
+    background-repeat: no-repeat;
+    background-image: var(--neoverse-pagination-current-background-image);
+    background-color: var(--neoverse-pagination-current-background-color);
+    box-shadow: var(--neoverse-pagination-current-shadow);
+    -webkit-backdrop-filter: var(--neoverse-pagination-current-filter);
+    backdrop-filter: var(--neoverse-pagination-current-filter);
+  }
+  @media (hover: hover) {
+    .ui-pagination__button--current:hover:not(:active, :disabled) {
+      background-image: var(--neoverse-pagination-current-hover-background-image);
+      background-color: var(--neoverse-pagination-current-hover-background-color);
+    }
+    .ui-pagination__pages:has(.ui-pagination__button--current:hover:not(:active, :disabled))
+      .ui-pagination__indicator[data-ready='true'] {
+      background-image: var(--neoverse-pagination-current-hover-background-image);
+      background-color: var(--neoverse-pagination-current-hover-background-color);
+    }
+  }
+  .ui-pagination__button--current:active:not(:disabled) {
+    background-image: var(--neoverse-pagination-current-press-background-image);
+    background-color: var(--neoverse-pagination-current-press-background-color);
+    transition: none;
+  }
+  .ui-pagination__pages:has(.ui-pagination__button--current:active:not(:disabled))
+    .ui-pagination__indicator[data-ready='true'] {
+    background-image: var(--neoverse-pagination-current-press-background-image);
+    background-color: var(--neoverse-pagination-current-press-background-color);
+    transition-property: transform, width;
+  }
+  .ui-pagination__indicator[data-ready='true'] ~ .ui-pagination__button--current {
+    border-color: transparent;
+    background-image: none;
+    background-color: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .ui-pagination__button:disabled {
+    cursor: not-allowed;
+    opacity: var(--neoverse-effect-disabled-content-opacity);
+  }
+  .ui-pagination__button:focus-visible {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: var(--neoverse-focus-ring-offset);
+  }
+  .ui-pagination__ellipsis {
+    position: relative;
+    z-index: 1;
+    display: inline-grid;
+    min-width: var(--neoverse-pagination-button-size);
+    min-height: var(--neoverse-pagination-button-size);
+    place-items: center;
+    text-align: center;
+    color: var(--neoverse-color-text-secondary);
+  }
+  @media (pointer: coarse) {
+    .ui-pagination__button::before {
+      position: absolute;
+      inset: calc(var(--neoverse-control-touch-hit-area) * -1);
+      border-radius: inherit;
+      content: '';
+      pointer-events: auto;
+    }
+    .ui-pagination__button:disabled::before {
+      pointer-events: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-pagination__button,
+    .ui-pagination__indicator[data-ready='true'] {
+      transition: none;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .ui-pagination__indicator,
+    .ui-pagination__button--current {
+      background-color: var(--neoverse-effect-choice-selected-fill-opaque);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    @media (hover: hover) {
+      .ui-pagination__button--current:hover:not(:active, :disabled),
+      .ui-pagination__pages:has(.ui-pagination__button--current:hover:not(:active, :disabled))
+        .ui-pagination__indicator[data-ready='true'] {
+        background-color: var(--neoverse-effect-choice-selected-hover-fill-opaque);
+      }
+    }
+    .ui-pagination__button--current:active:not(:disabled),
+    .ui-pagination__pages:has(.ui-pagination__button--current:active:not(:disabled))
+      .ui-pagination__indicator[data-ready='true'] {
+      background-color: var(--neoverse-effect-choice-selected-press-fill-opaque);
+    }
+    .ui-pagination__indicator[data-ready='true'] ~ .ui-pagination__button--current {
+      background-color: transparent;
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *).ui-pagination__pages {
+      --neoverse-pagination-current-foreground: var(--neoverse-material-solid-selection-text);
+      --neoverse-pagination-current-border: transparent;
+      --neoverse-pagination-current-background-image: none;
+      --neoverse-pagination-current-background-color: var(--neoverse-material-solid-selection);
+      --neoverse-pagination-current-hover-background-color: var(
+        --neoverse-material-solid-selection
+      );
+      --neoverse-pagination-current-press-background-color: var(
+        --neoverse-material-solid-selection
+      );
+      --neoverse-pagination-current-hover-background-image: var(
+        --neoverse-control-selection-neutral-hover-image
+      );
+      --neoverse-pagination-current-press-background-image: var(
+        --neoverse-control-selection-neutral-press-image
+      );
+      --neoverse-pagination-current-shadow: none;
+      --neoverse-pagination-current-filter: none;
+    }
+
+    @media (forced-colors: active) {
+      .ui-pagination__indicator {
+        forced-color-adjust: none;
+        background: transparent;
+        border-color: Highlight;
+      }
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *).ui-pagination__pages {
+      --neoverse-pagination-current-foreground: var(--neoverse-material-frosted-selection-text);
+      --neoverse-pagination-current-border: transparent;
+      --neoverse-pagination-current-background-image: none;
+      --neoverse-pagination-current-background-color: var(--neoverse-material-frosted-selection);
+      --neoverse-pagination-current-hover-background-color: var(
+        --neoverse-material-frosted-selection
+      );
+      --neoverse-pagination-current-press-background-color: var(
+        --neoverse-material-frosted-selection
+      );
+      --neoverse-pagination-current-hover-background-image: var(
+        --neoverse-control-selection-neutral-hover-image
+      );
+      --neoverse-pagination-current-press-background-image: var(
+        --neoverse-control-selection-neutral-press-image
+      );
+      --neoverse-pagination-current-shadow: none;
+      --neoverse-pagination-current-filter: none;
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      :where(:scope, :scope *).ui-pagination__pages {
+        --neoverse-pagination-current-background-color: var(
+          --neoverse-material-frosted-selection-fallback
+        );
+        --neoverse-pagination-current-hover-background-color: var(
+          --neoverse-material-frosted-selection-fallback
+        );
+        --neoverse-pagination-current-press-background-color: var(
+          --neoverse-material-frosted-selection-fallback
+        );
+      }
+    }
+
+    @media (forced-colors: active) {
+      .ui-pagination__indicator {
+        forced-color-adjust: none;
+        background: transparent;
+        border-color: Highlight;
+      }
+    }
+  }
+}

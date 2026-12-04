@@ -1,0 +1,76 @@
+@layer components {
+  .ui-terminal-surface__title-group {
+    display: inline-flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+    gap: var(--neoverse-space-2);
+  }
+
+  .ui-terminal-surface[data-titlebar='macos'] .ui-terminal-surface__header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    min-height: var(--neoverse-terminal-header-min-height);
+  }
+
+  .ui-terminal-surface[data-titlebar='macos'] .ui-terminal-surface__title-group {
+    grid-column: 2;
+    justify-self: center;
+  }
+
+  .ui-terminal-surface[data-titlebar='macos'] .ui-terminal-surface__actions {
+    grid-column: 3;
+    justify-self: end;
+    min-width: 0;
+  }
+
+  .ui-terminal-surface__app-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    color: var(--neoverse-terminal-muted);
+  }
+
+  .ui-terminal-surface__app-icon svg {
+    width: var(--neoverse-terminal-window-icon-size);
+    height: var(--neoverse-terminal-window-icon-size);
+  }
+
+  .ui-terminal-surface__window-controls {
+    display: inline-flex;
+    grid-column: 1;
+    justify-self: start;
+    align-items: center;
+    gap: var(--neoverse-terminal-window-control-gap);
+    pointer-events: none;
+  }
+
+  .ui-terminal-surface__window-light {
+    width: var(--neoverse-terminal-window-control-size);
+    height: var(--neoverse-terminal-window-control-size);
+    border-radius: var(--neoverse-radius-pill);
+  }
+
+  .ui-terminal-surface__window-light--close {
+    background: var(--neoverse-terminal-window-close);
+  }
+
+  .ui-terminal-surface__window-light--minimize {
+    background: var(--neoverse-terminal-window-minimize);
+  }
+
+  .ui-terminal-surface__window-light--maximize {
+    background: var(--neoverse-terminal-window-maximize);
+  }
+
+  .ui-terminal-surface[data-maximized='true'] > .ui-terminal-surface__body {
+    min-height: min(50vh, calc(var(--neoverse-space-12) * 8));
+  }
+
+  @media (forced-colors: active) {
+    .ui-terminal-surface__window-light {
+      background: CanvasText;
+    }
+  }
+}

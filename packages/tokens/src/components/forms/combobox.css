@@ -1,0 +1,18 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-combobox-popover-gap: var(--neoverse-space-1);
+    --neoverse-combobox-popover-max-block-size: calc(var(--neoverse-space-32) * 2);
+    --neoverse-combobox-option-min-height: var(--neoverse-form-control-min-height);
+    --neoverse-combobox-option-padding-block: var(--neoverse-space-2);
+    --neoverse-combobox-option-padding-inline: var(--neoverse-space-3);
+    --neoverse-combobox-option-radius: var(--neoverse-radius-control-inner);
+    --neoverse-combobox-option-hover-background: var(--neoverse-control-ghost-hover-background);
+    --neoverse-combobox-option-active-background: var(--neoverse-control-ghost-hover-background);
+    --neoverse-combobox-option-selected-foreground: var(--neoverse-color-text-primary);
+    --neoverse-combobox-option-description-foreground: var(--neoverse-color-text-secondary);
+    --neoverse-combobox-empty-foreground: var(--neoverse-color-text-secondary);
+    --neoverse-combobox-toggle-size: var(--neoverse-space-6);
+    --neoverse-combobox-toggle-foreground: var(--neoverse-color-text-secondary);
+    --neoverse-combobox-clear-foreground: var(--neoverse-color-text-muted);
+  }
+}

@@ -1,0 +1,36 @@
+@layer neoverse.tokens {
+  :root {
+    /* Notices are feedback surfaces, not outlined callout boxes. Tone is
+       carried by an ambient tint over the shared inset material. */
+    --neoverse-notice-radius: var(--neoverse-radius-card);
+    --neoverse-notice-gap: var(--neoverse-space-4);
+    --neoverse-notice-padding-block: var(--neoverse-space-3);
+    --neoverse-notice-padding-inline: var(--neoverse-space-4);
+    --neoverse-notice-font-size: var(--neoverse-font-size-md);
+    --neoverse-notice-foreground: var(--neoverse-color-text-secondary);
+
+    --neoverse-notice-neutral-background: var(--neoverse-material-glass-subtle-background);
+    --neoverse-notice-info-background: var(--neoverse-effect-status-info-background);
+    --neoverse-notice-success-background: var(--neoverse-effect-status-success-background);
+    --neoverse-notice-warning-background: var(--neoverse-effect-status-warning-background);
+    --neoverse-notice-danger-background: var(--neoverse-effect-status-danger-background);
+
+    --neoverse-notice-neutral-shadow: var(--neoverse-effect-rest-shadow);
+    --neoverse-notice-info-shadow: var(--neoverse-effect-status-info-shadow);
+    --neoverse-notice-success-shadow: var(--neoverse-effect-status-success-shadow);
+    --neoverse-notice-warning-shadow: var(--neoverse-effect-status-warning-shadow);
+    --neoverse-notice-danger-shadow: var(--neoverse-effect-status-danger-shadow);
+    --neoverse-toast-width: 22rem;
+    --neoverse-toast-bottom: var(--neoverse-space-6);
+    --neoverse-toast-padding: var(--neoverse-space-1);
+    --neoverse-toast-accent: var(--neoverse-color-text-muted);
+    --neoverse-toast-background: var(--neoverse-material-glass-elevated-background);
+    --neoverse-toast-foreground: var(--neoverse-color-text-primary);
+    --neoverse-toast-dismiss-size: var(--neoverse-space-6);
+    --neoverse-toast-dismiss-icon-size: var(--neoverse-icon-size-md);
+    --neoverse-toast-dismiss-background: var(--neoverse-material-glass-elevated-background);
+    --neoverse-toast-dismiss-border: var(--neoverse-material-glass-elevated-border);
+    --neoverse-toast-dismiss-shadow: var(--neoverse-shadow-float);
+    --neoverse-toast-dismiss-foreground: var(--neoverse-color-text-secondary);
+  }
+}
