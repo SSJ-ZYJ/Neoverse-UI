@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { attachLayoutSizeMotion } from '@neoverse-ui/motion';
 import { defaultMaterial, type Material } from '@neoverse-ui/tokens';
 import {
   type FormControlValue,
@@ -8,7 +7,7 @@ import {
   UiIconButton,
   UiSelect,
 } from '@neoverse-ui/vue';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import { componentContracts } from '../../catalogue/compositions/contract-lab';
 import { appCopy, type Locale, localize, localized } from '../../content/playground-content';
 import { readMaterialFromSearch } from '../../runtime/material-runtime';
@@ -144,22 +143,6 @@ function selectMaterialScope(value: FormControlValue): void {
   const session = props.session;
   if (session) emit('editPreview', () => session.setMaterialScope(value), false);
 }
-
-const inspectorBodyRef = ref<HTMLElement | null>(null);
-let detachInspectorMotion: (() => void) | undefined;
-
-onMounted(() => {
-  if (inspectorBodyRef.value !== null) {
-    // The body owns one size-motion group: sections and compact controls opt in
-    // with the shared `data-neoverse-size-motion` markers, so language and
-    // property changes ride the same `spatial` role as the rest of the shell.
-    detachInspectorMotion = attachLayoutSizeMotion(inspectorBodyRef.value);
-  }
-});
-
-onBeforeUnmount(() => {
-  detachInspectorMotion?.();
-});
 </script>
 
 <template>
@@ -181,7 +164,6 @@ onBeforeUnmount(() => {
     </div>
   </header>
   <div
-    ref="inspectorBodyRef"
     v-scroll-edges
     class="playground-shell__panel-body playground-inspector scrollbar-immersive ui-scroll-top__viewport"
   >
@@ -226,7 +208,6 @@ onBeforeUnmount(() => {
           variant="ghost"
           surface="none"
           class="playground-inspector__frame-link"
-          data-neoverse-size-motion
         >
           <span class="truncate" data-neoverse-size-motion-label>{{
             localize(copy.frame, locale)

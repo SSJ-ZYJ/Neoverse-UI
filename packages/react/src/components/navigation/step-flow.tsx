@@ -29,6 +29,7 @@ export function UiStepFlow({
 }: UiStepFlowProps) {
   return (
     <ol
+      data-neoverse-size-motion=""
       {...rest}
       aria-label={ariaLabel ?? rest['aria-label']}
       className={`ui-step-flow ${className}`}
@@ -62,7 +63,11 @@ export function UiStepFlow({
               index + 1
             )}
           </span>
-          <div data-surface="auto" className={`ui-surface ui-step-flow__content ${groupMaterial}`}>
+          <div
+            data-surface="auto"
+            data-neoverse-size-motion=""
+            className={`ui-surface ui-step-flow__content ${groupMaterial}`}
+          >
             {renderItem ? (
               renderItem({ item, index })
             ) : (

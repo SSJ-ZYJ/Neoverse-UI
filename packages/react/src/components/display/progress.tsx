@@ -50,6 +50,7 @@ export function UiProgress({
 
   return (
     <div
+      data-neoverse-size-motion=""
       {...rest}
       className={mergeClassNames(
         'ui-progress',

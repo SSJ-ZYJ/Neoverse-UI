@@ -15,12 +15,14 @@ const classes = computed(() => [
 </script>
 
 <template>
-  <span :class="classes" role="status" aria-live="polite">
+  <span :class="classes" data-neoverse-size-motion role="status" aria-live="polite">
     <svg class="ui-spinner__glyph" viewBox="0 0 24 24" aria-hidden="true">
       <circle class="ui-spinner__track" cx="12" cy="12" r="9" fill="none" />
       <circle class="ui-spinner__arc" cx="12" cy="12" r="9" />
     </svg>
-    <span v-if="props.label" class="ui-spinner__label">{{ props.label }}</span>
+    <span v-if="props.label" class="ui-spinner__label" data-neoverse-size-motion-label>{{
+      props.label
+    }}</span>
     <span v-else class="ui-spinner__label--hidden">{{ accessibleLabel }}</span>
   </span>
 </template>

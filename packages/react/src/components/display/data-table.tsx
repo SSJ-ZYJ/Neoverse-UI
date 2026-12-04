@@ -178,6 +178,7 @@ export function UiDataTable<Row extends Record<string, unknown>>({
   return (
     <div
       className={mergeClassNames('ui-data-table', className)}
+      data-neoverse-size-motion=""
       data-sticky={stickyHeader ? '' : undefined}
     >
       {selectable || toolbar ? (

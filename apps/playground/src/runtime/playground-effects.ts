@@ -6,6 +6,8 @@ import { mountPlaygroundGlass } from './glass-runtime';
 // stable (multiline catalogue rows and the width-motion specimen).
 const controls = `[data-neoverse-size-motion]:not(
   [data-motion-width-stage] *,
+  [data-motion-page-stage] *,
+  .playground-specimen-section,
   .playground-explorer__link,
   .playground-explorer__section-toggle,
   .ui-multiselect__field,
@@ -61,6 +63,9 @@ export function mountPlaygroundEffects(root: HTMLElement): () => void {
       'data-density',
       'data-compact',
       'data-variant',
+      'data-surface',
+      'data-empty-state-variant',
+      'data-orientation',
       'hidden',
     ],
   });

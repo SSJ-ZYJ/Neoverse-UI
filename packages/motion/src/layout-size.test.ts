@@ -1,0 +1,354 @@
+import { describe, expect, test } from 'bun:test';
+import { animateDisclosure, attachLayoutSizeMotion } from './index.js';
+
+interface RecordedAnimation {
+  keyframes: Keyframe[];
+  options: KeyframeAnimationOptions | undefined;
+  canceled: number;
+  finish: () => void;
+}
+
+class FakeAnimation {
+  readonly keyframes: Keyframe[];
+  readonly options: KeyframeAnimationOptions | undefined;
+  canceled = 0;
+  readonly finished: Promise<void>;
+  private resolveFinished!: () => void;
+  private rejectFinished!: (reason?: unknown) => void;
+
+  constructor(keyframes: Keyframe[], options?: KeyframeAnimationOptions) {
+    this.keyframes = keyframes;
+    this.options = options;
+    const { promise, resolve, reject } = Promise.withResolvers<void>();
+    this.finished = promise;
+    this.resolveFinished = resolve;
+    this.rejectFinished = reject;
+  }
+
+  finish(): void {
+    this.resolveFinished();
+  }
+
+  cancel(): void {
+    this.canceled += 1;
+    void this.finished.catch(() => undefined);
+    this.rejectFinished(new Error('canceled'));
+  }
+}
+
+class FakeElement {
+  readonly attributes = new Map<string, string>();
+  readonly children: FakeElement[] = [];
+  readonly animations: FakeAnimation[] = [];
+  readonly events: string[] = [];
+  parentElement: FakeElement | null = null;
+  offsetWidth = 0;
+  offsetHeight = 0;
+  hidden = false;
+  readonly style = {
+    getPropertyValue: () => '',
+    getPropertyPriority: () => '',
+    setProperty: () => undefined,
+    removeProperty: () => undefined,
+  };
+  ownerDocument!: { defaultView: FakeWindow };
+
+  constructor(
+    width: number,
+    height: number,
+    attrs: Record<string, string> = {},
+    view?: FakeWindow,
+  ) {
+    this.offsetWidth = width;
+    this.offsetHeight = height;
+    for (const [k, v] of Object.entries(attrs)) this.attributes.set(k, v);
+    if (view) this.ownerDocument = { defaultView: view };
+  }
+
+  append(...nodes: FakeElement[]): void {
+    for (const node of nodes) {
+      node.parentElement = this;
+      node.ownerDocument = this.ownerDocument;
+      this.children.push(node);
+    }
+  }
+
+  hasAttribute(name: string): boolean {
+    return this.attributes.has(name);
+  }
+
+  setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value);
+  }
+
+  removeAttribute(name: string): void {
+    this.attributes.delete(name);
+  }
+
+  contains(other: unknown): boolean {
+    if (other === this) return true;
+    return this.children.some((child) => child.contains(other));
+  }
+
+  matches(selector: string): boolean {
+    const match = /^\[([^\]]+)\]$/.exec(selector);
+    return Boolean(match?.[1] && this.hasAttribute(match[1]));
+  }
+
+  closest(selector: string): FakeElement | null {
+    let cursor: FakeElement | null = this;
+    while (cursor) {
+      if (cursor.matches(selector)) return cursor;
+      cursor = cursor.parentElement;
+    }
+    return null;
+  }
+
+  querySelectorAll(selector: string): FakeElement[] {
+    const result: FakeElement[] = [];
+    const visit = (node: FakeElement) => {
+      for (const child of node.children) {
+        if (child.matches(selector)) result.push(child);
+        visit(child);
+      }
+    };
+    visit(this);
+    return result;
+  }
+
+  animate(keyframes: Keyframe[], options?: KeyframeAnimationOptions): FakeAnimation {
+    const animation = new FakeAnimation(keyframes, options);
+    this.animations.push(animation);
+    return animation;
+  }
+
+  dispatchEvent(event: { type: string }): boolean {
+    this.events.push(event.type);
+    return true;
+  }
+}
+
+class FakeHTMLElement extends FakeElement {}
+
+class FakeWindow {
+  readonly Element = FakeElement;
+  readonly HTMLElement = FakeHTMLElement;
+  readonly Event = class {
+    readonly type: string;
+    constructor(type: string) {
+      this.type = type;
+    }
+  };
+  reducedMotion = false;
+  resizeCallback?: ResizeObserverCallback;
+  mutationCallback?: MutationCallback;
+  readonly observed = new Set<Element>();
+  private readonly resizeListeners = new Set<() => void>();
+  private readonly mediaListeners = new Set<() => void>();
+
+  readonly ResizeObserver = class {
+    constructor(callback: ResizeObserverCallback) {
+      currentWindow.resizeCallback = callback;
+    }
+    observe(element: Element) {
+      currentWindow.observed.add(element);
+    }
+    unobserve(element: Element) {
+      currentWindow.observed.delete(element);
+    }
+    disconnect() {
+      currentWindow.observed.clear();
+    }
+  };
+
+  readonly MutationObserver = class {
+    constructor(callback: MutationCallback) {
+      currentWindow.mutationCallback = callback;
+    }
+    observe() {
+      // Intentional no-op stub for MutationObserver.
+    }
+    disconnect() {
+      // Intentional no-op stub for MutationObserver.
+    }
+  };
+
+  matchMedia() {
+    return {
+      get matches() {
+        return currentWindow.reducedMotion;
+      },
+      addEventListener: (_type: string, listener: () => void) => this.mediaListeners.add(listener),
+      removeEventListener: (_type: string, listener: () => void) =>
+        this.mediaListeners.delete(listener),
+    };
+  }
+
+  getComputedStyle(element: FakeElement) {
+    return {
+      width: `${element.offsetWidth}px`,
+      height: `${element.offsetHeight}px`,
+      getPropertyValue(name: string) {
+        if (name === '--neoverse-motion-spatial-duration') return '420ms';
+        if (name === '--neoverse-motion-spatial-easing') return 'cubic-bezier(0.22, 1, 0.36, 1)';
+        return '';
+      },
+    };
+  }
+
+  addEventListener(_type: string, listener: () => void) {
+    this.resizeListeners.add(listener);
+  }
+
+  removeEventListener(_type: string, listener: () => void) {
+    this.resizeListeners.delete(listener);
+  }
+
+  emitResize(elements: FakeElement[]) {
+    this.resizeCallback?.(
+      elements.map(
+        (target) =>
+          ({
+            target,
+            borderBoxSize: [{ inlineSize: target.offsetWidth, blockSize: target.offsetHeight }],
+          }) as unknown as ResizeObserverEntry,
+      ),
+      {} as ResizeObserver,
+    );
+  }
+
+  emitMutation(target: FakeElement) {
+    this.mutationCallback?.(
+      [
+        {
+          target,
+          type: 'attributes',
+          addedNodes: [] as unknown as NodeList,
+          removedNodes: [] as unknown as NodeList,
+        } as unknown as MutationRecord,
+      ],
+      {} as MutationObserver,
+    );
+  }
+}
+
+let currentWindow = new FakeWindow();
+
+function setupTree() {
+  currentWindow = new FakeWindow();
+  const root = new FakeHTMLElement(800, 600, {}, currentWindow);
+  const card = new FakeHTMLElement(320, 200, { 'data-neoverse-size-motion': '' }, currentWindow);
+  const button = new FakeHTMLElement(100, 32, { 'data-neoverse-size-motion': '' }, currentWindow);
+  const label = new FakeHTMLElement(
+    80,
+    20,
+    { 'data-neoverse-size-motion-label': '' },
+    currentWindow,
+  );
+  button.append(label);
+  card.append(button);
+  root.append(card);
+  return { view: currentWindow, root, card, button, label };
+}
+
+describe('attachLayoutSizeMotion', () => {
+  test('animates height-only resize on a card and releases fill on finish', async () => {
+    const { view, root, card } = setupTree();
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement);
+    view.emitResize([card]);
+
+    card.offsetHeight = 260;
+    view.emitMutation(card);
+
+    expect(card.animations).toHaveLength(1);
+    const anim = card.animations[0] as unknown as RecordedAnimation;
+    expect(anim.keyframes).toEqual([
+      { height: '200px', minHeight: '200px', maxHeight: '200px' },
+      { height: '260px', minHeight: '260px', maxHeight: '260px' },
+    ]);
+    expect(root.events).toEqual(['neoverse-motion-start']);
+    expect(view.observed.has(card as unknown as Element)).toBe(false);
+
+    anim.finish();
+    await Promise.resolve();
+    expect(anim.canceled).toBe(1);
+    expect(view.observed.has(card as unknown as Element)).toBe(true);
+    detach();
+  });
+
+  test('scopes single-line label locks to each label owning target', async () => {
+    const { view, root, card, button, label } = setupTree();
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement);
+    view.emitResize([card, button]);
+
+    // Only the outer card changes height; descendant button label must not lock.
+    card.offsetHeight = 280;
+    view.emitMutation(card);
+    expect(card.animations).toHaveLength(1);
+    expect(button.animations).toHaveLength(0);
+    expect(label.animations).toHaveLength(0);
+
+    card.animations[0]?.finish();
+    await Promise.resolve();
+    view.emitResize([card, button]);
+
+    // When both card and button resize together, only button owns the label lock.
+    card.offsetHeight = 320;
+    button.offsetWidth = 140;
+    view.emitMutation(button);
+    expect(card.animations).toHaveLength(2);
+    expect(button.animations).toHaveLength(1);
+    expect(label.animations).toHaveLength(1);
+    detach();
+  });
+
+  test('skips size animations under prefers-reduced-motion', () => {
+    const { view, root, card } = setupTree();
+    view.reducedMotion = true;
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement);
+    view.emitResize([card]);
+
+    card.offsetHeight = 260;
+    view.emitMutation(card);
+
+    expect(card.animations).toHaveLength(0);
+    expect(root.events).toEqual([]);
+    detach();
+  });
+
+  test('ignores disclosure-owned mutations on the enclosing card while keeping sibling buttons live', async () => {
+    const { view, root, card, button } = setupTree();
+    const region = new FakeHTMLElement(300, 120, {}, currentWindow);
+    card.append(region);
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement);
+    view.emitResize([card, button]);
+
+    const disclosure = animateDisclosure(region as unknown as HTMLElement, false, {
+      duration: '240ms',
+      easing: 'ease-out',
+    });
+    expect(region.animations).toHaveLength(1);
+
+    // Sibling toggle button still animates while card yields to the live disclosure region.
+    button.offsetWidth = 128;
+    card.offsetHeight = 140;
+    view.emitMutation(button);
+    expect(button.animations).toHaveLength(1);
+    expect(card.animations).toHaveLength(0);
+
+    // Simulate settle(region, false) setting `hidden` while ResizeObserver for `card` is still stale.
+    region.animations[0]?.finish();
+    await Promise.resolve();
+    view.emitMutation(region);
+    await disclosure.finished;
+    expect(card.animations).toHaveLength(0);
+
+    // After the microtask release, unrelated mutations on the card animate normally.
+    await Promise.resolve();
+    view.emitResize([card]);
+    card.offsetHeight = 260;
+    view.emitMutation(card);
+    expect(card.animations).toHaveLength(1);
+    detach();
+  });
+});

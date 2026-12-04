@@ -96,6 +96,7 @@ watch(
     class="ui-toc"
     :class="`ui-toc--${props.appearance}`"
     :aria-label="props.ariaLabel"
+    data-neoverse-size-motion
   >
     <span ref="indicatorRef" class="ui-toc__indicator" aria-hidden="true" data-ready="false" />
     <ol class="ui-toc__list">

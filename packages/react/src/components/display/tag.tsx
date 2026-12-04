@@ -33,6 +33,7 @@ export function UiTag({
 }: UiTagProps) {
   return (
     <span
+      data-neoverse-size-motion=""
       {...rest}
       className={mergeClassNames('ui-tag', className)}
       data-variant={variant}
@@ -51,10 +52,14 @@ export function UiTag({
             if (!disabled) onSelectedChange?.(!selected);
           }}
         >
-          <span className="ui-tag__label">{children}</span>
+          <span className="ui-tag__label" data-neoverse-size-motion-label="">
+            {children}
+          </span>
         </button>
       ) : (
-        <span className="ui-tag__label">{children}</span>
+        <span className="ui-tag__label" data-neoverse-size-motion-label="">
+          {children}
+        </span>
       )}
       {removable ? (
         <button

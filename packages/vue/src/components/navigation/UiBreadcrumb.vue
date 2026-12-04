@@ -31,6 +31,7 @@ const isCurrent = (_item: BreadcrumbItem, index: number): boolean =>
     :class="attrs.class"
     :style="attrs.style"
     :aria-label="props.ariaLabel"
+    data-neoverse-size-motion
   >
     <ol class="ui-breadcrumb__list">
       <li

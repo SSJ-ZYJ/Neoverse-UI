@@ -12,7 +12,7 @@ defineSlots<{
 </script>
 
 <template>
-  <ol class="ui-timeline" :aria-label="props.ariaLabel">
+  <ol class="ui-timeline" data-neoverse-size-motion :aria-label="props.ariaLabel">
     <li v-for="(item, index) in props.items" :key="item.id" class="ui-timeline__item">
       <span
         class="ui-surface ui-timeline__node"
@@ -20,7 +20,12 @@ defineSlots<{
         data-surface="auto"
         aria-hidden="true"
       />
-      <div class="ui-surface ui-timeline__content" :class="groupMaterial" data-surface="auto">
+      <div
+        class="ui-surface ui-timeline__content"
+        :class="groupMaterial"
+        data-surface="auto"
+        data-neoverse-size-motion
+      >
         <slot name="item" :item="item" :index="index">
           <time v-if="item.time" class="ui-timeline__time" :datetime="item.dateTime || undefined">
             {{ item.time }}

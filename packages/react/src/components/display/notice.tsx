@@ -21,6 +21,7 @@ export function UiNotice({
   return createElement(
     as,
     {
+      'data-neoverse-size-motion': '',
       ...rest,
       className: mergeClassNames('ui-notice', `ui-notice--${variant}`, className),
     },

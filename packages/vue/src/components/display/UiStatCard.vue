@@ -8,7 +8,7 @@ const props = withDefaults(defineProps<StatCardProps>(), {
 </script>
 
 <template>
-  <UiSurface :surface="props.surface" class="ui-stat-card">
+  <UiSurface :surface="props.surface" class="ui-stat-card" data-neoverse-size-motion>
     <dl class="ui-stat-card__metric">
       <dt class="ui-stat-card__label">
         <slot name="label">{{ props.label }}</slot>

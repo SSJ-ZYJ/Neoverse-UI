@@ -175,7 +175,9 @@ test('table of contents exposes depth and the current location', () => {
       ]}
     />,
   );
-  expect(html).toContain('<nav class="ui-toc ui-toc--rail" aria-label="On this page">');
+  expect(html).toContain(
+    '<nav class="ui-toc ui-toc--rail" aria-label="On this page" data-neoverse-size-motion="">',
+  );
   expect(html).toContain('ui-toc__indicator');
   expect(html.match(/class="ui-toc__link(?: |")/g)).toHaveLength(2);
   expect(html).toContain('aria-current="location"');

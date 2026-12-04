@@ -254,9 +254,11 @@ const detach = attachLayoutSizeMotion(controlGroup);
   Mark a compact label inside a target with `data-neoverse-size-motion-label`,
   or pass its selector as `singleLineLabels`. During a size change, including
   a language change, the label stays on one line and clips only the text that
-  does not yet fit. The label uses its normal typography and full text at rest
-  without reserving space for other translations. Do not mark content intended
-  to wrap, such as a description.
+  does not yet fit. Label locking is scoped to the nearest owning target
+  (`label.closest(targets) === element`), so an outer card or surface resize
+  never locks labels inside nested child controls that did not resize. The label
+  uses its normal typography and full text at rest without reserving space for
+  other translations. Do not mark content intended to wrap, such as a description.
   Set `singleLineLabels: false` for containers with no compact labels. Size
   observation pauses during the animation and resumes after the fill is released.
   Disclosure calls that repeat the active target reuse the current run; direct

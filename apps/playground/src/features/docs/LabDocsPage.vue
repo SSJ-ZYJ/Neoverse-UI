@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { attachLayoutSizeMotion } from '@neoverse-ui/motion';
 import { UiSegmentedControl, UiSkeleton } from '@neoverse-ui/vue';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import {
   appCopy,
   catalogueSecondary,
@@ -41,25 +40,10 @@ const backgroundOptions = computed(() =>
     label: localize(appCopy.stageBackground.options[value], props.locale),
   })),
 );
-const docsRef = ref<HTMLElement | null>(null);
-let detachHeadingMotion: (() => void) | undefined;
-
-onMounted(() => {
-  if (docsRef.value !== null) {
-    // The heading opts in with the shared size-motion marker; its copy wraps by
-    // design, so it carries no compact label for the single-line lock.
-    detachHeadingMotion = attachLayoutSizeMotion(docsRef.value);
-  }
-});
-
-onBeforeUnmount(() => {
-  detachHeadingMotion?.();
-});
 </script>
 
 <template>
   <div
-    ref="docsRef"
     data-playground-page
     :data-docs-width="specimen?.width ?? 'reading'"
     :class="[

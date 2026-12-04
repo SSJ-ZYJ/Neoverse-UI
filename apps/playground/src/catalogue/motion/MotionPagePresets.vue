@@ -380,6 +380,7 @@ onBeforeUnmount(() => {
         :data-motion-page-card="currentPage.id"
         :data-page-background="activeBackground"
         :data-page-id="currentPage.id"
+        :data-neoverse-size-motion="undefined"
         class="playground-page-card"
       >
         <div

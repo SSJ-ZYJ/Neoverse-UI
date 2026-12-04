@@ -670,14 +670,20 @@ glass sample is also a size-motion target: translation changes its copy length,
 so its height animates on the `spatial` role instead of jumping between layouts.
 Its multiline copy is never locked to one line.
 
-Controls declare their own participation: a size-motion target carries
-`data-neoverse-size-motion` and a compact label inside it carries
-`data-neoverse-size-motion-label`. Vue and React adapters emit both markers, so
-the shell group watches one marker selector instead of an enumerated list of
-component classes and newly published controls animate without an app-side edit.
-A control that observes its own scoped group keeps that ownership; the shell
-group excludes marked elements it must not animate twice, and it still excludes
-the multiline Explorer rows and the width-motion specimen.
+Controls, cards, and visible surfaces declare their own participation: a
+size-motion target carries `data-neoverse-size-motion` and a compact label
+inside it carries `data-neoverse-size-motion-label`. Vue and React adapters emit
+these markers on compact controls, `UiCard`, visible `UiSurface` containers
+(`surface !== 'none'`), composite display/feedback containers, form groups,
+navigation containers, and inline overlay triggers, so observers can watch one
+marker selector instead of an enumerated list of component classes. Compact-label
+locking scopes to each label's owning target (`label.closest(targets) === element`),
+so resizing an outer card or surface never clips descendant control labels.
+Layout-only `UiSurface surface="none"` containers omit the marker unless
+opted in, and scoped owners such as `UiTerminalSurface` explicitly opt out of
+root surface tracking. The shell group excludes marked elements owned by
+narrower observers and still excludes the multiline Explorer rows, width-motion
+specimen, and page-transition stages.
 
 `@neoverse-ui/motion` exposes the appearance transition and size observer
 independently of the Playground. The [Motion package guide](../../packages/motion/README.md#appearance-and-control-size-transitions)

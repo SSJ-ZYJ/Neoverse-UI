@@ -21,6 +21,7 @@ export function UiEmptyState({
   const id = useId();
   return (
     <UiSurface
+      data-neoverse-size-motion=""
       {...rest}
       as="section"
       className={['ui-empty-state', className].filter(Boolean).join(' ')}

@@ -24,6 +24,7 @@ function select() {
 <template>
   <span
     class="ui-tag"
+    data-neoverse-size-motion
     :data-variant="props.variant"
     :data-size="props.size"
     :data-selected="props.selected ? 'true' : undefined"
@@ -38,9 +39,9 @@ function select() {
       :aria-pressed="props.selected"
       @click="select"
     >
-      <span class="ui-tag__label"><slot /></span>
+      <span class="ui-tag__label" data-neoverse-size-motion-label><slot /></span>
     </button>
-    <span v-else class="ui-tag__label"><slot /></span>
+    <span v-else class="ui-tag__label" data-neoverse-size-motion-label><slot /></span>
     <button
       v-if="props.removable"
       class="ui-tag__remove"

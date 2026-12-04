@@ -94,6 +94,7 @@ export function UiSearchBox({
       className={mergeClassNames('ui-search-box', className)}
       style={style}
       data-neoverse-material={material}
+      data-neoverse-size-motion=""
     >
       <UiInputGroup
         className="ui-search-box__query"

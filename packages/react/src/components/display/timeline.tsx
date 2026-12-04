@@ -26,6 +26,7 @@ export function UiTimeline({
 }: UiTimelineProps) {
   return (
     <ol
+      data-neoverse-size-motion=""
       {...rest}
       aria-label={ariaLabel ?? rest['aria-label']}
       className={`ui-timeline ${className}`}
@@ -37,7 +38,11 @@ export function UiTimeline({
             className={`ui-surface ui-timeline__node ${groupMaterial}`}
             aria-hidden="true"
           />
-          <div data-surface="auto" className={`ui-surface ui-timeline__content ${groupMaterial}`}>
+          <div
+            data-surface="auto"
+            data-neoverse-size-motion=""
+            className={`ui-surface ui-timeline__content ${groupMaterial}`}
+          >
             {renderItem ? (
               renderItem({ item, index })
             ) : (

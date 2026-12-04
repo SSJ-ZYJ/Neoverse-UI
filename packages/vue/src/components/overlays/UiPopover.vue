@@ -140,6 +140,7 @@ onBeforeUnmount(() => {
       ref="triggerRef"
       :class="triggerClasses"
       data-surface="auto"
+      data-neoverse-size-motion
       type="button"
       :disabled="props.disabled"
       :aria-expanded="expandedOpen"

@@ -37,7 +37,12 @@ export function UiBreadcrumb({
   const explicitCurrentIndex = items.findIndex((item) => item.current === true);
 
   return (
-    <nav {...rest} aria-label={ariaLabel} className={mergeClassNames('ui-breadcrumb', className)}>
+    <nav
+      data-neoverse-size-motion=""
+      {...rest}
+      aria-label={ariaLabel}
+      className={mergeClassNames('ui-breadcrumb', className)}
+    >
       <ol className="ui-breadcrumb__list">
         {items.map((item, index) => {
           const current =

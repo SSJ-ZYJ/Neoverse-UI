@@ -21,6 +21,7 @@ const descriptionId = `${useId()}-empty-state-description`;
     class="ui-empty-state"
     :surface="variant === 'default' ? 'auto' : variant === 'subtle' ? 'subtle' : 'none'"
     :data-empty-state-variant="variant"
+    data-neoverse-size-motion
     :aria-labelledby="titleId"
     :aria-describedby="description ? descriptionId : undefined"
   >

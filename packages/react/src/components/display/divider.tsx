@@ -45,6 +45,7 @@ export function UiDivider({
     : { 'aria-orientation': orientation as 'horizontal' | 'vertical' };
   return (
     <div
+      data-neoverse-size-motion=""
       {...rest}
       className={mergeClassNames(
         'ui-divider',

@@ -63,6 +63,7 @@ export function UiPopover({
         ref={controller.triggerRef}
         className={`ui-popover__trigger ui-button ${getSurfaceClass('auto', 'control')} ${buttonVariantClasses[triggerVariant]} ${buttonSizeClasses[triggerSize]}`}
         data-surface="auto"
+        data-neoverse-size-motion=""
         type="button"
         disabled={disabled}
         aria-expanded={controller.expandedOpen}

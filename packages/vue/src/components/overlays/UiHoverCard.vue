@@ -153,6 +153,7 @@ watch(
   <button
     ref="triggerRef"
     class="ui-hover-card__trigger"
+    data-neoverse-size-motion
     type="button"
     :disabled="props.disabled"
     :aria-controls="panelId"

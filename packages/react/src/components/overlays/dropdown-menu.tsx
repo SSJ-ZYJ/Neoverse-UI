@@ -151,6 +151,7 @@ export function UiDropdownMenu({
         ref={controller.triggerRef}
         className={`ui-dropdown-menu__trigger ui-button ${getSurfaceClass('auto', 'control')} ${buttonVariantClasses[triggerVariant]} ${buttonSizeClasses[triggerSize]}`}
         data-surface="auto"
+        data-neoverse-size-motion=""
         type="button"
         aria-haspopup="menu"
         aria-expanded={controller.expandedOpen}

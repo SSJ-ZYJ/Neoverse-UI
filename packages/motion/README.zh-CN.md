@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 93ef3cefdc03ad8cde1450de1107bf7bfb30b0f9ff48eec31a3a8efa6ea6ad61 -->
+<!-- Source-SHA256: 48908116390fab6c4435f266618abd6167973342293e4bb987241e62df76162f -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -147,7 +147,7 @@ const detach = attachLayoutSizeMotion(controlGroup);
   主题配色由快照统一过渡。回调新触发的颜色和阴影过渡会在实时页面露出前到达终点；已在运行的效果和布局动效不受影响。
 - `locale` 让旧界面淡出，露出更新后的界面。在同一渲染批次更新文案和 `document.documentElement.lang`；Vue 回调返回 `nextTick()`，React 在回调内通过 `flushSync` 提交状态。减少动效时直接更新；不支持 View Transition 时，主题回退到令牌颜色过渡，语言直接更新。
 - `attachLayoutSizeMotion` 对同一个元素的实际宽度和高度做动画。默认只观察带 `data-neoverse-size-motion` 的后代，可用 `targets` 指定范围，或用 `attributes` 指定触发尺寸变化的属性。默认观察 `class`、`style`、`hidden` 和内容更新。设置 `rootAttributesOnly: true` 仅观察根元素的指定属性，例如终端展开动画与流式输出相互独立时。卸载时解除观察；初次挂载、视口变化和原生拖拽缩放不播放动画。显式 `zoom` 档位可按 `spatial` 角色过渡。
-  紧凑标签可标记 `data-neoverse-size-motion-label`，也可用 `singleLineLabels` 指定选择器。控件尺寸或语言变化时，标签保持单行，只暂时裁切尚未容纳的文字；动画结束后按正常字号完整显示，不为其他译文占位。描述等本应换行的内容不要标记。没有紧凑标签的容器可设置 `singleLineLabels: false`。动画期间暂停尺寸观察，释放动画填充后恢复。折叠动画重复请求当前目标时复用正在运行的动画，直接更新状态时跳过布局测量。
+  紧凑标签可标记 `data-neoverse-size-motion-label`，也可用 `singleLineLabels` 指定选择器。控件尺寸或语言变化时，标签保持单行，只暂时裁切尚未容纳的文字。标签锁定只作用域各自最近的目标元素（`label.closest(targets) === element`），外层卡片或表面高度变化不会锁定未改尺寸的子控件标签；动画结束后按正常字号完整显示，不为其他译文占位。描述等本应换行的内容不要标记。没有紧凑标签的容器可设置 `singleLineLabels: false`。动画期间暂停尺寸观察，释放动画填充后恢复。折叠动画重复请求当前目标时复用正在运行的动画，直接更新状态时跳过布局测量。
 
 ### 避免双语控件换行
 

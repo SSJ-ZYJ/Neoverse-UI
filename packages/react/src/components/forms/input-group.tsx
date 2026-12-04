@@ -25,6 +25,7 @@ export function UiInputGroup({
 }: UiInputGroupProps) {
   return (
     <fieldset
+      data-neoverse-size-motion=""
       {...rest}
       className={mergeClassNames('ui-input-group', getSurfaceClass('auto', 'field'), className)}
       aria-label={ariaLabel}

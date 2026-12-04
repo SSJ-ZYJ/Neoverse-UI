@@ -12,9 +12,12 @@ const props = withDefaults(defineProps<CardProps>(), {
 const attrs = useAttrs();
 const classes = computed(() => ['ui-card', getSurfaceClass(props.surface, 'panel')]);
 const forwardedAttrs = computed(() => {
-  const { class: _class, style: _style, ...rest } = attrs;
+  const { class: _class, style: _style, 'data-neoverse-size-motion': _sizeMotion, ...rest } = attrs;
   return rest;
 });
+const sizeMotion = computed(() =>
+  'data-neoverse-size-motion' in attrs ? attrs['data-neoverse-size-motion'] : '',
+);
 </script>
 
 <template>
@@ -24,6 +27,7 @@ const forwardedAttrs = computed(() => {
     :class="[classes, attrs.class]"
     :style="attrs.style"
     :data-surface="props.surface"
+    :data-neoverse-size-motion="sizeMotion"
   >
     <slot />
   </component>

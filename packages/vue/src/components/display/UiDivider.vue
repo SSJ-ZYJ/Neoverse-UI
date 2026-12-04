@@ -39,6 +39,7 @@ const classes = computed(() => [
 <template>
   <div
     :class="classes"
+    data-neoverse-size-motion
     :role="props.decorative ? undefined : 'separator'"
     :aria-orientation="props.decorative ? undefined : props.orientation"
     :aria-hidden="props.decorative ? 'true' : undefined"

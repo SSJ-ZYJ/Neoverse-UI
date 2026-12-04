@@ -21,6 +21,7 @@ export function UiSurface({
   return createElement(
     as,
     {
+      'data-neoverse-size-motion': surface !== 'none' ? '' : undefined,
       ...rest,
       className: mergeClassNames('ui-surface', getSurfaceClass(surface, 'panel'), className),
       'data-surface': surface,

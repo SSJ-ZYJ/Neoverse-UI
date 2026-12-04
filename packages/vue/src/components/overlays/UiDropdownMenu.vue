@@ -212,6 +212,7 @@ onBeforeUnmount(() => {
       ref="triggerRef"
       :class="triggerClasses"
       data-surface="auto"
+      data-neoverse-size-motion
       type="button"
       aria-haspopup="menu"
       :aria-expanded="expandedOpen"

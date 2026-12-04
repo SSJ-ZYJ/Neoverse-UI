@@ -11,9 +11,12 @@ const props = withDefaults(defineProps<NoticeProps>(), {
 const attrs = useAttrs();
 const classes = computed(() => ['ui-notice', `ui-notice--${props.variant as NoticeVariant}`]);
 const forwardedAttrs = computed(() => {
-  const { class: _class, style: _style, ...rest } = attrs;
+  const { class: _class, style: _style, 'data-neoverse-size-motion': _sizeMotion, ...rest } = attrs;
   return rest;
 });
+const sizeMotion = computed(() =>
+  'data-neoverse-size-motion' in attrs ? attrs['data-neoverse-size-motion'] : '',
+);
 </script>
 
 <template>
@@ -22,6 +25,7 @@ const forwardedAttrs = computed(() => {
     v-bind="forwardedAttrs"
     :class="[classes, attrs.class]"
     :style="attrs.style"
+    :data-neoverse-size-motion="sizeMotion"
   >
     <div class="ui-notice__content"><slot /></div>
     <div v-if="$slots.action" class="ui-notice__action"><slot name="action" /></div>

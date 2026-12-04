@@ -127,6 +127,7 @@ export function UiTerminalSurface({
       data-density={density}
       data-titlebar={activeTitlebar}
       data-maximized={expanded ? 'true' : undefined}
+      data-neoverse-size-motion={undefined}
       className={`ui-terminal-surface ${className}`}
     >
       <header className="ui-terminal-surface__header">{header ?? defaultChrome}</header>

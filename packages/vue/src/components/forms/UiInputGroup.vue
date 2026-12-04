@@ -15,6 +15,7 @@ const surfaceClass = getSurfaceClass('auto', 'field');
   <fieldset
     class="ui-input-group"
     :class="surfaceClass"
+    data-neoverse-size-motion
     :aria-label="props.ariaLabel"
     :data-disabled="props.disabled ? '' : undefined"
     :data-validation="props.validation"

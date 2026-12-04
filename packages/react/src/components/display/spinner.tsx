@@ -21,6 +21,7 @@ export function UiSpinner({
   const accessibleLabel = ariaLabel ?? label ?? 'Loading';
   return (
     <span
+      data-neoverse-size-motion=""
       {...rest}
       className={mergeClassNames(
         'ui-spinner',
@@ -36,7 +37,9 @@ export function UiSpinner({
         <circle className="ui-spinner__arc" cx="12" cy="12" r="9" />
       </svg>
       {label ? (
-        <span className="ui-spinner__label">{label}</span>
+        <span className="ui-spinner__label" data-neoverse-size-motion-label="">
+          {label}
+        </span>
       ) : (
         <span className="ui-spinner__label--hidden">{accessibleLabel}</span>
       )}

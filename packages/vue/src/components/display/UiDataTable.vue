@@ -143,7 +143,11 @@ watch(
 </script>
 
 <template>
-  <div class="ui-data-table" :data-sticky="props.stickyHeader ? '' : undefined">
+  <div
+    class="ui-data-table"
+    data-neoverse-size-motion
+    :data-sticky="props.stickyHeader ? '' : undefined"
+  >
     <div v-if="props.selectable || $slots.toolbar" class="ui-data-table__toolbar">
       <slot name="toolbar" />
       <span v-if="props.selectable" class="ui-data-table__summary">

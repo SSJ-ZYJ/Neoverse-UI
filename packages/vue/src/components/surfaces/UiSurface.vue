@@ -15,9 +15,16 @@ const attrs = useAttrs();
 
 const classes = computed(() => ['ui-surface', getSurfaceClass(props.surface)]);
 const forwardedAttrs = computed(() => {
-  const { class: _class, style: _style, ...rest } = attrs;
+  const { class: _class, style: _style, 'data-neoverse-size-motion': _sizeMotion, ...rest } = attrs;
   return rest;
 });
+const sizeMotion = computed(() =>
+  'data-neoverse-size-motion' in attrs
+    ? attrs['data-neoverse-size-motion']
+    : props.surface !== 'none'
+      ? ''
+      : undefined,
+);
 </script>
 
 <template>
@@ -29,6 +36,7 @@ const forwardedAttrs = computed(() => {
     :data-surface="props.surface"
     :data-neoverse-glass-nesting="props.glassNesting"
     :data-neoverse-surface-overflow="props.contentOverflow"
+    :data-neoverse-size-motion="sizeMotion"
   >
     <slot />
   </component>

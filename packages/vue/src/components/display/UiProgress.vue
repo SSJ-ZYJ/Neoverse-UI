@@ -43,6 +43,7 @@ const valueText = computed(() => `${roundedPercentage.value}%`);
 <template>
   <div
     :class="classes"
+    data-neoverse-size-motion
     :data-disabled="props.disabled ? '' : undefined"
     role="progressbar"
     :aria-label="accessibleLabel"

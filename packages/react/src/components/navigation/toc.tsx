@@ -109,6 +109,7 @@ export function UiTableOfContents({
       ref={nav}
       className={mergeClassNames('ui-toc', `ui-toc--${appearance}`, className)}
       aria-label={ariaLabel}
+      data-neoverse-size-motion=""
     >
       <span className="ui-toc__indicator" ref={indicator} aria-hidden="true" data-ready="false" />
       <ol className="ui-toc__list">

@@ -13,6 +13,7 @@ export function UiCard<T extends ElementType = 'div'>(props: UiCardProps<T>) {
   const { as, surface = 'auto', className, ...rest } = props;
 
   return createElement(as ?? 'div', {
+    'data-neoverse-size-motion': '',
     ...rest,
     className: mergeClassNames('ui-card', getSurfaceClass(surface, 'panel'), className),
     'data-surface': surface,

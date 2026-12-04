@@ -198,6 +198,7 @@ export function UiHoverCard({
         ref={triggerRef}
         className="ui-hover-card__trigger"
         type="button"
+        data-neoverse-size-motion=""
         disabled={disabled}
         aria-controls={panelId}
         aria-expanded={expandedOpen}

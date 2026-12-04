@@ -19,7 +19,7 @@ export function UiTable({
   ...rest
 }: UiTableProps) {
   return (
-    <div className="ui-table-region" data-ui-table-region="">
+    <div className="ui-table-region" data-ui-table-region="" data-neoverse-size-motion="">
       <table
         {...rest}
         className={mergeClassNames(

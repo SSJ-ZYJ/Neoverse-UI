@@ -44,6 +44,41 @@ interface InlineSnapshot {
 
 const active = new WeakMap<HTMLElement, ActiveDisclosure>();
 const inlineStates = new WeakMap<HTMLElement, InlineSnapshot>();
+const managedCounts = new WeakMap<Element, number>();
+const activeDisclosures = new Set<Element>();
+
+/** Internal coordination hook so layout-size observers ignore disclosure-owned attribute mutations. */
+export function isDisclosureManaged(element: Element): boolean {
+  return (managedCounts.get(element) ?? 0) > 0;
+}
+
+/** True when a disclosure animation is currently active or settling inside `container`. */
+export function hasActiveDisclosure(container: Element): boolean {
+  if (activeDisclosures.size === 0) return false;
+  for (const region of activeDisclosures) {
+    if (container.contains(region)) return true;
+  }
+  return false;
+}
+
+function holdDisclosureManaged(element: Element): () => void {
+  managedCounts.set(element, (managedCounts.get(element) ?? 0) + 1);
+  activeDisclosures.add(element);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    queueMicrotask(() => {
+      const next = (managedCounts.get(element) ?? 1) - 1;
+      if (next <= 0) {
+        managedCounts.delete(element);
+        activeDisclosures.delete(element);
+      } else {
+        managedCounts.set(element, next);
+      }
+    });
+  };
+}
 
 function settle(element: HTMLElement, expanded: boolean): void {
   const snapshot = inlineStates.get(element);
@@ -125,94 +160,111 @@ export function animateDisclosure(
   expanded: boolean,
   options: DisclosureMotionOptions = {},
 ): DisclosureAnimation {
-  const previous = active.get(element);
-  // Immediate updates do not need a style lookup or rendered-height read.
-  if (
-    options.animate === false ||
-    typeof element.animate !== 'function' ||
-    prefersReducedMotion()
-  ) {
-    if (previous) {
+  const releaseManaged = holdDisclosureManaged(element);
+  let handedOff = false;
+  try {
+    const previous = active.get(element);
+    // Immediate updates do not need a style lookup or rendered-height read.
+    if (
+      options.animate === false ||
+      typeof element.animate !== 'function' ||
+      prefersReducedMotion()
+    ) {
+      if (previous) {
+        active.delete(element);
+        previous.animation.cancel();
+      }
+      settle(element, expanded);
+      return idle;
+    }
+    if (previous?.expanded === expanded) return previous.handle;
+    const from = previous === undefined ? undefined : visibleHeight(element);
+    if (previous !== undefined) {
       active.delete(element);
       previous.animation.cancel();
     }
-    settle(element, expanded);
-    return idle;
-  }
-  if (previous?.expanded === expanded) return previous.handle;
-  const from = previous === undefined ? undefined : visibleHeight(element);
-  if (previous !== undefined) {
-    active.delete(element);
-    previous.animation.cancel();
-  }
-  const wasHidden = element.hidden;
+    const wasHidden = element.hidden;
 
-  if (expanded) {
-    element.hidden = false;
-    element.removeAttribute('inert');
-    element.removeAttribute('aria-hidden');
-  } else if (wasHidden) {
-    settle(element, false);
-    return idle;
-  }
-
-  const { duration, easing } = resolveTiming(element, options);
-  if (duration <= 0) {
-    settle(element, expanded);
-    return idle;
-  }
-
-  if (expanded) {
-    const start = from ?? (wasHidden ? 0 : visibleHeight(element));
-    rememberInline(element);
-    // Read the natural content before writing any start height.
-    // Release a retained height from a canceled run first.
-    const snapshot = inlineStates.get(element);
-    if (snapshot !== undefined && element.style.getPropertyValue('height') !== snapshot.height) {
-      if (snapshot.height === '') element.style.removeProperty('height');
-      else element.style.setProperty('height', snapshot.height, snapshot.heightPriority);
-    }
-    element.style.setProperty('overflow', 'hidden');
-    const target = element.scrollHeight;
-    if (target <= 0 || Math.abs(target - start) < 0.5) {
-      settle(element, true);
+    if (expanded) {
+      element.hidden = false;
+      element.removeAttribute('inert');
+      element.removeAttribute('aria-hidden');
+    } else if (wasHidden) {
+      settle(element, false);
       return idle;
     }
-    const animation = element.animate([{ height: `${start}px` }, { height: `${target}px` }], {
+
+    const { duration, easing } = resolveTiming(element, options);
+    if (duration <= 0) {
+      settle(element, expanded);
+      return idle;
+    }
+
+    if (expanded) {
+      const start = from ?? (wasHidden ? 0 : visibleHeight(element));
+      rememberInline(element);
+      // Read the natural content before writing any start height.
+      // Release a retained height from a canceled run first.
+      const snapshot = inlineStates.get(element);
+      if (snapshot !== undefined && element.style.getPropertyValue('height') !== snapshot.height) {
+        if (snapshot.height === '') element.style.removeProperty('height');
+        else element.style.setProperty('height', snapshot.height, snapshot.heightPriority);
+      }
+      element.style.setProperty('overflow', 'hidden');
+      const target = element.scrollHeight;
+      if (target <= 0 || Math.abs(target - start) < 0.5) {
+        settle(element, true);
+        return idle;
+      }
+      const animation = element.animate([{ height: `${start}px` }, { height: `${target}px` }], {
+        duration,
+        ...(easing === '' ? {} : { easing }),
+        fill: 'both',
+      });
+      handedOff = true;
+      return track(element, animation, true, releaseManaged);
+    }
+
+    const current = from ?? visibleHeight(element);
+    rememberInline(element);
+    element.style.setProperty('overflow', 'hidden');
+    element.setAttribute('inert', '');
+    element.setAttribute('aria-hidden', 'true');
+    if (current <= 0) {
+      settle(element, false);
+      return idle;
+    }
+    const animation = element.animate([{ height: `${current}px` }, { height: '0px' }], {
       duration,
       ...(easing === '' ? {} : { easing }),
       fill: 'both',
     });
-    return track(element, animation, true);
+    handedOff = true;
+    return track(element, animation, false, releaseManaged);
+  } finally {
+    if (!handedOff) releaseManaged();
   }
-
-  const current = from ?? visibleHeight(element);
-  rememberInline(element);
-  element.style.setProperty('overflow', 'hidden');
-  element.setAttribute('inert', '');
-  element.setAttribute('aria-hidden', 'true');
-  if (current <= 0) {
-    settle(element, false);
-    return idle;
-  }
-  const animation = element.animate([{ height: `${current}px` }, { height: '0px' }], {
-    duration,
-    ...(easing === '' ? {} : { easing }),
-    fill: 'both',
-  });
-  return track(element, animation, false);
 }
 
-function track(element: HTMLElement, animation: Animation, expanded: boolean): DisclosureAnimation {
+function track(
+  element: HTMLElement,
+  animation: Animation,
+  expanded: boolean,
+  releaseManaged: () => void,
+): DisclosureAnimation {
   const finished = animation.finished.then(
     () => {
-      if (active.get(element) !== record) return;
-      active.delete(element);
-      settle(element, expanded);
-      // Release the fill; the settled inline styles already match the final frame.
-      animation.cancel();
+      if (active.get(element) === record) {
+        active.delete(element);
+        settle(element, expanded);
+        // Release the fill; the settled inline styles already match the final frame.
+        animation.cancel();
+      }
+      releaseManaged();
     },
-    () => undefined,
+    () => {
+      releaseManaged();
+    },
   );
   const handle: DisclosureAnimation = {
     finished,
@@ -223,6 +275,7 @@ function track(element: HTMLElement, animation: Animation, expanded: boolean): D
       // Pin the visible frame before releasing the animation fill.
       element.style.setProperty('height', `${current}px`);
       animation.cancel();
+      releaseManaged();
     },
   };
   const record: ActiveDisclosure = { animation, expanded, handle };

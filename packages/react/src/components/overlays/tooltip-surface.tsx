@@ -18,6 +18,7 @@ export function UiTooltipSurface({
   return createElement(
     as,
     {
+      'data-neoverse-size-motion': '',
       ...rest,
       className: `ui-tooltip-surface ${getSurfaceClass('auto', 'compactOverlay')} ui-tooltip-surface--${variant} ${className}`,
       'data-surface': 'auto',

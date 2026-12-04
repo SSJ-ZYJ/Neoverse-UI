@@ -73,7 +73,6 @@ const showcaseOptions = computed(() =>
       <UiSurface
         :surface="props.surface"
         data-neoverse-surface-hover="static"
-        data-neoverse-size-motion
         content-overflow="visible"
         class="playground-overview-hero__sample grid gap-4 rounded-card p-5"
       >

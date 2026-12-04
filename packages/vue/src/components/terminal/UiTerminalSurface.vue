@@ -45,7 +45,7 @@ onMounted(() => {
 onBeforeUnmount(() => detachMotion?.());
 const activeTitlebar = computed(() => resolveTerminalTitlebar(props.titlebar, browserHints.value));
 const forwardedAttrs = computed(() => {
-  const { class: _class, style: _style, ...rest } = attrs;
+  const { class: _class, style: _style, 'data-neoverse-size-motion': _sizeMotion, ...rest } = attrs;
   return rest;
 });
 function toggleExpansion() {
@@ -65,6 +65,7 @@ function toggleExpansion() {
     :data-density="props.density"
     :data-titlebar="activeTitlebar"
     :data-maximized="expanded ? 'true' : undefined"
+    :data-neoverse-size-motion="undefined"
   >
     <header class="ui-terminal-surface__header">
       <slot name="header">

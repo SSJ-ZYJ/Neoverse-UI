@@ -1,4 +1,5 @@
 import { motionRoles } from '../foundation/motion-tokens.js';
+import { hasActiveDisclosure, isDisclosureManaged } from '../presence/disclosure.js';
 
 /** Choose the persistent boxes and attributes that participate in layout size motion */
 export interface LayoutSizeMotionOptions {
@@ -139,7 +140,7 @@ export function attachLayoutSizeMotion(
       for (const label of singleLineLabels === false
         ? []
         : element.querySelectorAll(singleLineLabels)) {
-        if (lockedLabels.has(label)) continue;
+        if (lockedLabels.has(label) || label.closest(targets) !== element) continue;
         lockedLabels.add(label);
         // Keep the live copy on one line while the label's viewport changes.
         // Do not clip the control itself: its focus and material stay visible.
@@ -184,12 +185,15 @@ export function attachLayoutSizeMotion(
     for (const { target, type, addedNodes, removedNodes } of records) {
       const element = target instanceof view.Element ? target : target.parentElement;
       if (!element || !root.contains(element)) continue;
+      if (type === 'attributes' && isDisclosureManaged(element)) continue;
       let candidate = element.closest(targets);
       while (candidate && root.contains(candidate)) {
-        if (sizes.has(candidate)) {
-          if (candidate instanceof view.HTMLElement) changed.add(candidate);
-        } else {
-          observe(candidate);
+        if (!hasActiveDisclosure(candidate)) {
+          if (sizes.has(candidate)) {
+            if (candidate instanceof view.HTMLElement) changed.add(candidate);
+          } else {
+            observe(candidate);
+          }
         }
         candidate = candidate.parentElement?.closest(targets) ?? null;
       }
@@ -199,6 +203,7 @@ export function attachLayoutSizeMotion(
       ) {
         scanned.add(element);
         element.querySelectorAll<HTMLElement>(targets).forEach((child) => {
+          if (hasActiveDisclosure(child)) return;
           if (sizes.has(child)) changed.add(child);
           else observe(child);
         });

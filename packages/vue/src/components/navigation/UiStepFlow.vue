@@ -9,7 +9,7 @@ const props = defineProps<StepFlowProps>();
 </script>
 
 <template>
-  <ol class="ui-step-flow" :aria-label="props.ariaLabel">
+  <ol class="ui-step-flow" data-neoverse-size-motion :aria-label="props.ariaLabel">
     <li
       v-for="(item, index) in props.items"
       :key="item.id"
@@ -39,7 +39,12 @@ const props = defineProps<StepFlowProps>();
         </svg>
         <template v-else>{{ index + 1 }}</template>
       </span>
-      <div class="ui-surface ui-step-flow__content" :class="groupMaterial" data-surface="auto">
+      <div
+        class="ui-surface ui-step-flow__content"
+        :class="groupMaterial"
+        data-surface="auto"
+        data-neoverse-size-motion
+      >
         <slot name="item" :item="item" :index="index">
           <p class="ui-step-flow__title">{{ item.title }}</p>
           <p v-if="item.description !== undefined" class="ui-step-flow__description">

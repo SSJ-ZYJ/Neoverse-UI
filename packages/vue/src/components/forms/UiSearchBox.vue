@@ -111,6 +111,7 @@ function handleKeyDown(event: KeyboardEvent) {
     :class="attrs.class"
     :style="attrs.style"
     :data-neoverse-material="attrs['data-neoverse-material']"
+    data-neoverse-size-motion
   >
     <UiInputGroup
       class="ui-search-box__query"

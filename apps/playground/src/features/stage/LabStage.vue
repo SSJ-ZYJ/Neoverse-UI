@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { attachLayoutSizeMotion } from '@neoverse-ui/motion';
 import { UiButton, UiIconButton, UiSegmentedControl, UiSkeleton, UiSlider } from '@neoverse-ui/vue';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import {
   appCopy,
   catalogueSecondary,
@@ -103,25 +102,10 @@ const overviewSummary = computed(() =>
     ),
   }),
 );
-const stageRef = ref<HTMLElement | null>(null);
-let detachHeadingMotion: (() => void) | undefined;
-
-onMounted(() => {
-  if (stageRef.value !== null) {
-    // Stage headings opt in with the shared size-motion marker; they carry
-    // wrapping copy, so no compact label is locked during the resize.
-    detachHeadingMotion = attachLayoutSizeMotion(stageRef.value);
-  }
-});
-
-onBeforeUnmount(() => {
-  detachHeadingMotion?.();
-});
 </script>
 
 <template>
   <div
-    ref="stageRef"
     data-playground-page
     class="playground-stage"
     :class="{

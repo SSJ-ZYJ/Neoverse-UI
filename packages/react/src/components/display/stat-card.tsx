@@ -22,7 +22,12 @@ export function UiStatCard({
   ...rest
 }: UiStatCardProps) {
   return (
-    <UiSurface {...rest} surface={surface} className={`ui-stat-card ${className}`}>
+    <UiSurface
+      data-neoverse-size-motion=""
+      {...rest}
+      surface={surface}
+      className={`ui-stat-card ${className}`}
+    >
       <dl className="ui-stat-card__metric">
         <dt className="ui-stat-card__label">{label}</dt>
         <dd className="ui-stat-card__value">
