@@ -1,65 +1,135 @@
+import type { Locator } from '@playwright/test';
 import { adapters, expect, test } from '../../support/e2e';
 
+const tagSelector = '.ui-multiselect__tag';
+
+function observeChipFade(scope: Locator, index: number, phase: 'enter' | 'exit') {
+  return scope.evaluateHandle(
+    (root, { index, phase, tagSelector }) => {
+      const chips = () => [...root.querySelectorAll(tagSelector)];
+      const existing = new Set(chips());
+      const before = chips().map((chip) => chip.getBoundingClientRect().left);
+      const offset = (positions: number[], slot: number) =>
+        (positions[slot] ?? Number.NaN) - (positions[0] ?? Number.NaN);
+      const listeners = new AbortController();
+      let changes: MutationObserver;
+      let timer: number;
+      const result = new Promise<{
+        opacity: number;
+        scale: string;
+        keepsMiddleSlot: boolean;
+        holdsTrailingSlot: boolean;
+      }>((resolve, reject) => {
+        const stop = () => {
+          changes.disconnect();
+          listeners.abort();
+          window.clearTimeout(timer);
+        };
+        const capture = () => {
+          const row = chips();
+          const chip =
+            phase === 'exit'
+              ? row.find((element) => element.matches('.nv-leave-active, .nv-vanish'))
+              : row.find((element) => !existing.has(element));
+          if (!chip?.isConnected) return;
+          const name = phase === 'enter' ? 'nv-appear' : 'nv-vanish';
+          const fade = chip
+            .getAnimations()
+            .find(
+              (animation) =>
+                (animation instanceof CSSTransition &&
+                  animation.transitionProperty === 'opacity') ||
+                (animation instanceof CSSAnimation && animation.animationName === name),
+            );
+          if (!fade?.effect) return;
+          const { delay = 0, duration } = fade.effect.getTiming();
+          if (typeof duration !== 'number' || duration <= 0) return;
+
+          // Sample the real effect before it is discarded, not a wall-clock frame.
+          const time = fade.currentTime;
+          fade.currentTime = delay + duration * (phase === 'enter' ? 0.5 : 0.75);
+          const { opacity, scale } = getComputedStyle(chip);
+          const positions = row.map((element) => element.getBoundingClientRect().left);
+          fade.currentTime = time;
+          stop();
+          resolve({
+            opacity: Number(opacity),
+            scale,
+            keepsMiddleSlot:
+              row[index] === chip && Math.abs(offset(positions, index) - offset(before, index)) < 2,
+            holdsTrailingSlot:
+              row.at(-1) !== chip &&
+              Math.abs(offset(positions, index + 1) - offset(before, index + 1)) < 2,
+          });
+        };
+
+        // Vue's CSS transitions and React's keyframes start at different points in the DOM update.
+        // Observe both the committing mutation and the native start notifications before clicking.
+        changes = new MutationObserver(capture);
+        changes.observe(root, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          attributeFilter: ['class'],
+        });
+        for (const event of ['transitionrun', 'animationstart']) {
+          root.addEventListener(event, capture, { signal: listeners.signal });
+        }
+        timer = window.setTimeout(() => {
+          stop();
+          reject(new Error(`Missing MultiSelect chip ${phase} opacity animation`));
+        }, 15_000);
+      });
+
+      // The below Playwright action runs before awaiting the browser-side result.
+      void result.catch(() => undefined);
+      return { result };
+    },
+    { index, phase, tagSelector },
+  );
+}
+
+async function selectNextOption(scope: Locator, input: Locator) {
+  await input.press('ArrowDown');
+  const panelId = await input.getAttribute('aria-controls');
+  if (panelId === null) throw new Error('The multi-select has no controlled panel');
+  return scope
+    .page()
+    .locator(`[id=${JSON.stringify(panelId)}]`)
+    .locator('[role="option"][aria-selected="false"]:not(:disabled)')
+    .first();
+}
+
 for (const adapter of adapters) {
+  const selector =
+    adapter.name === 'Vue' ? '#forms-multiselect' : '[data-react-adapter="UiMultiSelect"]';
+
   test(`${adapter.name}: a new multiselect chip fades in and can be removed by keyboard`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto(adapter.url('light', 'forms-multiselect'));
-    const container =
-      adapter.name === 'Vue' ? '#forms-multiselect' : '[data-react-adapter="UiMultiSelect"]';
-    const scope = page.locator(container);
+    const scope = page.locator(selector);
     const input = scope.getByRole('combobox');
-    const chips = scope.locator('.ui-multiselect__tag');
-    await expect(input).toBeVisible();
+    const chips = scope.locator(tagSelector);
+    await expect(input).toBeVisible({ timeout: 12_000 });
     const initialCount = await chips.count();
-    await input.press('ArrowDown');
-    const panelId = await input.getAttribute('aria-controls');
-    if (panelId === null) throw new Error('The multi-select has no controlled panel');
-    const option = page
-      .locator(`[id=${JSON.stringify(panelId)}]`)
-      .locator('[role="option"][aria-selected="false"]:not(:disabled)')
-      .first();
+    const option = await selectNextOption(scope, input);
     await expect(option).toBeVisible();
 
-    const chip = chips.nth(initialCount);
-    if (adapter.name === 'React') {
+    const entrance = await observeChipFade(scope, initialCount, 'enter');
+    try {
       await option.click();
-      await expect(chips).toHaveCount(initialCount + 1);
-      const entrance = await chip.evaluate((element) => {
-        // The filled CSS animation remains seekable after WebKit paints its last frame.
-        const fade = element
-          .getAnimations()
-          .find((entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-appear');
-        if (!fade?.effect) throw new Error('Missing chip entrance animation');
-        const time = fade.currentTime;
-        const { delay, duration } = fade.effect.getTiming();
-        fade.currentTime = (delay ?? 0) + Number(duration) / 2;
-        const { opacity, scale } = getComputedStyle(element);
-        const sample = { opacity: Number(opacity), scale };
-        fade.currentTime = time;
-        return sample;
-      });
-      expect(entrance.opacity).toBeGreaterThan(0);
-      expect(entrance.opacity).toBeLessThan(1);
-      expect(entrance.scale).toMatch(/^(none|1(?: 1)?)$/);
-    } else {
-      const [enter] = await Promise.all([
-        page.waitForFunction(
-          ({ container, index }) => {
-            const chip = document.querySelectorAll(`${container} .ui-multiselect__tag`)[index];
-            if (chip === undefined) return null;
-            const { opacity, scale } = getComputedStyle(chip);
-            if (Number(opacity) >= 1) return null;
-            return scale;
-          },
-          { container, index: initialCount },
-          { timeout: 4_000 },
-        ),
-        option.click(),
-      ]);
-      expect(await enter.jsonValue()).toMatch(/^(none|1(?: 1)?)$/);
+      const frame = await entrance.evaluate(({ result }) => result);
+      expect(frame.opacity).toBeGreaterThan(0);
+      expect(frame.opacity).toBeLessThan(1);
+      expect(frame.scale).toMatch(/^(none|1(?: 1)?)$/);
+    } finally {
+      await entrance.dispose();
     }
+
+    const chip = chips.nth(initialCount);
+    await expect(chips).toHaveCount(initialCount + 1);
     await expect(chip).toHaveCSS('opacity', '1');
     const label = await chip.getByRole('button').getAttribute('aria-label');
     if (label === null) throw new Error('The new chip has no remove action');
@@ -75,95 +145,38 @@ for (const adapter of adapters) {
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto(adapter.url('light', 'forms-multiselect'));
-    const container =
-      adapter.name === 'Vue' ? '#forms-multiselect' : '[data-react-adapter="UiMultiSelect"]';
-    const scope = page.locator(container);
+    const scope = page.locator(selector);
     const input = scope.getByRole('combobox');
-    const chips = scope.locator('.ui-multiselect__tag');
-    // A middle chip only exists once the field holds three selections.
-    while ((await chips.count()) < 3) {
-      await input.press('ArrowDown');
-      const panelId = await input.getAttribute('aria-controls');
-      if (panelId === null) throw new Error('The multi-select has no controlled panel');
-      await page
-        .locator(`[id=${JSON.stringify(panelId)}]`)
-        .locator('[role="option"][aria-selected="false"]:not(:disabled)')
-        .first()
-        .click();
-      await page.waitForTimeout(500);
+    const chips = scope.locator(tagSelector);
+    await expect(input).toBeVisible({ timeout: 12_000 });
+    const initialCount = await chips.count();
+    for (let count = initialCount; count < 3; count++) {
+      const option = await selectNextOption(scope, input);
+      await option.click();
+      await expect(chips).toHaveCount(count + 1);
+      await expect(chips.nth(count)).toHaveCSS('opacity', '1');
     }
     if ((await input.getAttribute('aria-expanded')) === 'true') {
-      await page.keyboard.press('Escape');
+      await input.press('Escape');
     }
-    await page.waitForTimeout(250);
+    await expect(input).toHaveAttribute('aria-expanded', 'false');
     await expect(chips).toHaveCount(3);
 
-    const [firstLeft, middleLeft, lastLeft] = await chips.evaluateAll((elements) =>
-      elements.map((element) => element.getBoundingClientRect().left),
-    );
-    if (firstLeft === undefined || middleLeft === undefined || lastLeft === undefined) {
-      throw new Error('The multi-select chips are missing');
+    const middle = chips.nth(1);
+    const middleLeft = await middle.evaluate((chip) => chip.getBoundingClientRect().left);
+    const exit = await observeChipFade(scope, 1, 'exit');
+    try {
+      await middle.locator('.ui-tag__remove').click();
+      const frame = await exit.evaluate(({ result }) => result);
+      expect(frame.keepsMiddleSlot).toBe(true);
+      expect(frame.holdsTrailingSlot).toBe(true);
+      expect(frame.opacity).toBeGreaterThan(0);
+      expect(frame.opacity).toBeLessThanOrEqual(0.9);
+    } finally {
+      await exit.dispose();
     }
-    const remove = chips.nth(1).locator('.ui-tag__remove');
 
-    const [during] = await Promise.all([
-      page.waitForFunction(
-        ({ containerSelector, middle, last }) => {
-          const root = document.querySelector(containerSelector);
-          if (root === null) return null;
-          const ghost = root.querySelector(
-            '.ui-multiselect__tag.nv-leave-active, .ui-multiselect__tag.nv-vanish',
-          );
-          if (ghost === null) return null;
-          const fade = ghost
-            .getAnimations()
-            .find(
-              (entry) =>
-                (entry instanceof CSSTransition && entry.transitionProperty === 'opacity') ||
-                (entry instanceof CSSAnimation && entry.animationName === 'nv-vanish'),
-            );
-          if (!fade?.effect) return null;
-          const remaining = [...root.querySelectorAll('.ui-multiselect__tag')].filter(
-            (chip) => chip !== ghost,
-          );
-          const first = remaining[0];
-          const trailing = remaining.at(-1);
-          if (first === undefined || trailing === undefined) return null;
-          // Sample the fade itself, not whichever point a loaded runner happens to see.
-          const time = fade.currentTime;
-          const { delay, duration } = fade.effect.getTiming();
-          fade.currentTime = (delay ?? 0) + Number(duration) * 0.75;
-          const opacity = Number(getComputedStyle(ghost).opacity);
-          const firstLeft = first.getBoundingClientRect().left;
-          const sample = {
-            keepsMiddleSlot: Math.abs(ghost.getBoundingClientRect().left - firstLeft - middle) < 2,
-            holdsTrailingSlot:
-              Math.abs(trailing.getBoundingClientRect().left - firstLeft - last) < 2,
-            opacity,
-          };
-          fade.currentTime = time;
-          return sample;
-        },
-        {
-          containerSelector: container,
-          middle: middleLeft - firstLeft,
-          last: lastLeft - firstLeft,
-        },
-      ),
-      remove.click(),
-    ]);
-    const frame = await during.jsonValue();
-    if (frame === null) throw new Error('Missing chip fade');
-    expect(frame.keepsMiddleSlot).toBe(true);
-    expect(frame.holdsTrailingSlot).toBe(true);
-    expect(frame.opacity).toBeGreaterThan(0);
-    expect(frame.opacity).toBeLessThanOrEqual(0.9);
-
-    const ghost = scope.locator(
-      '.ui-multiselect__tag.nv-leave-active, .ui-multiselect__tag.nv-vanish',
-    );
-    await expect(ghost).toHaveCount(0, { timeout: 2_000 });
-    await expect(chips).toHaveCount(2);
+    await expect(chips).toHaveCount(2, { timeout: 2_000 });
     await expect
       .poll(
         async () =>
