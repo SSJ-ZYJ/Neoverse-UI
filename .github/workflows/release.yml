@@ -26,6 +26,7 @@ jobs:
       browser-checks: ${{ steps.scope.outputs.browser-checks }}
       optics-checks: ${{ steps.scope.outputs.optics-checks }}
       ci-verified: ${{ steps.scope.outputs.ci-verified }}
+      publication-ci-verified: ${{ steps.scope.outputs.publication-ci-verified }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
@@ -109,21 +110,17 @@ jobs:
   verify:
     name: Verify release
     needs: [scope, select-mode]
-    # CI already gated the pull request that produced this commit, including the
-    # browser matrix, and release repacks that exact tree. Skip the repeat only
-    # when mode selection proved this is not a publication; a failed selection
-    # keeps verification so the assets a publish needs still exist.
+    # A publication always builds on main. Reuse test results only when all
+    # required CI jobs passed against the identical version PR tree.
     if: ${{ always() && needs.scope.result == 'success' && (needs.scope.outputs.metadata-checks == 'true' || needs.scope.outputs.quality-checks == 'true' || needs.select-mode.outputs.mode == 'publish') && !(needs.scope.outputs.ci-verified == 'true' && needs.select-mode.result != 'failure' && needs.select-mode.outputs.mode != 'publish') }}
     uses: ./.github/workflows/verify.yml
     permissions:
       contents: read
     with:
-      metadata-checks: ${{ needs.scope.outputs.metadata-checks == 'true' || needs.select-mode.outputs.mode == 'publish' }}
-      quality-checks: ${{ needs.scope.outputs.quality-checks == 'true' || needs.select-mode.outputs.mode == 'publish' }}
-      # Version-only commits still publish a new package set. Verify the actual
-      # publication SHA even if its merge or change scope was already green.
-      browser-checks: ${{ needs.select-mode.outputs.mode == 'publish' || (needs.scope.outputs.ci-verified != 'true' && needs.scope.outputs.browser-checks == 'true') }}
-      optics-checks: ${{ needs.select-mode.outputs.mode == 'publish' || (needs.scope.outputs.ci-verified != 'true' && needs.scope.outputs.optics-checks == 'true') }}
+      metadata-checks: ${{ (needs.select-mode.outputs.mode == 'publish' && needs.scope.outputs.publication-ci-verified != 'true') || (needs.select-mode.outputs.mode != 'publish' && needs.scope.outputs.metadata-checks == 'true') }}
+      quality-checks: ${{ (needs.select-mode.outputs.mode == 'publish' && needs.scope.outputs.publication-ci-verified != 'true') || (needs.select-mode.outputs.mode != 'publish' && needs.scope.outputs.quality-checks == 'true') }}
+      browser-checks: ${{ (needs.select-mode.outputs.mode == 'publish' && needs.scope.outputs.publication-ci-verified != 'true') || (needs.select-mode.outputs.mode != 'publish' && needs.scope.outputs.ci-verified != 'true' && needs.scope.outputs.browser-checks == 'true') }}
+      optics-checks: ${{ (needs.select-mode.outputs.mode == 'publish' && needs.scope.outputs.publication-ci-verified != 'true') || (needs.select-mode.outputs.mode != 'publish' && needs.scope.outputs.ci-verified != 'true' && needs.scope.outputs.optics-checks == 'true') }}
       release-assets: ${{ needs.select-mode.outputs.mode == 'publish' }}
 
   cross-browser:

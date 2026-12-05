@@ -76,7 +76,7 @@ jobs:
 
   quality-linux:
     name: Validate release quality (Linux)
-    if: inputs.quality-checks
+    if: inputs.quality-checks || inputs.release-assets
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -105,17 +105,29 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Validate sources, contracts, tests and publishable artifacts
+        if: inputs.quality-checks
         run: |
           bun run release:check
           node --test .github/scripts/ci-classify.test.mjs .github/scripts/ci-evidence.test.mjs
           bash -n .github/scripts/ci-scope.sh
 
-      # The Bun playground server serves these built files directly; browser
-      # shards reuse this validated build rather than repeat release:check.
-      # Release packing consumes the same assets, so upload for that gate too
-      # instead of forcing a browser matrix just to obtain them.
+      - name: Identify checked out source tree
+        if: inputs.quality-checks
+        id: source
+        run: echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+
+      - name: Verified source tree ${{ steps.source.outputs.tree }}
+        if: inputs.quality-checks
+        run: echo 'Source quality checks passed for this tree.'
+
+      - name: Build release assets after verified CI
+        if: inputs.release-assets && !inputs.quality-checks
+        run: bun run build
+
+      # Release always packs assets built on main. Browser jobs in this run
+      # consume the same assets, without downloading a PR's build artifact.
       - name: Upload playground assets for browser shards and release packing
-        if: inputs.quality-checks && (inputs.browser-checks || inputs.optics-checks || inputs.release-assets)
+        if: inputs.browser-checks || inputs.optics-checks || inputs.release-assets
         uses: actions/upload-artifact@v7.0.2
         with:
           name: verified-workspace-assets
@@ -247,7 +259,7 @@ jobs:
         if: inputs.metadata-checks
         run: test "${{ needs.metadata-linux.result }}" = "success"
       - name: Require source quality
-        if: inputs.quality-checks
+        if: inputs.quality-checks || inputs.release-assets
         run: test "${{ needs.quality-linux.result }}" = "success"
       - name: Require all browser shards
         if: inputs.browser-checks
@@ -256,7 +268,7 @@ jobs:
         if: inputs.optics-checks
         run: test "${{ needs.glass-optics-linux.result }}" = "success"
       - name: Complete documentation-only check
-        if: ${{ !inputs.metadata-checks && !inputs.quality-checks && !inputs.browser-checks && !inputs.optics-checks }}
+        if: ${{ !inputs.metadata-checks && !inputs.quality-checks && !inputs.browser-checks && !inputs.optics-checks && !inputs.release-assets }}
         run: echo 'Documentation-only change; no package or browser checks required.'
 
   verify-windows:

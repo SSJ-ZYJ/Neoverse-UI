@@ -190,11 +190,15 @@ up to date, so the merged tree is the tree CI tested; the lookup fails closed, a
 a direct push, a bypassed or failing CI run, or an API error all keep the
 verification. Without that evidence, Release runs the browser checks its own change
 scope selects, because the browser matrix is then the only proof of the rendered
-UI. In `publish` mode, change scope and previous CI evidence cannot waive
-verification: the exact publication commit must pass source quality, all
-Chromium shards, Windows interaction checks, Linux SwiftShader smoke, and the
-configured Firefox and WebKit suites before packing. These jobs consume the
-same build that is used to pack the release.
+UI. In `publish` mode, Release reuses source quality, Chromium, Windows, and
+SwiftShader results only when a completed same-repository CI run passed every
+required job for the identical Version Packages PR tree and CI recorded the
+tested tree hash. The evidence check also requires the landed merge's second parent to be the tested head and that head
+to be based directly on the merge's first parent. Missing jobs, changed trees,
+unsupported merge shapes or unverified runs keep the full release checks.
+Release always builds fresh artifacts on `main`; Firefox and WebKit use that
+build before packing. Package registry checks, npm approval, and verification
+against the official registry still run as before.
 A `version` run creates or updates the Version Packages PR only after scoped
 verification succeeds or the landed pull request provides reusable CI evidence.
 Changesets policy changes also run package checks; editing release-note entries
