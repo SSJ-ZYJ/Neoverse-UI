@@ -6,7 +6,7 @@ Status: historical
 
 ## 消费项目依赖审计（2026-10-25）
 
-此处区分安装来源与源码成熟度，不要求所有项目统一使用 npm。当前官方发布基线见[发布说明](release-0.3.1.md)；相同 manifest 版本不代表本地 `file:` 构建与已发布 tarball 相同。
+此处区分安装来源与源码成熟度，不要求所有项目统一使用 npm。当前官方发布基线见[发布说明](../archives/release-0.3.1.md)；相同 manifest 版本不代表本地 `file:` 构建与已发布 tarball 相同。
 
 | 消费项目 | 直接来源及锁定 / 已安装版本 | 复现边界 |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Doc 的官方 `react@0.1.0`、`giscus-theme@0.1.0` 返回 404；官方 `tailwind
 
 ## Doc 迁移跟进（2026-10-29）
 
-上述 10 月 25 日记录保留为历史。Doc 现已切换六个精确 npm 依赖及对应 overrides：Tokens / Tailwind / React 0.3.0，Motion / Glass 0.2.1，Giscus 0.2.0，不再依赖历史 tarball。正式包与本地候选分别完成隔离构建和真实阅读/首页回归；原工作区 frozen install 通过。候选使用共享同步器（新增 Giscus 支持），不复制第二份同步逻辑。RSC 适配、81 项候选单测与未验收边界见[本轮消费迁移](consumer-migration-2026-10-29.md)。未修改 Slides / XCA 的来源或 CI 固定 SHA。
+上述 10 月 25 日记录保留为历史。Doc 现已切换六个精确 npm 依赖及对应 overrides：Tokens / Tailwind / React 0.3.0，Motion / Glass 0.2.1，Giscus 0.2.0，不再依赖历史 tarball。正式包与本地候选分别完成隔离构建和真实阅读/首页回归；原工作区 frozen install 通过。候选使用共享同步器（新增 Giscus 支持），不复制第二份同步逻辑。RSC 适配、81 项候选单测与未验收边界见[本轮消费迁移](../archives/consumer-migration-2026-10-29.md)。未修改 Slides / XCA 的来源或 CI 固定 SHA。
 
 ## Dock 尺寸验证（2026-10-16）
 

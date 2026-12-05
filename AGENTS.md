@@ -40,12 +40,12 @@ scripts/                    gates, release tooling, request CLI, dev loop and sy
 tests/e2e/                  Playwright specs organised by responsibility domain
 tests/optics/               SwiftShader Aurora Glass optical diagnostics
 tests/support/              shared browser and optical fixtures
-.agents/notes/              dated audits, acceptance runs and implementation plans
+.agents/notes/              dated process material: audits, acceptance runs, plans and archives
 .changeset/                 pending release notes
 .github/                    CI workflows, CI scope scripts and issue form
 ```
 
-Extension rules: a new public component enters Tokens, Tailwind, both adapters, contracts, tests and the Design Lab. A new check enters the owning `scripts/` domain directory and is wired into `scripts/check.ts`. A new browser area enters `tests/e2e/` and the [test registry](docs/testing/README.md). A new current-state document is registered in [docs/AGENTS.md](docs/AGENTS.md) before it is written. Process material enters `.agents/notes/`.
+Extension rules: a new public component enters Tokens, Tailwind, both adapters, contracts, tests and the Design Lab. A new check enters the owning `scripts/` domain directory and is wired into `scripts/check.ts`. A new browser area enters `tests/e2e/` and the [test registry](docs/testing/README.md). A new current-state document is registered in [docs/AGENTS.md](docs/AGENTS.md) before it is written. Process material enters `.agents/notes/` under the category rules in [docs/AGENTS.md](docs/AGENTS.md).
 
 Directory guidance: [scripts](scripts/AGENTS.md), [packages](packages/AGENTS.md), [apps](apps/AGENTS.md), [tests](tests/AGENTS.md), [contracts](contracts/AGENTS.md).
 
