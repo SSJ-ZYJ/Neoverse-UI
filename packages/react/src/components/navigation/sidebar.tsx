@@ -32,13 +32,15 @@ export function UiSidebar({
 }: UiSidebarProps) {
   const [internalCollapsed, setInternalCollapsed] = useState(defaultCollapsed);
   const resolved = collapsed ?? internalCollapsed;
+  const sidebar = useRef<HTMLElement | null>(null);
   const nav = useRef<HTMLDivElement | null>(null);
   const indicator = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
-    if (!navigationIndicator || !nav.current || !indicator.current) return;
+    if (!navigationIndicator || !sidebar.current || !nav.current || !indicator.current) return;
     return attachSelectionPlate(nav.current, indicator.current, '.ui-navigation-item--active', {
       groupSelector: '[data-neoverse-selection-group]',
+      layoutOwner: sidebar.current,
     });
   }, [navigationIndicator]);
 
@@ -50,6 +52,7 @@ export function UiSidebar({
 
   return (
     <aside
+      ref={sidebar}
       className={mergeClassNames('ui-sidebar', className)}
       data-collapsed={resolved ? '' : undefined}
       aria-label={ariaLabel}

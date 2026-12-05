@@ -147,7 +147,7 @@ describe('attachSelectionPlate', () => {
     detach();
   });
 
-  test('follows a reflow animation that moves the selection', async () => {
+  test.each(['track', 'layout owner'] as const)('follows reflow from the %s', async (source) => {
     const { win, track, indicator, first } = createTrack();
     const doc = win.document;
     let top = 40;
@@ -167,13 +167,19 @@ describe('attachSelectionPlate', () => {
           getComputedTiming: () => ({ endTime: 200 }),
         },
       }) as unknown as Animation;
-    const animation = stubAnimation('height');
-    Object.defineProperty(track, 'getAnimations', {
+    const owner = doc.body as unknown as HTMLElement;
+    const animation = stubAnimation(source === 'track' ? 'height' : 'inlineSize');
+    Object.defineProperty(source === 'track' ? track : owner, 'getAnimations', {
       configurable: true,
       value: () => (running ? [animation] : []),
     });
 
-    const detach = attachSelectionPlate(track, indicator, '.active');
+    const detach = attachSelectionPlate(
+      track,
+      indicator,
+      '.active',
+      source === 'track' ? {} : { layoutOwner: owner },
+    );
     await frame(win);
     await frame(win);
     expect(indicator.style.getPropertyValue('--neoverse-selection-block-offset')).toBe('18px');

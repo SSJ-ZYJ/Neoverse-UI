@@ -1,4 +1,6 @@
 export interface SelectionPlateOptions {
+  /** A layout owner whose own transitions resize the selection track. */
+  layoutOwner?: HTMLElement;
   /**
    * Elements that form independent selection groups. Moving between groups
    * resets the plate at the destination instead of travelling across the
@@ -165,14 +167,22 @@ export function attachSelectionPlate(
   // directly instead of trusting a single measurement.
   function layoutInMotion(): boolean {
     if (typeof track.getAnimations !== 'function') return false;
-    return track.getAnimations({ subtree: true }).some((animation) => {
+    function affectsLayout(animation: Animation): boolean {
       if (animation.playState !== 'running') return false;
       const target = animationTarget(animation);
       if (target === null || target === indicator) return false;
       if (!animatesReflow(animation)) return false;
       const endTime = animation.effect?.getComputedTiming().endTime;
       return typeof endTime === 'number' && Number.isFinite(endTime);
-    });
+    }
+    const layoutOwner = options.layoutOwner;
+    return (
+      (layoutOwner !== undefined &&
+        layoutOwner !== track &&
+        typeof layoutOwner.getAnimations === 'function' &&
+        layoutOwner.getAnimations().some(affectsLayout)) ||
+      track.getAnimations({ subtree: true }).some(affectsLayout)
+    );
   }
 
   const measure = () => {

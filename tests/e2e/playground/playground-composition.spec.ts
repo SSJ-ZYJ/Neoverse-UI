@@ -604,3 +604,55 @@ test('the docs navigation scene moves one selection plate between links', async 
     .not.toBe(initial);
   await expect.poll(alignment).toBeLessThanOrEqual(1);
 });
+
+test('the docs navigation sidebar owns its width transition without separate item tweens', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?theme=light&lang=en#composition-docs-navigation-group');
+  const sidebar = page.locator('#composition-docs-navigation-group .ui-sidebar');
+  const toggle = sidebar.getByRole('button', { name: 'Collapse navigation' });
+  await expect(sidebar.locator('.ui-navigation-selection')).toHaveAttribute('data-ready', 'true');
+  const width = () => sidebar.evaluate((el) => el.getBoundingClientRect().width);
+  const expanded = await width();
+  const motion = await sidebar.evaluate(async (el) => {
+    const button = el.querySelector('button');
+    if (!button) throw new Error('Missing sidebar toggle');
+    button.click();
+    // Observe the first style flush, before a duplicated WAAPI width tween could settle.
+    await new Promise<void>((done) => requestAnimationFrame(() => done()));
+    return {
+      property: getComputedStyle(el).transitionProperty,
+      duplicateItemTweens: el.getAnimations({ subtree: true }).filter((animation) => {
+        const effect = animation.effect;
+        return (
+          !(animation instanceof CSSTransition) &&
+          effect instanceof KeyframeEffect &&
+          effect.target?.matches('.ui-navigation-item') &&
+          effect.getKeyframes().some((frame) => 'width' in frame)
+        );
+      }).length,
+    };
+  });
+  expect(motion.property).toBe('inline-size');
+  expect(motion.duplicateItemTweens).toBe(0);
+  await expect(toggle).toHaveCount(0);
+  await expect(sidebar.getByRole('button', { name: 'Expand navigation' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await expect.poll(width).toBeLessThan(expanded / 2);
+  await expect
+    .poll(() =>
+      sidebar.evaluate((el) => {
+        const marker = el.querySelector('.ui-navigation-selection')?.getBoundingClientRect();
+        const item = el.querySelector('.ui-navigation-item--active')?.getBoundingClientRect();
+        return marker && item
+          ? Math.max(Math.abs(marker.left - item.left), Math.abs(marker.width - item.width))
+          : Infinity;
+      }),
+    )
+    .toBeLessThanOrEqual(1);
+  await sidebar.getByRole('button', { name: 'Expand navigation' }).click();
+  await expect.poll(width).toBeCloseTo(expanded, 0);
+});
