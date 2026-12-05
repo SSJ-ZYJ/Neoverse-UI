@@ -56,7 +56,7 @@ export const foundationSpecimens = [
     preview: foundations.spacing,
     label: moduleCopy.spacing.label,
     description: moduleCopy.spacing.description,
-    apiNames: [],
+    apiNames: ['UiContainer', 'UiGrid', 'UiStack', 'UiAppShell'],
     tags: ['foundation', 'spacing', 'tokens'],
     kind: 'foundation',
   },

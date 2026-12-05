@@ -5,6 +5,7 @@ import { type Locale, localize } from '../../content/locale';
 import { shellCopy as copy } from '../../fixtures/app-shell';
 
 const props = defineProps<{ locale: Locale }>();
+// biome-ignore lint/correctness/useHookAtTopLevel: Vue composables belong at <script setup> top level; the playground's React dependency makes Biome apply React hook rules here.
 const id = useId();
 const draft = ref('');
 const t = (key: keyof typeof copy) => localize(copy[key], props.locale);

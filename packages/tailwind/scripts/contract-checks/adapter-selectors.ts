@@ -5,6 +5,9 @@ const ADAPTER_CLASS_LITERAL =
 
 // These shared DOM hooks mark structure; they have no independent style rules.
 const unstyledAdapterHooks: Record<string, true> = {
+  'ui-app-shell__content': true,
+  'ui-app-shell__footer': true,
+  'ui-app-shell__header': true,
   'ui-dialog__body': true,
   'ui-status-indicator__label': true,
 };
@@ -82,7 +85,10 @@ export async function collectComponentCssIssues(componentSourceDirectory: string
 
   const hardcodedGeometryLiterals = componentSources.flatMap(({ file, css: sourceCss }) => {
     const withoutComments = sourceCss.replace(/\/\*[\s\S]*?\*\//g, '');
-    return [...withoutComments.matchAll(/\b\d+(?:\.\d+)?(?:rem|px)\b/g)].map(
+    // Breakpoint thresholds in at-rule preludes cannot reference custom properties.
+    // Their values are checked against the token maps in src/layout.test.ts.
+    const withoutPreludes = withoutComments.replace(/@(media|container|supports)[^{]*/g, '@$1 ');
+    return [...withoutPreludes.matchAll(/\b\d+(?:\.\d+)?(?:rem|px)\b/g)].map(
       (match) => `${file}:${match[0]}`,
     );
   });
