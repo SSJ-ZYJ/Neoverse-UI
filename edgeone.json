@@ -1,6 +1,6 @@
 {
-  "installCommand": "bun install --frozen-lockfile",
-  "buildCommand": "bun run build:playground:site",
+  "installCommand": "bash scripts/dev/makers-bun.sh install --frozen-lockfile",
+  "buildCommand": "bash scripts/dev/makers-bun.sh run build:playground:site",
   "outputDirectory": "apps/playground/dist-site",
   "nodeVersion": "24.11.0",
   "rewrites": [

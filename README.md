@@ -181,7 +181,7 @@ The Design Lab uses Vite hot updates for Vue, React and CSS. Ordinary component 
 
 ## Deploy the Design Lab
 
-Run `bun run build:playground:site` from the repository root to generate the site in `apps/playground/dist-site`. Import this repository into EdgeOne Makers with the repository root as the project root. The tracked [EdgeOne configuration](edgeone.json) installs dependencies, builds the site and maps `/frame` to its own HTML document. Bun runs at build time only; no function or long-running server is required.
+Run `bun run build:playground:site` from the repository root to generate the site in `apps/playground/dist-site`. Import this repository into EdgeOne Makers with the repository root as the project root. The tracked [EdgeOne configuration](edgeone.json) installs dependencies, builds the site and maps `/frame` to its own HTML document. Both Makers commands load the exact Bun version from the root `package.json` via the [Linux build wrapper](scripts/dev/makers-bun.sh), so the frozen lockfile does not depend on the runner’s bundled Bun. Bun runs at build time only; no function or long-running server is required.
 
 Check the preview deployment with `/frame?lang=zh&theme=dark&material=glass#forms-input-group`, including a reload and iframe embed, before attaching a production domain.
 
