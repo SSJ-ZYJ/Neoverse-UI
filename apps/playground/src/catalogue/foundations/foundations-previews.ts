@@ -4,6 +4,7 @@ import {
   type Locale,
   type LocalizedText,
   localize,
+  localized,
   moduleCopy,
 } from '../../content/playground-content';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
@@ -19,6 +20,10 @@ import {
 import TokenRow from './TokenRow.vue';
 
 const ColorPalettesExample = lazyComponent(() => import('./ColorPalettesExample.vue'));
+const LayoutPrimitivesExample = lazyComponent(
+  () => import('../layout/LayoutPrimitivesExample.vue'),
+);
+const LayoutQueryExample = lazyComponent(() => import('../layout/LayoutQueryExample.vue'));
 const LayoutRolesExample = lazyComponent(() => import('../layout/LayoutRolesExample.vue'));
 const ProseExample = lazyComponent(() => import('./ProseExample.vue'));
 const ScrollbarViewportExample = lazyComponent(
@@ -123,6 +128,24 @@ export const spacing = withPreload(
           content: h(LayoutRolesExample, { locale }),
         },
         {
+          id: 'layout-primitives',
+          label: localized('Responsive layout primitives', '响应式布局原语'),
+          description: localized(
+            'Compare explicit columns and intrinsic tracks.',
+            '对比固定列数与自动填列。',
+          ),
+          content: h(LayoutPrimitivesExample, { locale }),
+        },
+        {
+          id: 'layout-query',
+          label: localized('Container queries', '容器查询'),
+          description: localized(
+            'Resize the example itself without resizing the browser.',
+            '只调整示例容器的宽度，不用改变浏览器窗口。',
+          ),
+          content: h(LayoutQueryExample, { locale }),
+        },
+        {
           id: 'spacing-primitive',
           label: moduleCopy.spacing.primitive.label,
           description: moduleCopy.spacing.primitive.description,
@@ -132,7 +155,7 @@ export const spacing = withPreload(
         docsSection(locale, id, label, description, content),
       ),
     ),
-  [SpacingExample, LayoutRolesExample],
+  [SpacingExample, LayoutRolesExample, LayoutPrimitivesExample, LayoutQueryExample],
 );
 
 export function radius(locale: Locale): VNode {

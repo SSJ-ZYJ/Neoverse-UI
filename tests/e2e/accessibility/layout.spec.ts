@@ -398,3 +398,50 @@ test('control surface scales step smoothly from medium to large without altering
   expect(largeItem.fontSize).toBeCloseTo(14, 1);
   expect(largeSurface.height).toBeGreaterThan(mediumSurface.height);
 });
+
+for (const fixture of [
+  { framework: 'Vue', path: '/frame?theme=light&lang=en#layout-shape-spacing' },
+  { framework: 'React', path: '/react-fixture?theme=light&lang=en&contract-fixtures=1' },
+]) {
+  test(`${fixture.framework} readers retain card order and can use the layout at each breakpoint`, async ({
+    page,
+  }) => {
+    await page.goto(fixture.path, { waitUntil: 'domcontentloaded' });
+    const root = page.locator('[data-contract-layout]');
+    const fixed = root.locator('[data-contract-layout-fixed]');
+    const auto = root.locator('[data-contract-layout-auto]');
+    const stack = root.locator('[data-contract-layout-stack]');
+    await expect(fixed.getByRole('button')).toHaveCount(3);
+    const stressTile = auto.locator(':scope > *').last();
+    const previousText = await stressTile.evaluate((el) => {
+      const node = el.lastElementChild ?? el;
+      const original = node.textContent;
+      node.textContent = 'UnbrokenLayoutIdentifier'.repeat(3);
+      return original;
+    });
+    for (const width of [320, 767, 768, 769, 1279, 1280, 1281, 1440, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      // Some engines reserve a native scrollbar on the frame document, so
+      // their media query viewport can be narrower than window.innerWidth.
+      const matches = await page.evaluate(() => ({
+        md: matchMedia('(min-width: 48rem)').matches,
+        xl: matchMedia('(min-width: 80rem)').matches,
+      }));
+      await expect
+        .poll(() =>
+          fixed.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length),
+        )
+        .toBe(matches.xl ? 3 : matches.md ? 2 : 1);
+      await expect(stack).toHaveCSS('flex-direction', matches.md ? 'row' : 'column');
+      const noOverflow = await auto.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+      expect(noOverflow).toBe(true);
+    }
+    await stressTile.evaluate((el, value) => {
+      (el.lastElementChild ?? el).textContent = value;
+    }, previousText);
+    await fixed.getByRole('button').first().focus();
+    await page.keyboard.press('Tab');
+    await expect(fixed.getByRole('button').nth(1)).toBeFocused();
+    await expect(root).toHaveCSS('box-shadow', 'none');
+  });
+}

@@ -47,3 +47,12 @@ export const layoutBreakpoints = {
 
 export type LayoutContainerToken = keyof typeof layoutCssVariables.container;
 export type LayoutBreakpoint = keyof typeof layoutBreakpoints;
+
+// Content-box inline-size thresholds, in rem. These are not maximum widths.
+export const layoutQueryBreakpointsRem = {
+  sm: 24,
+  md: 40,
+  lg: 56,
+  xl: 72,
+  '2xl': 88,
+} as const satisfies Record<LayoutBreakpoint, number>;

@@ -331,10 +331,65 @@ A highlighter used with these components must emit the markup above:
 
 The slot renders HTML, so sanitize any source that is not trusted.
 
+## Responsive layout primitives
+
+Vue and React expose material-free UiGrid, UiStack, and UiContainer. Import the
+shared component stylesheet through the normal Tailwind or framework CSS entry.
+Layout props are resolved without viewport access; CSS applies the same
+mobile-first breakpoints before hydration and after resize.
+
+- UiGrid accepts either columns (integer from 1 through 12) or minColumnWidth
+  (positive rem length up to 80rem). The former creates equal shrinkable tracks;
+  the latter fits as many tracks as the available width allows without setting
+  a child minimum wider than its parent. The default is one column.
+- UiStack accepts a direction of row or column, defaulting to column. Both
+  UiGrid and UiStack accept gap as a space token from 0 through 32, defaulting
+  to token 4. Columns, direction and gap accept scalars or responsive objects
+  with base, sm, md, lg, xl and 2xl. Missing keys retain the previous value
+  and unknown keys are rejected.
+- UiContainer accepts the shared width roles sm through 2xl, reading, wide or
+  full. Default width is lg; padded=false removes the logical inline gutter.
+  UiContainer does not establish a CSS query container unless queryScope is set.
+- Native structural elements can be selected using as; source order,
+  keyboard navigation and material remain the caller's responsibility.
+
+### Container queries
+
+Set `queryScope` (`query-scope` in Vue templates) on UiContainer and
+`responsiveTo="container"` (`responsive-to="container"` in Vue) on a
+descendant UiGrid or UiStack. The descendant responds to the nearest named
+`nv-layout` scope's content-box inline size. A scope does not query itself.
+An unrelated unnamed container does not intercept the query; a nested
+`nv-layout` scope does. With no matching scope or container query support,
+only `base` applies; there is no viewport fallback. Without the opt-in,
+UiGrid and UiStack use viewport breakpoints as before.
+
+| Key | sm | md | lg | xl | 2xl |
+| --- | --- | --- | --- | --- | --- |
+| Viewport minimum (rem) | 40 | 48 | 64 | 80 | 96 |
+| Container minimum (rem) | 24 | 40 | 56 | 72 | 88 |
+
+These query thresholds are separate from UiContainer's width roles. Use
+`ui-layout-query-scope` on an existing block, such as a UiCard, when an
+additional wrapper would change the layout. It enables inline-size
+containment, so the scope needs a width from its parent or explicit sizing;
+do not put it on an intrinsically sized element expecting its children to set
+its width. App CSS can add a second container name without removing
+`nv-layout`. Auto-fit Grid still derives its tracks from available space;
+container breakpoints can change its gap without changing the track policy.
+
+```tsx
+<UiContainer width="full" padded={false} queryScope>
+  <UiGrid responsiveTo="container" columns={{ base: 1, md: 2, lg: 3 }}>
+    {cards}
+  </UiGrid>
+</UiContainer>
+```
+
 ## Adapter source layout
 
 Vue and React use matching `src/components/<category>/` directories:
-`actions`, `display`, `forms`, `motion`, `navigation`, `overlays`, `surfaces`,
+`actions`, `display`, `forms`, `layout`, `motion`, `navigation`, `overlays`, `surfaces`,
 and `terminal`, with unit tests grouped under `src/tests/`. Give each public or private component its own file. Keep
 category-specific helpers next to the components that use them. The package
 entry re-exports the public API; internal modules import from the owning

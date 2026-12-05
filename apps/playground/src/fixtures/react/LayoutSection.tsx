@@ -1,4 +1,15 @@
-import { UiDataTable, UiDatePicker, UiScrollArea, UiSidebar } from '@neoverse-ui/react';
+import {
+  UiCard,
+  UiContainer,
+  UiDataTable,
+  UiDatePicker,
+  UiGrid,
+  UiScrollArea,
+  UiSidebar,
+  UiStack,
+} from '@neoverse-ui/react';
+import { layoutColumns, layoutDirection, layoutItems, layoutSpacing } from '../layout-primitives';
+import LayoutQuerySection from './LayoutQuerySection';
 
 const rows = [
   { id: 'ada', name: 'Ada Lovelace', role: 'Systems', score: 98 },
@@ -17,6 +28,44 @@ export default function LayoutSection() {
   return (
     <section className="grid gap-4" data-layout-fixture>
       <h2 className="text-title-md font-title text-primary">Layout adapters</h2>
+
+      <UiContainer
+        as="section"
+        width="full"
+        padded={false}
+        data-contract-layout
+        data-react-adapter="UiContainer"
+      >
+        <UiStack gap={6}>
+          <UiGrid
+            columns={layoutColumns}
+            gap={layoutSpacing}
+            data-contract-layout-fixed
+            data-react-adapter="UiGrid"
+          >
+            {layoutItems.map((item) => (
+              <UiCard key={item.en}>
+                <button type="button">{item.en}</button>
+              </UiCard>
+            ))}
+          </UiGrid>
+          <UiGrid minColumnWidth="16rem" gap={layoutSpacing} data-contract-layout-auto>
+            {layoutItems.map((item) => (
+              <UiCard key={item.en}>{item.en}</UiCard>
+            ))}
+          </UiGrid>
+          <UiStack
+            direction={layoutDirection}
+            gap={layoutSpacing}
+            data-contract-layout-stack
+            data-react-adapter="UiStack"
+          >
+            <span>Stack A</span>
+            <span>Stack B</span>
+          </UiStack>
+        </UiStack>
+      </UiContainer>
+      <LayoutQuerySection />
 
       <div data-react-adapter="UiSidebar" className="h-80 w-full max-w-container-md">
         <UiSidebar ariaLabel="Fixture sidebar" header={<strong>N</strong>} footer="Account">

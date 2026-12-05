@@ -13,6 +13,7 @@ export default defineConfig({
   use: { reducedMotion: 'reduce' },
   grepInvert: /@chromium-materials/,
   testMatch: [
+    '**/accessibility/layout-query.spec.ts',
     '**/materials/materials.spec.ts',
     '**/materials/material-scopes.spec.ts',
     '**/materials/component-materials.spec.ts',

@@ -1,6 +1,14 @@
 import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { UiDataTable, UiDatePicker, UiScrollArea, UiSidebar } from '../../index.js';
+import {
+  UiContainer,
+  UiDataTable,
+  UiDatePicker,
+  UiGrid,
+  UiScrollArea,
+  UiSidebar,
+  UiStack,
+} from '../../index.js';
 
 const rows = [
   { id: 'a', name: 'Alpha', score: 3 },
@@ -119,4 +127,38 @@ test('date picker respects an explicit weekday over the locale week start', () =
   );
   expect(html).toMatch(/<tr><th[^>]*>Sat<\/th>/);
   expect(html).toMatch(/<tbody><tr><td><button[^>]*>31<\/button>/);
+});
+
+test('layout primitives render native structure and responsive values without hydration', () => {
+  const markup = renderToStaticMarkup(
+    <UiContainer as="main" width="reading" padded={false}>
+      <UiStack direction={{ md: 'row' }}>
+        <UiGrid as="ul" columns={{ md: 2 }} gap={0}>
+          <li>First</li>
+          <li>Second</li>
+        </UiGrid>
+      </UiStack>
+    </UiContainer>,
+  );
+  expect(markup).toContain('<main class="ui-layout-container"');
+  expect(markup).toContain('<ul class="ui-layout-grid"');
+  expect(markup).toContain('<li>First</li><li>Second</li>');
+  expect(markup).toContain('--nv-layout-direction-base:column');
+  expect(markup).toContain('--nv-layout-direction-md:row');
+  expect(markup).toContain('--nv-layout-tracks-sm:repeat(1, minmax(0, 1fr))');
+  expect(markup).toContain('--nv-layout-tracks-md:repeat(2, minmax(0, 1fr))');
+  expect(markup).not.toContain('data-surface');
+});
+
+test('container query props produce the CSS scope and target in static markup', () => {
+  const markup = renderToStaticMarkup(
+    <UiContainer queryScope>
+      <UiStack responsiveTo="container" direction={{ md: 'row' }}>
+        <UiGrid responsiveTo="container" columns={{ lg: 2 }} />
+      </UiStack>
+    </UiContainer>,
+  );
+  expect(markup).toContain('class="ui-layout-container ui-layout-query-scope"');
+  expect(markup.match(/data-nv-layout-responsive="container"/g)).toHaveLength(2);
+  expect(markup).not.toMatch(/queryScope|responsiveTo/);
 });

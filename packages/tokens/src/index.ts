@@ -91,5 +91,16 @@ export {
   type LayoutBreakpoint,
   type LayoutContainerToken,
   layoutBreakpoints,
+  layoutQueryBreakpointsRem,
 } from './semantic/layout.js';
+export {
+  containerLayoutStyle,
+  gridLayoutStyle,
+  type LayoutDirection,
+  type LayoutElement,
+  type LayoutResponsiveTarget,
+  type LayoutWidth,
+  type ResponsiveValue,
+  stackLayoutStyle,
+} from './semantic/layout-values.js';
 export type { TypographyRole } from './semantic/typography.js';
