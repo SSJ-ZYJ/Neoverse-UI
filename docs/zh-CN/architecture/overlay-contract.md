@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: 4dca7235b301187b0daf7f08ae9859f69202cedc951adbaeb016e1a6b564e263 -->
+<!-- Source-SHA256: eb2a3cac99cf09c99446fa3d6a2febf85fd1e4616703edc453d3769d736faf95 -->
 
 Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、DropdownMenu 与锚定的表单面板共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 
@@ -147,7 +147,7 @@ Dialog 在遮罩上使用专用的半透明底色 `--neoverse-dialog-background`
 
 专门的交互测试还会在挂载 Vue/React 测试组件前禁用 `HTMLElement.prototype.showPopover` / `hidePopover`，强制固定定位回退，而不是依赖浏览器默认支持。额外的受控/只读/重置场景通过 `contract-fixtures=1` 选择启用；它们不改变默认 Design Lab 布局。
 
-`tests/e2e/overlays.spec.ts` 覆盖触发器位移、异步内容增长、缩放、ID 关联、关闭、焦点返回、视口包含以及禁用/卸载时取消。两套适配器还会在各自的 `overlay-hydration.test` 套件中渲染服务端标记并水合；这些是 DOM 水合检查，不是辅助技术验收。跨浏览器配置也会在既有交互套件之外选择跟踪、审计、表单语义/行为与浮层回归套件。
+`tests/e2e/overlays/overlays.spec.ts` 覆盖触发器位移、异步内容增长、缩放、ID 关联、关闭、焦点返回、视口包含以及禁用/卸载时取消。两套适配器还会在各自的 `overlay-hydration.test` 套件中渲染服务端标记并水合；这些是 DOM 水合检查，不是辅助技术验收。跨浏览器配置也会在既有交互套件之外选择跟踪、审计、表单语义/行为与浮层回归套件。
 
 ## 光标锚定菜单
 

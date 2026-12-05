@@ -222,7 +222,7 @@ The contract is covered at three levels:
 
 Dedicated interaction tests also disable `HTMLElement.prototype.showPopover` / `hidePopover` before mounting the Vue/React fixtures, forcing the fixed-position fallback rather than relying on the browser's default support. Additional controlled/readonly/reset scenarios are opt-in through `contract-fixtures=1`; they do not alter the default Design Lab layout.
 
-`tests/e2e/overlays.spec.ts` covers trigger translation, async content growth,
+`tests/e2e/overlays/overlays.spec.ts` covers trigger translation, async content growth,
 zoom, ID associations, dismissal, focus return, viewport containment and
 cancellation on disable/unmount.
 Both adapters additionally render server markup and hydrate it in their

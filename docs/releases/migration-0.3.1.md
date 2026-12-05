@@ -4,7 +4,11 @@ Status: adopted
 
 [Chinese](../zh-CN/releases/migration-0.3.1.md)
 
-The latest published baseline is the 0.3.1 / 0.4.0 coordinated release from 2026-11-05. Package versions remain independent; `0.3.1` is a release label, not a version shared by every package.
+This guide covers the 0.3.1 / 0.4.0 coordinated release from 2026-11-05. The current
+published baseline is the [0.5.0 release](release-0.5.0.md) and its
+[migration guide](migration-0.5.0.md); apply this guide first only when the consumer is
+still on the 0.3.0 line. Package versions remain independent; `0.3.1` is a release
+label, not a version shared by every package.
 
 | Package | Previous | Current |
 | --- | --- | --- |
@@ -15,7 +19,7 @@ The latest published baseline is the 0.3.1 / 0.4.0 coordinated release from 2026
 
 Upgrade adapter JavaScript, Tokens and compiled Tailwind CSS together. Vue still requires `>=3.5.0 <4.0.0`; React requires `>=19.0.0 <20.0.0`.
 
-Consumers upgrading from 0.2.x must first apply the [0.3.0 migration requirements](migration-0.3.0.md).
+Consumers upgrading from 0.2.x must first apply the [0.3.0 migration requirements](../../.agents/notes/archives/migration-0.3.0.md).
 
 ## Removed scrollbar names
 

@@ -23,10 +23,9 @@ docs/                          current state of the repository
     terminal-composition.md    terminal composition and history behavior
   releases/                    process records and upgrade paths
     releasing.md               release process, gates and automation
-    migration-0.3.0.md         historical upgrade path for 0.2.x
     migration-0.3.1.md         upgrade path for 0.3.1 / 0.4.0
     migration-0.5.0.md         current v0.5.0 three-material upgrade guide
-    release-0.3.1.md           latest published release record
+    release-0.5.0.md           latest published release record
   testing/
     README.md                  test layers, browser spec ownership and commands
   zh-CN/                       Chinese translations of consumer-facing documents
@@ -40,8 +39,8 @@ docs/                          current state of the repository
     releases/migration-0.5.0.md
   images/                      README artwork
 .agents/notes/
-  archives/                    dated audits, acceptance runs and incident records
-  plans/                       dated implementation plans
+  archives/                    dated audits, acceptance runs, release records and plans
+  plans/                       dated implementation plans still in progress
 ```
 
 Process material — audits, acceptance runs, incident records, measurement snapshots and plans — belongs in `.agents/notes/` as `<type>-<date>.md`. The structure block above is the registry: `bun run check:docs` rejects a `docs/` file absent from it.
@@ -65,8 +64,9 @@ Process material — audits, acceptance runs, incident records, measurement snap
 | Test layers, spec ownership and commands | [testing/README.md](testing/README.md) |
 | Release process, gates and automation | [releasing.md](releases/releasing.md) |
 | Upgrade steps between published versions | `releases/migration-*.md`, newest adopted |
-| What the latest release shipped | [release-0.3.1.md](releases/release-0.3.1.md) |
+| What the latest release shipped | [release-0.5.0.md](releases/release-0.5.0.md) |
 | What an older release shipped | `.agents/notes/archives/release-*.md` |
+| Retired verification and measurement runs | `.agents/notes/archives/<type>-<date>.md` |
 
 ## Status metadata
 

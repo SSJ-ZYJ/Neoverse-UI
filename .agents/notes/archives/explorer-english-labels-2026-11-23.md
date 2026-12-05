@@ -1,6 +1,8 @@
 # Explorer 全英文展示方案（2026-11-23）
 
-Status: adopted
+Status: historical
+
+已完成并随 0.5.0 发布（2026-12-05）。现行规则在 `apps/playground/src/styles/chrome.css` 的 `html[lang='en']` 换行规则，回归用例在 `tests/e2e/playground/playground-shell.spec.ts`。
 
 ## 目标
 

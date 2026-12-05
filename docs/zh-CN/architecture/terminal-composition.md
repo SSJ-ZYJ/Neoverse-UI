@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/terminal-composition.md)
 
 <!-- Source: docs/architecture/terminal-composition.md -->
-<!-- Source-SHA256: 564f4e2d695dfa7b8a06608098dc21db0f8f196c2d96b9a77e30518603b0acb7 -->
+<!-- Source-SHA256: 5e2713e9e68171f3119b456a06b5cf23936c5bcf8a187f6cfaa235715df4dd4b -->
 
 Neoverse-UI 提供的是**终端展示**，不是 Shell 模拟器或命令运行时。提示行是文本行，不是表单字段表面：半透明极光玻璃留在外层 `UiTerminalSurface` 上；编辑器本身没有边框、填充、阴影或圆角盒子。
 
@@ -171,7 +171,7 @@ export function Terminal() {
 
 终端基础组件只处理展示。Shell 解析、认证、命令历史、补全与 XCA Boot → Dock 动画仍留在消费项目。提示行光标是展示覆盖层，不是模拟光标引擎：它只为可编辑提示中的折叠光标渲染，并在选择、IME 组合、密码掩码、`readonly`/`disabled` 与强制颜色模式下让位给原生光标。其节奏来自共享动效变量，呼吸只动画不透明度，因此在 `prefers-reduced-motion` 下与原生光标一样继续运行，并且在访客输入时保持实心。
 
-XCA 通过真实命令输入验证 `UiTerminalPrompt`，包括 ghost 建议、原生选择/IME 与既有 Tab 循环（`tests/e2e/terminal-completion.spec.ts`）。`UiTerminalEcho` 由 Vue 终端与 React 对应浏览器场景，以及 XCA `terminal-shared-ui.spec.ts` / `terminal-visual-acceptance.spec.ts` 消费场景覆盖：已记录 host/path 快照、桌面/窄屏浅色/深色、文本选择、一个原生编辑器、无障碍实时日志与 transcript 跟随。Windows 与 Linux 截图基线同时包含实时与已记录提示。React 有浏览器测试页面证据，不是真实产品消费证据。既有四个终端基础组件保留 Stable 状态；echo 保持 Consumer Validation，不被自动提升。
+XCA 通过真实命令输入验证 `UiTerminalPrompt`，包括 ghost 建议、原生选择/IME 与既有 Tab 循环（`tests/e2e/components/terminal.spec.ts`）。`UiTerminalEcho` 由 Vue 终端与 React 对应浏览器场景，以及 XCA `terminal-shared-ui.spec.ts` / `terminal-visual-acceptance.spec.ts` 消费场景覆盖：已记录 host/path 快照、桌面/窄屏浅色/深色、文本选择、一个原生编辑器、无障碍实时日志与 transcript 跟随。Windows 与 Linux 截图基线同时包含实时与已记录提示。React 有浏览器测试页面证据，不是真实产品消费证据。既有四个终端基础组件保留 Stable 状态；echo 保持 Consumer Validation，不被自动提升。
 
 本地 `CR-20261024-7E4A21C9` 证据：Vue 适配器套件 75 项通过，React 适配器套件 38 项通过，Windows 与原生 Linux 终端/React 浏览器场景各 50 项通过（不更新快照），XCA 共享 UI/视觉/补全场景 17 项通过（不更新快照）。八个包归档通过公开导出/类型验证。XCA 的五份 Windows 基线与 UI 的平台特定基线覆盖 echo 切换。
 

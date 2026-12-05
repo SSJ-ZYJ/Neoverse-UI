@@ -2,7 +2,7 @@
 
 Status: historical
 
-Published release record; the current release process is [Releasing Neoverse UI](releasing.md).
+Published release record; the current release process is [Releasing Neoverse UI](../../../docs/releases/releasing.md).
 
 Published on 2026-11-05. `0.3.1` is a release label, not a version shared by
 every package: Tokens, Tailwind and Overlay Runtime reached 0.3.1, Vue and React
@@ -23,7 +23,7 @@ that commit). Linux release quality, all three Chromium visual shards and the
 Windows interaction gate passed. Firefox reported 136 passed / 2 skipped; the
 complete six-shard WebKit suite reported 136 passed / 0 failed, so cross-browser
 acceptance closed before publication. See the
-[findings](../../.agents/notes/archives/acceptance-2026-11-01-cross-browser.md) and the verification record
+[findings](acceptance-2026-11-01-cross-browser.md) and the verification record
 below.
 
 The sections below preserve the pre-publication record: the release plan as it
@@ -106,7 +106,7 @@ version rather than saying "upgrade to 0.3.1".
   surfaces. Highlight luminance is preserved where long surfaces neutralize theme
   chroma, and the 54 affected win32 light baselines were regenerated; the
   re-scoped contracts and measured drift are recorded in
-  [material standards](../architecture/material-standards.md#open-edge-contract-failures). Avoid
+  [edge-contract measurements](material-edge-contract-2026-11-02.md). Avoid
   repeated edge paints for isolated, clipped decoration animations while retaining
   tracking for surface motion, layout changes and unknown effects.
 - Add the opt-in `data-neoverse-glass-edge-stroke` attribute and
@@ -120,7 +120,7 @@ version rather than saying "upgrade to 0.3.1".
 
 Upgrade adapter JavaScript, Tokens and compiled Tailwind CSS together. Vue still
 requires `>=3.5.0 <4.0.0`, and React requires `>=19.0.0 <20.0.0`. Retain the
-[0.3.0 migration requirements](migration-0.3.0.md) when upgrading from older versions. From the 0.3.0 baseline, use the [0.3.1 migration guide](migration-0.3.1.md).
+[0.3.0 migration requirements](migration-0.3.0.md) when upgrading from older versions. From the 0.3.0 baseline, use the [0.3.1 migration guide](../../../docs/releases/migration-0.3.1.md).
 
 | Removed name | Replacement or action |
 | --- | --- |
@@ -148,7 +148,7 @@ and the shipped stylesheet. Client-only rails use the existing mount-time path;
 `--neoverse-material-edge-refraction-blend` supplies the dark theme's `overlay`
 value for consumer-owned refraction passes. The token does not itself change the
 blend mode of shipped components. Painted strokes require the explicit attribute
-and exclude button surfaces; see [material standards](../architecture/material-standards.md).
+and exclude button surfaces; see [material standards](../../../docs/architecture/material-standards.md).
 
 ## Verification and remaining release work
 
@@ -230,7 +230,7 @@ WebKit re-run
 is **136 passed / 0 failed**. Shard 6/6 stalled in "Install webkit" on its first
 attempt and passed after a failed-job rerun. With Chromium, Windows, Linux and
 Firefox gates green, cross-browser acceptance is closed for this release; the evidence
-is in the [cross-browser findings](../../.agents/notes/archives/acceptance-2026-11-01-cross-browser.md).
+is in the [cross-browser findings](acceptance-2026-11-01-cross-browser.md).
 
 The Linux captures for the 2026-11-04 light rim and table bottom were not
 regenerated. The three Chromium shards pass at `8e342b2` within the configured 1%
@@ -277,8 +277,8 @@ release; those remain open and separate from publication.
 | Consumer, AT/IME and visual acceptance | Pending. See the consumer snapshot and contract numbers below. |
 
 Real-consumer results, manual AT/IME and maintainer visual acceptance stay separate
-from automated CI. The historical [overlay record](../../.agents/notes/archives/acceptance-2026-10-29-overlays.md)
-and [consumer record](../../.agents/notes/archives/consumer-migration-2026-10-29.md) do not establish acceptance
+from automated CI. The historical [overlay record](acceptance-2026-10-29-overlays.md)
+and [consumer record](consumer-migration-2026-10-29.md) do not establish acceptance
 of this candidate.
 
 A read-only local consumer snapshot on 2026-11-05 found the following. No consumer
@@ -304,4 +304,4 @@ Publication verification is complete. The `Publish to npm` job in
 ran `bun run verify:published` against the official registry without local
 overrides and succeeded, and the seven Git tags and GitHub Releases point to
 `a7eb5757`. Re-run `bun run verify:published` only to re-check publication state.
-The complete workflow is in [Releasing Neoverse UI](releasing.md).
+The complete workflow is in [Releasing Neoverse UI](../../../docs/releases/releasing.md).

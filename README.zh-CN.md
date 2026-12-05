@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: a7d2a45cc8944fd9a51b64624fbf37ed9bf822ee12721a3119e87c3af19591f8 -->
+<!-- Source-SHA256: af9d2e032f0bc8b1bdd9a1954e58ca4604b4da3989902c85c45f1c107b21f532 -->
 
 ## 设计语言
 
@@ -168,7 +168,7 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 - [Vue 指南](packages/vue/README.zh-CN.md)与 [React 指南](packages/react/README.zh-CN.md)：API 与组合示例。
 - [表单规范](docs/zh-CN/architecture/form-control-contract.md)、[浮层行为规范](docs/zh-CN/architecture/overlay-contract.md)与[终端组合](docs/zh-CN/architecture/terminal-composition.md)：交互规则。
 - [材质标准](docs/zh-CN/architecture/material-standards.md)：极光玻璃光学与修复规则。
-- [迁移指南](docs/zh-CN/releases/migration-0.3.1.md)：从 0.3.0 基线升级。
+- [迁移指南](docs/zh-CN/releases/migration-0.5.0.md)：升级到三材质 0.5.0 基线。
 - [组件需求](docs/architecture/component-requests.md)：从消费项目提交可复用能力缺口。
 
 ## 开发

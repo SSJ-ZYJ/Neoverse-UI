@@ -165,7 +165,7 @@ Then omit the component package's `index.css` import. Use semantic utilities or 
 - [Vue guide](packages/vue/README.md) and [React guide](packages/react/README.md): APIs and composition examples.
 - [Forms](docs/architecture/form-control-contract.md), [overlays](docs/architecture/overlay-contract.md) and [terminal](docs/architecture/terminal-composition.md): interaction contracts.
 - [Material standards](docs/architecture/material-standards.md): Aurora Glass optics and repair guardrails.
-- [Migration guide](docs/releases/migration-0.3.1.md): upgrading from the 0.3.0 baseline.
+- [Migration guide](docs/releases/migration-0.5.0.md): upgrading to the three-material 0.5.0 baseline.
 - [Component requests](docs/architecture/component-requests.md): reporting reusable gaps from consumer projects.
 
 ## Development

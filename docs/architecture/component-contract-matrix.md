@@ -5,7 +5,7 @@ Status: adopted
 The material role none identifies layout-only components that apply no surface
 recipe. It cannot be combined with another material responsibility.
 
-The component matrix is the maturity baseline for Neoverse-UI 0.3.x. The machine-readable source of truth lives in `contracts/component-matrix.json`; this document explains the policy and presents the current state.
+The component matrix is the maturity baseline for the current Neoverse-UI source. The machine-readable source of truth lives in `contracts/component-matrix.json`; this document explains the policy and presents the current state.
 
 ## Contract pipeline
 
@@ -125,7 +125,7 @@ matrix row and fail on both platforms; they were not updated to hide that drift.
 
 ## Change policy
 
-`UiInput type="number"` includes shared token-driven increment/decrement buttons in Vue and React. `tests/e2e/forms.spec.ts` covers bounds, steps, locked states, text/selection state and Field composition. Real Vue consumption is validated in Slides search and filters; real React product consumption and independent React form release visuals remain pending.
+`UiInput type="number"` includes shared token-driven increment/decrement buttons in Vue and React. `tests/e2e/components/forms.spec.ts` covers bounds, steps, locked states, text/selection state and Field composition. Real Vue consumption is validated in Slides search and filters; real React product consumption and independent React form release visuals remain pending.
 
 A new public component must be added to the matrix in the same change that exports it. Canonical Shared components cannot be marked complete while either Vue or React is missing, and every Canonical Shared React adapter must appear in the browser runtime fixture. A component cannot be promoted to Stable without release visual coverage and real consumer validation.
 

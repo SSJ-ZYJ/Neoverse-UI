@@ -1,6 +1,8 @@
 # UI 测试重构记录（2026-11-10）
 
-Status: adopted
+Status: historical
+
+已完成并随 0.5.0 发布（2026-12-05）。`tests/visual` 已删除，现行分层见[测试登记表](../../../docs/testing/README.md)。
 
 ## 目标
 

@@ -1,6 +1,8 @@
 # 依赖升级决策（2026-11-10）
 
-Status: adopted
+Status: historical
+
+已完成并随 0.5.0 发布（2026-12-05）。当前依赖版本以根 `package.json` 与 `bun.lock` 为准，本文保留当时的取舍依据。
 
 ## 结论
 

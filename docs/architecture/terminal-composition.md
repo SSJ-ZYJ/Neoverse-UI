@@ -181,7 +181,7 @@ The design is **inspired by** the [Starship Tokyo Night preset](https://starship
 The terminal primitives handle presentation only. Shell parsing, authentication, command history, completion and XCA Boot → Dock animation remain in consumer projects. The prompt caret is a presentation overlay, not a simulated cursor engine: it renders only for a collapsed caret in an editable prompt and yields to the native caret for selection, IME composition, password masking, `readonly`/`disabled` and forced-colors. Its cadence comes from the shared motion tokens, the breath animates opacity only so it keeps running under `prefers-reduced-motion` exactly like the native caret, and it stays solid while the visitor is typing.
 
 XCA validates `UiTerminalPrompt` through its real command input, including ghost suggestions,
-native selection/IME and existing Tab cycling (`tests/e2e/terminal-completion.spec.ts`).
+native selection/IME and existing Tab cycling (`tests/e2e/components/terminal.spec.ts`).
 `UiTerminalEcho` is covered by the Vue terminal and React parity browser scenarios and
 the XCA `terminal-shared-ui.spec.ts` / `terminal-visual-acceptance.spec.ts` consumer scenarios:
 recorded host/path snapshots, light/dark at desktop/narrow widths, text selection,

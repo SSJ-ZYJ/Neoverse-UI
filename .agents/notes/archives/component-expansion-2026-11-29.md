@@ -1,6 +1,8 @@
 # Neoverse-UI 核心组件扩展实施计划
 
-Status: adopted
+Status: historical
+
+已完成并随 0.5.0 发布（2026-12-05）。20 个新增组件全部进入组件矩阵与两套适配器；当前状态以[组件契约矩阵](../../../docs/architecture/component-contract-matrix.md)为准。
 
 更新：2026-11-29。本计划基于 `dev` 分支当前工作区（`d49beed` 加未提交的 Glass / Table 修改）
 与现有 45 个公开组件，覆盖 20 个新增组件的增量实施。工作区已有修改全部保留，不执行提交、
