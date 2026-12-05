@@ -17,6 +17,21 @@
   },
   "components": [
     {
+      "name": "UiAppShell",
+      "material": ["none"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/accessibility/app-shell.spec.ts"]
+    },
+    {
       "name": "UiGrid",
       "material": ["none"],
       "track": "canonical-shared",

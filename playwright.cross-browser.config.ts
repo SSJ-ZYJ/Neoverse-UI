@@ -14,6 +14,7 @@ export default defineConfig({
   grepInvert: /@chromium-materials/,
   testMatch: [
     '**/accessibility/layout-query.spec.ts',
+    '**/accessibility/app-shell.spec.ts',
     '**/materials/materials.spec.ts',
     '**/materials/material-scopes.spec.ts',
     '**/materials/component-materials.spec.ts',

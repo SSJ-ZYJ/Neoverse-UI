@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import darkCss from '@neoverse-ui/giscus-theme/dark.css?raw';
 import lightCss from '@neoverse-ui/giscus-theme/light.css?raw';
+import { UiGrid, UiStack } from '@neoverse-ui/vue';
 import { computed } from 'vue';
 import { localize, localized } from '../../../content/playground-content';
 import type { LabModuleProps } from '../../../features/catalogue/types';
@@ -169,25 +170,27 @@ const documentFor = (preview: Preview): string => {
 </script>
 
 <template>
-  <div class="grid gap-4" :class="{ 'xl:grid-cols-2': !props.theme }">
+  <UiGrid :columns="props.theme ? 1 : { base: 1, xl: 2 }" :gap="4">
     <figure
       v-for="preview in visiblePreviews"
       :key="preview.id"
-      class="grid min-w-0 gap-2"
+      class="min-w-0"
       :data-giscus-theme="preview.id"
     >
-      <figcaption class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-label-sm font-label text-secondary">{{ preview.label }}</span>
-        <code class="text-caption text-muted">{{ preview.canvas }}</code>
-      </figcaption>
-      <iframe
-        :data-giscus-preview="preview.id"
-        :title="`${localize(copy.title, props.locale)} — ${preview.label}`"
-        class="block w-full rounded-card border border-subtle"
-        height="420"
-        loading="lazy"
-        :srcdoc="documentFor(preview)"
-      />
+      <UiStack :gap="2">
+        <figcaption class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-label-sm font-label text-secondary">{{ preview.label }}</span>
+          <code class="text-caption text-muted">{{ preview.canvas }}</code>
+        </figcaption>
+        <iframe
+          :data-giscus-preview="preview.id"
+          :title="`${localize(copy.title, props.locale)} — ${preview.label}`"
+          class="block w-full rounded-card border border-subtle"
+          height="420"
+          loading="lazy"
+          :srcdoc="documentFor(preview)"
+        />
+      </UiStack>
     </figure>
-  </div>
+  </UiGrid>
 </template>

@@ -3,6 +3,7 @@
 @import './materials/solid.css';
 @import './materials/frosted.css';
 @import './components/layout/layout.css';
+@import './components/layout/app-shell.css';
 @import './components/controls/button.css';
 @import './components/controls/button-material.css';
 @import './components/controls/control-feedback.css';

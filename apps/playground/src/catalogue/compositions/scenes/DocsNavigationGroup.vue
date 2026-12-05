@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiBadge, UiNavigationItem, UiSidebar } from '@neoverse-ui/vue';
+import { UiBadge, UiNavigationItem, UiSidebar, UiStack } from '@neoverse-ui/vue';
 import { computed, ref } from 'vue';
 import { localize, moduleCopy } from '../../../content/playground-content';
 import type { LabModuleProps } from '../../../features/catalogue/types';
@@ -47,14 +47,14 @@ const navigationItems = computed(
     data-composition-measure="narrow"
   >
     <template #header>
-      <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <h4 class="ui-sidebar__label min-w-0 truncate text-label font-label text-primary">
+      <UiStack direction="row" :gap="2" class="flex-wrap items-center">
+        <h4 class="ui-sidebar__label truncate text-label font-label text-primary">
           {{ localize(copy.group, props.locale) }}
         </h4>
         <span class="ui-sidebar__label">
           <UiBadge size="sm">{{ localize(copy.count, props.locale) }}</UiBadge>
         </span>
-      </div>
+      </UiStack>
     </template>
     <UiNavigationItem
       v-for="item in navigationItems"

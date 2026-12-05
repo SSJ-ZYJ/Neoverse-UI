@@ -94,6 +94,7 @@ export {
   layoutQueryBreakpointsRem,
 } from './semantic/layout.js';
 export {
+  appShellLayoutStyle,
   containerLayoutStyle,
   gridLayoutStyle,
   type LayoutDirection,

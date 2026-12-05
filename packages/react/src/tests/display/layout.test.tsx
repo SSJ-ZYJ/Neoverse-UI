@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
+  UiAppShell,
   UiContainer,
   UiDataTable,
   UiDatePicker,
@@ -9,6 +10,27 @@ import {
   UiSidebar,
   UiStack,
 } from '../../index.js';
+
+test('app shell preserves supplied landmarks and omits unused regions in static markup', () => {
+  const markup = renderToStaticMarkup(
+    <UiAppShell
+      gap={0}
+      header={<header>Dashboard</header>}
+      sidebar={false}
+      footer={<footer>Help</footer>}
+    >
+      <main id="content">
+        <input aria-label="Draft" />
+      </main>
+    </UiAppShell>,
+  );
+  expect(markup.match(/<main\b/g)).toHaveLength(1);
+  expect(markup).toContain('id="content"');
+  expect(markup).toContain('--nv-layout-shell-gap:var(--neoverse-space-0)');
+  expect(markup).not.toMatch(/ui-app-shell__(sidebar|aside)/);
+  expect(markup.indexOf('<header>')).toBeLessThan(markup.indexOf('<main'));
+  expect(markup.indexOf('<main')).toBeLessThan(markup.indexOf('<footer>'));
+});
 
 const rows = [
   { id: 'a', name: 'Alpha', score: 3 },

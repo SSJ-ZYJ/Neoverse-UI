@@ -2,6 +2,13 @@
   "schemaVersion": 1,
   "components": [
     {
+      "name": "UiAppShell",
+      "vueType": "AppShellProps",
+      "reactType": "UiAppShellProps",
+      "props": ["gap"],
+      "slots": { "header": "header", "sidebar": "sidebar", "aside": "aside", "footer": "footer" }
+    },
+    {
       "name": "UiGrid",
       "vueType": "GridProps",
       "reactType": "UiGridProps",

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { UiDivider, UiStack } from '@neoverse-ui/vue';
 import { localize, moduleCopy } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
 import MaterialLegend from '../materials/MaterialLegend.vue';
@@ -18,24 +19,27 @@ const modes = [
 </script>
 
 <template>
-  <div class="grid gap-6">
-    <section
+  <UiStack :gap="6">
+    <UiStack
       v-for="mode in modes"
       :id="mode.id"
       :key="mode.id"
-      class="scroll-mt-24 grid min-w-0 gap-5"
+      as="section"
+      :gap="5"
+      class="scroll-mt-24 min-w-0"
       :aria-labelledby="`${mode.id}-title`"
     >
-      <header class="grid gap-1 border-b border-subtle pb-3">
+      <UiStack as="header" :gap="1">
         <h3 :id="`${mode.id}-title`" class="text-title-sm font-title text-primary">
           {{ localize(mode.copy.label, props.locale) }}
         </h3>
         <p class="max-w-reading-wide text-body-sm text-secondary">
           {{ localize(mode.copy.description, props.locale) }}
         </p>
-      </header>
+      </UiStack>
+      <UiDivider class="my-0" />
       <component :is="mode.scene" :locale="props.locale" />
       <MaterialLegend :locale="props.locale" />
-    </section>
-  </div>
+    </UiStack>
+  </UiStack>
 </template>

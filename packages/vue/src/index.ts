@@ -51,6 +51,7 @@ export { default as UiSelect } from './components/forms/UiSelect.vue';
 export { default as UiSlider } from './components/forms/UiSlider.vue';
 export { default as UiSwitch } from './components/forms/UiSwitch.vue';
 export { default as UiTextarea } from './components/forms/UiTextarea.vue';
+export { default as UiAppShell } from './components/layout/UiAppShell.vue';
 export { default as UiContainer } from './components/layout/UiContainer.vue';
 export { default as UiGrid } from './components/layout/UiGrid.vue';
 export { default as UiStack } from './components/layout/UiStack.vue';
@@ -247,4 +248,4 @@ export type {
   TooltipSurfaceProps,
   TooltipSurfaceVariant,
 } from './types';
-export type { ContainerProps, GridProps, StackProps } from './types/layout';
+export type { AppShellProps, ContainerProps, GridProps, StackProps } from './types/layout';

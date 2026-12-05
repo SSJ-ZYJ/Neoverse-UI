@@ -4,7 +4,9 @@ import { computed } from 'vue';
 import type { GridProps } from '../../types/layout';
 
 const props = defineProps<GridProps>();
-const layout = computed(() => gridLayoutStyle({ columns: props.columns, minColumnWidth: props.minColumnWidth, gap: props.gap }));
+const layout = computed(() =>
+  gridLayoutStyle({ columns: props.columns, minColumnWidth: props.minColumnWidth, gap: props.gap }),
+);
 </script>
 
 <template>

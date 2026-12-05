@@ -9,6 +9,7 @@ import {
   UiStack,
 } from '@neoverse-ui/react';
 import { layoutColumns, layoutDirection, layoutItems, layoutSpacing } from '../layout-primitives';
+import AppShellSection from './AppShellSection';
 import LayoutQuerySection from './LayoutQuerySection';
 
 const rows = [
@@ -66,6 +67,7 @@ export default function LayoutSection() {
         </UiStack>
       </UiContainer>
       <LayoutQuerySection />
+      <AppShellSection />
 
       <div data-react-adapter="UiSidebar" className="h-80 w-full max-w-container-md">
         <UiSidebar ariaLabel="Fixture sidebar" header={<strong>N</strong>} footer="Account">

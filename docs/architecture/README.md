@@ -386,6 +386,32 @@ container breakpoints can change its gap without changing the track policy.
 </UiContainer>
 ```
 
+### Application shell
+
+`UiAppShell` arranges an optional header, navigation sidebar, main content,
+an optional supplementary aside, and an optional footer. Supply landmarks
+and skip-link targets in the content; the shell adds neutral wrappers,
+not a second `main` or a nested navigation role. Vue uses the named
+`header`, `sidebar`, `aside`, and `footer` slots plus the default slot.
+React uses the corresponding content props plus `children`.
+
+The regions stay mounted in source order. Below the `lg` viewport
+breakpoint all regions stack. At `lg` either side region can share the
+main row; when both are supplied, the aside joins at `xl`. Omitted side
+regions reserve no column. `gap` is a shared space token (default 4)
+between the body regions. Desktop side columns use the existing sidebar
+width token. Size the shell for the page rather than embedding it in a
+narrow preview inside a wide window.
+
+The shell does not set page height, start a scroll container, add
+containment, choose a material, animate window resizing, or operate an
+overlay. Compose UiSidebar, UiDrawer, UiDock and UiScrollArea as needed;
+the caller owns their open state and motion.
+
+When adapting an existing sticky header, apply sticky positioning to the
+shell's `ui-app-shell__header` region rather than to a child inside that
+short wrapper. The shell itself does not set sticky positioning.
+
 ## Adapter source layout
 
 Vue and React use matching `src/components/<category>/` directories:

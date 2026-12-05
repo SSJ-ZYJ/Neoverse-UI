@@ -1,0 +1,46 @@
+@layer components {
+  .ui-app-shell {
+    display: flex;
+    min-inline-size: 0;
+    flex-direction: column;
+  }
+
+  .ui-app-shell > *,
+  .ui-app-shell__body > * {
+    min-inline-size: 0;
+  }
+
+  .ui-app-shell__body {
+    display: grid;
+    flex: 1 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--nv-layout-shell-gap);
+  }
+
+  @media (min-width: 64rem) {
+    .ui-app-shell__body:has(> .ui-app-shell__sidebar) {
+      grid-template-columns: minmax(0, var(--neoverse-layout-sidebar-width)) minmax(0, 1fr);
+    }
+
+    .ui-app-shell__body:has(> .ui-app-shell__aside):not(:has(> .ui-app-shell__sidebar)) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, var(--neoverse-layout-sidebar-width));
+    }
+
+    .ui-app-shell__body:has(> .ui-app-shell__sidebar) > .ui-app-shell__aside {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .ui-app-shell__body:has(> .ui-app-shell__sidebar):has(> .ui-app-shell__aside) {
+      grid-template-columns:
+        minmax(0, var(--neoverse-layout-sidebar-width)) minmax(0, 1fr)
+        minmax(0, var(--neoverse-layout-sidebar-width));
+    }
+
+    .ui-app-shell__body:has(> .ui-app-shell__sidebar) > .ui-app-shell__aside {
+      grid-column: auto;
+    }
+  }
+}

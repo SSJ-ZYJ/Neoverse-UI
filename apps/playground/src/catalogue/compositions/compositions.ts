@@ -1,3 +1,4 @@
+import { UiGrid } from '@neoverse-ui/vue';
 import { h, type VNode } from 'vue';
 import { lazyComponent, withPreload } from '../../app/lazy-component';
 import { type Locale, localized } from '../../content/playground-content';
@@ -41,12 +42,14 @@ const ProjectCard = lazyComponent(() => import('./scenes/ProjectCard.vue'));
 export const standardComposition = withPreload(
   (locale: Locale): VNode =>
     h(
-      'div',
+      UiGrid,
       {
-        class: 'grid w-full min-w-0 items-start gap-grid lg:grid-cols-2',
+        columns: { base: 1, lg: 2 },
+        gap: 4,
+        class: 'w-full items-start',
         'data-composition-mode': 'glass',
       },
-      [h(ControlCluster, { locale }), h(ProjectCard, { locale })],
+      { default: () => [h(ControlCluster, { locale }), h(ProjectCard, { locale })] },
     ),
   [ControlCluster, ProjectCard],
 );

@@ -25,3 +25,7 @@ export interface ContainerProps {
   padded?: boolean;
   queryScope?: boolean;
 }
+
+export interface AppShellProps {
+  gap?: SpaceToken;
+}

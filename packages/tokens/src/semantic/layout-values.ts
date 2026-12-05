@@ -50,6 +50,10 @@ function gapVariable(value: SpaceToken): string {
   return `var(${spaceCssVariables[value]})`;
 }
 
+export function appShellLayoutStyle(gap: SpaceToken = 4): LayoutStyle {
+  return { '--nv-layout-shell-gap': gapVariable(gap) };
+}
+
 export function gridLayoutStyle(options: {
   columns?: ResponsiveValue<number> | undefined;
   minColumnWidth?: `${number}rem` | undefined;

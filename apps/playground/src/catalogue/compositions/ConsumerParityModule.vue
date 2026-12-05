@@ -2,8 +2,11 @@
 import {
   UiAction,
   UiDock,
+  UiGrid,
   UiNavigationItem,
   UiSegmentedControl,
+  UiStack,
+  UiStatCard,
   UiStatusIndicator,
   UiSurface,
   UiTable,
@@ -129,68 +132,50 @@ const languageOptions = computed(
 
 <template>
   <MaterialBackdrop>
-    <div class="grid min-w-0 gap-grid">
-      <section class="grid min-w-0 gap-4" data-contract-lab>
-        <header class="grid gap-1">
+    <UiStack :gap="4" class="min-w-0">
+      <UiStack as="section" :gap="4" class="min-w-0" data-contract-lab>
+        <UiStack as="header" :gap="1">
           <h3 class="text-subtitle font-heading tracking-heading">
             {{ localize(contractCopy.title, props.locale) }}
           </h3>
           <p class="max-w-reading-wide text-caption text-secondary">
             {{ localize(contractCopy.description, props.locale) }}
           </p>
-        </header>
+        </UiStack>
 
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-contract-summary>
-          <UiSurface surface="auto" class="grid gap-1 rounded-card p-4">
-            <span class="text-caption text-muted">{{
-              localize(contractCopy.canonical, props.locale)
-            }}</span>
-            <strong class="text-title-lg font-title text-primary">{{
-              contractLabSummary.canonicalShared
-            }}</strong>
-          </UiSurface>
-          <UiSurface surface="auto" class="grid gap-1 rounded-card p-4">
-            <span class="text-caption text-muted">{{
-              localize(contractCopy.releaseVisual, props.locale)
-            }}</span>
-            <strong class="text-title-lg font-title text-primary">{{
-              contractLabSummary.releaseVisual
-            }}</strong>
-          </UiSurface>
-          <UiSurface surface="auto" class="grid gap-1 rounded-card p-4">
-            <span class="text-caption text-muted">{{
-              localize(contractCopy.runtime, props.locale)
-            }}</span>
-            <strong class="text-title-lg font-title text-primary">{{
-              contractLabSummary.runtimeValidated
-            }}</strong>
-          </UiSurface>
-          <UiSurface surface="auto" class="grid gap-1 rounded-card p-4">
-            <span class="text-caption text-muted">{{
-              localize(contractCopy.parity, props.locale)
-            }}</span>
-            <strong class="text-title-lg font-title text-primary">{{
-              contractLabSummary.frameworkParity
-            }}</strong>
-          </UiSurface>
-        </div>
+        <UiGrid :columns="{ base: 1, sm: 2, xl: 4 }" :gap="3" data-contract-summary>
+          <UiStatCard
+            :label="localize(contractCopy.canonical, props.locale)"
+            :value="contractLabSummary.canonicalShared"
+          />
+          <UiStatCard
+            :label="localize(contractCopy.releaseVisual, props.locale)"
+            :value="contractLabSummary.releaseVisual"
+          />
+          <UiStatCard
+            :label="localize(contractCopy.runtime, props.locale)"
+            :value="contractLabSummary.runtimeValidated"
+          />
+          <UiStatCard
+            :label="localize(contractCopy.parity, props.locale)"
+            :value="contractLabSummary.frameworkParity"
+          />
+        </UiGrid>
 
-        <UiSurface
-          surface="none"
-          class="flex flex-wrap items-center justify-between gap-3 rounded-card"
-          data-contract-runtime-entry
-        >
-          <span class="text-body-sm text-secondary" data-contract-runtime-framework="vue">
-            {{ localize(contractCopy.vueRuntime, props.locale) }}
-          </span>
-          <UiAction
-            :href="`/react-fixture?lang=${props.locale}`"
-            size="sm"
-            variant="secondary"
-            data-contract-runtime-framework="react"
-          >
-            {{ localize(contractCopy.reactRuntime, props.locale) }}
-          </UiAction>
+        <UiSurface surface="none" class="rounded-card" data-contract-runtime-entry>
+          <UiStack direction="row" :gap="3" class="flex-wrap items-center justify-between">
+            <span class="text-body-sm text-secondary" data-contract-runtime-framework="vue">
+              {{ localize(contractCopy.vueRuntime, props.locale) }}
+            </span>
+            <UiAction
+              :href="`/react-fixture?lang=${props.locale}`"
+              size="sm"
+              variant="secondary"
+              data-contract-runtime-framework="react"
+            >
+              {{ localize(contractCopy.reactRuntime, props.locale) }}
+            </UiAction>
+          </UiStack>
         </UiSurface>
 
         <UiSurface
@@ -243,57 +228,61 @@ const languageOptions = computed(
             </tbody>
           </UiTable>
         </UiSurface>
-      </section>
+      </UiStack>
 
-      <section class="grid min-w-0 gap-3" aria-labelledby="consumer-parity-hero-title">
-        <header class="grid gap-1">
+      <UiStack as="section" :gap="3" class="min-w-0" aria-labelledby="consumer-parity-hero-title">
+        <UiStack as="header" :gap="1">
           <h3 id="consumer-parity-hero-title" class="text-subtitle font-heading tracking-heading">
             {{ localize(copy.hero.label, props.locale) }}
           </h3>
           <p class="text-caption text-secondary">
             {{ localize(copy.hero.description, props.locale) }}
           </p>
-        </header>
+        </UiStack>
 
-        <UiSurface
-          surface="auto"
-          class="grid min-h-64 min-w-0 content-center gap-4 rounded-panel p-5"
-        >
-          <UiStatusIndicator status="success" pulse role="status">
-            {{ localize(copy.hero.status, props.locale) }}
-          </UiStatusIndicator>
-          <div class="max-w-container-md">
-            <p class="text-caption font-label text-accent-primary">Neoverse</p>
-            <h4
-              class="mt-2 text-heading font-heading leading-heading tracking-heading text-primary"
+        <UiSurface surface="auto" class="grid min-h-64 min-w-0 content-center rounded-panel p-5">
+          <UiStack :gap="4">
+            <UiStatusIndicator status="success" pulse role="status">
+              {{ localize(copy.hero.status, props.locale) }}
+            </UiStatusIndicator>
+            <UiStack :gap="2" class="max-w-container-md">
+              <p class="text-caption font-label text-accent-primary">Neoverse</p>
+              <h4 class="text-heading font-heading leading-heading tracking-heading text-primary">
+                {{ localize(copy.hero.title, props.locale) }}
+              </h4>
+              <p class="text-body text-secondary">
+                {{ localize(copy.hero.summary, props.locale) }}
+              </p>
+            </UiStack>
+            <UiStack
+              direction="row"
+              :gap="2"
+              class="flex-wrap items-center"
+              data-consumer-parity="hero-actions"
             >
-              {{ localize(copy.hero.title, props.locale) }}
-            </h4>
-            <p class="mt-2 text-body text-secondary">
-              {{ localize(copy.hero.summary, props.locale) }}
-            </p>
-          </div>
-          <div
-            class="flex min-w-0 flex-wrap items-center gap-2"
-            data-consumer-parity="hero-actions"
-          >
-            <UiAction
-              v-for="action in heroActions"
-              :key="action.label"
-              href="#lab-consumer-parity"
-              @click.prevent
-              variant="secondary"
-              size="md"
-            >
-              <template #leading><LabIcon :name="action.icon" /></template>
-              {{ action.label }}
-            </UiAction>
-          </div>
+              <UiAction
+                v-for="action in heroActions"
+                :key="action.label"
+                href="#lab-consumer-parity"
+                @click.prevent
+                variant="secondary"
+                size="md"
+              >
+                <template #leading><LabIcon :name="action.icon" /></template>
+                {{ action.label }}
+              </UiAction>
+            </UiStack>
+          </UiStack>
         </UiSurface>
-      </section>
+      </UiStack>
 
-      <section class="grid min-w-0 gap-3" aria-labelledby="consumer-parity-navigation-title">
-        <header class="grid gap-1">
+      <UiStack
+        as="section"
+        :gap="3"
+        class="min-w-0"
+        aria-labelledby="consumer-parity-navigation-title"
+      >
+        <UiStack as="header" :gap="1">
           <h3
             id="consumer-parity-navigation-title"
             class="text-subtitle font-heading tracking-heading"
@@ -303,7 +292,7 @@ const languageOptions = computed(
           <p class="text-caption text-secondary">
             {{ localize(copy.navigation.description, props.locale) }}
           </p>
-        </header>
+        </UiStack>
 
         <UiSurface
           surface="auto"
@@ -340,7 +329,7 @@ const languageOptions = computed(
             </template>
           </UiDock>
         </UiSurface>
-      </section>
-    </div>
+      </UiStack>
+    </UiStack>
   </MaterialBackdrop>
 </template>

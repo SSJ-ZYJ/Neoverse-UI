@@ -38,9 +38,15 @@
   gap: var(--neoverse-space-4);
 }
 
-.layout-demo-width { justify-content: space-between; }
-.layout-demo-case { inline-size: min(100%, 60rem); }
-.layout-demo-case[data-layout-demo-tone='neutral'] { inline-size: min(100%, 19rem); }
+.layout-demo-width {
+  justify-content: space-between;
+}
+.layout-demo-case {
+  inline-size: min(100%, 60rem);
+}
+.layout-demo-case[data-layout-demo-tone='neutral'] {
+  inline-size: min(100%, 19rem);
+}
 
 .layout-demo-tile,
 .layout-demo-chip {

@@ -17,3 +17,11 @@ test('layout style media rules stay aligned with the shared viewport tokens', as
     expect(css).toContain(`--nv-layout-direction-${step}`);
   }
 });
+
+test('the app shell uses the shared lg and xl viewport thresholds', async () => {
+  const css = await Bun.file(new URL('./components/layout/app-shell.css', import.meta.url)).text();
+  const media = [...css.matchAll(/@media \(min-width: (\d+)rem\)/g)].map(
+    (match) => Number(match[1]) * 16,
+  );
+  expect(media).toEqual([layoutBreakpoints.lg, layoutBreakpoints.xl]);
+});
