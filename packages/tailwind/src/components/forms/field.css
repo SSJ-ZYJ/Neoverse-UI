@@ -242,6 +242,15 @@
       --neoverse-choice-control-painted-active-shadow: var(--neoverse-choice-control-webgl-shadow);
     }
 
+    @media (forced-colors: none) {
+      :where(.ui-switch .ui-switch__control):is([data-neoverse-glass-renderer='webgl'] *):not(
+          [data-neoverse-glass-edge-pass='css']
+        ) {
+        /* The Glass canvas alone defines the switch track's perimeter. */
+        --neoverse-choice-control-silhouette-shadow: 0 0 transparent;
+      }
+    }
+
     :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):is(
         [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
       ) {

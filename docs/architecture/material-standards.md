@@ -791,7 +791,10 @@ background blur.
 With the WebGL edge active in either theme, text inputs, Textarea, Select,
 Checkbox, RadioGroup and Switch leave perimeter shading to the canvas. CSS
 keeps shared floating elevation for text fields and compact elevation for
-choice plates. A resizable Textarea carries outer elevation on its clipping
+choice plates. Unchecked Glass Switch tracks use a neutral tint for visibility. Switch tracks
+do not add a static outer ring over the canvas;
+Checkbox and RadioGroup retain their functional boundary. A resizable Textarea
+carries outer elevation on its clipping
 shell. Glass text fields and Select use the same subtle tint for hover and
 focus. Moving the pointer away while focused leaves the fill unchanged. The
 fill transitions back to rest only when the control is neither hovered nor focused.

@@ -69,6 +69,7 @@
     --neoverse-choice-control-disabled-opacity: var(--neoverse-effect-disabled-content-opacity);
     --neoverse-choice-control-label-gap: var(--neoverse-space-2);
     --neoverse-choice-control-group-gap: var(--neoverse-space-3);
+    --neoverse-switch-glass-rest-fill: var(--neoverse-glass-switch-rest-fill);
     --neoverse-switch-inline-size: var(--neoverse-space-11);
     --neoverse-switch-block-size: var(--neoverse-space-6);
     --neoverse-switch-thumb-size: calc(

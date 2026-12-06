@@ -99,6 +99,11 @@
     --neoverse-form-control-disabled-background: var(--neoverse-surface-inset-fill);
     --neoverse-form-control-readonly-background: var(--neoverse-surface-inset-fill);
     --neoverse-form-control-filter: var(--neoverse-glass-readable-filter);
+    --neoverse-glass-switch-rest-fill: color-mix(
+      in srgb,
+      var(--neoverse-surface-inset-rest-background),
+      var(--neoverse-form-control-foreground) var(--neoverse-effect-alpha-subtle)
+    );
     --neoverse-glass-field-interaction-fill: color-mix(
       in srgb,
       var(--neoverse-form-control-background),

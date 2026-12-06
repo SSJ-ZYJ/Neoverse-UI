@@ -696,5 +696,18 @@ test('Aurora Glass form controls drop fallback inset shadows and CSS rims under 
     expect(state.textareaShell.beforeDisplay).toBe('none');
     expect(state.select.beforeDisplay).toBe('none');
     expect(state.choice.beforeDisplay).toBe('none');
+
+    const toggle = page.locator('[data-react-adapter="UiSwitch"]').getByRole('switch');
+    await toggle.uncheck();
+    const track = page.locator('[data-react-adapter="UiSwitch"] .ui-switch__control');
+    await expect(track).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await expect(track).not.toHaveCSS('box-shadow', /0px 0px 0px [1-9][\d.]*px/);
+    const offFill = await track.evaluate((element) => getComputedStyle(element).backgroundColor);
+    await toggle.check();
+    await expect(track).not.toHaveCSS('background-color', offFill);
+    await toggle.uncheck();
+    await track.evaluate((element) => element.setAttribute('data-neoverse-glass-edge-pass', 'css'));
+    await expect(track).toHaveCSS('box-shadow', /inset/);
+    await expect(track).toHaveCSS('backdrop-filter', /blur\(12px\)/);
   }
 });

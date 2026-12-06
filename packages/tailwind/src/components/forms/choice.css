@@ -263,6 +263,16 @@
     border-radius: var(--neoverse-radius-pill);
   }
 
+  @media (forced-colors: none) and (prefers-reduced-transparency: no-preference) {
+    @scope (.material-glass-scope) {
+      :where(.ui-switch) > .ui-switch__native:not(:checked, :disabled)
+        + .ui-switch__control:not(.material-frosted) {
+        --choice-rest-fill: var(--neoverse-switch-glass-rest-fill);
+        --choice-rest-hover-fill: var(--neoverse-switch-glass-rest-fill);
+      }
+    }
+  }
+
   .ui-switch__thumb {
     position: absolute;
     z-index: 1;

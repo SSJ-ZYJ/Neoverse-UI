@@ -42,6 +42,7 @@ export const formControlCssVariables = {
   radioIndicatorSize: '--neoverse-radio-indicator-size',
   choiceActiveBackground: '--neoverse-choice-control-active-background',
   choiceActiveForeground: '--neoverse-choice-control-active-foreground',
+  switchGlassRestFill: '--neoverse-switch-glass-rest-fill',
   switchThumbBackground: '--neoverse-switch-thumb-background',
   switchThumbActiveBackground: '--neoverse-switch-thumb-active-background',
   switchInlineSize: '--neoverse-switch-inline-size',
