@@ -13,8 +13,8 @@
     --neoverse-date-picker-day-muted-foreground: var(--neoverse-color-text-muted);
     --neoverse-date-picker-day-disabled-foreground: var(--neoverse-color-text-disabled);
     --neoverse-date-picker-day-hover-background: var(--neoverse-control-ghost-hover-background);
-    --neoverse-date-picker-day-selected-background: var(--neoverse-color-accent-primary);
-    --neoverse-date-picker-day-selected-foreground: var(--neoverse-color-text-on-accent);
+    --neoverse-date-picker-day-selected-background: var(--neoverse-color-accent-soft);
+    --neoverse-date-picker-day-selected-foreground: var(--neoverse-color-text-primary);
     --neoverse-date-picker-today-border: var(--neoverse-color-accent-primary);
     --neoverse-date-picker-weekday-foreground: var(--neoverse-color-text-secondary);
     --neoverse-date-picker-nav-size: var(--neoverse-space-7);

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../../support/e2e';
+import { adapters, expect, test } from '../../support/e2e';
 
 const adapterNames = [
   'UiBadge',
@@ -198,3 +198,114 @@ test.describe('parity', () => {
     }
   });
 });
+
+for (const adapter of adapters) {
+  test(`${adapter.name}: browse years and months in one calendar, then commit the clicked day`, async ({
+    page,
+    hasTouch,
+    browserName,
+  }) => {
+    // WebKit needs the motion preference set before navigation.
+    await page.emulateMedia({
+      reducedMotion: browserName === 'webkit' ? 'no-preference' : 'reduce',
+    });
+    await page.goto(adapter.name === 'Vue' ? '/?lang=en#forms-date-picker' : adapter.url('light'));
+    const picker = page.locator(
+      adapter.name === 'Vue' ? '#forms-date-picker' : '[data-react-adapter="UiDatePicker"]',
+    );
+    const field = picker.getByRole('button', {
+      name: adapter.name === 'Vue' ? 'Start date' : 'Fixture date',
+    });
+    const submitted = picker.locator('input[type="hidden"]');
+    const press = async (target: typeof field) => {
+      if (hasTouch) await target.tap();
+      else await target.click();
+    };
+
+    await press(field);
+    const calendar = page.locator('.ui-date-picker__popover[role="dialog"]:visible');
+    const year = calendar.getByRole('button', { name: 'Year', exact: true });
+    const month = calendar.getByRole('button', { name: 'Month', exact: true });
+    const body = calendar.locator('.ui-date-picker__body');
+    const height = () => body.evaluate((node) => (node as HTMLElement).offsetHeight);
+    await expect(calendar.getByRole('button', { pressed: true })).toBeFocused();
+    const calendarHeight = await height();
+
+    if (browserName !== 'webkit') await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await calendar.evaluate((panel) => {
+      panel.addEventListener('neoverse-motion-start', (event) => {
+        if (event.target !== panel) return;
+        panel.setAttribute(
+          'data-test-calendar-motion',
+          panel.getAttribute('data-calendar-part') ?? 'days',
+        );
+      });
+    });
+
+    await year.press('Enter');
+    const years = calendar.getByRole('region', { name: 'Year', exact: true });
+    const currentYear = years.getByRole('button', { name: '2026', exact: true });
+    const oldestYear = years.getByRole('button', { name: '1970', exact: true });
+    const newestYear = String(await page.evaluate(() => new Date().getFullYear() + 1));
+    await expect(currentYear).toBeFocused();
+    const yearGap = () =>
+      body.evaluate((node) => {
+        const header = node
+          .closest('.ui-date-picker__popover')
+          ?.querySelector('.ui-date-picker__header');
+        return node.getBoundingClientRect().top - (header?.getBoundingClientRect().bottom ?? 0);
+      });
+    await expect.poll(yearGap).toBeGreaterThanOrEqual(10);
+    await expect(years.getByRole('button').first()).toHaveText('1970');
+    await expect(years.getByRole('button').last()).toHaveText(newestYear);
+    await expect(calendar).toHaveAttribute('data-test-calendar-motion', 'year');
+    await expect.poll(height).toBeLessThan(calendarHeight - 8);
+    await currentYear.press('Home');
+    await expect(oldestYear).toBeFocused();
+    await oldestYear.press('Enter');
+    await expect(years).toBeHidden();
+    const months = calendar.getByRole('region', { name: 'Month', exact: true });
+    await expect(months.getByRole('button', { name: 'November', exact: true })).toBeFocused();
+    await expect(calendar).toHaveAttribute('data-test-calendar-motion', 'month');
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(calendar.getByRole('columnheader')).toHaveCount(0);
+    await press(months.getByRole('button', { name: 'January', exact: true }));
+    await expect(calendar.getByRole('button', { name: /January 15, 1970/ })).toBeFocused();
+    await expect(calendar).toHaveAttribute('data-test-calendar-motion', 'days');
+    await expect.poll(height).toBe(calendarHeight);
+    await expect(
+      calendar.getByRole('button', { name: 'Previous month', exact: true }),
+    ).toBeDisabled();
+    await expect(calendar.getByRole('button', { name: /December 31, 1969/ })).toBeDisabled();
+    await expect(calendar.getByRole('button', { name: /^(Hour|Minute|Apply)$/ })).toHaveCount(0);
+    await expect(submitted).toHaveValue('2026-11-15');
+    await press(calendar.getByRole('button', { name: /January 16, 1970/ }));
+    await expect(calendar).toBeHidden();
+    await expect(submitted).toHaveValue('1970-01-16');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await field.press('ArrowDown');
+    await press(month);
+    await expect(months.getByRole('button', { name: 'January', exact: true })).toBeFocused();
+    expect(await height()).toBeLessThan(calendarHeight);
+    const animations = await body.evaluate(
+      (node) => node.getAnimations().length + (node.firstElementChild?.getAnimations().length ?? 0),
+    );
+    expect(animations).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(calendar).toBeHidden();
+    await expect(submitted).toHaveValue('1970-01-16');
+
+    await field.press('ArrowDown');
+    const selected = calendar.getByRole('button', { name: /January 16, 1970/ });
+    await expect(selected).toBeFocused();
+    await selected.press('ArrowRight');
+    const nextDay = calendar.getByRole('button', { name: /January 17, 1970/ });
+    await expect(nextDay).toBeFocused();
+    await nextDay.press('Enter');
+    await expect(calendar).toBeHidden();
+    await expect(field).toBeFocused();
+    await expect(submitted).toHaveValue('1970-01-17');
+  });
+}

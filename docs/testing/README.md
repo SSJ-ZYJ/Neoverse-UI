@@ -87,7 +87,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `playground/playground-composition.spec.ts` | Composition presets and reset without remounting, dynamic focus fallback, mobile composition drawer, preset geometry at representative widths in both languages, reduced motion, anchored overlay isolation and cleanup |
 | `playground/playground-inspector.spec.ts` | Inspector edits shared with Button, Badge, SegmentedControl, Select, Checkbox, Tabs, Card and Dock |
 | `playground/playground-shell.spec.ts` | Isolated specimen frame, desktop and mobile toolbar, fixed sidebar headings and top and bottom fades, Giscus themes, direct Explorer leaves, demo destinations, React fixture link |
-| `parity/parity.spec.ts` | Every React adapter renders, theme resolution, shared control names, and calendar week navigation |
+| `parity/parity.spec.ts` | Every React adapter renders, theme resolution, shared control names, and calendar week navigation, inline year/month navigation, motion, date bounds, and immediate day selection |
 
 The cross-browser configuration runs forms, overlays and their layering,
 context menu, navigation, segmented control, surfaces, motion, parity, and

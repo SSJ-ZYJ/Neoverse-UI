@@ -79,7 +79,12 @@ export function attachLayoutSizeMotion(
 
   function observe(element: Element): void {
     if (sizes.has(element)) return;
-    sizes.set(element, undefined);
+    // A newly opened panel can switch views before its first resize notification.
+    const initial =
+      rootAttributesOnly && element instanceof view.HTMLElement && element.offsetHeight > 0
+        ? readBorderBox(element, view.getComputedStyle(element))
+        : undefined;
+    sizes.set(element, initial);
     observer.observe(element, { box: 'border-box' });
   }
 

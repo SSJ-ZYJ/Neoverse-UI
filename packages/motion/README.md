@@ -378,3 +378,13 @@ Guarantees:
 
 For architecture and contribution guidance, see the
 [Neoverse-UI repository](https://github.com/SSJ-ZYJ/Neoverse-UI).
+
+### Local depth transitions
+
+`captureDepthTransition(view, snapshotLayer, options)` captures the outgoing
+view before a synchronous update. Call the returned callback after the view
+commits. Keep the live view and an empty, absolute, pointer-transparent
+snapshot layer inside a clipped viewport. Set `origin` to a selected element
+to pull the zoom toward it, or `direction: 'backward'` to reverse the depth.
+Use `stopDepthTransition(snapshotLayer)` on teardown. Reduced motion skips
+the animation, and no document-level transition is started.

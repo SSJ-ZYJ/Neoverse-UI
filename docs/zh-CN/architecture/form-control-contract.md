@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/form-control-contract.md)
 
 <!-- Source: docs/architecture/form-control-contract.md -->
-<!-- Source-SHA256: 1200a8294df7a2569f4fc5cfc485617a3ad394a1ae81341f2d15e2fb5db20ba1 -->
+<!-- Source-SHA256: 7921a84ed21756455aa69d5580c364825ea4967fc8ec3d52d6c6ff73cf6dfd10 -->
 
 Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障碍与样式规则。原生 HTML 控件仍是交互语义的来源；组件层增加 Neoverse 材质、几何、状态语言与框架绑定。
 
@@ -69,6 +69,8 @@ Select 在两套适配器中都是受控选择组件：Vue 使用 `modelValue`/`
 `UiCombobox` 默认对标签、说明和关键词执行不区分大小写的子串匹配。`filterOption(option, query)` 替换非空查询的匹配规则。回调收到去掉首尾空白、保留大小写的原始查询；空查询显示全部选项。启用 `allowCustom` 时，即使匹配规则排除了已有选项，也不会把同名选项作为自定义值。
 
 筛选已展开的 Combobox 时，列表框高度平滑变化，仍匹配的选项移动到新位置，新增选项在原位淡入。启用减少动态效果时，筛选结果立即更新。
+
+日历标题栏可以在同一浮层内直接选择年份和月份。点选年份后进入月份，点选月份后进入日期。切换时旧网格放大淡出，新网格由小到大进入，浮层外框保持原位；关闭时文字先淡出，浮层再回缩。启用减少动态效果时立即切换和关闭。可选范围为 1970 年 1 月 1 日至次年 12 月 31 日，`min` 和 `max` 可以缩小范围。浏览或关闭日历不会改变表单值，点选日期后立即提交 `YYYY-MM-DD` 并关闭浮层。
 
 `UiDatePicker` 按 `locale` 决定日历的第一列；省略时采用当前环境的地区设置。`firstDayOfWeek` 接受 `0`（周日）到 `6`（周六），用于显式覆盖默认值。Home 和 End 按日历显示的周边界移动。
 

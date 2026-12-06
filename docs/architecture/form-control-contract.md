@@ -106,6 +106,16 @@ Filtering an open Combobox animates the listbox height and moves retained option
 to their new positions. New options fade in place. Reduced motion applies
 filter changes immediately.
 
+The calendar header offers direct year and month selection in the same dialog.
+Choosing a year opens the month grid; choosing a month opens the day grid. Each
+transition zooms the outgoing grid away and brings the next grid into focus
+inside the stationary panel. Text fades before the panel collapses.
+Both view changes and dismissal are immediate when reduced motion is requested.
+The supported range is January 1, 1970 through December 31 of next year; `min`
+and `max` can narrow it. Browsing or dismissing the calendar does
+not change the field value. Choosing a day immediately commits `YYYY-MM-DD`
+and closes the dialog.
+
 `UiDatePicker` infers the first column of the calendar from `locale`, or the
 environment's locale when it is omitted. `firstDayOfWeek` overrides it with a
 number from `0` (Sunday) to `6` (Saturday). Home and End use the same week

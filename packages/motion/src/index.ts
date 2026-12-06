@@ -104,6 +104,8 @@ export {
   animateAppearanceChange,
   stopAppearanceTransition,
 } from './transitions/appearance-transition.js';
+export type { DepthTransitionOptions } from './transitions/depth-transition.js';
+export { captureDepthTransition, stopDepthTransition } from './transitions/depth-transition.js';
 export type {
   PageTransitionBackgroundMode,
   PageTransitionDirection,

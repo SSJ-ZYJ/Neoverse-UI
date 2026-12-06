@@ -78,6 +78,8 @@ export interface TextareaProps extends FormControlStateProps {
 }
 
 export interface DatePickerProps extends FormControlStateProps {
+  yearLabel?: string;
+  monthLabel?: string;
   modelValue?: string | null;
   min?: string;
   max?: string;

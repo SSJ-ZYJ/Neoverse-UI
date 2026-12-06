@@ -8,6 +8,7 @@ import {
   UiSidebar,
   UiStack,
 } from '@neoverse-ui/react';
+import { useState } from 'react';
 import { layoutColumns, layoutDirection, layoutItems, layoutSpacing } from '../layout-primitives';
 import AppShellSection from './AppShellSection';
 import LayoutQuerySection from './LayoutQuerySection';
@@ -26,6 +27,7 @@ const columns = [
 const changes = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 
 export default function LayoutSection() {
+  const [date, setDate] = useState<string | null>('2026-11-15');
   return (
     <section className="grid gap-4" data-layout-fixture>
       <h2 className="text-title-md font-title text-primary">Layout adapters</h2>
@@ -99,7 +101,9 @@ export default function LayoutSection() {
 
       <div data-react-adapter="UiDatePicker">
         <UiDatePicker
-          value="2026-11-15"
+          value={date}
+          onValueChange={setDate}
+          name="fixture-date"
           ariaLabel="Fixture date"
           locale="en-US"
           firstDayOfWeek={5}

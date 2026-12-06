@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 48908116390fab6c4435f266618abd6167973342293e4bb987241e62df76162f -->
+<!-- Source-SHA256: 5ee5e987cb14179d8b1b7e65fe4af70cbbbdfbef9398587b2e8da1c4a59279bf -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -244,3 +244,7 @@ Design Lab 的“页面切换”样例展示作品网格的往返效果。
 | 粒子 | `duration` 910ms · `enter-delay` 455ms · `enter-duration` 234ms |
 
 架构与贡献说明见 [Neoverse-UI 仓库](https://github.com/SSJ-ZYJ/Neoverse-UI)。
+
+### 局部景深切换
+
+在同步更新内容之前调用 `captureDepthTransition(view, snapshotLayer, options)`，更新渲染完成后执行返回的回调。将实际内容与空的绝对定位快照层放在同一个裁剪区域中，快照层不拦截指针事件。可通过 `origin` 指定缩放中心，通过 `direction: 'backward'` 反转方向。卸载时用 `stopDepthTransition(snapshotLayer)` 清理。开启减少动态效果时跳过动画，不启动整页过渡。

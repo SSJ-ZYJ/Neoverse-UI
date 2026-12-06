@@ -26,6 +26,19 @@ export type {
   OverlayViewport,
   ResolveAnchoredPositionOptions,
 } from './anchored-overlay/types.js';
+export { focusCalendarChoice, navigateCalendarChoices } from './calendar-choice-focus.js';
+export {
+  type CalendarChoice,
+  type CalendarDateParts,
+  type CalendarPickerPart,
+  calendarDateBounds,
+  calendarDateParts,
+  calendarDateString,
+  calendarPeriodOptions,
+  changeCalendarPeriod,
+  clampCalendarDate,
+  parseCalendarDate,
+} from './calendar-selection.js';
 export { resolveCalendarWeekStart } from './calendar-week.js';
 export {
   closeModalWithMotion,
