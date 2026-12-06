@@ -32,6 +32,13 @@ export {
   type UiBadgeProps,
 } from './components/display/badge.js';
 export {
+  type CarouselItem,
+  type CarouselOrientation,
+  type CarouselSlideRenderState,
+  UiCarousel,
+  type UiCarouselProps,
+} from './components/display/carousel.js';
+export {
   UiCodeBlock,
   type UiCodeBlockAppearance,
   type UiCodeBlockProps,
@@ -90,6 +97,14 @@ export {
 } from './components/forms/combobox.js';
 export { UiDatePicker, type UiDatePickerProps } from './components/forms/date-picker.js';
 export { UiField, type UiFieldControlAttrs, type UiFieldProps } from './components/forms/field.js';
+export {
+  type FileUploadItem,
+  type FileUploadRejection,
+  type FileUploadRejectionReason,
+  type FileUploadStatus,
+  UiFileUpload,
+  type UiFileUploadProps,
+} from './components/forms/file-upload.js';
 export type { FormControlValidation, FormControlValue } from './components/forms/form-control.js';
 export { UiInput, type UiInputProps } from './components/forms/input.js';
 export { UiInputGroup, type UiInputGroupProps } from './components/forms/input-group.js';
@@ -185,6 +200,13 @@ export {
   UiTableOfContents,
   type UiTableOfContentsProps,
 } from './components/navigation/toc.js';
+export {
+  type TreeNode,
+  type TreeNodeRenderState,
+  type TreeSelectionMode,
+  UiTree,
+  type UiTreeProps,
+} from './components/navigation/tree.js';
 export {
   UiCommand,
   type UiCommandItem,

@@ -17,6 +17,7 @@ const DataAndNavigationSection = lazy(() => import('./DataAndNavigationSection')
 const ParityFixturesSection = lazy(() => import('./ParityFixturesSection'));
 const ContractOnlySection = lazy(() => import('./ContractOnlySection'));
 const ExpansionSection = lazy(() => import('./ExpansionSection'));
+const PhaseCSection = lazy(() => import('./PhaseCSection'));
 const ReadingSection = lazy(() => import('./ReadingSection'));
 const SelectionSection = lazy(() => import('./SelectionSection'));
 const ReactSchemaFixture = lazy(() => import('../../catalogue/layout/schema/ReactSchemaFixture'));
@@ -91,6 +92,7 @@ export default function ReactFixtureApp({
         />
         <ParityFixturesSection locale={locale} contractMode={contractMode} copy={copy} />
         <ExpansionSection />
+        <PhaseCSection />
         <ReadingSection />
         <SelectionSection />
         <LayoutSection />

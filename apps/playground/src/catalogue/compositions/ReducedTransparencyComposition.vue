@@ -44,22 +44,26 @@ const badgeTone: Record<Material, BadgeVariant> = {
         :data-neoverse-material="material"
         class="grid"
       >
-        <UiCard :data-accessibility-surface="material">
-          <UiStack :gap="3">
-            <UiStack direction="row" :gap="3" class="flex-wrap items-start justify-between">
-              <UiStack :gap="1">
+        <UiCard :data-accessibility-surface="material" class="h-full">
+          <UiStack :gap="3" class="h-full">
+            <UiStack :gap="2">
+              <div class="flex items-start justify-between gap-2">
                 <p class="text-label-lg font-label text-primary">
                   {{ localize(materialNames[material], props.locale) }}
                 </p>
-                <p class="text-body-sm text-secondary">
-                  {{ localize(copy.cardBody, props.locale) }}
-                </p>
-              </UiStack>
-              <UiBadge :variant="badgeTone[material]">
-                {{ localize(copy.fallbackBadge, props.locale) }}
-              </UiBadge>
+                <UiBadge :variant="badgeTone[material]" class="shrink-0">
+                  {{ localize(copy.fallbackBadge, props.locale) }}
+                </UiBadge>
+              </div>
+              <p class="text-body-sm text-secondary">
+                {{ localize(copy.cardBody, props.locale) }}
+              </p>
             </UiStack>
-            <UiStack direction="row" :gap="2" class="flex-wrap items-center justify-between">
+            <UiStack
+              direction="row"
+              :gap="2"
+              class="mt-auto flex-wrap items-center justify-between"
+            >
               <span class="text-caption text-muted">{{ material }}</span>
               <UiButton :variant="material === 'frosted' ? 'primary' : 'secondary'" size="sm">
                 {{ localize(material === 'frosted' ? copy.apply : copy.continue, props.locale) }}

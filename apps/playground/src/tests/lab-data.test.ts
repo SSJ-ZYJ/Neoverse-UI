@@ -177,6 +177,11 @@ test('keeps every composition scene localized in both supported locales', () => 
     'docsContentSurface',
     'docsToolbar',
     'reading',
+    'dataManagement',
+    'formsAuth',
+    'mediaGallery',
+    'workspaceLayout',
+    'settingsPanel',
   ] as const;
   const scenes = moduleCopy.composition.scenes;
 

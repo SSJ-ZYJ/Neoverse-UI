@@ -2,6 +2,14 @@ export type { ActionToken } from './components/actions/action.js';
 export type { ButtonToken, ButtonVariantToken } from './components/actions/button.js';
 export type { ComponentToken } from './components/component-variables.js';
 export type { AvatarToken } from './components/display/avatar.js';
+export {
+  type CarouselOrientation,
+  type CarouselToken,
+  clampCarouselIndex,
+  normalizeSlidesPerView,
+  resolveCarouselPageCount,
+  stepCarouselIndex,
+} from './components/display/carousel.js';
 export type { CodeBlockToken } from './components/display/content/code-block.js';
 export type { EmptyStateToken } from './components/display/empty-state.js';
 export type { ProgressToken } from './components/display/progress.js';
@@ -13,6 +21,18 @@ export type { SkeletonToken } from './components/feedback/skeleton.js';
 export type { StatusIndicatorToken } from './components/feedback/status-indicator.js';
 export type { ComboboxToken } from './components/forms/combobox.js';
 export type { DatePickerToken } from './components/forms/date-picker.js';
+export {
+  type FileDescriptor,
+  type FileUploadRejectionReason,
+  type FileUploadStatus,
+  type FileUploadToken,
+  type FileUploadValidationOptions,
+  type FileUploadValidationRejection,
+  type FileUploadValidationResult,
+  formatFileSize,
+  matchesFileAccept,
+  validateUploadFiles,
+} from './components/forms/file-upload.js';
 export type { InputGroupToken } from './components/forms/input-group.js';
 export type { MultiselectToken } from './components/forms/multiselect.js';
 export type { OtpInputToken } from './components/forms/otp-input.js';
@@ -34,6 +54,17 @@ export type {
   TableOfContentsAppearance,
   TableOfContentsToken,
 } from './components/navigation/toc.js';
+export {
+  expandTreeSiblings,
+  type FlattenedTreeNode,
+  findTreeTypeaheadMatch,
+  flattenVisibleTree,
+  type TreeNodeData,
+  type TreeSelectionMode,
+  type TreeToken,
+  toggleTreeExpanded,
+  toggleTreeSelection,
+} from './components/navigation/tree.js';
 export type { CommandToken } from './components/overlays/command.js';
 export type { DialogToken } from './components/overlays/dialog.js';
 export type { DrawerToken } from './components/overlays/drawer.js';

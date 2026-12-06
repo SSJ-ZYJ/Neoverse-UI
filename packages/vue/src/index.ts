@@ -21,6 +21,7 @@ export { default as UiButton } from './components/actions/UiButton.vue';
 export { default as UiIconButton } from './components/actions/UiIconButton.vue';
 export { default as UiAvatar } from './components/display/UiAvatar.vue';
 export { default as UiBadge } from './components/display/UiBadge.vue';
+export { default as UiCarousel } from './components/display/UiCarousel.vue';
 export { default as UiCodeBlock } from './components/display/UiCodeBlock.vue';
 export { default as UiDataTable } from './components/display/UiDataTable.vue';
 export { default as UiDisclosure } from './components/display/UiDisclosure.vue';
@@ -40,6 +41,7 @@ export { default as UiCheckbox } from './components/forms/UiCheckbox.vue';
 export { default as UiCombobox } from './components/forms/UiCombobox.vue';
 export { default as UiDatePicker } from './components/forms/UiDatePicker.vue';
 export { default as UiField } from './components/forms/UiField.vue';
+export { default as UiFileUpload } from './components/forms/UiFileUpload.vue';
 export { default as UiInput } from './components/forms/UiInput.vue';
 export { default as UiInputGroup } from './components/forms/UiInputGroup.vue';
 export { default as UiMultiSelect } from './components/forms/UiMultiSelect.vue';
@@ -88,6 +90,7 @@ export { default as UiSidebar } from './components/navigation/UiSidebar.vue';
 export { default as UiStepFlow } from './components/navigation/UiStepFlow.vue';
 export { default as UiTableOfContents } from './components/navigation/UiTableOfContents.vue';
 export { default as UiTabs } from './components/navigation/UiTabs.vue';
+export { default as UiTree } from './components/navigation/UiTree.vue';
 export { default as UiCommand } from './components/overlays/UiCommand.vue';
 export { default as UiContextMenu } from './components/overlays/UiContextMenu.vue';
 export { default as UiDialog } from './components/overlays/UiDialog.vue';
@@ -140,6 +143,9 @@ export type {
   ButtonType,
   ButtonVariant,
   CardProps,
+  CarouselItem,
+  CarouselOrientation,
+  CarouselProps,
   CheckboxProps,
   CodeBlockAppearance,
   CodeBlockProps,
@@ -178,6 +184,11 @@ export type {
   EmptyStateProps,
   FieldControlAttrs,
   FieldProps,
+  FileUploadItem,
+  FileUploadProps,
+  FileUploadRejection,
+  FileUploadRejectionReason,
+  FileUploadStatus,
   FormControlStateProps,
   FormControlValidation,
   FormControlValue,
@@ -263,6 +274,9 @@ export type {
   ToastProps,
   TooltipSurfaceProps,
   TooltipSurfaceVariant,
+  TreeNode,
+  TreeProps,
+  TreeSelectionMode,
 } from './types';
 export type {
   AppShellProps,

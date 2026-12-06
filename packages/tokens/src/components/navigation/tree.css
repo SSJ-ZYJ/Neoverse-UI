@@ -1,0 +1,21 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-tree-gap: var(--neoverse-space-1);
+    --neoverse-tree-indent: var(--neoverse-space-5);
+    --neoverse-tree-row-min-height: var(--neoverse-control-compact-height);
+    --neoverse-tree-row-padding-block: var(--neoverse-space-1);
+    --neoverse-tree-row-padding-inline: var(--neoverse-space-2);
+    --neoverse-tree-row-radius: var(--neoverse-radius-control-compact);
+    --neoverse-tree-toggle-size: var(--neoverse-space-6);
+    --neoverse-tree-chevron-size: var(--neoverse-icon-size-xs);
+    --neoverse-tree-guide-color: var(--neoverse-color-border-subtle);
+    --neoverse-tree-guide-width: var(--neoverse-border-width-thin);
+    --neoverse-tree-foreground: var(--neoverse-color-text-primary);
+    --neoverse-tree-description-foreground: var(--neoverse-color-text-muted);
+    --neoverse-tree-hover-background: var(--neoverse-control-ghost-hover-background);
+    --neoverse-tree-active-background: var(--neoverse-control-ghost-active-background);
+    --neoverse-tree-selected-background: var(--neoverse-navigation-item-active-fill);
+    --neoverse-tree-selected-foreground: var(--neoverse-navigation-item-active-foreground);
+    --neoverse-tree-disabled-opacity: var(--neoverse-effect-disabled-content-opacity);
+  }
+}

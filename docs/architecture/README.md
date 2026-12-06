@@ -111,6 +111,7 @@ UiOTPInput
 UiCombobox
 UiMultiSelect
 UiDatePicker
+UiFileUpload
 UiPopover
 UiDialog
 UiDrawer
@@ -136,9 +137,20 @@ UiSpinner
 UiTag
 UiDivider
 UiDataTable
+UiTree
+UiCarousel
 UiScrollbar
 UiScrollArea
 UiPresence
+UiReveal
+UiStagger
+UiCollapse
+UiGrid
+UiGridItem
+UiSplitPane
+UiStack
+UiContainer
+UiAppShell
 UiTerminalSurface
 UiTerminalLine
 UiTerminalTranscript
@@ -225,6 +237,29 @@ visible without replacing the surface's optical rim.
 
 Changing the variant or the local material preserves the selected value,
 keyboard navigation, and tab-to-panel associations.
+
+### Tree, carousel, file upload, and content folding
+
+- `UiTree` implements the WAI-ARIA TreeView contract (`role="tree"`,
+  `role="treeitem"`, `role="group"`, roving `tabindex`, arrow/Home/End/Enter/Space/
+  `*` sibling-expand, and single-character typeahead) with controlled or uncontrolled
+  `expandedIds` and `selectedIds`, optional hierarchy lines (`showLines`), and
+  single/multiple/none selection modes in both Vue and React.
+- `UiCarousel` uses CSS scroll-snap (`scroll-snap-type`) with touch/pointer swipe
+  synchronization, prev/next controls, pagination indicators, RTL-aware keyboard
+  navigation, configurable `slidesPerView`, and optional autoplay that pauses on
+  hover, focus, hidden documents, and `prefers-reduced-motion: reduce`.
+- `UiFileUpload` handles native file selection, drag-and-drop, client-side
+  validation (`accept`, `maxSize`, `maxFiles`), and status/progress rendering
+  (reusing `UiProgress`) while leaving network upload transport to the consumer.
+- Independent content folding reuses `UiDisclosure` (native `<details>/<summary>`
+  with progressive CSS `::details-content` motion and native `<details name>`
+  grouping) and `UiCollapse` (controlled `animateDisclosure()` region); no
+  duplicate accordion primitive is added.
+- Secondary expansion candidates (`UiCalendar`, `UiTimePicker`, `UiVirtualList`,
+  `UiColorPicker`) remain deferred until real consumer requests establish their
+  boundaries; range slider needs are already covered by `UiSlider`'s dual-thumb
+  `[number, number]` mode.
 
 ## Code Block language icons
 

@@ -1,0 +1,76 @@
+import {
+  type CarouselItem,
+  type FileUploadItem,
+  type TreeNode,
+  UiCarousel,
+  UiFileUpload,
+  UiTree,
+} from '@neoverse-ui/react';
+import { useState } from 'react';
+
+const treeItems: readonly TreeNode[] = [
+  {
+    id: 'packages',
+    label: 'packages',
+    children: [
+      { id: 'tokens', label: 'tokens' },
+      { id: 'react', label: 'react' },
+    ],
+  },
+  { id: 'docs', label: 'docs', children: [{ id: 'arch', label: 'architecture.md' }] },
+];
+
+const carouselItems: readonly CarouselItem[] = [
+  { id: 's1', label: 'Aurora Glass', caption: 'Adaptive translucency' },
+  { id: 's2', label: 'Frosted', caption: 'Native backdrop blur' },
+  { id: 's3', label: 'Solid', caption: 'Opaque semantic surface' },
+];
+
+export default function PhaseCSection() {
+  const [expandedIds, setExpandedIds] = useState<string[]>(['packages']);
+  const [selectedIds, setSelectedIds] = useState<string[]>(['tokens']);
+  const [slide, setSlide] = useState(0);
+  const [files, setFiles] = useState<FileUploadItem[]>([
+    { id: 'f1', name: 'release.md', size: 4096, status: 'success', progress: 100 },
+    { id: 'f2', name: 'preview.png', size: 24576, status: 'uploading', progress: 58 },
+  ]);
+
+  return (
+    <section className="grid gap-4" data-phase-c-fixture>
+      <h2 className="text-title-md font-title text-primary">Phase C expansion adapters</h2>
+
+      <div data-react-adapter="UiTree">
+        <UiTree
+          items={treeItems}
+          expandedIds={expandedIds}
+          selectedIds={selectedIds}
+          showLines
+          ariaLabel="React workspace tree"
+          onExpandedIdsChange={setExpandedIds}
+          onSelectedIdsChange={setSelectedIds}
+        />
+      </div>
+
+      <div data-react-adapter="UiCarousel">
+        <UiCarousel
+          items={carouselItems}
+          value={slide}
+          loop
+          ariaLabel="React material carousel"
+          onValueChange={setSlide}
+        />
+      </div>
+
+      <div data-react-adapter="UiFileUpload">
+        <UiFileUpload
+          value={files}
+          accept="image/*,.md"
+          multiple
+          maxFiles={4}
+          ariaLabel="React file upload"
+          onValueChange={setFiles}
+        />
+      </div>
+    </section>
+  );
+}

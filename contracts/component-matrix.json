@@ -1686,6 +1686,81 @@
         "visual": "pending",
         "consumer": "pending"
       }
+    },
+    {
+      "name": "UiTree",
+      "material": ["selection", "inherited"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/tokens/src/tests/expansion-components.test.ts",
+        "packages/vue/src/tests/runtime/phase-c-components.test.ts",
+        "packages/react/src/tests/runtime/phase-c-components.test.tsx",
+        "tests/e2e/components/expansion-components.spec.ts"
+      ],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
+      "name": "UiCarousel",
+      "material": ["raised", "control"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/tokens/src/tests/expansion-components.test.ts",
+        "packages/vue/src/tests/runtime/phase-c-components.test.ts",
+        "packages/react/src/tests/runtime/phase-c-components.test.tsx",
+        "tests/e2e/components/expansion-components.spec.ts"
+      ],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
+      "name": "UiFileUpload",
+      "material": ["inset", "control"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/tokens/src/tests/expansion-components.test.ts",
+        "packages/vue/src/tests/runtime/phase-c-components.test.ts",
+        "packages/react/src/tests/runtime/phase-c-components.test.tsx",
+        "tests/e2e/components/expansion-components.spec.ts"
+      ],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
     }
   ]
 }

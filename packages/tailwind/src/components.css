@@ -22,6 +22,7 @@
 @import './components/navigation/tabs.css';
 @import './components/navigation/pagination.css';
 @import './components/navigation/toc.css';
+@import './components/navigation/tree.css';
 @import './components/navigation/sidebar.css';
 @import './components/navigation/step-flow.css';
 @import './components/surfaces/control-surface.css';
@@ -40,6 +41,7 @@
 @import './components/display/tag.css';
 @import './components/display/code-block.css';
 @import './components/display/data-table.css';
+@import './components/display/carousel.css';
 @import './components/forms/field.css';
 @import './components/forms/text-input.css';
 @import './components/forms/slider.css';
@@ -51,6 +53,7 @@
 @import './components/forms/combobox.css';
 @import './components/forms/date-picker.css';
 @import './components/forms/multiselect.css';
+@import './components/forms/file-upload.css';
 @import './components/forms/form-material.css';
 @import './components/overlays/hover-card.css';
 @import './components/overlays/image-preview.css';

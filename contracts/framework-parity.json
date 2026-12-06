@@ -864,6 +864,79 @@
         "value": ["modelValue", "value"],
         "readonly": ["readonly", "readOnly"]
       }
+    },
+    {
+      "name": "UiTree",
+      "vueType": "TreeProps",
+      "reactType": "UiTreeProps",
+      "props": [
+        "items",
+        "selectionMode",
+        "expandedIds",
+        "defaultExpandedIds",
+        "selectedIds",
+        "defaultSelectedIds",
+        "showLines",
+        "disabled",
+        "ariaLabel"
+      ],
+      "slots": {
+        "node": "renderNode"
+      }
+    },
+    {
+      "name": "UiCarousel",
+      "vueType": "CarouselProps",
+      "reactType": "UiCarouselProps",
+      "props": [
+        "items",
+        "defaultValue",
+        "loop",
+        "orientation",
+        "slidesPerView",
+        "autoplay",
+        "interval",
+        "showControls",
+        "showIndicators",
+        "surface",
+        "ariaLabel",
+        "previousLabel",
+        "nextLabel",
+        "slideLabel"
+      ],
+      "aliases": {
+        "value": ["modelValue", "value"]
+      },
+      "slots": {
+        "slide": "renderSlide"
+      }
+    },
+    {
+      "name": "UiFileUpload",
+      "vueType": "FileUploadProps",
+      "reactType": "UiFileUploadProps",
+      "props": [
+        "accept",
+        "multiple",
+        "maxSize",
+        "maxFiles",
+        "label",
+        "description",
+        "buttonLabel",
+        "removeLabel",
+        "retryLabel",
+        "ariaLabel",
+        "name",
+        "validation",
+        "disabled"
+      ],
+      "aliases": {
+        "value": ["modelValue", "value"],
+        "readonly": ["readonly", "readOnly"]
+      },
+      "slots": {
+        "item": "renderItem"
+      }
     }
   ],
   "dataContracts": [
@@ -942,6 +1015,30 @@
       "vueType": "CodeBlockVariant",
       "reactType": "UiCodeBlockVariant",
       "props": ["language", "code", "label"]
+    },
+    {
+      "name": "TreeNode",
+      "vueType": "TreeNode",
+      "reactType": "TreeNode",
+      "props": ["id", "label", "description", "disabled", "children"]
+    },
+    {
+      "name": "CarouselItem",
+      "vueType": "CarouselItem",
+      "reactType": "CarouselItem",
+      "props": ["id", "label", "caption", "src", "alt"]
+    },
+    {
+      "name": "FileUploadItem",
+      "vueType": "FileUploadItem",
+      "reactType": "FileUploadItem",
+      "props": ["id", "name", "size", "type", "status", "progress", "error", "file"]
+    },
+    {
+      "name": "FileUploadRejection",
+      "vueType": "FileUploadRejection",
+      "reactType": "FileUploadRejection",
+      "props": ["file", "reason", "message"]
     }
   ],
   "literalUnions": [
@@ -1145,6 +1242,30 @@
       "name": "DialogRole",
       "vueType": "DialogRole",
       "reactType": "DialogRole"
+    },
+    {
+      "name": "TreeSelectionMode",
+      "vueType": "TreeSelectionMode",
+      "reactType": "TreeSelectionMode",
+      "tokenType": "TreeSelectionMode"
+    },
+    {
+      "name": "CarouselOrientation",
+      "vueType": "CarouselOrientation",
+      "reactType": "CarouselOrientation",
+      "tokenType": "CarouselOrientation"
+    },
+    {
+      "name": "FileUploadStatus",
+      "vueType": "FileUploadStatus",
+      "reactType": "FileUploadStatus",
+      "tokenType": "FileUploadStatus"
+    },
+    {
+      "name": "FileUploadRejectionReason",
+      "vueType": "FileUploadRejectionReason",
+      "reactType": "FileUploadRejectionReason",
+      "tokenType": "FileUploadRejectionReason"
     }
   ]
 }

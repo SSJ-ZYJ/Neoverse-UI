@@ -44,6 +44,7 @@ export const familyPages = {
     'forms-combobox',
     'forms-multiselect',
     'forms-date-picker',
+    'forms-file-upload',
     'controls-segmented-control',
     'forms-field-states',
   ],
@@ -87,6 +88,8 @@ export const familyPages = {
     'data-display-timeline',
     'data-display-step-flow',
     'data-display-data-table',
+    'data-display-tree',
+    'data-display-carousel',
   ],
   surfaces: [
     'materials-surface',
@@ -111,6 +114,11 @@ export const familyPages = {
     'composition-control-cluster',
     'composition-project-card',
     'composition-floating-toolbar',
+    'composition-data-management',
+    'composition-forms-auth',
+    'composition-media-gallery',
+    'composition-workspace-layout',
+    'composition-settings-panel',
   ],
   lab: ['lab-consumer-parity', 'giscus-themes'],
 } as const satisfies Record<FamilyId, readonly string[]>;
