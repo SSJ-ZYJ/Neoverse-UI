@@ -49,7 +49,9 @@ test('Colors offers separate palette and semantic previews without sideways scro
   }
 });
 
-test('the primitive palette reports the color painted by an overridden token', async ({ page }) => {
+test('the primitive palette reports the color painted by an overridden token', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
   await page.goto('/?lang=en#foundation-semantic-colors');
   await expect(page.locator('[data-color-swatch-variable]').first()).toBeVisible();
   await page.locator('html').evaluate((root) => {

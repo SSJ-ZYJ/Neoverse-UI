@@ -49,7 +49,9 @@ const storedTheme = (page: Page) =>
 
 test.describe('parity', () => {
   for (const theme of ['light', 'dark'] as const) {
-    test(`every React adapter renders inside the ${theme} theme`, async ({ page }) => {
+    test(`every React adapter renders inside the ${theme} theme`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -97,7 +99,9 @@ test.describe('parity', () => {
     await expect(selectedWeek.last()).toBeFocused();
   });
 
-  test('the explicit theme query wins over the system preference', async ({ page }) => {
+  test('the explicit theme query wins over the system preference', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
     await page.goto('/react-fixture?theme=light&lang=en');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -106,7 +110,9 @@ test.describe('parity', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
 
-  test('the fixture follows the system theme when no selection exists', async ({ page }) => {
+  test('the fixture follows the system theme when no selection exists', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await page.goto('/react-fixture?lang=en');
     await expect(page.locator('html')).not.toHaveAttribute('data-theme');
@@ -168,7 +174,9 @@ test.describe('parity', () => {
       .toBe('dark');
   });
 
-  test('Vue and React expose the same control names and roles', async ({ page }) => {
+  test('Vue and React expose the same control names and roles', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     for (const theme of ['light', 'dark'] as const) {
       for (const adapter of [
         { name: 'Vue', url: `/frame?theme=${theme}&lang=en&contract-fixtures=1#forms` },

@@ -3,6 +3,16 @@ import { familyPages } from '../../../apps/playground/src/features/catalogue/fam
 import { labFamilies } from '../../../apps/playground/src/features/catalogue/lab-families';
 
 const pagesPerTest = 3;
+const siblingPreviews = new Map<string, string>([
+  ['controls-icon-button', 'controls-action'],
+  ['forms-textarea', 'forms-select'],
+  ['status-feedback-notice', 'status-feedback-toast'],
+  ['data-display-step-flow', 'data-display-tabs'],
+  ['foundation-prose', 'typography-scale'],
+  ['foundation-motion-presence', 'foundation-motion-page'],
+  ['composition-project-card', 'composition-control-cluster'],
+  ['composition-reading', 'composition-docs-content-surface'],
+]);
 
 for (const family of labFamilies) {
   const batchCount = Math.ceil(familyPages[family.id].length / pagesPerTest);
@@ -17,6 +27,10 @@ for (const family of labFamilies) {
       const hashes = await links.evaluateAll((items: HTMLAnchorElement[]) =>
         items.map(({ hash }) => hash),
       );
+      const requiredHashes = familyPages[family.id]
+        .filter((id) => siblingPreviews.has(id))
+        .map((id) => `#${id}`);
+      expect(hashes).toEqual(expect.arrayContaining(requiredHashes));
       if (family.id === 'layout-elevation') hashes.push('#foundation-layout-shape');
       const batch = [...new Set(hashes)].filter((_, index) => index % batchCount === batchIndex);
       expect(batch.length).toBeGreaterThan(0);
@@ -29,6 +43,8 @@ for (const family of labFamilies) {
           );
           await expect(region).toBeVisible();
           await expect(page.locator(hash)).toHaveCount(1);
+          const sibling = siblingPreviews.get(hash.slice(1));
+          if (sibling) await expect(page.locator(`#${sibling}`)).toHaveCount(0);
           await expect(
             stage.locator('[data-design-lab-region="module"], [data-qa-matrix]'),
           ).toHaveCount(0);

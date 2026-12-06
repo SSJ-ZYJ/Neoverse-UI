@@ -23,7 +23,7 @@ Specs are organised by responsibility domain, not by individual component. The o
 
 - Add a spec only for an area that no existing spec owns, and register it in the testing registry in the same change.
 - A test title describes an observable user outcome: actor, action, expected result. Do not encode a CSS class or implementation detail.
-- Tests run in both Playwright projects (1920×1080 desktop and 390px touch). A layout-specific test skips itself with a stated reason.
+- Tests run in both Playwright projects (1920×1080 desktop and 390px touch) by default. Mark a viewport- and input-independent contract with `@desktop-baseline` to run it once under Chromium. Keep responsive layout, touch behavior, and viewport-sensitive alignment and clipping on the relevant projects. A layout-specific test skips itself with a stated reason.
 - Use computed-style and geometry assertions for deterministic contracts. Do not add screenshot baselines, pixel probes or animation-frame accounting.
 - Do not depend on English copy for automation; use `data-contract-*` or `data-specimen-*` markers.
 - A browser test must fail if its user-visible outcome breaks. A test that only proves wiring, source text or a default echoes something is removed.

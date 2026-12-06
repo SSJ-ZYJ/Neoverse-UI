@@ -35,7 +35,9 @@ test.describe('terminal', () => {
       .toBeLessThan(4);
   });
 
-  test('Vue: composition does not submit a half-finished command', async ({ page }) => {
+  test('Vue: composition does not submit a half-finished command', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#terminal', { waitUntil: 'domcontentloaded' });
     const terminal = page.locator('.ui-terminal-surface');
     const transcript = terminal.locator('.ui-terminal-transcript');
@@ -362,9 +364,9 @@ test.describe('terminal', () => {
     }
   });
 
-  test('Vue terminal commandline recognizes OS, shell, browser and runtime icons', async ({
-    page,
-  }) => {
+  test('Vue terminal commandline recognizes OS, shell, browser and runtime icons', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#terminal', { waitUntil: 'domcontentloaded' });
     const terminal = page.locator('.ui-terminal-surface');
     const promptHostSegment = terminal.locator(

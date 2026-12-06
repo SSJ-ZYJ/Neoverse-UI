@@ -19,9 +19,9 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
       await expectNoPageOverflow(page);
     });
 
-    test(`the inset preset separates from the canvas without a border in ${theme}`, async ({
-      page,
-    }) => {
+    test(`the inset preset separates from the canvas without a border in ${theme}`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
       await page.goto(`/frame?theme=${theme}&lang=en#materials`, {
         waitUntil: 'domcontentloaded',
       });
@@ -64,7 +64,9 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
       }
     });
 
-    test(`a neutral notice separates from a solid ${theme} canvas`, async ({ page }) => {
+    test(`a neutral notice separates from a solid ${theme} canvas`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
       await page.goto(`/?theme=${theme}&lang=en#status-feedback-notice`, {
         waitUntil: 'domcontentloaded',
       });
@@ -258,9 +260,9 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
   });
 });
 
-test('the React fixture wires the same three Glass tiers', { tag: '@chromium-materials' }, async ({
-  page,
-}) => {
+test('the React fixture wires the same three Glass tiers', {
+  tag: ['@chromium-materials', '@desktop-baseline'],
+}, async ({ page }) => {
   await page.goto('/react-fixture?theme=light&lang=en&contract-fixtures=1', {
     waitUntil: 'domcontentloaded',
   });
@@ -285,7 +287,7 @@ test('the React fixture wires the same three Glass tiers', { tag: '@chromium-mat
 });
 
 test('the browser transparency preference removes blur but preserves only opted-in edge strokes', {
-  tag: '@chromium-materials',
+  tag: ['@chromium-materials', '@desktop-baseline'],
 }, async ({ page }) => {
   await page.goto('/frame?theme=dark&lang=en#materials', { waitUntil: 'domcontentloaded' });
   const surface = page.locator('[data-surface="glass-elevated"]').first();
@@ -405,7 +407,9 @@ test('Vue resolves automatic surface roles without changing theme or explicit pr
   await expect(sample('solid')).toHaveCSS('backdrop-filter', 'none');
 });
 
-test('React uses the same Solid and explicit Glass material boundaries', async ({ page }) => {
+test('React uses the same Solid and explicit Glass material boundaries', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
   await page.goto('/react-fixture?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
   const sample = (role: string) => page.locator(`[data-contract-material="${role}"]`);
   for (const role of ['card', 'button', 'group']) {

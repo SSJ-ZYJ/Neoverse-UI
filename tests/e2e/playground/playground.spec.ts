@@ -226,26 +226,6 @@ test.describe('playground', () => {
     expect(rail.fraction).toBeLessThan(0.65);
     expect(Math.abs(rail.centerOffset)).toBeLessThan(0.5);
   });
-  for (const [selected, absent] of [
-    ['controls-icon-button', 'controls-action'],
-    ['forms-textarea', 'forms-select'],
-    ['status-feedback-notice', 'status-feedback-toast'],
-    ['data-display-step-flow', 'data-display-tabs'],
-    ['foundation-prose', 'typography-scale'],
-    ['foundation-motion-presence', 'foundation-motion-page'],
-    ['composition-project-card', 'composition-control-cluster'],
-    ['composition-reading', 'composition-docs-content-surface'],
-  ] as const) {
-    test(`opens only the selected specimen: ${selected}`, async ({ page }) => {
-      await page.goto(`/?lang=en#${selected}`, { waitUntil: 'domcontentloaded' });
-      await expect(
-        page.locator('[data-design-lab-region="specimen"], [data-design-lab-region="docs"]'),
-      ).toBeVisible();
-      await expect(page.locator(`#${selected}`)).toBeVisible();
-      await expect(page.locator(`#${absent}`)).toHaveCount(0);
-    });
-  }
-
   for (const [id, selector] of [
     ['controls-icon-button', '.ui-icon-button'],
     ['controls-action', '.ui-action'],
@@ -260,7 +240,9 @@ test.describe('playground', () => {
     ['forms-select', '.ui-select'],
     ['forms-field-states', '.ui-field'],
   ] as const) {
-    test(`a focused ${id} mounts only one representative component`, async ({ page }) => {
+    test(`a focused ${id} mounts only one representative component`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
       await page.goto(`/?lang=en#${id}`, { waitUntil: 'domcontentloaded' });
       const stage = page.locator('[data-design-lab-region="specimen"]');
       await expect(stage).toBeVisible();
@@ -269,9 +251,9 @@ test.describe('playground', () => {
     });
   }
 
-  test('the isolated frame keeps diagnostic backdrops and the complete form matrix', async ({
-    page,
-  }) => {
+  test('the isolated frame keeps diagnostic backdrops and the complete form matrix', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#forms', {
       waitUntil: 'domcontentloaded',
     });
@@ -321,7 +303,9 @@ test.describe('playground', () => {
     await expect(page.locator('[data-overlay-dropdown]')).toBeVisible();
   });
 
-  test('isolated QA routes retain the original complete galleries', async ({ page }) => {
+  test('isolated QA routes retain the original complete galleries', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#controls', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-design-lab-region="module"]')).toBeVisible();
     await expect(page.locator('#controls-icon-button')).toBeVisible();

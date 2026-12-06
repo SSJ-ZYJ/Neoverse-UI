@@ -29,7 +29,7 @@ Registration does not execute a test. Every `bun-test` or `vitest` file must add
 
 Cross-browser coverage is declared in `playwright.cross-browser.config.ts` and checked against the `tests/e2e` rows. The `scripts/gates/` checks are static repository checks, not tests; their inventory lives in [scripts/AGENTS.md](../../scripts/AGENTS.md).
 
-A test asserts an observable user outcome: a panel opens, focus returns, a value is submitted, a link navigates, a control keeps its token size. Geometry, color contrast and material-tier wiring stay as computed-style assertions because they are deterministic across engines and describe a contract. Pixel probes, screenshot baselines and animation-frame accounting were removed: genuine optical quality (directional light, chroma retention, refraction) is verified by manual acceptance against [Material standards](../architecture/material-standards.md), not by the e2e gate. Tests use both Playwright projects (1920×1080 desktop and 390px touch), and a test that only applies to one layout skips itself with a stated reason.
+A test asserts an observable user outcome: a panel opens, focus returns, a value is submitted, a link navigates, a control keeps its token size. Geometry, color contrast and material-tier wiring stay as computed-style assertions because they are deterministic across engines and describe a contract. Pixel probes, screenshot baselines and animation-frame accounting were removed: genuine optical quality (directional light, chroma retention, refraction) is verified by manual acceptance against [Material standards](../architecture/material-standards.md), not by the e2e gate. Tests use both Chromium projects (1920×1080 desktop and 390px touch) by default. Use `@desktop-baseline` only for a viewport- and input-independent contract, such as form serialization, semantic markup, theme resolution, or a renderer lifecycle check. The tag filters out its redundant touch-project execution; it does not affect Firefox, WebKit, or SwiftShader. Layout, touch, and viewport-sensitive overlay and Glass geometry retain their relevant projects. Set `NEOVERSE_UI_E2E_ALL_VIEWPORTS=1` to include the tagged cases in the touch project for diagnosis. A test that applies to only one layout skips itself with a stated reason.
 
 Use the narrowest layer that can detect the regression. Browser specs cover
 rendered layout, real interaction, and adapter integration, not fixture wiring
@@ -37,6 +37,9 @@ or a second copy of a unit assertion. Repeat a scenario across themes only when
 its expected appearance or behavior depends on the theme. For layout, sample
 the widths and languages that exercise distinct responsive behavior instead of
 running every theme, width, and language combination.
+Combine related assertions on the same fixture when they can share one
+navigation without changing the initial state required by the regression.
+Keep distinct engine, input, or rendering paths explicit.
 
 ## Browser specs
 
@@ -78,7 +81,7 @@ running every theme, width, and language combination.
 | `playground/playground.spec.ts` | Explorer disclosure and specimen search, theme and layout continuity on reload, preview persistence and reading position, browser history and deep links, drawer focus, responsive shell overflow |
 | `materials/material-switching.spec.ts` | Three-material desktop and touch switching, specimen form/zoom/scroll continuity, last-request-wins, appearance snapshot cleanup, Solid status and selection |
 | `playground/playground-stage.spec.ts` | Focused stage canvas, stage background switcher and persistence, specimen move handle and Home recentering, preview zoom, wheel zoom around the pointer, magnified pan without clipping the shadow, chrome and heading above a magnified preview |
-| `playground/playground-explorer-previews.spec.ts` | Each Explorer deep link opens one nonempty, independently sized preview |
+| `playground/playground-explorer-previews.spec.ts` | Each Explorer deep link opens one nonempty, independently sized preview; representative unrelated sibling previews stay unmounted |
 | `playground/playground-specimens.spec.ts` | Markdown article composition, material switching and typography, specimen title hierarchy, and focused and QA galleries |
 | `playground/playground-colors.spec.ts` | Primitive and semantic color previews, token overrides, and gallery overflow |
 | `playground/playground-composition.spec.ts` | Composition presets and reset without remounting, dynamic focus fallback, mobile composition drawer, preset geometry at representative widths in both languages, reduced motion, anchored overlay isolation and cleanup |
@@ -113,7 +116,7 @@ enters it, and then let the engine choose the next Tab stop.
 | --- | --- |
 | `bun run check` | Sequential quality gates, typecheck and all unit/contract tests |
 | `bun run test` | Workspace unit tests plus repository tooling tests |
-| `bun run test:e2e` | Build, then Chromium desktop and touch browser specs |
+| `bun run test:e2e` | Build, then Chromium desktop and touch browser specs; desktop baseline cases run once |
 | `bun run test:e2e:cross-browser` | Firefox and WebKit interaction specs |
 | `bun run test:glass:optics` | Software-rendered Aurora Glass optical diagnostics |
 | `bun run check:test-registry` | Browser spec and registry agreement |
