@@ -1,14 +1,26 @@
 <script setup lang="ts">
-import { type CalendarChoice, type CalendarPickerPart, focusCalendarChoice, navigateCalendarChoices } from '@neoverse-ui/overlay-runtime';
+import {
+  type CalendarChoice,
+  type CalendarPickerPart,
+  focusCalendarChoice,
+  navigateCalendarChoices,
+} from '@neoverse-ui/overlay-runtime';
 import { computed, onMounted, ref } from 'vue';
 import UiButton from '../actions/UiButton.vue';
 
-const props = defineProps<{ part: CalendarPickerPart; label: string; options: readonly CalendarChoice[]; value: number }>();
+const props = defineProps<{
+  part: CalendarPickerPart;
+  label: string;
+  options: readonly CalendarChoice[];
+  value: number;
+}>();
 const emit = defineEmits<{ choice: [value: number, source: HTMLButtonElement] }>();
 const list = ref<HTMLElement | null>(null);
-const active = computed(() => props.options.some((option) => !option.disabled && option.value === props.value)
-  ? props.value
-  : props.options.find((option) => !option.disabled)?.value);
+const active = computed(() =>
+  props.options.some((option) => !option.disabled && option.value === props.value)
+    ? props.value
+    : props.options.find((option) => !option.disabled)?.value,
+);
 onMounted(() => focusCalendarChoice(list.value));
 </script>
 

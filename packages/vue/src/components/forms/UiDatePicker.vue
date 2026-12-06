@@ -1,27 +1,31 @@
 <script setup lang="ts">
-import { attachLayoutSizeMotion, captureDepthTransition, stopDepthTransition } from '@neoverse-ui/motion';
+import {
+  attachLayoutSizeMotion,
+  captureDepthTransition,
+  stopDepthTransition,
+} from '@neoverse-ui/motion';
 import {
   type AnchoredOverlayOptions,
   type CalendarDateParts,
   type CalendarPickerPart,
   calendarDateBounds,
-  calendarDateParts as partsFromDate,
-  calendarDateString as toIso,
   calendarPeriodOptions,
   changeCalendarPeriod,
   clampCalendarDate,
-  parseCalendarDate as parseIso,
   focusElement,
   hideAnchoredOverlay,
   markPointerModality,
+  parseCalendarDate as parseIso,
+  calendarDateParts as partsFromDate,
   resolveCalendarWeekStart,
   showAnchoredOverlay,
+  calendarDateString as toIso,
 } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId } from 'vue';
 import type { DatePickerProps } from '../../types';
-import DatePickerPeriod from './DatePickerPeriod.vue';
 import DatePickerChoices from './DatePickerChoices.vue';
+import DatePickerPeriod from './DatePickerPeriod.vue';
 import { resolveAriaInvalid } from './form-control';
 import { useFormOverlayPortal } from './form-overlay-portal';
 
@@ -78,9 +82,11 @@ const period = computed(() =>
 );
 const weekStart = computed(() => resolveCalendarWeekStart(props.firstDayOfWeek, props.locale));
 const monthLabel = computed(() =>
-  new Intl.DateTimeFormat(props.locale, { month: 'long', year: 'numeric', calendar: 'gregory' }).format(
-    new Date(view.value.year, view.value.month, 1),
-  ),
+  new Intl.DateTimeFormat(props.locale, {
+    month: 'long',
+    year: 'numeric',
+    calendar: 'gregory',
+  }).format(new Date(view.value.year, view.value.month, 1)),
 );
 const fieldLabel = computed(() => {
   const parts = selectedParts.value;
@@ -102,7 +108,10 @@ const cells = computed(() => {
   const first = new Date(view.value.year, view.value.month, 1);
   const offset = (first.getDay() - weekStart.value + 7) % 7;
   const start = new Date(view.value.year, view.value.month, 1 - offset);
-  const dateFormatter = new Intl.DateTimeFormat(props.locale, { dateStyle: 'full', calendar: 'gregory' });
+  const dateFormatter = new Intl.DateTimeFormat(props.locale, {
+    dateStyle: 'full',
+    calendar: 'gregory',
+  });
   return Array.from({ length: 42 }, (_, index) => {
     const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
     const parts = partsFromDate(date);
@@ -167,7 +176,8 @@ async function syncOverlay(value: boolean) {
 
 function focusDay(iso: string) {
   void nextTick().then(() => {
-    if (open.value) focusElement(popoverRef.value?.ownerDocument.getElementById(`${dialogId}-day-${iso}`));
+    if (open.value)
+      focusElement(popoverRef.value?.ownerDocument.getElementById(`${dialogId}-day-${iso}`));
   });
 }
 
@@ -273,7 +283,8 @@ const choices = computed(() => ({
 
 function togglePart(next: CalendarPickerPart) {
   const target = part.value === next ? null : next;
-  const rank = (view: CalendarPickerPart | null) => view === 'year' ? 0 : view === 'month' ? 1 : 2;
+  const rank = (view: CalendarPickerPart | null) =>
+    view === 'year' ? 0 : view === 'month' ? 1 : 2;
   const journey = captureDepthTransition(viewRef.value, depthLayer.value, {
     direction: rank(target) > rank(part.value) ? 'forward' : 'backward',
   });
@@ -386,7 +397,13 @@ onBeforeUnmount(() => {
 
           <div :id="`${dialogId}-body`" class="ui-date-picker__body">
             <div ref="viewRef">
-              <DatePickerChoices v-if="part" :part="part" :key="part" v-bind="choices[part]" @choice="choosePart" />
+              <DatePickerChoices
+                v-if="part"
+                :part="part"
+                :key="part"
+                v-bind="choices[part]"
+                @choice="choosePart"
+              />
               <table v-else class="ui-date-picker__grid" @keydown="onGridKeydown">
                 <thead>
                   <tr>

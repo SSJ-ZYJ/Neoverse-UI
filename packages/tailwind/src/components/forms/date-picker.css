@@ -261,8 +261,8 @@
     }
 
     .ui-date-picker__popover.nv-presence[data-neoverse-overlay-layer='document']:not(
-      .ui-overlay-panel--fallback-open
-    ) {
+        .ui-overlay-panel--fallback-open
+      ) {
       transition:
         opacity var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing)
         var(--neoverse-date-picker-content-exit),
@@ -277,8 +277,9 @@
     }
 
     .ui-date-picker__popover.nv-presence[data-neoverse-overlay-layer='document']:not(
-      .ui-overlay-panel--fallback-open
-    ) > * {
+        .ui-overlay-panel--fallback-open
+      )
+      > * {
       opacity: 0;
     }
   }
