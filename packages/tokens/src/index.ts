@@ -18,6 +18,12 @@ export type { MultiselectToken } from './components/forms/multiselect.js';
 export type { OtpInputToken } from './components/forms/otp-input.js';
 export type { SearchBoxToken } from './components/forms/search-box.js';
 export type { SliderToken } from './components/forms/slider.js';
+export {
+  clampSplitPaneSize,
+  type SplitPaneOrientation,
+  type SplitPaneToken,
+  splitPaneLayoutStyle,
+} from './components/layout/split-pane.js';
 export type { BreadcrumbToken } from './components/navigation/breadcrumb.js';
 export type { DockToken } from './components/navigation/dock.js';
 export type { NavigationItemToken } from './components/navigation/navigation-item.js';
@@ -99,11 +105,19 @@ export {
   type AppShellPlacementMode,
   appShellLayoutStyle,
   containerLayoutStyle,
+  type GridRowSpan,
+  type GridSpan,
+  gridItemLayoutStyle,
   gridLayoutStyle,
+  type LayoutAlign,
   type LayoutDirection,
   type LayoutElement,
+  type LayoutGridFlow,
+  type LayoutGridJustify,
+  type LayoutJustify,
   type LayoutResponsiveTarget,
   type LayoutWidth,
+  type LayoutWrap,
   normalizeAppShellPlacement,
   type ResponsiveValue,
   stackLayoutStyle,

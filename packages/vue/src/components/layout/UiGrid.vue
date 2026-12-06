@@ -5,7 +5,16 @@ import type { GridProps } from '../../types/layout';
 
 const props = defineProps<GridProps>();
 const layout = computed(() =>
-  gridLayoutStyle({ columns: props.columns, minColumnWidth: props.minColumnWidth, gap: props.gap }),
+  gridLayoutStyle({
+    columns: props.columns,
+    minColumnWidth: props.minColumnWidth,
+    gap: props.gap,
+    rowGap: props.rowGap,
+    columnGap: props.columnGap,
+    align: props.align,
+    justify: props.justify,
+    flow: props.flow,
+  }),
 );
 </script>
 

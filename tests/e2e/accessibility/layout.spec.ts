@@ -445,3 +445,57 @@ for (const fixture of [
     await expect(root).toHaveCSS('box-shadow', 'none');
   });
 }
+
+for (const fixture of [
+  { framework: 'Vue', path: '/frame?theme=light&lang=en#layout-split-pane' },
+  { framework: 'React', path: '/react-fixture?theme=light&lang=en&contract-fixtures=1' },
+]) {
+  test(`${fixture.framework} split pane resizes via pointer and keyboard, clamps minimums, restores on Enter/double-click, and stacks narrowly`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(fixture.path, { waitUntil: 'domcontentloaded' });
+    const splitRoot = page.locator('[data-contract-split-pane-root]').first();
+    await expect(splitRoot).toBeVisible();
+    const separator = splitRoot.getByRole('separator');
+    await expect(separator).toBeVisible();
+    await expect(separator).toHaveAttribute('aria-valuenow', '38');
+
+    await separator.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(separator).toHaveAttribute('aria-valuenow', '42');
+    await page.keyboard.press('End');
+    await expect(separator).toHaveAttribute('aria-valuenow', '75');
+    await page.keyboard.press('Home');
+    await expect(separator).toHaveAttribute('aria-valuenow', '20');
+    await page.keyboard.press('Enter');
+    await expect(separator).toHaveAttribute('aria-valuenow', '38');
+
+    const rootBox = await splitRoot.boundingBox();
+    const sepBox = await separator.boundingBox();
+    expect(rootBox).not.toBeNull();
+    expect(sepBox).not.toBeNull();
+    if (rootBox && sepBox) {
+      const startX = sepBox.x + sepBox.width / 2;
+      const startY = sepBox.y + sepBox.height / 2;
+      await page.mouse.move(startX, startY);
+      await page.mouse.down();
+      await page.mouse.move(rootBox.x + rootBox.width * 0.62, startY);
+      await page.mouse.up();
+      const afterDrag = Number(await separator.getAttribute('aria-valuenow'));
+      expect(afterDrag).toBeGreaterThanOrEqual(55);
+      expect(afterDrag).toBeLessThanOrEqual(70);
+
+      await separator.dblclick();
+      await expect(separator).toHaveAttribute('aria-valuenow', '38');
+    }
+
+    if (fixture.framework === 'React') {
+      await page.setViewportSize({ width: 520, height: 900 });
+      await expect(separator).toBeHidden();
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await expect(separator).toBeVisible();
+      await expect(separator).toHaveAttribute('aria-valuenow', '38');
+    }
+  });
+}

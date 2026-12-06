@@ -97,6 +97,26 @@ export {
   replayPresence,
 } from './presence/presence.js';
 export type {
+  ScrollRevealHandle,
+  ScrollRevealOptions,
+  ScrollRevealState,
+} from './presence/scroll-reveal.js';
+export {
+  attachScrollReveal,
+  motionStaticAttribute,
+  resolveScrollRoot,
+  scrollRevealAttribute,
+  scrollRevealDistanceAttribute,
+  scrollRevealFadeAttribute,
+  scrollRootAttribute,
+} from './presence/scroll-reveal.js';
+export type {
+  MotionStaggerHandle,
+  MotionStaggerOptions,
+  MotionStaggerTrigger,
+} from './presence/stagger.js';
+export { applyMotionStagger } from './presence/stagger.js';
+export type {
   AppearanceTransitionKind,
   AppearanceTransitionOptions,
 } from './transitions/appearance-transition.js';

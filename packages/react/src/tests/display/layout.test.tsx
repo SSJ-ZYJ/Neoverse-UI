@@ -6,8 +6,10 @@ import {
   UiDataTable,
   UiDatePicker,
   UiGrid,
+  UiGridItem,
   UiScrollArea,
   UiSidebar,
+  UiSplitPane,
   UiStack,
 } from '../../index.js';
 
@@ -202,4 +204,55 @@ test('container query props produce the CSS scope and target in static markup', 
   expect(markup).toContain('class="ui-layout-container ui-layout-query-scope"');
   expect(markup.match(/data-nv-layout-responsive="container"/g)).toHaveLength(2);
   expect(markup).not.toMatch(/queryScope|responsiveTo/);
+});
+
+test('grid items, alignment props, sticky shell, and split pane render SSR contracts cleanly', () => {
+  const markup = renderToStaticMarkup(
+    <UiContainer queryScope>
+      <UiAppShell responsiveTo="container" stickyHeader header={<header>Bar</header>}>
+        <UiGrid
+          responsiveTo="container"
+          columns={{ base: 1, md: 4 }}
+          rowGap={6}
+          columnGap={2}
+          align="center"
+          justify="start"
+          flow="row-dense"
+        >
+          <UiGridItem colSpan={{ base: 'full', md: 2 }} rowSpan={2} colStart={{ md: 2 }}>
+            Featured
+          </UiGridItem>
+        </UiGrid>
+        <UiStack direction={{ md: 'row' }} align="center" justify="between" wrap="wrap">
+          <span>One</span>
+          <span>Two</span>
+        </UiStack>
+        <UiSplitPane
+          defaultSize={35}
+          minPrimary={20}
+          minSecondary={25}
+          stackBelow="md"
+          responsiveTo="container"
+          ariaLabel="Split workspace"
+          primary={<div>Primary pane</div>}
+          secondary={<div>Secondary pane</div>}
+        />
+      </UiAppShell>
+    </UiContainer>,
+  );
+  expect(markup).toContain('data-nv-shell-sticky-header=""');
+  expect(markup).toContain('--nv-layout-row-gap-base:var(--neoverse-space-6)');
+  expect(markup).toContain('--nv-layout-flow:row dense');
+  expect(markup).toContain('ui-layout-grid-item');
+  expect(markup).toContain('--nv-layout-col-end-md:span 2');
+  expect(markup).toContain('--nv-layout-justify-base:space-between');
+  expect(markup).toContain('--nv-layout-wrap-base:wrap');
+  expect(markup).toContain('role="separator"');
+  expect(markup).toContain('aria-orientation="vertical"');
+  expect(markup).toContain('aria-valuemin="20"');
+  expect(markup).toContain('aria-valuemax="75"');
+  expect(markup).toContain('aria-valuenow="35"');
+  expect(markup).toContain('data-nv-split-stack-below="md"');
+  expect(markup).toContain('--nv-layout-split-primary:35fr');
+  expect(markup).toContain('--nv-layout-split-secondary:65fr');
 });

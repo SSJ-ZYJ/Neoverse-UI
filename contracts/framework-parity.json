@@ -5,20 +5,60 @@
       "name": "UiAppShell",
       "vueType": "AppShellProps",
       "reactType": "UiAppShellProps",
-      "props": ["gap", "sidebarPlacement", "asidePlacement"],
+      "props": ["gap", "sidebarPlacement", "asidePlacement", "responsiveTo", "stickyHeader"],
       "slots": { "header": "header", "sidebar": "sidebar", "aside": "aside", "footer": "footer" }
     },
     {
       "name": "UiGrid",
       "vueType": "GridProps",
       "reactType": "UiGridProps",
-      "props": ["as", "columns", "minColumnWidth", "gap", "responsiveTo"]
+      "props": [
+        "as",
+        "columns",
+        "minColumnWidth",
+        "gap",
+        "rowGap",
+        "columnGap",
+        "align",
+        "justify",
+        "flow",
+        "responsiveTo"
+      ]
+    },
+    {
+      "name": "UiGridItem",
+      "vueType": "GridItemProps",
+      "reactType": "UiGridItemProps",
+      "props": ["as", "colSpan", "rowSpan", "colStart", "align", "justify", "responsiveTo"]
+    },
+    {
+      "name": "UiSplitPane",
+      "vueType": "SplitPaneProps",
+      "reactType": "UiSplitPaneProps",
+      "props": [
+        "defaultSize",
+        "minPrimary",
+        "minSecondary",
+        "step",
+        "orientation",
+        "stackBelow",
+        "responsiveTo",
+        "disabled",
+        "ariaLabel"
+      ],
+      "aliases": {
+        "size": ["modelValue", "size"]
+      },
+      "slots": {
+        "primary": "primary",
+        "secondary": "secondary"
+      }
     },
     {
       "name": "UiStack",
       "vueType": "StackProps",
       "reactType": "UiStackProps",
-      "props": ["as", "direction", "gap", "responsiveTo"]
+      "props": ["as", "direction", "gap", "align", "justify", "wrap", "responsiveTo"]
     },
     {
       "name": "UiContainer",
@@ -200,6 +240,47 @@
       "vueType": "PresenceProps",
       "reactType": "UiPresenceProps",
       "props": ["show", "variant", "origin", "as"]
+    },
+    {
+      "name": "UiReveal",
+      "vueType": "RevealProps",
+      "reactType": "UiRevealProps",
+      "props": [
+        "as",
+        "variant",
+        "fade",
+        "distance",
+        "threshold",
+        "rootMargin",
+        "once",
+        "delay",
+        "disabled"
+      ]
+    },
+    {
+      "name": "UiStagger",
+      "vueType": "StaggerProps",
+      "reactType": "UiStaggerProps",
+      "props": [
+        "as",
+        "variant",
+        "step",
+        "max",
+        "delay",
+        "fade",
+        "distance",
+        "trigger",
+        "once",
+        "threshold",
+        "rootMargin",
+        "disabled"
+      ]
+    },
+    {
+      "name": "UiCollapse",
+      "vueType": "CollapseProps",
+      "reactType": "UiCollapseProps",
+      "props": ["open", "animate", "as"]
     },
     {
       "name": "UiPopover",

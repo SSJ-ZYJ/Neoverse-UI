@@ -341,15 +341,39 @@ mobile-first breakpoints before hydration and after resize.
 - UiGrid accepts either columns (integer from 1 through 12) or minColumnWidth
   (positive rem length up to 80rem). The former creates equal shrinkable tracks;
   the latter fits as many tracks as the available width allows without setting
-  a child minimum wider than its parent. The default is one column.
-- UiStack accepts a direction of row or column, defaulting to column. Both
-  UiGrid and UiStack accept gap as a space token from 0 through 32, defaulting
-  to token 4. Columns, direction and gap accept scalars or responsive objects
-  with base, sm, md, lg, xl and 2xl. Missing keys retain the previous value
-  and unknown keys are rejected.
+  a child minimum wider than its parent. The default is one column. Optional
+  `rowGap`, `columnGap`, `align`, `justify`, and `flow` (`row`, `column`,
+  `row-dense`, `column-dense`) refine track alignment and packing without
+  leaking custom properties into nested grids.
+- `UiGridItem` provides declarative responsive placement inside `UiGrid` via
+  `colSpan` (`1` through `12` or `'full'`), `rowSpan` (`1` through `12` or
+  `'auto'`), `colStart` (`1` through `13` or `'auto'`), `align`, and `justify`.
+  Items inside a container-responsive grid automatically follow the same
+  `nv-layout` container query scope unless `responsiveTo="viewport"` is set.
+- UiStack accepts a direction of row or column (defaulting to column) plus
+  responsive `align`, `justify`, and `wrap` (`nowrap`, `wrap`, `wrap-reverse`).
+  Both UiGrid and UiStack accept gap as a space token from 0 through 32,
+  defaulting to token 4. Responsive objects accept `base`, `sm`, `md`, `lg`,
+  `xl`, and `2xl`; missing keys retain the previous value and unknown keys are
+  rejected.
 - UiContainer accepts the shared width roles sm through 2xl, reading, wide or
   full. Default width is lg; padded=false removes the logical inline gutter.
   UiContainer does not establish a CSS query container unless queryScope is set.
+- `UiSplitPane` arranges `primary` and `secondary` panes with a draggable,
+  keyboard-accessible `role="separator"` handle (`Arrow` keys, `Shift` 5x step,
+  `PageUp`/`PageDown`, `Home`/`End` bounds, and `Enter` or double-click layout
+  restore to `defaultSize`). Minimum percentages (`minPrimary`, `minSecondary`)
+  clamp both pointer and keyboard input using complementary `fr` tracks so the
+  handle never causes overflow. Setting `stackBelow` (with viewport or
+  `responsiveTo="container"` queries) stacks horizontal panes on narrow widths
+  and restores the saved split ratio when space returns.
+- Shared CSS-first layout helpers cover aspect ratios (`.ui-aspect-ratio` with
+  `data-nv-aspect` presets or `--nv-aspect-ratio`), sticky regions
+  (`.ui-sticky-top`, `.ui-sticky-bottom`, `.ui-sticky-below-header` layered via
+  `--neoverse-layout-layer-sticky`), and responsive visibility for both
+  viewports (`data-nv-show-from` / `data-nv-hide-from`) and named containers
+  (`data-nv-container-show-from` / `data-nv-container-hide-from`, failing open
+  when no `nv-layout` scope exists).
 - Native structural elements can be selected using as; source order,
   keyboard navigation and material remain the caller's responsibility.
 
@@ -408,9 +432,11 @@ containment, choose a material, animate window resizing, or operate an
 overlay. Compose UiSidebar, UiDrawer, UiDock and UiScrollArea as needed;
 the caller owns their open state and motion.
 
-When adapting an existing sticky header, apply sticky positioning to the
-shell's `ui-app-shell__header` region rather than to a child inside that
-short wrapper. The shell itself does not set sticky positioning.
+When adapting an existing sticky header, either set `stickyHeader` on
+`UiAppShell` (which pins `.ui-app-shell__header` at `--neoverse-layout-layer-sticky`)
+or apply sticky positioning directly to `.ui-app-shell__header`. Passing
+`responsiveTo="container"` switches the shell's `lg` and `xl` rules from
+viewport media queries to the nearest named `nv-layout` container query scope.
 
 To change placement without replacing content, set `sidebarPlacement` or
 `asidePlacement` to `'stack'`, `'side'`, or `'auto'`. A scalar applies
@@ -540,7 +566,9 @@ Tailwind component styles apply the blink to form and terminal caret bars and
 own their appearance. The component stylesheet imports Motion CSS before its
 component rules, including when imported directly.
 
-Mounted disclosure regions use the reusable `animateDisclosure()` primitive. It animates one region between zero and its natural height on the `state` role, applies `hidden`/`inert`/`aria-hidden` while closed, continues from the visible frame when reversed, and restores the consumer's inline `height` and `overflow` when it settles. The Motion Disclosure specimen and the Explorer family lists use it.
+Mounted disclosure regions use the reusable `animateDisclosure()` primitive. It animates one region between zero and its natural height on the `state` role, applies `hidden`/`inert`/`aria-hidden` while closed, continues from the visible frame when reversed, and restores the consumer's inline `height` and `overflow` when it settles. The Motion Disclosure specimen, `UiCollapse`, and the Explorer family lists use it.
+
+Scroll-triggered reveals and sequential list/card staggers build on the same presence presets without adding a second animation engine. `attachScrollReveal()` and `applyMotionStagger()` (exposed declaratively in Vue and React as `UiReveal` and `UiStagger`) leave content visible in SSR and without JavaScript, observe the viewport or nearest `[data-neoverse-scroll-root]` container, reveal immediately on descendant `focusin` or `prefers-reduced-motion`, and release transitional styles on settle so Aurora Glass surfaces keep uninterrupted backdrop sampling. Vue and React also expose lifecycle wrappers `useScopedLayoutReflow`, `useSharedElementTransition` (with `sharedElementAttrs`), and `useLayoutWidthMotion`. JS-driven scroll-linked parallax is intentionally omitted from 0.6.0 because per-frame scroll transforms conflict with Aurora Glass backdrop/edge stability and cross-browser CSS scroll-driven animations remain uneven.
 
 Cross-replacement handoffs (such as replacing a pre-paint startup shell or skeleton subtree with mounted content) use `captureLayoutHandoff()` and `reconcileLayoutHandoff()` keyed by `data-neoverse-layout-handoff`. Regions marked `data-neoverse-layout-handoff-resize` animate their block size on the `spatial` role first so flow siblings ride along without double displacement, while residual position deltas FLIP-glide with additive transforms and no opacity layers.
 

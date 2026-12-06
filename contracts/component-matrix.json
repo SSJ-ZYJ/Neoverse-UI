@@ -47,6 +47,36 @@
       "evidence": ["tests/e2e/accessibility/layout.spec.ts"]
     },
     {
+      "name": "UiGridItem",
+      "material": ["none"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/accessibility/layout.spec.ts"]
+    },
+    {
+      "name": "UiSplitPane",
+      "material": ["inherited"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/accessibility/layout.spec.ts"]
+    },
+    {
       "name": "UiStack",
       "material": ["none"],
       "track": "canonical-shared",
@@ -495,6 +525,66 @@
         "visual": "pending",
         "consumer": "pending"
       }
+    },
+    {
+      "name": "UiReveal",
+      "material": ["inherited"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/motion/src/scroll-reveal.test.ts",
+        "packages/vue/src/tests/runtime/declarative-motion.test.ts",
+        "packages/react/src/tests/runtime/declarative-motion.test.tsx",
+        "tests/e2e/motion/motion.spec.ts"
+      ]
+    },
+    {
+      "name": "UiStagger",
+      "material": ["none"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/motion/src/stagger.test.ts",
+        "packages/vue/src/tests/runtime/declarative-motion.test.ts",
+        "packages/react/src/tests/runtime/declarative-motion.test.tsx",
+        "tests/e2e/motion/motion.spec.ts"
+      ]
+    },
+    {
+      "name": "UiCollapse",
+      "material": ["inherited"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/motion/src/disclosure.test.ts",
+        "packages/vue/src/tests/runtime/declarative-motion.test.ts",
+        "packages/react/src/tests/runtime/declarative-motion.test.tsx",
+        "tests/e2e/motion/motion.spec.ts"
+      ]
     },
     {
       "name": "UiPopover",

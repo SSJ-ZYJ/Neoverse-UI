@@ -10,6 +10,7 @@ export const docsCanvasHashes = [
   'layout-shape-spacing',
   'layout-primitives',
   'layout-container-query',
+  'layout-split-pane',
   'layout-app-shell',
   'layout-schema',
   'layout-reflow',
@@ -21,6 +22,7 @@ export const docsCanvasHashes = [
   'materials-foundation',
   'materials-presets',
   'foundation-motion',
+  'foundation-motion-declarative',
   'foundation-motion-page',
   'content-callout',
   'foundation-prose',
@@ -35,11 +37,13 @@ export const docsCanvasHashes = [
 ] as const;
 
 export const wideDocsCanvasHashes = [
+  'layout-split-pane',
   'layout-app-shell',
   'layout-schema',
   'materials-core',
   'materials-foundation',
   'materials-presets',
+  'foundation-motion-declarative',
   'foundation-motion-page',
   'composition-standard-mode',
   'composition-accessibility-mode',

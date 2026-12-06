@@ -12,6 +12,7 @@ const sourceFiles = [
   'foundation/typography.css',
   'foundation/geometry.css',
   'foundation/layout.css',
+  'components/layout/split-pane.css',
   'components/actions/shared-control.css',
   'components/actions/button.css',
   'components/actions/action.css',

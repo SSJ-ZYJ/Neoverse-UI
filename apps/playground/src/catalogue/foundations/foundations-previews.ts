@@ -24,6 +24,7 @@ const LayoutPrimitivesExample = lazyComponent(
 );
 const LayoutQueryExample = lazyComponent(() => import('../layout/LayoutQueryExample.vue'));
 const LayoutSchemaExample = lazyComponent(() => import('../layout/LayoutSchemaExample.vue'));
+const SplitPaneExample = lazyComponent(() => import('../layout/SplitPaneExample.vue'));
 const AppShellExample = lazyComponent(() => import('../layout/AppShellExample.vue'));
 const LayoutRolesExample = lazyComponent(() => import('../layout/LayoutRolesExample.vue'));
 const ProseExample = lazyComponent(() => import('./ProseExample.vue'));
@@ -159,6 +160,11 @@ export const applicationShell = withPreload(
 export const layoutSchema = withPreload(
   (locale: Locale): VNode => h(LayoutSchemaExample, { locale }),
   LayoutSchemaExample,
+);
+
+export const layoutSplitPane = withPreload(
+  (locale: Locale): VNode => h(SplitPaneExample, { locale }),
+  SplitPaneExample,
 );
 
 export function radius(locale: Locale): VNode {

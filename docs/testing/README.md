@@ -63,6 +63,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `components/tag.spec.ts` | Tag semantic frame colors, neutral ink across variants, and selected-border deepening |
 | `components/terminal.spec.ts` | Transcript composition, suggestions, IME guard, tail following, reader intent |
 | `motion/motion.spec.ts` | List reorder, entrance replay, page transitions, page dissolve, disclosure expansion and collapse, React presence exit, reduced motion, layout width on a language switch, theme reveal reversal and thumb color continuity |
+| `motion/declarative-motion.spec.ts` | Declarative scroll reveal, stagger waves, mounted collapse guards, and shared-element transitions in Vue and React |
 | `motion/multiselect-tags.spec.ts` | MultiSelect tag entry, in-place exit, and keyboard removal in both adapters |
 | `motion/layout-size.spec.ts` | Card and visible surface size-motion participation, outer-card height animation without locking nested control labels, and terminal root opt-out with scoped expand motion |
 | `motion/motion-hierarchy.spec.ts` | Promoted Motion section, right-hand Inspector category switching, distinct-scene zero-flash transitions |

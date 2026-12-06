@@ -214,6 +214,7 @@ test('keeps the foundation page set represented in the catalogue registry', () =
     'foundation-layout-shape',
     'layout-shape-spacing',
     'layout-primitives',
+    'layout-split-pane',
     'layout-container-query',
     'layout-app-shell',
     'layout-schema',
@@ -224,6 +225,7 @@ test('keeps the foundation page set represented in the catalogue registry', () =
     'foundation-motion-presence',
     'foundation-motion-playground',
     'foundation-motion-disclosure',
+    'foundation-motion-declarative',
     'layout-reflow',
     'foundation-motion-page',
   ]);

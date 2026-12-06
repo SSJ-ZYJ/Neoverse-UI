@@ -17,7 +17,12 @@ const aside = computed(() => normalizeAppShellPlacement(props.asidePlacement));
 </script>
 
 <template>
-  <div class="ui-app-shell" :style="style">
+  <div
+    class="ui-app-shell"
+    :data-nv-layout-responsive="props.responsiveTo === 'container' ? 'container' : undefined"
+    :data-nv-shell-sticky-header="props.stickyHeader ? '' : undefined"
+    :style="style"
+  >
     <div v-if="$slots.header" class="ui-app-shell__header"><slot name="header" /></div>
     <div class="ui-app-shell__body">
       <div

@@ -1,6 +1,7 @@
 import {
   type AppShellPlacement,
   appShellLayoutStyle,
+  type LayoutResponsiveTarget,
   normalizeAppShellPlacement,
   type SpaceToken,
 } from '@neoverse-ui/tokens';
@@ -11,6 +12,8 @@ export type UiAppShellProps = ComponentPropsWithRef<'div'> & {
   gap?: SpaceToken;
   sidebarPlacement?: AppShellPlacement;
   asidePlacement?: AppShellPlacement;
+  responsiveTo?: LayoutResponsiveTarget;
+  stickyHeader?: boolean;
   header?: ReactNode;
   sidebar?: ReactNode;
   aside?: ReactNode;
@@ -29,6 +32,8 @@ export function UiAppShell({
   children,
   aside,
   asidePlacement,
+  responsiveTo,
+  stickyHeader,
   footer,
   className,
   style,
@@ -40,6 +45,8 @@ export function UiAppShell({
     <div
       {...rest}
       className={mergeClassNames('ui-app-shell', className)}
+      data-nv-layout-responsive={responsiveTo === 'container' ? 'container' : undefined}
+      data-nv-shell-sticky-header={stickyHeader ? '' : undefined}
       style={{ ...appShellLayoutStyle(gap), ...style }}
     >
       {isSupplied(header) && <div className="ui-app-shell__header">{header}</div>}

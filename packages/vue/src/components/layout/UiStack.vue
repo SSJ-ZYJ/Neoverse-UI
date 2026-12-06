@@ -4,7 +4,15 @@ import { computed } from 'vue';
 import type { StackProps } from '../../types/layout';
 
 const props = defineProps<StackProps>();
-const layout = computed(() => stackLayoutStyle({ direction: props.direction, gap: props.gap }));
+const layout = computed(() =>
+  stackLayoutStyle({
+    direction: props.direction,
+    gap: props.gap,
+    align: props.align,
+    justify: props.justify,
+    wrap: props.wrap,
+  }),
+);
 </script>
 
 <template>

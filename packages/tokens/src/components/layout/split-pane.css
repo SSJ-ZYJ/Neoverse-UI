@@ -1,0 +1,13 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-split-pane-handle-size: var(--neoverse-space-2);
+    --neoverse-split-pane-line-size: var(--neoverse-border-width-thin);
+    --neoverse-split-pane-grip-length: var(--neoverse-space-8);
+    --neoverse-split-pane-grip-thickness: var(--neoverse-space-1);
+    --neoverse-split-pane-line-color: var(--neoverse-color-border-subtle);
+    --neoverse-split-pane-grip-color: var(--neoverse-color-border-strong);
+    --neoverse-split-pane-grip-hover-color: var(--neoverse-color-text-muted);
+    --neoverse-split-pane-grip-active-color: var(--neoverse-color-accent-primary);
+    --neoverse-split-pane-handle-hover-background: var(--neoverse-control-ghost-hover-background);
+  }
+}

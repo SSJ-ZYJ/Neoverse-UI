@@ -188,7 +188,39 @@ await animation.finished;
 ```
 
 The Design Lab uses it for Explorer specimen leaves and demonstrates it in the
-Motion module's Disclosure motion specimen.
+Motion module's Disclosure motion specimen. Vue and React expose `UiCollapse`
+as a declarative wrapper around `animateDisclosure`.
+
+## Scroll reveal and stagger
+
+`attachScrollReveal(element, options)` and `applyMotionStagger(container, options)`
+reuse the shared presence presets (`data-neoverse-motion`) and enter timing tokens
+for scroll-triggered entrances and sequential list/card waves.
+
+```ts
+import { applyMotionStagger, attachScrollReveal } from '@neoverse-ui/motion';
+
+const reveal = attachScrollReveal(section, { variant: 'rise', threshold: 0.2, once: true });
+const stagger = applyMotionStagger(grid, { variant: 'rise', step: 40, trigger: 'visible' });
+// Dispose on unmount to disconnect observers and restore element attributes.
+reveal.dispose();
+stagger.dispose();
+```
+
+- **SSR and no-JS accessibility**: content renders visible in static HTML without
+  `opacity: 0`; pending state is applied only after client mount when motion is
+  enabled and `IntersectionObserver` is available.
+- **Focus and reduced motion**: keyboard focus (`focusin`) on a pending subtree
+  or `prefers-reduced-motion: reduce` reveals the region immediately.
+- **Scroll containers**: mark custom scrolling containers with
+  `data-neoverse-scroll-root` (`scrollRootAttribute`) or pass `root` explicitly.
+- **Glass compatibility**: set `fade: false` when opacity transitions should not
+  wrap Aurora Glass; settled reveals return to `data-neoverse-reveal="visible"`
+  with no lingering transform, filter, or opacity layer.
+- Vue and React expose declarative `UiReveal` and `UiStagger` components along
+  with `useScopedLayoutReflow`, `useSharedElementTransition`, and
+  `useLayoutWidthMotion`. Continuous JS scroll-linked parallax is intentionally
+  excluded to preserve Glass optical stability and frame budgets.
 
 ## Appearance and control size transitions
 

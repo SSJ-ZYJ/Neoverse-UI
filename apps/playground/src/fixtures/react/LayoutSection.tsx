@@ -4,8 +4,10 @@ import {
   UiDataTable,
   UiDatePicker,
   UiGrid,
+  UiGridItem,
   UiScrollArea,
   UiSidebar,
+  UiSplitPane,
   UiStack,
 } from '@neoverse-ui/react';
 import { useState } from 'react';
@@ -66,8 +68,29 @@ export default function LayoutSection() {
             <span>Stack A</span>
             <span>Stack B</span>
           </UiStack>
+          <UiGrid columns={{ base: 1, md: 3 }} gap={4} data-contract-layout-span-grid>
+            <UiGridItem colSpan={{ base: 'full', md: 2 }} data-react-adapter="UiGridItem">
+              <UiCard>Spanning feature</UiCard>
+            </UiGridItem>
+            <UiGridItem>
+              <UiCard>Side tile</UiCard>
+            </UiGridItem>
+          </UiGrid>
         </UiStack>
       </UiContainer>
+      <div data-contract-split-pane data-react-adapter="UiSplitPane">
+        <UiSplitPane
+          defaultSize={38}
+          minPrimary={20}
+          minSecondary={25}
+          step={4}
+          stackBelow="md"
+          style={{ minBlockSize: '10rem' }}
+          data-contract-split-pane-root
+          primary={<UiCard>Primary pane</UiCard>}
+          secondary={<UiCard>Secondary pane</UiCard>}
+        />
+      </div>
       <LayoutQuerySection />
       <AppShellSection />
 

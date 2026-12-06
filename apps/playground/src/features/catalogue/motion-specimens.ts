@@ -60,9 +60,16 @@ export const motionModules = [
 const LayoutMotionExample = lazyComponent(
   () => import('../../catalogue/motion/LayoutMotionExample.vue'),
 );
+const MotionDeclarativeExample = lazyComponent(
+  () => import('../../catalogue/motion/MotionDeclarativeExample.vue'),
+);
 const layoutReflow = withPreload(
   (locale: Locale) => h(LayoutMotionExample, { locale }),
   LayoutMotionExample,
+);
+const motionDeclarative = withPreload(
+  (locale: Locale) => h(MotionDeclarativeExample, { locale }),
+  MotionDeclarativeExample,
 );
 
 export const motionSpecimens = [
@@ -110,6 +117,20 @@ export const motionSpecimens = [
     apiNames: [],
     tags: ['foundation', 'motion', 'disclosure', 'collapse', 'expand', 'height', 'inert'],
     kind: 'foundation',
+  },
+  {
+    id: 'foundation-motion-declarative',
+    preview: motionDeclarative,
+    label: localized('Declarative motion', '声明式动效组合'),
+    description: localized(
+      'Scroll reveal, card stagger, mounted collapse, scoped layout reflow, and shared-element transitions composed in one page.',
+      '在一个页面内组合滚动揭示、卡片序列、内容展开收起、局部布局重排与共享元素过渡。',
+    ),
+    apiNames: ['UiReveal', 'UiStagger', 'UiCollapse'],
+    tags: ['foundation', 'motion', 'reveal', 'scroll', 'stagger', 'collapse', 'reflow', 'morph'],
+    kind: 'foundation',
+    canvas: 'docs',
+    width: 'wide',
   },
   {
     id: 'layout-reflow',

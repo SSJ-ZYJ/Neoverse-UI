@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 5ee5e987cb14179d8b1b7e65fe4af70cbbbdfbef9398587b2e8da1c4a59279bf -->
+<!-- Source-SHA256: 69be6c7a9c0b3b45a8a5eeebbff617f6a43cb2995521f562cf31dc4c68af58d1 -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -116,7 +116,27 @@ await animation.finished;
 // animation.cancel() 会在当前高度停止。
 ```
 
-Design Lab 用它播放资源浏览中示例叶子的展开与收缩，并在动效模块的「展开与收起」样例中展示。
+Design Lab 用它播放资源浏览中示例叶子的展开与收缩，并在动效模块的“展开与收起”样例中展示。Vue 与 React 提供声明式组件 `UiCollapse` 封装 `animateDisclosure`。
+
+## 滚动揭示与序列编排
+
+`attachScrollReveal(element, options)` 与 `applyMotionStagger(container, options)` 复用共享的 Presence 预设（`data-neoverse-motion`）与入场时长变量，用于滚动触发入场及列表、卡片的顺序呈现。
+
+```ts
+import { applyMotionStagger, attachScrollReveal } from '@neoverse-ui/motion';
+
+const reveal = attachScrollReveal(section, { variant: 'rise', threshold: 0.2, once: true });
+const stagger = applyMotionStagger(grid, { variant: 'rise', step: 40, trigger: 'visible' });
+// 卸载时释放观察器并还原元素属性。
+reveal.dispose();
+stagger.dispose();
+```
+
+- **SSR 与无 JS 可访问性**：内容在静态 HTML 中保持可见，不输出 `opacity: 0`；仅在客户端挂载且启用动效并具备 `IntersectionObserver` 时进入待揭示状态。
+- **焦点与减少动效**：待揭示子树获得键盘焦点（`focusin`）或系统启用 `prefers-reduced-motion: reduce` 时，区域会立即完整呈现。
+- **滚动容器**：在自定义滚动容器上标记 `data-neoverse-scroll-root`（`scrollRootAttribute`），或显式传入 `root`。
+- **玻璃兼容**：包裹极光玻璃且不希望引入透明度层时可设置 `fade: false`；揭示完成后回到 `data-neoverse-reveal="visible"`，不残留 transform、filter 或透明度层。
+- Vue 与 React 同步提供声明式组件 `UiReveal`、`UiStagger`，以及 `useScopedLayoutReflow`、`useSharedElementTransition` 与 `useLayoutWidthMotion`。为保证极光玻璃光学稳定性与帧率预算，本版本不引入持续 JS 滚动视差。
 
 ## 外观与控件尺寸动效
 
@@ -244,7 +264,6 @@ Design Lab 的“页面切换”样例展示作品网格的往返效果。
 | 粒子 | `duration` 910ms · `enter-delay` 455ms · `enter-duration` 234ms |
 
 架构与贡献说明见 [Neoverse-UI 仓库](https://github.com/SSJ-ZYJ/Neoverse-UI)。
-
 ### 局部景深切换
 
 在同步更新内容之前调用 `captureDepthTransition(view, snapshotLayer, options)`，更新渲染完成后执行返回的回调。将实际内容与空的绝对定位快照层放在同一个裁剪区域中，快照层不拦截指针事件。可通过 `origin` 指定缩放中心，通过 `direction: 'backward'` 反转方向。卸载时用 `stopDepthTransition(snapshotLayer)` 清理。开启减少动态效果时跳过动画，不启动整页过渡。

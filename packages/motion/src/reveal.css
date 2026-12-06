@@ -1,0 +1,56 @@
+/* Scroll reveal and declarative stagger contract.
+   Elements render fully visible in SSR and without JavaScript; the client
+   runtime opts into pending/entering states and returns to resting layout on
+   visible so Aurora Glass and overlay layers never stay in a backdrop root. */
+@layer neoverse.motion {
+  [data-neoverse-reveal-fade='false'] {
+    --neoverse-reveal-from-opacity: 1;
+  }
+
+  [data-neoverse-reveal-distance='near'] {
+    --neoverse-motion-distance-mid: var(--neoverse-motion-distance-near);
+  }
+
+  [data-neoverse-reveal-distance='far'] {
+    --neoverse-motion-distance-mid: var(--neoverse-motion-distance-far);
+  }
+
+  [data-neoverse-reveal='pending'] {
+    opacity: var(--neoverse-reveal-from-opacity, 0);
+    translate: var(--neoverse-motion-from-translate, 0 0);
+    scale: var(--neoverse-motion-from-scale, 1);
+    rotate: var(--neoverse-motion-from-rotate, 0deg);
+    filter: var(--neoverse-motion-from-filter, blur(0));
+  }
+
+  [data-neoverse-reveal='entering'] {
+    transition:
+      opacity var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing)
+      var(--neoverse-motion-enter-delay),
+      translate var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing)
+      var(--neoverse-motion-enter-delay),
+      scale var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing)
+      var(--neoverse-motion-enter-delay),
+      rotate var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing)
+      var(--neoverse-motion-enter-delay),
+      filter var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing)
+      var(--neoverse-motion-enter-delay);
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    rotate: 0deg;
+    filter: blur(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-neoverse-reveal='pending'],
+    [data-neoverse-reveal='entering'] {
+      opacity: 1;
+      translate: none;
+      scale: 1;
+      rotate: 0deg;
+      filter: none;
+      transition: none;
+    }
+  }
+}

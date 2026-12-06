@@ -3,6 +3,7 @@
 @import './appearance.css';
 @import './page-transition.css';
 @import './page-reveals.css';
+@import './reveal.css';
 
 @layer neoverse.motion {
   :root {
@@ -445,9 +446,7 @@
 /* Generic View Transition glue for callers of startViewTransition(): the root
    crossfade inherits the spatial role, and callers can layer directional
    choreography on named snapshots in their own stylesheets. The overlay is
-   pointer-transparent so the incoming page is interactive while the old one
-   is still on screen - transitions run in parallel with the user, never
-   against them. */
+   pointer-transparent so the incoming page stays interactive in parallel. */
 ::view-transition {
   pointer-events: none;
 }

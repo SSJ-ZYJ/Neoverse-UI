@@ -22,6 +22,7 @@ import { multiselectCssVariables } from './forms/multiselect.js';
 import { otpInputCssVariables } from './forms/otp-input.js';
 import { searchBoxCssVariables } from './forms/search-box.js';
 import { sliderCssVariables } from './forms/slider.js';
+import { splitPaneCssVariables } from './layout/split-pane.js';
 import { breadcrumbCssVariables } from './navigation/breadcrumb.js';
 import { dockCssVariables } from './navigation/dock.js';
 import { navigationItemCssVariables } from './navigation/navigation-item.js';
@@ -90,6 +91,7 @@ export const componentCssVariables = {
   dataTable: dataTableCssVariables,
   datePicker: datePickerCssVariables,
   imagePreview: imagePreviewCssVariables,
+  splitPane: splitPaneCssVariables,
 } as const;
 
 export type ComponentToken = keyof typeof componentCssVariables;
