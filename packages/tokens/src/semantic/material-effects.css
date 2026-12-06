@@ -119,10 +119,10 @@
     --neoverse-table-hover-background: var(--neoverse-surface-inset-fill);
     --neoverse-surface-inset-header-background: var(--neoverse-surface-inset-fill);
     --neoverse-table-filter: var(--neoverse-surface-inset-filter);
-    /* Light chrome keeps dark foreground legible over a modal scrim in either theme. */
-    --neoverse-glass-light-chrome-fill: color-mix(
+    /* A readable glass tint for compact chrome above a modal scrim. */
+    --neoverse-glass-readable-chrome-fill: color-mix(
       in oklab,
-      var(--neoverse-color-neutral-50) 68%,
+      var(--neoverse-material-glass-base-tint) 68%,
       transparent
     );
     --neoverse-overlay-background: var(--neoverse-material-glass-elevated-background);

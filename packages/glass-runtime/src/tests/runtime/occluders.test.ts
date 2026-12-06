@@ -53,6 +53,47 @@ describe('Glass renderer occluders', () => {
     }
   });
 
+  it('preserves overlapping edge masks in a scene with declared surfaces', () => {
+    const region = document.createElement('section');
+    region.setAttribute('data-neoverse-glass-occlusion', 'surfaces');
+    const card = document.createElement('article');
+    const breakout = document.createElement('aside');
+    region.append(card, breakout);
+    document.body.append(region);
+    setRect(card, { left: 200, top: 100, width: 460, height: 170 });
+    setRect(breakout, { left: 120, top: 160, width: 160, height: 50 });
+    const rect = breakout.getBoundingClientRect();
+    const hitTest = vi.fn((x: number, y: number) =>
+      x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+        ? [breakout, card]
+        : [card],
+    );
+    const occluders = collectOccluders(
+      card,
+      card.getBoundingClientRect(),
+      document,
+      window,
+      [{ element: breakout, rect }],
+      false,
+      { hitTest },
+    );
+
+    expect(occluders).toMatchObject([{ left: 120, top: 160, width: 160, height: 50 }]);
+    hitTest.mockClear();
+    setRect(breakout, { left: 820, top: 160, width: 160, height: 50 });
+    const disjoint = collectOccluders(
+      card,
+      card.getBoundingClientRect(),
+      document,
+      window,
+      [{ element: breakout, rect: breakout.getBoundingClientRect() }],
+      false,
+      { hitTest },
+    );
+    expect(disjoint).toEqual([]);
+    expect(hitTest).not.toHaveBeenCalled();
+  });
+
   it('keeps an unoccluded Glass edge free of occluder uniforms', () => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });

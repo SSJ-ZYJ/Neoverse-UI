@@ -121,7 +121,11 @@
     --ui-slider-thumb-cursor: not-allowed;
   }
 
-  .ui-slider[data-range] .ui-slider__input:is(:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])), :active) {
+  .ui-slider[data-range]
+    .ui-slider__input:is(
+      :focus-visible:not(:where([data-neoverse-focus-origin='pointer'])),
+      :active
+    ) {
     z-index: 1;
   }
 

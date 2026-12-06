@@ -163,9 +163,6 @@
   }
 
   .ui-image-preview .ui-image-preview__toolbar {
-    --neoverse-control-ghost-hover-background: var(--neoverse-color-neutral-100);
-    --neoverse-control-ghost-active-background: var(--neoverse-color-neutral-200);
-    --neoverse-color-focus-ring: var(--neoverse-color-neutral-800);
     display: flex;
     align-items: center;
     gap: var(--neoverse-image-preview-toolbar-gap);
@@ -198,7 +195,7 @@
   }
 
   .ui-image-preview__button:disabled {
-    color: var(--neoverse-color-neutral-500);
+    color: var(--neoverse-color-text-disabled);
     cursor: not-allowed;
   }
 
@@ -279,10 +276,10 @@
 }
 
 @layer utilities {
-  /* Keep the library's sampled Glass plane; only its local tint is light. */
+  /* Keep the sampled Glass plane and tint it using the active theme. */
   .ui-image-preview .ui-image-preview__toolbar[data-surface='glass-elevated'] {
     --neoverse-material-background: var(--neoverse-image-preview-toolbar-background);
-    --neoverse-material-background-fallback: var(--neoverse-color-neutral-50);
+    --neoverse-material-background-fallback: var(--neoverse-material-glass-base-tint);
     --neoverse-material-tier-shadow: var(--neoverse-image-preview-toolbar-shadow);
   }
 }

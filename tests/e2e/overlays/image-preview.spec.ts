@@ -87,7 +87,7 @@ for (const adapter of adapters) {
     await expect(trigger).toBeFocused();
   });
 
-  test(`${adapter.name}: the photo crosses from its thumbnail and returns with a light Glass toolbar`, async ({
+  test(`${adapter.name}: the photo crosses from its thumbnail and returns with a Glass toolbar`, async ({
     page,
   }) => {
     const themedUrl = url.replace('theme=light', 'theme=dark');
@@ -183,6 +183,28 @@ for (const adapter of adapters) {
     await expect(dialog).toBeHidden();
     await expect(origin).toHaveCSS('opacity', '1');
     await expect(trigger).toBeFocused();
+  });
+
+  test(`${adapter.name}: the toolbar follows a theme change without dropping its Glass blur`, async ({
+    page,
+  }) => {
+    const { trigger, dialog } = await imagePreview(page, url, 'reduce');
+    await trigger.press('Enter');
+    const toolbar = dialog.locator('.ui-image-preview__toolbar');
+    await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(/);
+    await page.locator('html').evaluate((element) => {
+      element.dataset.theme = 'light';
+    });
+    const light = await toolbar.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { fill: style.backgroundColor, ink: style.color };
+    });
+    await page.locator('html').evaluate((element) => {
+      element.dataset.theme = 'dark';
+    });
+    await expect(toolbar).not.toHaveCSS('background-color', light.fill);
+    await expect(toolbar).not.toHaveCSS('color', light.ink);
+    await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(/);
   });
 
   test(`${adapter.name}: reset restores the original scale, and tapping outside the image dismisses the preview`, async ({

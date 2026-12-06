@@ -174,7 +174,9 @@
     background-color: var(--neoverse-tag-active-background);
   }
 
-  :is(.ui-tag__action, .ui-tag__remove):focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+  :is(.ui-tag__action, .ui-tag__remove):focus-visible:not(
+    :where([data-neoverse-focus-origin='pointer'])
+  ) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }
@@ -236,7 +238,9 @@
       text-decoration: underline;
     }
 
-    :is(.ui-tag__action, .ui-tag__remove):focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+    :is(.ui-tag__action, .ui-tag__remove):focus-visible:not(
+        :where([data-neoverse-focus-origin='pointer'])
+      ) {
       outline-color: Highlight;
     }
   }

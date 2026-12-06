@@ -192,34 +192,34 @@ test.describe('terminal', () => {
     await page.goto('/frame?theme=light&lang=en#terminal', { waitUntil: 'domcontentloaded' });
     const body = page.locator('.ui-terminal-surface__body');
     const expand = page.locator('.ui-terminal-surface [data-window-action="maximize"]');
-    await body.evaluate(
-      () =>
+    await expect(expand).toBeVisible();
+    const { duration, deliveries } = await body.evaluate(async (element) => {
+      const button = element
+        .closest('.ui-terminal-surface')
+        ?.querySelector<HTMLButtonElement>('[data-window-action="maximize"]');
+      if (!button) throw new Error('Missing maximize button');
+      const metrics = Reflect.get(window, '__terminalMotionMetrics') as { bodyDeliveries: number };
+      const drainLayout = () =>
         new Promise<void>((resolve) => {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
-    const metrics = () =>
-      page.evaluate(
-        () =>
-          (Reflect.get(window, '__terminalMotionMetrics') as { bodyDeliveries: number })
-            .bodyDeliveries,
-      );
-    const before = await metrics();
-    await expand.click();
-    const duration = await body.evaluate(async (element) => {
+        });
+
+      // Count resize notifications from the expansion, not first-paint font
+      // reflow or pointer and scrolling work before the action.
+      await document.fonts.ready;
+      await drainLayout();
+      const before = metrics.bodyDeliveries;
+      button.click();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
       const animation = element.getAnimations()[0];
       if (!animation?.effect) throw new Error('Missing size motion');
       const duration = Number(animation.effect.getTiming().duration);
       await animation.finished;
-      return duration;
+      await drainLayout();
+      return { duration, deliveries: metrics.bodyDeliveries - before };
     });
-    await body.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
-    const deliveries = (await metrics()) - before;
     console.log('terminal size motion: duration', duration, 'ms; observer deliveries', deliveries);
     expect(duration).toBeGreaterThan(0);
     expect(deliveries).toBeLessThanOrEqual(2);

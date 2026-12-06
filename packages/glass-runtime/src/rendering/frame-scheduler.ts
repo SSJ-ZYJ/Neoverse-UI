@@ -1,8 +1,8 @@
 import {
   hasActiveEdgeMotion,
-  hasAnyDocumentEdgeMotion,
   type MotionTrackingContext,
   motionWakeEventName,
+  needsEdgeFrame,
   shouldTrackMotionEvent,
 } from '../motion-tracking.js';
 import { occluderSelector } from './occlusion.js';
@@ -136,19 +136,17 @@ export class GlassFrameScheduler {
 
   public hasLiveDocumentEdgeMotion(): boolean {
     const doc = this.host.getDocument();
-    if (!doc?.getAnimations || doc.getAnimations().length === 0) return false;
+    const animations = doc?.getAnimations?.();
+    if (!animations?.length) return false;
     const context = this.createMotionContext();
-    return context !== undefined && hasAnyDocumentEdgeMotion(doc, context);
+    return (
+      context !== undefined && animations.some((animation) => needsEdgeFrame(animation, context))
+    );
   }
 
   public hasLiveEdgeMotion(): boolean {
     const doc = this.host.getDocument();
-    if (
-      this.animatedElements.size === 0 &&
-      (!doc?.getAnimations || doc.getAnimations().length === 0)
-    ) {
-      return false;
-    }
+    if (this.animatedElements.size === 0) return this.hasLiveDocumentEdgeMotion();
     if (!doc) return false;
     const context = this.createMotionContext();
     return context !== undefined && hasActiveEdgeMotion(doc, this.animatedElements, context);

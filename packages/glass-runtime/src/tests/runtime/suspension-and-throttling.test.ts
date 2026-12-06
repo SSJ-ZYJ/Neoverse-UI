@@ -26,11 +26,11 @@ describe('Glass renderer suspension and frame throttling', () => {
     });
     const renderer = createTestRenderer();
     renderer.mount();
+    gl.drawArrays.mockClear();
 
     window.dispatchEvent(new Event('scroll'));
     frames.shift()?.(0);
-    expect(gl.drawArrays).toHaveBeenCalled();
-    gl.drawArrays.mockClear();
+    expect(gl.drawArrays).not.toHaveBeenCalled();
 
     for (let index = 0; index < 2; index += 1) {
       glass.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }));
@@ -54,6 +54,8 @@ describe('Glass renderer suspension and frame throttling', () => {
     const renderer = createTestRenderer();
     renderer.mount();
     frames.length = 0;
+    gl.drawArrays.mockClear();
+    setRect(glass, { left: 20, top: 196 });
 
     window.dispatchEvent(new Event('scroll'));
     frames.shift()?.(1000);
@@ -168,6 +170,7 @@ describe('Glass renderer suspension and frame throttling', () => {
 
     let timestamp = 1000;
     for (let index = 0; index < 20; index += 1) {
+      setRect(glass, { top: 190 - index * 4 });
       window.dispatchEvent(new Event('scroll'));
       frames.shift()?.(timestamp);
       timestamp += 3;

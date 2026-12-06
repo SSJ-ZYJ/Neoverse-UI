@@ -146,7 +146,7 @@ Use `UiButton variant="danger"` for destructive confirmations such as Delete. Or
 
 ## Image preview
 
-`UiImagePreview` uses a native modal dialog. Pass the rendered thumbnail element as `origin` to move the live preview image between the thumbnail and the modal in both directions, retaining the thumbnail crop at the handoff. The scrim and light Glass toolbar fade separately from the moving image. Click empty canvas to dismiss; image presses and drag gestures do not dismiss. With no visible thumbnail the preview keeps a centered fade and scale. Zoom steps from the toolbar, keyboard, wheel, and double click ease between scales; dragging and pinching track the pointer without easing. Enabled toolbar buttons show press feedback without changing their hit area. Reduced motion removes the transitions and press scaling but keeps the pressed color.
+`UiImagePreview` uses a native modal dialog. Pass the rendered thumbnail element as `origin` to move the live preview image between the thumbnail and the modal in both directions, retaining the thumbnail crop at the handoff. The scrim and theme-aware Glass toolbar fade separately from the moving image. The toolbar uses the active theme's tint, foreground and control feedback without adding a second scrim. Click empty canvas to dismiss; image presses and drag gestures do not dismiss. With no visible thumbnail the preview keeps a centered fade and scale. Zoom steps from the toolbar, keyboard, wheel, and double click ease between scales; dragging and pinching track the pointer without easing. Enabled toolbar buttons show press feedback without changing their hit area. Reduced motion removes the transitions and press scaling but keeps the pressed color.
 
 ## Command palette
 

@@ -153,7 +153,8 @@
     display: none;
   }
 
-  .ui-choice__native:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) + .ui-choice__control {
+  .ui-choice__native:focus-visible:not(:where([data-neoverse-focus-origin='pointer']))
+    + .ui-choice__control {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-choice-control-accent);
     outline-offset: var(--neoverse-focus-ring-offset);
   }

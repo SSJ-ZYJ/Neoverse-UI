@@ -57,18 +57,17 @@ export interface WebGLPassResources {
 }
 
 const getWebGLContext = (canvas: HTMLCanvasElement): GlassGl | undefined => {
+  // The edge pass blends 2D quads in draw order and never tests depth.
+  const options: WebGLContextAttributes = {
+    alpha: true,
+    antialias: true,
+    depth: false,
+    premultipliedAlpha: true,
+  };
   try {
-    const webgl2 = canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: true,
-      premultipliedAlpha: true,
-    });
+    const webgl2 = canvas.getContext('webgl2', options);
     if (webgl2 !== null) return webgl2;
-    const webgl1 = canvas.getContext('webgl', {
-      alpha: true,
-      antialias: true,
-      premultipliedAlpha: true,
-    });
+    const webgl1 = canvas.getContext('webgl', options);
     return webgl1 ?? undefined;
   } catch {
     return undefined;
@@ -328,6 +327,8 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
   const visibleTableCells = new Set<HTMLElement>();
   const uploadOccluders = (occluders: readonly Occluder[]): void => {
     if (locations.occluders === null || locations.occluderCount === null) return;
+    gl.uniform1f(locations.occluderCount, occluders.length);
+    if (occluders.length === 0) return;
     let count = 0;
     for (const occluder of occluders) {
       occluderRects.set(
@@ -346,7 +347,6 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
     gl.uniform4fv(locations.occluders, occluderRects);
     if (locations.occluderBasis !== null) gl.uniform4fv(locations.occluderBasis, occluderBases);
     if (locations.occluderRadii !== null) gl.uniform1fv(locations.occluderRadii, occluderRadii);
-    gl.uniform1f(locations.occluderCount, count);
   };
 
   for (const element of elements) {

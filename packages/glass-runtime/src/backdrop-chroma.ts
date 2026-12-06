@@ -147,6 +147,16 @@ export const paintBackdropChroma = (
     const lowerRight = corner === 1;
     const cx = lowerRight ? x + width : x;
     const cy = lowerRight ? y + height + style.pointer[2] : y;
+    if (!style.rotated) {
+      const { left, top, right, bottom } = style.clipRect;
+      const worldX = cx + viewport.left;
+      const worldY = cy + viewport.top;
+      const dx = Math.max(left - worldX, worldX - right, 0);
+      const dy = Math.max(top - worldY, worldY - bottom, 0);
+      // The gradient is transparent outside its circle. Leave a rasterization
+      // margin at the clip boundary and do not submit invisible strokes.
+      if (dx * dx + dy * dy > (reach + 1) ** 2) continue;
+    }
     const gradient = context.createRadialGradient(cx, cy, 0, cx, cy, reach);
     gradient.addColorStop(0, 'rgb(255 0 0)');
     if (lowerRight && cornerBoost > 0) {

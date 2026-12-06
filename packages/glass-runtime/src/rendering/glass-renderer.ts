@@ -126,14 +126,12 @@ class GlassRendererImpl implements GlassRenderer {
       }
       return;
     }
-    this.sceneSignature = 0;
     this.render(false);
     if (this.scheduler.hasLiveEdgeMotion()) this.scheduler.scheduleRefresh(true);
   };
 
   private readonly handleScroll = (event?: Event): void => {
     if (!isRelevantScrollTarget(event, this.ownerDocument)) return;
-    this.sceneSignature = 0;
     this.scheduler.scheduleRefresh(false);
   };
 

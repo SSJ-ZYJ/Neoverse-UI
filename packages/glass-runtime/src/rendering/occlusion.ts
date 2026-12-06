@@ -217,6 +217,18 @@ export const collectOccluders = (
     context.getStyle ?? ((target: Element) => view.getComputedStyle(target));
   const matrixCache = context.matrixCache ?? new Map<Element, Mat2>();
 
+  // In an authored scene, disjoint surfaces cannot hide an edge. When any
+  // overlap exists, keep the original probes for rounded corners and content.
+  const isolated =
+    element.closest('[data-neoverse-glass-occlusion="surfaces"]') &&
+    !candidates.some(
+      ({ element: candidate, rect }) =>
+        candidate !== element &&
+        intersectionArea(rect, bounds) > 0 &&
+        (includeInterior || !element.contains(candidate)) &&
+        !candidate.contains(element),
+    );
+  const samples = isolated ? [] : occlusionSamplePoints(bounds);
   const occluders = new Map<Element, Occluder>();
   const addOccluder = (entry: Element, rect: DOMRect): void => {
     if (rect.width <= 0 || rect.height <= 0) return;
@@ -247,7 +259,7 @@ export const collectOccluders = (
       rotated,
     });
   };
-  for (const [x, y] of occlusionSamplePoints(bounds)) {
+  for (const [x, y] of samples) {
     const stack = hitTest(x, y);
     const elementIndex = stack.indexOf(element);
     // A missed hit (rounded corner outside its own silhouette) yields no

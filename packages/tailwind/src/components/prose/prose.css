@@ -128,7 +128,9 @@
   }
 
   .neoverse-prose a:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])),
-  :where(.ui-toast__action > :is(a, button):not(.ui-button)):focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+  :where(.ui-toast__action > :is(a, button):not(.ui-button)):focus-visible:not(
+    :where([data-neoverse-focus-origin='pointer'])
+  ) {
     --neoverse-prose-link-decoration-color: var(--neoverse-prose-link-hover-decoration);
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);

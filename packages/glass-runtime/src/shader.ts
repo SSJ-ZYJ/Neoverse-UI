@@ -91,6 +91,10 @@ export const glassFragmentShader = `
     float antiAlias = max(max(pixelSize.x, pixelSize.y) * 0.75, 0.35);
     vec2 sampleStep = max(pixelSize, vec2(0.35));
     float distance = edgeDistance(point, halfSize, u_radii);
+    // These samples are transparent for every light and dark edge profile.
+    // Skip normal probes, corner lighting and occlusion for the panel interior.
+    float edgeFalloff = clamp(u_softness * 0.05, 0.2, 0.42);
+    if (distance >= antiAlias || -distance >= u_edge_width + edgeFalloff + 0.61) discard;
     float distanceX = edgeDistance(point + vec2(sampleStep.x, 0.0), halfSize, u_radii)
       - edgeDistance(point - vec2(sampleStep.x, 0.0), halfSize, u_radii);
     float distanceY = edgeDistance(point + vec2(0.0, sampleStep.y), halfSize, u_radii)
@@ -120,9 +124,6 @@ export const glassFragmentShader = `
     }
 
     float inside = 1.0 - smoothstep(-antiAlias, antiAlias, distance);
-    // Softness only anti-aliases the silhouette. A large blur must not turn
-    // into a second, visibly painted border.
-    float edgeFalloff = clamp(u_softness * 0.05, 0.2, 0.42);
 
     vec2 keyDirection = normalize(vec2(0.63, 0.78));
     float lighting = dot(normal, keyDirection);
@@ -255,6 +256,7 @@ export const glassFragmentShader = `
     float edge = 1.0 - smoothstep(0.0, u_edge_width + edgeFalloff, -distance);
     float alpha = inside * edge * u_opacity * directionalAlpha * thicknessScale;
     alpha = clamp(alpha, 0.0, 0.34);
+    if (alpha <= 0.0001) discard;
 
     // The shared canvas paints above every overlay, so an edge would pierce
     // drawers, popovers, and scrims that cover the surface. The DOM material

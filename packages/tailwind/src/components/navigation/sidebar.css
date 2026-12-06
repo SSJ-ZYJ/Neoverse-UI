@@ -62,7 +62,8 @@
     justify-self: center;
   }
 
-  .ui-sidebar__nav > .ui-navigation-item:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+  .ui-sidebar__nav
+    > .ui-navigation-item:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
 

@@ -1,9 +1,7 @@
 @layer neoverse.tokens {
   :root {
     --neoverse-image-preview-scrim: var(--neoverse-color-overlay-scrim);
-    --neoverse-image-preview-toolbar-background: var(--neoverse-glass-light-chrome-fill);
     --neoverse-image-preview-toolbar-shadow: var(--neoverse-overlay-shadow);
-    --neoverse-image-preview-toolbar-foreground: var(--neoverse-color-neutral-900);
     --neoverse-image-preview-toolbar-gap: var(--neoverse-space-1);
     --neoverse-image-preview-button-size: var(--neoverse-space-8);
     --neoverse-image-preview-button-radius: var(--neoverse-radius-pill);
@@ -11,5 +9,11 @@
     --neoverse-image-preview-caption-foreground: var(--neoverse-color-text-inverse);
     --neoverse-image-preview-caption-size: var(--neoverse-typography-caption-size);
     --neoverse-image-preview-radius: var(--neoverse-radius-card);
+  }
+
+  :root,
+  :where(.ui-image-preview__toolbar) {
+    --neoverse-image-preview-toolbar-background: var(--neoverse-glass-readable-chrome-fill);
+    --neoverse-image-preview-toolbar-foreground: var(--neoverse-color-text-primary);
   }
 }

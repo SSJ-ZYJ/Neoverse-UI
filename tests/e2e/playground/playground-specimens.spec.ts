@@ -354,7 +354,9 @@ test('specimens sit on the stage without a painted card around them', async ({ p
 test('compositions keep the isolated frame gallery while foundation docs stay independent', async ({
   page,
 }) => {
-  await page.goto('/?lang=en#composition-standard-mode', { waitUntil: 'domcontentloaded' });
+  await page.goto('/?lang=en&material=glass#composition-standard-mode', {
+    waitUntil: 'domcontentloaded',
+  });
   const composition = page.locator('[data-design-lab-region="docs"]#composition-standard-mode');
   await expect(composition.locator('[data-composition-surface]')).toHaveCount(2);
   await expect(composition.getByRole('heading', { name: 'Atlas workspace' })).toBeVisible();
@@ -362,9 +364,19 @@ test('compositions keep the isolated frame gallery while foundation docs stay in
   await expect(composition.locator('#composition-reading')).toHaveCount(0);
   await expect(composition.locator('#composition-control-cluster')).toHaveCount(0);
   const surfaces = composition.locator('[data-composition-surface]');
-  await expect(surfaces.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(surfaces.first()).toHaveCSS('backdrop-filter', 'none');
-  await expect(surfaces.last()).not.toHaveCSS('backdrop-filter', 'none');
+  for (const surface of [surfaces.first(), surfaces.last()]) {
+    await expect(surface).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(surface).toHaveCSS('backdrop-filter', /blur\(/);
+  }
+
+  await page.goto('/?lang=en&material=solid#composition-standard-mode', {
+    waitUntil: 'domcontentloaded',
+  });
+  await expect(surfaces).toHaveCount(2);
+  for (const surface of [surfaces.first(), surfaces.last()]) {
+    await expect(surface).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(surface).toHaveCSS('backdrop-filter', 'none');
+  }
 
   await page.goto('/frame?theme=light&lang=en#composition', {
     waitUntil: 'domcontentloaded',

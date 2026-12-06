@@ -234,7 +234,7 @@ const scrollAreaChanges = [
     title: localized('Shared surface', '共享表面'),
     detail: localized(
       'Switch the material or stage background to compare the surface.',
-      '切换材质或舞台背景，即可比较表面效果。',
+      '切换材质或预览区背景，即可比较表面效果。',
     ),
   },
 ];

@@ -167,7 +167,8 @@
     content: none;
   }
 
-  .ui-code-block[data-appearance='stacked'] .ui-code-block__language-tab:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+  .ui-code-block[data-appearance='stacked']
+    .ui-code-block__language-tab:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline-offset: calc(var(--neoverse-focus-ring-width) * -1);
   }
 

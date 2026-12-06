@@ -19,19 +19,18 @@
   display: none !important;
 }
 
-/* Keep named descendants in the outgoing root snapshot rather than capturing
-   them independently. Locale language controls stay punched out of the old
-   root snapshot so their live sliding thumb stays visible during crossfades. */
-:root[data-neoverse-appearance-motion] :not([data-neoverse-locale-live]),
+/* Named live regions are cut out of the outgoing capture and not redrawn
+   as snapshots. The live DOM keeps its own controls, focus and motion. */
+:root[data-neoverse-appearance-motion] :not([data-neoverse-appearance-excluded]),
 :root[data-neoverse-appearance-live],
 :root[data-neoverse-appearance-live] * {
   view-transition-name: none !important;
 }
 
-:root[data-neoverse-appearance-motion='locale']::view-transition-group(nv-locale-live-0),
-:root[data-neoverse-appearance-motion='locale']::view-transition-group(nv-locale-live-1),
-:root[data-neoverse-appearance-motion='locale']::view-transition-group(nv-locale-live-2),
-:root[data-neoverse-appearance-motion='locale']::view-transition-group(nv-locale-live-3) {
+:root[data-neoverse-appearance-motion]::view-transition-group(nv-appearance-live-0),
+:root[data-neoverse-appearance-motion]::view-transition-group(nv-appearance-live-1),
+:root[data-neoverse-appearance-motion]::view-transition-group(nv-appearance-live-2),
+:root[data-neoverse-appearance-motion]::view-transition-group(nv-appearance-live-3) {
   display: none;
 }
 
