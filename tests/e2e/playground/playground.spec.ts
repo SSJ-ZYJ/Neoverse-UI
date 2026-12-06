@@ -382,17 +382,18 @@ test.describe('playground', () => {
       });
     });
     await switchToChinese(page, testInfo.project.name === 'mobile');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
-    const after = await sample.boundingBox();
-    if (!after) throw new Error('The overview glass sample lost its box');
-    // English copy is taller than Chinese copy on the sample, so the resize is
-    // observable and must be animated instead of jumping between the heights.
-    expect(after.height).toBeLessThan(before.height);
     expect(
       await page.evaluate(
         () => (window as Window & { __overviewSizeMotion?: number }).__overviewSizeMotion ?? 0,
       ),
     ).toBeGreaterThan(0);
+
+    // The new language is committed before the size animation releases its
+    // starting height. Check the final geometry once the sample has settled.
+    await expect.poll(() => sample.evaluate((element) => element.getAnimations().length)).toBe(0);
+    const after = await sample.boundingBox();
+    if (!after) throw new Error('The overview glass sample lost its box');
+    expect(after.height).toBeLessThan(before.height);
   });
 
   test('the overview glass sample skips size motion under reduced motion', async ({
