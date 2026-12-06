@@ -185,6 +185,52 @@ for (const adapter of adapters) {
     await expect(trigger).toBeFocused();
   });
 
+  test(`${adapter.name}: returning to a thumbnail tucked behind sticky chrome clips below the bar`, async ({
+    page,
+  }) => {
+    const { trigger, dialog, image, close } = await imagePreview(page, url, 'no-preference');
+    const headerBottom = await trigger.locator('img').evaluate((origin) => {
+      const rect = origin.getBoundingClientRect();
+      const bar = document.createElement('header');
+      bar.style.cssText = `position:fixed;left:0;right:0;top:0;height:${Math.round(rect.top + rect.height * 0.45)}px;z-index:20;background:rgb(12,16,28)`;
+      document.body.append(bar);
+      return bar.getBoundingClientRect().bottom;
+    });
+    await dialog.locator('img').evaluate((element: HTMLElement) => {
+      const animate = element.animate.bind(element);
+      element.animate = (...args) => {
+        const animation = animate(...args);
+        animation.pause();
+        return animation;
+      };
+    });
+    const visibleTopAt = (point: 'start' | 'end') =>
+      image.evaluate((element: HTMLElement, edge) => {
+        const motion = element
+          .getAnimations()
+          .find((candidate) => !(candidate instanceof CSSTransition));
+        if (!motion) throw new Error('The live image must animate');
+        const end = Number(motion.effect?.getComputedTiming().endTime ?? 0);
+        motion.currentTime = edge === 'start' ? 0 : end;
+        const rect = element.getBoundingClientRect();
+        const match = getComputedStyle(element).clipPath.match(/inset\(([\d.-]+)px/);
+        const inset = Number.parseFloat(match?.[1] ?? '0');
+        const sy = rect.height / Math.max(1, element.offsetHeight);
+        return rect.top + inset * sy;
+      }, point);
+    await trigger.click({ position: { x: 24, y: 120 }, force: true });
+    expect(await visibleTopAt('start')).toBeGreaterThanOrEqual(headerBottom - 1);
+    await image.evaluate((element) => {
+      for (const motion of element.getAnimations()) motion.finish();
+    });
+    await close.click();
+    expect(await visibleTopAt('end')).toBeGreaterThanOrEqual(headerBottom - 1);
+    await image.evaluate((element) => {
+      for (const motion of element.getAnimations()) motion.finish();
+    });
+    await expect(dialog).toBeHidden();
+  });
+
   test(`${adapter.name}: the toolbar follows a theme change without dropping its Glass blur`, async ({
     page,
   }) => {

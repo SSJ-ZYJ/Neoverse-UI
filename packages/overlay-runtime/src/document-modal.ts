@@ -46,6 +46,7 @@ export function closeModalWithMotion(
   dialog: HTMLDialogElement,
   motionElement: HTMLElement = dialog,
   completion?: Promise<unknown>,
+  onFinish?: () => void,
 ): () => void {
   const document = dialog.ownerDocument;
   const closingAttribute = 'data-neoverse-closing';
@@ -65,6 +66,7 @@ export function closeModalWithMotion(
   function finish() {
     if (!pending) return;
     cancel();
+    onFinish?.();
     if (typeof dialog.close === 'function') dialog.close();
     else dialog.removeAttribute('open');
     const active = document.activeElement;

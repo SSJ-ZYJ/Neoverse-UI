@@ -1,22 +1,27 @@
 import { closeModalWithMotion, openModalWithFocusOrigin } from './document-modal.js';
+import {
+  animateOccludedOrigin,
+  buildChromeKeyframes,
+  hasChromeEdges,
+  previewFrame,
+  resolveOccludedOriginMask,
+  stageChromeClip,
+  type ThumbnailFlightTarget,
+} from './image-preview-chrome-flight.js';
+import {
+  type CornerRadii,
+  createRect,
+  intersectRect,
+  isVisibleRect,
+  trimClipForChromeOccluders,
+} from './image-preview-occlusion.js';
 
 const sharedAttribute = 'data-neoverse-image-preview-shared';
 const originAttribute = 'data-neoverse-image-preview-origin';
 const movingAttribute = 'data-neoverse-image-preview-moving';
 
-function intersect(a: DOMRect, b: DOMRect): DOMRect {
-  const left = Math.max(a.left, b.left);
-  const top = Math.max(a.top, b.top);
-  return new DOMRect(
-    left,
-    top,
-    Math.max(0, Math.min(a.right, b.right) - left),
-    Math.max(0, Math.min(a.bottom, b.bottom) - top),
-  );
-}
-
-function visible(rect: DOMRect) {
-  return rect.width > 1 && rect.height > 1;
+function uniformRadii(radius: number): CornerRadii {
+  return { topLeft: radius, topRight: radius, bottomRight: radius, bottomLeft: radius };
 }
 
 function positionOffset(value: string | undefined, space: number) {
@@ -27,15 +32,25 @@ function positionOffset(value: string | undefined, space: number) {
   return value.endsWith('px') ? Number.parseFloat(value) : space / 2;
 }
 
-function thumbnail(origin: HTMLImageElement | null | undefined, view: Window) {
+function thumbnail(
+  origin: HTMLImageElement | null | undefined,
+  view: Window,
+  dialog?: HTMLDialogElement,
+): ThumbnailFlightTarget | undefined {
   if (!origin?.isConnected || !origin.complete || !origin.naturalWidth) return;
   const style = view.getComputedStyle(origin);
   if (style.visibility !== 'visible') return;
   const rect = origin.getBoundingClientRect();
-  if (!visible(rect)) return;
+  if (!isVisibleRect(rect)) return;
 
-  let radius = Number.parseFloat(style.borderTopLeftRadius) || 0;
-  let clip = intersect(rect, new DOMRect(0, 0, view.innerWidth, view.innerHeight));
+  const baseRadius = Number.parseFloat(style.borderTopLeftRadius) || 0;
+  const radii: CornerRadii = {
+    topLeft: baseRadius,
+    topRight: Number.parseFloat(style.borderTopRightRadius) || baseRadius,
+    bottomRight: Number.parseFloat(style.borderBottomRightRadius) || baseRadius,
+    bottomLeft: Number.parseFloat(style.borderBottomLeftRadius) || baseRadius,
+  };
+  let clip = rect;
   for (let parent = origin.parentElement; parent; parent = parent.parentElement) {
     if (parent === origin.ownerDocument.documentElement || parent === origin.ownerDocument.body)
       break;
@@ -44,19 +59,27 @@ function thumbnail(origin: HTMLImageElement | null | undefined, view: Window) {
     const parentRect = parent.getBoundingClientRect();
     const boundedX = parentStyle.overflowX !== 'visible';
     const boundedY = parentStyle.overflowY !== 'visible';
-    const bounds = new DOMRect(
+    const bounds = createRect(
       boundedX ? parentRect.left : clip.left,
       boundedY ? parentRect.top : clip.top,
       boundedX ? parentRect.width : clip.width,
       boundedY ? parentRect.height : clip.height,
     );
-    const next = intersect(clip, bounds);
+    const next = intersectRect(clip, bounds);
     if (next.width < clip.width || next.height < clip.height) {
-      radius = Math.max(radius, Number.parseFloat(parentStyle.borderTopLeftRadius) || 0);
+      const parentRadius = Number.parseFloat(parentStyle.borderTopLeftRadius) || 0;
+      const keepsTop = parentRect.top >= clip.top - 0.5;
+      const keepsBottom = parentRect.bottom <= clip.bottom + 0.5;
+      const keepsLeft = parentRect.left >= clip.left - 0.5;
+      const keepsRight = parentRect.right <= clip.right + 0.5;
+      if (keepsTop && keepsLeft) radii.topLeft = Math.max(radii.topLeft, parentRadius);
+      if (keepsTop && keepsRight) radii.topRight = Math.max(radii.topRight, parentRadius);
+      if (keepsBottom && keepsRight) radii.bottomRight = Math.max(radii.bottomRight, parentRadius);
+      if (keepsBottom && keepsLeft) radii.bottomLeft = Math.max(radii.bottomLeft, parentRadius);
     }
     clip = next;
   }
-  if (!visible(clip)) return;
+  if (!isVisibleRect(clip)) return;
 
   let box = rect;
   if (style.objectFit !== 'fill') {
@@ -73,41 +96,109 @@ function thumbnail(origin: HTMLImageElement | null | undefined, view: Window) {
     const width = origin.naturalWidth * scale;
     const height = origin.naturalHeight * scale;
     const [x, y] = style.objectPosition.split(/\s+/);
-    box = new DOMRect(
+    box = createRect(
       rect.left + positionOffset(x, rect.width - width),
       rect.top + positionOffset(y, rect.height - height),
       width,
       height,
     );
-    clip = intersect(clip, box);
+    clip = intersectRect(clip, box);
   }
-  return visible(clip) ? { box, clip, radius } : undefined;
+  if (!isVisibleRect(clip)) return;
+
+  const contentClip = clip;
+  const contentRadii: CornerRadii = { ...radii };
+  clip = intersectRect(clip, createRect(0, 0, view.innerWidth, view.innerHeight));
+  if (!isVisibleRect(clip)) return;
+  if (clip.top > contentClip.top + 0.5) {
+    radii.topLeft = 0;
+    radii.topRight = 0;
+  }
+  if (clip.bottom < contentClip.bottom - 0.5) {
+    radii.bottomLeft = 0;
+    radii.bottomRight = 0;
+  }
+  if (clip.left > contentClip.left + 0.5) {
+    radii.topLeft = 0;
+    radii.bottomLeft = 0;
+  }
+  if (clip.right < contentClip.right - 0.5) {
+    radii.topRight = 0;
+    radii.bottomRight = 0;
+  }
+
+  const viewportClip = clip;
+  const viewportRadii: CornerRadii = { ...radii };
+  const trimmed = trimClipForChromeOccluders(origin, clip, radii, view, dialog);
+  if (!isVisibleRect(trimmed.clip)) return;
+  // On chrome-occluded edges, start from the un-viewport-clipped bounds so scrolled thumbnails do not stay sliced in mid-air.
+  const baseLeft = trimmed.edges.left !== undefined ? contentClip.left : viewportClip.left;
+  const baseTop = trimmed.edges.top !== undefined ? contentClip.top : viewportClip.top;
+  const baseRight = trimmed.edges.right !== undefined ? contentClip.right : viewportClip.right;
+  const baseBottom = trimmed.edges.bottom !== undefined ? contentClip.bottom : viewportClip.bottom;
+  const baseClip = createRect(baseLeft, baseTop, baseRight - baseLeft, baseBottom - baseTop);
+  const baseRadii: CornerRadii = {
+    topLeft:
+      trimmed.edges.top !== undefined || trimmed.edges.left !== undefined
+        ? contentRadii.topLeft
+        : viewportRadii.topLeft,
+    topRight:
+      trimmed.edges.top !== undefined || trimmed.edges.right !== undefined
+        ? contentRadii.topRight
+        : viewportRadii.topRight,
+    bottomRight:
+      trimmed.edges.bottom !== undefined || trimmed.edges.right !== undefined
+        ? contentRadii.bottomRight
+        : viewportRadii.bottomRight,
+    bottomLeft:
+      trimmed.edges.bottom !== undefined || trimmed.edges.left !== undefined
+        ? contentRadii.bottomLeft
+        : viewportRadii.bottomLeft,
+  };
+  return { rect, box, clip: trimmed.clip, baseClip, radii, baseRadii, edges: trimmed.edges };
 }
 
-function frame(base: DOMRect, box: DOMRect, clip: DOMRect, radius: number): Keyframe {
-  const sx = box.width / base.width;
-  const sy = box.height / base.height;
-  const dx = box.left + box.width / 2 - (base.left + base.width / 2);
-  const dy = box.top + box.height / 2 - (base.top + base.height / 2);
-  const top = Math.max(0, clip.top - box.top);
-  const right = Math.max(0, box.right - clip.right);
-  const bottom = Math.max(0, box.bottom - clip.bottom);
-  const left = Math.max(0, clip.left - box.left);
-  return {
-    transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`,
-    clipPath: `inset(${top / sy}px ${right / sx}px ${bottom / sy}px ${left / sx}px round ${radius / sx}px / ${radius / sy}px)`,
-  };
+interface SavedClipPath {
+  element: HTMLElement;
+  value: string;
+  priority: string;
 }
 
 /** Animate the modal's own image between its viewport rectangle and an optional thumbnail. */
 export function createImagePreviewHandoff() {
   let flight: Animation | undefined;
+  let originFlight: Animation | undefined;
+  let savedClipPaths: SavedClipPath[] = [];
   let source: HTMLImageElement | null | undefined;
   let currentDialog: HTMLDialogElement | undefined;
+
+  function setStaticClipPath(element: HTMLElement, value: string) {
+    savedClipPaths.push({
+      element,
+      value: element.style.getPropertyValue('clip-path'),
+      priority: element.style.getPropertyPriority('clip-path'),
+    });
+    element.style.setProperty('clip-path', value);
+  }
+
+  function restoreClipPaths() {
+    for (let index = savedClipPaths.length - 1; index >= 0; index -= 1) {
+      const saved = savedClipPaths[index];
+      if (!saved) continue;
+      if (saved.value) saved.element.style.setProperty('clip-path', saved.value, saved.priority);
+      else if (typeof saved.element.style.removeProperty === 'function')
+        saved.element.style.removeProperty('clip-path');
+      else saved.element.style.setProperty('clip-path', '');
+    }
+    savedClipPaths = [];
+  }
 
   function settle() {
     flight?.cancel();
     flight = undefined;
+    originFlight?.cancel();
+    originFlight = undefined;
+    restoreClipPaths();
     currentDialog?.removeAttribute(movingAttribute);
   }
 
@@ -139,7 +230,7 @@ export function createImagePreviewHandoff() {
       !view.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const target =
       motion && (fresh || currentDialog === dialog)
-        ? thumbnail(fresh ? origin : source, view)
+        ? thumbnail(fresh ? origin : source, view, dialog)
         : undefined;
     if (fresh) {
       clear();
@@ -152,21 +243,30 @@ export function createImagePreviewHandoff() {
     }
     if (!motion || !target || !currentDialog) {
       if (open) {
-        flight?.cancel();
-        dialog.removeAttribute(movingAttribute);
+        settle();
         return;
       }
-      const stop = closeModalWithMotion(dialog, currentDialog && scrim ? scrim : dialog);
-      return stop;
+      return closeModalWithMotion(
+        dialog,
+        currentDialog && scrim ? scrim : dialog,
+        undefined,
+        clear,
+      );
     }
 
     const painted = image.getBoundingClientRect();
     const paintStyle = view.getComputedStyle(image);
-    const interruptedClip = flight ? paintStyle.clipPath : undefined;
+    const interruptedClip =
+      flight && paintStyle.clipPath && paintStyle.clipPath !== 'none'
+        ? paintStyle.clipPath
+        : undefined;
     const stageClip = stage.getBoundingClientRect();
     const radius = Number.parseFloat(paintStyle.borderTopLeftRadius) || 0;
     dialog.setAttribute(movingAttribute, '');
     flight?.cancel();
+    originFlight?.cancel();
+    originFlight = undefined;
+    restoreClipPaths();
 
     // Read the image's layout rectangle without the pan/zoom transform, then
     // restore that transform before playback. All reads/writes occur pre-paint.
@@ -175,15 +275,18 @@ export function createImagePreviewHandoff() {
     image.style.setProperty('transform', 'none', 'important');
     const base = image.getBoundingClientRect();
     image.style.setProperty('transform', transform, priority);
-    if (!visible(base) || !visible(painted)) {
+    if (!isVisibleRect(base) || !isVisibleRect(painted)) {
       clear();
-      if (!open) return closeModalWithMotion(dialog);
+      if (!open) return closeModalWithMotion(dialog, dialog, undefined, clear);
       return;
     }
-    const photo = frame(base, target.box, target.clip, target.radius);
+    const photo = previewFrame(base, target.box, target.clip, target.radii);
     const resting = fresh ? base : image.getBoundingClientRect();
-    const steady = frame(base, resting, intersect(resting, stageClip), radius);
-    const from = fresh ? photo : frame(base, painted, intersect(painted, stageClip), radius);
+    const previewRadii = uniformRadii(radius);
+    const modalBox = open ? resting : painted;
+    const modalClip = intersectRect(modalBox, stageClip);
+    const steady = previewFrame(base, resting, intersectRect(resting, stageClip), previewRadii);
+    const from = fresh ? photo : previewFrame(base, painted, modalClip, previewRadii);
     if (interruptedClip) from.clipPath = interruptedClip;
 
     // Use the shared spatial timing for the photograph; the scrim and toolbar
@@ -193,17 +296,53 @@ export function createImagePreviewHandoff() {
     const duration = Number.parseFloat(durationValue) * (durationValue.endsWith('ms') ? 1 : 1000);
     if (!Number.isFinite(duration) || duration <= 1) {
       clear();
-      if (!open) return closeModalWithMotion(dialog);
+      if (!open) return closeModalWithMotion(dialog, dialog, undefined, clear);
       return;
     }
     source?.setAttribute(originAttribute, '');
-    const animation = image.animate([from, open ? steady : photo], {
+    const keyframes =
+      !interruptedClip && hasChromeEdges(target.edges)
+        ? buildChromeKeyframes(base, target, modalBox, modalClip, previewRadii, open)
+        : [from, open ? steady : photo];
+    if (hasChromeEdges(target.edges)) {
+      const stageGuard = stageChromeClip(
+        stageClip,
+        modalBox,
+        target.edges,
+        view.innerWidth,
+        view.innerHeight,
+      );
+      if (stageGuard) setStaticClipPath(stage, stageGuard);
+    }
+    // Keep the final clip-path statically on the image while closing so Chromium's
+    // composited clip-path teardown cannot momentarily reveal the unclipped top edge.
+    if (!open && typeof photo.clipPath === 'string') {
+      setStaticClipPath(image, photo.clipPath);
+    }
+    const animation = image.animate(keyframes, {
       duration,
       easing: style.transitionTimingFunction,
       fill: 'both',
     });
     flight = animation;
-    const cancelOnResize = () => animation.cancel();
+    const originMask =
+      hasChromeEdges(target.edges) && source
+        ? resolveOccludedOriginMask(target, modalBox, open)
+        : undefined;
+    if (originMask && source) {
+      setStaticClipPath(source, originMask.clipPath);
+      originFlight = animateOccludedOrigin(
+        source,
+        originMask.crossing,
+        open,
+        duration,
+        style.transitionTimingFunction,
+      );
+    }
+    const cancelOnResize = () => {
+      animation.cancel();
+      originFlight?.cancel();
+    };
     view.addEventListener('resize', cancelOnResize, { once: true });
     const finished = animation.finished
       .catch(() => undefined)
@@ -213,15 +352,12 @@ export function createImagePreviewHandoff() {
     if (open) {
       void finished.then(() => {
         if (flight !== animation) return;
-        flight = undefined;
-        animation.cancel();
-        dialog.removeAttribute(movingAttribute);
+        settle();
       });
       return;
     }
 
-    const stop = closeModalWithMotion(dialog, scrim, finished);
-    return stop;
+    return closeModalWithMotion(dialog, scrim, finished, clear);
   }
 
   return { sync, clear, settle };
