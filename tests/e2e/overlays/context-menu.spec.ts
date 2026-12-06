@@ -172,8 +172,21 @@ test.describe('context menu', () => {
           };
           return state;
         });
-        const targetX = bounds.x + 24;
-        await page.mouse.click(targetX, bounds.y + 16, { button: 'right' });
+        const invocation = await zone.evaluateHandle((element) => {
+          const point = { x: Number.NaN };
+          element.addEventListener(
+            'contextmenu',
+            (event) => {
+              point.x = (event as MouseEvent).clientX;
+            },
+            { capture: true, once: true },
+          );
+          return point;
+        });
+        await zone.click({ button: 'right', position: { x: 24, y: 16 } });
+        const { x: targetX } = await invocation.jsonValue();
+        await invocation.dispose();
+        expect(Number.isFinite(targetX)).toBe(true);
         await expect
           .poll(() =>
             slide.evaluate(({ from, animation }, to) => {
@@ -193,7 +206,7 @@ test.describe('context menu', () => {
           .poll(() =>
             panel.evaluate(
               (element, x) => Math.abs(element.getBoundingClientRect().left - x),
-              bounds.x + 24,
+              targetX,
             ),
           )
           .toBeLessThan(2);

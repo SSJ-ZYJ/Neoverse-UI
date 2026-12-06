@@ -80,7 +80,7 @@ test.describe('overlay layering', () => {
         await page.locator('#hover-card-protected-toolbar').evaluate((element) => element.remove());
 
         const action = panel.locator('[data-hover-card-action]');
-        const point = await action.evaluate((element) => {
+        const cardAboveCover = await action.evaluate((element) => {
           const rect = element.getBoundingClientRect();
           const cover = document.createElement('div');
           Object.assign(cover.style, {
@@ -94,9 +94,9 @@ test.describe('overlay layering', () => {
           document.body.append(cover);
           const x = rect.left + rect.width / 2;
           const y = rect.top + rect.height / 2;
-          return { x, y, hit: document.elementFromPoint(x, y) === element };
+          return document.elementFromPoint(x, y) === element;
         });
-        expect(point.hit).toBe(true);
+        expect(cardAboveCover).toBe(true);
         await expect(panel).toHaveCSS('--neoverse-scope-material', 'solid');
         await expect(panel).toHaveCSS('direction', 'rtl');
         await expect(panel).toHaveCSS('padding-top', '19px');
@@ -109,8 +109,8 @@ test.describe('overlay layering', () => {
           button.parentElement?.setAttribute('data-neoverse-material', 'frosted');
         });
         await expect(panel).toHaveCSS('--neoverse-scope-material', 'frosted');
-        if (touch) await page.touchscreen.tap(point.x, point.y);
-        else await page.mouse.click(point.x, point.y);
+        if (touch) await action.tap();
+        else await action.click();
         await expect(action).toHaveAttribute('data-hover-card-action', 'activated');
 
         await trigger.focus();

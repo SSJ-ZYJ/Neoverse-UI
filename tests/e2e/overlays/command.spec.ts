@@ -3,6 +3,7 @@ import { measureContrast } from '../../support/contrast';
 import { adapters, expect, expectTabAfterModalEscape, test } from '../../support/e2e';
 
 async function holdButton(page: Page, button: Locator) {
+  await button.click({ trial: true });
   const hitArea = await button.boundingBox();
   if (hitArea === null) throw new Error('The command control must be laid out');
   await page.mouse.move(hitArea.x + hitArea.width / 2, hitArea.y + hitArea.height / 2);
@@ -56,9 +57,23 @@ for (const adapter of adapters) {
     await input.fill('docs');
     const option = dialog.getByRole('option');
     await expect(option).toHaveCount(1);
-    const hitArea = await holdButton(page, option);
+    const optionInPanel = () =>
+      option.evaluate((element) => {
+        const option = element.getBoundingClientRect();
+        const panel = element.closest('.ui-command__panel')?.getBoundingClientRect();
+        if (panel === undefined) throw new Error('The command option must belong to the panel');
+        return {
+          x: option.x - panel.x,
+          y: option.y - panel.y,
+          width: option.width,
+          height: option.height,
+        };
+      });
+    await option.click({ trial: true });
+    const unpressed = await optionInPanel();
+    await holdButton(page, option);
     await expect(option.locator('.ui-command__option-copy')).toHaveCSS('scale', '0.97');
-    expect(await option.boundingBox()).toEqual(hitArea);
+    expect(await optionInPanel()).toEqual(unpressed);
     await page.mouse.up();
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
