@@ -132,6 +132,7 @@ class GlassRendererImpl implements GlassRenderer {
 
   private readonly handleScroll = (event?: Event): void => {
     if (!isRelevantScrollTarget(event, this.ownerDocument)) return;
+    if ((event?.target as Node | null)?.nodeType === 1) this.sceneSignature = 0;
     this.scheduler.scheduleRefresh(false);
   };
 
@@ -431,7 +432,6 @@ class GlassRendererImpl implements GlassRenderer {
         else this.releaseOptics();
         return;
       }
-      const measuredRects = new Map(candidates.map(({ element, rect }) => [element, rect]));
       const visibleCandidates = candidates
         .filter(({ rect }) => intersectsViewport(rect, viewport))
         .sort((first, second) => first.rect.top - second.rect.top);
@@ -469,7 +469,7 @@ class GlassRendererImpl implements GlassRenderer {
         chromaCanvas: this.chromaCanvas,
         chromaContext: this.chromaContext,
         elements,
-        measuredRects,
+        measuredRects: new Map(candidates.map(({ element, rect }) => [element, rect])),
         visibleCandidates,
         changedSurfaces,
         mutationRevision: this.mutationRevision,

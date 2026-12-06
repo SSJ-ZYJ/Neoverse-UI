@@ -156,7 +156,7 @@ export function UiSelect({
       if (details !== null) {
         details.open = false;
         closeSelectPopover(details, overlayRef.current);
-        focusElement(details.querySelector<HTMLElement>('.ui-select'), { modality: 'keyboard' });
+        focusElement(details.querySelector<HTMLElement>('.ui-select'));
       }
       setOpen(false);
     }

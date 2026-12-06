@@ -109,7 +109,7 @@ The floating panel owns its narrow CSS glass rim in both layer modes. A rounded 
 
 - Escape closes an open overlay.
 - Native light dismiss closes an auto Popover when the user activates outside it.
-- Escape and explicit item selection restore focus to the trigger.
+- Escape and explicit item selection restore focus to the trigger. Escape alone does not add a keyboard ring to a pointer-opened trigger; keyboard navigation still shows the ring.
 - A disabled trigger cannot open its panel.
 - Controlled and uncontrolled framework state must behave equivalently; in Vue, an omitted Boolean `open` prop must remain `undefined` so it does not accidentally become a controlled `false`.
 

@@ -139,6 +139,7 @@ export const isRelevantScrollTarget = (
   }
 
   const element = target as Element;
+  // A relevant nested scroll can also move an ancestor clip independently of the rim.
   // A scrollport nested inside a Glass surface cannot move that surface's
   // perimeter. Only repaint when the scrolled element is itself a Glass or
   // occluder element, or when its content contains one whose rect can move

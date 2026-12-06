@@ -78,14 +78,8 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 test('an older slow preview cannot clear the current preview skeleton', async ({ page }) => {
   const firstChunk = /\/AppShellExample(?:-[^/]+\.js|\.vue)(?:\?.*)?$/;
   const secondChunk = /\/LayoutQueryExample(?:-[^/]+\.js|\.vue)(?:\?.*)?$/;
-  let releaseFirst = () => undefined;
-  let releaseSecond = () => undefined;
-  const first = new Promise<void>((resolve) => {
-    releaseFirst = resolve;
-  });
-  const second = new Promise<void>((resolve) => {
-    releaseSecond = resolve;
-  });
+  const { promise: first, resolve: releaseFirst } = Promise.withResolvers<void>();
+  const { promise: second, resolve: releaseSecond } = Promise.withResolvers<void>();
   await page.route(firstChunk, async (route) => {
     await first;
     await route.continue();

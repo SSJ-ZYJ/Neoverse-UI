@@ -282,6 +282,31 @@ for (const adapter of adapters) {
     await expect(trigger).not.toHaveCSS('outline-style', 'none');
   });
 
+  test(`${adapter.name}: Escape restores preview focus without turning a pointer open into keyboard focus`, async ({
+    page,
+  }) => {
+    const { trigger, dialog } = await imagePreview(page, url, 'reduce');
+    await trigger.click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS('outline-style', 'none');
+
+    await page.keyboard.press('Tab');
+    await expect(trigger).not.toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(trigger).toBeFocused();
+    await expect(trigger).not.toHaveCSS('outline-style', 'none');
+
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).not.toHaveCSS('outline-style', 'none');
+  });
+
   test(`${adapter.name}: Tab after Escape moves past the image preview trigger`, async ({
     page,
   }) => {

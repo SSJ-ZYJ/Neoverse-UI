@@ -59,7 +59,8 @@ export function installFocusModality(ownerDocument: Document | null | undefined)
   ownerDocument.addEventListener(
     'keydown',
     (event) => {
-      if (modifierKeys.has(event.key)) return;
+      // Escape can dismiss a pointer-opened surface without starting keyboard navigation.
+      if (event.key === 'Escape' || modifierKeys.has(event.key)) return;
       modalityByDocument.set(ownerDocument, 'keyboard');
       const active = ownerDocument.activeElement as HTMLElement | null;
       if (active !== null && managedPointerOrigin.has(active)) {

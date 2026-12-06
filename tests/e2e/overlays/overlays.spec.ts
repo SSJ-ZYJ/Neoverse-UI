@@ -376,6 +376,7 @@ test.describe('overlays', () => {
         await page.keyboard.press('Escape');
         await expectPanelClosed(panel, trigger);
         await expect(trigger).toBeFocused();
+        await expect(trigger).toHaveAttribute('data-neoverse-focus-origin', 'pointer');
       });
 
       test(`${adapter.name}: dropdown supports roving focus and Escape / ${mode}`, async ({
@@ -403,6 +404,15 @@ test.describe('overlays', () => {
         await page.keyboard.press('Escape');
         await expectPanelClosed(panel, trigger);
         await expect(trigger).toBeFocused();
+        await expect(trigger).not.toHaveAttribute('data-neoverse-focus-origin');
+
+        await trigger.click();
+        await expectPanelOpen(panel);
+        await expect(openItem).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expectPanelClosed(panel, trigger);
+        await expect(trigger).toBeFocused();
+        await expect(trigger).toHaveAttribute('data-neoverse-focus-origin', 'pointer');
       });
 
       test(`${adapter.name}: an open menu replaces the open popover / ${mode}`, async ({

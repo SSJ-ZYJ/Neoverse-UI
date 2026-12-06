@@ -4,10 +4,12 @@ Status: adopted
 
 应用自定义控件复用库的键盘焦点环时，在客户端入口调用一次 `installFocusModality(document)`。页面监听主指针按下，即使已聚焦的控件未再次触发焦点事件，也能识别指针操作。自定义的键盘焦点装饰使用 `:focus-visible:not(:where([data-neoverse-focus-origin='pointer']))`。不要主动移除焦点；键盘导航、对话框焦点恢复和文本输入反馈应保持不变。
 
+仅按 Esc 关闭鼠标或触摸打开的浮层时，焦点仍回到触发控件，但不会额外显示键盘焦点环；使用 Tab 或方向键进行导航时，仍保留可见焦点。
+
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: 1c9b064f1c47a9959296e33699b390d289b35614641da513a160a16391e39296 -->
+<!-- Source-SHA256: cdf55497868622728f9b4bfbb1ef1b390d63258a1704a6901eadfc54aef8a8c6 -->
 
 Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、DropdownMenu 与锚定的表单面板共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 

@@ -169,9 +169,11 @@ describe('Glass motion tracking', () => {
     renderer.mount();
     gl.clear.mockClear();
 
-    // Scroll stays capped at 15 ms.
+    // Scroll stays capped at 15 ms, even when it changes the drawn geometry.
+    setRect(card, { left: 24, top: 20, width: 200, height: 100 });
     window.dispatchEvent(new Event('scroll'));
     frames.flush(1000);
+    setRect(card, { left: 28, top: 20, width: 200, height: 100 });
     window.dispatchEvent(new Event('scroll'));
     frames.flush(1004);
     expect(gl.clear).toHaveBeenCalledTimes(1);

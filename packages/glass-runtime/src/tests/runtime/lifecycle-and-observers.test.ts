@@ -291,6 +291,7 @@ describe('Glass renderer lifecycle and observers', () => {
     const renderer = createTestRenderer();
     renderer.mount();
     gl.drawArrays.mockClear();
+    setRect(glass, { top: 24 });
 
     window.dispatchEvent(new Event('scroll'));
     window.dispatchEvent(new Event('scroll'));

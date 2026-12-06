@@ -54,12 +54,9 @@ const forwardedAttrs = computed(() => {
   return rest;
 });
 
-function focusTrigger(modality: 'auto' | 'keyboard' | 'pointer' = 'auto') {
+function focusTrigger() {
   void nextTick().then(() => {
-    focusElement(detailsRef.value?.querySelector<HTMLElement>('.ui-select'), {
-      preventScroll: true,
-      modality,
-    });
+    focusElement(detailsRef.value?.querySelector<HTMLElement>('.ui-select'));
   });
 }
 
@@ -229,7 +226,7 @@ function onOptionKeydown(event: KeyboardEvent) {
     if (detailsRef.value) detailsRef.value.open = false;
     open.value = false;
     closePopover();
-    focusTrigger('keyboard');
+    focusTrigger();
   }
 }
 
