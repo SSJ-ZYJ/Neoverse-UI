@@ -5,7 +5,7 @@
       "name": "UiAppShell",
       "vueType": "AppShellProps",
       "reactType": "UiAppShellProps",
-      "props": ["gap"],
+      "props": ["gap", "sidebarPlacement", "asidePlacement"],
       "slots": { "header": "header", "sidebar": "sidebar", "aside": "aside", "footer": "footer" }
     },
     {

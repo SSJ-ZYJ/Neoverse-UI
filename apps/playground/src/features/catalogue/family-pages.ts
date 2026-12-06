@@ -8,6 +8,10 @@ export const familyPages = {
   foundations: ['foundation-colors', 'foundation-semantic-colors', 'foundation-typography'],
   'layout-elevation': [
     'layout-shape-spacing',
+    'layout-primitives',
+    'layout-container-query',
+    'layout-app-shell',
+    'layout-schema',
     'layout-shape-radius',
     'layout-shape-border',
     'layout-shape-shadow',
@@ -19,6 +23,7 @@ export const familyPages = {
     'foundation-motion-presence',
     'foundation-motion-playground',
     'foundation-motion-disclosure',
+    'layout-reflow',
     'foundation-motion-page',
   ],
   actions: ['controls-button', 'controls-icon-button', 'controls-action'],

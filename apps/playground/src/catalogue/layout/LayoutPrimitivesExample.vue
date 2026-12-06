@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiContainer, UiGrid, UiStack } from '@neoverse-ui/vue';
+import { UiButton, UiContainer, UiGrid, UiStack, UiSurface } from '@neoverse-ui/vue';
 import { type Locale, localize, localized } from '../../content/locale';
 import {
   layoutColumns,
@@ -38,7 +38,8 @@ const copy = {
           <p>{{ localize(copy.fixedDetail, props.locale) }}</p>
         </header>
         <UiGrid :columns="layoutColumns" :gap="layoutSpacing" data-contract-layout-fixed>
-          <button
+          <UiButton
+            variant="secondary"
             v-for="(item, index) in layoutItems"
             :key="item.en"
             type="button"
@@ -46,7 +47,7 @@ const copy = {
           >
             <span aria-hidden="true" class="layout-demo-index">0{{ index + 1 }}</span>
             {{ localize(item, props.locale) }}
-          </button>
+          </UiButton>
         </UiGrid>
       </section>
       <section class="layout-demo-panel" data-layout-demo-tone="neutral">
@@ -55,10 +56,15 @@ const copy = {
           <p>{{ localize(copy.autoDetail, props.locale) }}</p>
         </header>
         <UiGrid min-column-width="16rem" :gap="layoutSpacing" data-contract-layout-auto>
-          <div v-for="(item, index) in layoutItems" :key="item.en" class="layout-demo-tile">
+          <UiSurface
+            surface="auto"
+            v-for="(item, index) in layoutItems"
+            :key="item.en"
+            class="layout-demo-tile"
+          >
             <span aria-hidden="true" class="layout-demo-index">0{{ index + 1 }}</span>
             <span>{{ localize(item, props.locale) }}</span>
-          </div>
+          </UiSurface>
         </UiGrid>
       </section>
       <section class="layout-demo-panel" data-layout-demo-tone="neutral">
@@ -67,9 +73,14 @@ const copy = {
           <p>{{ localize(copy.stackDetail, props.locale) }}</p>
         </header>
         <UiStack :direction="layoutDirection" :gap="layoutSpacing" data-contract-layout-stack>
-          <span v-for="item in layoutItems.slice(0, 2)" :key="item.en" class="layout-demo-tile">
+          <UiSurface
+            surface="auto"
+            v-for="item in layoutItems.slice(0, 2)"
+            :key="item.en"
+            class="layout-demo-tile"
+          >
             {{ localize(item, props.locale) }}
-          </span>
+          </UiSurface>
         </UiStack>
       </section>
     </UiStack>

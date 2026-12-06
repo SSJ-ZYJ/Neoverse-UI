@@ -173,9 +173,20 @@ test.describe('playground', () => {
 
     await explorer.locator('#explorer-family-layout-elevation').click();
     await expect(explorer.locator('a[href="#foundation-layout-shape"]')).toHaveCount(0);
-    await expect(explorer.locator('a[href="#layout-shape-spacing"]')).toBeVisible();
+    for (const id of [
+      'layout-shape-spacing',
+      'layout-primitives',
+      'layout-container-query',
+      'layout-app-shell',
+      'layout-schema',
+    ]) {
+      await expect(explorer.locator(`a[href="#${id}"]`)).toBeVisible();
+    }
     await expect(explorer.locator('a[href="#layout-shape-radius"]')).toBeVisible();
     await expect(explorer.locator('a[href="#layout-shape-border"]')).toBeVisible();
+    await expect(explorer.locator('a[href="#layout-reflow"]')).toBeHidden();
+    await explorer.locator('#explorer-family-motion').click();
+    await expect(explorer.locator('a[href="#layout-reflow"]')).toBeVisible();
   });
 
   test('the selected Explorer row has a centered rail that spans over half its height', async ({

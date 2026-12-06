@@ -15,6 +15,8 @@ export default defineConfig({
   testMatch: [
     '**/accessibility/layout-query.spec.ts',
     '**/accessibility/app-shell.spec.ts',
+    '**/accessibility/layout-schema.spec.ts',
+    '**/accessibility/layout-preset-motion.spec.ts',
     '**/materials/materials.spec.ts',
     '**/materials/material-scopes.spec.ts',
     '**/materials/component-materials.spec.ts',

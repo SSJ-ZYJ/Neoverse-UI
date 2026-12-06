@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiContainer, UiGrid, UiSlider, UiStack } from '@neoverse-ui/vue';
+import { UiContainer, UiGrid, UiSlider, UiStack, UiSurface } from '@neoverse-ui/vue';
 import { ref } from 'vue';
 import { type Locale, localize, localized } from '../../content/locale';
 import {
@@ -77,15 +77,27 @@ const copy = {
             :gap="{ base: 2, md: 3 }"
             data-query-grid
           >
-            <span v-for="item in layoutItems" :key="item.en" class="layout-demo-tile">{{
-              localize(item, props.locale)
-            }}</span>
+            <UiSurface
+              surface="auto"
+              v-for="item in layoutItems"
+              :key="item.en"
+              class="layout-demo-tile"
+              >{{
+                localize(item, props.locale)
+              }}</UiSurface
+            >
           </UiGrid>
           <p class="layout-demo-label">{{ localize(copy.stack, props.locale) }}</p>
           <UiStack responsive-to="container" :direction="layoutDirection" :gap="2" data-query-stack>
-            <span v-for="item in layoutItems.slice(0, 2)" :key="item.en" class="layout-demo-chip">{{
-              localize(item, props.locale)
-            }}</span>
+            <UiSurface
+              surface="auto"
+              v-for="item in layoutItems.slice(0, 2)"
+              :key="item.en"
+              class="layout-demo-chip"
+              >{{
+                localize(item, props.locale)
+              }}</UiSurface
+            >
           </UiStack>
 
           <details class="layout-demo-more" data-query-details>
@@ -100,18 +112,30 @@ const copy = {
             >
               <p class="layout-demo-label">{{ localize(copy.nested, props.locale) }}</p>
               <UiGrid responsive-to="container" :columns="queryColumns" :gap="2" data-query-grid>
-                <span v-for="item in layoutItems" :key="item.en" class="layout-demo-tile">{{
-                  localize(item, props.locale)
-                }}</span>
+                <UiSurface
+                  surface="auto"
+                  v-for="item in layoutItems"
+                  :key="item.en"
+                  class="layout-demo-tile"
+                  >{{
+                    localize(item, props.locale)
+                  }}</UiSurface
+                >
               </UiGrid>
             </UiContainer>
             <div class="layout-demo-scope" :style="unrelatedQueryScope">
               <p class="layout-demo-label">{{ localize(copy.unrelated, props.locale) }}</p>
               <div data-query-unrelated>
                 <UiGrid responsive-to="container" :columns="queryColumns" :gap="2">
-                  <span v-for="(_, index) in layoutItems" :key="index" class="layout-demo-tile">{{
-                    index + 1
-                  }}</span>
+                  <UiSurface
+                    surface="auto"
+                    v-for="(_, index) in layoutItems"
+                    :key="index"
+                    class="layout-demo-tile"
+                    >{{
+                      index + 1
+                    }}</UiSurface
+                  >
                 </UiGrid>
               </div>
             </div>
@@ -139,15 +163,27 @@ const copy = {
             :gap="{ base: 2, md: 3 }"
             data-query-grid
           >
-            <span v-for="item in layoutItems" :key="item.en" class="layout-demo-tile">{{
-              localize(item, props.locale)
-            }}</span>
+            <UiSurface
+              surface="auto"
+              v-for="item in layoutItems"
+              :key="item.en"
+              class="layout-demo-tile"
+              >{{
+                localize(item, props.locale)
+              }}</UiSurface
+            >
           </UiGrid>
           <p class="layout-demo-label">{{ localize(copy.stack, props.locale) }}</p>
           <UiStack responsive-to="container" :direction="layoutDirection" :gap="2" data-query-stack>
-            <span v-for="item in layoutItems.slice(0, 2)" :key="item.en" class="layout-demo-chip">{{
-              localize(item, props.locale)
-            }}</span>
+            <UiSurface
+              surface="auto"
+              v-for="item in layoutItems.slice(0, 2)"
+              :key="item.en"
+              class="layout-demo-chip"
+              >{{
+                localize(item, props.locale)
+              }}</UiSurface
+            >
           </UiStack>
         </UiContainer>
       </div>
@@ -155,9 +191,15 @@ const copy = {
     <details class="layout-demo-more" data-query-fallback>
       <summary>{{ localize(copy.unscoped, props.locale) }}</summary>
       <UiGrid responsive-to="container" :columns="queryColumns" :gap="2" data-query-unscoped>
-        <span v-for="item in layoutItems" :key="item.en" class="layout-demo-tile">{{
-          localize(item, props.locale)
-        }}</span>
+        <UiSurface
+          surface="auto"
+          v-for="item in layoutItems"
+          :key="item.en"
+          class="layout-demo-tile"
+          >{{
+            localize(item, props.locale)
+          }}</UiSurface
+        >
       </UiGrid>
     </details>
   </section>

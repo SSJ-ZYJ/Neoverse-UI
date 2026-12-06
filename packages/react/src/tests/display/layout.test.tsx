@@ -32,6 +32,25 @@ test('app shell preserves supplied landmarks and omits unused regions in static 
   expect(markup.indexOf('<main')).toBeLessThan(markup.indexOf('<footer>'));
 });
 
+test('app shell emits placement only on the supplied regions', () => {
+  const markup = renderToStaticMarkup(
+    <UiAppShell
+      sidebar={<nav>Navigation</nav>}
+      sidebarPlacement={{ lg: 'stack', xl: 'side' }}
+      asidePlacement="side"
+    >
+      <main>
+        <input aria-label="Draft" />
+      </main>
+    </UiAppShell>,
+  );
+  expect(markup).toContain(
+    'class="ui-app-shell__sidebar" data-nv-shell-placement-lg="stack" data-nv-shell-placement-xl="side"',
+  );
+  expect(markup).not.toMatch(/ui-app-shell__aside|sidebarPlacement|asidePlacement|aria-hidden/);
+  expect(markup.indexOf('<nav>')).toBeLessThan(markup.indexOf('<main>'));
+});
+
 const rows = [
   { id: 'a', name: 'Alpha', score: 3 },
   { id: 'b', name: 'Beta', score: 1 },

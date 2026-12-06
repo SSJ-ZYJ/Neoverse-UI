@@ -8,6 +8,11 @@ export const docsCanvasHashes = [
   'foundation-semantic-colors',
   'foundation-typography',
   'layout-shape-spacing',
+  'layout-primitives',
+  'layout-container-query',
+  'layout-app-shell',
+  'layout-schema',
+  'layout-reflow',
   'layout-shape-radius',
   'layout-shape-border',
   'layout-shape-shadow',
@@ -30,6 +35,8 @@ export const docsCanvasHashes = [
 ] as const;
 
 export const wideDocsCanvasHashes = [
+  'layout-app-shell',
+  'layout-schema',
   'materials-core',
   'materials-foundation',
   'materials-presets',

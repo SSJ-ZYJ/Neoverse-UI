@@ -2,10 +2,25 @@ import { describe, expect, test } from 'bun:test';
 import {
   containerLayoutStyle,
   gridLayoutStyle,
+  normalizeAppShellPlacement,
   stackLayoutStyle,
 } from '../semantic/layout-values.js';
 
 describe('responsive layout values', () => {
+  test('normalizes application shell placement without reading a viewport or mutating inputs', () => {
+    const onlyWide = Object.freeze({ xl: 'side' } as const);
+    expect(normalizeAppShellPlacement()).toEqual({ lg: 'auto', xl: 'auto' });
+    expect(normalizeAppShellPlacement('stack')).toEqual({ lg: 'stack', xl: 'stack' });
+    expect(normalizeAppShellPlacement(onlyWide)).toEqual({ lg: 'auto', xl: 'side' });
+    expect(normalizeAppShellPlacement({ lg: 'stack' })).toEqual({ lg: 'stack', xl: 'stack' });
+    expect(normalizeAppShellPlacement({ lg: 'side', xl: 'auto' })).toEqual({
+      lg: 'side',
+      xl: 'auto',
+    });
+    const unrelated = { lg: 'stack', md: 'side' } as const;
+    expect(() => normalizeAppShellPlacement(unrelated)).toThrow(RangeError);
+  });
+
   test('carry the nearest defined value with no viewport access or insertion order dependency', () => {
     const style = gridLayoutStyle({ columns: { xl: 3, md: 2 }, gap: { base: 0, lg: 8 } });
     expect(style['--nv-layout-tracks-base']).toBe('repeat(1, minmax(0, 1fr))');

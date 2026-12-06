@@ -1,4 +1,5 @@
 import type {
+  AppShellPlacement,
   LayoutDirection,
   LayoutElement,
   LayoutResponsiveTarget,
@@ -28,4 +29,6 @@ export interface ContainerProps {
 
 export interface AppShellProps {
   gap?: SpaceToken;
+  sidebarPlacement?: AppShellPlacement;
+  asidePlacement?: AppShellPlacement;
 }

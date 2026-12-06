@@ -12,5 +12,6 @@ export const shellCopy = {
   ),
   aside: localized('Project details', '项目详情'),
   milestone: localized('Next milestone: design review', '下一里程碑：设计评审'),
+  stack: localized('Stack side regions', '堆叠两侧区域'),
   footer: localized('Workspace settings', '工作区设置'),
 } as const;

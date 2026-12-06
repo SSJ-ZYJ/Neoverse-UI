@@ -1,5 +1,7 @@
-import { lazyComponent } from '../../app/lazy-component';
+import { h } from 'vue';
+import { lazyComponent, withPreload } from '../../app/lazy-component';
 import { motionPlaygroundCopy } from '../../catalogue/motion/motion-playground-copy';
+import type { Locale } from '../../content/locale';
 import { localized, moduleCopy } from '../../content/playground-content';
 import * as interactive from '../specimens/lab-interactive-specimens';
 
@@ -55,6 +57,14 @@ export const motionModules = [
   },
 ] as const;
 
+const LayoutMotionExample = lazyComponent(
+  () => import('../../catalogue/motion/LayoutMotionExample.vue'),
+);
+const layoutReflow = withPreload(
+  (locale: Locale) => h(LayoutMotionExample, { locale }),
+  LayoutMotionExample,
+);
+
 export const motionSpecimens = [
   {
     id: 'foundation-motion',
@@ -100,6 +110,19 @@ export const motionSpecimens = [
     apiNames: [],
     tags: ['foundation', 'motion', 'disclosure', 'collapse', 'expand', 'height', 'inert'],
     kind: 'foundation',
+  },
+  {
+    id: 'layout-reflow',
+    preview: layoutReflow,
+    label: localized('Layout reflow', '布局切换动效'),
+    description: localized(
+      'Move a release ticket between columns. Resizing the page does not start the animation.',
+      '让发布任务在两列之间移动。改变视口宽度不会触发动画。',
+    ),
+    apiNames: [],
+    tags: ['motion', 'layout', 'reflow'],
+    kind: 'foundation',
+    canvas: 'docs',
   },
   {
     id: 'foundation-motion-page',

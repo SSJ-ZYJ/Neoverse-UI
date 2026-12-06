@@ -412,6 +412,63 @@ When adapting an existing sticky header, apply sticky positioning to the
 shell's `ui-app-shell__header` region rather than to a child inside that
 short wrapper. The shell itself does not set sticky positioning.
 
+To change placement without replacing content, set `sidebarPlacement` or
+`asidePlacement` to `'stack'`, `'side'`, or `'auto'`. A scalar applies
+at both desktop breakpoints; a map can set `lg` and `xl` separately.
+An unset `lg` behaves as `auto`; an unset `xl` inherits `lg`.
+All regions still stack below `lg`. `stack` gives the region a full row
+without changing source order; `side` requests a side column at that
+breakpoint. The shell does not hide content,
+move focus, persist preferences, or create mobile drawers. For example,
+a reading page may keep supplementary details below the article until
+`xl` with `asidePlacement={{ lg: 'stack', xl: 'side' }}`.
+
+### Opt-in layout motion
+
+Normal viewport and container breakpoints use CSS only. For a deliberate
+local layout change with retained DOM nodes, create
+`attachScopedLayoutReflow(owner)` from `@neoverse-ui/motion`. Mark the
+direct children that may move with `data-neoverse-layout-item`. Call
+`capture()` just before changing state, `reconcile()` after the DOM
+commit but before paint (Vue `nextTick` or a React layout effect), and
+`dispose()` on unmount. Calls are synchronous except for the framework
+commit. Do not treat the helper as a replacement for route or skeleton
+handoffs.
+
+Only retained, opted-in nodes can start a translation. The helper does
+not interpolate size, keep removed nodes alive, or observe viewport
+changes. Use `data-neoverse-layout-static` for an element or subtree that
+must move immediately. Glass and overlay-owned nodes are excluded;
+reduce-motion users get the CSS layout immediately. Keep the owner
+small and avoid wrapping a shared overlay or application shell in it.
+
+Layout primitives and query samples keep their layout containers unpainted. Their visible
+sample tiles use the normal adaptive Control or Surface recipe, so the same
+layout follows the Playground's Glass, Solid, and Frosted selection.
+
+The Application Shell and JSON layout demonstrations animate the live regions
+when a visitor explicitly changes the preset. Layout changes that would make
+two cards cross split the movement into clear lanes and round the turn where
+there is clearance. The shared easing applies once to the entire route, not
+again at each turn. The stage follows the occupied height without clipping
+shadows or overlaying card copies. Reversing starts from the visible positions.
+Viewport changes and reduced-motion presets still apply immediately.
+
+### Experimental JSON layout
+
+The Design Lab's `#layout-schema` page exercises a private version 1 JSON format.
+The package exports are unchanged. The prototype maps a bounded tree to existing
+Container, Grid, Stack, Card and Button adapters in Vue and React. Text is
+rendered as plain text; actions name callbacks supplied by the host. Changing a
+preset keeps the same IDs and does not replace the focused Button.
+
+The parser checks the version, fields, component and action allowlists, unique
+IDs, allowed responsive values and breakpoint names before rendering. Limits
+are 24 KiB of UTF-8 input, 64 nodes, eight levels and 160 characters per text
+label. No arbitrary markup, styles, URLs or module imports can be supplied by
+the document. The experiment does not include an editor, persistence, a public
+protocol, or AI integration.
+
 ## Adapter source layout
 
 Vue and React use matching `src/components/<category>/` directories:

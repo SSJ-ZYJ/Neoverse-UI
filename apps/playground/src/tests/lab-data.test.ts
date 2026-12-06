@@ -197,6 +197,11 @@ test('keeps every specimen kind represented in the catalogue registry', () => {
   );
 });
 
+test('routes layout reflow to Motion and the page shell to Layout', () => {
+  expect(familyForSpecimen('layout-reflow')?.id).toBe('motion');
+  expect(familyForSpecimen('layout-app-shell')?.id).toBe('layout-elevation');
+});
+
 test('keeps the foundation page set represented in the catalogue registry', () => {
   expect(
     labSpecimens
@@ -208,6 +213,10 @@ test('keeps the foundation page set represented in the catalogue registry', () =
     'foundation-typography',
     'foundation-layout-shape',
     'layout-shape-spacing',
+    'layout-primitives',
+    'layout-container-query',
+    'layout-app-shell',
+    'layout-schema',
     'layout-shape-radius',
     'layout-shape-border',
     'layout-shape-shadow',
@@ -215,6 +224,7 @@ test('keeps the foundation page set represented in the catalogue registry', () =
     'foundation-motion-presence',
     'foundation-motion-playground',
     'foundation-motion-disclosure',
+    'layout-reflow',
     'foundation-motion-page',
   ]);
 });

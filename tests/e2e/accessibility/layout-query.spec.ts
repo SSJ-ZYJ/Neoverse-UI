@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const fixture of [
-  { framework: 'Vue', path: '/frame?theme=light&lang=en#layout-shape-spacing' },
+  { framework: 'Vue', path: '/frame?theme=light&lang=en#layout-container-query' },
   { framework: 'React', path: '/react-fixture?theme=light&lang=en&contract-fixtures=1' },
 ]) {
   test(`${fixture.framework} scopes layout to each named container without a viewport fallback`, async ({
@@ -62,5 +62,32 @@ for (const fixture of [
     // still owns its own base styles even though its parent is now wide.
     expect(await page.evaluate(() => window.innerWidth)).toBe(1920);
     await expect.poll(() => tracks(nested.locator('[data-query-grid]'))).toBe(1);
+  });
+}
+
+for (const [pageId, surface] of [
+  ['layout-primitives', '[data-contract-layout-auto] .ui-surface'],
+  ['layout-container-query', '[data-query-scope="wide"] [data-query-grid] .ui-surface'],
+  ['layout-app-shell', '[data-contract-app-shell] .ui-card'],
+  ['layout-schema', '[data-schema-node="chapters"] .ui-card'],
+  ['layout-reflow', '[data-contract-static-lane].ui-surface'],
+] as const) {
+  test(`${pageId} paints the selected material on its live surface`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`/frame?theme=dark&material=glass&lang=en#${pageId}`);
+    const tile = page.locator(`#${pageId}`).locator(surface).first();
+    await expect(tile).toBeVisible();
+    await expect(tile).toHaveAttribute('data-surface', 'auto');
+    await expect(tile).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect(tile).toHaveCSS('--neoverse-glass-tier', 'elevated');
+    for (const [material, filter] of [
+      ['solid', 'none'],
+      ['frosted', /blur\(30px\)/],
+    ] as const) {
+      await page
+        .locator('html')
+        .evaluate((root, value) => root.setAttribute('data-neoverse-material', value), material);
+      await expect(tile).toHaveCSS('backdrop-filter', filter);
+    }
   });
 }

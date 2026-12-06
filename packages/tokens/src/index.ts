@@ -94,6 +94,9 @@ export {
   layoutQueryBreakpointsRem,
 } from './semantic/layout.js';
 export {
+  type AppShellPlacement,
+  type AppShellPlacementBreakpoint,
+  type AppShellPlacementMode,
   appShellLayoutStyle,
   containerLayoutStyle,
   gridLayoutStyle,
@@ -101,6 +104,7 @@ export {
   type LayoutElement,
   type LayoutResponsiveTarget,
   type LayoutWidth,
+  normalizeAppShellPlacement,
   type ResponsiveValue,
   stackLayoutStyle,
 } from './semantic/layout-values.js';

@@ -4,12 +4,39 @@ import { nextTick } from 'vue';
 import UiAction from '../../components/actions/UiAction.vue';
 import UiButton from '../../components/actions/UiButton.vue';
 import UiIconButton from '../../components/actions/UiIconButton.vue';
+import UiAppShell from '../../components/layout/UiAppShell.vue';
 import { presence } from '../../components/motion/presence';
 import UiPresence from '../../components/motion/UiPresence.vue';
 
 afterEach(() => {
   vi.restoreAllMocks();
   document.body.innerHTML = '';
+});
+
+describe('AppShell', () => {
+  it('updates responsive placement without replacing the slotted regions', async () => {
+    const wrapper = mount(UiAppShell, {
+      props: { sidebarPlacement: { lg: 'stack' }, asidePlacement: 'side' },
+      slots: {
+        default: '<main>Content</main>',
+        sidebar: '<nav>Navigation</nav>',
+        aside: '<aside>Related</aside>',
+      },
+    });
+
+    const sidebar = wrapper.get('.ui-app-shell__sidebar');
+    const aside = wrapper.get('.ui-app-shell__aside');
+    expect(sidebar.attributes('data-nv-shell-placement-lg')).toBe('stack');
+    expect(sidebar.attributes('data-nv-shell-placement-xl')).toBe('stack');
+    expect(aside.attributes('data-nv-shell-placement-lg')).toBe('side');
+
+    await wrapper.setProps({ sidebarPlacement: { lg: 'stack', xl: 'auto' } });
+    expect(wrapper.get('.ui-app-shell__sidebar').element).toBe(sidebar.element);
+    expect(wrapper.get('.ui-app-shell__aside').element).toBe(aside.element);
+    expect(sidebar.attributes('data-nv-shell-placement-xl')).toBeUndefined();
+    expect(wrapper.get('main').text()).toBe('Content');
+    wrapper.unmount();
+  });
 });
 
 function cssAnimation(animationName: string) {

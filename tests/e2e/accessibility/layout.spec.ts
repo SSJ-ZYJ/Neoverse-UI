@@ -400,7 +400,7 @@ test('control surface scales step smoothly from medium to large without altering
 });
 
 for (const fixture of [
-  { framework: 'Vue', path: '/frame?theme=light&lang=en#layout-shape-spacing' },
+  { framework: 'Vue', path: '/frame?theme=light&lang=en#layout-primitives' },
   { framework: 'React', path: '/react-fixture?theme=light&lang=en&contract-fixtures=1' },
 ]) {
   test(`${fixture.framework} readers retain card order and can use the layout at each breakpoint`, async ({

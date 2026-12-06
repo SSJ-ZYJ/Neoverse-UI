@@ -69,7 +69,9 @@ running every theme, width, and language combination.
 | `materials/glass-runtime.spec.ts` | One shared noninteractive renderer canvas, fixed placement, theme stability, context loss/restore, on-demand allocation (a pure Solid page keeps zero optical resources and releases them), runtime reduced transparency, forced colors and adapter lifecycle |
 | `accessibility/layout.spec.ts` | Control size, badge scale, focus order, table caption placement, and viewport layout in both adapters |
 | `accessibility/layout-query.spec.ts` | Container breakpoint boundaries, sibling and nested scopes, and base-only fallback in both adapters |
-| `accessibility/app-shell.spec.ts` | Page region placement, stable form and focus across breakpoints, and reduced-motion behavior in both adapters |
+| `accessibility/layout-preset-motion.spec.ts` | Application shell and JSON layout card trajectories, shadow clearance, mid-flight reversal, viewport cancellation, and reduced motion in both adapters |
+| `accessibility/layout-schema.spec.ts` | Vue and React schema preset, container layout, allowlisted action, and retained keyboard focus |
+| `accessibility/app-shell.spec.ts` | Page region placement and opt-in stacking, stable form and focus in both adapters, and scoped reflow path clearance, mid-flight reversal and reduced motion |
 | `accessibility/contrast.spec.ts` | WCAG contrast floors for the primary, secondary and muted text roles in both themes |
 | `playground/playground.spec.ts` | Explorer disclosure and specimen search, theme and layout continuity on reload, preview persistence and reading position, browser history and deep links, drawer focus, responsive shell overflow |
 | `materials/material-switching.spec.ts` | Three-material desktop and touch switching, specimen form/zoom/scroll continuity, last-request-wins, appearance snapshot cleanup, Solid status and selection |

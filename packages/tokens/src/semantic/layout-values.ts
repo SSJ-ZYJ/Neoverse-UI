@@ -21,6 +21,11 @@ export type LayoutElement =
 export type LayoutDirection = 'row' | 'column';
 export type LayoutResponsiveTarget = 'viewport' | 'container';
 export type LayoutWidth = LayoutContainerToken | 'reading' | 'wide' | 'full';
+export type AppShellPlacementMode = 'auto' | 'stack' | 'side';
+export type AppShellPlacementBreakpoint = 'lg' | 'xl';
+export type AppShellPlacement =
+  | AppShellPlacementMode
+  | Readonly<Partial<Record<AppShellPlacementBreakpoint, AppShellPlacementMode>>>;
 
 const steps = ['base', ...Object.keys(layoutBreakpoints)];
 type LayoutStyle = Record<`--nv-layout-${string}`, string>;
@@ -48,6 +53,30 @@ function gapVariable(value: SpaceToken): string {
   if (typeof value !== 'number' || !Object.hasOwn(spaceCssVariables, value))
     throw new RangeError('Layout gap must be a space token from 0 through 32.');
   return `var(${spaceCssVariables[value]})`;
+}
+
+export function normalizeAppShellPlacement(
+  placement: AppShellPlacement = 'auto',
+): Readonly<Record<AppShellPlacementBreakpoint, AppShellPlacementMode>> {
+  const validate = (value: unknown): AppShellPlacementMode => {
+    if (value !== 'auto' && value !== 'stack' && value !== 'side')
+      throw new RangeError('Unknown application shell placement.');
+    return value;
+  };
+  if (typeof placement === 'string') {
+    const mode = validate(placement);
+    return { lg: mode, xl: mode };
+  }
+  if (
+    placement === null ||
+    typeof placement !== 'object' ||
+    Array.isArray(placement) ||
+    Object.keys(placement).some((key) => key !== 'lg' && key !== 'xl')
+  )
+    throw new RangeError('Application shell placement only accepts lg and xl breakpoints.');
+  const lg = validate(placement.lg === undefined ? 'auto' : placement.lg);
+  const xl = validate(placement.xl === undefined ? lg : placement.xl);
+  return { lg, xl };
 }
 
 export function appShellLayoutStyle(gap: SpaceToken = 4): LayoutStyle {

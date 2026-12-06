@@ -49,6 +49,15 @@ export {
   resolveMotionEasing,
   sampleCubicBezier,
 } from './layout/motion-track.js';
+export type {
+  ScopedLayoutReflow,
+  ScopedLayoutReflowOptions,
+} from './layout/scoped-layout-reflow.js';
+export {
+  attachScopedLayoutReflow,
+  scopedLayoutItemAttribute,
+  scopedLayoutStaticAttribute,
+} from './layout/scoped-layout-reflow.js';
 export { attachSegmentedControlSlider } from './layout/segmented-control-slider.js';
 export { attachSelectionIndicator } from './layout/selection-indicator.js';
 export type { SelectionPlateOptions } from './layout/selection-plate.js';

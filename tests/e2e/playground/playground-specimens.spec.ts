@@ -53,6 +53,10 @@ test('foundation and comparison entries open the docs canvas without stage inspe
     '#foundation-typography',
     '#foundation-prose',
     '#layout-shape-spacing',
+    '#layout-primitives',
+    '#layout-container-query',
+    '#layout-app-shell',
+    '#layout-reflow',
     '#layout-shape-radius',
     '#layout-shape-border',
     '#layout-shape-shadow',
@@ -401,10 +405,14 @@ test('compositions keep the isolated frame gallery while foundation docs stay in
   await page.goto('/frame?theme=light&lang=en#layout-shape-spacing', {
     waitUntil: 'domcontentloaded',
   });
-  for (const id of ['spacing-alias']) {
+  for (const id of ['spacing-alias', 'layout-role', 'spacing-primitive']) {
     await expect(page.locator(`#${id}`)).toBeVisible();
   }
-  await expect(page.locator('#radius-alias, #border-style')).toHaveCount(0);
+  await expect(
+    page.locator(
+      '#radius-alias, #border-style, [data-contract-layout], [data-contract-layout-query], [data-contract-app-shell], [data-contract-layout-motion]',
+    ),
+  ).toHaveCount(0);
   await page.goto('/frame?theme=light&lang=en#layout-shape-radius', {
     waitUntil: 'domcontentloaded',
   });
