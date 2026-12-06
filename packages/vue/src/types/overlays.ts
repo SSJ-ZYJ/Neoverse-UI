@@ -47,6 +47,8 @@ export interface HoverCardProps {
 
 export interface ImagePreviewProps {
   src: string;
+  /** Optional thumbnail of the same image for a shared open/close transition. */
+  origin?: HTMLImageElement | null;
   alt: string;
   caption?: string;
   open?: boolean | undefined;

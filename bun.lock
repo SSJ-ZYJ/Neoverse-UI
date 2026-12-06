@@ -22,6 +22,7 @@
         "@neoverse-ui/giscus-theme": "workspace:*",
         "@neoverse-ui/glass-runtime": "workspace:*",
         "@neoverse-ui/motion": "workspace:*",
+        "@neoverse-ui/overlay-runtime": "workspace:*",
         "@neoverse-ui/react": "workspace:*",
         "@neoverse-ui/tailwind": "workspace:*",
         "@neoverse-ui/tokens": "workspace:*",

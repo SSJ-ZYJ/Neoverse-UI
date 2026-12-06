@@ -28,6 +28,10 @@ export type ChromaOccluder = {
   width: number;
   height: number;
   radius: number;
+  centerX?: number;
+  centerY?: number;
+  basis?: Basis2D;
+  rotated?: boolean;
 };
 
 export const paintBackdropChroma = (
@@ -62,13 +66,39 @@ export const paintBackdropChroma = (
   for (const occluder of occluders) {
     context.beginPath();
     context.rect(0, 0, viewport.width, viewport.height);
-    context.roundRect(
-      occluder.left - viewport.left,
-      occluder.top - viewport.top,
-      occluder.width,
-      occluder.height,
-      occluder.radius,
-    );
+    if (
+      occluder.rotated &&
+      occluder.basis &&
+      occluder.centerX !== undefined &&
+      occluder.centerY !== undefined
+    ) {
+      context.save();
+      context.translate(occluder.centerX - viewport.left, occluder.centerY - viewport.top);
+      context.transform(
+        occluder.basis[0],
+        occluder.basis[1],
+        occluder.basis[2],
+        occluder.basis[3],
+        0,
+        0,
+      );
+      context.roundRect(
+        -occluder.width / 2,
+        -occluder.height / 2,
+        occluder.width,
+        occluder.height,
+        occluder.radius,
+      );
+      context.restore();
+    } else {
+      context.roundRect(
+        occluder.left - viewport.left,
+        occluder.top - viewport.top,
+        occluder.width,
+        occluder.height,
+        occluder.radius,
+      );
+    }
     context.clip('evenodd');
   }
   let x: number;

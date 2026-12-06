@@ -13,6 +13,29 @@ const focusableSelector = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
+const pointerRingControl = [
+  'button',
+  'a[href]',
+  'summary',
+  'select',
+  'input:is([type="button"], [type="checkbox"], [type="radio"], [type="range"], [type="reset"], [type="submit"])',
+  '[role="button"]',
+  '[role="tab"]',
+  '[role^="menuitem"]',
+  '[role="option"]',
+  '[tabindex]',
+].join(', ');
+const editingTarget =
+  'textarea, input:not([type="button"], [type="checkbox"], [type="radio"], [type="range"], [type="reset"], [type="submit"]), [role="textbox"]';
+
+function canSuppressNativePointerRing(target: Element | null): target is HTMLElement {
+  return Boolean(
+    target?.matches?.(pointerRingControl) &&
+      !target.matches(editingTarget) &&
+      !(target as HTMLElement).isContentEditable,
+  );
+}
+
 type FocusVisibleOptions = FocusOptions & { focusVisible?: boolean };
 
 /** Tracks whether the latest user input in `ownerDocument` came from a pointer or keyboard. */
@@ -22,8 +45,13 @@ export function installFocusModality(ownerDocument: Document | null | undefined)
 
   ownerDocument.addEventListener(
     'pointerdown',
-    () => {
+    (event) => {
+      if (event.button !== 0) return;
       modalityByDocument.set(ownerDocument, 'pointer');
+      // A primary pointer press can leave the same control focused, including
+      // a press on non-focusable content inside a modal. No focusout will fire.
+      const active = ownerDocument.activeElement;
+      if (canSuppressNativePointerRing(active)) suppressPointerRing(active);
     },
     true,
   );
@@ -66,6 +94,25 @@ export function markPointerModality(ownerDocument: Document | null | undefined):
   modalityByDocument.set(ownerDocument, 'pointer');
 }
 
+function suppressPointerRing(target: HTMLElement): void {
+  target.setAttribute?.('data-neoverse-focus-origin', 'pointer');
+  managedPointerOrigin.add(target);
+}
+
+/** Clears a stale keyboard focus ring without changing the control's native focus. */
+export function markControlPointerFocus(
+  event: Pick<PointerEvent, 'button' | 'currentTarget'>,
+): void {
+  if (event.button !== 0) return;
+  const target = event.currentTarget;
+  if (!(target instanceof HTMLElement)) return;
+  const doc = target.ownerDocument;
+  markPointerModality(doc);
+  // Clicking an already-focused control does not dispatch a new focus event,
+  // so the browser can retain its previous keyboard :focus-visible state.
+  if (doc.activeElement === target) suppressPointerRing(target);
+}
+
 /** Reports whether focus moves in `ownerDocument` should show keyboard focus indicators. */
 export function isKeyboardModality(ownerDocument: Document | null | undefined): boolean {
   if (!ownerDocument) return true;
@@ -88,10 +135,7 @@ export function focusElement(
         : 'pointer';
 
   if (modality === 'pointer') {
-    if (typeof target.setAttribute === 'function') {
-      target.setAttribute('data-neoverse-focus-origin', 'pointer');
-    }
-    managedPointerOrigin.add(target);
+    suppressPointerRing(target);
   } else if (managedPointerOrigin.has(target) && typeof target.removeAttribute === 'function') {
     target.removeAttribute('data-neoverse-focus-origin');
     managedPointerOrigin.delete(target);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { markControlPointerFocus } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, useAttrs } from 'vue';
 import type { ActionProps, ActionScale, ActionSize, ButtonVariant } from '../../types';
@@ -68,6 +69,7 @@ function handleDisabledClick(event: MouseEvent): void {
   <!-- biome-ignore lint/a11y/noStaticElementInteractions: the polymorphic tag is a consumer-provided interactive destination. -->
   <component
     :is="tag"
+    @pointerdown="markControlPointerFocus"
     data-neoverse-size-motion
     v-bind="{ ...forwardedAttrs, ...targetProps }"
     :aria-disabled="props.as === 'button' ? undefined : props.disabled || undefined"

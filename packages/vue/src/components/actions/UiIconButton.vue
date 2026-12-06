@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { markControlPointerFocus } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, useAttrs } from 'vue';
 import type { ButtonSize, ButtonVariant, IconButtonProps } from '../../types';
@@ -79,6 +80,7 @@ function handleDisabledClick(event: MouseEvent): void {
   <component
     :is="tag"
     v-bind="{ ...forwardedAttrs, ...targetProps }"
+    @pointerdown="markControlPointerFocus"
     data-neoverse-size-motion
     :aria-label="props.label"
     :aria-busy="ariaBusy"

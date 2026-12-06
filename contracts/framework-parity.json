@@ -628,6 +628,7 @@
       "reactType": "UiImagePreviewProps",
       "props": [
         "src",
+        "origin",
         "alt",
         "caption",
         "open",

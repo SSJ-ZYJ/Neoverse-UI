@@ -581,6 +581,12 @@ own body blur and optical edge.
 
 The ordinary Design Lab shell and its Stage use a flat semantic canvas by default. A persisted stage-background control repaints only the centre column with the existing Playground field tokens — solid, tint, gradient or optical — so a component can be judged against a coloured or textured backdrop without opening the isolated frame; every other shell contract keeps the flat default. Docs entries always paint the flat canvas: the background picker, zoom, move handle and Inspector belong to component inspection and are absent from the reading canvas. The centre column keeps its heading and description and scrolls as one document. The overview's Preview material choice uses the same preference record, so a reload keeps the selected tier. A stage specimen route mounts exactly the preview declared by that catalogue entry. The keyed Stage section owns the deep-link anchor and focus target; leaving the route unmounts the instance. A preview may be a single Vue adapter or a deliberately composed scene. It does not select children from a gallery or use CSS to hide sibling specimens.
 
+When an Explorer destination mounts, the stage and docs canvases both use the
+spatial motion role for the incoming preview. The entrance starts after its
+lazy preview is ready, so a loading placeholder never consumes it. The old
+page is removed immediately; translating the incoming preview without fading
+it keeps the Glass backdrop intact. Reduced motion skips the entrance.
+
 The Stage background picker uses the shared SegmentedControl with
 `surface="glass-elevated"`. The Playground defines the backdrop presets, not
 the selector's casing, selection plate, or interaction styles.

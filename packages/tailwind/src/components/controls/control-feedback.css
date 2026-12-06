@@ -1,4 +1,10 @@
 @layer components {
+  /* A captured pointer press can leave the browser's previous keyboard
+     ring active. Only targets tracked by the shared runtime are reset. */
+  [data-neoverse-focus-origin='pointer']:focus {
+    outline: none;
+  }
+
   /* Breadcrumb links are not listed here: they draw their own animated plate,
      but read the same quiet-control hover wash through their component token. */
   :where(

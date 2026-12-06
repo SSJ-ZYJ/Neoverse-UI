@@ -1,6 +1,8 @@
 # Aurora Glass 测试方案（2026-11-10）
 
-Status: adopted
+Status: historical
+
+归档说明：现行门禁与人工验收规则见 [测试指南](../../../docs/testing/README.md) 和 [Glass 修复约束](../../../docs/architecture/material-standards.md#glass-repair-guardrails)。本记录中的候选阈值和旧路径不再作为执行依据；未决事项由 [Glass 光学人工验收](../plans/glass-optical-acceptance-2026-12-06.md) 追踪。
 
 实施状态：L0/L1 的第一批回归与 L2 浏览器检查已实现；L3 已有 Linux Chromium +
 SwiftShader 光学采样、固定场景和 CI smoke。历史 0.2.0 对照、实时背景与硬件 GPU

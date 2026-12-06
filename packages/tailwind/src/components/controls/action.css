@@ -15,7 +15,7 @@
     text-decoration: none;
   }
 
-  .ui-action:focus-visible {
+  .ui-action:focus-visible:not([data-neoverse-focus-origin='pointer']) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }

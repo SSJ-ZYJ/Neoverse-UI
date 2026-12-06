@@ -193,7 +193,7 @@
     }
   }
 
-  .ui-toast__dismiss:focus-visible {
+  .ui-toast__dismiss:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }
@@ -231,7 +231,7 @@
       color: ButtonText;
     }
 
-    .ui-toast__dismiss:focus-visible {
+    .ui-toast__dismiss:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
       outline-color: Highlight;
     }
   }

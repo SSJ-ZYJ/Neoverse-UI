@@ -61,7 +61,23 @@ const route = shallowRef(initialRoute);
 const initialNeedsPreload =
   initialRoute !== null && !isPreviewLoaded(specimenById(initialRoute.specimenId)?.preview);
 const previewPending = ref(initialNeedsPreload);
-const initialPreview = initialNeedsPreload ? preloadLabRoute(window.location.hash) : undefined;
+const previewFailed = ref(false);
+let previewRequest = 0;
+
+async function loadRoutePreview(hash: string): Promise<void> {
+  const request = ++previewRequest;
+  let failed = false;
+  try {
+    await preloadLabRoute(hash);
+  } catch {
+    failed = true;
+  }
+  if (request !== previewRequest) return;
+  previewFailed.value = failed;
+  previewPending.value = false;
+}
+
+const initialPreview = initialNeedsPreload ? loadRoutePreview(window.location.hash) : undefined;
 if (window.location.hash !== '' && route.value?.canonicalHash !== initialHash) {
   window.history.replaceState(null, '', hrefFor(route.value?.canonicalHash ?? null));
 }
@@ -232,14 +248,14 @@ function focusRoute(): void {
 
 function applyRoute(next: ReturnType<typeof resolveLabHash>): void {
   const needsPreload = next !== null && !isPreviewLoaded(specimenById(next.specimenId)?.preview);
+  previewRequest += 1;
+  previewFailed.value = false;
   previewPending.value = needsPreload;
   route.value = next;
   closePanel(false);
   focusRoute();
   if (needsPreload && next !== null) {
-    void preloadLabRoute(`#${next.canonicalHash}`).finally(() => {
-      if (route.value === next) previewPending.value = false;
-    });
+    void loadRoutePreview(`#${next.canonicalHash}`);
   }
 }
 
@@ -287,12 +303,8 @@ onMounted(async () => {
   window.addEventListener('hashchange', syncLocation);
   window.addEventListener('pagehide', saveWorkspace);
   if (initialPreview !== undefined) {
-    try {
-      await initialPreview;
-    } finally {
-      previewPending.value = false;
-      await nextTick();
-    }
+    await initialPreview;
+    await nextTick();
   }
   // Restore only after the initial preview gives the stage its scroll height.
   if (route.value === initialRoute && workspace.value !== null) {
@@ -370,6 +382,7 @@ onBeforeUnmount(() => {
         :specimen="specimen"
         :session="session"
         :preview-pending="previewPending"
+        :preview-failed="previewFailed"
         :background="stageBackground"
         @background="setStageBackground"
       />
@@ -380,6 +393,7 @@ onBeforeUnmount(() => {
         :specimen="specimen"
         :session="session"
         :preview-pending="previewPending"
+        :preview-failed="previewFailed"
         :background="stageBackground"
         :surface="showcaseSurface"
         @navigate="navigate"

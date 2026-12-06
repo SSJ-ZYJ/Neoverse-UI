@@ -36,7 +36,7 @@
     background: var(--neoverse-combobox-option-hover-background);
   }
 
-  .ui-combobox__toggle:focus-visible {
+  .ui-combobox__toggle:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }

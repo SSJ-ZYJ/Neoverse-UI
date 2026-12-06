@@ -46,6 +46,7 @@ export const glassFragmentShader = `
   uniform vec3 u_secondary;
   uniform vec3 u_tertiary;
   uniform vec4 u_occluders[6];
+  uniform vec4 u_occluder_basis[6];
   uniform float u_occluder_radii[6];
   uniform float u_occluder_count;
 
@@ -265,7 +266,12 @@ export const glassFragmentShader = `
         break;
       }
       vec4 occluder = u_occluders[i];
-      vec2 occluderPoint = v_viewport - occluder.xy - (occluder.zw * 0.5);
+      vec4 occluderBasis = u_occluder_basis[i];
+      vec2 occluderDelta = v_viewport - occluder.xy - (occluder.zw * 0.5);
+      vec2 occluderPoint = vec2(
+        dot(occluderDelta, occluderBasis.xy),
+        dot(occluderDelta, occluderBasis.zw)
+      );
       float occluderRadius = max(u_occluder_radii[i], 0.0);
       float occluderDistance = roundedBoxSdf(
         occluderPoint,

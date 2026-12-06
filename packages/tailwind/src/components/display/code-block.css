@@ -66,7 +66,7 @@
     background: var(--neoverse-code-block-tab-active-background);
   }
 
-  .ui-code-block__language-tab:focus-visible {
+  .ui-code-block__language-tab:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
@@ -167,7 +167,7 @@
     content: none;
   }
 
-  .ui-code-block[data-appearance='stacked'] .ui-code-block__language-tab:focus-visible {
+  .ui-code-block[data-appearance='stacked'] .ui-code-block__language-tab:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline-offset: calc(var(--neoverse-focus-ring-width) * -1);
   }
 
@@ -318,7 +318,7 @@
     background: var(--neoverse-code-block-copy-hover-background);
   }
 
-  .ui-code-block__copy:focus-visible {
+  .ui-code-block__copy:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }
@@ -416,7 +416,7 @@
     background: var(--neoverse-code-block-toggle-hover-background);
   }
 
-  .ui-code-block__toggle:focus-visible {
+  .ui-code-block__toggle:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }

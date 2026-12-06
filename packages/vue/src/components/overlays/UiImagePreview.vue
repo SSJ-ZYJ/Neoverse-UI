@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { closeModalWithMotion } from '@neoverse-ui/overlay-runtime';
+import { createImagePreviewHandoff, installFocusModality } from '@neoverse-ui/overlay-runtime';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { ImagePreviewProps } from '../../types';
+import UiSurface from '../surfaces/UiSurface.vue';
 
 const props = withDefaults(defineProps<ImagePreviewProps>(), {
   open: undefined,
@@ -28,8 +29,10 @@ const pinching = ref(false);
 const pointers = new Map<number, { x: number; y: number }>();
 let pinchDistance = 0;
 let pinchScale = 1;
+let gestureMoved = false;
 let dragStart = { x: 0, y: 0, offsetX: 0, offsetY: 0 };
 const panStep = 24;
+const handoff = createImagePreviewHandoff();
 
 const zoomPercent = computed(() => Math.round(scale.value * 100));
 const canZoomIn = computed(() => scale.value < props.maxScale);
@@ -77,8 +80,8 @@ function clampOffset() {
     offset.value = { x: 0, y: 0 };
     return;
   }
-  const maxX = Math.max(0, (fit.width * scale.value - fit.contentWidth) / 2);
-  const maxY = Math.max(0, (fit.height * scale.value - fit.contentHeight) / 2);
+  const maxX = (fit.width * (scale.value - 1)) / 2;
+  const maxY = (fit.height * (scale.value - 1)) / 2;
   offset.value = {
     x: Math.min(maxX, Math.max(-maxX, offset.value.x)),
     y: Math.min(maxY, Math.max(-maxY, offset.value.y)),
@@ -128,10 +131,10 @@ function pointerDistance() {
 
 function onPointerDown(event: PointerEvent) {
   if (event.pointerType === 'mouse' && event.button !== 0) return;
-  const stage = stageRef.value;
-  if (stage !== null && typeof stage.setPointerCapture === 'function') {
-    stage.setPointerCapture(event.pointerId);
-  }
+  if (pointers.size === 0) gestureMoved = false;
+  handoff.settle();
+  const target = event.target === imageRef.value ? imageRef.value : stageRef.value;
+  target?.setPointerCapture?.(event.pointerId);
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   if (pointers.size === 1) {
     dragStart = {
@@ -142,6 +145,7 @@ function onPointerDown(event: PointerEvent) {
     };
     dragging.value = scale.value > 1;
   } else if (pointers.size === 2) {
+    gestureMoved = true;
     pinchDistance = pointerDistance();
     pinchScale = scale.value;
     dragging.value = false;
@@ -159,7 +163,10 @@ function onPointerMove(event: PointerEvent) {
     }
     return;
   }
-  if (!dragging.value) return;
+  const dx = event.clientX - dragStart.x;
+  const dy = event.clientY - dragStart.y;
+  if (Math.hypot(dx, dy) > 4) gestureMoved = true;
+  if (!dragging.value || !gestureMoved) return;
   offset.value = {
     x: dragStart.offsetX + event.clientX - dragStart.x,
     y: dragStart.offsetY + event.clientY - dragStart.y,
@@ -225,21 +232,16 @@ function onKeydown(event: KeyboardEvent) {
 
 function syncDialog(value: boolean) {
   const dialog = dialogRef.value;
-  if (dialog === null) return;
+  const image = imageRef.value;
+  if (dialog === null || image === null) return;
   if (value && !dialog.open) {
     pointers.clear();
     dragging.value = false;
     pinching.value = false;
     pinchDistance = 0;
     reset();
-    if (typeof dialog.showModal === 'function') {
-      dialog.showModal();
-    } else {
-      dialog.setAttribute('open', '');
-    }
-  } else if (!value && dialog.open) {
-    return closeModalWithMotion(dialog);
   }
+  return handoff.sync(dialog, image, props.origin, value);
 }
 
 function requestClose() {
@@ -248,11 +250,20 @@ function requestClose() {
 }
 
 function onNativeClose() {
-  if (!dialogRef.value?.open && resolvedOpen.value) setOpen(false);
+  if (dialogRef.value?.open) return;
+  handoff.clear();
+  if (resolvedOpen.value) setOpen(false);
 }
 
 function onBackdropClick(event: MouseEvent) {
-  if (event.target === dialogRef.value) requestClose();
+  if (
+    event.target === dialogRef.value ||
+    (event.target === stageRef.value && !gestureMoved) ||
+    (event.target instanceof HTMLElement &&
+      event.target.classList.contains('ui-image-preview__footer'))
+  ) {
+    requestClose();
+  }
 }
 
 watch(
@@ -272,10 +283,12 @@ watch(
 );
 
 onMounted(() => {
+  installFocusModality(dialogRef.value?.ownerDocument);
   syncDialog(resolvedOpen.value);
 });
 
 onBeforeUnmount(() => {
+  handoff.clear();
   const dialog = dialogRef.value;
   if (dialog?.open) dialog.close();
 });
@@ -291,6 +304,7 @@ onBeforeUnmount(() => {
     @click="onBackdropClick"
     @keydown="onKeydown"
   >
+    <div class="ui-image-preview__scrim" data-neoverse-image-preview-scrim aria-hidden="true" />
     <div
       ref="stageRef"
       class="ui-image-preview__stage"
@@ -317,7 +331,11 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="ui-image-preview__footer">
-      <div class="ui-image-preview__toolbar">
+      <UiSurface
+        surface="glass-elevated"
+        class="ui-image-preview__toolbar"
+        data-neoverse-glass-edge-pass="css"
+      >
         <button
           class="ui-image-preview__button"
           type="button"
@@ -351,7 +369,7 @@ onBeforeUnmount(() => {
           @click="reset"
         >
           <svg class="ui-image-preview__glyph" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5" />
+            <path d="M3 12a9 9 0 1 1 2.6 6.4M3 12V6m0 6h6" />
           </svg>
         </button>
         <button
@@ -365,7 +383,7 @@ onBeforeUnmount(() => {
             <path d="m6 6 12 12M18 6 6 18" />
           </svg>
         </button>
-      </div>
+      </UiSurface>
       <p v-if="props.caption" class="ui-image-preview__caption">{{ props.caption }}</p>
     </div>
   </dialog>

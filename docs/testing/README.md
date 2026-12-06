@@ -69,10 +69,12 @@ running every theme, width, and language combination.
 | `materials/glass-runtime.spec.ts` | One shared noninteractive renderer canvas, fixed placement, theme stability, context loss/restore, on-demand allocation (a pure Solid page keeps zero optical resources and releases them), runtime reduced transparency, forced colors and adapter lifecycle |
 | `accessibility/layout.spec.ts` | Control size, badge scale, focus order, table caption placement, and viewport layout in both adapters |
 | `accessibility/layout-query.spec.ts` | Container breakpoint boundaries, sibling and nested scopes, and base-only fallback in both adapters |
+| `accessibility/action-focus.spec.ts` | Native keyboard rings clear on pointer presses on existing focus and return with Tab |
 | `accessibility/layout-preset-motion.spec.ts` | Application shell and JSON layout card trajectories, shadow clearance, mid-flight reversal, viewport cancellation, and reduced motion in both adapters |
 | `accessibility/layout-schema.spec.ts` | Vue and React schema preset, container layout, allowlisted action, and retained keyboard focus |
 | `accessibility/app-shell.spec.ts` | Page region placement and opt-in stacking, stable form and focus in both adapters, and scoped reflow path clearance, mid-flight reversal and reduced motion |
 | `accessibility/contrast.spec.ts` | WCAG contrast floors for the primary, secondary and muted text roles in both themes |
+| `playground/playground-preview-motion.spec.ts` | Ready-preview entrances, stale chunk isolation, failed-preview recovery, browser history, and reduced motion |
 | `playground/playground.spec.ts` | Explorer disclosure and specimen search, theme and layout continuity on reload, preview persistence and reading position, browser history and deep links, drawer focus, responsive shell overflow |
 | `materials/material-switching.spec.ts` | Three-material desktop and touch switching, specimen form/zoom/scroll continuity, last-request-wins, appearance snapshot cleanup, Solid status and selection |
 | `playground/playground-stage.spec.ts` | Focused stage canvas, stage background switcher and persistence, specimen move handle and Home recentering, preview zoom, wheel zoom around the pointer, magnified pan without clipping the shadow, chrome and heading above a magnified preview |

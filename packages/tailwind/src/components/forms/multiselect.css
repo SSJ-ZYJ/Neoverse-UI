@@ -68,7 +68,7 @@
     background: var(--neoverse-multiselect-clear-hover-background);
   }
 
-  .ui-multiselect__clear:focus-visible {
+  .ui-multiselect__clear:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }

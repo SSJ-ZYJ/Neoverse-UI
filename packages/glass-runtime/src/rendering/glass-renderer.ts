@@ -64,6 +64,7 @@ class GlassRendererImpl implements GlassRenderer {
   private contextLost = false;
   private isRendering = false;
   private readonly occluderRects = new Float32Array(maxOccluders * 4);
+  private readonly occluderBases = new Float32Array(maxOccluders * 4);
   private readonly occluderRadii = new Float32Array(maxOccluders);
   private readonly occlusionCache = new OcclusionCache();
   private readonly sceneColorCache = new SceneColorCache();
@@ -482,6 +483,7 @@ class GlassRendererImpl implements GlassRenderer {
         getStyle,
         occlusionCache: this.occlusionCache,
         occluderRects: this.occluderRects,
+        occluderBases: this.occluderBases,
         occluderRadii: this.occluderRadii,
       });
       if (excluded.length === 0) this.tracker.syncTableCells(visibleTableCells);

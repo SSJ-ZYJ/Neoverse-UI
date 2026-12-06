@@ -82,7 +82,7 @@
     background: var(--neoverse-date-picker-day-hover-background);
   }
 
-  .ui-date-picker__nav:focus-visible {
+  .ui-date-picker__nav:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
@@ -188,7 +188,7 @@
     background: var(--neoverse-date-picker-day-hover-background);
   }
 
-  .ui-date-picker__action:focus-visible {
+  .ui-date-picker__action:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }

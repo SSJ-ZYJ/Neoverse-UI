@@ -3,6 +3,7 @@ export {
   installAnchoredPortalTabOrder,
   installFocusModality,
   isKeyboardModality,
+  markControlPointerFocus,
   markPointerModality,
   trapModalTabKey,
 } from './anchored-overlay/focus-modality.js';
@@ -26,8 +27,13 @@ export type {
   ResolveAnchoredPositionOptions,
 } from './anchored-overlay/types.js';
 export { resolveCalendarWeekStart } from './calendar-week.js';
-export { closeModalWithMotion, ownsDocumentModalKeyboard } from './document-modal.js';
+export {
+  closeModalWithMotion,
+  openModalWithFocusOrigin,
+  ownsDocumentModalKeyboard,
+} from './document-modal.js';
 export { createDrawerController, type DrawerController } from './drawer.js';
+export { createImagePreviewHandoff } from './image-preview-handoff.js';
 export {
   bridgeAnchoredPortalScope,
   bridgeDialogMaterialScope,

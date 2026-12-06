@@ -33,7 +33,7 @@
     cursor: pointer;
   }
 
-  .ui-data-table__sort:focus-visible {
+  .ui-data-table__sort:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }
@@ -122,7 +122,7 @@
     background: var(--neoverse-data-table-page-hover-background);
   }
 
-  .ui-data-table__page:focus-visible {
+  .ui-data-table__page:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }

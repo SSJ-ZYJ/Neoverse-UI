@@ -11,9 +11,12 @@
     margin: 0;
     padding: 0;
     border: 0;
+    /* A flying zoomed image may extend outside the stage, but must not
+       introduce dialog scrollbars or shift the destination geometry. */
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
-    /* Preserve the combined tint of the former dialog and backdrop fills. */
-    background: rgb(from var(--neoverse-image-preview-scrim) r g b / calc(alpha * (2 - alpha)));
+    background: var(--neoverse-image-preview-scrim);
     color: var(--neoverse-image-preview-caption-foreground);
     opacity: 0;
     transition: opacity var(--neoverse-image-preview-presence-timing);
@@ -39,18 +42,80 @@
     display: none;
   }
 
+  .ui-image-preview__scrim {
+    display: none;
+  }
+
+  .ui-image-preview[open][data-neoverse-image-preview-shared] {
+    --neoverse-image-preview-presence-timing: var(--neoverse-motion-spatial-duration)
+      var(--neoverse-motion-spatial-easing);
+    background: transparent;
+    opacity: 1;
+    transition: none;
+
+    .ui-image-preview__image {
+      scale: 1;
+    }
+
+    .ui-image-preview__scrim {
+      display: block;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: var(--neoverse-image-preview-scrim);
+    }
+
+    .ui-image-preview__footer {
+      position: relative;
+    }
+
+    :is(.ui-image-preview__scrim, .ui-image-preview__footer) {
+      opacity: 1;
+      transition: opacity var(--neoverse-image-preview-presence-timing);
+    }
+
+    &[data-neoverse-closing] :is(.ui-image-preview__scrim, .ui-image-preview__footer) {
+      opacity: 0;
+    }
+
+    @starting-style {
+      :is(.ui-image-preview__scrim, .ui-image-preview__footer) {
+        opacity: 0;
+      }
+    }
+  }
+
+  .ui-image-preview[data-neoverse-image-preview-moving] .ui-image-preview__stage {
+    z-index: 1;
+    overflow: visible;
+  }
+
+  .ui-image-preview[data-neoverse-image-preview-moving] .ui-image-preview__image {
+    transition: none;
+  }
+
+  img[data-neoverse-image-preview-origin] {
+    opacity: 0;
+  }
+
   .ui-image-preview__stage {
     position: relative;
     display: grid;
     place-items: center;
+    min-inline-size: 0;
     min-block-size: 0;
     overflow: hidden;
     padding: var(--neoverse-image-preview-stage-padding);
     touch-action: none;
+    cursor: zoom-out;
+  }
+
+  .ui-image-preview__image {
     cursor: grab;
   }
 
-  .ui-image-preview__stage[data-dragging] {
+  .ui-image-preview__stage[data-dragging],
+  .ui-image-preview__stage[data-dragging] .ui-image-preview__image {
     cursor: grabbing;
   }
 
@@ -80,11 +145,12 @@
   }
 
   @starting-style {
-    .ui-image-preview[open]:not([data-neoverse-closing]) {
+    .ui-image-preview[open]:not([data-neoverse-closing], [data-neoverse-image-preview-shared]) {
       opacity: 0;
     }
 
-    .ui-image-preview[open]:not([data-neoverse-closing]) .ui-image-preview__image {
+    .ui-image-preview[open]:not([data-neoverse-closing], [data-neoverse-image-preview-shared])
+      .ui-image-preview__image {
       scale: var(--neoverse-motion-scale-far);
     }
   }
@@ -96,7 +162,10 @@
     padding-block: var(--neoverse-space-3);
   }
 
-  .ui-image-preview__toolbar {
+  .ui-image-preview .ui-image-preview__toolbar {
+    --neoverse-control-ghost-hover-background: var(--neoverse-color-neutral-100);
+    --neoverse-control-ghost-active-background: var(--neoverse-color-neutral-200);
+    --neoverse-color-focus-ring: var(--neoverse-color-neutral-800);
     display: flex;
     align-items: center;
     gap: var(--neoverse-image-preview-toolbar-gap);
@@ -105,8 +174,6 @@
     padding: var(--neoverse-space-1);
     border-radius: var(--neoverse-radius-pill);
     color: var(--neoverse-image-preview-toolbar-foreground);
-    background: var(--neoverse-image-preview-toolbar-background);
-    box-shadow: var(--neoverse-image-preview-toolbar-shadow);
   }
 
   .ui-image-preview__button {
@@ -125,13 +192,13 @@
       var(--neoverse-motion-feedback-easing);
   }
 
-  .ui-image-preview__button:focus-visible {
+  .ui-image-preview__button:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
 
   .ui-image-preview__button:disabled {
-    color: var(--neoverse-color-text-disabled);
+    color: var(--neoverse-color-neutral-500);
     cursor: not-allowed;
   }
 
@@ -193,7 +260,13 @@
       color: CanvasText;
     }
 
-    .ui-image-preview__toolbar {
+    .ui-image-preview[open][data-neoverse-image-preview-shared] .ui-image-preview__scrim {
+      background: Canvas;
+    }
+
+    .ui-image-preview .ui-image-preview__toolbar {
+      --neoverse-color-focus-ring: Highlight;
+      color: CanvasText;
       border: var(--neoverse-border-width-thin) solid CanvasText;
       background: Canvas;
       box-shadow: none;
@@ -202,5 +275,14 @@
     .ui-image-preview__button:disabled {
       color: GrayText;
     }
+  }
+}
+
+@layer utilities {
+  /* Keep the library's sampled Glass plane; only its local tint is light. */
+  .ui-image-preview .ui-image-preview__toolbar[data-surface='glass-elevated'] {
+    --neoverse-material-background: var(--neoverse-image-preview-toolbar-background);
+    --neoverse-material-background-fallback: var(--neoverse-color-neutral-50);
+    --neoverse-material-tier-shadow: var(--neoverse-image-preview-toolbar-shadow);
   }
 }

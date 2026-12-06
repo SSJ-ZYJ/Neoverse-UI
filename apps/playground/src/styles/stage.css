@@ -137,6 +137,11 @@ html[data-startup-background='optical'] [data-playground-startup] .playground-sh
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding-block: var(--neoverse-space-8);
+}
+
+/* Move only the ready preview. An opacity fade would isolate nested Glass,
+   and the keyed route already replaces rather than overlays the previous page. */
+[data-playground-view='shell'] [data-playground-preview-enter] {
   animation: playground-specimen-enter var(--neoverse-motion-spatial-duration)
     var(--neoverse-motion-spatial-easing) backwards;
 }
@@ -171,7 +176,6 @@ html[data-startup-background='optical'] [data-playground-startup] .playground-sh
     var(--neoverse-motion-state-easing) both;
 }
 
-/* Do not fade the specimen tree: that creates a backdrop root around its Glass. */
 @keyframes playground-stage-title {
   from {
     opacity: 0.55;
@@ -180,7 +184,7 @@ html[data-startup-background='optical'] [data-playground-startup] .playground-sh
 
 @media (prefers-reduced-motion: reduce) {
   .playground-stage__heading,
-  .playground-stage__specimen-content {
+  [data-playground-view='shell'] [data-playground-preview-enter] {
     animation: none;
   }
 

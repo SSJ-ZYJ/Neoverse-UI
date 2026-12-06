@@ -1,4 +1,5 @@
 import type { OcclusionCandidate } from './occlusion.js';
+import { isHiddenDisclosureContent } from './style-resolution.js';
 import type { WebGLPassResources } from './webgl-surface-pass.js';
 
 /** Normalizes `GlassSuspendOptions.exclude` into a deduplicated list of elements. */
@@ -38,6 +39,7 @@ export const querySurfaceCandidates = (
   const candidates: OcclusionCandidate[] = [];
   for (const element of ownerDocument.querySelectorAll<HTMLElement>(selector)) {
     if (excluded.length > 0 && isInsideExcluded(element, excluded)) continue;
+    if (isHiddenDisclosureContent(element)) continue;
     candidates.push({ element, rect: element.getBoundingClientRect() });
   }
   return candidates;

@@ -5,6 +5,7 @@ async function imagePreview(page: Page, url: string, reducedMotion: 'no-preferen
   await page.emulateMedia({ reducedMotion });
   await page.goto(url);
   const trigger = page.locator('[data-contract-image-preview-trigger]');
+  await trigger.locator('img').evaluate((element: HTMLImageElement) => element.decode());
   const dialog = page.locator('dialog.ui-image-preview');
   const image = dialog.getByRole('img');
   const zoom = dialog.getByRole('button', { name: 'Zoom in' });
@@ -20,6 +21,10 @@ for (const adapter of adapters) {
     page,
   }) => {
     const { trigger, dialog, image, zoom, close } = await imagePreview(page, url, 'no-preference');
+    // No visible origin: the standalone modal keeps the centered fallback.
+    await trigger.locator('img').evaluate((element: HTMLElement) => {
+      element.style.visibility = 'hidden';
+    });
     const transitions = await dialog.evaluateHandle((element) => {
       const effects: string[] = [];
       element.addEventListener('transitionstart', (event) => {
@@ -80,6 +85,179 @@ for (const adapter of adapters) {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
+  });
+
+  test(`${adapter.name}: the photo crosses from its thumbnail and returns with a light Glass toolbar`, async ({
+    page,
+  }) => {
+    const themedUrl = url.replace('theme=light', 'theme=dark');
+    const { trigger, dialog, image, zoom, close } = await imagePreview(
+      page,
+      themedUrl,
+      'no-preference',
+    );
+    const origin = trigger.locator('img');
+    const measured = await origin.evaluateHandle((element) => {
+      const result: { opening?: DOMRect; closing?: DOMRect; origin: Element } = {
+        origin: element,
+      };
+      element.closest('button')?.addEventListener(
+        'click',
+        () => {
+          result.opening = element.getBoundingClientRect();
+        },
+        { capture: true, once: true },
+      );
+      return result;
+    });
+    // Sample the actual flight at fixed progress rather than relying on machine frame rate.
+    await dialog.locator('img').evaluate((element: HTMLElement, state) => {
+      const animate = element.animate.bind(element);
+      element.animate = (...args) => {
+        if (state.origin.hasAttribute('data-neoverse-image-preview-origin') && state.opening) {
+          state.closing = state.origin.getBoundingClientRect();
+        }
+        const animation = animate(...args);
+        animation.pause();
+        animation.currentTime = 0;
+        return animation;
+      };
+    }, measured);
+    await trigger.click();
+    const toolbar = dialog.locator('.ui-image-preview__toolbar');
+    await expect(origin).toHaveCSS('opacity', '0');
+    await expect(dialog).toHaveCSS('opacity', '1');
+    await expect(toolbar).toHaveCSS('background-color', /0\.68|68%/);
+    await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(/);
+
+    async function sample(edge: 'start' | 'middle' | 'finish') {
+      return image.evaluate((element, point) => {
+        const motion = element
+          .getAnimations()
+          .find((candidate) => !(candidate instanceof CSSTransition));
+        if (!motion) throw new Error('The live image must animate');
+        const end = Number(motion.effect?.getComputedTiming().endTime ?? 0);
+        motion.currentTime = point === 'start' ? 0 : point === 'middle' ? end / 2 : end;
+        const rect = element.getBoundingClientRect();
+        return {
+          width: rect.width,
+          centerX: (rect.left + rect.right) / 2,
+          centerY: (rect.top + rect.bottom) / 2,
+        };
+      }, edge);
+    }
+    const thumb = await measured.evaluate((result) => {
+      const { opening } = result;
+      return (
+        opening && { x: opening.x, y: opening.y, width: opening.width, height: opening.height }
+      );
+    });
+    if (!thumb) throw new Error('The thumbnail must remain in layout');
+    const start = await sample('start');
+    const middle = await sample('middle');
+    const finish = await sample('finish');
+    expect(Math.abs(start.centerX - (thumb.x + thumb.width / 2))).toBeLessThan(2);
+    expect(Math.abs(start.centerY - (thumb.y + thumb.height / 2))).toBeLessThan(2);
+    expect(middle.width).toBeGreaterThan(start.width);
+    expect(middle.width).toBeLessThan(finish.width);
+    await image.evaluate((element) => {
+      for (const motion of element.getAnimations()) motion.finish();
+    });
+
+    await zoom.click();
+    await expect(image).toHaveCSS('transform', 'matrix(1.5, 0, 0, 1.5, 0, 0)');
+    await close.click();
+    const closingStart = await sample('start');
+    const closingFinish = await sample('finish');
+    expect(closingStart.width).toBeGreaterThan(finish.width);
+    const closingThumb = await measured.evaluate(
+      ({ closing }) =>
+        closing && { x: (closing.left + closing.right) / 2, y: (closing.top + closing.bottom) / 2 },
+    );
+    if (!closingThumb) throw new Error('The thumbnail must remain available on close');
+    expect(Math.abs(closingFinish.centerX - closingThumb.x)).toBeLessThan(2);
+    expect(Math.abs(closingFinish.centerY - closingThumb.y)).toBeLessThan(2);
+    await image.evaluate((element) => {
+      for (const motion of element.getAnimations()) motion.finish();
+    });
+    await expect(dialog).toBeHidden();
+    await expect(origin).toHaveCSS('opacity', '1');
+    await expect(trigger).toBeFocused();
+  });
+
+  test(`${adapter.name}: reset restores the original scale, and tapping outside the image dismisses the preview`, async ({
+    page,
+  }) => {
+    const { trigger, dialog, image, zoom } = await imagePreview(page, url, 'reduce');
+    await trigger.press('Enter');
+    await zoom.click();
+    await expect(image).toHaveCSS('transform', 'matrix(1.5, 0, 0, 1.5, 0, 0)');
+    await image.click();
+    await expect(dialog).toBeVisible();
+    const photo = await image.boundingBox();
+    if (!photo) throw new Error('The photo must be laid out');
+    const cx = photo.x + photo.width / 2;
+    const cy = photo.y + photo.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 32, cy + 24, { steps: 5 });
+    await page.mouse.up();
+    await expect(image).toHaveCSS('transform', 'matrix(1.5, 0, 0, 1.5, 32, 24)');
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Reset zoom' }).click();
+    await expect(image).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    await zoom.click();
+    await expect(image).toHaveCSS('transform', 'matrix(1.5, 0, 0, 1.5, 0, 0)');
+    const empty = await dialog.evaluate((element) => {
+      for (const canvas of element.querySelectorAll(
+        '.ui-image-preview__stage, .ui-image-preview__footer',
+      )) {
+        const bounds = canvas.getBoundingClientRect();
+        for (const y of [bounds.top + 2, bounds.bottom - 2]) {
+          for (const x of [bounds.left + 2, bounds.right - 2]) {
+            if (document.elementFromPoint(x, y) === canvas) return { x, y };
+          }
+        }
+      }
+      return null;
+    });
+    if (!empty) throw new Error('The preview must have an empty canvas around its image');
+    await page.mouse.click(empty.x, empty.y);
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
+  test(`${adapter.name}: pointer interactions clear preview rings without losing keyboard access`, async ({
+    page,
+  }) => {
+    const { trigger, dialog, image, zoom, close } = await imagePreview(page, url, 'reduce');
+    await trigger.press('Enter');
+    await expect(dialog).toBeVisible();
+    await zoom.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(zoom).toBeFocused();
+    await expect(zoom).toHaveCSS('outline-style', 'solid');
+
+    await zoom.click();
+    await expect(zoom).toHaveCSS('outline-style', 'none');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(zoom).toBeFocused();
+    await expect(zoom).toHaveCSS('outline-style', 'solid');
+
+    await image.click();
+    await expect(zoom).toHaveCSS('outline-style', 'none');
+    await close.click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS('outline-style', 'none');
+
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(trigger).toBeFocused();
+    await expect(trigger).not.toHaveCSS('outline-style', 'none');
   });
 
   test(`${adapter.name}: Tab after Escape moves past the image preview trigger`, async ({

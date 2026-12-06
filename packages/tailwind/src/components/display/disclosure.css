@@ -98,7 +98,7 @@
     }
   }
 
-  :where(.ui-disclosure__summary, .neoverse-prose summary):focus-visible {
+  :where(.ui-disclosure__summary, .neoverse-prose summary):focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }

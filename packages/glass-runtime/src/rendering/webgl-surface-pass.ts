@@ -42,6 +42,7 @@ export type ProgramLocations = {
   edgeLight: WebGLUniformLocation | null;
   carrier: WebGLUniformLocation | null;
   occluders: WebGLUniformLocation | null;
+  occluderBasis: WebGLUniformLocation | null;
   occluderRadii: WebGLUniformLocation | null;
   occluderCount: WebGLUniformLocation | null;
 };
@@ -122,6 +123,7 @@ export const createWebGLPassResources = (
     edgeLight: gl.getUniformLocation(program, 'u_edge_light'),
     carrier: gl.getUniformLocation(program, 'u_carrier'),
     occluders: gl.getUniformLocation(program, 'u_occluders'),
+    occluderBasis: gl.getUniformLocation(program, 'u_occluder_basis'),
     occluderRadii: gl.getUniformLocation(program, 'u_occluder_radii'),
     occluderCount: gl.getUniformLocation(program, 'u_occluder_count'),
   };
@@ -227,6 +229,7 @@ export interface SurfacePassInput {
   getStyle: StyleGetter;
   occlusionCache: OcclusionCache;
   occluderRects: Float32Array;
+  occluderBases: Float32Array;
   occluderRadii: Float32Array;
 }
 
@@ -259,6 +262,7 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
     getStyle,
     occlusionCache,
     occluderRects,
+    occluderBases,
     occluderRadii,
   } = input;
 
@@ -312,7 +316,12 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
     hitTestCache.set(key, stack);
     return stack;
   };
-  const occlusionContext: OcclusionContext = { hitTest, sortedByTop: true };
+  const occlusionContext: OcclusionContext = {
+    hitTest,
+    sortedByTop: true,
+    getStyle,
+    matrixCache,
+  };
 
   gl.enable(gl.SCISSOR_TEST);
   const overflowClips: OverflowClipCache = new Map();
@@ -330,10 +339,12 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
         ],
         count * 4,
       );
+      occluderBases.set(occluder.invBasis, count * 4);
       occluderRadii[count] = occluder.radius;
       count += 1;
     }
     gl.uniform4fv(locations.occluders, occluderRects);
+    if (locations.occluderBasis !== null) gl.uniform4fv(locations.occluderBasis, occluderBases);
     if (locations.occluderRadii !== null) gl.uniform1fv(locations.occluderRadii, occluderRadii);
     gl.uniform1f(locations.occluderCount, count);
   };

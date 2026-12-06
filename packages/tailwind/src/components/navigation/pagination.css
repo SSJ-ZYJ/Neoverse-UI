@@ -109,7 +109,7 @@
     cursor: not-allowed;
     opacity: var(--neoverse-effect-disabled-content-opacity);
   }
-  .ui-pagination__button:focus-visible {
+  .ui-pagination__button:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }

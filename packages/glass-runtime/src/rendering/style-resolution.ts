@@ -85,8 +85,21 @@ const getVariant = (element: Element, getStyle: StyleGetter): GlassVariant | und
   return tier === 'subtle' || tier === 'elevated' || tier === 'immersive' ? tier : undefined;
 };
 
+/** Closed native details can report rectangles for content that never paints. */
+export function isHiddenDisclosureContent(element: Element): boolean {
+  let closed = element.parentElement?.closest('details:not([open])');
+  while (closed) {
+    const summary = Array.from(closed.children).find((child) => child.localName === 'summary');
+    if (!summary?.contains(element)) return true;
+    closed = closed.parentElement?.closest('details:not([open])');
+  }
+  return false;
+}
+
 export const canRenderGlassEdge = (element: Element, getStyle: StyleGetter): boolean =>
-  getVariant(element, getStyle) !== undefined && !inheritsParentGlassEdge(element, getStyle);
+  !isHiddenDisclosureContent(element) &&
+  getVariant(element, getStyle) !== undefined &&
+  !inheritsParentGlassEdge(element, getStyle);
 
 const inheritsParentGlassEdge = (element: Element, getStyle: StyleGetter): boolean => {
   // An independent Aurora Glass surface owns its own refractive silhouette, even

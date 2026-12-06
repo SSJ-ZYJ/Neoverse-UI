@@ -2,6 +2,14 @@
 
 Status: adopted
 
+For custom controls that share the library's keyboard focus rings, call
+`installFocusModality(document)` once in the application’s client entry.
+The document listener handles primary pointer presses, including when a
+focused control does not emit another focus event. Use
+`:focus-visible:not(:where([data-neoverse-focus-origin='pointer']))` for custom
+keyboard-only focus decoration. Do not blur the target: keyboard navigation,
+modal focus restoration, and editable input feedback remain independent.
+
 [Chinese](../zh-CN/architecture/overlay-contract.md)
 
 Neoverse-UI uses one overlay contract for anchored UI. Popover, DropdownMenu, and anchored form panels share the same framework-agnostic positioning runtime and resolve their Overlay recipe from the local material scope.
@@ -138,7 +146,7 @@ Use `UiButton variant="danger"` for destructive confirmations such as Delete. Or
 
 ## Image preview
 
-`UiImagePreview` uses a native modal dialog. The scrim and controls fade while the image scales into and out of view. Zoom steps from the toolbar, keyboard, wheel, and double click ease between scales; dragging and pinching track the pointer without easing. Enabled toolbar buttons show press feedback without changing their hit area. Reduced motion removes the transitions and press scaling but keeps the pressed color.
+`UiImagePreview` uses a native modal dialog. Pass the rendered thumbnail element as `origin` to move the live preview image between the thumbnail and the modal in both directions, retaining the thumbnail crop at the handoff. The scrim and light Glass toolbar fade separately from the moving image. Click empty canvas to dismiss; image presses and drag gestures do not dismiss. With no visible thumbnail the preview keeps a centered fade and scale. Zoom steps from the toolbar, keyboard, wheel, and double click ease between scales; dragging and pinching track the pointer without easing. Enabled toolbar buttons show press feedback without changing their hit area. Reduced motion removes the transitions and press scaling but keeps the pressed color.
 
 ## Command palette
 

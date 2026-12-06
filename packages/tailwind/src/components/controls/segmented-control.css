@@ -246,7 +246,7 @@
     color: var(--neoverse-control-segmented-active-foreground);
   }
 
-  .ui-segmented-control .ui-segmented-control__option:focus-visible {
+  .ui-segmented-control .ui-segmented-control__option:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }

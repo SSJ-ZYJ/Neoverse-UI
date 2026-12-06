@@ -121,7 +121,7 @@
     --ui-slider-thumb-cursor: not-allowed;
   }
 
-  .ui-slider[data-range] .ui-slider__input:is(:focus-visible, :active) {
+  .ui-slider[data-range] .ui-slider__input:is(:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])), :active) {
     z-index: 1;
   }
 
@@ -187,7 +187,7 @@
       var(--neoverse-motion-feedback-easing);
   }
 
-  .ui-slider__input:focus-visible {
+  .ui-slider__input:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: none;
     --ui-slider-thumb-focus: 0 0 0 var(--neoverse-focus-ring-width) var(--neoverse-color-focus-ring);
   }
@@ -311,7 +311,7 @@
       --neoverse-slider-thumb-border-color: GrayText;
     }
 
-    .ui-slider__input:focus-visible {
+    .ui-slider__input:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
       outline: var(--neoverse-focus-ring-width) solid Highlight;
     }
   }
