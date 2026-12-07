@@ -2,6 +2,7 @@ export type CarouselOrientation = 'horizontal' | 'vertical';
 
 export const carouselCssVariables = {
   radius: '--neoverse-carousel-radius',
+  blockSize: '--neoverse-carousel-block-size',
   gap: '--neoverse-carousel-gap',
   controlOffset: '--neoverse-carousel-control-offset',
   controlSize: '--neoverse-carousel-control-size',

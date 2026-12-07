@@ -82,7 +82,7 @@ export default function ReadingSection() {
           type="button"
           surface="none"
           variant="ghost"
-          className="relative block w-full max-w-64 cursor-zoom-in overflow-hidden rounded-control p-0"
+          className="relative block h-auto min-h-0 w-full max-w-64 cursor-zoom-in overflow-hidden rounded-control p-0"
           aria-label="Open image preview"
           data-contract-image-preview-trigger
           onClick={() => setPreviewOpen(true)}

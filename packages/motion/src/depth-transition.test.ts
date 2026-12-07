@@ -3,9 +3,12 @@ import { Window as TestWindow } from 'happy-dom';
 import { captureDepthTransition, stopDepthTransition } from './index.js';
 
 let browser: TestWindow | undefined;
+let restoreAnimate: (() => void) | undefined;
 const originalGetComputedStyle = Object.getOwnPropertyDescriptor(globalThis, 'getComputedStyle');
 
 afterEach(async () => {
+  restoreAnimate?.();
+  restoreAnimate = undefined;
   await browser?.happyDOM.close();
   if (originalGetComputedStyle) {
     Object.defineProperty(globalThis, 'getComputedStyle', originalGetComputedStyle);
@@ -21,7 +24,7 @@ function scene(reducedMotion = false) {
     frames: Keyframe[];
     options: KeyframeAnimationOptions;
     target: HTMLElement;
-    cancelled: boolean;
+    canceled: boolean;
   }[] = [];
   Object.defineProperty(globalThis, 'getComputedStyle', {
     configurable: true,
@@ -35,19 +38,26 @@ function scene(reducedMotion = false) {
       removeEventListener: () => undefined,
     }),
   });
-  Object.defineProperty(view.HTMLElement.prototype, 'animate', {
+  const prototype = view.HTMLElement.prototype;
+  const originalAnimate = Object.getOwnPropertyDescriptor(prototype, 'animate');
+  Object.defineProperty(prototype, 'animate', {
     configurable: true,
+    writable: true,
     value(this: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
-      const run = { frames, options, target: this, cancelled: false };
+      const run = { frames, options, target: this, canceled: false };
       calls.push(run);
       return {
         finished: new Promise(() => undefined),
         cancel() {
-          run.cancelled = true;
+          run.canceled = true;
         },
       };
     },
   });
+  restoreAnimate = () => {
+    if (originalAnimate) Object.defineProperty(prototype, 'animate', originalAnimate);
+    else Reflect.deleteProperty(prototype, 'animate');
+  };
 
   const live = view.document.createElement('div');
   const layer = view.document.createElement('div');
@@ -74,7 +84,7 @@ test('local depth zoom hands off between two views without overlapping their tex
   expect(Number(incoming?.options.delay)).toBeGreaterThan(Number(out?.options.duration));
   stopDepthTransition(layer);
   expect(layer.childElementCount).toBe(0);
-  expect(calls.every((run) => run.cancelled)).toBe(true);
+  expect(calls.every((run) => run.canceled)).toBe(true);
 });
 
 test('backward local depth reverses the zoom', () => {

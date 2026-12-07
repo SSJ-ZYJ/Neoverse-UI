@@ -1,6 +1,7 @@
 @layer neoverse.tokens {
   :root {
     --neoverse-carousel-radius: var(--neoverse-radius-card);
+    --neoverse-carousel-block-size: calc(var(--neoverse-space-20) * 4);
     --neoverse-carousel-gap: var(--neoverse-space-3);
     --neoverse-carousel-control-offset: var(--neoverse-space-3);
     --neoverse-carousel-control-size: var(--neoverse-control-compact-height);

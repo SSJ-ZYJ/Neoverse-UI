@@ -239,6 +239,11 @@ function onGridKeydown(event: KeyboardEvent) {
     close();
     return;
   }
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    if (activeIso.value) select(activeIso.value);
+    return;
+  }
   const parts = parseIso(activeIso.value) ?? todayParts();
   if (event.key === 'ArrowLeft') {
     event.preventDefault();

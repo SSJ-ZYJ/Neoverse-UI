@@ -189,6 +189,9 @@ for (const adapter of adapters) {
     page,
   }) => {
     const { trigger, dialog, image, close } = await imagePreview(page, url, 'no-preference');
+    await trigger.evaluate((element) =>
+      element.scrollIntoView({ block: 'center', inline: 'nearest' }),
+    );
     const headerBottom = await trigger.locator('img').evaluate((origin) => {
       const rect = origin.getBoundingClientRect();
       const bar = document.createElement('header');

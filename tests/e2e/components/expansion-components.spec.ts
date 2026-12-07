@@ -52,14 +52,14 @@ test.describe('Phase C expansion components and composition patterns', () => {
     const fileInput = container.locator('input[type="file"]');
     await fileInput.setInputFiles([
       { name: 'rejected.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('bad') },
-      { name: 'notes.md', mimeType: 'text/markdown', buffer: Buffer.from('# Hello') },
+      { name: 'upload-checks.md', mimeType: 'text/markdown', buffer: Buffer.from('# Hello') },
     ]);
 
     await expect(container.locator('.ui-file-upload__errors')).toContainText('rejected.exe');
-    await expect(container.locator('.ui-file-upload__list')).toContainText('notes.md');
+    await expect(container.locator('.ui-file-upload__list')).toContainText('upload-checks.md');
 
-    await container.getByRole('button', { name: 'Remove notes.md' }).click();
-    await expect(container.locator('.ui-file-upload__list')).not.toContainText('notes.md');
+    await container.getByRole('button', { name: 'Remove upload-checks.md' }).click();
+    await expect(container.locator('.ui-file-upload__list')).not.toContainText('upload-checks.md');
   });
 
   test('React runtime fixture renders UiTree, UiCarousel, and UiFileUpload interactively @desktop-baseline', async ({
@@ -78,7 +78,7 @@ test.describe('Phase C expansion components and composition patterns', () => {
       .click();
     await expect(
       section.locator('[data-react-adapter="UiCarousel"] [data-active="true"]'),
-    ).toContainText('Frosted');
+    ).toHaveAttribute('aria-label', 'Frosted');
   });
 
   test('Phase C composition scenes render without overlap, clipping, or misalignment', async ({

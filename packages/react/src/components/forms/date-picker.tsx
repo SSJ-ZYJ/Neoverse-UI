@@ -259,6 +259,11 @@ export function UiDatePicker({
       close();
       return;
     }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (activeIso) select(activeIso);
+      return;
+    }
     const parts = parseIso(activeIso) ?? partsFromDate(new Date());
     if (event.key === 'ArrowLeft') {
       event.preventDefault();

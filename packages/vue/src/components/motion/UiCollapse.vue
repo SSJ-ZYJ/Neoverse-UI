@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { animateDisclosure, type DisclosureAnimation } from '@neoverse-ui/motion';
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { CollapseProps } from '../../types/motion';
 
 const props = withDefaults(defineProps<CollapseProps>(), {
@@ -14,9 +14,11 @@ let active: DisclosureAnimation | undefined;
 
 onMounted(() => {
   mounted.value = true;
-  if (region.value) {
-    active = animateDisclosure(region.value, props.open, { animate: false });
-  }
+  void nextTick().then(() => {
+    if (region.value) {
+      active = animateDisclosure(region.value, props.open, { animate: false });
+    }
+  });
 });
 
 watch(

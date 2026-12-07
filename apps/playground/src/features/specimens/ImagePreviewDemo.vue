@@ -13,7 +13,7 @@ const thumb = shallowRef<HTMLImageElement | null>(null);
       type="button"
       surface="none"
       variant="ghost"
-      class="relative block w-full max-w-64 cursor-zoom-in overflow-hidden rounded-control p-0"
+      class="relative block h-auto min-h-0 w-full max-w-64 cursor-zoom-in overflow-hidden rounded-control p-0"
       :aria-label="props.triggerLabel"
       data-contract-image-preview-trigger
       @click="emit('update:open', true)"

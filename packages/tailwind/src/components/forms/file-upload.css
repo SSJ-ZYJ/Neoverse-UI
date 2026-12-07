@@ -7,8 +7,8 @@
 
   .ui-file-upload__input {
     position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
+    inline-size: var(--neoverse-border-width-thin);
+    block-size: var(--neoverse-border-width-thin);
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;

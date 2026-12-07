@@ -20,6 +20,7 @@ const interactive = [
   '[role="slider"]',
   '[role="switch"]',
   '[role="tab"]',
+  '[role="treeitem"]',
 ].join(', ');
 
 const nudgeSteps: Record<string, readonly [number, number] | undefined> = {

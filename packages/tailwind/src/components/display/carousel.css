@@ -40,7 +40,7 @@
     overflow-x: hidden;
     overflow-y: auto;
     scroll-snap-type: y mandatory;
-    block-size: var(--nv-carousel-block-size, 20rem);
+    block-size: var(--nv-carousel-block-size, var(--neoverse-carousel-block-size));
   }
 
   .ui-carousel__slide {
