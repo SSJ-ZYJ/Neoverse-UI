@@ -86,7 +86,7 @@ function withMotionTokens(token: string, run: (timers: Array<() => void>) => voi
 
 test('the first sample records the glyph position without animating', () => {
   const { glyph, state } = createGlyph(120);
-  expect(slideCaret(glyph, null, 'hello', false)).toBe(120);
+  expect(slideCaret(glyph, null, false)).toBe(120);
   expect(state.transform).toBe('');
   expect(state.width).toBe('');
   expect(state.transitionDuration).toBe('');
@@ -95,8 +95,8 @@ test('the first sample records the glyph position without animating', () => {
 test('a travelled caret glides from the previous position without stretching', () => {
   withMotionTokens('200ms', (timers) => {
     const { glyph, state, writes, reflows } = createGlyph(140);
-    slideCaret(glyph, null, 'hello', false);
-    expect(slideCaret(glyph, 100, 'hello', false)).toBe(140);
+    slideCaret(glyph, null, false);
+    expect(slideCaret(glyph, 100, false)).toBe(140);
     expect(state.width).toBe('');
     expect(state.transform).toBe('');
     expect(state.transitionDuration).toBe('80ms');
@@ -136,69 +136,80 @@ test('interrupted glides and reversals continue from the live visual pixel', () 
       }),
     } as unknown as HTMLElement;
 
-    let previous = slideCaret(glyph, null, 'hello', false);
+    let previous = slideCaret(glyph, null, false);
     expect(previous).toBe(108);
 
     // Mid-flight moving right from 100 -> 108 (currently visually at 105, activeOffset = -3),
-    // then pressing ArrowRight again to 116 while the page also shifted horizontally (origin = 420).
+    // then advancing to 116 while the page also shifted horizontally (origin = 420).
     layoutLeft = 116;
     activeOffset = -3;
     origin = 420;
     writes.length = 0;
-    previous = slideCaret(glyph, previous, 'hello', false);
+    previous = slideCaret(glyph, previous, false);
     expect(previous).toBe(116);
     expect(writes).toContainEqual({ property: 'transform', value: 'translateX(-11px)' });
 
     // Mid-flight reversal: moving towards 116 (currently visually at 112, activeOffset = -4),
-    // then pressing ArrowLeft back to 108 -> glides smoothly from 112 to 108 (+4px), never backwards.
+    // then moving back to 108 -> glides smoothly from 112 to 108 (+4px), never backwards.
     layoutLeft = 108;
     activeOffset = -4;
     writes.length = 0;
-    previous = slideCaret(glyph, previous, 'hello', false);
+    previous = slideCaret(glyph, previous, false);
     expect(previous).toBe(108);
     expect(writes).toContainEqual({ property: 'transform', value: 'translateX(4px)' });
   });
 });
 
-test('small movements and unchanged text stay in the shared transition path', () => {
+test('small movements stay in the shared transition path without starting a glide', () => {
   const { glyph, state } = createGlyph(100);
-  slideCaret(glyph, null, 'same', false);
-  slideCaret(glyph, 100.2, 'same', false);
+  slideCaret(glyph, null, false);
+  slideCaret(glyph, 100.2, false);
   expect(state.width).toBe('');
   expect(state.transitionDuration).toBe('');
 });
 
-test('edited text and scroll jumps never leave a trailing caret', () => {
-  const { glyph, state } = createGlyph(140);
-  slideCaret(glyph, null, 'before', false);
-  slideCaret(glyph, 100, 'after', false);
-  expect(state.transform).toBe('');
-  expect(state.transitionDuration).toBe('');
-
+test('scroll jumps and reduced motion place the caret directly', () => {
   const scrolled = createGlyph(300);
-  slideCaret(scrolled.glyph, null, 'same', false);
-  slideCaret(scrolled.glyph, 100, 'same', true);
+  slideCaret(scrolled.glyph, null, false);
+  slideCaret(scrolled.glyph, 100, true);
   expect(scrolled.state.transform).toBe('');
   expect(scrolled.state.transitionDuration).toBe('');
+
+  const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { matchMedia: () => ({ matches: true }) },
+  });
+  try {
+    const reduced = createGlyph(140);
+    slideCaret(reduced.glyph, null, false);
+    slideCaret(reduced.glyph, 100, false);
+    expect(reduced.state.transform).toBe('');
+    expect(reduced.state.transitionDuration).toBe('');
+    expect(reduced.reflows()).toBe(0);
+  } finally {
+    if (originalWindow) Object.defineProperty(globalThis, 'window', originalWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
 });
 
 test('the token caps long travel and falls back when the duration is invalid', () => {
   withMotionTokens('120ms', () => {
     const capped = createGlyph(940);
-    slideCaret(capped.glyph, null, 'same', false);
-    slideCaret(capped.glyph, 100, 'same', false);
+    slideCaret(capped.glyph, null, false);
+    slideCaret(capped.glyph, 100, false);
     expect(capped.state.transitionDuration).toBe('120ms');
   });
 
   withMotionTokens('', () => {
     const fallback = createGlyph(940);
-    slideCaret(fallback.glyph, null, 'same', false);
-    slideCaret(fallback.glyph, 100, 'same', false);
+    slideCaret(fallback.glyph, null, false);
+    slideCaret(fallback.glyph, 100, false);
     expect(fallback.state.transitionDuration).toBe('320ms');
   });
 });
 
 test('a missing glyph is a no-op', () => {
-  expect(slideCaret(null, 100, 'text', false)).toBeNull();
-  expect(slideCaret(undefined, 100, 'text', false)).toBeNull();
+  expect(slideCaret(null, 100, false)).toBeNull();
+  expect(slideCaret(undefined, 100, false)).toBeNull();
 });

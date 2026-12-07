@@ -434,4 +434,112 @@ test.describe('terminal', () => {
     await iconButton.click();
     await expect(promptHostSegment).toHaveAttribute('data-icon', 'powershell');
   });
+
+  for (const adapter of ['Vue', 'React'] as const) {
+    test(`${adapter}: prompt caret glides smoothly when typing and deleting text`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(
+        adapter === 'Vue'
+          ? '/frame?theme=light&lang=en#terminal'
+          : '/react-fixture?theme=light&contract-fixtures=1',
+        { waitUntil: 'domcontentloaded' },
+      );
+      const terminal = page.locator(
+        adapter === 'Vue' ? '.ui-terminal-surface' : '[data-react-adapter="UiTerminalSurface"]',
+      );
+      const input = terminal.locator('.ui-terminal-prompt__editor');
+      const glyph = terminal.locator('.ui-terminal-prompt__caret-glyph');
+
+      await input.click();
+      await expect(glyph).toBeVisible();
+
+      const transitionsAfter = async (action: () => Promise<void>) => {
+        await glyph.evaluate((element) => {
+          for (const animation of element.getAnimations()) {
+            if ('transitionProperty' in animation) animation.finish();
+          }
+          const win = window as unknown as {
+            __caretTransitions?: number;
+            __caretListener?: (event: Event) => void;
+          };
+          if (win.__caretListener) {
+            element.removeEventListener('transitionrun', win.__caretListener);
+          }
+          win.__caretTransitions = 0;
+          win.__caretListener = (event: Event) => {
+            if ((event as TransitionEvent).propertyName === 'transform') {
+              win.__caretTransitions = (win.__caretTransitions ?? 0) + 1;
+            }
+          };
+          element.addEventListener('transitionrun', win.__caretListener);
+        });
+        await action();
+        return glyph.evaluate(async (element) => {
+          await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          });
+          const win = window as unknown as {
+            __caretTransitions?: number;
+            __caretListener?: (event: Event) => void;
+          };
+          if (win.__caretListener) {
+            element.removeEventListener('transitionrun', win.__caretListener);
+          }
+          return win.__caretTransitions ?? 0;
+        });
+      };
+
+      expect(await transitionsAfter(() => input.press('KeyA'))).toBeGreaterThan(0);
+      expect(await transitionsAfter(() => input.press('KeyB'))).toBeGreaterThan(0);
+      expect(await transitionsAfter(() => input.press('Backspace'))).toBeGreaterThan(0);
+
+      // Deleting multiple characters at once and then typing must glide forward
+      // from the shortened prefix instead of flashing back to the pre-delete slot.
+      await input.fill('hello world');
+      await expect(terminal.locator('.ui-terminal-prompt__caret-prefix')).toHaveText('hello world');
+      expect(await transitionsAfter(() => input.press('Control+Backspace'))).toBeGreaterThan(0);
+      await expect(terminal.locator('.ui-terminal-prompt__caret-prefix')).toHaveText('hello ');
+      const beforeNextChar = await glyph.evaluate((element) => {
+        for (const animation of element.getAnimations()) {
+          if ('transitionProperty' in animation) animation.finish();
+        }
+        return element.getBoundingClientRect().left;
+      });
+      await glyph.evaluate((element) => {
+        const win = window as unknown as { __caretSamples?: number[] };
+        win.__caretSamples = [];
+        const record = () => {
+          win.__caretSamples?.push(element.getBoundingClientRect().left);
+        };
+        element.addEventListener('transitionrun', record, { once: true });
+      });
+      await input.press('KeyX');
+      await expect(terminal.locator('.ui-terminal-prompt__caret-prefix')).toHaveText('hello x');
+      const { samples, settledLeft } = await glyph.evaluate(async (element) => {
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        });
+        for (const animation of element.getAnimations()) {
+          if ('transitionProperty' in animation) animation.finish();
+        }
+        const win = window as unknown as { __caretSamples?: number[] };
+        return {
+          samples: win.__caretSamples ?? [],
+          settledLeft: element.getBoundingClientRect().left,
+        };
+      });
+      expect(samples.length).toBeGreaterThan(0);
+      expect(settledLeft).toBeGreaterThan(beforeNextChar);
+      for (const sample of samples) {
+        expect(sample).toBeGreaterThanOrEqual(beforeNextChar - 1);
+        expect(sample).toBeLessThanOrEqual(settledLeft + 1);
+      }
+
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      expect(await transitionsAfter(() => input.press('KeyC'))).toBe(0);
+      expect(await transitionsAfter(() => input.press('Backspace'))).toBe(0);
+    });
+  }
 });

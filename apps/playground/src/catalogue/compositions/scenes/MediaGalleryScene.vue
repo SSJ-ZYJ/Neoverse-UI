@@ -24,8 +24,30 @@ interface ShowcaseWork {
   src: string;
 }
 
+const ARTWORK_WIDTH = 800;
+const LABEL_X = 56;
+const LABEL_Y = 310;
+const LABEL_HEIGHT = 72;
+const LABEL_PADDING = 22;
+const LABEL_MIN_WIDTH = 320;
+const LABEL_MAX_WIDTH = ARTWORK_WIDTH - LABEL_X * 2;
+const LABEL_FONT_SIZE = 28;
+// Conservative average advance for the system-ui stack; keeps the generated
+// caption inside its plate without measuring fonts at build time.
+const LABEL_ADVANCE_RATIO = 0.58;
+
 function makeArtwork(title: string, accent: string, shade: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${accent}"/><stop offset="100%" stop-color="${shade}"/></linearGradient></defs><rect width="800" height="450" fill="url(#g)"/><circle cx="640" cy="110" r="140" fill="white" fill-opacity="0.16"/><rect x="56" y="310" width="320" height="72" rx="18" fill="white" fill-opacity="0.18"/><text x="78" y="356" fill="white" font-family="system-ui,sans-serif" font-size="28" font-weight="600">${title}</text></svg>`;
+  const estimatedTextWidth = title.length * LABEL_FONT_SIZE * LABEL_ADVANCE_RATIO;
+  const labelWidth = Math.min(
+    LABEL_MAX_WIDTH,
+    Math.max(LABEL_MIN_WIDTH, Math.ceil(estimatedTextWidth) + LABEL_PADDING * 2),
+  );
+  const labelFontSize = Math.min(
+    LABEL_FONT_SIZE,
+    Math.floor(((labelWidth - LABEL_PADDING * 2) / estimatedTextWidth) * LABEL_FONT_SIZE),
+  );
+  const labelBaseline = LABEL_Y + LABEL_HEIGHT / 2 + labelFontSize * 0.35;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ARTWORK_WIDTH} 450"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${accent}"/><stop offset="100%" stop-color="${shade}"/></linearGradient></defs><rect width="${ARTWORK_WIDTH}" height="450" fill="url(#g)"/><circle cx="640" cy="110" r="140" fill="white" fill-opacity="0.16"/><rect x="${LABEL_X}" y="${LABEL_Y}" width="${labelWidth}" height="${LABEL_HEIGHT}" rx="18" fill="white" fill-opacity="0.18"/><text x="${LABEL_X + LABEL_PADDING}" y="${labelBaseline.toFixed(1)}" fill="white" font-family="system-ui,sans-serif" font-size="${labelFontSize}" font-weight="600">${title}</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
