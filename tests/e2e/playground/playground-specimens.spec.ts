@@ -246,6 +246,23 @@ test('blue prose links reveal their underline on hover and keyboard focus', asyn
     for (const link of await links.all()) {
       await expect(link).toHaveCSS('color', blue);
       expect(await underline(link)).toContain('radial-gradient');
+      const span = await link.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const cap = Number.parseFloat(
+          style.getPropertyValue('--neoverse-prose-link-underline-size'),
+        );
+        return {
+          position: style.backgroundPosition,
+          size: style.backgroundSize,
+          cap,
+        };
+      });
+      // The caps sit on the inline ends and the strip joins their centers, so
+      // the underline covers the full text box rather than stopping inside it.
+      expect(span.position).toMatch(/^0(?:px|%) 100%, 100% 100%, 50% 100%$/);
+      expect(span.size).toBe(
+        `${span.cap}px ${span.cap}px, ${span.cap}px ${span.cap}px, calc(100% - ${span.cap}px) ${span.cap}px`,
+      );
       await expect.poll(() => underlineIncludes(link, blue)).toBe(false);
       if (!testInfo.project.use.hasTouch) {
         await link.hover();

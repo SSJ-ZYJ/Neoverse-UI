@@ -86,7 +86,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `materials/material-switching.spec.ts` | Three-material desktop and touch switching, specimen form/zoom/scroll continuity, last-request-wins, appearance snapshot cleanup, Solid status and selection |
 | `playground/playground-stage.spec.ts` | Focused stage canvas, stage background switcher and persistence, specimen move handle and Home recentering, preview zoom, wheel zoom around the pointer, magnified pan without clipping the shadow, chrome and heading above a magnified preview |
 | `playground/playground-explorer-previews.spec.ts` | Each Explorer deep link opens one nonempty, independently sized preview; representative unrelated sibling previews stay unmounted |
-| `playground/playground-specimens.spec.ts` | Markdown article composition, material switching and typography, specimen title hierarchy, and focused and QA galleries |
+| `playground/playground-specimens.spec.ts` | Markdown article composition, full-width prose underline geometry, material switching and typography, specimen title hierarchy, and focused and QA galleries |
 | `playground/playground-colors.spec.ts` | Primitive and semantic color previews, token overrides, and gallery overflow |
 | `playground/playground-composition.spec.ts` | Composition presets and reset without remounting, dynamic focus fallback, mobile composition drawer, preset geometry at representative widths in both languages, reduced motion, anchored overlay isolation and cleanup |
 | `playground/playground-inspector.spec.ts` | Inspector edits shared with Button, Badge, SegmentedControl, Select, Checkbox, Tabs, Card and Dock |

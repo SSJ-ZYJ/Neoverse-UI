@@ -779,9 +779,12 @@ every viewport width. `.ui-dialog__title` is the `title-md` consumer; component
 titles such as `.ui-step-flow__title` and `.ui-timeline__title` use `title-sm`.
 
 Markdown elements share the `.neoverse-prose` layer. Its heading roles remain
-independent of the interface title scale; links reveal a rounded underline on
-hover or keyboard focus. Reduced motion removes the fade, and forced colors
-keep a native underline.
+independent of the interface title scale; links reveal a pill-ended underline
+on hover or keyboard focus that spans the full link box from left to right.
+Sentence punctuation stays outside the anchor: a trailing full-width punctuation
+inside the link extends the underline over its advance, and an autolink can also
+swallow it into the href. Reduced motion removes the fade, and forced colors keep
+a native underline.
 
 Both `UiCodeBlock` adapters accept `variants`, a list of `{ language, code, label? }`
 entries with unique language identifiers. An empty or omitted list keeps `code`,
