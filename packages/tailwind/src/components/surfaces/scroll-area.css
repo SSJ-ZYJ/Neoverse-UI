@@ -147,7 +147,9 @@
     overflow-x: auto;
   }
 
-  .ui-scroll-area:has(> .ui-scroll-area__viewport:focus-visible) {
+  .ui-scroll-area:has(
+    > .ui-scroll-area__viewport:focus-visible:not(:where([data-neoverse-focus-origin='pointer']))
+  ) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }
@@ -319,7 +321,13 @@
   }
 
   @media (forced-colors: active) {
-    .ui-scroll-area:not(:has(> .ui-scroll-area__viewport:focus-visible)) {
+    .ui-scroll-area:not(
+        :has(
+          > .ui-scroll-area__viewport:focus-visible:not(
+              :where([data-neoverse-focus-origin='pointer'])
+            )
+        )
+      ) {
       outline: var(--neoverse-border-width-thin) solid CanvasText;
       outline-offset: calc(var(--neoverse-border-width-thin) * -1);
     }

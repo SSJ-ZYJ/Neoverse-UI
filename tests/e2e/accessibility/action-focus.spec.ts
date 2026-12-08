@@ -65,3 +65,77 @@ for (const [name, url, selector] of controls) {
     await expect(control).toHaveCSS('outline-style', 'solid');
   });
 }
+
+test('Vue split pane clears the divider ring and grip highlight on a pointer press and restores both from the keyboard', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?theme=light&lang=en&fps=0#layout-split-pane');
+  const separator = page.locator('#layout-split-pane .ui-split-pane__handle').first();
+  const grip = separator.locator('.ui-split-pane__grip');
+  await expect(separator).toBeVisible();
+
+  async function focusSeparatorFromKeyboard() {
+    await separator.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+  }
+
+  await focusSeparatorFromKeyboard();
+  await expect(separator).toBeFocused();
+  await expect(separator).toHaveCSS('outline-style', 'solid');
+  const keyboardGripBackground = await grip.evaluate(
+    (element) => getComputedStyle(element).backgroundColor,
+  );
+
+  await separator.scrollIntoViewIfNeeded();
+  const box = await separator.boundingBox();
+  if (!box) throw new Error('Missing divider geometry');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(separator).toHaveCSS('outline-style', 'none');
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+  await expect
+    .poll(() => grip.evaluate((element) => getComputedStyle(element).backgroundColor))
+    .not.toBe(keyboardGripBackground);
+
+  await focusSeparatorFromKeyboard();
+  await expect(separator).toHaveCSS('outline-style', 'solid');
+  await expect
+    .poll(() => grip.evaluate((element) => getComputedStyle(element).backgroundColor))
+    .toBe(keyboardGripBackground);
+});
+
+test('Vue scroll area clears the surface ring when the focused viewport receives a pointer press', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?theme=light&lang=en&fps=0#surfaces-scroll-area');
+  const area = page.locator('#surfaces-scroll-area .ui-scroll-area').first();
+  const viewport = area.locator('.ui-scroll-area__viewport');
+  await expect(viewport).toBeVisible();
+
+  async function focusViewportFromKeyboard() {
+    await viewport.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+  }
+
+  await focusViewportFromKeyboard();
+  await expect(viewport).toBeFocused();
+  await expect(area).toHaveCSS('outline-style', 'solid');
+
+  await viewport.scrollIntoViewIfNeeded();
+  const box = await viewport.boundingBox();
+  if (!box) throw new Error('Missing viewport geometry');
+  await page.mouse.move(box.x + box.width / 2, box.y + 20);
+  await page.mouse.down();
+  await expect(area).toHaveCSS('outline-style', 'none');
+  await page.mouse.move(0, 0);
+  await page.mouse.up();
+
+  await focusViewportFromKeyboard();
+  await expect(area).toHaveCSS('outline-style', 'solid');
+});
