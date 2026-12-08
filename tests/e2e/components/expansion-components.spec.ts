@@ -1,4 +1,5 @@
 import { expect, test } from '../../support/e2e';
+import { showInspector } from '../../support/playground';
 
 test.describe('Phase C expansion components and composition patterns', () => {
   test('UiTree supports keyboard expand, collapse, and selection in Design Lab', async ({
@@ -60,6 +61,33 @@ test.describe('Phase C expansion components and composition patterns', () => {
 
     await container.getByRole('button', { name: 'Remove upload-checks.md' }).click();
     await expect(container.locator('.ui-file-upload__list')).not.toContainText('upload-checks.md');
+  });
+
+  test('UiSpinner block mode fills and centers its line in the Design Lab', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/?theme=light&lang=en#status-feedback-spinner', {
+      waitUntil: 'domcontentloaded',
+    });
+    const spinner = page.locator('#status-feedback-spinner .ui-spinner');
+    await expect(spinner).toBeVisible();
+    const read = () =>
+      spinner.evaluate((element) => ({
+        width: element.getBoundingClientRect().width,
+        parentWidth: element.parentElement?.getBoundingClientRect().width ?? 0,
+        justify: getComputedStyle(element).justifyContent,
+      }));
+    const inline = await read();
+    expect(inline.width).toBeLessThan(inline.parentWidth * 0.75);
+    expect(inline.justify).toBe('normal');
+
+    const inspector = await showInspector(page, testInfo.project.name === 'mobile');
+    await inspector.locator('[data-specimen-control="block"]').getByRole('switch').press('Space');
+
+    await expect.poll(async () => (await read()).width).toBeGreaterThan(inline.width + 40);
+    const block = await read();
+    expect(block.width).toBeGreaterThan(inline.parentWidth * 0.8);
+    expect(block.justify).toBe('center');
   });
 
   test('React runtime fixture renders UiTree, UiCarousel, and UiFileUpload interactively @desktop-baseline', async ({

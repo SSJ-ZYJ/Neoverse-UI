@@ -159,3 +159,64 @@ for (const [framework, app, schema] of [
     });
   }
 }
+
+test('Vue layout primitives and split pane animate discrete option changes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  await page.goto('/frame?theme=light&lang=en#layout-primitives', {
+    waitUntil: 'domcontentloaded',
+  });
+  const sandbox = page.locator('[data-contract-layout-sandbox]');
+  const sandboxGrid = sandbox.locator('[data-contract-layout-span-grid]');
+  await expect(sandboxGrid).toBeVisible();
+  await sandboxGrid.evaluate((element) => {
+    for (const node of [element, ...element.children]) {
+      const animate = node.animate.bind(node);
+      node.animate = (frames, options) => {
+        const effect = animate(frames, options);
+        effect.pause();
+        effect.currentTime = 0;
+        return effect;
+      };
+    }
+  });
+  await sandbox.locator('[data-contract-layout-span-control] [role="radio"]').nth(2).click();
+  await expect
+    .poll(() =>
+      sandboxGrid.evaluate(
+        (element) =>
+          element.getAnimations({ subtree: true }).filter((effect) => effect.playState === 'paused')
+            .length,
+      ),
+    )
+    .toBeGreaterThan(0);
+
+  await page.goto('/frame?theme=light&lang=en#layout-split-pane', {
+    waitUntil: 'domcontentloaded',
+  });
+  const example = page.locator('[data-contract-split-pane]');
+  const split = example.locator('.ui-split-pane');
+  await expect(split).toBeVisible();
+  await split.evaluate((element) => {
+    for (const node of [element, ...element.children]) {
+      const animate = node.animate.bind(node);
+      node.animate = (frames, options) => {
+        const effect = animate(frames, options);
+        effect.pause();
+        effect.currentTime = 0;
+        return effect;
+      };
+    }
+  });
+  await example.locator('[data-contract-split-orientation] [role="radio"]').nth(1).click();
+  await expect
+    .poll(() =>
+      split.evaluate(
+        (element) =>
+          element.getAnimations({ subtree: true }).filter((effect) => effect.playState === 'paused')
+            .length,
+      ),
+    )
+    .toBeGreaterThan(0);
+});

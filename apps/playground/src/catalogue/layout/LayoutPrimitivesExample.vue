@@ -11,7 +11,7 @@ import {
   UiStack,
   UiSurface,
 } from '@neoverse-ui/vue';
-import { computed, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { type Locale, localize, localized } from '../../content/locale';
 import {
   layoutColumns,
@@ -20,6 +20,7 @@ import {
   layoutSpacing,
 } from '../../fixtures/layout-primitives';
 import './layout-demo.css';
+import { attachPresetLayoutMotion } from './preset-layout-motion';
 
 const props = defineProps<{ locale: Locale }>();
 
@@ -28,6 +29,23 @@ const featuredSpan = ref<string>('2');
 const stackJustify = ref<LayoutJustify>('between');
 const gridAlign = ref<LayoutAlign>('stretch');
 const sandboxGap = ref<string>('4');
+const sandboxMotionRoot = ref<HTMLElement>();
+let sandboxMotion: ReturnType<typeof attachPresetLayoutMotion> | undefined;
+
+onMounted(() => {
+  if (sandboxMotionRoot.value)
+    sandboxMotion = attachPresetLayoutMotion(
+      sandboxMotionRoot.value,
+      '[data-contract-layout-span-grid]',
+    );
+});
+onBeforeUnmount(() => sandboxMotion?.dispose());
+
+watch([featuredSpan, gridAlign, stackJustify, sandboxGap], async () => {
+  sandboxMotion?.capture();
+  await nextTick();
+  sandboxMotion?.reconcile();
+});
 
 const resolvedSpan = computed<GridSpan>(() =>
   featuredSpan.value === 'full' ? 'full' : (Number(featuredSpan.value) as GridSpan),
@@ -122,7 +140,7 @@ const copy = {
         </UiStack>
       </section>
 
-      <section class="layout-demo-panel" data-contract-layout-sandbox>
+      <section ref="sandboxMotionRoot" class="layout-demo-panel" data-contract-layout-sandbox>
         <header class="layout-demo-heading">
           <h4>{{ localize(copy.sandbox, props.locale) }}</h4>
           <p>{{ localize(copy.sandboxDetail, props.locale) }}</p>
@@ -149,6 +167,7 @@ const copy = {
             v-model="featuredSpan"
             size="sm"
             :aria-label="localize(copy.spanLabel, props.locale)"
+            data-contract-layout-span-control
             :options="[
               { value: '1', label: 'span 1' },
               { value: '2', label: 'span 2' },
@@ -219,6 +238,12 @@ const copy = {
             flow="row-dense"
             data-contract-layout-span-grid
           >
+            <UiGridItem v-for="(item, index) in layoutItems" :key="item.en">
+              <UiSurface surface="auto" class="layout-demo-tile">
+                <span aria-hidden="true" class="layout-demo-index">0{{ index + 1 }}</span>
+                <span>{{ localize(item, props.locale) }}</span>
+              </UiSurface>
+            </UiGridItem>
             <UiGridItem
               :col-span="{ base: 'full', md: resolvedSpan }"
               data-contract-layout-span-item
@@ -235,12 +260,6 @@ const copy = {
                     {{ localize(copy.ratioNote, props.locale) }}
                   </span>
                 </div>
-              </UiSurface>
-            </UiGridItem>
-            <UiGridItem v-for="(item, index) in layoutItems" :key="item.en">
-              <UiSurface surface="auto" class="layout-demo-tile">
-                <span aria-hidden="true" class="layout-demo-index">0{{ index + 1 }}</span>
-                <span>{{ localize(item, props.locale) }}</span>
               </UiSurface>
             </UiGridItem>
           </UiGrid>

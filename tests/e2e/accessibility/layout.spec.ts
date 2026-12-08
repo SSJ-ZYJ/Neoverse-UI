@@ -499,3 +499,85 @@ for (const fixture of [
     }
   });
 }
+
+test('Vue split pane keeps the top and bottom ratio and applies horizontal stack thresholds @desktop-baseline', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/?theme=light&lang=en#layout-split-pane', { waitUntil: 'domcontentloaded' });
+  const example = page.locator('#layout-split-pane [data-contract-split-pane]');
+  const root = example.locator('[data-contract-split-pane-root]');
+  const divider = root.locator('.ui-split-pane__handle');
+  const orientation = example.locator('[data-contract-split-orientation]');
+  const stack = example.locator('[data-contract-split-stack]');
+  const settle = () =>
+    expect
+      .poll(() => example.evaluate((element) => element.getAnimations({ subtree: true }).length))
+      .toBe(0);
+  await expect(divider).toBeVisible();
+
+  await stack.getByRole('radio').nth(2).click();
+  await expect(divider).toBeHidden();
+  await settle();
+  await stack.getByRole('radio').nth(1).click();
+  await expect(divider).toBeVisible();
+  await settle();
+
+  await orientation.getByRole('radio').nth(1).click();
+  await expect(divider).toBeVisible();
+  await settle();
+  await expect(stack.getByRole('radio').first()).toBeDisabled();
+  await expect(example.locator('[data-split-stack-hint]')).toBeVisible();
+
+  const geometry = await root.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const panes = Array.from(element.querySelectorAll('.ui-split-pane__pane')).map((pane) =>
+      pane.getBoundingClientRect(),
+    );
+    const handle = element.querySelector('.ui-split-pane__handle')?.getBoundingClientRect();
+    const rootBox = element.getBoundingClientRect();
+    const gap = Number.parseFloat(style.rowGap) || 0;
+    const available = rootBox.height - (handle?.height ?? 0) - gap * 2;
+    const primary = panes[0];
+    const secondary = panes[1];
+    if (!primary || !secondary) throw new Error('Missing split pane geometry');
+    return {
+      height: rootBox.height,
+      primaryRatio: primary.height / available,
+      sameWidth: Math.abs(primary.width - secondary.width) <= 1,
+      primaryBottom: primary.bottom,
+      secondaryTop: secondary.top,
+    };
+  });
+  expect(geometry.height).toBeCloseTo(352, 0);
+  expect(geometry.primaryRatio).toBeCloseTo(0.38, 2);
+  expect(geometry.sameWidth).toBe(true);
+  expect(geometry.secondaryTop).toBeGreaterThan(geometry.primaryBottom);
+});
+
+test('Vue layout primitives hide children outside the container visibility range @desktop-baseline', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/frame?theme=light&lang=en#layout-primitives', {
+    waitUntil: 'domcontentloaded',
+  });
+  const sandbox = page.locator('[data-contract-layout-sandbox]');
+  const showFromMd = sandbox.locator('[data-nv-container-show-from="md"]');
+  const hideFromMd = sandbox.locator('[data-nv-container-hide-from="md"]');
+  await expect(showFromMd).toBeVisible();
+  await expect(hideFromMd).toBeHidden();
+
+  await sandbox
+    .locator('input[type="range"]')
+    .first()
+    .evaluate((element, value) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(element, value);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    }, '30');
+
+  await expect(showFromMd).toBeHidden();
+  await expect(hideFromMd).toBeVisible();
+});

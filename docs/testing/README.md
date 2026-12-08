@@ -61,7 +61,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `components/surfaces.spec.ts` | Grouped-control scale motion, tabs, pagination, disclosure, table, skeleton, timeline, stat card, scrollbar, avatar initials and placeholder icon |
 | `components/scroll-area.spec.ts` | Fixed header and frame geometry, rounded and square corners, material switching, fades at all four edges in LTR and RTL, keyboard scrolling and content growth |
 | `components/tag.spec.ts` | Tag semantic frame colors, neutral ink across variants, and selected-border deepening |
-| `components/expansion-components.spec.ts` | Tree keyboard navigation and selection, Carousel controls/indicators/keyboard, FileUpload validation/removal, React fixture parity, and Phase C composition scenes |
+| `components/expansion-components.spec.ts` | Tree keyboard navigation and selection, Carousel controls/indicators/keyboard, FileUpload validation/removal, Spinner block layout, React fixture parity, and Phase C composition scenes |
 | `components/terminal.spec.ts` | Transcript composition, suggestions, IME guard, tail following, reader intent |
 | `motion/motion.spec.ts` | List reorder, entrance replay, page transitions, page dissolve, disclosure expansion and collapse, React presence exit, reduced motion, layout width on a language switch, theme reveal reversal and thumb color continuity |
 | `motion/declarative-motion.spec.ts` | Declarative scroll reveal, stagger waves, mounted collapse guards, and shared-element transitions in Vue and React |
@@ -73,10 +73,10 @@ Keep distinct engine, input, or rendering paths explicit.
 | `materials/component-materials.spec.ts` | Component-level three-material integration across controls, forms, tooltip first-frame legibility and pointers, avatars, status plates, terminals, Prose, explicit Frosted surfaces, portaled dialog scope bridging, and zero Glass canvas on pure Solid/Frosted pages |
 | `materials/glass-runtime.spec.ts` | One shared noninteractive renderer canvas, fixed placement, theme stability, context loss/restore, on-demand allocation (a pure Solid page keeps zero optical resources and releases them), runtime reduced transparency, forced colors and adapter lifecycle |
 | `materials/glass-form-controls.spec.ts` | Aurora Glass form fields, textareas, selects and switches drop fallback inset shadows and CSS rims while keeping body blur and unchecked feedback under WebGL |
-| `accessibility/layout.spec.ts` | Control size, badge scale, focus order, table caption placement, and viewport layout in both adapters |
+| `accessibility/layout.spec.ts` | Control size, badge scale, focus order, table caption placement, viewport layout in both adapters, split pane vertical ratio and horizontal stack thresholds, and container visibility ranges |
 | `accessibility/layout-query.spec.ts` | Container breakpoint boundaries, sibling and nested scopes, and base-only fallback in both adapters |
 | `accessibility/action-focus.spec.ts` | Native keyboard rings clear on pointer presses on existing focus and return with Tab |
-| `accessibility/layout-preset-motion.spec.ts` | Application shell and JSON layout card trajectories, shadow clearance, mid-flight reversal, viewport cancellation, and reduced motion in both adapters |
+| `accessibility/layout-preset-motion.spec.ts` | Application shell, JSON layout, Layout primitives, and Split pane trajectories, shadow clearance, mid-flight reversal, viewport cancellation, and reduced motion in both adapters |
 | `accessibility/layout-schema.spec.ts` | Vue and React schema preset, container layout, allowlisted action, and retained keyboard focus |
 | `accessibility/app-shell.spec.ts` | Page region placement and opt-in stacking, stable form and focus in both adapters, and scoped reflow path clearance, mid-flight reversal and reduced motion |
 | `accessibility/contrast.spec.ts` | WCAG contrast floors for the primary, secondary and muted text roles in both themes |

@@ -401,7 +401,10 @@ mobile-first breakpoints before hydration and after resize.
   clamp both pointer and keyboard input using complementary `fr` tracks so the
   handle never causes overflow. Setting `stackBelow` (with viewport or
   `responsiveTo="container"` queries) stacks horizontal panes on narrow widths
-  and restores the saved split ratio when space returns.
+  and restores the saved split ratio when space returns. Vertical panes need a
+  definite block size from their parent (for example `block-size: 22rem` or a
+  height style); proportional row tracks cannot resolve against auto height, so
+  content would otherwise choose the pane heights.
 - Shared CSS-first layout helpers cover aspect ratios (`.ui-aspect-ratio` with
   `data-nv-aspect` presets or `--nv-aspect-ratio`), sticky regions
   (`.ui-sticky-top`, `.ui-sticky-bottom`, `.ui-sticky-below-header` layered via
@@ -507,12 +510,13 @@ Layout primitives and query samples keep their layout containers unpainted. Thei
 sample tiles use the normal adaptive Control or Surface recipe, so the same
 layout follows the Playground's Glass, Solid, and Frosted selection.
 
-The Application Shell and JSON layout demonstrations animate the live regions
-when a visitor explicitly changes the preset. Layout changes that would make
-two cards cross split the movement into clear lanes and round the turn where
-there is clearance. The shared easing applies once to the entire route, not
-again at each turn. The stage follows the occupied height without clipping
-shadows or overlaying card copies. Reversing starts from the visible positions.
+The Application Shell, JSON layout, Layout primitives, and Split pane
+demonstrations animate the live regions when a visitor explicitly changes a
+preset or discrete layout option. Layout changes that would make two cards
+cross split the movement into clear lanes and round the turn where there is
+clearance. The shared easing applies once to the entire route, not again at
+each turn. The stage follows the occupied height without clipping shadows or
+overlaying card copies. Reversing starts from the visible positions.
 Viewport changes and reduced-motion presets still apply immediately.
 
 ### Experimental JSON layout

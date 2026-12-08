@@ -9,6 +9,8 @@
 
   .ui-spinner--block {
     display: flex;
+    inline-size: 100%;
+    justify-content: center;
   }
 
   .ui-spinner__glyph {

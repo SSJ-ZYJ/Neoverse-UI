@@ -10,22 +10,44 @@ import {
   UiSplitPane,
   UiStack,
 } from '@neoverse-ui/vue';
-import { computed, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { type Locale, localize, localized } from '../../content/locale';
 import './layout-demo.css';
+import { attachPresetLayoutMotion } from './preset-layout-motion';
 
 const props = defineProps<{ locale: Locale }>();
 
 const size = ref(38);
-const width = ref(56);
+const width = ref(52);
 const orientation = ref<SplitPaneOrientation>('horizontal');
 const stackBelow = ref<'none' | LayoutBreakpoint>('md');
+const motionRoot = ref<HTMLElement>();
+let layoutMotion: ReturnType<typeof attachPresetLayoutMotion> | undefined;
+
+onMounted(() => {
+  if (motionRoot.value) layoutMotion = attachPresetLayoutMotion(motionRoot.value, '.ui-split-pane');
+});
+onBeforeUnmount(() => layoutMotion?.dispose());
+
+watch([orientation, stackBelow], async () => {
+  layoutMotion?.capture();
+  await nextTick();
+  layoutMotion?.reconcile();
+});
+
+const splitStyle = computed(() =>
+  orientation.value === 'vertical' ? { blockSize: '22rem' } : { minBlockSize: '12rem' },
+);
 
 const copy = {
   title: localized('Split pane workspace', '可调分栏工作区'),
   hint: localized(
     'Drag the divider, use arrow keys (Shift for 5× step), Home/End for bounds, or press Enter / double-click to restore.',
     '拖拽分隔条，或用方向键（Shift 五倍步长）、Home/End 到达边界，按 Enter 或双击恢复默认比例。',
+  ),
+  stackHint: localized(
+    'Responsive stacking applies to horizontal panes; vertical panes keep the saved ratio.',
+    '响应式堆叠仅作用于左右分栏；上下分栏保持已保存的比例。',
   ),
   width: localized('Container width', '容器宽度'),
   ratio: localized('Primary pane', '主栏比例'),
@@ -92,14 +114,20 @@ function restoreDefault(): void {
         size="sm"
         :options="orientationOptions"
         :aria-label="t('orientation')"
+        data-contract-split-orientation
       />
       <UiSegmentedControl
         v-model="stackBelow"
         size="sm"
         :options="stackOptions"
         :aria-label="t('stack')"
+        :disabled="orientation === 'vertical'"
+        data-contract-split-stack
       />
     </UiStack>
+    <p v-if="orientation === 'vertical'" class="text-caption text-secondary" data-split-stack-hint>
+      {{ t('stackHint') }}
+    </p>
 
     <div class="grid gap-1">
       <div class="layout-demo-width">
@@ -116,31 +144,33 @@ function restoreDefault(): void {
       class="layout-demo-scope"
       :style="{ inlineSize: `min(100%, ${width}rem)` }"
     >
-      <UiSplitPane
-        v-model="size"
-        :default-size="38"
-        :min-primary="20"
-        :min-secondary="25"
-        :step="4"
-        :orientation="orientation"
-        :stack-below="stackBelow === 'none' ? undefined : stackBelow"
-        responsive-to="container"
-        :style="{ minBlockSize: orientation === 'vertical' ? '18rem' : '12rem' }"
-        data-contract-split-pane-root
-      >
-        <template #primary>
-          <UiCard class="grid h-full content-start gap-2">
-            <strong class="text-label font-label text-primary">{{ t('primaryTitle') }}</strong>
-            <p class="text-body-sm text-secondary">{{ t('primaryBody') }}</p>
-          </UiCard>
-        </template>
-        <template #secondary>
-          <UiCard class="grid h-full content-start gap-2">
-            <strong class="text-label font-label text-primary">{{ t('secondaryTitle') }}</strong>
-            <p class="text-body-sm text-secondary">{{ t('secondaryBody') }}</p>
-          </UiCard>
-        </template>
-      </UiSplitPane>
+      <div ref="motionRoot" class="min-w-0">
+        <UiSplitPane
+          v-model="size"
+          :default-size="38"
+          :min-primary="20"
+          :min-secondary="25"
+          :step="4"
+          :orientation="orientation"
+          :stack-below="stackBelow === 'none' ? undefined : stackBelow"
+          responsive-to="container"
+          :style="splitStyle"
+          data-contract-split-pane-root
+        >
+          <template #primary>
+            <UiCard class="grid h-full content-start gap-2 overflow-y-auto">
+              <strong class="text-label font-label text-primary">{{ t('primaryTitle') }}</strong>
+              <p class="text-body-sm text-secondary">{{ t('primaryBody') }}</p>
+            </UiCard>
+          </template>
+          <template #secondary>
+            <UiCard class="grid h-full content-start gap-2 overflow-y-auto">
+              <strong class="text-label font-label text-primary">{{ t('secondaryTitle') }}</strong>
+              <p class="text-body-sm text-secondary">{{ t('secondaryBody') }}</p>
+            </UiCard>
+          </template>
+        </UiSplitPane>
+      </div>
     </UiContainer>
   </section>
 </template>
