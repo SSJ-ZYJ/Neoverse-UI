@@ -59,6 +59,7 @@ export {
   scopedLayoutStaticAttribute,
 } from './layout/scoped-layout-reflow.js';
 export { attachSegmentedControlSlider } from './layout/segmented-control-slider.js';
+export type { SelectionIndicatorOptions } from './layout/selection-indicator.js';
 export { attachSelectionIndicator } from './layout/selection-indicator.js';
 export type { SelectionPlateOptions } from './layout/selection-plate.js';
 export { attachSelectionPlate } from './layout/selection-plate.js';

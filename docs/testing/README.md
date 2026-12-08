@@ -59,6 +59,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `components/dock-indicator.spec.ts` | Frame backdrop sizing, synchronized selection background and indicator motion and settling, reduced motion, compact geometry, magnified preview and the dark Glass boundary in Vue and React |
 | `components/segmented-control.spec.ts` | Segmented control direction keys and roving tab stop, rejected and disabled reconciliation, held-drag preview and release commit, theme icon and language label geometry, Aurora Glass well, and pill/rounded outer-inner shape pairing |
 | `components/surfaces.spec.ts` | Grouped-control scale motion, tabs, pagination, disclosure, table, skeleton, timeline, stat card, scrollbar, avatar initials and placeholder icon |
+| `components/tabs.spec.ts` | Tabs held horizontal drag follows the pointer, activates the nearest enabled tab on release, and cancels outside the row |
 | `components/scroll-area.spec.ts` | Fixed header and frame geometry, rounded and square corners, material switching, fades at all four edges in LTR and RTL, keyboard scrolling and content growth |
 | `components/tag.spec.ts` | Tag semantic frame colors, neutral ink across variants, and selected-border deepening |
 | `components/expansion-components.spec.ts` | Tree keyboard navigation and selection, Carousel controls/indicators/keyboard, FileUpload validation/removal, Spinner block layout, React fixture parity, and Phase C composition scenes |

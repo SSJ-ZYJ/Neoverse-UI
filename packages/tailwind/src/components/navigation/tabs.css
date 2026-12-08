@@ -67,6 +67,10 @@
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
   }
+  /* The plate tracks the pointer in layout space without trailing easing. */
+  .ui-tabs__indicator[data-dragging] {
+    transition: none;
+  }
   .ui-tabs__tab {
     position: relative;
     z-index: 1;

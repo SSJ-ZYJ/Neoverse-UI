@@ -236,7 +236,11 @@ and material hairline instead of a flat component border, so the track stays
 visible without replacing the surface's optical rim.
 
 Changing the variant or the local material preserves the selected value,
-keyboard navigation, and tab-to-panel associations.
+keyboard navigation, and tab-to-panel associations. Pressing and dragging
+horizontally across the row moves the selection marker with the pointer and
+activates the nearest enabled tab on release; releasing outside the row cancels
+and restores the committed tab. Reduced motion keeps direct dragging and skips
+the settling glide.
 
 ### Tree, carousel, file upload, and content folding
 
