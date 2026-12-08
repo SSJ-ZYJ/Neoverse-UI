@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/terminal-composition.md)
 
 <!-- Source: docs/architecture/terminal-composition.md -->
-<!-- Source-SHA256: 04a645b80787fa1c0d5f33a258cf9dc23af0e73597bfd303195e175dc4dbf238 -->
+<!-- Source-SHA256: 523d27e87f95424e9eac2bacd30a883ba5f81aad75dbe1b68313123a88151868 -->
 
 Neoverse-UI 提供的是**终端展示**，不是 Shell 模拟器或命令运行时。提示行是文本行，不是表单字段表面：半透明极光玻璃留在外层 `UiTerminalSurface` 上；编辑器本身没有边框、填充、阴影或圆角盒子。
 
@@ -87,7 +87,7 @@ function submit(event: KeyboardEvent) {
 
 `UiTerminalPrompt` 与 `UiTerminalEcho` 可设置相同的 `preset`。`tokyo-night` 为默认的圆弧拼接样式，`powerline` 使用尖角连接，`capsule` 使用独立胶囊，`minimal` 去掉片段背景。预设只影响展示，保留原生编辑、选区、输入法和历史行为。
 
-片段支持 `icon` 和 `iconOnly`。使用 `icon: 'auto'` 时优先识别显式标签和语义，再按操作系统、终端宿主和通用终端图标回退。浏览器图标仍可显式使用，但不参与自动环境回退。优先选用系统与发行版图标（如 `macos`、`windows`、`linux`、`ubuntu`、`debian`、`arch`、`fedora`、`android`、`ios`），按需选用 Shell、运行时或上下文图标。内置图标无需安装其他依赖。
+片段支持 `icon` 和 `iconOnly`。使用 `icon: 'auto'` 时优先识别显式标签和语义，再按操作系统、终端宿主和通用终端图标回退。浏览器图标仍可显式使用，但不参与自动环境回退。自动系统识别对 macOS 与 iOS 都使用 Apple 标志；`ios` 保留为显式手机图标。优先选用系统与发行版图标（如 `macos`、`windows`、`linux`、`ubuntu`、`debian`、`arch`、`fedora`、`android`、`ios`），按需选用 Shell、运行时或上下文图标。内置图标无需安装其他依赖。
 
 真实项目使用已有图标库时，保留片段数据结构，通过 Vue 的 `#segment` 或 React 的 `renderSegment` 替换片段内容。插槽替换整个片段内容，因此需要保留文本标签；当 `iconOnly` 为真时，使用 `sr-only` 视觉隐藏文本。
 
