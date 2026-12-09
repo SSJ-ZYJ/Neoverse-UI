@@ -95,7 +95,9 @@
       background: var(--neoverse-split-pane-handle-hover-background);
     }
 
-    .ui-split-pane:not([data-disabled='true'])
+    /* Keep the hover wash below the keyboard focus rule, so a focused divider
+       that the pointer still rests on keeps its active grip. */
+    :where(.ui-split-pane:not([data-disabled='true']))
       > .ui-split-pane__handle:hover
       > .ui-split-pane__grip {
       background: var(--neoverse-split-pane-grip-hover-color);

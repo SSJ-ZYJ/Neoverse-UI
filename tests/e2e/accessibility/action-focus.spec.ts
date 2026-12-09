@@ -22,7 +22,6 @@ const controls = [
 
 for (const [name, url, selector] of controls) {
   test(`${name} clears a keyboard ring on a pointer press and keeps keyboard focus visible`, async ({
-    browserName,
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -30,19 +29,12 @@ for (const [name, url, selector] of controls) {
     const control = page.locator(selector).first();
     await expect(control).toBeVisible();
 
-    // WebKit's harness defaults to skipping links in the Tab order. Focus a
-    // link following keyboard input without changing its native tab index.
-    const skipsLinks =
-      browserName === 'webkit' && (await control.evaluate((element) => element.matches('a[href]')));
+    // Establish keyboard modality first. Tabbing away from the target and back
+    // can land in browser chrome in Firefox and WebKit, where document focus
+    // is then lost; the target keeps its native tab index either way.
     async function focusFromKeyboard() {
-      if (skipsLinks) {
-        await page.keyboard.press('Tab');
-        await control.focus();
-      } else {
-        await control.focus();
-        await page.keyboard.press('Tab');
-        await page.keyboard.press('Shift+Tab');
-      }
+      await page.keyboard.press('Tab');
+      await control.focus();
     }
 
     await focusFromKeyboard();
@@ -77,9 +69,8 @@ test('Vue split pane clears the divider ring and grip highlight on a pointer pre
   await expect(separator).toBeVisible();
 
   async function focusSeparatorFromKeyboard() {
-    await separator.focus();
     await page.keyboard.press('Tab');
-    await page.keyboard.press('Shift+Tab');
+    await separator.focus();
   }
 
   await focusSeparatorFromKeyboard();
@@ -118,9 +109,8 @@ test('Vue scroll area clears the surface ring when the focused viewport receives
   await expect(viewport).toBeVisible();
 
   async function focusViewportFromKeyboard() {
-    await viewport.focus();
     await page.keyboard.press('Tab');
-    await page.keyboard.press('Shift+Tab');
+    await viewport.focus();
   }
 
   await focusViewportFromKeyboard();

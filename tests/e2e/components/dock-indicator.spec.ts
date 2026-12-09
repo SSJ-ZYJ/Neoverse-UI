@@ -165,7 +165,8 @@ test('frame Dock keeps soft outer gradients and a dotted stage', async ({ page }
   await page.goto('/frame?theme=dark&material=glass&lang=en#dock');
 
   const backdrop = page.locator('#dock-component .playground-material-backdrop');
-  await expect(backdrop).toHaveCSS('background-size', 'auto');
+  // Firefox serializes one computed value per painted background layer.
+  await expect(backdrop).toHaveCSS('background-size', /^auto(?:\s*,\s*auto)*$/);
   await expect(backdrop).toHaveCSS('background-repeat', 'no-repeat');
 
   const stages = backdrop.locator('[data-dock-preview]');

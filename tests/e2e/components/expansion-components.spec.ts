@@ -84,7 +84,14 @@ test.describe('Phase C expansion components and composition patterns', () => {
     const inspector = await showInspector(page, testInfo.project.name === 'mobile');
     await inspector.locator('[data-specimen-control="block"]').getByRole('switch').press('Space');
 
-    await expect.poll(async () => (await read()).width).toBeGreaterThan(inline.width + 40);
+    // The block switch replays size motion, so sample the geometry only after
+    // the line has actually filled instead of at the first growth frame.
+    await expect
+      .poll(async () => {
+        const current = await read();
+        return current.parentWidth - current.width;
+      })
+      .toBeLessThan(1);
     const block = await read();
     expect(block.width).toBeGreaterThan(inline.parentWidth * 0.8);
     expect(block.justify).toBe('center');

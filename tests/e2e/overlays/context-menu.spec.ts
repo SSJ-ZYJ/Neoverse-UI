@@ -44,18 +44,37 @@ async function submenuMotionCount(page: Page): Promise<number> {
 }
 
 async function expectSubmenuAtRest(page: Page): Promise<void> {
+  // CSS transitions are only discoverable after their first style frame. The
+  // poll can otherwise report "at rest" while the entrance still paints its
+  // starting transform, so measurement samples a moving submenu.
+  await page.evaluate(() => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    requestAnimationFrame(() => resolve());
+    return promise;
+  });
   await expect
     .poll(() =>
       page.evaluate(() => {
         const parent = document.querySelector('.ui-context-menu');
         const column = document.querySelector('.ui-context-menu__submenu');
         if (parent === null || column === null) return false;
+        const settled = (element: Element) => {
+          const style = getComputedStyle(element);
+          const scale = style.scale === 'none' ? 1 : Number.parseFloat(style.scale);
+          const translate = style.translate === 'none' ? 0 : Number.parseFloat(style.translate);
+          return (
+            Math.abs(scale - 1) < 0.001 &&
+            Math.abs(translate) < 0.1 &&
+            Number.parseFloat(style.opacity) > 0.999
+          );
+        };
         return [parent, column].every(
           (element) =>
             element.getAttribute('data-neoverse-motion-replay') !== 'from' &&
             element
               .getAnimations({ subtree: false })
-              .every((animation) => animation.playState !== 'running'),
+              .every((animation) => animation.playState !== 'running') &&
+            settled(element),
         );
       }),
     )
