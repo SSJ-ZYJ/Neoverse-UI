@@ -1,5 +1,12 @@
 # @neoverse-ui/glass-runtime
 
+## 0.3.1
+
+### Patch Changes
+
+- eda9b25: Skip closed disclosure content in the optical scene while preserving Glass on the visible summary.
+- eda9b25: Restore focus after Escape without adding a keyboard ring to pointer-opened controls, while retaining visible keyboard navigation. Refresh Glass edges when a scroll moves an ancestor clip without moving the surface.
+
 ## 0.3.0
 
 ### Minor Changes
