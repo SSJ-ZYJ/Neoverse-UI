@@ -89,7 +89,7 @@ export function installDismiss(
     if (!isOverlayOpen(options.overlay, options.fallbackOpenClass)) return;
     event.preventDefault();
     hideAnchoredOverlay(options);
-    focusElement(options.focusReturn ?? anchor, { preventScroll: true, modality: 'keyboard' });
+    focusElement(options.focusReturn ?? anchor, { preventScroll: true });
     options.onDismiss?.('escape');
   };
 

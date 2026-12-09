@@ -1,0 +1,120 @@
+.layout-demo-panel {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--neoverse-space-4);
+  padding: var(--neoverse-space-4);
+}
+
+.layout-demo-heading,
+.layout-demo-case,
+.layout-demo-scope {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--neoverse-space-2);
+  margin-inline: 0;
+}
+
+.layout-demo-heading h4 {
+  margin: 0;
+  color: var(--neoverse-color-text-primary);
+  font-size: var(--neoverse-typography-title-sm-size);
+  font-weight: var(--neoverse-font-weight-semibold);
+}
+
+.layout-demo-heading p,
+.layout-demo-label {
+  margin: 0;
+  color: var(--neoverse-color-text-secondary);
+  font-size: var(--neoverse-typography-caption-size);
+}
+
+.layout-demo-width,
+.layout-demo-comparison {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--neoverse-space-4);
+}
+
+.layout-demo-width {
+  justify-content: space-between;
+}
+.layout-demo-case {
+  inline-size: min(100%, 60rem);
+}
+.layout-demo-case[data-layout-demo-tone='neutral'] {
+  inline-size: min(100%, 19rem);
+}
+
+.layout-demo-tile,
+.layout-demo-chip {
+  min-inline-size: 0;
+  border-radius: var(--neoverse-radius-control);
+  color: var(--neoverse-color-text-primary);
+  text-align: start;
+}
+
+.layout-demo-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--neoverse-space-2);
+  padding: var(--neoverse-space-3);
+  overflow-wrap: anywhere;
+}
+
+.layout-demo-chip {
+  padding: var(--neoverse-space-1) var(--neoverse-space-3);
+  font-size: var(--neoverse-typography-caption-size);
+}
+
+.layout-demo-index {
+  flex: none;
+  color: var(--neoverse-color-text-secondary);
+  font-size: var(--neoverse-typography-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.layout-demo-more > summary {
+  padding-block: var(--neoverse-space-2);
+  color: var(--neoverse-color-text-secondary);
+  font-size: var(--neoverse-typography-caption-size);
+  cursor: pointer;
+}
+
+.layout-demo-more[open] > .layout-demo-scope + .layout-demo-scope {
+  margin-block-start: var(--neoverse-space-3);
+}
+
+/* Controls occupy their own row. The panel's normal grid gap also separates
+   the page-shell header from the body after the control wraps. */
+.layout-demo-toolbar {
+  display: flex;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--neoverse-space-3);
+}
+
+.layout-demo-toolbar > :is(h3, h4) {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.layout-demo-toolbar > .ui-button {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  white-space: normal;
+}
+
+.layout-demo-shell.ui-app-shell {
+  display: flex;
+  gap: var(--neoverse-space-5);
+}
+
+@media (pointer: coarse) {
+  .layout-demo-toolbar {
+    padding: var(--neoverse-control-touch-hit-area);
+  }
+}

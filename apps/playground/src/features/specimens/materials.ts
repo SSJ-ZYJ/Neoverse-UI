@@ -96,7 +96,7 @@ export const surface = defineSpecimen<SurfaceProps>()({
   },
   note: localized(
     'Aurora Glass presets reuse the shared tier tokens, and the stage background decides what the glass refracts; opaque presets skip the backdrop filter.',
-    '极光玻璃预设复用共享档位令牌，舞台背景决定玻璃折射的内容；不透明预设不启用背景滤镜。',
+    '极光玻璃预设复用共享档位令牌，预览区背景决定玻璃折射的内容；不透明预设不启用背景滤镜。',
   ),
   render: ({ props, locale }) => {
     const preset = props.surface;

@@ -167,5 +167,40 @@ export const compositionModuleCopy = {
         '正文保持安静，复制、导航和折叠提供明确反馈。',
       ),
     },
+    dataManagement: {
+      label: localized('Data management & filtering', '数据管理与筛选'),
+      description: localized(
+        'Metrics, search, segmented and select filters, removable tags, and a paginated data table.',
+        '聚合指标、搜索、分段与下拉筛选、可移除标签及可分页数据表。',
+      ),
+    },
+    formsAuth: {
+      label: localized('Forms & authentication', '表单与认证'),
+      description: localized(
+        'Tabbed sign-in, OTP verification, local file attachment validation, and accessible form feedback.',
+        '标签页切换的登录、一次性验证码、本地文件校验与可访问表单反馈。',
+      ),
+    },
+    mediaGallery: {
+      label: localized('Media & portfolio showcase', '图片与作品展示'),
+      description: localized(
+        'Featured carousel, responsive grid spans, aspect-ratio frames, scroll stagger, and lightbox preview.',
+        '精选轮播、响应式网格跨列、固定比例画框、错峰揭示与全屏图片预览。',
+      ),
+    },
+    workspaceLayout: {
+      label: localized('Application workspace layout', '应用页面布局'),
+      description: localized(
+        'Container-responsive AppShell combining sidebar tree navigation, breadcrumbs, split panes, and scroll areas.',
+        '容器查询驱动的应用页面壳，组合侧栏树导航、面包屑、可调分栏与局部滚动区。',
+      ),
+    },
+    settingsPanel: {
+      label: localized('Settings & configuration', '设置与配置界面'),
+      description: localized(
+        'Grouped preferences with switches, segmented choices, range sliders, native disclosure, and config import.',
+        '分组偏好配置，组合开关、分段选择、区间滑块、原生折叠披露与配置文件导入。',
+      ),
+    },
   },
 } as const;

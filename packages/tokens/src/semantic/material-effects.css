@@ -99,6 +99,11 @@
     --neoverse-form-control-disabled-background: var(--neoverse-surface-inset-fill);
     --neoverse-form-control-readonly-background: var(--neoverse-surface-inset-fill);
     --neoverse-form-control-filter: var(--neoverse-glass-readable-filter);
+    --neoverse-glass-switch-rest-fill: color-mix(
+      in srgb,
+      var(--neoverse-surface-inset-rest-background),
+      var(--neoverse-form-control-foreground) var(--neoverse-effect-alpha-subtle)
+    );
     --neoverse-glass-field-interaction-fill: color-mix(
       in srgb,
       var(--neoverse-form-control-background),
@@ -119,6 +124,12 @@
     --neoverse-table-hover-background: var(--neoverse-surface-inset-fill);
     --neoverse-surface-inset-header-background: var(--neoverse-surface-inset-fill);
     --neoverse-table-filter: var(--neoverse-surface-inset-filter);
+    /* A readable glass tint for compact chrome above a modal scrim. */
+    --neoverse-glass-readable-chrome-fill: color-mix(
+      in oklab,
+      var(--neoverse-material-glass-base-tint) 68%,
+      transparent
+    );
     --neoverse-overlay-background: var(--neoverse-material-glass-elevated-background);
     --neoverse-overlay-filter: var(--neoverse-material-glass-elevated-filter);
     --neoverse-select-popover-background: var(--neoverse-material-glass-elevated-background);

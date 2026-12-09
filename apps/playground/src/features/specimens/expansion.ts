@@ -181,7 +181,7 @@ export const spinner = defineSpecimen<Pick<SpinnerProps, 'size' | 'block' | 'lab
     },
   },
   render: ({ props }) =>
-    h('div', { class: 'mx-auto grid w-full max-w-container-sm place-items-center' }, [
+    h('div', { class: 'mx-auto w-full max-w-container-sm', 'data-specimen-spinner': '' }, [
       h(UiSpinner, { ...props }),
     ]),
 });

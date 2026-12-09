@@ -62,7 +62,8 @@
     justify-self: center;
   }
 
-  .ui-sidebar__nav > .ui-navigation-item:focus-visible {
+  .ui-sidebar__nav
+    > .ui-navigation-item:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
 
@@ -99,7 +100,7 @@
     background: var(--neoverse-sidebar-toggle-hover-background);
   }
 
-  .ui-sidebar__toggle:focus-visible {
+  .ui-sidebar__toggle:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }

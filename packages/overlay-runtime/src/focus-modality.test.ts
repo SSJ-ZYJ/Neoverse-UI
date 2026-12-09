@@ -59,12 +59,42 @@ test('focusElement suppresses pointer focus rings until keyboard input resumes',
   doc.dispatch('keydown', { key: 'Shift' });
   expect(isKeyboardModality(doc as unknown as Document)).toBe(false);
 
+  doc.dispatch('keydown', { key: 'Escape' });
+  focusElement(target);
+  expect(isKeyboardModality(doc as unknown as Document)).toBe(false);
+  expect(attributes.get('data-neoverse-focus-origin')).toBe('pointer');
+  expect(focusCalls.at(-1)?.focusVisible).toBe(false);
+
   doc.dispatch('keydown', { key: 'ArrowDown' });
+  doc.dispatch('keydown', { key: 'Escape' });
   expect(isKeyboardModality(doc as unknown as Document)).toBe(true);
 
   focusElement(target);
   expect(attributes.has('data-neoverse-focus-origin')).toBe(false);
   expect(focusCalls.at(-1)?.focusVisible).toBe(true);
+});
+
+test('a primary pointer press clears the active control but leaves editing focus alone', () => {
+  const doc = createFakeDocument();
+  const attributes = new Map<string, string>();
+  const control = {
+    matches: (selector: string) => selector.startsWith('button'),
+    setAttribute: (name: string, value: string) => attributes.set(name, value),
+    removeAttribute: (name: string) => attributes.delete(name),
+  };
+  const editor = { ...control, matches: () => true };
+  installFocusModality(doc as unknown as Document);
+  doc.activeElement = control;
+  doc.dispatch('pointerdown', { button: 2 });
+  expect(attributes.size).toBe(0);
+  doc.dispatch('pointerdown', { button: 0 });
+  expect(attributes.get('data-neoverse-focus-origin')).toBe('pointer');
+  expect(doc.activeElement).toBe(control);
+  doc.dispatch('keydown', { key: 'Tab' });
+  expect(attributes.size).toBe(0);
+  doc.activeElement = editor;
+  doc.dispatch('pointerdown', { button: 0 });
+  expect(attributes.size).toBe(0);
 });
 
 test('trapModalTabKey wraps between the first and last tabbable controls', () => {

@@ -23,10 +23,9 @@ docs/                          current state of the repository
     terminal-composition.md    terminal composition and history behavior
   releases/                    process records and upgrade paths
     releasing.md               release process, gates and automation
-    migration-0.3.0.md         historical upgrade path for 0.2.x
     migration-0.3.1.md         upgrade path for 0.3.1 / 0.4.0
     migration-0.5.0.md         current v0.5.0 three-material upgrade guide
-    release-0.3.1.md           latest published release record
+    release-0.5.0.md           latest published release record
   testing/
     README.md                  test layers, browser spec ownership and commands
   zh-CN/                       Chinese translations of consumer-facing documents
@@ -40,11 +39,12 @@ docs/                          current state of the repository
     releases/migration-0.5.0.md
   images/                      README artwork
 .agents/notes/
-  archives/                    dated audits, acceptance runs and incident records
-  plans/                       dated implementation plans
+  audits/                      dated audits whose conclusion still governs current work
+  archives/                    dated acceptance runs, release records and superseded audits and plans
+  plans/                       dated implementation plans still in progress
 ```
 
-Process material — audits, acceptance runs, incident records, measurement snapshots and plans — belongs in `.agents/notes/` as `<type>-<date>.md`. The structure block above is the registry: `bun run check:docs` rejects a `docs/` file absent from it.
+Process material belongs in `.agents/notes/` as `<type>-<date>.md`. An audit or plan stays in `audits/` or `plans/` only while it governs current work; a completed acceptance run, a release record, and a superseded audit or plan belong in `archives/`. The structure block is the registry: `bun run check:docs` rejects a `docs/` file or note category absent from it.
 
 ## Content ownership
 
@@ -65,12 +65,12 @@ Process material — audits, acceptance runs, incident records, measurement snap
 | Test layers, spec ownership and commands | [testing/README.md](testing/README.md) |
 | Release process, gates and automation | [releasing.md](releases/releasing.md) |
 | Upgrade steps between published versions | `releases/migration-*.md`, newest adopted |
-| What the latest release shipped | [release-0.3.1.md](releases/release-0.3.1.md) |
+| What the latest release shipped | [release-0.5.0.md](releases/release-0.5.0.md) |
 | What an older release shipped | `.agents/notes/archives/release-*.md` |
 
 ## Status metadata
 
-Every file starts with a level-one heading, a blank line, then `Status: adopted` for current state or `Status: historical` for a design rationale that names its replacement. Current-state documents do not carry dates; a dated observation, baseline or verification run is process material in `.agents/notes/`, with the date in the file name and in the record.
+Every file starts with a level-one heading, a blank line, then `Status: adopted` for current state or `Status: historical` for a design rationale that names its replacement. A note uses the same pair: `adopted` while its conclusion stands, `historical` once a replacement exists, and `bun run check:docs` rejects a `historical` note under `audits/` or `plans/`. Current-state documents do not carry dates; a dated observation, baseline or verification run is process material in `.agents/notes/`, with the date in the file name and in the record.
 
 ## Writing
 
@@ -96,6 +96,4 @@ English remains the source of truth for every public contract and package guide;
 
 ## Checks
 
-`bun run check:docs` verifies the status line, rejects dated process records inside `docs/`, rejects Chinese text in English Markdown, resolves relative links in `docs/`, `.agents/notes/`, translations, every `AGENTS.md` and the root README, enforces the directory-level size limit, validates `docs/translations.json` pairs and source hashes, and requires repository-relative `evidence` paths in `contracts/component-matrix.json` to name files that still exist. It runs as part of `bun run lint` and `bun run release:check`.
-
-Documentation that describes a behavior change ships in the same commit as the change.
+`bun run check:docs` verifies the status line, rejects dated process records inside `docs/`, rejects Chinese text in English Markdown, resolves relative links in `docs/`, `.agents/notes/`, translations, every `AGENTS.md` and the root README, enforces the directory-level size limit and note categories, validates `docs/translations.json` pairs and source hashes, and requires repository-relative `evidence` paths in `contracts/component-matrix.json` to name files that still exist. It runs as part of `bun run lint` and `bun run release:check`.

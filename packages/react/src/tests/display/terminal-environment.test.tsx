@@ -86,6 +86,14 @@ describe('terminal environment detection and icon recognition in React', () => {
     ).toMatchObject({ os: 'macos', browser: 'safari', titlebar: 'macos', icon: 'macos' });
     expect(
       detectTerminalEnvironment({
+        platform: 'iPhone',
+        userAgent:
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/605.1.15',
+        maxTouchPoints: 5,
+      }),
+    ).toMatchObject({ os: 'ios', titlebar: 'macos', icon: 'macos' });
+    expect(
+      detectTerminalEnvironment({
         platform: 'Win32',
         userAgent: 'Mozilla/5.0 (Windows NT 10.0) Edg/130.0',
       }),
@@ -101,6 +109,17 @@ describe('terminal environment detection and icon recognition in React', () => {
     expect(matchTerminalSegmentIcon('PowerShell 7')).toBe('powershell');
     expect(matchTerminalSegmentIcon('VS Code')).toBe('vscode');
     expect(resolveTerminalSegmentIcon({ icon: 'auto', label: 'bun v1.4.0' })).toBe('bun');
+    expect(
+      resolveTerminalSegmentIcon(
+        { icon: 'auto', label: 'neoverse', tone: 'host' },
+        {
+          platform: 'iPhone',
+          userAgent:
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/605.1.15',
+          maxTouchPoints: 5,
+        },
+      ),
+    ).toBe('macos');
 
     for (const iconName of terminalSegmentIconNames) {
       expect(terminalSegmentGlyphs[iconName].nodes.length).toBeGreaterThan(0);

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261206-5B007EC0",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/overlay-runtime:createImagePreviewHandoff",
+  "summary": "UiImagePreview 一镜到底动画未裁剪被粘性/固定顶栏遮挡的缩略图区域，导致返回时图片绘制在标题栏之上",
+  "expected": "createImagePreviewHandoff()（packages/overlay-runtime/src/image-preview-handoff.ts）在原生顶层 <dialog> 中播放共享元素飞入/飞回动画时，目前 thumbnail() 仅按视口矩形与 overflow !== 'visible' 祖先计算裁剪区，忽略了叠在缩略图前方的 position: sticky / position: fixed 兄弟元素（如吸顶标题栏或窄屏吸顶目录）。期望在计算缩略图可见裁剪区时自动扣除遮挡在缩略图上方的粘性/固定层（或提供公开的裁剪/遮挡契约），使打开起点与关闭返回落点均裁剪在标题栏下沿之内，返回动画不再压盖标题栏且交接无层叠跳变；当缩略图完全被粘性栏遮挡时自动回退到居中淡出；同时全屏预览与遮罩（scrim）淡出仍覆盖整屏不被裁切。",
+  "acceptanceCriteria": [
+    "页面向下滚动使缩略图顶部部分位于 sticky/fixed 标题栏后方时，关闭 UiImagePreview 返回缩略图的动画落点按标题栏下沿裁剪，图片不绘制在标题栏之上，dialog.close() 交接真实缩略图时无层叠跳变",
+    "同一滚动位置点击缩略图打开 UiImagePreview 时，起始帧同样按标题栏下沿裁剪，展开过程平滑过渡到完整预览图",
+    "缩略图完全被 sticky/fixed 标题栏（含窄屏叠放的粘性目录栏）遮挡时，打开与关闭优雅回退到居中淡入淡出，不向标题栏区域飞行",
+    "打开并停留在全屏预览态（含缩放与平移）时，遮罩与预览图仍覆盖完整视口，关闭时遮罩在整屏平滑淡出而不使标题栏瞬间闪亮",
+    "页面未滚动、缩略图未被任何粘性/固定元素遮挡时，与现有 UiImagePreview 共享元素动画行为完全一致"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/about/AboutSection.vue",
+      "framework": "vue",
+      "scenario": "关于学社页（/about）向下滚动使顶部学社横幅部分滑入粘性页头（.site-header-wrap，<=72rem 含粘性目录 .about-rail）后方后，点击横幅打开 UiImagePreview 并关闭返回时，顶层 dialog 中的图片直接压盖在站点标题栏与导航之上，直至动画结束 dialog.close() 才突然跳回标题栏后方"
+    }
+  ],
+  "createdAt": "2026-12-06T13:05:18.279Z",
+  "updatedAt": "2026-12-06T14:25:36.727Z",
+  "resolution": "在 @neoverse-ui/overlay-runtime 新增 image-preview-occlusion.ts 与 image-preview-chrome-flight.ts，按 CSS 堆叠顺序裁剪压盖缩略图的 sticky/fixed 顶栏及窄屏粘性目录，改用多段轨迹避免中途裁切并同步渐显顶栏背后缩略图条带与同步清标消除交接闪烁；已通过 overlay-runtime 29/29 单测、vue/react/根 tsc 类型检查，补充双仓库 E2E 用例并经 XCA-Portal ui:sync 实机视频验证。"
+}

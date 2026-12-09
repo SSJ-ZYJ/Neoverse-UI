@@ -1,6 +1,7 @@
 import { actionCssVariables } from './actions/action.js';
 import { buttonCssVariables } from './actions/button.js';
 import { avatarCssVariables } from './display/avatar.js';
+import { carouselCssVariables } from './display/carousel.js';
 import { codeBlockCssVariables } from './display/content/code-block.js';
 import { disclosureCssVariables } from './display/content/disclosure.js';
 import { proseCssVariables } from './display/content/prose.js';
@@ -16,12 +17,14 @@ import { skeletonCssVariables } from './feedback/skeleton.js';
 import { statusIndicatorCssVariables } from './feedback/status-indicator.js';
 import { comboboxCssVariables } from './forms/combobox.js';
 import { datePickerCssVariables } from './forms/date-picker.js';
+import { fileUploadCssVariables } from './forms/file-upload.js';
 import { formControlCssVariables } from './forms/form-control.js';
 import { inputGroupCssVariables } from './forms/input-group.js';
 import { multiselectCssVariables } from './forms/multiselect.js';
 import { otpInputCssVariables } from './forms/otp-input.js';
 import { searchBoxCssVariables } from './forms/search-box.js';
 import { sliderCssVariables } from './forms/slider.js';
+import { splitPaneCssVariables } from './layout/split-pane.js';
 import { breadcrumbCssVariables } from './navigation/breadcrumb.js';
 import { dockCssVariables } from './navigation/dock.js';
 import { navigationItemCssVariables } from './navigation/navigation-item.js';
@@ -30,6 +33,7 @@ import { segmentedControlCssVariables } from './navigation/segmented-control.js'
 import { sidebarCssVariables } from './navigation/sidebar.js';
 import { tabsCssVariables } from './navigation/tabs.js';
 import { tableOfContentsCssVariables } from './navigation/toc.js';
+import { treeCssVariables } from './navigation/tree.js';
 import { commandCssVariables } from './overlays/command.js';
 import { contextMenuCssVariables } from './overlays/context-menu.js';
 import { dialogCssVariables } from './overlays/dialog.js';
@@ -90,6 +94,10 @@ export const componentCssVariables = {
   dataTable: dataTableCssVariables,
   datePicker: datePickerCssVariables,
   imagePreview: imagePreviewCssVariables,
+  splitPane: splitPaneCssVariables,
+  tree: treeCssVariables,
+  carousel: carouselCssVariables,
+  fileUpload: fileUploadCssVariables,
 } as const;
 
 export type ComponentToken = keyof typeof componentCssVariables;

@@ -791,7 +791,10 @@ background blur.
 With the WebGL edge active in either theme, text inputs, Textarea, Select,
 Checkbox, RadioGroup and Switch leave perimeter shading to the canvas. CSS
 keeps shared floating elevation for text fields and compact elevation for
-choice plates. A resizable Textarea carries outer elevation on its clipping
+choice plates. Unchecked Glass Switch tracks use a neutral tint for visibility. Switch tracks
+do not add a static outer ring over the canvas;
+Checkbox and RadioGroup retain their functional boundary. A resizable Textarea
+carries outer elevation on its clipping
 shell. Glass text fields and Select use the same subtle tint for hover and
 focus. Moving the pointer away while focused leaves the fill unchanged. The
 fill transitions back to rest only when the control is neither hovered nor focused.
@@ -803,82 +806,13 @@ tokens still allow state-specific shadow customization.
 
 Run `bun run check:materials`, package tests, build, typecheck, style and semantic
 utility lint. The browser gate asserts that each tier wires its own blur,
-saturation and tint (`tests/e2e/materials.spec.ts`) and that text keeps its
-contrast floors (`tests/e2e/contrast.spec.ts`); it does not sample pixels. Optical
-acceptance of the rendered light is manual, against the values recorded below.
-Screenshot acceptance belongs to the user.
-
-### Retired edge-contract measurements
-
-Recorded 2026-11-02, repaired 2026-11-03 and 2026-11-04. The pixel-level Glass
-suite that produced these values left the browser gate on 2026-11-10; the numbers
-remain the reference for manual optical acceptance.
-
-Repaired without changing the compositing model:
-
-- `glass-directional-light`: the lower-right catch reads weaker than the mint
-  upper-left because the 72% cool-excess trim removes its blue lead. Raising the
-  light alpha ceiling to 0.39 to force parity thickened the pale cyan rim and was
-  rejected on 2026-11-04; the ceiling is back at 0.34. The contract now asserts
-  the upper-left catch clearly exceeds the straight middle (`×1.2`) while the
-  lower-right indigo catch still exceeds it; measured upper-left/lower-right/
-  middle is `61/58/34` at elevated and `61/58/35` at immersive, edge coverage is
-  `1.0`, and the interior stays `0`.
-- Light pale rim (2026-11-04): the light fragment now mixes 70% toward the
-  neutral edge light, the former 1.35 light alpha gain is removed, and large
-  surfaces use 0.36 / 0.38 / 0.40 edge opacities. On the light terminal this
-  changed the left rim from `208 251 255` (cyan lead `43`) to `217 245 255`
-  (cyan lead `28`, matching the `22` of the surface underneath) and the pale
-  rim no longer reads as a solid cyan stroke. The 54 affected win32 light
-  screenshot baselines were regenerated; dark baselines are unchanged. The
-  matching Linux captures were not regenerated: the three Linux Chromium shards
-  pass at `8e342b2` (run 41951145986) within the configured 1% pixel-ratio
-  tolerance, so this is tolerance-based acceptance, not regenerated pixel parity.
-- Table bottom rim (2026-11-04): the light table repeated the local mint inset
-  catch on the final row while the shared canvas also painted the perimeter,
-  producing a 2-3px green line below the rounded bottom. The catch is now
-  limited to the CSS edge path; measured bottom-rim centre changed from
-  `201 242 236` (a dark mint seam) to `218 247 245` (a light neutral highlight)
-  while the top rim stays at `227 240 253`. Both themes use the renderer-owned
-  bottom rim; the explicit CSS fallback and tables inside a native top layer
-  keep the local catch. Affected win32 table baselines were regenerated for both
-  themes; the Linux captures were not regenerated and pass within the same 1%
-  pixel-ratio tolerance at `8e342b2`.
-- Uniform chroma field: the corner catch existed, but the former probe sampled a
-  fixed 150 ms after inserting the button and raced the renderer's next refresh.
-  It was changed to poll until the chroma canvas carried the corner paint.
-- Native scrollbar: Chromium's overlay scrollbars stay hidden at rest and do not
-  repaint `:active` under synthetic input, so the native pixel contract was not
-  observable. The check compared the applied engine pseudos instead (width,
-  painted thumb, `padding-box` clip, transparent lane); the custom overlay
-  verified hover and drag paint on real DOM pixels.
-
-The four light-model contracts were re-scoped on 2026-11-03:
-
-- Backdrop gain: the light rim is a translucent theme highlight. Over black the
-  contract bounds the theme catch (`chroma ≤ 64`, measured ~50) instead of
-  forbidding it; near-white keeps a bounded edge (`Δ ≤ 20`, measured 15).
-  Hue/saturation retention against the backdrop was retired for light.
-- Light multicolor: the additive rim does not amplify the source's dominant
-  channel, so the `0.4` lift expectation was retired. The contract keeps the
-  live-backdrop change and bounds the theme cast (`hue ≤ 16°`, measured max
-  14.03; `saturation ≥ 0.62`, measured min 0.66).
-- Playground visibility: the hue-retention ratio compared the theme rim with the
-  frosted inner and was retired. The visible-edge brightness floor is 5 (measured
-  min 6.11) with coverage `≥ 0.8`.
-- Chroma field, sharp source: the check asserted the body-blur transfer instead
-  of raw sampling: the rim follows the muted blurred source, stays
-  orange-dominant for the raw blue strip, the body carries the strip, and the raw
-  pixel exists only outside the rim.
-
-A CSS-only light rim (inset body plate + backdrop brightness) was prototyped and
-measured but rejected for the default: the 3px brightness ring reads as a white
-border on pale pages. The default keeps the WebGL theme edge.
-
-The choice indicator is not part of this contract: its light field resolves from
-the azure accent, so the pale-floor expectation follows the current palette. In
-the fixture, React selection steps over the disabled radio instead of clicking
-it.
+saturation and tint (`tests/e2e/materials/materials.spec.ts`) and that text keeps
+its contrast floors (`tests/e2e/accessibility/contrast.spec.ts`); it does not
+sample pixels. Optical acceptance of the rendered light is manual, against the
+[Aurora Glass edge reflection](#aurora-glass-edge-reflection) contract and the
+[retired edge measurements](../../.agents/notes/archives/material-edge-contract-2026-11-02.md)
+that calibrate it. Screenshot acceptance belongs to the user. Earlier per-correction
+runs are in the [material validation record](../../.agents/notes/archives/material-validation-2026-10-11.md).
 
 ## Remaining literals and ownership
 
@@ -903,96 +837,3 @@ A caller can still explicitly request an independent nested Aurora Glass surface
 adapter sources. It rejects literal blur/alpha/intensity and independent component
 color recipes; themes cannot replace the tier filters/alpha. The matrix links this
 standard without changing component maturity or claiming consumer delivery.
-
-## Local validation evidence (2026-10-11)
-
-- Full build, TypeScript checks, package unit/contract tests, material/style/text/
-  Tailwind/framework-parity checks pass. Package verification passes for 8 packages.
-- Browser evidence: the six-file focused suite passed 88 cases with 4 device-capability
-  skips; Choice/Notice and customization rerun passed all 4 cases, and the final
-  disabled/fallback rerun passed all 6 cases. The targeted legacy Design Lab
-  interaction suite passed 25 cases with 3 pointer-capability skips. The final complete
-  material suite passed 32 cases with 2 pointer/touch-capability skips.
-  Browser contracts cover both adapters, both themes, desktop/mobile, actual 12/18/24px
-  and 15/20/30% optics, global/subtree/instance overrides, selected plus press, release,
-  exit, touch cancellation, single native activation, disabled/loading/readonly,
-  overlay focus/dismissal, opaque and reduced-motion fallbacks, and unchanged geometry.
-- Existing optical source assertions that required denser hover/dark recipes were
-  replaced with shared-contract and actual computed-style checks. Screenshot baselines
-  were not changed. Visual acceptance and real consumer integration remain separate.
-
-### Control identity correction
-
-- Restored decorative roles instead of replacing each control's depth and selected
-  treatment with the generic rest/hover/selected shadows. Component aliases still
-  contain no independent material recipes; the three Aurora Glass tier parameters remain.
-- Final targeted browser runs: 59 passed / 5 capability skips, then 14 passed /
-  2 capability skips. They cover preserved Vue/React command and primary shadows,
-  both themes, desktop/mobile, selected segment/navigation fields, Dock geometry
-  and indicator movement, parent hover isolation, native press/cancel/disabled
-  behavior, tier overrides, and the existing sidebar enter/exit/focus repairs.
-- Full build and typecheck, 40 token tests, 172 Tailwind selectors, material/component/
-  parity contracts, style lint, text/utility lint, targeted Biome checks and diff
-  whitespace checks passed. Global Biome lint retains the existing non-null warning;
-  global format checking also flags the two existing SVG assets, which were untouched.
-- The legacy `button press glow` screenshot checks still differ: their current
-  tier-labeled specimen is 128×33, while the baselines are 80×38 (desktop) and 70×33
-  (mobile), with additional material differences. Functional press contracts pass.
-  These four screenshot failures are recorded separately; no baseline was updated.
-
-### Dock proportion and dark command follow-up
-
-- Confirmed and reverted the desktop Dock specimen override from `lg` to `md`,
-  together with the removed 0.9 large-label compensation. Language option geometry
-  retains its original values. Normal Dock uses 1.3; compact Dock uses 1.
-- Restored dark command neutral sheen and primary rest/hover/press fields in shared
-  effect roles and a non-interactive decorative span in both adapters. Aurora Glass base
-  alpha/filter and the accepted SegmentedControl selection styling remain intact.
-- Final material/identity/default-geometry browser suite: 58 passed, 2 device skips.
-  Dock scale/specimen rerun: 5 passed, 1 desktop-only skip. Exact dark decorative
-  recipes, pointer restoration and the original language geometry are covered.
-- Full build and typecheck, Vue tests (66), React tests (27), token/material tests
-  (40), 172 Tailwind selectors, style/material/parity contracts and targeted Biome
-  checks passed. React content tests now locate the semantic content slot rather
-  than depending on decorative sibling positions. No screenshot baseline changed.
-
-### Sidebar selected background correction
-
-- Replaced the sidebar's transparent selected-fill override with the existing shared
-  accent-soft color. Its flat treatment keeps the gradient and shadow disabled.
-- Computed-style checks reproduce the missing background before the fix in both
-  themes and viewport modes, then pass for rest, hover, press, release and focus.
-  The focused sidebar suite passes all 16 cases, including drawer/scrim motion,
-  outside-only dimming and focus restoration. Playground build, targeted Biome,
-  style lint, material contracts and diff whitespace checks pass. No screenshot
-  baseline changed; visual acceptance remains with the user.
-
-### Light Disclosure edge correction (2026-10-16)
-
-- The light Disclosure composed a dark 1px inset outline over its Aurora Glass catches.
-  Its light theme aliases the shared directional edge roles directly; the dark
-  outline was retained at the time and was later aligned with the same roles
-  (2026-11-17).
-  Fill, blur, inner glow, geometry, and native disclosure interactions are unchanged.
-- The focused edge regression first reproduced the light-only dark ring, then
-  passed all 8 desktop/mobile, Light/Dark, and explicit/System cases. It checks
-  closed, hover, press, and open states, including retained Aurora Glass highlights.
-  Light/Dark screenshots were inspected; 38 token/material unit tests, package
-  builds, Playground typecheck, style lint, and shared contracts passed.
-- The separate existing table/disclosure material test still fails in both
-  viewport projects because it expects a per-cell blur. The current table samples
-  its backdrop once at the table, leaving cell filters as `none`; this correction
-  does not change the table or its test.
-
-### Dark Disclosure edge alignment (2026-11-17)
-
-- The dark Disclosure still composed the generic 1px inset outline over its
-  Aurora Glass catches. It read as a uniform luminous ring, unlike the
-  directional refraction silhouette shared by every other dark inset surface.
-- Dark and System modes now use the same directional inset edge roles as light.
-  The boundary comes from the shared refraction field, the directional catches
-  and the float shadow; the outline is absent from the closed, hover and open
-  recipes. Fill, blur, geometry and native disclosure interactions are unchanged.
-- Verified in both themes and closed/open states: the computed edge recipe has no
-  uniform inset ring, the top, bottom and side catches remain continuous, and the
-  rendered dark panel keeps its silhouette over the patterned Playground backdrop.

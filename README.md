@@ -165,7 +165,7 @@ Then omit the component package's `index.css` import. Use semantic utilities or 
 - [Vue guide](packages/vue/README.md) and [React guide](packages/react/README.md): APIs and composition examples.
 - [Forms](docs/architecture/form-control-contract.md), [overlays](docs/architecture/overlay-contract.md) and [terminal](docs/architecture/terminal-composition.md): interaction contracts.
 - [Material standards](docs/architecture/material-standards.md): Aurora Glass optics and repair guardrails.
-- [Migration guide](docs/releases/migration-0.3.1.md): upgrading from the 0.3.0 baseline.
+- [Migration guide](docs/releases/migration-0.5.0.md): upgrading to the three-material 0.5.0 baseline.
 - [Component requests](docs/architecture/component-requests.md): reporting reusable gaps from consumer projects.
 
 ## Development
@@ -181,7 +181,7 @@ The Design Lab uses Vite hot updates for Vue, React and CSS. Ordinary component 
 
 ## Deploy the Design Lab
 
-Run `bun run build:playground:site` from the repository root to generate the site in `apps/playground/dist-site`. Import this repository into EdgeOne Makers with the repository root as the project root. The tracked [EdgeOne configuration](edgeone.json) installs dependencies, builds the site and maps `/frame` to its own HTML document. Bun runs at build time only; no function or long-running server is required.
+Run `bun run build:playground:site` from the repository root to generate the site in `apps/playground/dist-site`. Import this repository into EdgeOne Makers with the repository root as the project root. The tracked [EdgeOne configuration](edgeone.json) installs dependencies, builds the site and maps `/frame` to its own HTML document. Both Makers commands load the exact Bun version from the root `package.json` via the [Linux build wrapper](scripts/dev/makers-bun.sh), so the frozen lockfile does not depend on the runner’s bundled Bun. Bun runs at build time only; no function or long-running server is required.
 
 Check the preview deployment with `/frame?lang=zh&theme=dark&material=glass#forms-input-group`, including a reload and iframe embed, before attaching a production domain.
 

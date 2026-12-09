@@ -53,6 +53,47 @@ describe('Glass renderer occluders', () => {
     }
   });
 
+  it('preserves overlapping edge masks in a scene with declared surfaces', () => {
+    const region = document.createElement('section');
+    region.setAttribute('data-neoverse-glass-occlusion', 'surfaces');
+    const card = document.createElement('article');
+    const breakout = document.createElement('aside');
+    region.append(card, breakout);
+    document.body.append(region);
+    setRect(card, { left: 200, top: 100, width: 460, height: 170 });
+    setRect(breakout, { left: 120, top: 160, width: 160, height: 50 });
+    const rect = breakout.getBoundingClientRect();
+    const hitTest = vi.fn((x: number, y: number) =>
+      x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+        ? [breakout, card]
+        : [card],
+    );
+    const occluders = collectOccluders(
+      card,
+      card.getBoundingClientRect(),
+      document,
+      window,
+      [{ element: breakout, rect }],
+      false,
+      { hitTest },
+    );
+
+    expect(occluders).toMatchObject([{ left: 120, top: 160, width: 160, height: 50 }]);
+    hitTest.mockClear();
+    setRect(breakout, { left: 820, top: 160, width: 160, height: 50 });
+    const disjoint = collectOccluders(
+      card,
+      card.getBoundingClientRect(),
+      document,
+      window,
+      [{ element: breakout, rect: breakout.getBoundingClientRect() }],
+      false,
+      { hitTest },
+    );
+    expect(disjoint).toEqual([]);
+    expect(hitTest).not.toHaveBeenCalled();
+  });
+
   it('keeps an unoccluded Glass edge free of occluder uniforms', () => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });
@@ -370,5 +411,83 @@ describe('Glass renderer occluders', () => {
 
     expect(occluders).toHaveLength(1);
     expect(occluders[0]?.radius).toBe(12);
+  });
+
+  it('masks a lower Glass edge under a pointer-events: none Glass overlay stacked above it', () => {
+    const carrier = document.createElement('div');
+    const plate = document.createElement('div');
+    carrier.style.position = 'relative';
+    carrier.style.zIndex = '1';
+    plate.style.position = 'relative';
+    plate.style.zIndex = '4';
+    plate.style.pointerEvents = 'none';
+    document.body.append(carrier, plate);
+    setRect(carrier, { left: 100, top: 100, width: 500, height: 360 });
+    setRect(plate, { left: 500, top: 60, width: 160, height: 160 });
+    const fakeDocument = {
+      elementsFromPoint: (): Element[] => [carrier],
+    } as unknown as Document;
+
+    const lowerOccluders = collectOccluders(
+      carrier,
+      carrier.getBoundingClientRect(),
+      fakeDocument,
+      window,
+      [{ element: plate, rect: plate.getBoundingClientRect() }],
+    );
+    expect(lowerOccluders).toHaveLength(1);
+    expect(lowerOccluders[0]?.left).toBe(500);
+
+    const upperOccluders = collectOccluders(
+      plate,
+      plate.getBoundingClientRect(),
+      fakeDocument,
+      window,
+      [{ element: carrier, rect: carrier.getBoundingClientRect() }],
+    );
+    expect(upperOccluders).toHaveLength(0);
+  });
+
+  it('resolves rotated Glass occluders with their oriented box and inverse basis', () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const carrier = document.createElement('div');
+    const plate = document.createElement('div');
+    carrier.className = 'material-glass-elevated';
+    plate.className = 'material-glass-elevated';
+    carrier.style.position = 'relative';
+    carrier.style.zIndex = '1';
+    plate.style.position = 'relative';
+    plate.style.zIndex = '4';
+    plate.style.pointerEvents = 'none';
+    plate.style.rotate = '-8deg';
+    Object.defineProperty(plate, 'offsetWidth', { configurable: true, value: 160 });
+    Object.defineProperty(plate, 'offsetHeight', { configurable: true, value: 160 });
+    const angle = (-8 * Math.PI) / 180;
+    const aabb = Math.abs(160 * Math.cos(angle)) + Math.abs(160 * Math.sin(angle));
+    setRect(carrier, { left: 100, top: 100, width: 500, height: 360 });
+    setRect(plate, { left: 520, top: 60, width: aabb, height: aabb });
+    document.body.append(carrier, plate);
+    Reflect.defineProperty(document, 'elementsFromPoint', {
+      configurable: true,
+      value: (): Element[] => [carrier],
+    });
+    try {
+      createTestRenderer({ maxDevicePixelRatio: 1 }).mount();
+      const basisCall = gl.uniform4fv.mock.calls.find(([location, values]) => {
+        if ((location as { name?: string }).name !== 'u_occluder_basis') return false;
+        const arr = values as Float32Array;
+        return Math.abs((arr[1] ?? 0) - Math.sin(angle)) < 1e-3;
+      });
+      expect(basisCall).toBeDefined();
+      const rectCall = gl.uniform4fv.mock.calls.find(([location, values]) => {
+        if ((location as { name?: string }).name !== 'u_occluders') return false;
+        const arr = values as Float32Array;
+        return Math.abs((arr[2] ?? 0) - 160) < 0.5 && Math.abs((arr[3] ?? 0) - 160) < 0.5;
+      });
+      expect(rectCall).toBeDefined();
+    } finally {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+    }
   });
 });

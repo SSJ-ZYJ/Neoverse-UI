@@ -1,6 +1,6 @@
 import * as foundations from '../../catalogue/foundations/foundations-previews';
 import { proseCopy } from '../../catalogue/foundations/prose-copy';
-import { moduleCopy } from '../../content/playground-content';
+import { localized, moduleCopy } from '../../content/playground-content';
 import type { LabSpecimen } from './lab-modules';
 
 export const foundationSpecimens = [
@@ -59,6 +59,69 @@ export const foundationSpecimens = [
     apiNames: [],
     tags: ['foundation', 'spacing', 'tokens'],
     kind: 'foundation',
+  },
+  {
+    id: 'layout-primitives',
+    preview: foundations.layoutPrimitives,
+    label: localized('Layout primitives', '布局原语'),
+    description: localized(
+      'Compare a breakpoint grid, an auto-fit grid, and a responsive stack.',
+      '对比按断点切换的网格、自动填列网格和响应式堆叠。',
+    ),
+    apiNames: ['UiContainer', 'UiGrid', 'UiGridItem', 'UiStack'],
+    tags: ['foundation', 'layout', 'grid', 'grid-item', 'stack', 'viewport', 'aspect-ratio'],
+    kind: 'foundation',
+  },
+  {
+    id: 'layout-split-pane',
+    preview: foundations.layoutSplitPane,
+    label: localized('Split pane', '可调分栏'),
+    description: localized(
+      'Resize two panes with pointer drag or keyboard controls, clamp minimum sizes, and stack below narrow breakpoints.',
+      '支持拖拽与键盘调整双栏比例，保持最小尺寸限制并在窄容器下自动堆叠。',
+    ),
+    apiNames: ['UiSplitPane'],
+    tags: ['foundation', 'layout', 'split-pane', 'resize', 'keyboard', 'responsive'],
+    kind: 'foundation',
+    width: 'wide',
+  },
+  {
+    id: 'layout-container-query',
+    preview: foundations.layoutContainerQuery,
+    label: localized('Container queries', '容器查询'),
+    description: localized(
+      'Resize a container to see its children respond without changing the viewport.',
+      '拖动滑块改变容器宽度，观察子项如何在视口不变时重新排列。',
+    ),
+    apiNames: ['UiContainer', 'UiGrid', 'UiStack'],
+    tags: ['foundation', 'layout', 'container-query', 'responsive'],
+    kind: 'foundation',
+  },
+  {
+    id: 'layout-app-shell',
+    preview: foundations.applicationShell,
+    label: localized('Application shell', '应用页面壳'),
+    description: localized(
+      'Move the side regions between columns and rows while keeping the draft in place.',
+      '在侧列和整行之间切换，页面中的表单草稿会保留。',
+    ),
+    apiNames: ['UiAppShell'],
+    tags: ['foundation', 'layout', 'shell', 'responsive'],
+    kind: 'foundation',
+    width: 'wide',
+  },
+  {
+    id: 'layout-schema',
+    preview: foundations.layoutSchema,
+    label: localized('JSON layout experiment', 'JSON 布局实验'),
+    description: localized(
+      'Render a bounded JSON layout with library components and switch its grid without replacing the controls.',
+      '用现有组件渲染受限的 JSON 布局，切换网格时保留原有控件。',
+    ),
+    apiNames: ['UiContainer', 'UiGrid', 'UiStack', 'UiCard', 'UiButton'],
+    tags: ['foundation', 'layout', 'schema', 'experiment'],
+    kind: 'foundation',
+    width: 'wide',
   },
   {
     id: 'layout-shape-radius',

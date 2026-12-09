@@ -111,6 +111,7 @@ UiOTPInput
 UiCombobox
 UiMultiSelect
 UiDatePicker
+UiFileUpload
 UiPopover
 UiDialog
 UiDrawer
@@ -136,9 +137,20 @@ UiSpinner
 UiTag
 UiDivider
 UiDataTable
+UiTree
+UiCarousel
 UiScrollbar
 UiScrollArea
 UiPresence
+UiReveal
+UiStagger
+UiCollapse
+UiGrid
+UiGridItem
+UiSplitPane
+UiStack
+UiContainer
+UiAppShell
 UiTerminalSurface
 UiTerminalLine
 UiTerminalTranscript
@@ -174,7 +186,7 @@ announcements to the caller.
 
 ## React components
 
-The current source of `@neoverse-ui/react` provides the same components listed above, including consumer-driven navigation, feedback, terminal, presentation and scrollbar adapters. This is a source inventory, not an assertion that all adapters exist in npm React 0.3.0 or have real React product acceptance; see [framework parity](framework-parity.md) and the [published baseline](../releases/release-0.3.1.md).
+The current source of `@neoverse-ui/react` provides the same components listed above, including consumer-driven navigation, feedback, terminal, presentation and scrollbar adapters. This is a source inventory, not an assertion that every adapter has real React product acceptance; see [framework parity](framework-parity.md) and the [published baseline](../releases/release-0.5.0.md).
 
 React adapters share the same Tailwind component selectors, Surface presets, native interaction semantics, and accessibility expectations as Vue. Canonical Shared and Consumer Driven remain distinct maturity tracks even where both adapters now exist. `UiAction` supports `asChild` routing composition, `UiBreadcrumb` exposes a custom item renderer seam, and `UiDock` shares ControlSurface's navigation indicator while leaving navigation content and active state to the consumer. Native controls preserve refs and platform attributes. Form controls share the state and accessibility rules documented in [`form-control-contract.md`](./form-control-contract.md). Top-layer controls share the positioning and dismiss rules documented in [`overlay-contract.md`](./overlay-contract.md).
 
@@ -224,7 +236,34 @@ and material hairline instead of a flat component border, so the track stays
 visible without replacing the surface's optical rim.
 
 Changing the variant or the local material preserves the selected value,
-keyboard navigation, and tab-to-panel associations.
+keyboard navigation, and tab-to-panel associations. Pressing and dragging
+horizontally across the row moves the selection marker with the pointer and
+activates the nearest enabled tab on release; releasing outside the row cancels
+and restores the committed tab. Reduced motion keeps direct dragging and skips
+the settling glide.
+
+### Tree, carousel, file upload, and content folding
+
+- `UiTree` implements the WAI-ARIA TreeView contract (`role="tree"`,
+  `role="treeitem"`, `role="group"`, roving `tabindex`, arrow/Home/End/Enter/Space/
+  `*` sibling-expand, and single-character typeahead) with controlled or uncontrolled
+  `expandedIds` and `selectedIds`, optional hierarchy lines (`showLines`), and
+  single/multiple/none selection modes in both Vue and React.
+- `UiCarousel` uses CSS scroll-snap (`scroll-snap-type`) with touch/pointer swipe
+  synchronization, prev/next controls, pagination indicators, RTL-aware keyboard
+  navigation, configurable `slidesPerView`, and optional autoplay that pauses on
+  hover, focus, hidden documents, and `prefers-reduced-motion: reduce`.
+- `UiFileUpload` handles native file selection, drag-and-drop, client-side
+  validation (`accept`, `maxSize`, `maxFiles`), and status/progress rendering
+  (reusing `UiProgress`) while leaving network upload transport to the consumer.
+- Independent content folding reuses `UiDisclosure` (native `<details>/<summary>`
+  with progressive CSS `::details-content` motion and native `<details name>`
+  grouping) and `UiCollapse` (controlled `animateDisclosure()` region); no
+  duplicate accordion primitive is added.
+- Secondary expansion candidates (`UiCalendar`, `UiTimePicker`, `UiVirtualList`,
+  `UiColorPicker`) remain deferred until real consumer requests establish their
+  boundaries; range slider needs are already covered by `UiSlider`'s dual-thumb
+  `[number, number]` mode.
 
 ## Code Block language icons
 
@@ -331,10 +370,178 @@ A highlighter used with these components must emit the markup above:
 
 The slot renders HTML, so sanitize any source that is not trusted.
 
+## Responsive layout primitives
+
+Vue and React expose material-free UiGrid, UiStack, and UiContainer. Import the
+shared component stylesheet through the normal Tailwind or framework CSS entry.
+Layout props are resolved without viewport access; CSS applies the same
+mobile-first breakpoints before hydration and after resize.
+
+- UiGrid accepts either columns (integer from 1 through 12) or minColumnWidth
+  (positive rem length up to 80rem). The former creates equal shrinkable tracks;
+  the latter fits as many tracks as the available width allows without setting
+  a child minimum wider than its parent. The default is one column. Optional
+  `rowGap`, `columnGap`, `align`, `justify`, and `flow` (`row`, `column`,
+  `row-dense`, `column-dense`) refine track alignment and packing without
+  leaking custom properties into nested grids.
+- `UiGridItem` provides declarative responsive placement inside `UiGrid` via
+  `colSpan` (`1` through `12` or `'full'`), `rowSpan` (`1` through `12` or
+  `'auto'`), `colStart` (`1` through `13` or `'auto'`), `align`, and `justify`.
+  Items inside a container-responsive grid automatically follow the same
+  `nv-layout` container query scope unless `responsiveTo="viewport"` is set.
+- UiStack accepts a direction of row or column (defaulting to column) plus
+  responsive `align`, `justify`, and `wrap` (`nowrap`, `wrap`, `wrap-reverse`).
+  Both UiGrid and UiStack accept gap as a space token from 0 through 32,
+  defaulting to token 4. Responsive objects accept `base`, `sm`, `md`, `lg`,
+  `xl`, and `2xl`; missing keys retain the previous value and unknown keys are
+  rejected.
+- UiContainer accepts the shared width roles sm through 2xl, reading, wide or
+  full. Default width is lg; padded=false removes the logical inline gutter.
+  UiContainer does not establish a CSS query container unless queryScope is set.
+- `UiSplitPane` arranges `primary` and `secondary` panes with a draggable,
+  keyboard-accessible `role="separator"` handle (`Arrow` keys, `Shift` 5x step,
+  `PageUp`/`PageDown`, `Home`/`End` bounds, and `Enter` or double-click layout
+  restore to `defaultSize`). Minimum percentages (`minPrimary`, `minSecondary`)
+  clamp both pointer and keyboard input using complementary `fr` tracks so the
+  handle never causes overflow. Setting `stackBelow` (with viewport or
+  `responsiveTo="container"` queries) stacks horizontal panes on narrow widths
+  and restores the saved split ratio when space returns. Vertical panes need a
+  definite block size from their parent (for example `block-size: 22rem` or a
+  height style); proportional row tracks cannot resolve against auto height, so
+  content would otherwise choose the pane heights.
+- Shared CSS-first layout helpers cover aspect ratios (`.ui-aspect-ratio` with
+  `data-nv-aspect` presets or `--nv-aspect-ratio`), sticky regions
+  (`.ui-sticky-top`, `.ui-sticky-bottom`, `.ui-sticky-below-header` layered via
+  `--neoverse-layout-layer-sticky`), and responsive visibility for both
+  viewports (`data-nv-show-from` / `data-nv-hide-from`) and named containers
+  (`data-nv-container-show-from` / `data-nv-container-hide-from`, failing open
+  when no `nv-layout` scope exists).
+- Native structural elements can be selected using as; source order,
+  keyboard navigation and material remain the caller's responsibility.
+
+### Container queries
+
+Set `queryScope` (`query-scope` in Vue templates) on UiContainer and
+`responsiveTo="container"` (`responsive-to="container"` in Vue) on a
+descendant UiGrid or UiStack. The descendant responds to the nearest named
+`nv-layout` scope's content-box inline size. A scope does not query itself.
+An unrelated unnamed container does not intercept the query; a nested
+`nv-layout` scope does. With no matching scope or container query support,
+only `base` applies; there is no viewport fallback. Without the opt-in,
+UiGrid and UiStack use viewport breakpoints as before.
+
+| Key | sm | md | lg | xl | 2xl |
+| --- | --- | --- | --- | --- | --- |
+| Viewport minimum (rem) | 40 | 48 | 64 | 80 | 96 |
+| Container minimum (rem) | 24 | 40 | 56 | 72 | 88 |
+
+These query thresholds are separate from UiContainer's width roles. Use
+`ui-layout-query-scope` on an existing block, such as a UiCard, when an
+additional wrapper would change the layout. It enables inline-size
+containment, so the scope needs a width from its parent or explicit sizing;
+do not put it on an intrinsically sized element expecting its children to set
+its width. App CSS can add a second container name without removing
+`nv-layout`. Auto-fit Grid still derives its tracks from available space;
+container breakpoints can change its gap without changing the track policy.
+
+```tsx
+<UiContainer width="full" padded={false} queryScope>
+  <UiGrid responsiveTo="container" columns={{ base: 1, md: 2, lg: 3 }}>
+    {cards}
+  </UiGrid>
+</UiContainer>
+```
+
+### Application shell
+
+`UiAppShell` arranges an optional header, navigation sidebar, main content,
+an optional supplementary aside, and an optional footer. Supply landmarks
+and skip-link targets in the content; the shell adds neutral wrappers,
+not a second `main` or a nested navigation role. Vue uses the named
+`header`, `sidebar`, `aside`, and `footer` slots plus the default slot.
+React uses the corresponding content props plus `children`.
+
+The regions stay mounted in source order. Below the `lg` viewport
+breakpoint all regions stack. At `lg` either side region can share the
+main row; when both are supplied, the aside joins at `xl`. Omitted side
+regions reserve no column. `gap` is a shared space token (default 4)
+between the body regions. Desktop side columns use the existing sidebar
+width token. Size the shell for the page rather than embedding it in a
+narrow preview inside a wide window.
+
+The shell does not set page height, start a scroll container, add
+containment, choose a material, animate window resizing, or operate an
+overlay. Compose UiSidebar, UiDrawer, UiDock and UiScrollArea as needed;
+the caller owns their open state and motion.
+
+When adapting an existing sticky header, either set `stickyHeader` on
+`UiAppShell` (which pins `.ui-app-shell__header` at `--neoverse-layout-layer-sticky`)
+or apply sticky positioning directly to `.ui-app-shell__header`. Passing
+`responsiveTo="container"` switches the shell's `lg` and `xl` rules from
+viewport media queries to the nearest named `nv-layout` container query scope.
+
+To change placement without replacing content, set `sidebarPlacement` or
+`asidePlacement` to `'stack'`, `'side'`, or `'auto'`. A scalar applies
+at both desktop breakpoints; a map can set `lg` and `xl` separately.
+An unset `lg` behaves as `auto`; an unset `xl` inherits `lg`.
+All regions still stack below `lg`. `stack` gives the region a full row
+without changing source order; `side` requests a side column at that
+breakpoint. The shell does not hide content,
+move focus, persist preferences, or create mobile drawers. For example,
+a reading page may keep supplementary details below the article until
+`xl` with `asidePlacement={{ lg: 'stack', xl: 'side' }}`.
+
+### Opt-in layout motion
+
+Normal viewport and container breakpoints use CSS only. For a deliberate
+local layout change with retained DOM nodes, create
+`attachScopedLayoutReflow(owner)` from `@neoverse-ui/motion`. Mark the
+direct children that may move with `data-neoverse-layout-item`. Call
+`capture()` just before changing state, `reconcile()` after the DOM
+commit but before paint (Vue `nextTick` or a React layout effect), and
+`dispose()` on unmount. Calls are synchronous except for the framework
+commit. Do not treat the helper as a replacement for route or skeleton
+handoffs.
+
+Only retained, opted-in nodes can start a translation. The helper does
+not interpolate size, keep removed nodes alive, or observe viewport
+changes. Use `data-neoverse-layout-static` for an element or subtree that
+must move immediately. Glass and overlay-owned nodes are excluded;
+reduce-motion users get the CSS layout immediately. Keep the owner
+small and avoid wrapping a shared overlay or application shell in it.
+
+Layout primitives and query samples keep their layout containers unpainted. Their visible
+sample tiles use the normal adaptive Control or Surface recipe, so the same
+layout follows the Playground's Glass, Solid, and Frosted selection.
+
+The Application Shell, JSON layout, Layout primitives, and Split pane
+demonstrations animate the live regions when a visitor explicitly changes a
+preset or discrete layout option. Layout changes that would make two cards
+cross split the movement into clear lanes and round the turn where there is
+clearance. The shared easing applies once to the entire route, not again at
+each turn. The stage follows the occupied height without clipping shadows or
+overlaying card copies. Reversing starts from the visible positions.
+Viewport changes and reduced-motion presets still apply immediately.
+
+### Experimental JSON layout
+
+The Design Lab's `#layout-schema` page exercises a private version 1 JSON format.
+The package exports are unchanged. The prototype maps a bounded tree to existing
+Container, Grid, Stack, Card and Button adapters in Vue and React. Text is
+rendered as plain text; actions name callbacks supplied by the host. Changing a
+preset keeps the same IDs and does not replace the focused Button.
+
+The parser checks the version, fields, component and action allowlists, unique
+IDs, allowed responsive values and breakpoint names before rendering. Limits
+are 24 KiB of UTF-8 input, 64 nodes, eight levels and 160 characters per text
+label. No arbitrary markup, styles, URLs or module imports can be supplied by
+the document. The experiment does not include an editor, persistence, a public
+protocol, or AI integration.
+
 ## Adapter source layout
 
 Vue and React use matching `src/components/<category>/` directories:
-`actions`, `display`, `forms`, `motion`, `navigation`, `overlays`, `surfaces`,
+`actions`, `display`, `forms`, `layout`, `motion`, `navigation`, `overlays`, `surfaces`,
 and `terminal`, with unit tests grouped under `src/tests/`. Give each public or private component its own file. Keep
 category-specific helpers next to the components that use them. The package
 entry re-exports the public API; internal modules import from the owning
@@ -402,7 +609,9 @@ Tailwind component styles apply the blink to form and terminal caret bars and
 own their appearance. The component stylesheet imports Motion CSS before its
 component rules, including when imported directly.
 
-Mounted disclosure regions use the reusable `animateDisclosure()` primitive. It animates one region between zero and its natural height on the `state` role, applies `hidden`/`inert`/`aria-hidden` while closed, continues from the visible frame when reversed, and restores the consumer's inline `height` and `overflow` when it settles. The Motion Disclosure specimen and the Explorer family lists use it.
+Mounted disclosure regions use the reusable `animateDisclosure()` primitive. It animates one region between zero and its natural height on the `state` role, applies `hidden`/`inert`/`aria-hidden` while closed, continues from the visible frame when reversed, and restores the consumer's inline `height` and `overflow` when it settles. The Motion Disclosure specimen, `UiCollapse`, and the Explorer family lists use it.
+
+Scroll-triggered reveals and sequential list/card staggers build on the same presence presets without adding a second animation engine. `attachScrollReveal()` and `applyMotionStagger()` (exposed declaratively in Vue and React as `UiReveal` and `UiStagger`) leave content visible in SSR and without JavaScript, observe the viewport or nearest `[data-neoverse-scroll-root]` container, reveal immediately on descendant `focusin` or `prefers-reduced-motion`, and release transitional styles on settle so Aurora Glass surfaces keep uninterrupted backdrop sampling. Vue and React also expose lifecycle wrappers `useScopedLayoutReflow`, `useSharedElementTransition` (with `sharedElementAttrs`), and `useLayoutWidthMotion`. JS-driven scroll-linked parallax is intentionally omitted from 0.6.0 because per-frame scroll transforms conflict with Aurora Glass backdrop/edge stability and cross-browser CSS scroll-driven animations remain uneven.
 
 Cross-replacement handoffs (such as replacing a pre-paint startup shell or skeleton subtree with mounted content) use `captureLayoutHandoff()` and `reconcileLayoutHandoff()` keyed by `data-neoverse-layout-handoff`. Regions marked `data-neoverse-layout-handoff-resize` animate their block size on the `spatial` role first so flow siblings ride along without double displacement, while residual position deltas FLIP-glide with additive transforms and no opacity layers.
 
@@ -418,6 +627,12 @@ Controls retain compact painted dimensions on every viewport. Shared Button and 
 `apps/playground` uses Bun.serve for the HTML shell, `/frame` theme-isolated documents, built Tailwind CSS, and the Vite browser bundle. The shell and isolated `/frame` use the normal consumer root size (16px). `App.vue` selects the shell or independent frame. `LabWorkspace` owns the active hash, preferences, drawer state, and Preview Stage scroll restoration on reload.
 
 The Vite development server serves shared styles from a separate build cache. The CSS watcher serializes rebuilds and atomically replaces the served stylesheet only after compilation succeeds; package builds do not clear the development cache.
+
+The Playground watches the Vue adapter's type-only entry and its domain files
+outside the Vite app root. A props type edit invalidates the Vue compiler's leaf
+and re-export caches and batches one browser refresh, even if a previous
+compilation failed before Vite could record its dependencies. Ordinary component
+and stylesheet edits still use Vite's normal hot updates.
 
 Before the browser entry runs, the shell uses the workspace grid and chrome styles with noninteractive placeholders. A pre-paint script applies the same theme and language precedence as the mounted workspace, including the stored theme and stage background on reload. It also selects the docs canvas from the same deep-link hash: a docs entry paints the two-column reading shell immediately, while a stage entry keeps the third Inspector column and stage tools. The toolbar, Explorer and Inspector mount independently of the initial preview. Scroll restoration waits for the preview to render so the stage has its full scroll height.
 
@@ -436,6 +651,12 @@ tiles under the translucent scrim on Chromium. The portaled Dialog keeps its
 own body blur and optical edge.
 
 The ordinary Design Lab shell and its Stage use a flat semantic canvas by default. A persisted stage-background control repaints only the centre column with the existing Playground field tokens — solid, tint, gradient or optical — so a component can be judged against a coloured or textured backdrop without opening the isolated frame; every other shell contract keeps the flat default. Docs entries always paint the flat canvas: the background picker, zoom, move handle and Inspector belong to component inspection and are absent from the reading canvas. The centre column keeps its heading and description and scrolls as one document. The overview's Preview material choice uses the same preference record, so a reload keeps the selected tier. A stage specimen route mounts exactly the preview declared by that catalogue entry. The keyed Stage section owns the deep-link anchor and focus target; leaving the route unmounts the instance. A preview may be a single Vue adapter or a deliberately composed scene. It does not select children from a gallery or use CSS to hide sibling specimens.
+
+When an Explorer destination mounts, the stage and docs canvases both use the
+spatial motion role for the incoming preview. The entrance starts after its
+lazy preview is ready, so a loading placeholder never consumes it. The old
+page is removed immediately; translating the incoming preview without fading
+it keeps the Glass backdrop intact. Reduced motion skips the entrance.
 
 The Stage background picker uses the shared SegmentedControl with
 `surface="glass-elevated"`. The Playground defines the backdrop presets, not
@@ -558,9 +779,12 @@ every viewport width. `.ui-dialog__title` is the `title-md` consumer; component
 titles such as `.ui-step-flow__title` and `.ui-timeline__title` use `title-sm`.
 
 Markdown elements share the `.neoverse-prose` layer. Its heading roles remain
-independent of the interface title scale; links reveal a rounded underline on
-hover or keyboard focus. Reduced motion removes the fade, and forced colors
-keep a native underline.
+independent of the interface title scale; links reveal a pill-ended underline
+on hover or keyboard focus that spans the full link box from left to right.
+Sentence punctuation stays outside the anchor: a trailing full-width punctuation
+inside the link extends the underline over its advance, and an autolink can also
+swallow it into the href. Reduced motion removes the fade, and forced colors keep
+a native underline.
 
 Both `UiCodeBlock` adapters accept `variants`, a list of `{ language, code, label? }`
 entries with unique language identifiers. An empty or omitted list keeps `code`,

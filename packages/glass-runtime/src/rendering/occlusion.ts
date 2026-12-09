@@ -1,8 +1,17 @@
-import { parseFirstNumber, parsePixels } from '../surface-geometry.js';
+import {
+  type Basis2D,
+  type Mat2,
+  parseFirstNumber,
+  parsePixels,
+  resolveSurfaceGeometry,
+  type StyleGetter,
+} from '../surface-geometry.js';
 
 export const occluderSelector = '[data-neoverse-glass-occluder]';
 export const maxOccluders = 6;
 const occlusionSampleInset = 2;
+const identityBasis: Basis2D = [1, 0, 0, 1];
+const documentPositionFollowing = 4;
 
 export type Occluder = {
   left: number;
@@ -12,6 +21,11 @@ export type Occluder = {
   radius: number;
   area: number;
   topmost: boolean;
+  centerX: number;
+  centerY: number;
+  basis: Basis2D;
+  invBasis: Basis2D;
+  rotated: boolean;
 };
 
 export type OcclusionCandidate = {
@@ -23,6 +37,93 @@ export type OcclusionCandidate = {
 export type OcclusionContext = {
   hitTest?: (x: number, y: number) => Element[];
   sortedByTop?: boolean;
+  getStyle?: StyleGetter;
+  matrixCache?: Map<Element, Mat2>;
+};
+
+const invertBasis2D = ([a, b, c, d]: Basis2D): Basis2D => {
+  const det = a * d - b * c;
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-6) return identityBasis;
+  return [d / det, -c / det, -b / det, a / det];
+};
+
+const parseZIndex = (style: CSSStyleDeclaration): number | undefined => {
+  const raw = style.zIndex.trim();
+  if (raw === '' || raw === 'auto') return undefined;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) ? parsed : undefined;
+};
+
+const createsStackingContext = (element: Element, style: CSSStyleDeclaration): boolean => {
+  if (element.parentElement === null) return true;
+  if (style.isolation === 'isolate') return true;
+  const zIndex = parseZIndex(style);
+  if (zIndex !== undefined && style.position !== '' && style.position !== 'static') return true;
+  if (parseFirstNumber(style.opacity, 1) < 1) return true;
+  if (
+    (style.transform && style.transform !== 'none') ||
+    (style.rotate && style.rotate !== 'none') ||
+    (style.scale && style.scale !== 'none') ||
+    (style.translate && style.translate !== 'none') ||
+    (style.filter && style.filter !== 'none') ||
+    (style.backdropFilter && style.backdropFilter !== 'none') ||
+    (style.mixBlendMode && style.mixBlendMode !== 'normal')
+  ) {
+    return true;
+  }
+  return false;
+};
+
+const ancestorChain = (element: Element): Element[] => {
+  const chain: Element[] = [];
+  for (let node: Element | null = element; node !== null; node = node.parentElement) {
+    chain.push(node);
+  }
+  return chain.reverse();
+};
+
+const findPaintBranch = (
+  chain: readonly Element[],
+  startIndex: number,
+  getStyle: StyleGetter,
+): { zIndex: number; positioned: boolean } => {
+  for (let index = startIndex; index < chain.length; index += 1) {
+    const node = chain[index];
+    if (node === undefined) continue;
+    const style = getStyle(node);
+    const zIndex = parseZIndex(style);
+    if (zIndex !== undefined || createsStackingContext(node, style)) {
+      return {
+        zIndex: zIndex ?? 0,
+        positioned: style.position !== '' && style.position !== 'static',
+      };
+    }
+  }
+  return { zIndex: 0, positioned: false };
+};
+
+// Compare real CSS paint order for pointer-events: none Glass overlays that
+// elementsFromPoint omits, so decorative or non-interactive Glass planes above
+// another surface still mask the lower edge cleanly.
+const isStackedAbove = (candidate: Element, target: Element, getStyle: StyleGetter): boolean => {
+  const candidateChain = ancestorChain(candidate);
+  const targetChain = ancestorChain(target);
+  let commonContextIndex = 0;
+  const limit = Math.min(candidateChain.length, targetChain.length);
+  for (let index = 0; index < limit; index += 1) {
+    const node = candidateChain[index];
+    if (node === undefined || node !== targetChain[index]) break;
+    if (createsStackingContext(node, getStyle(node))) commonContextIndex = index;
+  }
+  const candidateLayer = findPaintBranch(candidateChain, commonContextIndex + 1, getStyle);
+  const targetLayer = findPaintBranch(targetChain, commonContextIndex + 1, getStyle);
+  if (candidateLayer.zIndex !== targetLayer.zIndex) {
+    return candidateLayer.zIndex > targetLayer.zIndex;
+  }
+  if (candidateLayer.positioned !== targetLayer.positioned) {
+    return candidateLayer.positioned;
+  }
+  return (target.compareDocumentPosition(candidate) & documentPositionFollowing) !== 0;
 };
 
 // The shared edge canvas paints above every overlay, so an edge must be
@@ -54,15 +155,20 @@ export const occlusionSamplePoints = (rect: {
   ];
 };
 
-const occluderRadius = (element: Element, view: Window, rect: DOMRect): number => {
-  const style = view.getComputedStyle(element);
-  const rawRadius = Math.max(
-    parsePixels(style.borderTopLeftRadius, 0),
-    parsePixels(style.borderTopRightRadius, 0),
-    parsePixels(style.borderBottomRightRadius, 0),
-    parsePixels(style.borderBottomLeftRadius, 0),
-  );
-  return Math.min(rawRadius, rect.width / 2, rect.height / 2);
+const occluderRadius = (
+  style: CSSStyleDeclaration,
+  width: number,
+  height: number,
+  scale = 1,
+): number => {
+  const rawRadius =
+    Math.max(
+      parsePixels(style.borderTopLeftRadius, 0),
+      parsePixels(style.borderTopRightRadius, 0),
+      parsePixels(style.borderBottomRightRadius, 0),
+      parsePixels(style.borderBottomLeftRadius, 0),
+    ) * scale;
+  return Math.min(rawRadius, width / 2, height / 2);
 };
 
 const intersectionArea = (rect: DOMRect, bounds: DOMRect): number => {
@@ -71,10 +177,10 @@ const intersectionArea = (rect: DOMRect, bounds: DOMRect): number => {
   return width > 0 && height > 0 ? width * height : 0;
 };
 
-const isVisibleOccluder = (candidate: OcclusionCandidate, view: Window): boolean => {
+const isVisibleOccluder = (candidate: OcclusionCandidate, getStyle: StyleGetter): boolean => {
   if (candidate.visible !== undefined) return candidate.visible;
   for (let node: HTMLElement | null = candidate.element; node !== null; node = node.parentElement) {
-    const style = view.getComputedStyle(node);
+    const style = getStyle(node);
     if (
       style.display === 'none' ||
       style.visibility === 'hidden' ||
@@ -107,21 +213,53 @@ export const collectOccluders = (
   const hitTest =
     context.hitTest ??
     ((x: number, y: number): Element[] => ownerDocument.elementsFromPoint?.(x, y) ?? []);
+  const getStyle: StyleGetter =
+    context.getStyle ?? ((target: Element) => view.getComputedStyle(target));
+  const matrixCache = context.matrixCache ?? new Map<Element, Mat2>();
 
+  // In an authored scene, disjoint surfaces cannot hide an edge. When any
+  // overlap exists, keep the original probes for rounded corners and content.
+  const isolated =
+    element.closest('[data-neoverse-glass-occlusion="surfaces"]') &&
+    !candidates.some(
+      ({ element: candidate, rect }) =>
+        candidate !== element &&
+        intersectionArea(rect, bounds) > 0 &&
+        (includeInterior || !element.contains(candidate)) &&
+        !candidate.contains(element),
+    );
+  const samples = isolated ? [] : occlusionSamplePoints(bounds);
   const occluders = new Map<Element, Occluder>();
   const addOccluder = (entry: Element, rect: DOMRect): void => {
     if (rect.width <= 0 || rect.height <= 0) return;
+    const style = getStyle(entry);
+    const geometry =
+      'offsetWidth' in entry
+        ? resolveSurfaceGeometry(entry as HTMLElement, rect, getStyle, matrixCache)
+        : undefined;
+    const width = geometry?.width ?? rect.width;
+    const height = geometry?.height ?? rect.height;
+    const centerX = geometry?.centerX ?? rect.left + rect.width / 2;
+    const centerY = geometry?.centerY ?? rect.top + rect.height / 2;
+    const basis = geometry?.basis ?? identityBasis;
+    const rotated = geometry?.rotated ?? false;
+    const scale = geometry ? Math.min(geometry.scaleX, geometry.scaleY) : 1;
     occluders.set(entry, {
-      left: rect.left,
-      top: rect.top,
-      width: rect.width,
-      height: rect.height,
-      radius: occluderRadius(entry, view, rect),
+      left: rotated ? centerX - width / 2 : rect.left,
+      top: rotated ? centerY - height / 2 : rect.top,
+      width,
+      height,
+      radius: occluderRadius(style, width, height, rotated ? scale : 1),
       area: intersectionArea(rect, bounds),
       topmost: entry.getAttribute('data-neoverse-glass-occluder') === 'topmost',
+      centerX,
+      centerY,
+      basis,
+      invBasis: rotated ? invertBasis2D(basis) : identityBasis,
+      rotated,
     });
   };
-  for (const [x, y] of occlusionSamplePoints(bounds)) {
+  for (const [x, y] of samples) {
     const stack = hitTest(x, y);
     const elementIndex = stack.indexOf(element);
     // A missed hit (rounded corner outside its own silhouette) yields no
@@ -136,7 +274,7 @@ export const collectOccluders = (
       }
       // Native choice inputs deliberately cover the visible control with
       // opacity: 0 to preserve native hit testing. They do not cover its edge.
-      if (!isVisibleOccluder({ element: entry as HTMLElement, rect: bounds }, view)) continue;
+      if (!isVisibleOccluder({ element: entry as HTMLElement, rect: bounds }, getStyle)) continue;
       addOccluder(entry, entry.getBoundingClientRect());
     }
     if (occluders.size >= maxOccluders) {
@@ -174,14 +312,19 @@ export const collectOccluders = (
     if (!includeInterior && !reachesEdge) continue;
 
     // A non-interactive topmost overlay is absent from elementsFromPoint. Its
-    // owner may explicitly declare that it sits above ordinary page surfaces.
+    // owner may explicitly declare that it sits above ordinary page surfaces,
+    // or a pointer-events: none Glass surface may stack above via CSS paint order.
     if (entry.getAttribute('data-neoverse-glass-occluder') !== 'topmost') {
-      const stack = hitTest((left + right) / 2, (top + bottom) / 2);
-      const targetIndex = stack.indexOf(element);
-      const candidateIndex = stack.findIndex((item) => item === entry || entry.contains(item));
-      if (targetIndex < 0 || candidateIndex < 0 || candidateIndex >= targetIndex) continue;
+      if (getStyle(entry).pointerEvents === 'none') {
+        if (!isStackedAbove(entry, element, getStyle)) continue;
+      } else {
+        const stack = hitTest((left + right) / 2, (top + bottom) / 2);
+        const targetIndex = stack.indexOf(element);
+        const candidateIndex = stack.findIndex((item) => item === entry || entry.contains(item));
+        if (targetIndex < 0 || candidateIndex < 0 || candidateIndex >= targetIndex) continue;
+      }
     }
-    if (isVisibleOccluder(candidate, view)) addOccluder(entry, rect);
+    if (isVisibleOccluder(candidate, getStyle)) addOccluder(entry, rect);
   }
 
   return [...occluders.values()]

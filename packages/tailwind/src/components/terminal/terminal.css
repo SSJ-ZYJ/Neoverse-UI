@@ -119,7 +119,7 @@
     scrollbar-gutter: stable;
   }
 
-  .ui-terminal-transcript:focus-visible {
+  .ui-terminal-transcript:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
     border-radius: var(--neoverse-radius-control);

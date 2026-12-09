@@ -4,6 +4,7 @@ Read this file before changing the Design Lab. Global constraints are in [AGENTS
 
 ```text
 apps/playground/
+  dev/                      Vite-only development hooks and isolated hot update tests
   src/index.ts              Bun.serve shell, /frame document, health endpoint, port selection
   src/main.ts               Vite browser entry: Vue app, shell styles, Glass mount
   src/react-fixture.tsx     React runtime fixture entry

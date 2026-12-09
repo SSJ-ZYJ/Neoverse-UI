@@ -1,0 +1,16 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-carousel-radius: var(--neoverse-radius-card);
+    --neoverse-carousel-block-size: calc(var(--neoverse-space-20) * 4);
+    --neoverse-carousel-gap: var(--neoverse-space-3);
+    --neoverse-carousel-control-offset: var(--neoverse-space-3);
+    --neoverse-carousel-control-size: var(--neoverse-control-compact-height);
+    --neoverse-carousel-indicator-size: var(--neoverse-space-2);
+    --neoverse-carousel-indicator-active-width: var(--neoverse-space-6);
+    --neoverse-carousel-indicator-gap: var(--neoverse-space-2);
+    --neoverse-carousel-indicator-color: var(--neoverse-color-border-strong);
+    --neoverse-carousel-indicator-active-color: var(--neoverse-color-accent-primary);
+    --neoverse-carousel-caption-padding-block: var(--neoverse-space-3);
+    --neoverse-carousel-caption-padding-inline: var(--neoverse-space-4);
+  }
+}

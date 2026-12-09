@@ -112,13 +112,13 @@
   }
 
   /* Keyboard focus shows the same plate, so the ring and the wash agree. */
-  .ui-breadcrumb__link:focus-visible {
+  .ui-breadcrumb__link:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     color: var(--neoverse-breadcrumb-link-hover-foreground);
     outline: var(--neoverse-breadcrumb-focus-width) solid var(--neoverse-breadcrumb-focus-color);
     outline-offset: var(--neoverse-breadcrumb-focus-offset);
   }
 
-  .ui-breadcrumb__link:focus-visible::after {
+  .ui-breadcrumb__link:focus-visible:not(:where([data-neoverse-focus-origin='pointer']))::after {
     opacity: 1;
     transform: none;
   }

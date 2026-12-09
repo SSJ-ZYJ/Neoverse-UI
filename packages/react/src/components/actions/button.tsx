@@ -1,3 +1,4 @@
+import { markControlPointerFocus } from '@neoverse-ui/overlay-runtime';
 import { type ControlSurfacePreset, getSurfaceClass } from '@neoverse-ui/tokens';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { mergeClassNames } from '../../internal.js';
@@ -41,12 +42,17 @@ export function UiButton({
   trailing,
   children,
   className,
+  onPointerDown,
   ...rest
 }: UiButtonProps) {
   return (
     <button
       {...rest}
       data-neoverse-size-motion=""
+      onPointerDown={(event) => {
+        markControlPointerFocus(event);
+        onPointerDown?.(event);
+      }}
       type={type}
       disabled={disabled || loading}
       aria-busy={loading ? true : rest['aria-busy']}

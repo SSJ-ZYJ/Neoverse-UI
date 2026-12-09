@@ -35,7 +35,9 @@ test.describe('terminal', () => {
       .toBeLessThan(4);
   });
 
-  test('Vue: composition does not submit a half-finished command', async ({ page }) => {
+  test('Vue: composition does not submit a half-finished command', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#terminal', { waitUntil: 'domcontentloaded' });
     const terminal = page.locator('.ui-terminal-surface');
     const transcript = terminal.locator('.ui-terminal-transcript');
@@ -192,34 +194,34 @@ test.describe('terminal', () => {
     await page.goto('/frame?theme=light&lang=en#terminal', { waitUntil: 'domcontentloaded' });
     const body = page.locator('.ui-terminal-surface__body');
     const expand = page.locator('.ui-terminal-surface [data-window-action="maximize"]');
-    await body.evaluate(
-      () =>
+    await expect(expand).toBeVisible();
+    const { duration, deliveries } = await body.evaluate(async (element) => {
+      const button = element
+        .closest('.ui-terminal-surface')
+        ?.querySelector<HTMLButtonElement>('[data-window-action="maximize"]');
+      if (!button) throw new Error('Missing maximize button');
+      const metrics = Reflect.get(window, '__terminalMotionMetrics') as { bodyDeliveries: number };
+      const drainLayout = () =>
         new Promise<void>((resolve) => {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
-    const metrics = () =>
-      page.evaluate(
-        () =>
-          (Reflect.get(window, '__terminalMotionMetrics') as { bodyDeliveries: number })
-            .bodyDeliveries,
-      );
-    const before = await metrics();
-    await expand.click();
-    const duration = await body.evaluate(async (element) => {
+        });
+
+      // Count resize notifications from the expansion, not first-paint font
+      // reflow or pointer and scrolling work before the action.
+      await document.fonts.ready;
+      await drainLayout();
+      const before = metrics.bodyDeliveries;
+      button.click();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
       const animation = element.getAnimations()[0];
       if (!animation?.effect) throw new Error('Missing size motion');
       const duration = Number(animation.effect.getTiming().duration);
       await animation.finished;
-      return duration;
+      await drainLayout();
+      return { duration, deliveries: metrics.bodyDeliveries - before };
     });
-    await body.evaluate(
-      () =>
-        new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        }),
-    );
-    const deliveries = (await metrics()) - before;
     console.log('terminal size motion: duration', duration, 'ms; observer deliveries', deliveries);
     expect(duration).toBeGreaterThan(0);
     expect(deliveries).toBeLessThanOrEqual(2);
@@ -362,9 +364,9 @@ test.describe('terminal', () => {
     }
   });
 
-  test('Vue terminal commandline recognizes OS, shell, browser and runtime icons', async ({
-    page,
-  }) => {
+  test('Vue terminal commandline recognizes OS, shell, browser and runtime icons', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#terminal', { waitUntil: 'domcontentloaded' });
     const terminal = page.locator('.ui-terminal-surface');
     const promptHostSegment = terminal.locator(
@@ -432,4 +434,112 @@ test.describe('terminal', () => {
     await iconButton.click();
     await expect(promptHostSegment).toHaveAttribute('data-icon', 'powershell');
   });
+
+  for (const adapter of ['Vue', 'React'] as const) {
+    test(`${adapter}: prompt caret glides smoothly when typing and deleting text`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(
+        adapter === 'Vue'
+          ? '/frame?theme=light&lang=en#terminal'
+          : '/react-fixture?theme=light&contract-fixtures=1',
+        { waitUntil: 'domcontentloaded' },
+      );
+      const terminal = page.locator(
+        adapter === 'Vue' ? '.ui-terminal-surface' : '[data-react-adapter="UiTerminalSurface"]',
+      );
+      const input = terminal.locator('.ui-terminal-prompt__editor');
+      const glyph = terminal.locator('.ui-terminal-prompt__caret-glyph');
+
+      await input.click();
+      await expect(glyph).toBeVisible();
+
+      const transitionsAfter = async (action: () => Promise<void>) => {
+        await glyph.evaluate((element) => {
+          for (const animation of element.getAnimations()) {
+            if ('transitionProperty' in animation) animation.finish();
+          }
+          const win = window as unknown as {
+            __caretTransitions?: number;
+            __caretListener?: (event: Event) => void;
+          };
+          if (win.__caretListener) {
+            element.removeEventListener('transitionrun', win.__caretListener);
+          }
+          win.__caretTransitions = 0;
+          win.__caretListener = (event: Event) => {
+            if ((event as TransitionEvent).propertyName === 'transform') {
+              win.__caretTransitions = (win.__caretTransitions ?? 0) + 1;
+            }
+          };
+          element.addEventListener('transitionrun', win.__caretListener);
+        });
+        await action();
+        return glyph.evaluate(async (element) => {
+          await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+          });
+          const win = window as unknown as {
+            __caretTransitions?: number;
+            __caretListener?: (event: Event) => void;
+          };
+          if (win.__caretListener) {
+            element.removeEventListener('transitionrun', win.__caretListener);
+          }
+          return win.__caretTransitions ?? 0;
+        });
+      };
+
+      expect(await transitionsAfter(() => input.press('KeyA'))).toBeGreaterThan(0);
+      expect(await transitionsAfter(() => input.press('KeyB'))).toBeGreaterThan(0);
+      expect(await transitionsAfter(() => input.press('Backspace'))).toBeGreaterThan(0);
+
+      // Deleting multiple characters at once and then typing must glide forward
+      // from the shortened prefix instead of flashing back to the pre-delete slot.
+      await input.fill('hello world');
+      await expect(terminal.locator('.ui-terminal-prompt__caret-prefix')).toHaveText('hello world');
+      expect(await transitionsAfter(() => input.press('Control+Backspace'))).toBeGreaterThan(0);
+      await expect(terminal.locator('.ui-terminal-prompt__caret-prefix')).toHaveText('hello ');
+      const beforeNextChar = await glyph.evaluate((element) => {
+        for (const animation of element.getAnimations()) {
+          if ('transitionProperty' in animation) animation.finish();
+        }
+        return element.getBoundingClientRect().left;
+      });
+      await glyph.evaluate((element) => {
+        const win = window as unknown as { __caretSamples?: number[] };
+        win.__caretSamples = [];
+        const record = () => {
+          win.__caretSamples?.push(element.getBoundingClientRect().left);
+        };
+        element.addEventListener('transitionrun', record, { once: true });
+      });
+      await input.press('KeyX');
+      await expect(terminal.locator('.ui-terminal-prompt__caret-prefix')).toHaveText('hello x');
+      const { samples, settledLeft } = await glyph.evaluate(async (element) => {
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        });
+        for (const animation of element.getAnimations()) {
+          if ('transitionProperty' in animation) animation.finish();
+        }
+        const win = window as unknown as { __caretSamples?: number[] };
+        return {
+          samples: win.__caretSamples ?? [],
+          settledLeft: element.getBoundingClientRect().left,
+        };
+      });
+      expect(samples.length).toBeGreaterThan(0);
+      expect(settledLeft).toBeGreaterThan(beforeNextChar);
+      for (const sample of samples) {
+        expect(sample).toBeGreaterThanOrEqual(beforeNextChar - 1);
+        expect(sample).toBeLessThanOrEqual(settledLeft + 1);
+      }
+
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      expect(await transitionsAfter(() => input.press('KeyC'))).toBe(0);
+      expect(await transitionsAfter(() => input.press('Backspace'))).toBe(0);
+    });
+  }
 });

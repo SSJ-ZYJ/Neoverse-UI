@@ -22,7 +22,9 @@ for (const [adapter, url] of [
   ['Vue', '/frame?theme=light&lang=en#materials'],
   ['React', '/react-fixture?theme=light&lang=en'],
 ] as const) {
-  test(`${adapter} paints the closest valid scope for all material pairs`, async ({ page }) => {
+  test(`${adapter} paints the closest valid scope for all material pairs`, {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(url);
     const card = page.locator('[data-contract-material="card"]');
@@ -404,7 +406,9 @@ test('Frosted paint becomes genuinely opaque with reduced transparency or forced
   await expect(field).toHaveCSS('outline-style', 'solid');
 });
 
-test('a Frosted preview initializes before either framework bundle runs', async ({ page }) => {
+test('a Frosted preview initializes before either framework bundle runs', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
   await page.route('**/assets/*.js', (route) => route.abort());
   for (const path of ['/frame', '/react-fixture']) {
     await page.goto(`${path}?theme=light&lang=en&material=frosted`);

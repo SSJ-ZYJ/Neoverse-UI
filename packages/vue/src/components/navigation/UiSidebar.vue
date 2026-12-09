@@ -15,16 +15,19 @@ const emit = defineEmits<{ 'update:collapsed': [value: boolean] }>();
 
 const internalCollapsed = ref(props.defaultCollapsed);
 const resolvedCollapsed = computed(() => props.collapsed ?? internalCollapsed.value);
+const sidebarRef = ref<HTMLElement | null>(null);
 const navRef = ref<HTMLElement | null>(null);
 const indicatorRef = ref<HTMLElement | null>(null);
 
 watchPostEffect((onCleanup) => {
   const nav = navRef.value;
   const indicator = indicatorRef.value;
-  if (props.navigationIndicator && nav && indicator) {
+  const sidebar = sidebarRef.value;
+  if (props.navigationIndicator && sidebar && nav && indicator) {
     onCleanup(
       attachSelectionPlate(nav, indicator, '.ui-navigation-item--active', {
         groupSelector: '[data-neoverse-selection-group]',
+        layoutOwner: sidebar,
       }),
     );
   }
@@ -39,6 +42,7 @@ function toggle() {
 
 <template>
   <aside
+    ref="sidebarRef"
     class="ui-sidebar"
     :data-collapsed="resolvedCollapsed ? '' : undefined"
     :aria-label="props.ariaLabel"

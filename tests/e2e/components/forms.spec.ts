@@ -15,15 +15,13 @@ import {
 
 test.describe('forms', () => {
   for (const adapter of adapters) {
-    test(`${adapter.name}: field wires its label, description and validation state`, async ({
-      page,
-    }) => {
+    test(`${adapter.name}: text fields describe validation and submit only enabled values`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
       await page.goto(adapter.url('light'));
-
       const form = page.locator('[data-text-contract-form]');
       const input = form.getByRole('textbox', { name: 'Contract text', exact: true });
       const notes = form.getByRole('textbox', { name: 'Contract notes', exact: true });
-
       await expect(input).toHaveAttribute('aria-invalid', 'true');
       await expect(notes).not.toHaveAttribute('aria-invalid');
       expect(await describedTexts(input)).toEqual([
@@ -34,14 +32,6 @@ test.describe('forms', () => {
       await form.locator('[data-text-toggle-hints]').click();
       await expect(input).not.toHaveAttribute('aria-describedby');
       await expect(page.locator('[id$="-hint"]')).toHaveCount(0);
-    });
-
-    test(`${adapter.name}: readonly text controls keep their value and cannot be edited`, async ({
-      page,
-    }) => {
-      await page.goto(adapter.url('light'));
-      const form = page.locator('[data-text-contract-form]');
-      const input = form.getByRole('textbox', { name: 'Contract text', exact: true });
 
       await form.locator('[data-text-readonly]').click();
       const value = await input.inputValue();
@@ -50,12 +40,6 @@ test.describe('forms', () => {
       await expect(input).toHaveValue(value);
       await expect(input).toBeFocused();
       await expect(await formValues(form)).toMatchObject({ text: value });
-    });
-
-    test(`${adapter.name}: disabled controls are removed from the submission`, async ({ page }) => {
-      await page.goto(adapter.url('light'));
-      const form = page.locator('[data-text-contract-form]');
-      const input = form.getByRole('textbox', { name: 'Contract text', exact: true });
 
       await form.locator('[data-text-disabled]').click();
       await expect(input).toBeDisabled();
@@ -64,11 +48,12 @@ test.describe('forms', () => {
       await expect(input).toBeEnabled();
     });
 
-    test(`${adapter.name}: select supports keyboard entry, selection and focus return`, async ({
+    test(`${adapter.name}: select skips disabled choices and returns focus after a rejected keyboard selection`, async ({
       page,
     }) => {
       await page.goto(adapter.url('light'));
-      const trigger = page.getByRole('combobox', { name: 'Contract selection' });
+      const form = page.locator('[data-text-contract-form]');
+      const trigger = form.getByRole('combobox', { name: 'Contract selection' });
       const listbox = await controlledPanel(trigger);
 
       await trigger.focus();
@@ -77,12 +62,16 @@ test.describe('forms', () => {
       await expect(trigger).toHaveAttribute('aria-expanded', 'true');
       await expect(listbox.getByRole('option', { name: 'Native', exact: true })).toBeFocused();
 
+      await expect(
+        listbox.getByRole('option', { name: 'Unavailable', exact: true }),
+      ).toBeDisabled();
       await page.keyboard.press('ArrowDown');
       await expect(listbox.getByRole('option', { name: 'Remote', exact: true })).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(listbox).toBeHidden();
       await expect(trigger).toBeFocused();
-      await expect(page.locator('[data-select-requests]')).toHaveText('1');
+      await expect(form.locator('[data-select-requests]')).toHaveText('1');
+      await expect(trigger).toContainText('Native');
 
       await trigger.press('ArrowUp');
       await expect(listbox).toBeVisible();
@@ -92,27 +81,6 @@ test.describe('forms', () => {
       await page.keyboard.press('Escape');
       await expect(listbox).toBeHidden();
       await expect(trigger).toBeFocused();
-    });
-
-    test(`${adapter.name}: select ignores the disabled option and a rejected change`, async ({
-      page,
-    }) => {
-      await page.goto(adapter.url('light'));
-      const form = page.locator('[data-text-contract-form]');
-      const trigger = form.getByRole('combobox', { name: 'Contract selection' });
-      const listbox = await controlledPanel(trigger);
-
-      await trigger.press('ArrowDown');
-      await expect(listbox.getByRole('option', { name: 'Native', exact: true })).toBeFocused();
-      await expect(
-        listbox.getByRole('option', { name: 'Unavailable', exact: true }),
-      ).toBeDisabled();
-      await page.keyboard.press('ArrowDown');
-      await expect(listbox.getByRole('option', { name: 'Remote', exact: true })).toBeFocused();
-      await page.keyboard.press('Enter');
-      await expect(form.locator('[data-select-requests]')).toHaveText('1');
-      // The fixture is controlled and rejects the update, so the trigger keeps its value.
-      await expect(trigger).toContainText('Native');
 
       await form.locator('[data-text-readonly]').click();
       await trigger.press('ArrowDown');
@@ -208,7 +176,6 @@ test.describe('forms', () => {
       await checkbox.focus();
       await checkbox.press('Space');
       await expect(checkbox).toBeChecked();
-
       await expect(switchControl).toBeChecked();
       await switchControl.scrollIntoViewIfNeeded();
       const switchLabel = await form.getByText('Synchronization', { exact: true }).boundingBox();
@@ -228,7 +195,6 @@ test.describe('forms', () => {
       const group = form.getByRole('radiogroup', { name: 'Channel', exact: true });
       const first = group.getByRole('radio', { name: 'First channel', exact: true });
       const second = group.getByRole('radio', { name: 'Second channel', exact: true });
-
       await expect(group.getByRole('radio', { name: 'Unavailable channel' })).toBeDisabled();
       await second.focus();
       await second.press('ArrowLeft');
@@ -293,9 +259,9 @@ test.describe('forms', () => {
       expect(await formValues(form)).toEqual(submitted);
     });
 
-    test(`${adapter.name}: controls expose their accessibility roles and names`, async ({
-      page,
-    }) => {
+    test(`${adapter.name}: controls expose their accessibility roles and names`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
       await page.goto(adapter.url('light'));
       const form = page.locator('[data-contract-form]');
 
@@ -316,7 +282,9 @@ test.describe('forms', () => {
     });
   }
 
-  test('Vue: a rejected controlled checkbox restores the previous state', async ({ page }) => {
+  test('Vue: a rejected controlled checkbox restores the previous state', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto(adapters[0]?.url('light') ?? '/');
     const input = page.locator('.ui-choice-trap').locator('[data-contract-checkbox-reject]');
 
@@ -326,7 +294,9 @@ test.describe('forms', () => {
     await expect(input).toBeChecked();
   });
 
-  test('Vue: IME composition is not committed until composition ends', async ({ page }) => {
+  test('Vue: IME composition is not committed until composition ends', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto(adapters[0]?.url('light') ?? '/');
     const form = page.locator('[data-text-contract-form]');
     const editor = form.getByRole('textbox', { name: 'Contract text', exact: true });
@@ -352,7 +322,9 @@ test.describe('forms', () => {
     await expect(output).toHaveText('你好');
   });
 
-  test('React: uncontrolled text controls keep edits and reset natively', async ({ page }) => {
+  test('React: uncontrolled text controls keep edits and reset natively', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto(adapters[1]?.url('light') ?? '/');
     const form = page.locator('[data-text-uncontrolled-form]');
     const input = form.getByRole('textbox', { name: 'Native text', exact: true });
@@ -589,32 +561,31 @@ test.describe('forms', () => {
       ]);
     });
 
-    for (const ime of [true, false]) {
-      const behavior = ime ? 'keeps filters open during IME Escape' : 'submits natively with Enter';
-      test(`${adapter.name}: SearchBox ${behavior}`, async ({ page }) => {
-        await page.goto(adapter.url('light'));
-        const form = page.locator('[data-contract-searchbox]');
-        const query = form.getByRole('searchbox');
-        const submitted = form.locator('[data-contract-searchbox-submitted]');
-        const filters = searchFilterButton(form);
-        await query.fill('atlas');
-        await query.press('ArrowDown');
-        await expect(filters).toHaveAttribute('aria-expanded', 'true');
-        await expect(await controlledPanel(filters)).toBeVisible();
-        if (ime) {
-          await query.dispatchEvent('compositionstart');
-          await query.dispatchEvent('keydown', { key: 'Escape', isComposing: true });
-          await query.dispatchEvent('compositionend');
-          await expect(filters).toHaveAttribute('aria-expanded', 'true');
-          await expect(submitted).toHaveCount(0);
-        } else {
-          await expect(await controlledPanel(filters)).toHaveCSS('opacity', '1');
-          await pressObservedEnter(query);
-          await expect(submitted).toHaveText('atlas');
-        }
-        await expect(query).toHaveValue('atlas');
-      });
-    }
+    test(`${adapter.name}: SearchBox ignores IME Escape and submits natively after composition`, async ({
+      page,
+    }) => {
+      await page.goto(adapter.url('light'));
+      const form = page.locator('[data-contract-searchbox]');
+      const query = form.getByRole('searchbox');
+      const submitted = form.locator('[data-contract-searchbox-submitted]');
+      const filters = searchFilterButton(form);
+      const panel = await controlledPanel(filters);
+      await query.fill('atlas');
+      await query.press('ArrowDown');
+      await expect(filters).toHaveAttribute('aria-expanded', 'true');
+      await expect(panel).toBeVisible();
+      await query.dispatchEvent('compositionstart');
+      await query.dispatchEvent('keydown', { key: 'Escape', isComposing: true });
+      await query.dispatchEvent('compositionend');
+      await expect(filters).toHaveAttribute('aria-expanded', 'true');
+      await expect(submitted).toHaveCount(0);
+      await expect(query).toHaveValue('atlas');
+
+      await expect(panel).toHaveCSS('opacity', '1');
+      await pressObservedEnter(query);
+      await expect(submitted).toHaveText('atlas');
+      await expect(query).toHaveValue('atlas');
+    });
   }
 
   test('SearchBox filters expand from the full field and retract to it', async ({ page }) => {

@@ -42,6 +42,7 @@ export type ProgramLocations = {
   edgeLight: WebGLUniformLocation | null;
   carrier: WebGLUniformLocation | null;
   occluders: WebGLUniformLocation | null;
+  occluderBasis: WebGLUniformLocation | null;
   occluderRadii: WebGLUniformLocation | null;
   occluderCount: WebGLUniformLocation | null;
 };
@@ -56,18 +57,17 @@ export interface WebGLPassResources {
 }
 
 const getWebGLContext = (canvas: HTMLCanvasElement): GlassGl | undefined => {
+  // The edge pass blends 2D quads in draw order and never tests depth.
+  const options: WebGLContextAttributes = {
+    alpha: true,
+    antialias: true,
+    depth: false,
+    premultipliedAlpha: true,
+  };
   try {
-    const webgl2 = canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: true,
-      premultipliedAlpha: true,
-    });
+    const webgl2 = canvas.getContext('webgl2', options);
     if (webgl2 !== null) return webgl2;
-    const webgl1 = canvas.getContext('webgl', {
-      alpha: true,
-      antialias: true,
-      premultipliedAlpha: true,
-    });
+    const webgl1 = canvas.getContext('webgl', options);
     return webgl1 ?? undefined;
   } catch {
     return undefined;
@@ -122,6 +122,7 @@ export const createWebGLPassResources = (
     edgeLight: gl.getUniformLocation(program, 'u_edge_light'),
     carrier: gl.getUniformLocation(program, 'u_carrier'),
     occluders: gl.getUniformLocation(program, 'u_occluders'),
+    occluderBasis: gl.getUniformLocation(program, 'u_occluder_basis'),
     occluderRadii: gl.getUniformLocation(program, 'u_occluder_radii'),
     occluderCount: gl.getUniformLocation(program, 'u_occluder_count'),
   };
@@ -227,6 +228,7 @@ export interface SurfacePassInput {
   getStyle: StyleGetter;
   occlusionCache: OcclusionCache;
   occluderRects: Float32Array;
+  occluderBases: Float32Array;
   occluderRadii: Float32Array;
 }
 
@@ -259,6 +261,7 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
     getStyle,
     occlusionCache,
     occluderRects,
+    occluderBases,
     occluderRadii,
   } = input;
 
@@ -312,13 +315,20 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
     hitTestCache.set(key, stack);
     return stack;
   };
-  const occlusionContext: OcclusionContext = { hitTest, sortedByTop: true };
+  const occlusionContext: OcclusionContext = {
+    hitTest,
+    sortedByTop: true,
+    getStyle,
+    matrixCache,
+  };
 
   gl.enable(gl.SCISSOR_TEST);
   const overflowClips: OverflowClipCache = new Map();
   const visibleTableCells = new Set<HTMLElement>();
   const uploadOccluders = (occluders: readonly Occluder[]): void => {
     if (locations.occluders === null || locations.occluderCount === null) return;
+    gl.uniform1f(locations.occluderCount, occluders.length);
+    if (occluders.length === 0) return;
     let count = 0;
     for (const occluder of occluders) {
       occluderRects.set(
@@ -330,12 +340,13 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
         ],
         count * 4,
       );
+      occluderBases.set(occluder.invBasis, count * 4);
       occluderRadii[count] = occluder.radius;
       count += 1;
     }
     gl.uniform4fv(locations.occluders, occluderRects);
+    if (locations.occluderBasis !== null) gl.uniform4fv(locations.occluderBasis, occluderBases);
     if (locations.occluderRadii !== null) gl.uniform1fv(locations.occluderRadii, occluderRadii);
-    gl.uniform1f(locations.occluderCount, count);
   };
 
   for (const element of elements) {

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261206-626B99CC",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/motion:animateAppearanceChange",
+  "summary": "主题快速反切时 appearance-cutout 镜像未继承祖先 zoom 缩放，导致控件内容向左收缩偏移",
+  "expected": "appearance-cutout.ts 克隆主题控件到 document.body 时，计算源控件的累积祖先 zoom/缩放系数（例如 UiControlSurface 默认 scale=\"md\" 的 zoom: 1.08），保持外层镜像容器使用视口坐标以对齐径向遮罩原点，并对内部克隆节点应用对应缩放与未缩放布局尺寸，使快速连续反切（如深色与跟随设备间快切）时镜像按钮与滑块几何与真实控件逐像素重合，不发生向左收缩偏移与回弹。",
+  "acceptanceCriteria": [
+    "置于 UiControlSurface（默认 scale=\"md\"，zoom: 1.08）或其他非 1 缩放祖先内的 UiSegmentedControl，在连续快速切换主题触发 appearance-cutout 镜像覆盖期间，镜像内各选项按钮和滑块的视口边界与真实控件偏差不超过 0.5px",
+    "快速在深色与跟随系统（浅色）之间连续反切时，主题控件图标与选中指示器不向左收缩、不出现右侧空白间隙，过渡结束后无突兀回弹",
+    "径向揭示遮罩中心（mirrorCenter）仍准确对准触发按钮的视口几何中心",
+    "无缩放祖先（zoom: 1）场景与现有 appearance-transition / theme-transition 行为完全保持一致"
+  ],
+  "impact": "normal",
+  "status": "implementing",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/site/SiteHeaderPreferences.vue",
+      "framework": "vue",
+      "scenario": "顶栏主题分段控件（.site-theme-control）嵌套在 UiControlSurface（edge-mode=\"local\"，默认 zoom: 1.08）内，用户在浅色系统下快速连续切换深色与跟随系统时，镜像快照持续约 120ms 呈现约 8% 向左收缩偏移"
+    }
+  ],
+  "createdAt": "2026-12-06T09:02:24.362Z",
+  "updatedAt": "2026-12-06T09:13:06.331Z"
+}

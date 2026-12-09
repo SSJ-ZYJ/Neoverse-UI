@@ -1,3 +1,24 @@
+import {
+  focusElement,
+  installFocusModality,
+  isKeyboardModality,
+} from './anchored-overlay/focus-modality.js';
+
+/** Open a native modal and keep its initial focus aligned with the triggering input. */
+export function openModalWithFocusOrigin(dialog: HTMLDialogElement): void {
+  const document = dialog.ownerDocument;
+  installFocusModality(document);
+  if (typeof dialog.showModal === 'function') {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute('open', '');
+  }
+  const active = document.activeElement;
+  if (!isKeyboardModality(document) && active instanceof HTMLElement && dialog.contains(active)) {
+    focusElement(active, { modality: 'pointer' });
+  }
+}
+
 function isTopmostDocumentModal(dialog: HTMLDialogElement): boolean {
   const dialogs = dialog.ownerDocument.querySelectorAll(
     'dialog.ui-dialog[open], .ui-drawer__host[data-open="true"] > dialog.ui-drawer[open]',
@@ -24,6 +45,8 @@ export function ownsDocumentModalKeyboard(dialog: HTMLDialogElement): boolean {
 export function closeModalWithMotion(
   dialog: HTMLDialogElement,
   motionElement: HTMLElement = dialog,
+  completion?: Promise<unknown>,
+  onFinish?: () => void,
 ): () => void {
   const document = dialog.ownerDocument;
   const closingAttribute = 'data-neoverse-closing';
@@ -43,8 +66,19 @@ export function closeModalWithMotion(
   function finish() {
     if (!pending) return;
     cancel();
+    onFinish?.();
     if (typeof dialog.close === 'function') dialog.close();
     else dialog.removeAttribute('open');
+    const active = document.activeElement;
+    // The browser restores the invoking control. Prevent a pointer dismissal
+    // from bringing back the invoker's previous keyboard ring.
+    if (
+      !isKeyboardModality(document) &&
+      active instanceof HTMLElement &&
+      active !== document.body
+    ) {
+      focusElement(active, { modality: 'pointer' });
+    }
   }
 
   function onClosingKeyDown(event: KeyboardEvent) {
@@ -71,9 +105,9 @@ export function closeModalWithMotion(
       (animation) =>
         'transitionProperty' in animation && animation.transitionProperty === 'opacity',
     );
-  if (fade) {
+  if (fade || completion) {
     document.addEventListener('keydown', onClosingKeyDown, true);
-    void fade.finished.then(finish, finish);
+    void Promise.allSettled([fade?.finished, completion]).then(finish);
   } else finish();
   return cancel;
 }

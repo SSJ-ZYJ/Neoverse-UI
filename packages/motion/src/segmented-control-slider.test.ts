@@ -96,6 +96,60 @@ describe('attachSegmentedControlSlider', () => {
     detach();
   });
 
+  test('suppresses a native click after a drag so the origin option cannot reclaim the selection', () => {
+    const { win, track, buttons } = createTrack([
+      { width: 32, left: 0, height: 32 },
+      { width: 32, left: 35, height: 32 },
+    ]);
+    Object.defineProperty(track, 'offsetWidth', { configurable: true, get: () => 67 });
+    Object.defineProperty(track, 'setPointerCapture', { value: () => undefined });
+    Object.defineProperty(track, 'hasPointerCapture', { value: () => false });
+    track.getBoundingClientRect = () =>
+      ({ top: 0, bottom: 32, left: 0, right: 67, width: 67, height: 32, x: 0, y: 0 }) as DOMRect;
+    const clicks: string[] = [];
+    buttons[0]?.addEventListener('click', () => clicks.push('first'));
+    buttons[1]?.addEventListener('click', () => clicks.push('second'));
+
+    const detach = attachSegmentedControlSlider(track);
+    buttons[0]?.dispatchEvent(
+      new win.PointerEvent('pointerdown', {
+        isPrimary: true,
+        button: 0,
+        pointerId: 1,
+        clientX: 10,
+        clientY: 16,
+        bubbles: true,
+      }) as unknown as Parameters<NonNullable<(typeof buttons)[0]>['dispatchEvent']>[0],
+    );
+    win.dispatchEvent(
+      new win.PointerEvent('pointermove', {
+        pointerId: 1,
+        clientX: 60,
+        clientY: 16,
+        bubbles: true,
+      }),
+    );
+    win.dispatchEvent(
+      new win.PointerEvent('pointerup', {
+        pointerId: 1,
+        clientX: 60,
+        clientY: 16,
+        bubbles: true,
+      }),
+    );
+
+    expect(clicks).toEqual(['second']);
+    const nativeClick = new win.MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      detail: 1,
+    });
+    buttons[0]?.dispatchEvent(nativeClick);
+    expect(nativeClick.defaultPrevented).toBe(true);
+    expect(clicks).toEqual(['second']);
+    detach();
+  });
+
   test('commits the destination immediately while an appearance snapshot is active', async () => {
     const { win, track, slider, buttons } = createTrack([
       { width: 32, left: 0, height: 32 },

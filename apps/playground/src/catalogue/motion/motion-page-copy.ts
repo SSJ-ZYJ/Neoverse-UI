@@ -61,7 +61,7 @@ export const motionPageCopy = {
         label: localized('Iris', '光圈展开'),
         summary: localized(
           'Whole-page radial reveal anchored to the launching control or stage center.',
-          '从触发控件中心或舞台原点径向展开整个新页，回退时收拢回原点。',
+          '从触发控件中心或预览区原点径向展开整个新页，回退时收拢回原点。',
         ),
       },
       morph: {

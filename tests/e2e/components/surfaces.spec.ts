@@ -25,7 +25,6 @@ test.describe('surfaces', () => {
         'transition-property',
         'background-color, border-color, box-shadow',
       );
-
       if (adapter === 'Vue') {
         await page.goto('/frame?theme=light&lang=en#controls');
       }
@@ -41,9 +40,9 @@ test.describe('surfaces', () => {
       await expect(surface).toHaveCSS('transition-property', 'zoom');
       await expect(surface).not.toHaveCSS('transition-duration', '0s');
     });
-    test(`${adapter}: selected plates disable spatial animation when motion is reduced`, async ({
-      page,
-    }) => {
+    test(`${adapter}: selected plates disable spatial animation when motion is reduced`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(
         adapter === 'Vue'
@@ -305,7 +304,6 @@ test.describe('surfaces', () => {
       await expect(circle).toHaveCSS('border-radius', '9999px');
       await expect(rounded).toHaveClass(/ui-avatar--rounded/);
       await expect(rounded).toHaveCSS('border-radius', '8px');
-
       // The placeholder icon is a centered neutral glyph, not initials.
       const iconAvatar = page
         .locator(adapter === 'Vue' ? '#data-display [data-avatar-icon]' : '[data-avatar-icon]')
@@ -327,13 +325,17 @@ test.describe('surfaces', () => {
       expect(Math.abs(centering.y)).toBeLessThan(1);
     });
   }
-  test('Vue: empty state exposes its title and creation action', async ({ page }) => {
+  test('Vue: empty state exposes its title and creation action', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#data-display-empty-state');
     const state = page.locator('#data-display-empty-state .ui-empty-state');
     await expect(state.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
     await expect(state.getByRole('button', { name: 'Create project' })).toBeVisible();
   });
-  test('React: empty state exposes its action and accessible title', async ({ page }) => {
+  test('React: empty state exposes its action and accessible title', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/react-fixture?theme=dark&lang=en');
     const state = page.locator('[data-react-adapter="UiEmptyState"]');
     const heading = state.getByRole('heading', { name: 'No projects yet' });
@@ -421,7 +423,6 @@ test.describe('surfaces', () => {
             : '[data-react-adapter="UiDisclosure"]',
         )
         .first();
-
       const summary = disclosure.locator('summary');
       const content = disclosure.locator('.ui-disclosure__content');
       const isOpen = () => disclosure.evaluate((element) => (element as HTMLDetailsElement).open);
@@ -449,16 +450,15 @@ test.describe('surfaces', () => {
     });
   }
 
-  test('React: table, skeleton, timeline and stat card expose semantic markup', async ({
-    page,
-  }) => {
+  test('React: table, skeleton, timeline and stat card expose semantic markup', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/react-fixture?theme=light&lang=en&contract-fixtures=1');
 
     const table = page.locator('[data-react-adapter="UiTable"]');
     await expect(table).toHaveRole('table');
     await expect(table.getByRole('columnheader')).toHaveCount(2);
     await expect(table.getByRole('row')).toHaveCount(2);
-
     await expect(page.locator('[data-react-adapter="UiSkeleton"]')).toHaveAttribute(
       'aria-hidden',
       'true',
@@ -562,7 +562,9 @@ test.describe('surfaces', () => {
     await expect(track).toHaveAttribute('data-visible', 'false');
   });
 
-  test('Vue: stat card and notice keep their labels and actions', async ({ page }) => {
+  test('Vue: stat card and notice keep their labels and actions', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#data-display-stat-card');
     const statCard = page.locator('#data-display-stat-card .ui-stat-card').first();
     await expect(statCard).toBeVisible();

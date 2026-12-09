@@ -136,6 +136,8 @@
   ) {
   background-image:
     var(--neoverse-playground-stage-color-field), var(--neoverse-playground-stage-underlay);
+  background-size: auto;
+  background-repeat: no-repeat;
 }
 
 [data-playground-view='frame'] .playground-material-backdrop--framed {

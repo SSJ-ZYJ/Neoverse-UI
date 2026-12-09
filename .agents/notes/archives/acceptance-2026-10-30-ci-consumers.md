@@ -41,4 +41,4 @@ gh workflow run ci.yml --repo SSJ-ZYJ/Neoverse-UI --ref dev -f cross_browser_onl
 
 消费工作流在各自源码提交后另行远端验收；Slides 仍需建立消费源码基线，Doc 迁移仍需与既有用户修改明确区分。提交、推送和发布不由本记录自动授权。
 
-参考：[GitHub 手动执行前提](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)、[同提交复用工作流](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)、[当前计划](../plans/ui-plan-2026-10-30.md)。
+参考：[GitHub 手动执行前提](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)、[同提交复用工作流](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)、[当前计划](ui-plan-2026-10-30.md)。

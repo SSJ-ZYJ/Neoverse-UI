@@ -19,6 +19,13 @@ import {
 import TokenRow from './TokenRow.vue';
 
 const ColorPalettesExample = lazyComponent(() => import('./ColorPalettesExample.vue'));
+const LayoutPrimitivesExample = lazyComponent(
+  () => import('../layout/LayoutPrimitivesExample.vue'),
+);
+const LayoutQueryExample = lazyComponent(() => import('../layout/LayoutQueryExample.vue'));
+const LayoutSchemaExample = lazyComponent(() => import('../layout/LayoutSchemaExample.vue'));
+const SplitPaneExample = lazyComponent(() => import('../layout/SplitPaneExample.vue'));
+const AppShellExample = lazyComponent(() => import('../layout/AppShellExample.vue'));
 const LayoutRolesExample = lazyComponent(() => import('../layout/LayoutRolesExample.vue'));
 const ProseExample = lazyComponent(() => import('./ProseExample.vue'));
 const ScrollbarViewportExample = lazyComponent(
@@ -133,6 +140,31 @@ export const spacing = withPreload(
       ),
     ),
   [SpacingExample, LayoutRolesExample],
+);
+
+export const layoutPrimitives = withPreload(
+  (locale: Locale): VNode => h(LayoutPrimitivesExample, { locale }),
+  LayoutPrimitivesExample,
+);
+
+export const layoutContainerQuery = withPreload(
+  (locale: Locale): VNode => h(LayoutQueryExample, { locale }),
+  LayoutQueryExample,
+);
+
+export const applicationShell = withPreload(
+  (locale: Locale): VNode => h(AppShellExample, { locale }),
+  AppShellExample,
+);
+
+export const layoutSchema = withPreload(
+  (locale: Locale): VNode => h(LayoutSchemaExample, { locale }),
+  LayoutSchemaExample,
+);
+
+export const layoutSplitPane = withPreload(
+  (locale: Locale): VNode => h(SplitPaneExample, { locale }),
+  SplitPaneExample,
 );
 
 export function radius(locale: Locale): VNode {

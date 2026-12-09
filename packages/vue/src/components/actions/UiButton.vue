@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { markControlPointerFocus } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, useAttrs } from 'vue';
 import type { ButtonProps, ButtonSize, ButtonVariant } from '../../types';
@@ -52,6 +53,7 @@ const classes = computed(() => [
 <template>
   <button
     v-bind="attrs"
+    @pointerdown="markControlPointerFocus"
     data-neoverse-size-motion
     :type="props.type"
     :disabled="props.disabled || props.loading"

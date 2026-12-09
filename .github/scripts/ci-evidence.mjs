@@ -50,6 +50,74 @@ export function verifiedByCi(pull, runs) {
   );
 }
 
+const PUBLICATION_JOBS = [
+  'Validate metadata (Linux)',
+  'Validate release quality (Linux)',
+  'Verify workspace (Linux)',
+  'Verify workspace (Windows)',
+  'Glass optical smoke (Linux)',
+  ...[1, 2, 3].map((shard) => `Browser checks (Linux, shard ${shard}/3)`),
+].map((name) => `Verify workspace / ${name}`);
+
+export function verifiedPublicationRun(pull, run, jobs, repository, tree) {
+  if (
+    !repository ||
+    !/^[0-9a-f]{40}$/.test(tree ?? '') ||
+    pull?.head?.repo?.full_name !== repository ||
+    run?.head_repository?.full_name !== repository ||
+    !verifiedByCi(pull, [run]) ||
+    !Array.isArray(jobs)
+  ) {
+    return false;
+  }
+  const quality = jobs.find(
+    (job) => job?.name === 'Verify workspace / Validate release quality (Linux)',
+  );
+  if (
+    !Array.isArray(quality?.steps) ||
+    !quality.steps.some(
+      (step) =>
+        step?.name === `Verified source tree ${tree}` &&
+        step.status === 'completed' &&
+        step.conclusion === 'success',
+    )
+  ) {
+    return false;
+  }
+  return PUBLICATION_JOBS.every((name) => {
+    const matches = jobs.filter((job) => job?.name === name);
+    return (
+      matches.length === 1 &&
+      matches[0].status === 'completed' &&
+      matches[0].conclusion === 'success'
+    );
+  });
+}
+
+// A version PR's synthetic merge tests the same tree when its head is directly
+// based on the first parent GitHub merged into. Reject stale bases, squash/rebase
+// landings and changed merge trees rather than relying on SHA association alone.
+export function samePublicationTree(landed, candidate, mergedHead) {
+  return (
+    landed?.parents?.length === 2 &&
+    landed.parents[1] === mergedHead &&
+    candidate?.parents?.length === 1 &&
+    candidate.parents[0] === landed.parents[0] &&
+    typeof landed.tree === 'string' &&
+    landed.tree.length > 0 &&
+    landed.tree === candidate.tree
+  );
+}
+
+function gitCommit(sha) {
+  const [tree, ...parents] = execFileSync('git', ['show', '-s', '--format=%T %P', sha], {
+    encoding: 'utf8',
+  })
+    .trim()
+    .split(' ');
+  return { tree, parents };
+}
+
 function ghApi(path) {
   return JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8' }));
 }
@@ -58,6 +126,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const headSha = process.argv[2];
   const { GITHUB_REPOSITORY: repository } = process.env;
   let verified = false;
+  let publicationVerified = false;
   try {
     if (!headSha || !repository) throw new Error('Expected a commit SHA and GITHUB_REPOSITORY');
     const pull = mergedPull(ghApi(`repos/${repository}/commits/${headSha}/pulls`), headSha);
@@ -66,10 +135,26 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         `repos/${repository}/actions/runs?event=pull_request&head_sha=${pull.head.sha}&per_page=100`,
       ).workflow_runs;
       verified = verifiedByCi(pull, runs ?? []);
+      const landed = verified ? gitCommit(headSha) : undefined;
+      if (landed && samePublicationTree(landed, gitCommit(pull.head.sha), pull.head.sha)) {
+        for (const run of runs) {
+          if (!verifiedByCi(pull, [run]) || run.head_repository?.full_name !== repository) continue;
+          const jobs = ghApi(
+            `repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`,
+          ).jobs;
+          if (verifiedPublicationRun(pull, run, jobs, repository, landed.tree)) {
+            publicationVerified = true;
+            console.error(
+              `Reusing publication checks from CI run ${run.id} for tree ${landed.tree}.`,
+            );
+            break;
+          }
+        }
+      }
     }
   } catch (error) {
     console.error(`CI evidence lookup failed: ${error instanceof Error ? error.message : error}`);
-    verified = false;
+    publicationVerified = false;
   }
-  process.stdout.write(`ci-verified=${verified}\n`);
+  process.stdout.write(`ci-verified=${verified}\npublication-ci-verified=${publicationVerified}\n`);
 }

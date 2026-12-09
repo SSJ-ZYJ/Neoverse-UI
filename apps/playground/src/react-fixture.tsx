@@ -1,5 +1,8 @@
+import { installFocusModality } from '@neoverse-ui/overlay-runtime';
 import type { Locale } from './content/playground-content';
 import { applyThemeMode, resolveInitialThemeMode } from './runtime/theme-runtime';
+
+installFocusModality(document);
 
 const locale: Locale =
   new URLSearchParams(window.location.search).get('lang') === 'zh' ? 'zh' : 'en';

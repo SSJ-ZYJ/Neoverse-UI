@@ -53,7 +53,7 @@ export function sourceDigest(file: string): string {
   return digestText(readFileSync(file, 'utf8'));
 }
 
-function structureRegistry(source: string): Set<string> {
+export function structureRegistry(source: string): Set<string> {
   const paths = new Set<string>();
   const parents: Array<{ indent: number; path: string }> = [];
   for (const line of source.split('\n')) {
@@ -71,6 +71,7 @@ function structureRegistry(source: string): Set<string> {
     const path = parent ? `${parent}/${name.replace(/\/$/, '')}` : name.replace(/\/$/, '');
     if (name.endsWith('/')) {
       parents.push({ indent, path });
+      paths.add(path);
     } else {
       paths.add(path);
     }
@@ -152,10 +153,30 @@ function main(): void {
     }
   }
 
+  // Note categories are registered too. A new `.agents/notes/<category>/`
+  // directory must be declared in the structure block first, so process
+  // material cannot accumulate in a folder no reader knows about.
   for (const file of notesFiles) {
     const name = repositoryPath(file);
     if (!statusPattern.test(headerOf(file))) {
       issues.push(`${name}: expected a status line after the title`);
+    }
+    const category = name.split('/').slice(0, 3).join('/');
+    if (name.split('/').length >= 4 && !structure.has(category)) {
+      issues.push(
+        `${name}: note category ${category}/ is not listed in the docs/AGENTS.md structure block`,
+      );
+    }
+    // `audits/` and `plans/` are the working sets: a note lives there while its
+    // conclusion still governs current work. A superseded one is history and
+    // belongs in `archives/`, so the directories stay mechanically distinct.
+    if (
+      (category === '.agents/notes/audits' || category === '.agents/notes/plans') &&
+      !/^Status: adopted$/m.test(headerOf(file))
+    ) {
+      issues.push(
+        `${name}: superseded notes belong in .agents/notes/archives/, not ${category.split('/')[2]}/`,
+      );
     }
   }
 

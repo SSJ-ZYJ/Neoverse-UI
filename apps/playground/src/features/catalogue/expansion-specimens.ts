@@ -87,4 +87,40 @@ export const expansionSpecimens = [
     tags: ['display', 'tag', 'chip', 'selection', 'removal'],
     kind: 'component',
   },
+  {
+    id: 'data-display-tree',
+    preview: interactive.tree,
+    label: localized('Tree', '树形控件'),
+    description: localized(
+      'Multi-level hierarchical tree with expand/collapse, single or multi selection, guide lines, and WAI-ARIA keyboard navigation.',
+      '多级层级树形结构，支持展开收起、单选或多选、层级引导线与 WAI-ARIA 键盘导航。',
+    ),
+    apiNames: ['UiTree'],
+    tags: ['display', 'navigation', 'tree', 'hierarchy', 'keyboard'],
+    kind: 'component',
+  },
+  {
+    id: 'data-display-carousel',
+    preview: interactive.carousel,
+    label: localized('Carousel', '轮播'),
+    description: localized(
+      'CSS scroll-snap carousel for images and cards with touch swipe, keyboard navigation, indicators, and reduced-motion autoplay guards.',
+      '基于 CSS scroll-snap 的图片与内容轮播，支持触摸滑动、键盘导航、分页指示与减少动效自动暂停。',
+    ),
+    apiNames: ['UiCarousel'],
+    tags: ['display', 'carousel', 'media', 'touch', 'slides'],
+    kind: 'component',
+  },
+  {
+    id: 'forms-file-upload',
+    preview: interactive.fileUpload,
+    label: localized('File upload', '文件上传'),
+    description: localized(
+      'File selection, drag-and-drop dropzone, client-side validation, and upload progress/error list with consumer-owned transport.',
+      '文件选择、拖拽投放区、本地校验以及状态与进度列表，实际上传传输由消费端负责。',
+    ),
+    apiNames: ['UiFileUpload'],
+    tags: ['form', 'upload', 'files', 'dropzone', 'validation'],
+    kind: 'component',
+  },
 ] as const satisfies readonly LabSpecimen[];

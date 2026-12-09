@@ -89,8 +89,9 @@
     --neoverse-prose-link-decoration-color: var(--neoverse-prose-link-decoration);
     color: var(--neoverse-prose-link-foreground);
     /* Paint a complete pill-ended underline from three layers: two circular
-       caps at the inline ends and a straight strip between them. Each line
-       fragment keeps both caps when a link wraps. */
+       caps whose edges meet the inline ends and a straight strip between their
+       centers. Each line fragment keeps both caps when a link wraps, and the
+       underline spans the full link box instead of sitting inset. */
     background-image:
       radial-gradient(
         circle at 50% 50%,
@@ -109,14 +110,14 @@
         var(--neoverse-prose-link-decoration-color)
       );
     background-position:
-      left var(--neoverse-prose-link-underline-size) bottom,
-      right var(--neoverse-prose-link-underline-size) bottom,
+      left bottom,
+      right bottom,
       center bottom;
     background-repeat: no-repeat;
     background-size:
       var(--neoverse-prose-link-underline-size) var(--neoverse-prose-link-underline-size),
       var(--neoverse-prose-link-underline-size) var(--neoverse-prose-link-underline-size),
-      calc(100% - (var(--neoverse-prose-link-underline-size) * 3))
+      calc(100% - var(--neoverse-prose-link-underline-size))
       var(--neoverse-prose-link-underline-size);
     padding-block-end: var(--neoverse-prose-link-underline-offset);
     -webkit-box-decoration-break: clone;
@@ -127,8 +128,10 @@
       var(--neoverse-motion-state-easing);
   }
 
-  .neoverse-prose a:focus-visible,
-  :where(.ui-toast__action > :is(a, button):not(.ui-button)):focus-visible {
+  .neoverse-prose a:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])),
+  :where(.ui-toast__action > :is(a, button):not(.ui-button)):focus-visible:not(
+    :where([data-neoverse-focus-origin='pointer'])
+  ) {
     --neoverse-prose-link-decoration-color: var(--neoverse-prose-link-hover-decoration);
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);

@@ -1,12 +1,15 @@
 import {
+  UiCollapse,
   UiDivider,
   UiInput,
   UiInputGroup,
   UiNumberInput,
   UiOTPInput,
   UiProgress,
+  UiReveal,
   UiSlider,
   UiSpinner,
+  UiStagger,
   UiTag,
 } from '@neoverse-ui/react';
 import { useState } from 'react';
@@ -16,6 +19,7 @@ export default function ExpansionSection() {
   const [number, setNumber] = useState<number | null>(6);
   const [code, setCode] = useState('');
   const [tags, setTags] = useState(['Design', 'Motion']);
+  const [collapseOpen, setCollapseOpen] = useState(false);
 
   return (
     <section className="grid gap-4" data-expansion-fixture>
@@ -91,6 +95,33 @@ export default function ExpansionSection() {
             {tag}
           </UiTag>
         ))}
+      </div>
+
+      <div data-react-adapter="UiReveal" data-contract-declarative-reveal>
+        <UiReveal variant="rise" once>
+          <p className="text-body-sm text-secondary">Scroll reveal runtime fixture</p>
+        </UiReveal>
+      </div>
+
+      <div data-react-adapter="UiStagger" data-contract-declarative-stagger>
+        <UiStagger as="ul" variant="rise" step={35} className="flex gap-2">
+          <li>Alpha</li>
+          <li>Beta</li>
+        </UiStagger>
+      </div>
+
+      <div data-react-adapter="UiCollapse" data-contract-declarative-collapse>
+        <button
+          type="button"
+          data-declarative-collapse-toggle
+          aria-expanded={collapseOpen}
+          onClick={() => setCollapseOpen((value) => !value)}
+        >
+          Toggle collapse
+        </button>
+        <UiCollapse open={collapseOpen} data-declarative-collapse-panel>
+          <p className="text-body-sm text-secondary">Collapsible region content</p>
+        </UiCollapse>
       </div>
     </section>
   );

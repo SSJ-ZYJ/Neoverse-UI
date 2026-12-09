@@ -53,13 +53,13 @@ export const controlClusterPresets = [
   {
     id: 'default-workspace',
     label: localized('Default Workspace', '默认工作区'),
-    props: { compact: false, showStatus: true, surface: 'glass-subtle' },
+    props: { compact: false, showStatus: true, surface: 'auto' },
     state: { mode: 'focus' },
   },
   {
     id: 'compact-workspace',
     label: localized('Compact Workspace', '紧凑工作区'),
-    props: { compact: true, showStatus: false, surface: 'elevated' },
+    props: { compact: true, showStatus: false, surface: 'auto' },
     state: { mode: 'review' },
   },
 ] as const satisfies readonly CompositionPreset<
@@ -87,13 +87,13 @@ export const floatingToolbarPresets = [
   {
     id: 'standard-toolbar',
     label: localized('Standard Toolbar', '标准工具栏'),
-    props: { compact: false, showActions: true, surface: 'glass-immersive' },
+    props: { compact: false, showActions: true, surface: 'auto' },
     state: { mode: 'canvas' },
   },
   {
     id: 'compact-toolbar',
     label: localized('Compact Toolbar', '紧凑工具栏'),
-    props: { compact: true, showActions: false, surface: 'glass-subtle' },
+    props: { compact: true, showActions: false, surface: 'auto' },
     state: { mode: 'inspect' },
   },
 ] as const satisfies readonly CompositionPreset<
@@ -144,13 +144,13 @@ export const projectCardPresets = [
   {
     id: 'detailed-card',
     label: localized('Detailed Card', '详细卡片'),
-    props: { content: 'detailed', status: 'in-progress', progress: 68, surface: 'glass-elevated' },
+    props: { content: 'detailed', status: 'in-progress', progress: 68, surface: 'auto' },
     state: {},
   },
   {
     id: 'overview-card',
     label: localized('Overview Card', '概览卡片'),
-    props: { content: 'overview', status: 'needs-review', progress: 40, surface: 'elevated' },
+    props: { content: 'overview', status: 'needs-review', progress: 40, surface: 'auto' },
     state: {},
   },
 ] as const satisfies readonly CompositionPreset<
@@ -166,13 +166,13 @@ export const docsToolbarPresets = [
   {
     id: 'reading-toolbar',
     label: localized('Reading Toolbar', '阅读工具栏'),
-    props: { compact: false, showActions: true, surface: 'glass-subtle' },
+    props: { compact: false, showActions: true, surface: 'auto' },
     state: { mode: 'read' },
   },
   {
     id: 'editing-toolbar',
     label: localized('Editing Toolbar', '编辑工具栏'),
-    props: { compact: true, showActions: false, surface: 'glass-elevated' },
+    props: { compact: true, showActions: false, surface: 'auto' },
     state: { mode: 'edit' },
   },
 ] as const satisfies readonly CompositionPreset<

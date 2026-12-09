@@ -1,3 +1,4 @@
+import { markControlPointerFocus } from '@neoverse-ui/overlay-runtime';
 import { type ControlSurfacePreset, getSurfaceClass } from '@neoverse-ui/tokens';
 import type {
   ButtonHTMLAttributes,
@@ -131,6 +132,10 @@ export function UiIconButton(props: UiIconButtonProps) {
         data-surface={surface}
         className={classes}
         onClick={handleClick}
+        onPointerDown={(event) => {
+          markControlPointerFocus(event);
+          anchorProps.onPointerDown?.(event);
+        }}
       >
         {content}
       </a>
@@ -145,6 +150,10 @@ export function UiIconButton(props: UiIconButtonProps) {
   return (
     <button
       {...buttonProps}
+      onPointerDown={(event) => {
+        markControlPointerFocus(event);
+        buttonProps.onPointerDown?.(event);
+      }}
       data-neoverse-size-motion=""
       ref={ref as Ref<HTMLButtonElement>}
       type={type}

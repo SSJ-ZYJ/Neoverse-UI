@@ -2,7 +2,10 @@
 
 Status: adopted
 
-The component matrix is the maturity baseline for Neoverse-UI 0.3.x. The machine-readable source of truth lives in `contracts/component-matrix.json`; this document explains the policy and presents the current state.
+The material role none identifies layout-only components that apply no surface
+recipe. It cannot be combined with another material responsibility.
+
+The component matrix is the maturity baseline for the current Neoverse-UI source. The machine-readable source of truth lives in `contracts/component-matrix.json`; this document explains the policy and presents the current state.
 
 ## Contract pipeline
 
@@ -41,6 +44,12 @@ Column values:
 | `UiAction` | Canonical Shared | Stable | Stable | Stable | Stable | Stable | Stable | Validated | Release | Validated |
 | `UiSurface` | Canonical Shared | Stable | Stable | Stable | Stable | Stable | Stable | Validated | Release | Validated |
 | `UiCard` | Canonical Shared | Stable | Stable | Stable | Stable | Stable | Stable | Validated | Release | Validated |
+| `UiGrid` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
+| `UiGridItem` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
+| `UiSplitPane` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
+| `UiStack` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
+| `UiContainer` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
+| `UiAppShell` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
 | `UiCheckbox` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
 | `UiRadioGroup` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
 | `UiSwitch` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
@@ -55,6 +64,9 @@ Column values:
 | `UiPagination` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
 | `UiEmptyState` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
 | `UiPresence` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
+| `UiReveal` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
+| `UiStagger` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
+| `UiCollapse` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
 | `UiPopover` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Validated |
 | `UiDialog` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
 | `UiDrawer` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
@@ -101,6 +113,9 @@ Column values:
 | `UiScrollArea` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
 | `UiDataTable` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
 | `UiDatePicker` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
+| `UiTree` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
+| `UiCarousel` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
+| `UiFileUpload` | Canonical Shared | Consumer Validation | Stable | Stable | Stable | Stable | Stable | Validated | Playground | Pending |
 
 The existing Stable / Release / Consumer statuses above retain previously established Vue or shared-component evidence. They do not certify the newly added React adapters in real products. `reactValidation` in the machine-readable matrix separately records their browser runtime as validated and their release visual / real consumer validation as pending. See [framework parity](framework-parity.md) for scope and evidence.
 
@@ -119,7 +134,7 @@ matrix row and fail on both platforms; they were not updated to hide that drift.
 
 ## Change policy
 
-`UiInput type="number"` includes shared token-driven increment/decrement buttons in Vue and React. `tests/e2e/forms.spec.ts` covers bounds, steps, locked states, text/selection state and Field composition. Real Vue consumption is validated in Slides search and filters; real React product consumption and independent React form release visuals remain pending.
+`UiInput type="number"` includes shared token-driven increment/decrement buttons in Vue and React. `tests/e2e/components/forms.spec.ts` covers bounds, steps, locked states, text/selection state and Field composition. Real Vue consumption is validated in Slides search and filters; real React product consumption and independent React form release visuals remain pending.
 
 A new public component must be added to the matrix in the same change that exports it. Canonical Shared components cannot be marked complete while either Vue or React is missing, and every Canonical Shared React adapter must appear in the browser runtime fixture. A component cannot be promoted to Stable without release visual coverage and real consumer validation.
 

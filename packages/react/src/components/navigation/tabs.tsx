@@ -53,7 +53,10 @@ export function UiTabs({
     const track = trackRef.current;
     const indicator = indicatorRef.current;
     if (!track || !indicator) return;
-    return attachSelectionIndicator(track, indicator, '[role="tab"][aria-selected="true"]');
+    return attachSelectionIndicator(track, indicator, '[role="tab"][aria-selected="true"]', {
+      draggable: true,
+      optionSelector: '[role="tab"]:not(:disabled)',
+    });
   }, []);
   const enabled = options.flatMap((item, index) => (item.disabled ? [] : [index]));
   const requested = value ?? internal;

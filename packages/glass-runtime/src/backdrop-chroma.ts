@@ -28,6 +28,10 @@ export type ChromaOccluder = {
   width: number;
   height: number;
   radius: number;
+  centerX?: number;
+  centerY?: number;
+  basis?: Basis2D;
+  rotated?: boolean;
 };
 
 export const paintBackdropChroma = (
@@ -62,13 +66,39 @@ export const paintBackdropChroma = (
   for (const occluder of occluders) {
     context.beginPath();
     context.rect(0, 0, viewport.width, viewport.height);
-    context.roundRect(
-      occluder.left - viewport.left,
-      occluder.top - viewport.top,
-      occluder.width,
-      occluder.height,
-      occluder.radius,
-    );
+    if (
+      occluder.rotated &&
+      occluder.basis &&
+      occluder.centerX !== undefined &&
+      occluder.centerY !== undefined
+    ) {
+      context.save();
+      context.translate(occluder.centerX - viewport.left, occluder.centerY - viewport.top);
+      context.transform(
+        occluder.basis[0],
+        occluder.basis[1],
+        occluder.basis[2],
+        occluder.basis[3],
+        0,
+        0,
+      );
+      context.roundRect(
+        -occluder.width / 2,
+        -occluder.height / 2,
+        occluder.width,
+        occluder.height,
+        occluder.radius,
+      );
+      context.restore();
+    } else {
+      context.roundRect(
+        occluder.left - viewport.left,
+        occluder.top - viewport.top,
+        occluder.width,
+        occluder.height,
+        occluder.radius,
+      );
+    }
     context.clip('evenodd');
   }
   let x: number;
@@ -117,6 +147,16 @@ export const paintBackdropChroma = (
     const lowerRight = corner === 1;
     const cx = lowerRight ? x + width : x;
     const cy = lowerRight ? y + height + style.pointer[2] : y;
+    if (!style.rotated) {
+      const { left, top, right, bottom } = style.clipRect;
+      const worldX = cx + viewport.left;
+      const worldY = cy + viewport.top;
+      const dx = Math.max(left - worldX, worldX - right, 0);
+      const dy = Math.max(top - worldY, worldY - bottom, 0);
+      // The gradient is transparent outside its circle. Leave a rasterization
+      // margin at the clip boundary and do not submit invisible strokes.
+      if (dx * dx + dy * dy > (reach + 1) ** 2) continue;
+    }
     const gradient = context.createRadialGradient(cx, cy, 0, cx, cy, reach);
     gradient.addColorStop(0, 'rgb(255 0 0)');
     if (lowerRight && cornerBoost > 0) {

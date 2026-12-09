@@ -38,6 +38,9 @@ export default defineConfig({
     },
     {
       name: 'mobile',
+      ...(process.env.NEOVERSE_UI_E2E_ALL_VIEWPORTS === '1'
+        ? {}
+        : { grepInvert: /@desktop-baseline\b/ }),
       use: {
         ...devices['Desktop Chrome'],
         baseURL: playgroundBaseUrl,

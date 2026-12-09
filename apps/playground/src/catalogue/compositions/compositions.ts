@@ -1,3 +1,4 @@
+import { UiGrid } from '@neoverse-ui/vue';
 import { h, type VNode } from 'vue';
 import { lazyComponent, withPreload } from '../../app/lazy-component';
 import { type Locale, localized } from '../../content/playground-content';
@@ -37,16 +38,23 @@ const DocsToolbar = lazyComponent(() => import('./scenes/DocsToolbar.vue'));
 const FloatingToolbar = lazyComponent(() => import('./scenes/FloatingToolbar.vue'));
 const GiscusTheme = lazyComponent(() => import('./scenes/GiscusTheme.vue'));
 const ProjectCard = lazyComponent(() => import('./scenes/ProjectCard.vue'));
+const DataManagementScene = lazyComponent(() => import('./scenes/DataManagementScene.vue'));
+const FormsAuthScene = lazyComponent(() => import('./scenes/FormsAuthScene.vue'));
+const MediaGalleryScene = lazyComponent(() => import('./scenes/MediaGalleryScene.vue'));
+const WorkspaceLayoutScene = lazyComponent(() => import('./scenes/WorkspaceLayoutScene.vue'));
+const SettingsPanelScene = lazyComponent(() => import('./scenes/SettingsPanelScene.vue'));
 
 export const standardComposition = withPreload(
   (locale: Locale): VNode =>
     h(
-      'div',
+      UiGrid,
       {
-        class: 'grid w-full min-w-0 items-start gap-grid lg:grid-cols-2',
+        columns: { base: 1, lg: 2 },
+        gap: 4,
+        class: 'w-full items-start',
         'data-composition-mode': 'glass',
       },
-      [h(ControlCluster, { locale }), h(ProjectCard, { locale })],
+      { default: () => [h(ControlCluster, { locale }), h(ProjectCard, { locale })] },
     ),
   [ControlCluster, ProjectCard],
 );
@@ -174,4 +182,29 @@ export const giscus = withPreload(
 export const consumerParity = withPreload(
   (locale: Locale): VNode => h(ConsumerParityModule, { locale }),
   ConsumerParityModule,
+);
+
+export const dataManagement = withPreload(
+  (locale: Locale): VNode => h(DataManagementScene, { locale }),
+  DataManagementScene,
+);
+
+export const formsAuth = withPreload(
+  (locale: Locale): VNode => h(FormsAuthScene, { locale }),
+  FormsAuthScene,
+);
+
+export const mediaGallery = withPreload(
+  (locale: Locale): VNode => h(MediaGalleryScene, { locale }),
+  MediaGalleryScene,
+);
+
+export const workspaceLayout = withPreload(
+  (locale: Locale): VNode => h(WorkspaceLayoutScene, { locale }),
+  WorkspaceLayoutScene,
+);
+
+export const settingsPanel = withPreload(
+  (locale: Locale): VNode => h(SettingsPanelScene, { locale }),
+  SettingsPanelScene,
 );

@@ -1,14 +1,17 @@
-import { syncCaretFlight } from '@neoverse-ui/motion';
+import { prefersReducedMotion, syncCaretFlight } from '@neoverse-ui/motion';
 import type * as React from 'react';
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 // The terminal keeps a narrow, fixed-width bar while it glides.
-function caretOrigin(glyph: HTMLElement): number {
-  return glyph.closest?.('.ui-terminal-prompt__caret')?.getBoundingClientRect().left ?? 0;
+function caretFrame(glyph: HTMLElement): { left: number; scaleX: number } {
+  const frame = glyph.closest?.<HTMLElement>('.ui-terminal-prompt__caret');
+  if (!frame) return { left: 0, scaleX: 1 };
+  const rect = frame.getBoundingClientRect();
+  const scaleX = frame.offsetWidth > 0 && rect.width > 0 ? rect.width / frame.offsetWidth : 1;
+  return { left: rect.left, scaleX };
 }
 
 const holdTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
-const lastText = new WeakMap<HTMLElement, string>();
 const shortestGlide = 80;
 
 export const useCaretLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -56,21 +59,19 @@ function applyGlide(glyph: HTMLElement, dx: number): void {
 export function slideCaret(
   glyph: HTMLElement | null | undefined,
   previousLeft: number | null,
-  text: string,
   scrolled: boolean,
 ): number | null {
   if (!glyph) return null;
-  const origin = caretOrigin(glyph);
-  const renderedLeft = glyph.getBoundingClientRect().left - origin;
+  const origin = caretFrame(glyph);
+  const renderedLeft = (glyph.getBoundingClientRect().left - origin.left) / origin.scaleX;
   glyph.style.transition = 'none';
   glyph.style.transform = 'none';
   glyph.style.width = '';
-  const left = glyph.getBoundingClientRect().left - origin;
-  const edited = lastText.get(glyph) !== text;
-  lastText.set(glyph, text);
+  const left = (glyph.getBoundingClientRect().left - origin.left) / origin.scaleX;
   const activeOffset = renderedLeft - left;
   const visualPrevious = previousLeft === null ? null : previousLeft + activeOffset;
-  const dx = visualPrevious === null || scrolled || edited ? 0 : visualPrevious - left;
+  const dx =
+    visualPrevious === null || scrolled || prefersReducedMotion() ? 0 : visualPrevious - left;
   applyGlide(glyph, dx);
   return left;
 }
@@ -171,7 +172,7 @@ export function useCaretMotion(
       scrollTop !== lastScrollTop.current ||
       width !== lastWidth.current;
     if (mode === 'terminal') {
-      left.current = slideCaret(glyph.current, left.current, text, reset);
+      left.current = slideCaret(glyph.current, left.current, reset);
     } else {
       syncCaretFlight(glyph.current, text, reset);
     }

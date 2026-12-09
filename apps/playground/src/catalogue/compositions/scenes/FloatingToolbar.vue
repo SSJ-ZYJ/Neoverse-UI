@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiButton, UiIconButton, UiSegmentedControl, UiSurface } from '@neoverse-ui/vue';
+import { UiButton, UiIconButton, UiSegmentedControl, UiStack, UiSurface } from '@neoverse-ui/vue';
 import { computed, ref, watch } from 'vue';
 import { localize, moduleCopy } from '../../../content/playground-content';
 import type { LabModuleProps } from '../../../features/catalogue/types';
@@ -17,7 +17,7 @@ const props = withDefaults(
   { configuration: () => floatingToolbarPresets[0].props },
 );
 const mode = defineModel<FloatingToolbarMode>({ default: floatingToolbarPresets[0].state.mode });
-const actions = ref<HTMLElement | null>(null);
+const actions = ref<{ $el?: unknown } | null>(null);
 const fallback = ref<{ $el?: unknown } | null>(null);
 // Hiding can unmount the control that owns focus when an activation does not
 // move focus itself, such as a platform-level click or assistant action.
@@ -25,7 +25,7 @@ watch(
   () => props.configuration.showActions,
   (showActions) => {
     if (showActions) return;
-    focusAfterRemoval(actions.value, elementOf(fallback.value), document.activeElement);
+    focusAfterRemoval(elementOf(actions.value), elementOf(fallback.value), document.activeElement);
   },
   { flush: 'pre' },
 );
@@ -52,15 +52,18 @@ function selectMode(value: string): void {
     role="toolbar"
     :aria-label="localize(copy.modesLabel, props.locale)"
   >
-    <div
-      class="flex flex-wrap items-center justify-between"
-      :class="props.configuration.compact ? 'gap-2' : 'gap-3'"
+    <UiStack
+      direction="row"
+      :gap="props.configuration.compact ? 2 : 3"
+      class="flex-wrap items-center justify-between"
     >
-      <div
-        class="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+      <UiStack
+        direction="row"
+        :gap="2"
+        class="flex-1 flex-wrap items-center"
         :class="props.configuration.compact ? 'basis-auto' : 'basis-full md:basis-auto'"
       >
-        <div class="flex items-center gap-1">
+        <UiStack direction="row" :gap="1" class="items-center">
           <UiIconButton variant="ghost" size="sm" :label="localize(copy.highlight, props.locale)">
             <LabIcon name="spark" />
           </UiIconButton>
@@ -78,7 +81,7 @@ function selectMode(value: string): void {
           >
             <LabIcon name="menu" />
           </UiIconButton>
-        </div>
+        </UiStack>
         <div :class="props.configuration.compact ? 'shrink-0' : 'basis-full md:basis-auto'">
           <UiSegmentedControl
             :model-value="mode"
@@ -89,12 +92,14 @@ function selectMode(value: string): void {
             @update:model-value="selectMode"
           />
         </div>
-      </div>
+      </UiStack>
 
-      <div
+      <UiStack
         v-if="props.configuration.showActions"
         ref="actions"
-        class="flex items-center gap-2"
+        direction="row"
+        :gap="2"
+        class="items-center"
         :class="{ 'w-full md:w-auto': !props.configuration.compact }"
         data-specimen-extra-actions
       >
@@ -104,7 +109,7 @@ function selectMode(value: string): void {
         <UiButton size="sm">
           {{ localize(copy.publish, props.locale) }}
         </UiButton>
-      </div>
-    </div>
+      </UiStack>
+    </UiStack>
   </UiSurface>
 </template>

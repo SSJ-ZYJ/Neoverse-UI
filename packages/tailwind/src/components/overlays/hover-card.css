@@ -12,7 +12,7 @@
     cursor: default;
   }
 
-  .ui-hover-card__trigger:focus-visible {
+  .ui-hover-card__trigger:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }

@@ -398,3 +398,186 @@ test('control surface scales step smoothly from medium to large without altering
   expect(largeItem.fontSize).toBeCloseTo(14, 1);
   expect(largeSurface.height).toBeGreaterThan(mediumSurface.height);
 });
+
+for (const fixture of [
+  { framework: 'Vue', path: '/frame?theme=light&lang=en#layout-primitives' },
+  { framework: 'React', path: '/react-fixture?theme=light&lang=en&contract-fixtures=1' },
+]) {
+  test(`${fixture.framework} readers retain card order and can use the layout at each breakpoint`, async ({
+    page,
+  }) => {
+    await page.goto(fixture.path, { waitUntil: 'domcontentloaded' });
+    const root = page.locator('[data-contract-layout]');
+    const fixed = root.locator('[data-contract-layout-fixed]');
+    const auto = root.locator('[data-contract-layout-auto]');
+    const stack = root.locator('[data-contract-layout-stack]');
+    await expect(fixed.getByRole('button')).toHaveCount(3);
+    const stressTile = auto.locator(':scope > *').last();
+    const previousText = await stressTile.evaluate((el) => {
+      const node = el.lastElementChild ?? el;
+      const original = node.textContent;
+      node.textContent = 'UnbrokenLayoutIdentifier'.repeat(3);
+      return original;
+    });
+    for (const width of [320, 767, 768, 769, 1279, 1280, 1281, 1440, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      // Some engines reserve a native scrollbar on the frame document, so
+      // their media query viewport can be narrower than window.innerWidth.
+      const matches = await page.evaluate(() => ({
+        md: matchMedia('(min-width: 48rem)').matches,
+        xl: matchMedia('(min-width: 80rem)').matches,
+      }));
+      await expect
+        .poll(() =>
+          fixed.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length),
+        )
+        .toBe(matches.xl ? 3 : matches.md ? 2 : 1);
+      await expect(stack).toHaveCSS('flex-direction', matches.md ? 'row' : 'column');
+      const noOverflow = await auto.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+      expect(noOverflow).toBe(true);
+    }
+    await stressTile.evaluate((el, value) => {
+      (el.lastElementChild ?? el).textContent = value;
+    }, previousText);
+    await fixed.getByRole('button').first().focus();
+    await page.keyboard.press('Tab');
+    await expect(fixed.getByRole('button').nth(1)).toBeFocused();
+    await expect(root).toHaveCSS('box-shadow', 'none');
+  });
+}
+
+for (const fixture of [
+  { framework: 'Vue', path: '/frame?theme=light&lang=en#layout-split-pane' },
+  { framework: 'React', path: '/react-fixture?theme=light&lang=en&contract-fixtures=1' },
+]) {
+  test(`${fixture.framework} split pane resizes via pointer and keyboard, clamps minimums, restores on Enter/double-click, and stacks narrowly`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(fixture.path, { waitUntil: 'domcontentloaded' });
+    const splitRoot = page.locator('[data-contract-split-pane-root]').first();
+    await expect(splitRoot).toBeVisible();
+    const separator = splitRoot.getByRole('separator');
+    await expect(separator).toBeVisible();
+    await expect(separator).toHaveAttribute('aria-valuenow', '38');
+
+    await separator.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(separator).toHaveAttribute('aria-valuenow', '42');
+    await page.keyboard.press('End');
+    await expect(separator).toHaveAttribute('aria-valuenow', '75');
+    await page.keyboard.press('Home');
+    await expect(separator).toHaveAttribute('aria-valuenow', '20');
+    await page.keyboard.press('Enter');
+    await expect(separator).toHaveAttribute('aria-valuenow', '38');
+
+    const rootBox = await splitRoot.boundingBox();
+    const sepBox = await separator.boundingBox();
+    expect(rootBox).not.toBeNull();
+    expect(sepBox).not.toBeNull();
+    if (rootBox && sepBox) {
+      const startX = sepBox.x + sepBox.width / 2;
+      const startY = sepBox.y + sepBox.height / 2;
+      await page.mouse.move(startX, startY);
+      await page.mouse.down();
+      await page.mouse.move(rootBox.x + rootBox.width * 0.62, startY);
+      await page.mouse.up();
+      const afterDrag = Number(await separator.getAttribute('aria-valuenow'));
+      expect(afterDrag).toBeGreaterThanOrEqual(55);
+      expect(afterDrag).toBeLessThanOrEqual(70);
+
+      await separator.dblclick();
+      await expect(separator).toHaveAttribute('aria-valuenow', '38');
+    }
+
+    if (fixture.framework === 'React') {
+      await page.setViewportSize({ width: 520, height: 900 });
+      await expect(separator).toBeHidden();
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await expect(separator).toBeVisible();
+      await expect(separator).toHaveAttribute('aria-valuenow', '38');
+    }
+  });
+}
+
+test('Vue split pane keeps the top and bottom ratio and applies horizontal stack thresholds @desktop-baseline', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/?theme=light&lang=en#layout-split-pane', { waitUntil: 'domcontentloaded' });
+  const example = page.locator('#layout-split-pane [data-contract-split-pane]');
+  const root = example.locator('[data-contract-split-pane-root]');
+  const divider = root.locator('.ui-split-pane__handle');
+  const orientation = example.locator('[data-contract-split-orientation]');
+  const stack = example.locator('[data-contract-split-stack]');
+  const settle = () =>
+    expect
+      .poll(() => example.evaluate((element) => element.getAnimations({ subtree: true }).length))
+      .toBe(0);
+  await expect(divider).toBeVisible();
+
+  await stack.getByRole('radio').nth(2).click();
+  await expect(divider).toBeHidden();
+  await settle();
+  await stack.getByRole('radio').nth(1).click();
+  await expect(divider).toBeVisible();
+  await settle();
+
+  await orientation.getByRole('radio').nth(1).click();
+  await expect(divider).toBeVisible();
+  await settle();
+  await expect(stack.getByRole('radio').first()).toBeDisabled();
+  await expect(example.locator('[data-split-stack-hint]')).toBeVisible();
+
+  const geometry = await root.evaluate((element) => {
+    const style = getComputedStyle(element);
+    const panes = Array.from(element.querySelectorAll('.ui-split-pane__pane')).map((pane) =>
+      pane.getBoundingClientRect(),
+    );
+    const handle = element.querySelector('.ui-split-pane__handle')?.getBoundingClientRect();
+    const rootBox = element.getBoundingClientRect();
+    const gap = Number.parseFloat(style.rowGap) || 0;
+    const available = rootBox.height - (handle?.height ?? 0) - gap * 2;
+    const primary = panes[0];
+    const secondary = panes[1];
+    if (!primary || !secondary) throw new Error('Missing split pane geometry');
+    return {
+      height: rootBox.height,
+      primaryRatio: primary.height / available,
+      sameWidth: Math.abs(primary.width - secondary.width) <= 1,
+      primaryBottom: primary.bottom,
+      secondaryTop: secondary.top,
+    };
+  });
+  expect(geometry.height).toBeCloseTo(352, 0);
+  expect(geometry.primaryRatio).toBeCloseTo(0.38, 2);
+  expect(geometry.sameWidth).toBe(true);
+  expect(geometry.secondaryTop).toBeGreaterThan(geometry.primaryBottom);
+});
+
+test('Vue layout primitives hide children outside the container visibility range @desktop-baseline', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/frame?theme=light&lang=en#layout-primitives', {
+    waitUntil: 'domcontentloaded',
+  });
+  const sandbox = page.locator('[data-contract-layout-sandbox]');
+  const showFromMd = sandbox.locator('[data-nv-container-show-from="md"]');
+  const hideFromMd = sandbox.locator('[data-nv-container-hide-from="md"]');
+  await expect(showFromMd).toBeVisible();
+  await expect(hideFromMd).toBeHidden();
+
+  await sandbox
+    .locator('input[type="range"]')
+    .first()
+    .evaluate((element, value) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(element, value);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    }, '30');
+
+  await expect(showFromMd).toBeHidden();
+  await expect(hideFromMd).toBeVisible();
+});

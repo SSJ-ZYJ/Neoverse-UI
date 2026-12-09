@@ -1,0 +1,204 @@
+@layer components {
+  .ui-tree {
+    display: grid;
+    gap: var(--neoverse-tree-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-inline-size: 0;
+  }
+
+  .ui-tree__group {
+    display: grid;
+    gap: var(--neoverse-tree-gap);
+    margin: 0;
+    padding: 0;
+    padding-inline-start: var(--neoverse-tree-indent);
+    list-style: none;
+    min-inline-size: 0;
+  }
+
+  .ui-tree--lines .ui-tree__group {
+    margin-inline-start: calc(var(--neoverse-tree-toggle-size) / 2);
+    padding-inline-start: calc(
+      var(--neoverse-tree-indent) -
+      (var(--neoverse-tree-toggle-size) / 2)
+    );
+    border-inline-start: var(--neoverse-tree-guide-width) solid var(--neoverse-tree-guide-color);
+  }
+
+  .ui-tree__item {
+    display: grid;
+    gap: var(--neoverse-tree-gap);
+    min-inline-size: 0;
+    outline: none;
+  }
+
+  .ui-tree__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--neoverse-space-2);
+    min-block-size: var(--neoverse-tree-row-min-height);
+    padding-block: var(--neoverse-tree-row-padding-block);
+    padding-inline: var(--neoverse-tree-row-padding-inline);
+    border-radius: var(--neoverse-tree-row-radius);
+    color: var(--neoverse-tree-foreground);
+    font-size: var(--neoverse-typography-body-sm-size);
+    line-height: var(--neoverse-typography-body-sm-line-height);
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    transition:
+      background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing),
+      color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-tree__item:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) > .ui-tree__row {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: var(--neoverse-focus-ring-offset);
+  }
+
+  @media (hover: hover) {
+    .ui-tree__item:not([aria-disabled='true']) > .ui-tree__row:hover {
+      background-color: var(--neoverse-tree-hover-background);
+    }
+  }
+
+  .ui-tree__item:not([aria-disabled='true']) > .ui-tree__row:active {
+    background-color: var(--neoverse-tree-active-background);
+  }
+
+  .ui-tree__item[aria-selected='true'] > .ui-tree__row {
+    background-color: var(--neoverse-tree-selected-background);
+    color: var(--neoverse-tree-selected-foreground);
+    font-weight: var(--neoverse-font-weight-medium);
+  }
+
+  .ui-tree__item[aria-disabled='true'] > .ui-tree__row {
+    cursor: not-allowed;
+    opacity: var(--neoverse-tree-disabled-opacity);
+  }
+
+  .ui-tree__toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    inline-size: var(--neoverse-tree-toggle-size);
+    block-size: var(--neoverse-tree-toggle-size);
+    padding: 0;
+    border: 0;
+    border-radius: var(--neoverse-radius-xs);
+    background: transparent;
+    color: var(--neoverse-color-text-muted);
+    cursor: pointer;
+    transition:
+      color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+      background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-tree__toggle[disabled] {
+    cursor: not-allowed;
+  }
+
+  .ui-tree__toggle--spacer {
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .ui-tree__chevron {
+    inline-size: var(--neoverse-tree-chevron-size);
+    block-size: var(--neoverse-tree-chevron-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+  }
+
+  .ui-tree__item[aria-expanded='true'] > .ui-tree__row .ui-tree__chevron {
+    transform: rotate(90deg);
+  }
+
+  .ui-tree__content {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    flex: 1 1 auto;
+  }
+
+  .ui-tree__label {
+    overflow-wrap: anywhere;
+  }
+
+  .ui-tree__description {
+    color: var(--neoverse-tree-description-foreground);
+    font-size: var(--neoverse-typography-caption-size);
+    line-height: var(--neoverse-typography-caption-line-height);
+    font-weight: var(--neoverse-font-weight-normal);
+  }
+
+  @media (pointer: coarse) {
+    .ui-tree__toggle:not(.ui-tree__toggle--spacer)::after {
+      content: '';
+      position: absolute;
+      inset: calc(var(--neoverse-space-2) * -1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-tree__row,
+    .ui-tree__toggle,
+    .ui-tree__chevron {
+      transition: none;
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *).ui-tree {
+      --neoverse-tree-hover-background: var(--neoverse-material-solid-hover);
+      --neoverse-tree-selected-background: var(--neoverse-navigation-solid-selection-fill);
+      --neoverse-tree-selected-foreground: var(--neoverse-material-solid-selection-text);
+      --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *).ui-tree {
+      --neoverse-tree-hover-background: var(--neoverse-material-frosted-hover);
+      --neoverse-tree-selected-background: var(--neoverse-navigation-frosted-selection-fallback);
+      --neoverse-tree-selected-foreground: var(--neoverse-material-frosted-selection-text);
+      --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
+
+      @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
+        --neoverse-tree-selected-background: var(--neoverse-navigation-frosted-selection-fill);
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      :where(:scope, :scope *).ui-tree {
+        --neoverse-tree-selected-background: var(--neoverse-navigation-frosted-selection-fallback);
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ui-tree__item[aria-selected='true'] > .ui-tree__row {
+      background-color: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+
+    .ui-tree__item[aria-selected='true'] > .ui-tree__row .ui-tree__toggle,
+    .ui-tree__item[aria-selected='true'] > .ui-tree__row .ui-tree__description {
+      color: HighlightText;
+    }
+  }
+}

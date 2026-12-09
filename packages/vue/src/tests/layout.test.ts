@@ -199,8 +199,8 @@ describe('date picker', () => {
       global: { stubs: { teleport: true } },
     });
     await wrapper.get('.ui-date-picker__field').trigger('click');
-    expect(wrapper.get('.ui-date-picker__month').text()).toBe('November 2026');
+    expect(wrapper.get('[aria-label="Month"]').text()).toBe('November');
     await wrapper.get('[aria-label="Next month"]').trigger('click');
-    expect(wrapper.get('.ui-date-picker__month').text()).toBe('December 2026');
+    expect(wrapper.get('[aria-label="Month"]').text()).toBe('December');
   });
 });

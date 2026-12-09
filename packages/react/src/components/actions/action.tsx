@@ -1,3 +1,4 @@
+import { markControlPointerFocus } from '@neoverse-ui/overlay-runtime';
 import { type ControlSurfacePreset, getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type AnchorHTMLAttributes,
@@ -136,6 +137,11 @@ export function UiAction({
     </>
   );
 
+  const handlePointerDown: PointerEventHandler<HTMLElement> = (event) => {
+    markControlPointerFocus(event);
+    onPointerDown?.(event);
+  };
+
   if (asChild) {
     const child = Children.only(children);
     if (!isValidElement<SlottableElementProps>(child)) {
@@ -155,7 +161,7 @@ export function UiAction({
       childOnClick?.(event);
     };
     const handleChildPointerDown: PointerEventHandler<HTMLElement> = (event) => {
-      onPointerDown?.(event);
+      handlePointerDown(event);
       childOnPointerDown?.(event);
     };
 
@@ -182,7 +188,7 @@ export function UiAction({
         data-surface={surface}
         className={classes}
         onClick={onClick}
-        onPointerDown={onPointerDown}
+        onPointerDown={handlePointerDown}
       >
         {renderContent(children)}
       </button>
@@ -198,7 +204,7 @@ export function UiAction({
       tabIndex={disabled ? -1 : rest.tabIndex}
       data-surface={surface}
       className={classes}
-      onPointerDown={onPointerDown}
+      onPointerDown={handlePointerDown}
       onClick={(event) => {
         if (disabled) {
           event.preventDefault();

@@ -1,0 +1,15 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-file-upload-radius: var(--neoverse-radius-card);
+    --neoverse-file-upload-padding-block: var(--neoverse-space-6);
+    --neoverse-file-upload-padding-inline: var(--neoverse-space-5);
+    --neoverse-file-upload-gap: var(--neoverse-space-3);
+    --neoverse-file-upload-border-color: var(--neoverse-color-border-strong);
+    --neoverse-file-upload-active-border-color: var(--neoverse-color-accent-primary);
+    --neoverse-file-upload-active-background: var(--neoverse-surface-inset-hover-background);
+    --neoverse-file-upload-item-radius: var(--neoverse-radius-control);
+    --neoverse-file-upload-item-padding-block: var(--neoverse-space-2);
+    --neoverse-file-upload-item-padding-inline: var(--neoverse-space-3);
+    --neoverse-file-upload-disabled-opacity: var(--neoverse-effect-disabled-content-opacity);
+  }
+}

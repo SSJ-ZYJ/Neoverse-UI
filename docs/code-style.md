@@ -61,7 +61,7 @@ listed in [AGENTS.md](AGENTS.md) are English.
 | CSS class | `ui-` block + `__element` + `--modifier` | `ui-card__header`, `ui-card--elevated` |
 | CSS custom property | `--neoverse-` + kebab-case | `--neoverse-overlay-gap` |
 | Data attribute | `data-neoverse-` for runtime hooks | `data-neoverse-overlay-side` |
-| Test file | `<module>.spec.ts` under `tests/e2e` | `tests/e2e/forms.spec.ts` |
+| Test file | `<module>.spec.ts` under `tests/e2e` | `tests/e2e/components/forms.spec.ts` |
 
 A public prop name is camelCase and matches its attribute form after Vue/React
 normalisation. DOM attributes that a component forwards keep the platform

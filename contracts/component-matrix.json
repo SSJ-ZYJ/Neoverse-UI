@@ -17,6 +17,96 @@
   },
   "components": [
     {
+      "name": "UiAppShell",
+      "material": ["none"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/accessibility/app-shell.spec.ts"]
+    },
+    {
+      "name": "UiGrid",
+      "material": ["none"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/accessibility/layout.spec.ts"]
+    },
+    {
+      "name": "UiGridItem",
+      "material": ["none"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/accessibility/layout.spec.ts"]
+    },
+    {
+      "name": "UiSplitPane",
+      "material": ["inherited"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/accessibility/layout.spec.ts"]
+    },
+    {
+      "name": "UiStack",
+      "material": ["none"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/accessibility/layout.spec.ts"]
+    },
+    {
+      "name": "UiContainer",
+      "material": ["none"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/accessibility/layout.spec.ts"]
+    },
+    {
       "name": "UiButton",
       "material": ["control"],
       "track": "canonical-shared",
@@ -435,6 +525,66 @@
         "visual": "pending",
         "consumer": "pending"
       }
+    },
+    {
+      "name": "UiReveal",
+      "material": ["inherited"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/motion/src/scroll-reveal.test.ts",
+        "packages/vue/src/tests/runtime/declarative-motion.test.ts",
+        "packages/react/src/tests/runtime/declarative-motion.test.tsx",
+        "tests/e2e/motion/motion.spec.ts"
+      ]
+    },
+    {
+      "name": "UiStagger",
+      "material": ["none"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/motion/src/stagger.test.ts",
+        "packages/vue/src/tests/runtime/declarative-motion.test.ts",
+        "packages/react/src/tests/runtime/declarative-motion.test.tsx",
+        "tests/e2e/motion/motion.spec.ts"
+      ]
+    },
+    {
+      "name": "UiCollapse",
+      "material": ["inherited"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/motion/src/disclosure.test.ts",
+        "packages/vue/src/tests/runtime/declarative-motion.test.ts",
+        "packages/react/src/tests/runtime/declarative-motion.test.tsx",
+        "tests/e2e/motion/motion.spec.ts"
+      ]
     },
     {
       "name": "UiPopover",
@@ -1530,6 +1680,81 @@
       "evidence": [
         "packages/vue/src/tests/layout.test.ts",
         "packages/react/src/tests/display/layout.test.tsx"
+      ],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
+      "name": "UiTree",
+      "material": ["selection", "inherited"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/tokens/src/tests/expansion-components.test.ts",
+        "packages/vue/src/tests/runtime/phase-c-components.test.ts",
+        "packages/react/src/tests/runtime/phase-c-components.test.tsx",
+        "tests/e2e/components/expansion-components.spec.ts"
+      ],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
+      "name": "UiCarousel",
+      "material": ["raised", "control"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/tokens/src/tests/expansion-components.test.ts",
+        "packages/vue/src/tests/runtime/phase-c-components.test.ts",
+        "packages/react/src/tests/runtime/phase-c-components.test.tsx",
+        "tests/e2e/components/expansion-components.spec.ts"
+      ],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
+      "name": "UiFileUpload",
+      "material": ["inset", "control"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/tokens/src/tests/expansion-components.test.ts",
+        "packages/vue/src/tests/runtime/phase-c-components.test.ts",
+        "packages/react/src/tests/runtime/phase-c-components.test.tsx",
+        "tests/e2e/components/expansion-components.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",

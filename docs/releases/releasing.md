@@ -15,28 +15,21 @@ Neoverse UI publishes the following public packages under the npm `@neoverse-ui`
 
 `apps/playground` is an internal workspace and is never published.
 
-The 0.3.0 baseline was published on 2026-10-21: Tokens, Tailwind, Vue, React and
-Overlay Runtime at 0.3.0, Motion and Glass Runtime at 0.2.1, and unchanged Giscus
-Theme at 0.2.0. On 2026-10-25 all eight official-registry `latest` versions matched
-these manifests. [Release run 39613361164](https://github.com/SSJ-ZYJ/Neoverse-UI/actions/runs/39613361164)
-completed publication and official-registry installation verification; the seven
-new package tags point to `dfb84a7`. See [release notes](../../.agents/notes/archives/release-0.3.0.md).
-Later source changes and pending Changesets are not part of that published baseline.
+The current published baseline is the [0.5.0 release](release-0.5.0.md) from
+2026-12-05: Tokens, Tailwind and Overlay Runtime at 0.4.0; Motion and Glass Runtime
+at 0.3.0; Vue and React at 0.5.0; Giscus Theme at 0.2.1. Release labels are not
+shared versions, so read the coordinated table in that record instead of assigning
+one version to every dependency.
 
-The [0.3.1 / 0.4.0 coordinated release](release-0.3.1.md) was published on
-2026-11-05: Tokens, Tailwind and Overlay Runtime at 0.3.1; Vue and React at
-0.4.0; Motion and Glass Runtime at 0.2.2; Giscus Theme unchanged at 0.2.0.
-`0.3.1` is a release label, not a version shared by the workspace.
-[PR #8](https://github.com/SSJ-ZYJ/Neoverse-UI/pull/8) merged `dev` into `main`
-as `fedafc4`, [PR #9](https://github.com/SSJ-ZYJ/Neoverse-UI/pull/9) produced the
-versioned commit `a7eb5757ae8f7dc18ae782e6173698272589ba01`, and
-[release run 42055594494](https://github.com/SSJ-ZYJ/Neoverse-UI/actions/runs/42055594494)
-passed release quality, all three Chromium shards, the Windows gate, packing and
-`Publish to npm` on that commit. The seven package tags point to `a7eb5757`, and
-`bun run verify:published` passed as the last step of the publish job.
-That document retains the candidate-era plan, token migration and cross-browser
-evidence as dated history. A complete cross-browser run needs
-`cross_browser_shards=6`, because one job is capped at 20 minutes.
+Earlier baselines remain as dated records:
+
+- [0.3.1 / 0.4.0 coordinated release](../../.agents/notes/archives/release-0.3.1.md),
+  published 2026-11-05.
+- [0.3.0 release notes](../../.agents/notes/archives/release-0.3.0.md), published
+  2026-10-21.
+
+A complete cross-browser run needs `cross_browser_shards=6`, because one job is
+capped at 20 minutes.
 
 ## Release preparation versus publishing
 
@@ -129,33 +122,6 @@ when preparing a clean validation copy, then install with the frozen lockfile.
 
 The repository and all public packages use the Star And Thank Author License 2.0 (SATA). It has no SPDX identifier, so package metadata records `SEE LICENSE IN LICENSE` and every package ships the root `LICENSE` unchanged. `scripts/release/verify-packages.ts` verifies the public package metadata and package contents before release.
 
-### 2026-10-25 Batch A baseline audit
-
-- Validated source based on local `dev` `f35c566` plus this audit's non-visual
-  fixes. The one unpushed commit remains unpushed; no versioning or publication ran.
-- Isolated Windows (Bun 1.4.4) and native Linux/WSL (Bun 1.4.0) both passed
-  `release:check`, including lint, all workspace typechecks/unit/contract tests,
-  builds and eight local-tarball clean-consumer JS/CSS/type smokes.
-- `verify:published` initially failed because candidate-only Echo/React exports
-  were required from npm 0.3.0. Separating those assertions from the published
-  baseline preserved candidate checks; official-registry installation then passed
-  for all eight packages on both platforms.
-- Non-update Playwright runs: Windows **112 passed**, Linux **94 passed**, zero
-  failures. Both covered `terminal-composition`, `terminal-surface`,
-  `terminal-resize`, `terminal-theme-contract`, `react-parity` and
-  `component-interactions`; Windows additionally covered `control-identity`,
-  `dock-language-proportions` and `react-theme`. No screenshot baselines changed.
-  This was targeted coverage, not a rerun of the full visual suite.
-- Linux ran on Arch/WSL using Playwright's Ubuntu 24.04 fallback Chromium build;
-  it is local native Linux evidence, not a new GitHub Actions run. The latest
-  successful remote Linux/Windows run remains
-  [40107362521 at 34bd4a1](https://github.com/SSJ-ZYJ/Neoverse-UI/actions/runs/40107362521).
-- Neoverse-Doc retained UI 0.1.0. Three tarballs were replaced only by exact npm
-  versions with identical SHA-512 integrity. Frozen installation, typecheck and
-  production build passed (93 HTML pages, 72 Mermaid assets); generated Giscus
-  source CSS was restored after the build. Remaining historical artifacts still
-  block standalone clean-checkout installation; see [consumer audit](../architecture/consumer-sizing.md#2026-10-25-consumer-dependency-audit).
-
 ### CI and browser checks
 
 CI and Release call `.github/workflows/verify.yml` on their exact checked-out commit.
@@ -190,11 +156,15 @@ up to date, so the merged tree is the tree CI tested; the lookup fails closed, a
 a direct push, a bypassed or failing CI run, or an API error all keep the
 verification. Without that evidence, Release runs the browser checks its own change
 scope selects, because the browser matrix is then the only proof of the rendered
-UI. In `publish` mode, change scope and previous CI evidence cannot waive
-verification: the exact publication commit must pass source quality, all
-Chromium shards, Windows interaction checks, Linux SwiftShader smoke, and the
-configured Firefox and WebKit suites before packing. These jobs consume the
-same build that is used to pack the release.
+UI. In `publish` mode, Release reuses source quality, Chromium, Windows, and
+SwiftShader results only when a completed same-repository CI run passed every
+required job for the identical Version Packages PR tree and CI recorded the
+tested tree hash. The evidence check also requires the landed merge's second parent to be the tested head and that head
+to be based directly on the merge's first parent. Missing jobs, changed trees,
+unsupported merge shapes or unverified runs keep the full release checks.
+Release always builds fresh artifacts on `main`; Firefox and WebKit use that
+build before packing. Package registry checks, npm approval, and verification
+against the official registry still run as before.
 A `version` run creates or updates the Version Packages PR only after scoped
 verification succeeds or the landed pull request provides reusable CI evidence.
 Changesets policy changes also run package checks; editing release-note entries
@@ -225,13 +195,6 @@ text contrast, material-tier wiring), while the optical look of Aurora Glass is
 verified by manual acceptance against [Material standards](../architecture/material-standards.md)
 before release.
 
-Historical record: the 2026-10-20 repair corrected Maple Mono's invalid double
-`format()` descriptor. Browsers previously discarded its source, so Linux
-machines without Maple Mono NF CN rendered terminal text in the Chinese sans
-fallback. Font loading and equal narrow/wide glyph advances remain part of manual
-terminal acceptance. The screenshot baseline workflow from that period has been
-retired with the rest of the pixel suite.
-
 Run the browser suite the same way CI does:
 
 ```sh
@@ -246,36 +209,6 @@ HTML report with shard/attempt-specific artifact names. There are no screenshot
 baselines to update: a rendering change is accepted manually against
 [Material standards](../architecture/material-standards.md).
 
-Historical local CI verification on 2026-10-20 (screenshot suite, now retired):
-
-- `bun run release:check` passed, including all eight clean-consumer package smokes.
-- Native Ubuntu 24.04.5 / Playwright 1.60.0 Chromium ran all three non-update
-  shards: 744 passed, 4 flaky (passed on the existing CI retry), 68 conditional
-  skips, zero failures. The four remaining flakes were navigation/action
-  timeouts; this does not establish a flake-free suite.
-- Windows passed the 62-case interaction gate and all 86 screenshot cases without
-  retries or snapshot updates. Both platforms' bounded Controls images were
-  reviewed; no baseline exceeds 16,384 pixels in height.
-- The final 816-case suite partitions into 272 cases per shard with no missing or
-  duplicated cases. The count increase comes from splitting existing Controls
-  screenshots and responsive overflow permutations, not reducing coverage.
-  Actionlint accepted the workflow.
-
-These are local CLI/browser results, not a successful remote GitHub Actions run.
-
-### 2026-10-20 local preparation evidence
-
-- `bun run verify:packages`: all eight packages passed the clean-consumer JS/CSS/type smoke.
-- An isolated copied workspace with Motion requiring `@neoverse-ui/tokens@^99.0.0`
-  was rejected before local overrides could hide the incompatible packed range.
-- The real registry command returned exit 1 for missing Overlay Runtime, with seven
-  other names registered. Five simulated registry scenarios covered registered,
-  missing, HTTP 503, network failure and mismatched metadata; only registered passed.
-- Root `tsc --noEmit`, Biome checks of changed tooling, text integrity and shared
-  contract/request checks passed. The release YAML parsed with the registry gate
-  preceding packing. This is local CLI evidence, not a remote workflow execution,
-  manual material acceptance, authenticated publisher audit, or publication.
-
 ## Changesets
 
 Code changes that affect a public package must include a Changeset:
@@ -288,11 +221,13 @@ Choose the affected packages and the appropriate SemVer bump. Commit the generat
 
 For the 0.2.0 line, breaking changes from 0.1.x use a `minor` bump because every public package is still pre-1.0. The migration contract is documented in [migration-0.2.0.md](../../.agents/notes/archives/migration-0.2.0.md).
 
-For migration to the latest published baseline, use [migration-0.3.1.md](migration-0.3.1.md). Consumers from 0.2.x first apply [migration-0.3.0.md](migration-0.3.0.md).
-Packages are not fixed or linked as one version group: that release used minor bumps
-for Tokens, Tailwind, Overlay Runtime and both adapters, patch bumps for Motion and
-Glass Runtime, and no Giscus Theme bump. Pending Changesets describe later source
-changes; inspect their actual release plan rather than assigning one version to every dependency.
+For migration to the latest published baseline, use [migration-0.5.0.md](migration-0.5.0.md); the
+0.3.0 → 0.3.1 / 0.4.0 guide stays in [migration-0.3.1.md](migration-0.3.1.md) for consumers on that line.
+Consumers from 0.2.x first apply the [0.3.0 migration requirements](../../.agents/notes/archives/migration-0.3.0.md).
+Packages are not fixed or linked as one version group: the 0.5.0 release used minor bumps
+for Tokens, Tailwind, Overlay Runtime, Motion, Glass Runtime and both adapters, and a patch
+bump for Giscus Theme. Pending Changesets describe later source changes; inspect their
+actual release plan rather than assigning one version to every dependency.
 
 When an internal runtime fix is required by its adapters, include the runtime
 and both adapters in the same release. The `updateInternalDependencies: "patch"`

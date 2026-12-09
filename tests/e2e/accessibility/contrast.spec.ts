@@ -8,7 +8,9 @@ const roles = [
 ] as const;
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`${theme} theme keeps text roles above their contrast floors`, async ({ page }) => {
+  test(`${theme} theme keeps text roles above their contrast floors`, {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto(`/frame?theme=${theme}&lang=en#foundation-typography`, {
       waitUntil: 'domcontentloaded',
     });
@@ -33,7 +35,9 @@ for (const theme of ['light', 'dark'] as const) {
   });
 }
 
-test('both themes resolve different text colors for the same roles', async ({ page }) => {
+test('both themes resolve different text colors for the same roles', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
   const read = async (theme: 'light' | 'dark') => {
     await page.goto(`/frame?theme=${theme}&lang=en#foundation-typography`, {
       waitUntil: 'domcontentloaded',

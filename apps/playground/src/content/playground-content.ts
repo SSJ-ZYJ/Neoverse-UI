@@ -73,7 +73,7 @@ export const appCopy = {
     },
   },
   stageBackground: {
-    label: localized('Stage background', '舞台背景'),
+    label: localized('Stage background', '预览区背景'),
     options: {
       canvas: localized('Solid', '纯色'),
       tint: localized('Tint', '淡色'),

@@ -90,7 +90,7 @@ describe('terminal environment detection and icon recognition', () => {
         maxTouchPoints: 5,
         userAgent: 'Mozilla/5.0 AppleWebKit/605 Safari/605',
       }),
-    ).toMatchObject({ os: 'ios', titlebar: 'macos', icon: 'ios' });
+    ).toMatchObject({ os: 'ios', titlebar: 'macos', icon: 'macos' });
 
     expect(
       detectTerminalEnvironment({
@@ -217,6 +217,17 @@ describe('terminal environment detection and icon recognition', () => {
         { platform: 'Linux x86_64', userAgent: 'Ubuntu' },
       ),
     ).toBe('ubuntu');
+    expect(
+      resolveTerminalSegmentIcon(
+        { icon: 'auto', label: 'neoverse', tone: 'host' },
+        {
+          platform: 'iPhone',
+          userAgent:
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/605.1.15',
+          maxTouchPoints: 5,
+        },
+      ),
+    ).toBe('macos');
 
     for (const iconName of terminalSegmentIconNames) {
       const descriptor = terminalSegmentGlyphs[iconName];

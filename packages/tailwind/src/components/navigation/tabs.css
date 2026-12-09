@@ -67,6 +67,10 @@
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
   }
+  /* The plate tracks the pointer in layout space without trailing easing. */
+  .ui-tabs__indicator[data-dragging] {
+    transition: none;
+  }
   .ui-tabs__tab {
     position: relative;
     z-index: 1;
@@ -165,12 +169,12 @@
     --neoverse-tabs-selected-border: transparent;
     border-block-end-color: transparent;
   }
-  .ui-tabs__tab:focus-visible {
+  .ui-tabs__tab:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }
   :where(.ui-tabs:is([data-variant='underline'], [data-variant='card']) > .ui-tabs__list)
-    > .ui-tabs__tab:focus-visible {
+    > .ui-tabs__tab:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline-offset: calc(-1 * var(--neoverse-focus-ring-width));
   }
   .ui-tabs__tab:disabled {
@@ -181,7 +185,7 @@
     min-width: 0;
     padding-block: var(--neoverse-tabs-panel-padding-block);
   }
-  .ui-tabs__panel:focus-visible {
+  .ui-tabs__panel:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
   }

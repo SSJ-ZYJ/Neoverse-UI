@@ -170,11 +170,11 @@ export function createContextMenuState(options: UseContextMenuOptions) {
     }
   }
 
-  function closeAndRestoreFocus(modality: 'auto' | 'keyboard' | 'pointer' = 'auto') {
+  function closeAndRestoreFocus() {
     onUpdateOpen(false);
     void nextTick(() => {
       const target = props.focusReturn ?? restoreTarget;
-      if (target?.isConnected) focusElement(target, { preventScroll: true, modality });
+      if (target?.isConnected) focusElement(target);
       restoreTarget = null;
     });
   }
@@ -253,7 +253,7 @@ export function createContextMenuState(options: UseContextMenuOptions) {
     closeSubmenuPopover();
     void nextTick(() => {
       const row = menuItems().find((element) => element.dataset.entryId === openerId);
-      focusElement(row ?? menuItems()[0], { modality: 'keyboard' });
+      focusElement(row ?? menuItems()[0]);
     });
   }
 
@@ -280,7 +280,7 @@ export function createContextMenuState(options: UseContextMenuOptions) {
         submenu?.contains(active);
       if (insideMenu) {
         event.preventDefault();
-        closeAndRestoreFocus('keyboard');
+        closeAndRestoreFocus();
       } else {
         onUpdateOpen(false);
       }

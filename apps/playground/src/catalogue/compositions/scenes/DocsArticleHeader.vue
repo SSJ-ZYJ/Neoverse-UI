@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiBadge, UiButton, UiIconButton } from '@neoverse-ui/vue';
+import { UiBadge, UiButton, UiDivider, UiIconButton, UiStack } from '@neoverse-ui/vue';
 import { localize, moduleCopy } from '../../../content/playground-content';
 import type { LabModuleProps } from '../../../features/catalogue/types';
 import LabIcon from '../../../features/workspace/LabIcon.vue';
@@ -9,40 +9,38 @@ const copy = moduleCopy.composition;
 </script>
 
 <template>
-  <header class="min-w-0 p-4" data-composition-surface>
-    <div class="grid gap-4">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0 max-w-container-lg">
-          <UiBadge variant="info">
-            {{ localize(copy.scenes.docsArticleHeader.eyebrow, props.locale) }}
-          </UiBadge>
-          <h4 class="mt-3 text-heading font-heading leading-heading tracking-heading text-primary">
-            {{ localize(copy.scenes.docsArticleHeader.title, props.locale) }}
-          </h4>
-          <p class="mt-2 max-w-container-md text-body text-secondary">
-            {{ localize(copy.scenes.docsArticleHeader.summary, props.locale) }}
-          </p>
-        </div>
+  <UiStack as="header" :gap="4" class="min-w-0 p-4" data-composition-surface>
+    <UiStack direction="row" :gap="3" class="flex-wrap items-start justify-between">
+      <UiStack :gap="3" class="max-w-container-lg items-start">
+        <UiBadge variant="info">
+          {{ localize(copy.scenes.docsArticleHeader.eyebrow, props.locale) }}
+        </UiBadge>
+        <h4 class="text-heading font-heading leading-heading tracking-heading text-primary">
+          {{ localize(copy.scenes.docsArticleHeader.title, props.locale) }}
+        </h4>
+        <p class="max-w-container-md text-body text-secondary">
+          {{ localize(copy.scenes.docsArticleHeader.summary, props.locale) }}
+        </p>
+      </UiStack>
 
-        <div class="flex items-center gap-2">
-          <UiButton variant="ghost" size="sm">
-            {{ localize(copy.scenes.docsArticleHeader.save, props.locale) }}
-          </UiButton>
-          <UiIconButton
-            variant="ghost"
-            size="sm"
-            :label="localize(copy.scenes.docsArticleHeader.more, props.locale)"
-          >
-            <LabIcon name="menu" />
-          </UiIconButton>
-        </div>
-      </div>
+      <UiStack direction="row" :gap="2" class="items-center">
+        <UiButton variant="ghost" size="sm">
+          {{ localize(copy.scenes.docsArticleHeader.save, props.locale) }}
+        </UiButton>
+        <UiIconButton
+          variant="ghost"
+          size="sm"
+          :label="localize(copy.scenes.docsArticleHeader.more, props.locale)"
+        >
+          <LabIcon name="menu" />
+        </UiIconButton>
+      </UiStack>
+    </UiStack>
 
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted">
-        <span>{{ localize(copy.scenes.docsArticleHeader.meta, props.locale) }}</span>
-        <span class="size-1 rounded-full bg-accent-primary" aria-hidden="true" />
-        <span>{{ localize(copy.scenes.docsArticleHeader.author, props.locale) }}</span>
-      </div>
-    </div>
-  </header>
+    <UiStack direction="row" :gap="3" class="flex-wrap items-center text-caption text-muted">
+      <span>{{ localize(copy.scenes.docsArticleHeader.meta, props.locale) }}</span>
+      <UiDivider orientation="vertical" decorative class="my-0" />
+      <span>{{ localize(copy.scenes.docsArticleHeader.author, props.locale) }}</span>
+    </UiStack>
+  </UiStack>
 </template>

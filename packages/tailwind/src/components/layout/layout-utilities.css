@@ -1,0 +1,171 @@
+/* Shared CSS-first layout helpers: aspect ratio, sticky placement, and responsive visibility. */
+@layer components {
+  .ui-aspect-ratio {
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    aspect-ratio: var(--nv-aspect-ratio, 16 / 9);
+    overflow: hidden;
+  }
+
+  .ui-aspect-ratio[data-nv-aspect='1/1'] {
+    --nv-aspect-ratio: 1 / 1;
+  }
+
+  .ui-aspect-ratio[data-nv-aspect='4/3'] {
+    --nv-aspect-ratio: 4 / 3;
+  }
+
+  .ui-aspect-ratio[data-nv-aspect='3/2'] {
+    --nv-aspect-ratio: 3 / 2;
+  }
+
+  .ui-aspect-ratio[data-nv-aspect='16/9'] {
+    --nv-aspect-ratio: 16 / 9;
+  }
+
+  .ui-aspect-ratio[data-nv-aspect='21/9'] {
+    --nv-aspect-ratio: 21 / 9;
+  }
+
+  .ui-aspect-ratio[data-nv-aspect='3/4'] {
+    --nv-aspect-ratio: 3 / 4;
+  }
+
+  .ui-aspect-ratio[data-nv-aspect='9/16'] {
+    --nv-aspect-ratio: 9 / 16;
+  }
+
+  .ui-aspect-ratio > :is(img, video, picture, iframe, canvas) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .ui-sticky-top {
+    position: sticky;
+    inset-block-start: var(--nv-sticky-offset, var(--neoverse-space-0));
+    z-index: var(--neoverse-layout-layer-sticky);
+    align-self: start;
+  }
+
+  .ui-sticky-bottom {
+    position: sticky;
+    inset-block-end: var(--nv-sticky-offset, var(--neoverse-space-0));
+    z-index: var(--neoverse-layout-layer-sticky);
+    align-self: end;
+  }
+
+  .ui-sticky-below-header {
+    --nv-sticky-offset: calc(var(--neoverse-layout-header-min-height) + var(--neoverse-space-4));
+  }
+
+  /* Viewport responsive visibility — hides only outside the declared range so active elements keep their natural display.
+     The hide must also win over utility-layer display classes on the same element. */
+  @media (width < 40rem) {
+    :where([data-nv-show-from='sm']) {
+      display: none !important;
+    }
+  }
+  @media (width < 48rem) {
+    :where([data-nv-show-from='md']) {
+      display: none !important;
+    }
+  }
+  @media (width < 64rem) {
+    :where([data-nv-show-from='lg']) {
+      display: none !important;
+    }
+  }
+  @media (width < 80rem) {
+    :where([data-nv-show-from='xl']) {
+      display: none !important;
+    }
+  }
+  @media (width < 96rem) {
+    :where([data-nv-show-from='2xl']) {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 40rem) {
+    :where([data-nv-hide-from='sm']) {
+      display: none !important;
+    }
+  }
+  @media (min-width: 48rem) {
+    :where([data-nv-hide-from='md']) {
+      display: none !important;
+    }
+  }
+  @media (min-width: 64rem) {
+    :where([data-nv-hide-from='lg']) {
+      display: none !important;
+    }
+  }
+  @media (min-width: 80rem) {
+    :where([data-nv-hide-from='xl']) {
+      display: none !important;
+    }
+  }
+  @media (min-width: 96rem) {
+    :where([data-nv-hide-from='2xl']) {
+      display: none !important;
+    }
+  }
+
+  /* Container responsive visibility against the nearest named nv-layout query scope; unscoped elements stay visible. */
+  @container nv-layout (inline-size < 24rem) {
+    :where([data-nv-container-show-from='sm']) {
+      display: none !important;
+    }
+  }
+  @container nv-layout (inline-size < 40rem) {
+    :where([data-nv-container-show-from='md']) {
+      display: none !important;
+    }
+  }
+  @container nv-layout (inline-size < 56rem) {
+    :where([data-nv-container-show-from='lg']) {
+      display: none !important;
+    }
+  }
+  @container nv-layout (inline-size < 72rem) {
+    :where([data-nv-container-show-from='xl']) {
+      display: none !important;
+    }
+  }
+  @container nv-layout (inline-size < 88rem) {
+    :where([data-nv-container-show-from='2xl']) {
+      display: none !important;
+    }
+  }
+
+  @container nv-layout (min-inline-size: 24rem) {
+    :where([data-nv-container-hide-from='sm']) {
+      display: none !important;
+    }
+  }
+  @container nv-layout (min-inline-size: 40rem) {
+    :where([data-nv-container-hide-from='md']) {
+      display: none !important;
+    }
+  }
+  @container nv-layout (min-inline-size: 56rem) {
+    :where([data-nv-container-hide-from='lg']) {
+      display: none !important;
+    }
+  }
+  @container nv-layout (min-inline-size: 72rem) {
+    :where([data-nv-container-hide-from='xl']) {
+      display: none !important;
+    }
+  }
+  @container nv-layout (min-inline-size: 88rem) {
+    :where([data-nv-container-hide-from='2xl']) {
+      display: none !important;
+    }
+  }
+}

@@ -5,9 +5,9 @@ Status: adopted
 [English](../../releases/migration-0.3.1.md)
 
 <!-- Source: docs/releases/migration-0.3.1.md -->
-<!-- Source-SHA256: be3e0f2eb90c29c0ce07105269dd5332a1175f1d014055ec89024dd2cca80200 -->
+<!-- Source-SHA256: 06aa576519005027f5a9be017e457d86560a1c0bece62458075dc40617098478 -->
 
-最新已发布基线是 2026-11-05 的 0.3.1 / 0.4.0 协同发布。各包版本仍独立；`0.3.1` 是发布代号，不是所有包共用的版本。
+本指南对应 2026-11-05 的 0.3.1 / 0.4.0 协同发布。当前已发布基线是 [0.5.0 发布记录](../../releases/release-0.5.0.md) 及其[迁移指南](migration-0.5.0.md)；只有仍停留在 0.3.0 线的消费项目才需要先执行本指南。各包版本仍独立；`0.3.1` 是发布代号，不是所有包共用的版本。
 
 | 包 | 先前版本 | 当前版本 |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Status: adopted
 
 适配器 JavaScript、Tokens 与编译后的 Tailwind CSS 必须一起升级。Vue 仍要求 `>=3.5.0 <4.0.0`；React 要求 `>=19.0.0 <20.0.0`。
 
-从 0.2.x 升级的消费项目必须先完成 [0.3.0 迁移要求](../../releases/migration-0.3.0.md)。
+从 0.2.x 升级的消费项目必须先完成 [0.3.0 迁移要求](../../../.agents/notes/archives/migration-0.3.0.md)。
 
 ## 已移除的滚动条名称
 

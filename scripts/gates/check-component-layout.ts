@@ -7,6 +7,7 @@ const categories: Record<string, true> = {
   actions: true,
   display: true,
   forms: true,
+  layout: true,
   motion: true,
   navigation: true,
   overlays: true,

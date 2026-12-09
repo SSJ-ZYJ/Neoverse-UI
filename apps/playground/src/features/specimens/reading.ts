@@ -3,15 +3,14 @@ import {
   type ImagePreviewProps,
   type ProseProps,
   type TableOfContentsProps,
-  UiButton,
   UiHoverCard,
-  UiImagePreview,
   UiProse,
   UiTableOfContents,
 } from '@neoverse-ui/vue';
 import { defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue';
 import sampleImage from '../../assets/image-preview-sample.svg';
 import { localize, localized } from '../../content/playground-content';
+import ImagePreviewDemo from './ImagePreviewDemo.vue';
 import { defineSpecimen } from './lab-specimen-config';
 import { disabled } from './shared';
 
@@ -300,18 +299,10 @@ export const imagePreview = defineSpecimen<
     },
   },
   render: ({ props, state, setState, locale }) =>
-    h('div', { class: 'mx-auto grid w-full max-w-container-sm justify-items-center gap-4' }, [
-      h(
-        UiButton,
-        {
-          type: 'button',
-          variant: 'secondary',
-          'data-contract-image-preview-trigger': '',
-          onClick: () => setState('open', true),
-        },
-        () => localize(localized('Open image preview', '打开图片预览'), locale),
-      ),
-      h(UiImagePreview, {
+    h(ImagePreviewDemo, {
+      triggerLabel: localize(localized('Open image preview', '打开图片预览'), locale),
+      'onUpdate:open': (value: boolean) => setState('open', value),
+      preview: {
         src: sampleImage,
         alt: localize(localized('Aurora over a calm mountain lake', '极光下的静谧山湖'), locale),
         ...(props.caption ? { caption: props.caption } : {}),
@@ -322,7 +313,6 @@ export const imagePreview = defineSpecimen<
         zoomInLabel: localize(localized('Zoom in', '放大'), locale),
         zoomOutLabel: localize(localized('Zoom out', '缩小'), locale),
         resetLabel: localize(localized('Reset zoom', '重置缩放'), locale),
-        'onUpdate:open': (value: boolean) => setState('open', value),
-      }),
-    ]),
+      },
+    }),
 });

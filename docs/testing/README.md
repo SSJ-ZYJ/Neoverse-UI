@@ -17,6 +17,7 @@ Registration does not execute a test. Every `bun-test` or `vitest` file must add
 | `packages/*/src/tests/*/*.test.ts` | unit | bun-test | — | — |
 | `packages/*/src/tests/*/*.test.tsx` | unit | bun-test | — | — |
 | `apps/playground/src/tests/*.test.ts` | unit | bun-test | — | — |
+| `apps/playground/dev/*.test.ts` | module | bun-test | — | isolated |
 | `scripts/dev/*.test.ts` | unit | bun-test | — | — |
 | `scripts/dev/integration/*.test.ts` | module | bun-test | — | isolated |
 | `scripts/gates/*.test.ts` | unit | bun-test | — | — |
@@ -28,7 +29,7 @@ Registration does not execute a test. Every `bun-test` or `vitest` file must add
 
 Cross-browser coverage is declared in `playwright.cross-browser.config.ts` and checked against the `tests/e2e` rows. The `scripts/gates/` checks are static repository checks, not tests; their inventory lives in [scripts/AGENTS.md](../../scripts/AGENTS.md).
 
-A test asserts an observable user outcome: a panel opens, focus returns, a value is submitted, a link navigates, a control keeps its token size. Geometry, color contrast and material-tier wiring stay as computed-style assertions because they are deterministic across engines and describe a contract. Pixel probes, screenshot baselines and animation-frame accounting were removed: genuine optical quality (directional light, chroma retention, refraction) is verified by manual acceptance against [Material standards](../architecture/material-standards.md), not by the e2e gate. Tests use both Playwright projects (1920×1080 desktop and 390px touch), and a test that only applies to one layout skips itself with a stated reason.
+A test asserts an observable user outcome: a panel opens, focus returns, a value is submitted, a link navigates, a control keeps its token size. Geometry, color contrast and material-tier wiring stay as computed-style assertions because they are deterministic across engines and describe a contract. Pixel probes, screenshot baselines and animation-frame accounting were removed: genuine optical quality (directional light, chroma retention, refraction) is verified by manual acceptance against [Material standards](../architecture/material-standards.md), not by the e2e gate. Tests use both Chromium projects (1920×1080 desktop and 390px touch) by default. Use `@desktop-baseline` only for a viewport- and input-independent contract, such as form serialization, semantic markup, theme resolution, or a renderer lifecycle check. The tag filters out its redundant touch-project execution; it does not affect Firefox, WebKit, or SwiftShader. Layout, touch, and viewport-sensitive overlay and Glass geometry retain their relevant projects. Set `NEOVERSE_UI_E2E_ALL_VIEWPORTS=1` to include the tagged cases in the touch project for diagnosis. A test that applies to only one layout skips itself with a stated reason.
 
 Use the narrowest layer that can detect the regression. Browser specs cover
 rendered layout, real interaction, and adapter integration, not fixture wiring
@@ -36,6 +37,9 @@ or a second copy of a unit assertion. Repeat a scenario across themes only when
 its expected appearance or behavior depends on the theme. For layout, sample
 the widths and languages that exercise distinct responsive behavior instead of
 running every theme, width, and language combination.
+Combine related assertions on the same fixture when they can share one
+navigation without changing the initial state required by the regression.
+Keep distinct engine, input, or rendering paths explicit.
 
 ## Browser specs
 
@@ -52,13 +56,16 @@ running every theme, width, and language combination.
 | `overlays/context-menu.spec.ts` | Cursor menu and submenu lifecycle, keyboard entry, hover wash, parent rim and positioning corrections, viewport clamping, touch and no-Popover fallback, native menu passthrough |
 | `overlays/overlay-layering.spec.ts` | Modal drawer and higher-layer toolbar hit testing, anchored fallback overlap and dismissal, calculated gaps and iframe viewport placement |
 | `components/navigation.spec.ts` | Breadcrumb links and hover feedback, contents selection during native anchor scrolling, dock links and trailing content, step flow, navigation-item feedback and marker geometry, dark Glass selection contrast, Explorer hover and route selection |
-| `components/dock-indicator.spec.ts` | Synchronized selection background and indicator motion and settling, reduced motion, compact geometry, magnified preview and the dark Glass boundary in Vue and React |
+| `components/dock-indicator.spec.ts` | Frame backdrop sizing, synchronized selection background and indicator motion and settling, reduced motion, compact geometry, magnified preview and the dark Glass boundary in Vue and React |
 | `components/segmented-control.spec.ts` | Segmented control direction keys and roving tab stop, rejected and disabled reconciliation, held-drag preview and release commit, theme icon and language label geometry, Aurora Glass well, and pill/rounded outer-inner shape pairing |
 | `components/surfaces.spec.ts` | Grouped-control scale motion, tabs, pagination, disclosure, table, skeleton, timeline, stat card, scrollbar, avatar initials and placeholder icon |
+| `components/tabs.spec.ts` | Tabs held horizontal drag follows the pointer, activates the nearest enabled tab on release, and cancels outside the row |
 | `components/scroll-area.spec.ts` | Fixed header and frame geometry, rounded and square corners, material switching, fades at all four edges in LTR and RTL, keyboard scrolling and content growth |
 | `components/tag.spec.ts` | Tag semantic frame colors, neutral ink across variants, and selected-border deepening |
+| `components/expansion-components.spec.ts` | Tree keyboard navigation and selection, Carousel controls/indicators/keyboard, FileUpload validation/removal, Spinner block layout, React fixture parity, and Phase C composition scenes |
 | `components/terminal.spec.ts` | Transcript composition, suggestions, IME guard, tail following, reader intent |
 | `motion/motion.spec.ts` | List reorder, entrance replay, page transitions, page dissolve, disclosure expansion and collapse, React presence exit, reduced motion, layout width on a language switch, theme reveal reversal and thumb color continuity |
+| `motion/declarative-motion.spec.ts` | Declarative scroll reveal, stagger waves, mounted collapse guards, and shared-element transitions in Vue and React |
 | `motion/multiselect-tags.spec.ts` | MultiSelect tag entry, in-place exit, and keyboard removal in both adapters |
 | `motion/layout-size.spec.ts` | Card and visible surface size-motion participation, outer-card height animation without locking nested control labels, and terminal root opt-out with scoped expand motion |
 | `motion/motion-hierarchy.spec.ts` | Promoted Motion section, right-hand Inspector category switching, distinct-scene zero-flash transitions |
@@ -66,18 +73,25 @@ running every theme, width, and language combination.
 | `materials/material-scopes.spec.ts` | All nine parent/child material combinations, unknown and removed boundaries, all seven Surface Roles across Solid/Frosted/Glass in Light and Dark, selected hover separation, local Tabs material overrides and shared Glass edge ownership, Solid/Frosted navigation plate depth, Frosted non-optical isolation and nested blur suppression, contrast, reduced transparency state preservation, forced colors, and scroll stability |
 | `materials/component-materials.spec.ts` | Component-level three-material integration across controls, forms, tooltip first-frame legibility and pointers, avatars, status plates, terminals, Prose, explicit Frosted surfaces, portaled dialog scope bridging, and zero Glass canvas on pure Solid/Frosted pages |
 | `materials/glass-runtime.spec.ts` | One shared noninteractive renderer canvas, fixed placement, theme stability, context loss/restore, on-demand allocation (a pure Solid page keeps zero optical resources and releases them), runtime reduced transparency, forced colors and adapter lifecycle |
-| `accessibility/layout.spec.ts` | Control size baseline in both adapters, badge type scale, 24px minimum target, no implicit specimen magnification, table caption placement and corner consistency across previews and composition scenes |
+| `materials/glass-form-controls.spec.ts` | Aurora Glass form fields, textareas, selects and switches drop fallback inset shadows and CSS rims while keeping body blur and unchecked feedback under WebGL |
+| `accessibility/layout.spec.ts` | Control size, badge scale, focus order, table caption placement, viewport layout in both adapters, split pane vertical ratio and horizontal stack thresholds, and container visibility ranges |
+| `accessibility/layout-query.spec.ts` | Container breakpoint boundaries, sibling and nested scopes, and base-only fallback in both adapters |
+| `accessibility/action-focus.spec.ts` | Native keyboard rings clear on pointer presses on existing focus and return with Tab |
+| `accessibility/layout-preset-motion.spec.ts` | Application shell, JSON layout, Layout primitives, and Split pane trajectories, shadow clearance, mid-flight reversal, viewport cancellation, and reduced motion in both adapters |
+| `accessibility/layout-schema.spec.ts` | Vue and React schema preset, container layout, allowlisted action, and retained keyboard focus |
+| `accessibility/app-shell.spec.ts` | Page region placement and opt-in stacking, stable form and focus in both adapters, and scoped reflow path clearance, mid-flight reversal and reduced motion |
 | `accessibility/contrast.spec.ts` | WCAG contrast floors for the primary, secondary and muted text roles in both themes |
+| `playground/playground-preview-motion.spec.ts` | Ready-preview entrances, stale chunk isolation, failed-preview recovery, browser history, and reduced motion |
 | `playground/playground.spec.ts` | Explorer disclosure and specimen search, theme and layout continuity on reload, preview persistence and reading position, browser history and deep links, drawer focus, responsive shell overflow |
 | `materials/material-switching.spec.ts` | Three-material desktop and touch switching, specimen form/zoom/scroll continuity, last-request-wins, appearance snapshot cleanup, Solid status and selection |
 | `playground/playground-stage.spec.ts` | Focused stage canvas, stage background switcher and persistence, specimen move handle and Home recentering, preview zoom, wheel zoom around the pointer, magnified pan without clipping the shadow, chrome and heading above a magnified preview |
-| `playground/playground-explorer-previews.spec.ts` | Each Explorer deep link opens one nonempty, independently sized preview |
-| `playground/playground-specimens.spec.ts` | Markdown article composition, material switching and typography, specimen title hierarchy, and focused and QA galleries |
+| `playground/playground-explorer-previews.spec.ts` | Each Explorer deep link opens one nonempty, independently sized preview; representative unrelated sibling previews stay unmounted |
+| `playground/playground-specimens.spec.ts` | Markdown article composition, full-width prose underline geometry, material switching and typography, specimen title hierarchy, and focused and QA galleries |
 | `playground/playground-colors.spec.ts` | Primitive and semantic color previews, token overrides, and gallery overflow |
 | `playground/playground-composition.spec.ts` | Composition presets and reset without remounting, dynamic focus fallback, mobile composition drawer, preset geometry at representative widths in both languages, reduced motion, anchored overlay isolation and cleanup |
 | `playground/playground-inspector.spec.ts` | Inspector edits shared with Button, Badge, SegmentedControl, Select, Checkbox, Tabs, Card and Dock |
 | `playground/playground-shell.spec.ts` | Isolated specimen frame, desktop and mobile toolbar, fixed sidebar headings and top and bottom fades, Giscus themes, direct Explorer leaves, demo destinations, React fixture link |
-| `parity/parity.spec.ts` | Every React adapter renders, theme resolution, shared control names, and calendar week navigation |
+| `parity/parity.spec.ts` | Every React adapter renders, theme resolution, shared control names, and calendar week navigation, inline year/month navigation, motion, date bounds, and immediate day selection |
 
 The cross-browser configuration runs forms, overlays and their layering,
 context menu, navigation, segmented control, surfaces, motion, parity, and
@@ -106,7 +120,7 @@ enters it, and then let the engine choose the next Tab stop.
 | --- | --- |
 | `bun run check` | Sequential quality gates, typecheck and all unit/contract tests |
 | `bun run test` | Workspace unit tests plus repository tooling tests |
-| `bun run test:e2e` | Build, then Chromium desktop and touch browser specs |
+| `bun run test:e2e` | Build, then Chromium desktop and touch browser specs; desktop baseline cases run once |
 | `bun run test:e2e:cross-browser` | Firefox and WebKit interaction specs |
 | `bun run test:glass:optics` | Software-rendered Aurora Glass optical diagnostics |
 | `bun run check:test-registry` | Browser spec and registry agreement |

@@ -107,6 +107,10 @@
       outline-offset: var(--neoverse-focus-ring-offset);
     }
 
+    .ui-button[data-neoverse-focus-origin='pointer']:focus-visible {
+      outline: none;
+    }
+
     .ui-button:disabled,
     .ui-button[aria-disabled='true'] {
       cursor: not-allowed;

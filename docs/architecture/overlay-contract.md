@@ -2,6 +2,14 @@
 
 Status: adopted
 
+For custom controls that share the library's keyboard focus rings, call
+`installFocusModality(document)` once in the application’s client entry.
+The document listener handles primary pointer presses, including when a
+focused control does not emit another focus event. Use
+`:focus-visible:not(:where([data-neoverse-focus-origin='pointer']))` for custom
+keyboard-only focus decoration. Do not blur the target: keyboard navigation,
+modal focus restoration, and editable input feedback remain independent.
+
 [Chinese](../zh-CN/architecture/overlay-contract.md)
 
 Neoverse-UI uses one overlay contract for anchored UI. Popover, DropdownMenu, and anchored form panels share the same framework-agnostic positioning runtime and resolve their Overlay recipe from the local material scope.
@@ -101,7 +109,7 @@ The floating panel owns its narrow CSS glass rim in both layer modes. A rounded 
 
 - Escape closes an open overlay.
 - Native light dismiss closes an auto Popover when the user activates outside it.
-- Escape and explicit item selection restore focus to the trigger.
+- Escape and explicit item selection restore focus to the trigger. Escape alone does not add a keyboard ring to a pointer-opened trigger; keyboard navigation still shows the ring.
 - A disabled trigger cannot open its panel.
 - Controlled and uncontrolled framework state must behave equivalently; in Vue, an omitted Boolean `open` prop must remain `undefined` so it does not accidentally become a controlled `false`.
 
@@ -138,7 +146,7 @@ Use `UiButton variant="danger"` for destructive confirmations such as Delete. Or
 
 ## Image preview
 
-`UiImagePreview` uses a native modal dialog. The scrim and controls fade while the image scales into and out of view. Zoom steps from the toolbar, keyboard, wheel, and double click ease between scales; dragging and pinching track the pointer without easing. Enabled toolbar buttons show press feedback without changing their hit area. Reduced motion removes the transitions and press scaling but keeps the pressed color.
+`UiImagePreview` uses a native modal dialog. Pass the rendered thumbnail element as `origin` to move the live preview image between the thumbnail and the modal in both directions, retaining the thumbnail crop at the handoff. The scrim and theme-aware Glass toolbar fade separately from the moving image. The toolbar uses the active theme's tint, foreground and control feedback without adding a second scrim. Click empty canvas to dismiss; image presses and drag gestures do not dismiss. With no visible thumbnail the preview keeps a centered fade and scale. Zoom steps from the toolbar, keyboard, wheel, and double click ease between scales; dragging and pinching track the pointer without easing. Enabled toolbar buttons show press feedback without changing their hit area. Reduced motion removes the transitions and press scaling but keeps the pressed color.
 
 ## Command palette
 
@@ -222,7 +230,7 @@ The contract is covered at three levels:
 
 Dedicated interaction tests also disable `HTMLElement.prototype.showPopover` / `hidePopover` before mounting the Vue/React fixtures, forcing the fixed-position fallback rather than relying on the browser's default support. Additional controlled/readonly/reset scenarios are opt-in through `contract-fixtures=1`; they do not alter the default Design Lab layout.
 
-`tests/e2e/overlays.spec.ts` covers trigger translation, async content growth,
+`tests/e2e/overlays/overlays.spec.ts` covers trigger translation, async content growth,
 zoom, ID associations, dismissal, focus return, viewport containment and
 cancellation on disable/unmount.
 Both adapters additionally render server markup and hydrate it in their

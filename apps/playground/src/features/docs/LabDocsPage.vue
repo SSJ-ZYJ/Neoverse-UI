@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiSegmentedControl, UiSkeleton } from '@neoverse-ui/vue';
+import { UiSegmentedControl } from '@neoverse-ui/vue';
 import { computed } from 'vue';
 import {
   appCopy,
@@ -9,6 +9,7 @@ import {
 } from '../../content/playground-content';
 import type { LabFamilyEntry, LabSpecimen } from '../catalogue/lab-modules';
 import type { SpecimenSession } from '../specimens/lab-specimen-config';
+import LabPreviewSkeleton from '../stage/LabPreviewSkeleton.vue';
 import { type StageBackground, stageBackgrounds } from '../stage/stage-background';
 
 const props = defineProps<{
@@ -17,6 +18,7 @@ const props = defineProps<{
   specimen: LabSpecimen | undefined;
   session: SpecimenSession | undefined;
   previewPending: boolean;
+  previewFailed?: boolean;
   background?: StageBackground;
 }>();
 const emit = defineEmits<{
@@ -101,41 +103,15 @@ const backgroundOptions = computed(() =>
       <div
         class="playground-docs__body"
         data-neoverse-layout-handoff="docs-body"
+        :data-playground-preview-enter="(!previewPending && !previewFailed) || undefined"
         :aria-busy="previewPending || undefined"
       >
-        <template v-if="previewPending">
-          <p role="status" class="sr-only">
-            {{ localize(appCopy.loadingPreview, locale) }}
-          </p>
-          <div class="playground-startup__docs-stack" aria-hidden="true">
-            <div v-for="card in 2" :key="card" class="playground-startup__docs-card">
-              <UiSkeleton
-                variant="title"
-                effect="pulse"
-                :lines="1"
-                width="34%"
-                class="text-title-sm font-title"
-              />
-              <UiSkeleton effect="pulse" :lines="2" class="text-body-sm" />
-              <div class="playground-startup__docs-grid">
-                <UiSkeleton
-                  variant="rect"
-                  effect="pulse"
-                  width="100%"
-                  height="6.5rem"
-                  radius="var(--neoverse-radius-control)"
-                />
-                <UiSkeleton
-                  variant="rect"
-                  effect="pulse"
-                  width="100%"
-                  height="6.5rem"
-                  radius="var(--neoverse-radius-control)"
-                />
-              </div>
-            </div>
-          </div>
-        </template>
+        <LabPreviewSkeleton
+          v-if="previewPending || previewFailed"
+          canvas="docs"
+          :locale="locale"
+          :failed="previewFailed ?? false"
+        />
         <FocusedSpecimen v-else />
       </div>
     </section>

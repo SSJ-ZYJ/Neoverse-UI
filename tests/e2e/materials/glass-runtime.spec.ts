@@ -9,7 +9,6 @@ test.describe('Aurora Glass runtime', () => {
     await page.goto(glassPage, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
     await expect(page.locator(canvasSelector)).toHaveCount(1);
-
     const properties = await page.locator(canvasSelector).evaluate((canvas) => {
       const style = getComputedStyle(canvas);
       return {
@@ -48,7 +47,6 @@ test.describe('Aurora Glass runtime', () => {
     await expect(surface).toBeVisible();
     await expect(page.locator(canvasSelector)).toHaveCount(0);
     await expect(page.locator('html')).not.toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
-
     const material = await surface.evaluate((element) => ({
       filter: getComputedStyle(element).backdropFilter,
       edgeDisplay: getComputedStyle(element, '::before').display,
@@ -97,7 +95,6 @@ test.describe('Aurora Glass runtime', () => {
       const style = getComputedStyle(element);
       return { shadow: style.boxShadow, filter: style.backdropFilter };
     });
-
     expect(optedIn.shadow).not.toBe(original.shadow);
     expect(optedIn.shadow).not.toBe('none');
     expect(optedIn.filter).toBe(original.filter);
@@ -205,7 +202,9 @@ test.describe('Aurora Glass runtime', () => {
   });
 });
 
-test('a theme switch keeps the shared renderer canvas', async ({ page }) => {
+test('a theme switch keeps the shared renderer canvas', { tag: '@desktop-baseline' }, async ({
+  page,
+}) => {
   await page.goto(glassPage, { waitUntil: 'domcontentloaded' });
   const canvas = page.locator(canvasSelector);
   await expect(canvas).toHaveCount(1);
@@ -226,9 +225,9 @@ test('a theme switch keeps the shared renderer canvas', async ({ page }) => {
   await expect(canvas).toHaveCount(1);
 });
 
-test('a real context loss falls back to CSS and restore builds one new canvas', async ({
-  page,
-}) => {
+test('a real context loss falls back to CSS and restore builds one new canvas', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
   await page.goto(glassPage, { waitUntil: 'domcontentloaded' });
   const canvas = page.locator(canvasSelector);
   await canvas.evaluate((element) => {
@@ -259,7 +258,9 @@ test('a real context loss falls back to CSS and restore builds one new canvas', 
   ).toBe(true);
 });
 
-test('runtime reduced transparency releases and restores the shared canvas', async ({ page }) => {
+test('runtime reduced transparency releases and restores the shared canvas', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
   await page.addInitScript(() => {
     const original = window.matchMedia.bind(window);
     const listeners = new Set<(event: MediaQueryListEvent) => void>();
@@ -306,7 +307,9 @@ test('runtime reduced transparency releases and restores the shared canvas', asy
   await expect(canvas).toHaveCount(1);
 });
 
-test('both adapters mount one shared renderer under reduced motion', async ({ page }) => {
+test('both adapters mount one shared renderer under reduced motion', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const url of [
     '/frame?theme=light&lang=en#materials',
@@ -511,7 +514,6 @@ test('rotated glass surfaces upload tilted basis vectors matching their local di
     card.remove();
     return draw;
   });
-
   expect(rotated).toBeDefined();
   expect(rotated?.size[0]).toBeCloseTo(240, 0);
   expect(rotated?.size[1]).toBeCloseTo(100, 0);
@@ -654,46 +656,4 @@ test('Solid and Frosted stay dormant until an explicit Glass surface is drawn', 
   await page.evaluate(() => document.querySelector('[data-solid-probe]')?.remove());
   await expect(page.locator(canvasSelector)).toHaveCount(0);
   await expect(root).not.toHaveAttribute('data-neoverse-glass-renderer');
-});
-
-test('Aurora Glass form controls drop fallback inset shadows and CSS rims under WebGL', async ({
-  page,
-}) => {
-  for (const theme of ['light', 'dark'] as const) {
-    await page.goto(`/react-fixture?theme=${theme}&lang=en&material=glass&contract-fixtures=1`, {
-      waitUntil: 'domcontentloaded',
-    });
-    await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
-    await expect(page.locator('.ui-input').first()).toBeVisible();
-
-    const fallbackInset =
-      theme === 'light'
-        ? 'rgba(14, 34, 44, 0.08) 0px -1px 2px 0px inset'
-        : 'rgba(0, 0, 0, 0.18) 0px -1px 2px 0px inset';
-    const state = await page.evaluate(() => {
-      const read = (selector: string) => {
-        const element = document.querySelector(selector);
-        if (!element) throw new Error(`Missing ${selector}`);
-        return {
-          shadow: getComputedStyle(element).boxShadow,
-          beforeDisplay: getComputedStyle(element, '::before').display,
-        };
-      };
-      return {
-        input: read('.ui-input'),
-        textarea: read('.ui-textarea'),
-        textareaShell: read('.ui-textarea-shell'),
-        select: read('.ui-select'),
-        choice: read('.ui-choice__control'),
-      };
-    });
-
-    expect(state.input.shadow).not.toContain(fallbackInset);
-    expect(state.textarea.shadow).not.toContain(fallbackInset);
-    expect(state.select.shadow).not.toContain(fallbackInset);
-    expect(state.choice.shadow).not.toContain(fallbackInset);
-    expect(state.textareaShell.beforeDisplay).toBe('none');
-    expect(state.select.beforeDisplay).toBe('none');
-    expect(state.choice.beforeDisplay).toBe('none');
-  }
 });

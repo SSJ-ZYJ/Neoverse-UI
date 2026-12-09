@@ -36,6 +36,7 @@ const sections = [
 
 export default function ReadingSection() {
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [thumbnail, setThumbnail] = useState<HTMLImageElement | null>(null);
 
   return (
     <section className="grid gap-4" data-reading-fixture>
@@ -79,14 +80,23 @@ export default function ReadingSection() {
       <div data-react-adapter="UiImagePreview" className="grid justify-items-start gap-3">
         <UiButton
           type="button"
-          variant="secondary"
+          surface="none"
+          variant="ghost"
+          className="relative block h-auto min-h-0 w-full max-w-64 cursor-zoom-in overflow-hidden rounded-control p-0"
+          aria-label="Open image preview"
           data-contract-image-preview-trigger
           onClick={() => setPreviewOpen(true)}
         >
-          Open image preview
+          <img
+            ref={setThumbnail}
+            src={sampleImage}
+            alt=""
+            className="block aspect-video w-full object-cover"
+          />
         </UiButton>
         <UiImagePreview
           src={sampleImage}
+          origin={thumbnail}
           alt="Aurora over a calm mountain lake"
           caption="Aurora over a calm mountain lake"
           open={previewOpen}

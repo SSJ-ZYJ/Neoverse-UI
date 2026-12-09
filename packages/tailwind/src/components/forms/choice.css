@@ -153,7 +153,8 @@
     display: none;
   }
 
-  .ui-choice__native:focus-visible + .ui-choice__control {
+  .ui-choice__native:focus-visible:not(:where([data-neoverse-focus-origin='pointer']))
+    + .ui-choice__control {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-choice-control-accent);
     outline-offset: var(--neoverse-focus-ring-offset);
   }
@@ -226,7 +227,7 @@
   }
 
   :where(.ui-choice, .ui-radio-group)[data-validation]:not([data-validation='none'])
-    .ui-choice__native:focus-visible
+    .ui-choice__native:focus-visible:not(:where([data-neoverse-focus-origin='pointer']))
     + .ui-choice__control {
     outline-color: var(--neoverse-choice-validation-color);
   }
@@ -260,6 +261,17 @@
     width: var(--neoverse-switch-inline-size);
     height: var(--neoverse-switch-block-size);
     border-radius: var(--neoverse-radius-pill);
+  }
+
+  @media (forced-colors: none) and (prefers-reduced-transparency: no-preference) {
+    @scope (.material-glass-scope) {
+      :where(.ui-switch)
+        > .ui-switch__native:not(:checked, :disabled)
+        + .ui-switch__control:not(.material-frosted) {
+        --choice-rest-fill: var(--neoverse-switch-glass-rest-fill);
+        --choice-rest-hover-fill: var(--neoverse-switch-glass-rest-fill);
+      }
+    }
   }
 
   .ui-switch__thumb {

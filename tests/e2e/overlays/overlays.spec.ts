@@ -362,23 +362,34 @@ async function readPanelFillAlpha(panel: Locator): Promise<number> {
 test.describe('overlays', () => {
   for (const adapter of adapters) {
     for (const mode of ['native', 'fallback'] as const) {
-      test(`${adapter.name}: popover dismisses with Escape and returns focus / ${mode}`, async ({
+      test(`${adapter.name}: popover returns focus after Escape and yields to a menu / ${mode}`, async ({
         page,
       }) => {
         if (mode === 'fallback') await disablePopoverApi(page);
         await page.goto(adapter.url('light', 'overlays'));
-        const { trigger, panel } = await popoverParts(page, adapter.name);
+        const popover = await popoverParts(page, adapter.name);
 
-        await trigger.click();
-        await expectPanelOpen(panel);
-        await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        await popover.trigger.click();
+        await expectPanelOpen(popover.panel);
+        await expect(popover.trigger).toHaveAttribute('aria-expanded', 'true');
 
         await page.keyboard.press('Escape');
-        await expectPanelClosed(panel, trigger);
-        await expect(trigger).toBeFocused();
+        await expectPanelClosed(popover.panel, popover.trigger);
+        await expect(popover.trigger).toBeFocused();
+        await expect(popover.trigger).toHaveAttribute('data-neoverse-focus-origin', 'pointer');
+
+        const menu = await menuParts(page, adapter.name);
+        await popover.trigger.click();
+        await expectPanelOpen(popover.panel);
+        await menu.trigger.click();
+        await expect(popover.panel).toBeHidden();
+        await expectPanelOpen(menu.panel);
+
+        await page.mouse.click(5, 5);
+        await expectPanelClosed(menu.panel, menu.trigger);
       });
 
-      test(`${adapter.name}: dropdown supports roving focus and Escape / ${mode}`, async ({
+      test(`${adapter.name}: dropdown moves focus through its menu, returns on Escape and releases on Tab / ${mode}`, async ({
         page,
       }) => {
         if (mode === 'fallback') await disablePopoverApi(page);
@@ -403,37 +414,19 @@ test.describe('overlays', () => {
         await page.keyboard.press('Escape');
         await expectPanelClosed(panel, trigger);
         await expect(trigger).toBeFocused();
-      });
+        await expect(trigger).not.toHaveAttribute('data-neoverse-focus-origin');
 
-      test(`${adapter.name}: an open menu replaces the open popover / ${mode}`, async ({
-        page,
-      }) => {
-        if (mode === 'fallback') await disablePopoverApi(page);
-        await page.goto(adapter.url('light', 'overlays'));
-        const popover = await popoverParts(page, adapter.name);
-        const menu = await menuParts(page, adapter.name);
-
-        await popover.trigger.click();
-        await expectPanelOpen(popover.panel);
-        await menu.trigger.click();
-        await expect(popover.panel).toBeHidden();
-        await expectPanelOpen(menu.panel);
-
-        await page.mouse.click(5, 5);
-        await expectPanelClosed(menu.panel, menu.trigger);
-      });
-
-      test(`${adapter.name}: dropdown releases focus and closes when Tab leaves / ${mode}`, async ({
-        page,
-      }) => {
-        if (mode === 'fallback') await disablePopoverApi(page);
-        await page.goto(adapter.url('light', 'overlays'));
-        const { trigger, panel } = await menuParts(page, adapter.name);
+        await trigger.click();
+        await expectPanelOpen(panel);
+        await expect(openItem).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expectPanelClosed(panel, trigger);
+        await expect(trigger).toBeFocused();
+        await expect(trigger).toHaveAttribute('data-neoverse-focus-origin', 'pointer');
 
         await trigger.press('Enter');
         await expectPanelOpen(panel);
-        const firstItem = panel.getByRole('menuitem', { name: 'Open', exact: true });
-        await expect(firstItem).toBeFocused();
+        await expect(openItem).toBeFocused();
         await page.keyboard.press('Tab');
         await expectPanelClosed(panel, trigger);
         expect(
@@ -533,20 +526,18 @@ test.describe('overlays', () => {
     });
   }
 
-  test('the tooltip surface renders its message', async ({ page }) => {
-    await page.goto('/frame?theme=light&lang=en#status-feedback');
-    const tooltip = page.locator('#status-feedback .ui-tooltip-surface').first();
-    await expect(tooltip).toBeVisible();
-    await expect(tooltip).not.toBeEmpty();
-  });
-
   for (const theme of ['light', 'dark'] as const) {
     test(`tooltip variants stay distinct on a solid ${theme} backdrop`, async ({ page }) => {
       await page.goto(`/frame?theme=${theme}&lang=en#status-feedback`);
 
       for (const context of ['neutral', 'reduced']) {
         const stage = page.locator(`#status-feedback [data-qa-stage="${context}"]`);
-        await expect(stage.getByRole('tooltip').last()).toBeVisible();
+        const tooltips = stage.getByRole('tooltip');
+        await expect(tooltips).toHaveCount(2);
+        for (const tooltip of await tooltips.all()) {
+          await expect(tooltip).toBeVisible();
+          await expect(tooltip).not.toBeEmpty();
+        }
         const surfaces = await stage.evaluate((element) => {
           const hasShape = CSS.supports('clip-path', 'shape(from 0 0, line to 100% 100%, close)');
           const canvas = document.createElement('canvas').getContext('2d', {
@@ -591,9 +582,9 @@ test.describe('overlays', () => {
   }
 
   for (const adapter of adapters) {
-    test(`${adapter.name}: destructive confirmation is red while ordinary confirmation stays blue`, async ({
-      page,
-    }) => {
+    test(`${adapter.name}: destructive confirmation is red while ordinary confirmation stays blue`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
       for (const theme of ['light', 'dark'] as const) {
         await page.goto(adapter.url(theme, 'overlays'));
         const dialog = page.locator('dialog.ui-dialog');

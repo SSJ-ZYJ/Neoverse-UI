@@ -276,6 +276,19 @@ describe('attachLayoutSizeMotion', () => {
     detach();
   });
 
+  test('animates an immediate root attribute change before the first resize notification', () => {
+    const { view, root, card } = setupTree();
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement, {
+      rootAttributesOnly: true,
+    });
+
+    card.offsetHeight = 160;
+    view.emitMutation(root);
+
+    expect(card.animations[0]?.keyframes.map(({ height }) => height)).toEqual(['200px', '160px']);
+    detach();
+  });
+
   test('scopes single-line label locks to each label owning target', async () => {
     const { view, root, card, button, label } = setupTree();
     const detach = attachLayoutSizeMotion(root as unknown as HTMLElement);

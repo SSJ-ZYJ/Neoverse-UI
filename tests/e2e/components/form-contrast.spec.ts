@@ -2,7 +2,9 @@ import { measureContrast } from '../../support/contrast';
 import { expect, test } from '../../support/e2e';
 
 test.describe('search form contrast', () => {
-  test('the dark Glass SearchBox placeholder stays readable over white', async ({ page }) => {
+  test('the dark Glass SearchBox placeholder stays readable over white', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/?theme=dark&material=glass&lang=zh#forms-search-box');
     const query = '#forms-search-box .ui-search-box__query';
     const placeholder = `${query} input:placeholder-shown`;
@@ -63,9 +65,9 @@ test.describe('search form contrast', () => {
 
 for (const theme of ['light', 'dark'] as const) {
   for (const material of ['solid', 'frosted', 'glass'] as const) {
-    test(`${theme} ${material}: grouped and standalone inputs paint the same field surface`, async ({
-      page,
-    }) => {
+    test(`${theme} ${material}: grouped and standalone inputs paint the same field surface`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(
         `/react-fixture?theme=${theme}&material=${material}&lang=en&contract-fixtures=1`,

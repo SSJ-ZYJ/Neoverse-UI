@@ -1,4 +1,4 @@
-import { closeModalWithMotion } from '@neoverse-ui/overlay-runtime';
+import { createImagePreviewHandoff, installFocusModality } from '@neoverse-ui/overlay-runtime';
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -8,9 +8,12 @@ import {
   useState,
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { UiSurface } from '../surfaces/surface.js';
 
 export interface UiImagePreviewProps {
   src: string;
+  /** Optional thumbnail of the same image for a shared open/close transition. */
+  origin?: HTMLImageElement | null;
   alt: string;
   caption?: string;
   open?: boolean;
@@ -28,6 +31,7 @@ export interface UiImagePreviewProps {
 
 export function UiImagePreview({
   src,
+  origin,
   alt,
   caption,
   open,
@@ -54,9 +58,11 @@ export function UiImagePreview({
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchDistance = useRef(0);
   const pinchScale = useRef(1);
+  const gestureMoved = useRef(false);
   const dragStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
   const panStep = 24;
   const zoomPercent = Math.round(scale * 100);
+  const [handoff] = useState(createImagePreviewHandoff);
 
   function setOpen(value: boolean) {
     if (open === undefined) setInternalOpen(value);
@@ -98,8 +104,8 @@ export function UiImagePreview({
     if (nextScale <= 1) return { x: 0, y: 0 };
     const fit = imageFit();
     if (fit === null) return candidate;
-    const maxX = Math.max(0, (fit.width * nextScale - fit.contentWidth) / 2);
-    const maxY = Math.max(0, (fit.height * nextScale - fit.contentHeight) / 2);
+    const maxX = (fit.width * (nextScale - 1)) / 2;
+    const maxY = (fit.height * (nextScale - 1)) / 2;
     return {
       x: Math.min(maxX, Math.max(-maxX, candidate.x)),
       y: Math.min(maxY, Math.max(-maxY, candidate.y)),
@@ -145,32 +151,32 @@ export function UiImagePreview({
     return () => stage.removeEventListener('wheel', handler);
   }, [scale, offset, minScale, maxScale]);
 
+  useEffect(() => {
+    installFocusModality(dialogRef.current?.ownerDocument);
+  }, []);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a resolved-open change re-syncs the native dialog.
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (dialog === null) return;
+    const image = imageRef.current;
+    if (dialog === null || image === null) return;
     if (resolvedOpen && !dialog.open) {
       pointers.current.clear();
       setDragging(false);
       setPinching(false);
       pinchDistance.current = 0;
       reset();
-      if (typeof dialog.showModal === 'function') {
-        dialog.showModal();
-      } else {
-        dialog.setAttribute('open', '');
-      }
-    } else if (!resolvedOpen && dialog.open) {
-      return closeModalWithMotion(dialog);
     }
+    return handoff.sync(dialog, image, origin, resolvedOpen);
   }, [resolvedOpen]);
 
   useEffect(
     () => () => {
+      handoff.clear();
       const dialog = dialogRef.current;
       if (dialog?.open) dialog.close();
     },
-    [],
+    [handoff],
   );
 
   function pointerDistance() {
@@ -181,10 +187,10 @@ export function UiImagePreview({
 
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    const stage = stageRef.current;
-    if (stage !== null && typeof stage.setPointerCapture === 'function') {
-      stage.setPointerCapture(event.pointerId);
-    }
+    if (pointers.current.size === 0) gestureMoved.current = false;
+    handoff.settle();
+    const target = event.target === imageRef.current ? imageRef.current : stageRef.current;
+    target?.setPointerCapture?.(event.pointerId);
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.current.size === 1) {
       dragStart.current = {
@@ -195,6 +201,7 @@ export function UiImagePreview({
       };
       setDragging(scale > 1);
     } else if (pointers.current.size === 2) {
+      gestureMoved.current = true;
       pinchDistance.current = pointerDistance();
       pinchScale.current = scale;
       setDragging(false);
@@ -212,7 +219,10 @@ export function UiImagePreview({
       }
       return;
     }
-    if (!dragging) return;
+    const dx = event.clientX - dragStart.current.x;
+    const dy = event.clientY - dragStart.current.y;
+    if (Math.hypot(dx, dy) > 4) gestureMoved.current = true;
+    if (!dragging || !gestureMoved.current) return;
     setOffset(
       constrain(
         {
@@ -290,11 +300,20 @@ export function UiImagePreview({
   }
 
   function onNativeClose() {
-    if (!dialogRef.current?.open && resolvedOpen) setOpen(false);
+    if (dialogRef.current?.open) return;
+    handoff.clear();
+    if (resolvedOpen) setOpen(false);
   }
 
   function onBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-    if (event.target === dialogRef.current) requestClose();
+    if (
+      event.target === dialogRef.current ||
+      (event.target === stageRef.current && !gestureMoved.current) ||
+      (event.target instanceof HTMLElement &&
+        event.target.classList.contains('ui-image-preview__footer'))
+    ) {
+      requestClose();
+    }
   }
 
   return (
@@ -310,6 +329,11 @@ export function UiImagePreview({
       onClick={onBackdropClick}
       onKeyDown={onKeyDown}
     >
+      <div
+        className="ui-image-preview__scrim"
+        data-neoverse-image-preview-scrim
+        aria-hidden="true"
+      />
       <div
         ref={stageRef}
         className="ui-image-preview__stage"
@@ -335,7 +359,11 @@ export function UiImagePreview({
       </div>
 
       <div className="ui-image-preview__footer">
-        <div className="ui-image-preview__toolbar">
+        <UiSurface
+          surface="glass-elevated"
+          className="ui-image-preview__toolbar"
+          data-neoverse-glass-edge-pass="css"
+        >
           <button
             className="ui-image-preview__button"
             type="button"
@@ -369,7 +397,7 @@ export function UiImagePreview({
             onClick={reset}
           >
             <svg className="ui-image-preview__glyph" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5" />
+              <path d="M3 12a9 9 0 1 1 2.6 6.4M3 12V6m0 6h6" />
             </svg>
           </button>
           <button
@@ -383,7 +411,7 @@ export function UiImagePreview({
               <path d="m6 6 12 12M18 6 6 18" />
             </svg>
           </button>
-        </div>
+        </UiSurface>
         {caption ? <p className="ui-image-preview__caption">{caption}</p> : null}
       </div>
     </dialog>

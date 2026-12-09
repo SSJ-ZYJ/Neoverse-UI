@@ -215,7 +215,7 @@ export function useContextMenu({
     closeSubmenuPopover();
     requestAnimationFrame(() => {
       const row = enabledItems().find((element) => element.dataset.entryId === openerId);
-      focusElement(row ?? enabledItems()[0], { modality: 'keyboard' });
+      focusElement(row ?? enabledItems()[0]);
     });
   }, [closeSubmenuPopover, enabledItems, openSubmenu]);
 
@@ -269,17 +269,14 @@ export function useContextMenu({
     if (open) onOpenChange?.(false);
   };
 
-  const closeAndRestoreFocus = useCallback(
-    (modality: 'auto' | 'keyboard' | 'pointer' = 'auto') => {
-      onOpenChange?.(false);
-      const target = focusReturn ?? restoreTarget.current;
-      requestAnimationFrame(() => {
-        if (target?.isConnected) focusElement(target, { preventScroll: true, modality });
-        restoreTarget.current = null;
-      });
-    },
-    [focusReturn, onOpenChange],
-  );
+  const closeAndRestoreFocus = useCallback(() => {
+    onOpenChange?.(false);
+    const target = focusReturn ?? restoreTarget.current;
+    requestAnimationFrame(() => {
+      if (target?.isConnected) focusElement(target);
+      restoreTarget.current = null;
+    });
+  }, [focusReturn, onOpenChange]);
 
   const selectItem = (item: UiContextMenuItem) => {
     if (item.disabled) return;
@@ -301,7 +298,7 @@ export function useContextMenu({
           submenu?.contains(active);
         if (insideMenu) {
           event.preventDefault();
-          closeAndRestoreFocus('keyboard');
+          closeAndRestoreFocus();
         } else {
           onOpenChange?.(false);
         }

@@ -161,6 +161,22 @@ const expectTransformFlight = (samples: FlightSample[], commit: FlightCommit): v
   expect(Math.abs(translateY)).toBeLessThan(0.5);
 };
 
+test('frame Dock keeps soft outer gradients and a dotted stage', async ({ page }) => {
+  await page.goto('/frame?theme=dark&material=glass&lang=en#dock');
+
+  const backdrop = page.locator('#dock-component .playground-material-backdrop');
+  // Firefox serializes one computed value per painted background layer.
+  await expect(backdrop).toHaveCSS('background-size', /^auto(?:\s*,\s*auto)*$/);
+  await expect(backdrop).toHaveCSS('background-repeat', 'no-repeat');
+
+  const stages = backdrop.locator('[data-dock-preview]');
+  await expect(stages).toHaveCount(2);
+  for (const stage of await stages.all()) {
+    await expect(stage).toHaveCSS('background-size', /^24px 24px,/);
+    await expect(stage.locator('.ui-dock')).toBeVisible();
+  }
+});
+
 test.describe('navigation', () => {
   test.describe('dock shared indicator', () => {
     const indicatorGeometry = (indicator: Element) => {

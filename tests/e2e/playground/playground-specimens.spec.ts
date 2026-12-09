@@ -53,6 +53,10 @@ test('foundation and comparison entries open the docs canvas without stage inspe
     '#foundation-typography',
     '#foundation-prose',
     '#layout-shape-spacing',
+    '#layout-primitives',
+    '#layout-container-query',
+    '#layout-app-shell',
+    '#layout-reflow',
     '#layout-shape-radius',
     '#layout-shape-border',
     '#layout-shape-shadow',
@@ -242,6 +246,23 @@ test('blue prose links reveal their underline on hover and keyboard focus', asyn
     for (const link of await links.all()) {
       await expect(link).toHaveCSS('color', blue);
       expect(await underline(link)).toContain('radial-gradient');
+      const span = await link.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const cap = Number.parseFloat(
+          style.getPropertyValue('--neoverse-prose-link-underline-size'),
+        );
+        return {
+          position: style.backgroundPosition,
+          size: style.backgroundSize,
+          cap,
+        };
+      });
+      // The caps sit on the inline ends and the strip joins their centers, so
+      // the underline covers the full text box rather than stopping inside it.
+      expect(span.position).toMatch(/^0(?:px|%) 100%, 100% 100%, 50% 100%$/);
+      expect(span.size).toBe(
+        `${span.cap}px ${span.cap}px, ${span.cap}px ${span.cap}px, calc(100% - ${span.cap}px) ${span.cap}px`,
+      );
       await expect.poll(() => underlineIncludes(link, blue)).toBe(false);
       if (!testInfo.project.use.hasTouch) {
         await link.hover();
@@ -350,7 +371,9 @@ test('specimens sit on the stage without a painted card around them', async ({ p
 test('compositions keep the isolated frame gallery while foundation docs stay independent', async ({
   page,
 }) => {
-  await page.goto('/?lang=en#composition-standard-mode', { waitUntil: 'domcontentloaded' });
+  await page.goto('/?lang=en&material=glass#composition-standard-mode', {
+    waitUntil: 'domcontentloaded',
+  });
   const composition = page.locator('[data-design-lab-region="docs"]#composition-standard-mode');
   await expect(composition.locator('[data-composition-surface]')).toHaveCount(2);
   await expect(composition.getByRole('heading', { name: 'Atlas workspace' })).toBeVisible();
@@ -358,9 +381,19 @@ test('compositions keep the isolated frame gallery while foundation docs stay in
   await expect(composition.locator('#composition-reading')).toHaveCount(0);
   await expect(composition.locator('#composition-control-cluster')).toHaveCount(0);
   const surfaces = composition.locator('[data-composition-surface]');
-  await expect(surfaces.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await expect(surfaces.first()).toHaveCSS('backdrop-filter', 'none');
-  await expect(surfaces.last()).not.toHaveCSS('backdrop-filter', 'none');
+  for (const surface of [surfaces.first(), surfaces.last()]) {
+    await expect(surface).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(surface).toHaveCSS('backdrop-filter', /blur\(/);
+  }
+
+  await page.goto('/?lang=en&material=solid#composition-standard-mode', {
+    waitUntil: 'domcontentloaded',
+  });
+  await expect(surfaces).toHaveCount(2);
+  for (const surface of [surfaces.first(), surfaces.last()]) {
+    await expect(surface).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(surface).toHaveCSS('backdrop-filter', 'none');
+  }
 
   await page.goto('/frame?theme=light&lang=en#composition', {
     waitUntil: 'domcontentloaded',
@@ -401,10 +434,14 @@ test('compositions keep the isolated frame gallery while foundation docs stay in
   await page.goto('/frame?theme=light&lang=en#layout-shape-spacing', {
     waitUntil: 'domcontentloaded',
   });
-  for (const id of ['spacing-alias']) {
+  for (const id of ['spacing-alias', 'layout-role', 'spacing-primitive']) {
     await expect(page.locator(`#${id}`)).toBeVisible();
   }
-  await expect(page.locator('#radius-alias, #border-style')).toHaveCount(0);
+  await expect(
+    page.locator(
+      '#radius-alias, #border-style, [data-contract-layout], [data-contract-layout-query], [data-contract-app-shell], [data-contract-layout-motion]',
+    ),
+  ).toHaveCount(0);
   await page.goto('/frame?theme=light&lang=en#layout-shape-radius', {
     waitUntil: 'domcontentloaded',
   });

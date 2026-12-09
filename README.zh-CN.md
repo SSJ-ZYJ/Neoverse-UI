@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: 61d70930188692098a38bcfc3580788dddddaafada42453846f1ceb6766b35b2 -->
+<!-- Source-SHA256: af9d2e032f0bc8b1bdd9a1954e58ca4604b4da3989902c85c45f1c107b21f532 -->
 
 ## 设计语言
 
@@ -168,7 +168,7 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 - [Vue 指南](packages/vue/README.zh-CN.md)与 [React 指南](packages/react/README.zh-CN.md)：API 与组合示例。
 - [表单规范](docs/zh-CN/architecture/form-control-contract.md)、[浮层行为规范](docs/zh-CN/architecture/overlay-contract.md)与[终端组合](docs/zh-CN/architecture/terminal-composition.md)：交互规则。
 - [材质标准](docs/zh-CN/architecture/material-standards.md)：极光玻璃光学与修复规则。
-- [迁移指南](docs/zh-CN/releases/migration-0.3.1.md)：从 0.3.0 基线升级。
+- [迁移指南](docs/zh-CN/releases/migration-0.5.0.md)：升级到三材质 0.5.0 基线。
 - [组件需求](docs/architecture/component-requests.md)：从消费项目提交可复用能力缺口。
 
 ## 开发
@@ -185,7 +185,7 @@ bun run dev
 
 ## 部署设计实验室
 
-在仓库根目录运行 `bun run build:playground:site`，站点会生成到 `apps/playground/dist-site`。把仓库导入 EdgeOne Makers，项目根目录保持为仓库根目录。仓库里的 [EdgeOne 配置](edgeone.json) 会安装依赖、构建站点，并将 `/frame` 映射到独立的 HTML 页面。Bun 只在构建时运行，不需要 Functions 或常驻服务。
+在仓库根目录运行 `bun run build:playground:site`，站点会生成到 `apps/playground/dist-site`。把仓库导入 EdgeOne Makers，项目根目录保持为仓库根目录。仓库里的 [EdgeOne 配置](edgeone.json) 会安装依赖、构建站点，并将 `/frame` 映射到独立的 HTML 页面。安装和构建命令都通过 [Linux 构建脚本](scripts/dev/makers-bun.sh) 使用根目录 `package.json` 指定的 Bun 版本，避免平台预装的旧版本无法读取锁文件。Bun 只在构建时运行，不需要 Functions 或常驻服务。
 
 绑定正式域名前，先在预览域名打开 `/frame?lang=zh&theme=dark&material=glass#forms-input-group`，并验证刷新和 iframe 嵌入。
 

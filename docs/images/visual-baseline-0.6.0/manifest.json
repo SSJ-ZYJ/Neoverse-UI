@@ -1,0 +1,118 @@
+{
+  "sourceRevision": "9620b61d671c441e4fe0516c98ba8456b70ed401",
+  "workingTree": "Playground frame backdrop sizing correction applied",
+  "engine": "Chromium 159.0.8154.6",
+  "graphics": "SwiftShader",
+  "captures": [
+    {
+      "name": "light-three-materials",
+      "route": "/frame?theme=light&material=glass&lang=en#materials-core",
+      "viewport": "1920x1080 @ 1x",
+      "position": {
+        "top": 12,
+        "windowScrollY": 0
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "dark-three-materials",
+      "route": "/frame?theme=dark&material=glass&lang=en#materials-core",
+      "viewport": "1920x1080 @ 1x",
+      "position": {
+        "top": 12,
+        "windowScrollY": 0
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "dark-glass-dock",
+      "route": "/frame?theme=dark&material=glass&lang=en#dock",
+      "viewport": "1920x1080 @ 1x",
+      "position": {
+        "top": 12,
+        "windowScrollY": 0
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "dark-glass-input-group",
+      "route": "/frame?theme=dark&material=glass&lang=en#forms-input-group",
+      "viewport": "1920x1080 @ 1x",
+      "position": {
+        "top": 12,
+        "windowScrollY": 0
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "dark-glass-search-filter",
+      "route": "/frame?theme=dark&material=glass&lang=en&contract-fixtures=1#forms",
+      "viewport": "1920x1080 @ 1x",
+      "position": {
+        "top": 772.59375,
+        "windowScrollY": 2797
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "dark-frosted-search-filter",
+      "route": "/frame?theme=dark&material=frosted&lang=en&contract-fixtures=1#forms",
+      "viewport": "1920x1080 @ 1x",
+      "position": {
+        "top": 772.59375,
+        "windowScrollY": 2797
+      },
+      "activeRenderer": null
+    },
+    {
+      "name": "dark-solid-search-filter",
+      "route": "/frame?theme=dark&material=solid&lang=en&contract-fixtures=1#forms",
+      "viewport": "1920x1080 @ 1x",
+      "position": {
+        "top": 772.59375,
+        "windowScrollY": 2797
+      },
+      "activeRenderer": null
+    },
+    {
+      "name": "light-glass-image-preview",
+      "route": "/?theme=light&material=glass&lang=en#overlays-image-preview",
+      "viewport": "1920x1080 @ 1x",
+      "position": {
+        "top": 630.15625,
+        "windowScrollY": 0
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "dark-glass-image-preview",
+      "route": "/?theme=dark&material=glass&lang=en#overlays-image-preview",
+      "viewport": "1920x1080 @ 1x",
+      "position": {
+        "top": 630.15625,
+        "windowScrollY": 0
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "light-glass-app-shell",
+      "route": "/frame?theme=light&material=glass&lang=en#layout-app-shell",
+      "viewport": "1920x1080 @ 1x",
+      "position": {
+        "top": 12,
+        "windowScrollY": 0
+      },
+      "activeRenderer": "webgl"
+    },
+    {
+      "name": "dark-glass-layout-schema-mobile",
+      "route": "/frame?theme=dark&material=glass&lang=en#layout-schema",
+      "viewport": "390x844 @ 1x",
+      "position": {
+        "top": 12,
+        "windowScrollY": 0
+      },
+      "activeRenderer": "webgl"
+    }
+  ]
+}

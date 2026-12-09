@@ -6,6 +6,63 @@ const cutoutMask = '--neoverse-appearance-cutout-mask';
 const cutoutPosition = '--neoverse-appearance-cutout-position';
 const cutoutSize = '--neoverse-appearance-cutout-size';
 const mirrorCenter = '--neoverse-appearance-mirror-center';
+const inheritedSegmentedTokens = [
+  '--neoverse-control-segmented-option-height-sm',
+  '--neoverse-control-segmented-option-min-width',
+  '--neoverse-control-segmented-option-padding-inline-sm',
+  '--neoverse-control-segmented-option-font-size-sm',
+] as const;
+
+function parseCssZoom(raw: string | undefined): number {
+  if (!raw) return 1;
+  const trimmed = raw.trim();
+  const parsed = Number.parseFloat(trimmed);
+  if (!Number.isFinite(parsed) || parsed <= 0) return 1;
+  return trimmed.endsWith('%') ? parsed / 100 : parsed;
+}
+
+// Measure cumulative zoom, CSS `scale`, and 2D transform scale between the
+// control and the mirror mount host so cloned layout boxes match the live pill.
+function measureCumulativeScale(
+  element: HTMLElement,
+  view: Window,
+  host: HTMLElement,
+  root: HTMLElement,
+): { x: number; y: number } {
+  let x = 1;
+  let y = 1;
+  if (typeof view.getComputedStyle !== 'function') return { x, y };
+  let current: HTMLElement | null = element;
+  while (current && current !== host && current !== root) {
+    const style = view.getComputedStyle(current);
+    const zoom = parseCssZoom(style.zoom);
+    x *= zoom;
+    y *= zoom;
+    const scaleParts = (style.scale || '').trim().split(/\s+/);
+    const sx = Number.parseFloat(scaleParts[0] ?? '');
+    if (Number.isFinite(sx) && sx > 0) {
+      const sy = Number.parseFloat(scaleParts[1] ?? '');
+      x *= sx;
+      y *= Number.isFinite(sy) && sy > 0 ? sy : sx;
+    }
+    const transform = style.transform;
+    const Matrix =
+      (view as Window & typeof globalThis).DOMMatrixReadOnly ?? globalThis.DOMMatrixReadOnly;
+    if (transform && transform !== 'none' && typeof Matrix === 'function') {
+      try {
+        const matrix = new Matrix(transform);
+        const mx = Math.hypot(matrix.a, matrix.b);
+        const my = Math.hypot(matrix.c, matrix.d);
+        if (Number.isFinite(mx) && mx > 0) x *= mx;
+        if (Number.isFinite(my) && my > 0) y *= my;
+      } catch {
+        // Ignore unparseable synthetic transform strings in unit test stubs.
+      }
+    }
+    current = current.parentElement;
+  }
+  return { x, y };
+}
 
 interface OutgoingControlTheme {
   readonly backdropLayers: readonly string[];
@@ -179,11 +236,14 @@ export function createAppearanceCutout(
       clear();
       return;
     }
+    const host = document.body ?? root;
+    const scale = measureCumulativeScale(control, view, host, root);
+    const scaled = Math.abs(scale.x - 1) > 0.001 || Math.abs(scale.y - 1) > 0.001;
     const style =
       typeof view.getComputedStyle === 'function' ? view.getComputedStyle(control) : null;
     const parsedRadius = style ? Number.parseFloat(style.borderTopLeftRadius) : 0;
     const radius = Math.min(
-      Number.isFinite(parsedRadius) ? parsedRadius : 0,
+      Number.isFinite(parsedRadius) ? parsedRadius * Math.min(scale.x, scale.y) : 0,
       box.width / 2,
       box.height / 2,
     );
@@ -253,12 +313,28 @@ export function createAppearanceCutout(
     stripInteractiveAttributes(cloned);
     cloned.style.position = 'relative';
     cloned.style.margin = '0';
-    cloned.style.width = '100%';
-    cloned.style.height = '100%';
+    cloned.style.zoom = '1';
+    cloned.style.scale = 'none';
+    if (scaled) {
+      cloned.style.width = `${box.width / scale.x}px`;
+      cloned.style.height = `${box.height / scale.y}px`;
+      cloned.style.transformOrigin = '0 0';
+      cloned.style.transform = `scale(${scale.x}, ${scale.y})`;
+    } else {
+      cloned.style.width = '100%';
+      cloned.style.height = '100%';
+      cloned.style.transform = 'none';
+    }
     cloned.style.boxSizing = 'border-box';
     cloned.style.transition = 'none';
     cloned.style.backdropFilter = 'none';
     cloned.style.setProperty('-webkit-backdrop-filter', 'none');
+    if (typeof style?.getPropertyValue === 'function') {
+      for (const token of inheritedSegmentedTokens) {
+        const value = style.getPropertyValue(token).trim();
+        if (value) cloned.style.setProperty(token, value);
+      }
+    }
     if (capturedTheme.controlBackgroundColor) {
       cloned.style.backgroundColor = capturedTheme.controlBackgroundColor;
     }
@@ -320,7 +396,7 @@ export function createAppearanceCutout(
     }
 
     container.append(cloned);
-    (document.body ?? root).append(container);
+    host.append(container);
     // Resolve the mirror's CSS animation synchronously so its first painted frame
     // matches the active view transition instead of flashing at t = 0.
     void container.offsetWidth;

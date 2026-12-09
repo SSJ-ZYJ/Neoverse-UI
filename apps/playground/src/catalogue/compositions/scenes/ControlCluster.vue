@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { UiBadge, UiButton, UiIconButton, UiSegmentedControl, UiSurface } from '@neoverse-ui/vue';
+import {
+  UiBadge,
+  UiButton,
+  UiIconButton,
+  UiSegmentedControl,
+  UiStack,
+  UiSurface,
+} from '@neoverse-ui/vue';
 import { computed } from 'vue';
 import { localize, moduleCopy } from '../../../content/playground-content';
 import type { LabModuleProps } from '../../../features/catalogue/types';
@@ -32,30 +39,30 @@ function selectMode(value: string): void {
 
 <template>
   <UiSurface
-    :surface="props.configuration?.surface ?? 'none'"
+    :surface="props.configuration?.surface ?? 'auto'"
     class="playground-composition-density rounded-card"
     :data-compact="configuration.compact || undefined"
     data-composition-surface
   >
-    <div class="grid" :class="configuration.compact ? 'gap-2' : 'gap-3'">
-      <div class="flex flex-wrap items-start justify-between gap-2">
-        <div class="min-w-0">
+    <UiStack :gap="configuration.compact ? 2 : 3">
+      <UiStack direction="row" :gap="2" class="flex-wrap items-start justify-between">
+        <UiStack :gap="1">
           <p class="text-caption text-muted">Neoverse UI</p>
           <h4 class="text-label font-label text-primary">
             {{ localize(copy.workspace, props.locale) }}
           </h4>
-        </div>
-        <div class="flex items-center gap-2">
+        </UiStack>
+        <UiStack direction="row" :gap="2" class="items-center">
           <UiBadge v-if="configuration.showStatus" variant="success" data-specimen-status>
             {{ localize(copy.status, props.locale) }}
           </UiBadge>
           <UiIconButton variant="ghost" size="sm" :label="localize(copy.more, props.locale)">
             <LabIcon name="menu" />
           </UiIconButton>
-        </div>
-      </div>
+        </UiStack>
+      </UiStack>
 
-      <div class="flex flex-wrap items-center gap-2">
+      <UiStack direction="row" :gap="2" class="flex-wrap items-center">
         <UiSegmentedControl
           :model-value="mode"
           class="shrink-0"
@@ -67,7 +74,7 @@ function selectMode(value: string): void {
         <UiButton size="sm">
           {{ localize(copy.apply, props.locale) }}
         </UiButton>
-      </div>
-    </div>
+      </UiStack>
+    </UiStack>
   </UiSurface>
 </template>

@@ -22,7 +22,7 @@ test('Control Cluster applies workspace presets and resets the live controls in 
   await expect(preset).toHaveText('Default Workspace');
   await chooseOption(inspector, 'preset', 'Compact Workspace');
   await expect(surface).toHaveCSS('padding', '8px');
-  await expect(surface).toHaveAttribute('data-surface', 'elevated');
+  await expect(surface).toHaveAttribute('data-surface', 'auto');
   await expect(status).toHaveCount(0);
   await expect(modeEditor).toHaveText('Review');
   await expect(mode.getByRole('radio', { checked: true, includeHidden: mobile })).toHaveText(
@@ -70,7 +70,7 @@ test('Floating Toolbar changes its layout without scaling buttons and restores t
   const inspector = await showInspector(page, mobile);
   await chooseOption(inspector, 'preset', 'Compact Toolbar');
   await expect(toolbar).toHaveCSS('padding', '8px');
-  await expect(toolbar).toHaveAttribute('data-surface', 'glass-subtle');
+  await expect(toolbar).toHaveAttribute('data-surface', 'auto');
   await expect(actions).toHaveCount(0);
   if (mobile) await page.keyboard.press('Escape');
   await expect(group.getByRole('radio', { name: 'Inspect' })).toBeChecked();
@@ -120,7 +120,7 @@ test('Project Card presets change the rendered content and keep progress accessi
   const inspector = await showInspector(page, mobile);
   const preset = inspector.locator('[data-specimen-control="preset"]').getByRole('combobox');
   await chooseOption(inspector, 'preset', 'Overview Card');
-  await expect(card).toHaveAttribute('data-surface', 'elevated');
+  await expect(card).toHaveAttribute('data-surface', 'auto');
   await expect(summary).toHaveCount(0);
   await expect(actions).toHaveCount(0);
   await expect(status).toHaveText('Needs review');
@@ -167,7 +167,7 @@ test('Docs Toolbar shares the editing mode with its Inspector and resets without
   const modeEditor = inspector.locator('[data-specimen-control="mode"]').getByRole('combobox');
   await chooseOption(inspector, 'preset', 'Editing Toolbar');
   await expect(toolbar).toHaveCSS('padding', '8px');
-  await expect(toolbar).toHaveAttribute('data-surface', 'glass-elevated');
+  await expect(toolbar).toHaveAttribute('data-surface', 'auto');
   await expect(copyLink).toHaveCount(0);
   await expect(modeEditor).toHaveText('Edit');
   if (mobile) await page.keyboard.press('Escape');
@@ -223,7 +223,7 @@ test('a configuration change that hides the focused control falls back inside th
     // platform-level click or an assistive-technology action can.
     await reset.dispatchEvent('click');
     await expect(toolbar.getByRole('button', { name: 'More documentation actions' })).toBeFocused();
-    await expect(surface).toHaveAttribute('data-surface', 'glass-elevated');
+    await expect(surface).toHaveAttribute('data-surface', 'auto');
     expect(await surface.evaluate((node, previous) => node === previous, root)).toBe(true);
   });
 
@@ -242,7 +242,7 @@ test('a configuration change that hides the focused control falls back inside th
     await expect(share).toBeFocused();
     await reset.dispatchEvent('click');
     await expect(toolbar.getByRole('button', { name: 'More canvas actions' })).toBeFocused();
-    await expect(surface).toHaveAttribute('data-surface', 'glass-subtle');
+    await expect(surface).toHaveAttribute('data-surface', 'auto');
     expect(await surface.evaluate((node, previous) => node === previous, root)).toBe(true);
   });
 
@@ -258,7 +258,7 @@ test('a configuration change that hides the focused control falls back inside th
     await expect(open).toBeFocused();
     await reset.dispatchEvent('click');
     await expect(card.getByRole('button', { name: 'More project actions' })).toBeFocused();
-    await expect(surface).toHaveAttribute('data-surface', 'elevated');
+    await expect(surface).toHaveAttribute('data-surface', 'auto');
     expect(await surface.evaluate((node, previous) => node === previous, root)).toBe(true);
   });
 });
@@ -372,7 +372,6 @@ const compositionCases = [
     id: 'composition-control-cluster',
     alternate: 'Compact Workspace',
     alternateZh: '紧凑工作区',
-    surfaces: ['glass-subtle', 'elevated'],
     tabs: ['More workspace actions', 'Focus', 'Apply'],
     compactTabs: ['More workspace actions', 'Review', 'Apply'],
   },
@@ -380,7 +379,6 @@ const compositionCases = [
     id: 'composition-floating-toolbar',
     alternate: 'Compact Toolbar',
     alternateZh: '紧凑工具栏',
-    surfaces: ['glass-immersive', 'glass-subtle'],
     tabs: [
       'Highlight selection',
       'Add canvas item',
@@ -402,7 +400,6 @@ const compositionCases = [
     id: 'composition-project-card',
     alternate: 'Overview Card',
     alternateZh: '概览卡片',
-    surfaces: ['glass-elevated', 'elevated'],
     tabs: ['More project actions', 'Open project'],
     compactTabs: ['More project actions'],
   },
@@ -410,7 +407,6 @@ const compositionCases = [
     id: 'composition-docs-toolbar',
     alternate: 'Editing Toolbar',
     alternateZh: '编辑工具栏',
-    surfaces: ['glass-subtle', 'glass-elevated'],
     tabs: ['Read', 'Copy link', 'More documentation actions'],
     compactTabs: ['Edit', 'More documentation actions'],
   },
@@ -477,18 +473,22 @@ test('Composition presets fit the stage at representative widths in both languag
 
   for (const [width, theme, lang] of layouts) {
     await page.setViewportSize({ width, height: 900 });
-    for (const { id, alternate, alternateZh, surfaces } of compositionCases) {
+    for (const { id, alternate, alternateZh } of compositionCases) {
       await test.step(`${width}px ${theme} ${lang}: ${id}`, async () => {
         await page.goto(`/?lang=${lang}&theme=${theme}#${id}`);
         const stage = page.locator('[data-design-lab-workspace]');
         const surface = stage.locator('[data-composition-surface]');
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
-        async function expectSceneFit(presetSurface: string): Promise<void> {
-          await expect(surface).toHaveAttribute('data-surface', presetSurface);
+        // Automatic surfaces resolve their paint from the ambient material
+        // scope, so the expected blur follows the document material rather
+        // than a preset name.
+        async function expectSceneFit(): Promise<void> {
+          await expect(surface).toHaveAttribute('data-surface', 'auto');
+          const material = await page.locator('html').getAttribute('data-neoverse-material');
           await expect(surface).toHaveCSS(
             'backdrop-filter',
-            presetSurface.startsWith('glass-') ? /blur\(/ : 'none',
+            material === 'glass' ? /blur\(/ : 'none',
           );
           await expectNoPageOverflow(page);
           expect(
@@ -499,12 +499,12 @@ test('Composition presets fit the stage at representative widths in both languag
           ).toBeLessThanOrEqual(1);
         }
 
-        await expectSceneFit(surfaces[0]);
+        await expectSceneFit();
         const drawer = width < 1280;
         const inspector = await showInspector(page, drawer);
         await chooseOption(inspector, 'preset', lang === 'zh' ? alternateZh : alternate);
         if (drawer) await page.keyboard.press('Escape');
-        await expectSceneFit(surfaces[1]);
+        await expectSceneFit();
         if (id !== 'composition-project-card') {
           await expect(surface).toHaveCSS('padding', '8px');
           await expect(surface).toHaveCSS('transition-property', 'none');
@@ -603,4 +603,56 @@ test('the docs navigation scene moves one selection plate between links', async 
     )
     .not.toBe(initial);
   await expect.poll(alignment).toBeLessThanOrEqual(1);
+});
+
+test('the docs navigation sidebar owns its width transition without separate item tweens', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?theme=light&lang=en#composition-docs-navigation-group');
+  const sidebar = page.locator('#composition-docs-navigation-group .ui-sidebar');
+  const toggle = sidebar.getByRole('button', { name: 'Collapse navigation' });
+  await expect(sidebar.locator('.ui-navigation-selection')).toHaveAttribute('data-ready', 'true');
+  const width = () => sidebar.evaluate((el) => el.getBoundingClientRect().width);
+  const expanded = await width();
+  const motion = await sidebar.evaluate(async (el) => {
+    const button = el.querySelector('button');
+    if (!button) throw new Error('Missing sidebar toggle');
+    button.click();
+    // Observe the first style flush, before a duplicated WAAPI width tween could settle.
+    await new Promise<void>((done) => requestAnimationFrame(() => done()));
+    return {
+      property: getComputedStyle(el).transitionProperty,
+      duplicateItemTweens: el.getAnimations({ subtree: true }).filter((animation) => {
+        const effect = animation.effect;
+        return (
+          !(animation instanceof CSSTransition) &&
+          effect instanceof KeyframeEffect &&
+          effect.target?.matches('.ui-navigation-item') &&
+          effect.getKeyframes().some((frame) => 'width' in frame)
+        );
+      }).length,
+    };
+  });
+  expect(motion.property).toBe('inline-size');
+  expect(motion.duplicateItemTweens).toBe(0);
+  await expect(toggle).toHaveCount(0);
+  await expect(sidebar.getByRole('button', { name: 'Expand navigation' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  await expect.poll(width).toBeLessThan(expanded / 2);
+  await expect
+    .poll(() =>
+      sidebar.evaluate((el) => {
+        const marker = el.querySelector('.ui-navigation-selection')?.getBoundingClientRect();
+        const item = el.querySelector('.ui-navigation-item--active')?.getBoundingClientRect();
+        return marker && item
+          ? Math.max(Math.abs(marker.left - item.left), Math.abs(marker.width - item.width))
+          : Infinity;
+      }),
+    )
+    .toBeLessThanOrEqual(1);
+  await sidebar.getByRole('button', { name: 'Expand navigation' }).click();
+  await expect.poll(width).toBeCloseTo(expanded, 0);
 });

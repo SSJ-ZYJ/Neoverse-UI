@@ -206,9 +206,9 @@ test.describe('component material integration', () => {
     });
   }
 
-  test('explicit surface="frosted" works across segmented controls, docks and terminals inside a Solid scope', async ({
-    page,
-  }) => {
+  test('explicit surface="frosted" works across segmented controls, docks and terminals inside a Solid scope', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/react-fixture?theme=light&lang=en&material=solid&contract-fixtures=1', {
       waitUntil: 'domcontentloaded',
@@ -395,7 +395,7 @@ test.describe('component material integration', () => {
   }
 
   test('Glass prose quotes and code keep their elevation without duplicating the optical edge', {
-    tag: '@chromium-materials',
+    tag: ['@chromium-materials', '@desktop-baseline'],
   }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en&material=glass#foundation-prose');
     await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
@@ -614,9 +614,9 @@ test.describe('component material integration', () => {
     await expect(dialog).toBeHidden();
   });
 
-  test('Pure Frosted and Solid pages keep zero Aurora Glass renderer canvases', async ({
-    page,
-  }) => {
+  test('Pure Frosted and Solid pages keep zero Aurora Glass renderer canvases', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     for (const material of ['solid', 'frosted'] as const) {
       await page.goto(`/frame?theme=light&lang=en&fps=0&material=${material}#forms-textarea`, {
         waitUntil: 'domcontentloaded',

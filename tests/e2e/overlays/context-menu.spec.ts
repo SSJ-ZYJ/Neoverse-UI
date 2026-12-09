@@ -44,18 +44,37 @@ async function submenuMotionCount(page: Page): Promise<number> {
 }
 
 async function expectSubmenuAtRest(page: Page): Promise<void> {
+  // CSS transitions are only discoverable after their first style frame. The
+  // poll can otherwise report "at rest" while the entrance still paints its
+  // starting transform, so measurement samples a moving submenu.
+  await page.evaluate(() => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    requestAnimationFrame(() => resolve());
+    return promise;
+  });
   await expect
     .poll(() =>
       page.evaluate(() => {
         const parent = document.querySelector('.ui-context-menu');
         const column = document.querySelector('.ui-context-menu__submenu');
         if (parent === null || column === null) return false;
+        const settled = (element: Element) => {
+          const style = getComputedStyle(element);
+          const scale = style.scale === 'none' ? 1 : Number.parseFloat(style.scale);
+          const translate = style.translate === 'none' ? 0 : Number.parseFloat(style.translate);
+          return (
+            Math.abs(scale - 1) < 0.001 &&
+            Math.abs(translate) < 0.1 &&
+            Number.parseFloat(style.opacity) > 0.999
+          );
+        };
         return [parent, column].every(
           (element) =>
             element.getAttribute('data-neoverse-motion-replay') !== 'from' &&
             element
               .getAnimations({ subtree: false })
-              .every((animation) => animation.playState !== 'running'),
+              .every((animation) => animation.playState !== 'running') &&
+            settled(element),
         );
       }),
     )
@@ -172,8 +191,21 @@ test.describe('context menu', () => {
           };
           return state;
         });
-        const targetX = bounds.x + 24;
-        await page.mouse.click(targetX, bounds.y + 16, { button: 'right' });
+        const invocation = await zone.evaluateHandle((element) => {
+          const point = { x: Number.NaN };
+          element.addEventListener(
+            'contextmenu',
+            (event) => {
+              point.x = (event as MouseEvent).clientX;
+            },
+            { capture: true, once: true },
+          );
+          return point;
+        });
+        await zone.click({ button: 'right', position: { x: 24, y: 16 } });
+        const { x: targetX } = await invocation.jsonValue();
+        await invocation.dispose();
+        expect(Number.isFinite(targetX)).toBe(true);
         await expect
           .poll(() =>
             slide.evaluate(({ from, animation }, to) => {
@@ -193,7 +225,7 @@ test.describe('context menu', () => {
           .poll(() =>
             panel.evaluate(
               (element, x) => Math.abs(element.getBoundingClientRect().left - x),
-              bounds.x + 24,
+              targetX,
             ),
           )
           .toBeLessThan(2);

@@ -1,15 +1,31 @@
 <script setup lang="ts">
 import {
+  attachLayoutSizeMotion,
+  captureDepthTransition,
+  stopDepthTransition,
+} from '@neoverse-ui/motion';
+import {
   type AnchoredOverlayOptions,
+  type CalendarDateParts,
+  type CalendarPickerPart,
+  calendarDateBounds,
+  calendarPeriodOptions,
+  changeCalendarPeriod,
+  clampCalendarDate,
   focusElement,
   hideAnchoredOverlay,
   markPointerModality,
+  parseCalendarDate as parseIso,
+  calendarDateParts as partsFromDate,
   resolveCalendarWeekStart,
   showAnchoredOverlay,
+  calendarDateString as toIso,
 } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId } from 'vue';
 import type { DatePickerProps } from '../../types';
+import DatePickerChoices from './DatePickerChoices.vue';
+import DatePickerPeriod from './DatePickerPeriod.vue';
 import { resolveAriaInvalid } from './form-control';
 import { useFormOverlayPortal } from './form-overlay-portal';
 
@@ -27,24 +43,24 @@ const props = withDefaults(defineProps<DatePickerProps>(), {
   nextMonthLabel: 'Next month',
   todayLabel: 'Today',
   clearLabel: 'Clear date',
+  yearLabel: 'Year',
+  monthLabel: 'Month',
 });
 const emit = defineEmits<{
   'update:modelValue': [value: string | null];
   change: [value: string | null];
 }>();
 
-interface DateParts {
-  year: number;
-  month: number;
-  day: number;
-}
-
 const attrs = useAttrs();
 const fieldRef = ref<HTMLButtonElement | null>(null);
 const popoverRef = ref<HTMLElement | null>(null);
+const viewRef = ref<HTMLElement | null>(null);
+const depthLayer = ref<HTMLElement | null>(null);
 // biome-ignore lint/correctness/noUnusedVariables: portalHost is the template ref.
 const { portalHost, portalTarget, bind, release } = useFormOverlayPortal(popoverRef);
 const open = ref(false);
+const part = ref<CalendarPickerPart | null>(null);
+let stopCalendarMotion: (() => void) | undefined;
 const activeIso = ref('');
 const view = ref({ year: new Date().getFullYear(), month: new Date().getMonth() });
 const dialogId = `${useId()}-date-picker`;
@@ -57,43 +73,20 @@ const forwardedAttrs = computed(() => {
   return rest;
 });
 
-function pad(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-function toIso(parts: DateParts): string {
-  return `${parts.year}-${pad(parts.month + 1)}-${pad(parts.day)}`;
-}
-
-function parseIso(value: string | null | undefined): DateParts | null {
-  if (!value) return null;
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (match === null) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]) - 1;
-  const day = Number(match[3]);
-  const date = new Date(year, month, day);
-  if (date.getFullYear() !== year || date.getMonth() !== month || date.getDate() !== day) {
-    return null;
-  }
-  return { year, month, day };
-}
-
-function partsFromDate(date: Date): DateParts {
-  return { year: date.getFullYear(), month: date.getMonth(), day: date.getDate() };
-}
-
-function todayParts(): DateParts {
-  return partsFromDate(new Date());
-}
-
+const todayParts = () => partsFromDate(new Date());
 const selectedParts = computed(() => parseIso(props.modelValue));
 const todayIso = computed(() => toIso(todayParts()));
+const bounds = computed(() => calendarDateBounds(props.min, props.max));
+const period = computed(() =>
+  calendarPeriodOptions(view.value.year, props.min, props.max, props.locale),
+);
 const weekStart = computed(() => resolveCalendarWeekStart(props.firstDayOfWeek, props.locale));
 const monthLabel = computed(() =>
-  new Intl.DateTimeFormat(props.locale, { month: 'long', year: 'numeric' }).format(
-    new Date(view.value.year, view.value.month, 1),
-  ),
+  new Intl.DateTimeFormat(props.locale, {
+    month: 'long',
+    year: 'numeric',
+    calendar: 'gregory',
+  }).format(new Date(view.value.year, view.value.month, 1)),
 );
 const fieldLabel = computed(() => {
   const parts = selectedParts.value;
@@ -101,6 +94,7 @@ const fieldLabel = computed(() => {
   return new Intl.DateTimeFormat(props.locale, {
     year: 'numeric',
     month: 'short',
+    calendar: 'gregory',
     day: 'numeric',
   }).format(new Date(parts.year, parts.month, parts.day));
 });
@@ -114,14 +108,17 @@ const cells = computed(() => {
   const first = new Date(view.value.year, view.value.month, 1);
   const offset = (first.getDay() - weekStart.value + 7) % 7;
   const start = new Date(view.value.year, view.value.month, 1 - offset);
-  const dateFormatter = new Intl.DateTimeFormat(props.locale, { dateStyle: 'full' });
+  const dateFormatter = new Intl.DateTimeFormat(props.locale, {
+    dateStyle: 'full',
+    calendar: 'gregory',
+  });
   return Array.from({ length: 42 }, (_, index) => {
     const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
     const parts = partsFromDate(date);
     const iso = toIso(parts);
     const outside = parts.month !== view.value.month;
-    const before = props.min !== undefined && iso < props.min;
-    const after = props.max !== undefined && iso > props.max;
+    const before = iso < bounds.value.min;
+    const after = iso > bounds.value.max;
     return {
       iso,
       day: parts.day,
@@ -134,9 +131,7 @@ const cells = computed(() => {
   });
 });
 const todayDisabled = computed(
-  () =>
-    (props.min !== undefined && todayIso.value < props.min) ||
-    (props.max !== undefined && todayIso.value > props.max),
+  () => todayIso.value < bounds.value.min || todayIso.value > bounds.value.max,
 );
 
 function overlayOptions(): AnchoredOverlayOptions | undefined {
@@ -159,11 +154,20 @@ function overlayOptions(): AnchoredOverlayOptions | undefined {
 
 async function syncOverlay(value: boolean) {
   await nextTick();
+  if (open.value !== value) return;
   const options = overlayOptions();
   if (options === undefined) return;
+  stopCalendarMotion?.();
+  stopCalendarMotion = undefined;
   if (value) {
     showAnchoredOverlay(options);
     bind(options.trigger, true, () => close());
+    stopCalendarMotion = attachLayoutSizeMotion(options.overlay, {
+      targets: '.ui-date-picker__body',
+      attributes: ['data-calendar-part'],
+      rootAttributesOnly: true,
+      singleLineLabels: false,
+    });
   } else {
     release();
     hideAnchoredOverlay(options);
@@ -172,7 +176,8 @@ async function syncOverlay(value: boolean) {
 
 function focusDay(iso: string) {
   void nextTick().then(() => {
-    focusElement(document.getElementById(`${dialogId}-day-${iso}`));
+    if (open.value)
+      focusElement(popoverRef.value?.ownerDocument.getElementById(`${dialogId}-day-${iso}`));
   });
 }
 
@@ -188,9 +193,10 @@ function clearTriggerFocusOrigin(event: FocusEvent) {
 
 function openCalendar() {
   if (props.disabled || open.value) return;
-  const base = selectedParts.value ?? todayParts();
+  const base = clampCalendarDate(selectedParts.value ?? todayParts(), props.min, props.max);
   view.value = { year: base.year, month: base.month };
   activeIso.value = toIso(base);
+  part.value = null;
   open.value = true;
   void syncOverlay(true);
   focusDay(activeIso.value);
@@ -198,13 +204,15 @@ function openCalendar() {
 
 function close(focusField = true) {
   if (!open.value) return;
+  stopDepthTransition(depthLayer.value);
   open.value = false;
   void syncOverlay(false);
   if (focusField) focusElement(fieldRef.value);
 }
 
 function select(iso: string) {
-  if (blocked.value) return;
+  const { min, max } = bounds.value;
+  if (blocked.value || iso < min || iso > max) return;
   if (props.modelValue !== iso) {
     emit('update:modelValue', iso);
     emit('change', iso);
@@ -212,13 +220,14 @@ function select(iso: string) {
   close();
 }
 
-function setView(parts: DateParts) {
+function setView(parts: CalendarDateParts, focus = true) {
+  parts = clampCalendarDate(parts, props.min, props.max);
   view.value = { year: parts.year, month: parts.month };
   activeIso.value = toIso(parts);
-  focusDay(activeIso.value);
+  if (focus) focusDay(activeIso.value);
 }
 
-function addDays(iso: string, days: number): DateParts {
+function addDays(iso: string, days: number): CalendarDateParts {
   const parts = parseIso(iso) ?? todayParts();
   const date = new Date(parts.year, parts.month, parts.day + days);
   return partsFromDate(date);
@@ -267,12 +276,48 @@ function onGridKeydown(event: KeyboardEvent) {
 }
 
 function changeMonth(delta: number) {
+  part.value = null;
   const first = new Date(view.value.year, view.value.month + delta, 1);
   setView(partsFromDate(first));
 }
 
+const choices = computed(() => ({
+  year: { label: props.yearLabel, value: view.value.year, options: period.value.years },
+  month: { label: props.monthLabel, value: view.value.month, options: period.value.months },
+}));
+
+function togglePart(next: CalendarPickerPart) {
+  const target = part.value === next ? null : next;
+  const rank = (view: CalendarPickerPart | null) =>
+    view === 'year' ? 0 : view === 'month' ? 1 : 2;
+  const journey = captureDepthTransition(viewRef.value, depthLayer.value, {
+    direction: rank(target) > rank(part.value) ? 'forward' : 'backward',
+  });
+  part.value = target;
+  playJourney(journey);
+}
+
+function choosePart(value: number, source: HTMLButtonElement) {
+  if (part.value === null) return;
+  const journey = captureDepthTransition(viewRef.value, depthLayer.value, { origin: source });
+  const base = parseIso(activeIso.value) ?? todayParts();
+  const year = part.value === 'year' ? value : view.value.year;
+  const month = part.value === 'month' ? value : view.value.month;
+  setView(changeCalendarPeriod(base, year, month, props.min, props.max), part.value === 'month');
+  part.value = part.value === 'year' ? 'month' : null;
+  playJourney(journey);
+}
+
+function playJourney(journey: (() => void) | undefined) {
+  if (journey) {
+    void nextTick().then(() => {
+      if (open.value) journey();
+    });
+  }
+}
+
 function selectToday() {
-  if (todayDisabled.value) return;
+  if (blocked.value || todayDisabled.value) return;
   select(todayIso.value);
 }
 
@@ -283,20 +328,9 @@ function clear() {
   close();
 }
 
-watch(
-  () => props.modelValue,
-  (value) => {
-    const parts = parseIso(value);
-    if (parts !== null && !open.value) view.value = { year: parts.year, month: parts.month };
-  },
-);
-
-onMounted(() => {
-  const parts = selectedParts.value ?? todayParts();
-  view.value = { year: parts.year, month: parts.month };
-});
-
 onBeforeUnmount(() => {
+  stopDepthTransition(depthLayer.value);
+  stopCalendarMotion?.();
   release();
   const options = overlayOptions();
   if (options !== undefined) hideAnchoredOverlay(options);
@@ -321,7 +355,7 @@ onBeforeUnmount(() => {
       :disabled="props.disabled"
       @pointerdown="markTriggerPointerFocus"
       @blur="clearTriggerFocusOrigin"
-      @click="openCalendar"
+      @click="open ? close() : openCalendar()"
       @keydown.down.prevent="openCalendar"
       @keydown.enter.prevent="openCalendar"
       @keydown.space.prevent="openCalendar"
@@ -347,72 +381,74 @@ onBeforeUnmount(() => {
           class="ui-overlay-panel ui-date-picker__popover nv-presence"
           :class="popoverSurfaceClass"
           data-surface="auto"
+          :data-calendar-part="part"
           role="dialog"
           :aria-label="monthLabel"
         >
-          <div class="ui-date-picker__header">
-            <button
-              class="ui-date-picker__nav"
-              type="button"
-              :aria-label="props.previousMonthLabel"
-              :title="props.previousMonthLabel"
-              @click="changeMonth(-1)"
-            >
-              <svg class="ui-date-picker__nav-glyph" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m15 6-6 6 6 6" />
-              </svg>
-            </button>
-            <span class="ui-date-picker__month" aria-live="polite">{{ monthLabel }}</span>
-            <button
-              class="ui-date-picker__nav"
-              type="button"
-              :aria-label="props.nextMonthLabel"
-              :title="props.nextMonthLabel"
-              @click="changeMonth(1)"
-            >
-              <svg class="ui-date-picker__nav-glyph" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </button>
-          </div>
+          <DatePickerPeriod
+            :year="period.years.find((option) => option.value === view.year)?.label ?? view.year"
+            :month="period.months[view.month]?.label ?? ''"
+            :part="part"
+            :previous-disabled="toIso({ ...view, day: 1 }).slice(0, 7) <= bounds.min.slice(0, 7)"
+            :next-disabled="toIso({ ...view, day: 1 }).slice(0, 7) >= bounds.max.slice(0, 7)"
+            :controls="`${dialogId}-body`"
+            :year-label="props.yearLabel"
+            :month-label="props.monthLabel"
+            :previous-month-label="props.previousMonthLabel"
+            :next-month-label="props.nextMonthLabel"
+            @edit="togglePart"
+            @step="changeMonth"
+          />
 
-          <table class="ui-date-picker__grid" @keydown="onGridKeydown">
-            <thead>
-              <tr>
-                <th
-                  v-for="(label, index) in weekdayLabels"
-                  :key="`${label}-${index}`"
-                  class="ui-date-picker__weekday"
-                  scope="col"
-                >
-                  {{ label }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="week in 6" :key="cells[(week - 1) * 7]?.iso ?? week">
-                <td v-for="cell in cells.slice((week - 1) * 7, week * 7)" :key="cell.iso">
-                  <button
-                    :id="`${dialogId}-day-${cell.iso}`"
-                    class="ui-date-picker__day"
-                    type="button"
-                    :tabindex="cell.iso === activeIso ? 0 : -1"
-                    :aria-label="cell.label"
-                    :aria-pressed="cell.selected"
-                    :aria-current="cell.today ? 'date' : undefined"
-                    :data-outside="cell.outside ? '' : undefined"
-                    :data-today="cell.today ? '' : undefined"
-                    :data-selected="cell.selected ? '' : undefined"
-                    :disabled="cell.disabled"
-                    @click="select(cell.iso)"
-                    @focus="activeIso = cell.iso"
-                  >
-                    {{ cell.day }}
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div :id="`${dialogId}-body`" class="ui-date-picker__body">
+            <div ref="viewRef">
+              <DatePickerChoices
+                v-if="part"
+                :part="part"
+                :key="part"
+                v-bind="choices[part]"
+                @choice="choosePart"
+              />
+              <table v-else class="ui-date-picker__grid" @keydown="onGridKeydown">
+                <thead>
+                  <tr>
+                    <th
+                      v-for="(label, index) in weekdayLabels"
+                      :key="`${label}-${index}`"
+                      class="ui-date-picker__weekday"
+                      scope="col"
+                    >
+                      {{ label }}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="week in 6" :key="cells[(week - 1) * 7]?.iso ?? week">
+                    <td v-for="cell in cells.slice((week - 1) * 7, week * 7)" :key="cell.iso">
+                      <button
+                        :id="`${dialogId}-day-${cell.iso}`"
+                        class="ui-date-picker__day"
+                        type="button"
+                        :tabindex="cell.iso === activeIso ? 0 : -1"
+                        :aria-label="cell.label"
+                        :aria-pressed="cell.selected"
+                        :aria-current="cell.today ? 'date' : undefined"
+                        :data-outside="cell.outside ? '' : undefined"
+                        :data-today="cell.today ? '' : undefined"
+                        :data-selected="cell.selected ? '' : undefined"
+                        :disabled="cell.disabled"
+                        @click="select(cell.iso)"
+                        @focus="activeIso = cell.iso"
+                      >
+                        {{ cell.day }}
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div ref="depthLayer" class="ui-date-picker__depth-layer" aria-hidden="true" />
+          </div>
 
           <div class="ui-date-picker__footer">
             <button

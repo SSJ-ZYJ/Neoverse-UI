@@ -1,6 +1,57 @@
 import { expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { UiDataTable, UiDatePicker, UiScrollArea, UiSidebar } from '../../index.js';
+import {
+  UiAppShell,
+  UiContainer,
+  UiDataTable,
+  UiDatePicker,
+  UiGrid,
+  UiGridItem,
+  UiScrollArea,
+  UiSidebar,
+  UiSplitPane,
+  UiStack,
+} from '../../index.js';
+
+test('app shell preserves supplied landmarks and omits unused regions in static markup', () => {
+  const markup = renderToStaticMarkup(
+    <UiAppShell
+      gap={0}
+      header={<header>Dashboard</header>}
+      sidebar={false}
+      footer={<footer>Help</footer>}
+    >
+      <main id="content">
+        <input aria-label="Draft" />
+      </main>
+    </UiAppShell>,
+  );
+  expect(markup.match(/<main\b/g)).toHaveLength(1);
+  expect(markup).toContain('id="content"');
+  expect(markup).toContain('--nv-layout-shell-gap:var(--neoverse-space-0)');
+  expect(markup).not.toMatch(/ui-app-shell__(sidebar|aside)/);
+  expect(markup.indexOf('<header>')).toBeLessThan(markup.indexOf('<main'));
+  expect(markup.indexOf('<main')).toBeLessThan(markup.indexOf('<footer>'));
+});
+
+test('app shell emits placement only on the supplied regions', () => {
+  const markup = renderToStaticMarkup(
+    <UiAppShell
+      sidebar={<nav>Navigation</nav>}
+      sidebarPlacement={{ lg: 'stack', xl: 'side' }}
+      asidePlacement="side"
+    >
+      <main>
+        <input aria-label="Draft" />
+      </main>
+    </UiAppShell>,
+  );
+  expect(markup).toContain(
+    'class="ui-app-shell__sidebar" data-nv-shell-placement-lg="stack" data-nv-shell-placement-xl="side"',
+  );
+  expect(markup).not.toMatch(/ui-app-shell__aside|sidebarPlacement|asidePlacement|aria-hidden/);
+  expect(markup.indexOf('<nav>')).toBeLessThan(markup.indexOf('<main>'));
+});
 
 const rows = [
   { id: 'a', name: 'Alpha', score: 3 },
@@ -119,4 +170,89 @@ test('date picker respects an explicit weekday over the locale week start', () =
   );
   expect(html).toMatch(/<tr><th[^>]*>Sat<\/th>/);
   expect(html).toMatch(/<tbody><tr><td><button[^>]*>31<\/button>/);
+});
+
+test('layout primitives render native structure and responsive values without hydration', () => {
+  const markup = renderToStaticMarkup(
+    <UiContainer as="main" width="reading" padded={false}>
+      <UiStack direction={{ md: 'row' }}>
+        <UiGrid as="ul" columns={{ md: 2 }} gap={0}>
+          <li>First</li>
+          <li>Second</li>
+        </UiGrid>
+      </UiStack>
+    </UiContainer>,
+  );
+  expect(markup).toContain('<main class="ui-layout-container"');
+  expect(markup).toContain('<ul class="ui-layout-grid"');
+  expect(markup).toContain('<li>First</li><li>Second</li>');
+  expect(markup).toContain('--nv-layout-direction-base:column');
+  expect(markup).toContain('--nv-layout-direction-md:row');
+  expect(markup).toContain('--nv-layout-tracks-sm:repeat(1, minmax(0, 1fr))');
+  expect(markup).toContain('--nv-layout-tracks-md:repeat(2, minmax(0, 1fr))');
+  expect(markup).not.toContain('data-surface');
+});
+
+test('container query props produce the CSS scope and target in static markup', () => {
+  const markup = renderToStaticMarkup(
+    <UiContainer queryScope>
+      <UiStack responsiveTo="container" direction={{ md: 'row' }}>
+        <UiGrid responsiveTo="container" columns={{ lg: 2 }} />
+      </UiStack>
+    </UiContainer>,
+  );
+  expect(markup).toContain('class="ui-layout-container ui-layout-query-scope"');
+  expect(markup.match(/data-nv-layout-responsive="container"/g)).toHaveLength(2);
+  expect(markup).not.toMatch(/queryScope|responsiveTo/);
+});
+
+test('grid items, alignment props, sticky shell, and split pane render SSR contracts cleanly', () => {
+  const markup = renderToStaticMarkup(
+    <UiContainer queryScope>
+      <UiAppShell responsiveTo="container" stickyHeader header={<header>Bar</header>}>
+        <UiGrid
+          responsiveTo="container"
+          columns={{ base: 1, md: 4 }}
+          rowGap={6}
+          columnGap={2}
+          align="center"
+          justify="start"
+          flow="row-dense"
+        >
+          <UiGridItem colSpan={{ base: 'full', md: 2 }} rowSpan={2} colStart={{ md: 2 }}>
+            Featured
+          </UiGridItem>
+        </UiGrid>
+        <UiStack direction={{ md: 'row' }} align="center" justify="between" wrap="wrap">
+          <span>One</span>
+          <span>Two</span>
+        </UiStack>
+        <UiSplitPane
+          defaultSize={35}
+          minPrimary={20}
+          minSecondary={25}
+          stackBelow="md"
+          responsiveTo="container"
+          ariaLabel="Split workspace"
+          primary={<div>Primary pane</div>}
+          secondary={<div>Secondary pane</div>}
+        />
+      </UiAppShell>
+    </UiContainer>,
+  );
+  expect(markup).toContain('data-nv-shell-sticky-header=""');
+  expect(markup).toContain('--nv-layout-row-gap-base:var(--neoverse-space-6)');
+  expect(markup).toContain('--nv-layout-flow:row dense');
+  expect(markup).toContain('ui-layout-grid-item');
+  expect(markup).toContain('--nv-layout-col-end-md:span 2');
+  expect(markup).toContain('--nv-layout-justify-base:space-between');
+  expect(markup).toContain('--nv-layout-wrap-base:wrap');
+  expect(markup).toContain('role="separator"');
+  expect(markup).toContain('aria-orientation="vertical"');
+  expect(markup).toContain('aria-valuemin="20"');
+  expect(markup).toContain('aria-valuemax="75"');
+  expect(markup).toContain('aria-valuenow="35"');
+  expect(markup).toContain('data-nv-split-stack-below="md"');
+  expect(markup).toContain('--nv-layout-split-primary:35fr');
+  expect(markup).toContain('--nv-layout-split-secondary:65fr');
 });

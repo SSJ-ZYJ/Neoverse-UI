@@ -95,6 +95,7 @@ const materialRoles: Record<string, true> = {
   status: true,
   placeholder: true,
   inherited: true,
+  none: true,
 };
 
 const addMatches = (source: string, pattern: RegExp, target: Set<string>): void => {
@@ -157,6 +158,7 @@ for (const component of matrix.components) {
   if (
     !Array.isArray(component.material) ||
     component.material.length === 0 ||
+    (component.material.includes('none') && component.material.length > 1) ||
     component.material.some((role) => !Object.hasOwn(materialRoles, role)) ||
     new Set(component.material).size !== component.material.length
   ) {

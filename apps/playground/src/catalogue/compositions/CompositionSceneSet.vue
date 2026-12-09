@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { UiGrid } from '@neoverse-ui/vue';
 import type { LabModuleProps } from '../../features/catalogue/types';
 import ReadingComposition from './ReadingComposition.vue';
 import ControlCluster from './scenes/ControlCluster.vue';
@@ -14,7 +15,7 @@ const props = defineProps<LabModuleProps>();
 </script>
 
 <template>
-  <div class="grid gap-grid md:grid-cols-2" data-composition-mode="glass">
+  <UiGrid :columns="{ base: 1, md: 2 }" :gap="4" data-composition-mode="glass">
     <SceneSection id="composition-control-cluster" scene="controlCluster" :locale="props.locale">
       <ControlCluster :locale="props.locale" />
     </SceneSection>
@@ -58,5 +59,5 @@ const props = defineProps<LabModuleProps>();
     <SceneSection id="composition-reading" scene="reading" :locale="props.locale" wide>
       <ReadingComposition :locale="props.locale" />
     </SceneSection>
-  </div>
+  </UiGrid>
 </template>

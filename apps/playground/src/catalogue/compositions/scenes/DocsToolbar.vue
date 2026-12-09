@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiButton, UiIconButton, UiSegmentedControl, UiSurface } from '@neoverse-ui/vue';
+import { UiButton, UiIconButton, UiSegmentedControl, UiStack, UiSurface } from '@neoverse-ui/vue';
 import { computed, ref, watch } from 'vue';
 import { localize, moduleCopy } from '../../../content/playground-content';
 import type { LabModuleProps } from '../../../features/catalogue/types';
@@ -52,20 +52,21 @@ function selectMode(value: string): void {
     role="toolbar"
     :aria-label="localize(copy.modesLabel, props.locale)"
   >
-    <div
-      class="flex flex-wrap items-center justify-between"
-      :class="props.configuration.compact ? 'gap-2' : 'gap-3'"
+    <UiStack
+      direction="row"
+      :gap="props.configuration.compact ? 2 : 3"
+      class="flex-wrap items-center justify-between"
     >
-      <div class="min-w-0">
+      <UiStack :gap="1">
         <p class="text-label font-label text-primary">
           {{ localize(copy.workspace, props.locale) }}
         </p>
-        <p class="mt-1 text-caption text-muted">
+        <p class="text-caption text-muted">
           {{ localize(copy.saved, props.locale) }}
         </p>
-      </div>
+      </UiStack>
 
-      <div class="flex flex-wrap items-center gap-2">
+      <UiStack direction="row" :gap="2" class="flex-wrap items-center">
         <UiSegmentedControl
           :model-value="mode"
           class="shrink-0"
@@ -91,7 +92,7 @@ function selectMode(value: string): void {
         >
           <LabIcon name="menu" />
         </UiIconButton>
-      </div>
-    </div>
+      </UiStack>
+    </UiStack>
   </UiSurface>
 </template>

@@ -81,8 +81,11 @@ export const appearanceSnapshotAttribute = 'data-neoverse-theme-view-transitioni
  */
 export const appearanceMotionAttribute = 'data-neoverse-appearance-motion';
 const liveAttribute = 'data-neoverse-appearance-live';
-const localeLiveAttribute = 'data-neoverse-locale-live';
-const maxLocaleLiveControls = 4;
+// Locale changes may keep an entire chrome region live for size motion.
+const appearanceChromeSelector = '[data-neoverse-appearance-chrome]';
+
+const excludedAttribute = 'data-neoverse-appearance-excluded';
+const maxLiveRegions = 4;
 const tokenFadeAttribute = 'data-neoverse-theme-transitioning';
 const revealCenter = '--neoverse-appearance-reveal-center';
 const revealRadius = '--neoverse-appearance-reveal-radius';
@@ -161,26 +164,25 @@ export async function animateAppearanceChange(
     }
   }
 
-  const localeLiveControls: HTMLElement[] = [];
+  const liveRegions: HTMLElement[] = [];
   if (kind === 'locale') {
-    for (const element of document.querySelectorAll<HTMLElement>(
-      ".ui-segmented-control[data-variant='language']",
-    )) {
-      if (localeLiveControls.length >= maxLocaleLiveControls) break;
+    const selector = `${appearanceChromeSelector}, .ui-segmented-control[data-variant='language']`;
+    for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+      if (liveRegions.length >= maxLiveRegions) break;
+      if (element.parentElement?.closest(selector)) continue;
       const box = element.getBoundingClientRect();
       if (!box.width || !box.height) continue;
-      const index = localeLiveControls.length;
-      element.setAttribute(localeLiveAttribute, '');
-      element.style.setProperty('view-transition-name', `nv-locale-live-${index}`);
-      localeLiveControls.push(element);
+      element.setAttribute(excludedAttribute, '');
+      element.style.setProperty('view-transition-name', `nv-appearance-live-${liveRegions.length}`);
+      liveRegions.push(element);
     }
   }
-  const releaseLocaleLiveControls = () => {
-    for (const element of localeLiveControls) {
-      element.removeAttribute(localeLiveAttribute);
+  const releaseLiveRegions = () => {
+    for (const element of liveRegions) {
+      element.removeAttribute(excludedAttribute);
       element.style.removeProperty('view-transition-name');
     }
-    localeLiveControls.length = 0;
+    liveRegions.length = 0;
   };
 
   const capturedOrigin = options.origin;
@@ -195,6 +197,7 @@ export async function animateAppearanceChange(
   let playback: Animation | undefined;
   let manualPlayback = false;
   let frame = 0;
+  let releaseTimer: number | undefined;
   const paletteDocument = kind === 'locale' ? undefined : document;
   const apply = (next: AppearanceRequest) => commitRequest(next, paletteDocument);
   const syncControlCutout = (next: AppearanceRequest) => {
@@ -210,7 +213,7 @@ export async function animateAppearanceChange(
     if (captureCommit === undefined) {
       // Capture only the outgoing page. Capturing the new root makes the
       // browser skip hit-testing its real DOM until the transition ends.
-      releaseLocaleLiveControls();
+      releaseLiveRegions();
       root.setAttribute(liveAttribute, '');
       root.removeAttribute(appearanceSnapshotAttribute);
       captureCommit = apply(request);
@@ -230,9 +233,8 @@ export async function animateAppearanceChange(
     retarget(next) {
       if (!theme || (next.palette !== outgoingPalette && next.palette !== theme.next)) return;
       request = next;
-      if (!captureCommit && next.palette === outgoingPalette) {
-        stop();
-      } else {
+      // A request arriving before capture is committed by that same capture.
+      if (playback) {
         syncControlCutout(next);
         steer();
       }
@@ -246,7 +248,11 @@ export async function animateAppearanceChange(
     const animation = current;
     const next = request;
     const reversing = next.palette === outgoingPalette;
-    if (!reversing && !manualPlayback) {
+    if (releaseTimer !== undefined) {
+      view.clearTimeout(releaseTimer);
+      releaseTimer = undefined;
+    }
+    if (!reversing && !manualPlayback && theme?.current() === next.palette) {
       cutout.syncTime(Number(animation.currentTime ?? 0), true);
       return;
     }
@@ -264,7 +270,13 @@ export async function animateAppearanceChange(
 
     const release = () => {
       if (request !== next || active.get(document) !== run) return;
-      frame = view.requestAnimationFrame(() => transition.skipTransition());
+      const skip = () => {
+        frame = view.requestAnimationFrame(() => transition.skipTransition());
+      };
+      // A reversal can reach zero in one frame. Keep the covered snapshot
+      // reusable for another press instead of capturing the page again.
+      if (reversing) releaseTimer = view.setTimeout(skip, 120);
+      else skip();
     };
     function startPlayback(): void {
       if (request !== next || active.get(document) !== run) return;
@@ -292,8 +304,9 @@ export async function animateAppearanceChange(
   function finish(): void {
     if (active.get(document) !== run) return;
     view.cancelAnimationFrame(frame);
+    if (releaseTimer !== undefined) view.clearTimeout(releaseTimer);
     active.delete(document);
-    releaseLocaleLiveControls();
+    releaseLiveRegions();
     cutout.clear();
     root.removeAttribute(appearanceMotionAttribute);
     root.removeAttribute(liveAttribute);
@@ -320,6 +333,7 @@ export async function animateAppearanceChange(
             animation.effect instanceof view.KeyframeEffect &&
             animation.effect.pseudoElement === outgoingPseudo,
         );
+      if (playback) syncControlCutout(request);
       steer();
     }, ignoreCancellation);
   }

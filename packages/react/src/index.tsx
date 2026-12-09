@@ -32,6 +32,13 @@ export {
   type UiBadgeProps,
 } from './components/display/badge.js';
 export {
+  type CarouselItem,
+  type CarouselOrientation,
+  type CarouselSlideRenderState,
+  UiCarousel,
+  type UiCarouselProps,
+} from './components/display/carousel.js';
+export {
   UiCodeBlock,
   type UiCodeBlockAppearance,
   type UiCodeBlockProps,
@@ -90,6 +97,14 @@ export {
 } from './components/forms/combobox.js';
 export { UiDatePicker, type UiDatePickerProps } from './components/forms/date-picker.js';
 export { UiField, type UiFieldControlAttrs, type UiFieldProps } from './components/forms/field.js';
+export {
+  type FileUploadItem,
+  type FileUploadRejection,
+  type FileUploadRejectionReason,
+  type FileUploadStatus,
+  UiFileUpload,
+  type UiFileUploadProps,
+} from './components/forms/file-upload.js';
 export type { FormControlValidation, FormControlValue } from './components/forms/form-control.js';
 export { UiInput, type UiInputProps } from './components/forms/input.js';
 export { UiInputGroup, type UiInputGroupProps } from './components/forms/input-group.js';
@@ -115,12 +130,37 @@ export {
 } from './components/forms/slider.js';
 export { UiSwitch, type UiSwitchProps } from './components/forms/switch.js';
 export { UiTextarea, type UiTextareaProps } from './components/forms/textarea.js';
+export { UiAppShell, type UiAppShellProps } from './components/layout/app-shell.js';
+export { UiContainer, type UiContainerProps } from './components/layout/container.js';
+export { UiGrid, type UiGridProps } from './components/layout/grid.js';
+export { UiGridItem, type UiGridItemProps } from './components/layout/grid-item.js';
+export { UiSplitPane, type UiSplitPaneProps } from './components/layout/split-pane.js';
+export { UiStack, type UiStackProps } from './components/layout/stack.js';
+export { UiCollapse, type UiCollapseProps } from './components/motion/collapse.js';
+export {
+  type UiLayoutWidthMotion,
+  type UiLayoutWidthMotionOptions,
+  useLayoutWidthMotion,
+} from './components/motion/layout-width-motion.js';
 export {
   UiPresence,
   type UiPresenceProps,
   type UiPresenceState,
   useUiPresence,
 } from './components/motion/presence.js';
+export { UiReveal, type UiRevealProps } from './components/motion/reveal.js';
+export {
+  type UiScopedLayoutReflowController,
+  useScopedLayoutReflow,
+} from './components/motion/scoped-layout-reflow.js';
+export {
+  type SharedElementAttrs,
+  type SharedElementTransitionController,
+  type SharedElementTransitionOptions,
+  sharedElementAttrs,
+  useSharedElementTransition,
+} from './components/motion/shared-element-transition.js';
+export { UiStagger, type UiStaggerProps } from './components/motion/stagger.js';
 export {
   type BreadcrumbItem,
   type BreadcrumbRenderState,
@@ -160,6 +200,13 @@ export {
   UiTableOfContents,
   type UiTableOfContentsProps,
 } from './components/navigation/toc.js';
+export {
+  type TreeNode,
+  type TreeNodeRenderState,
+  type TreeSelectionMode,
+  UiTree,
+  type UiTreeProps,
+} from './components/navigation/tree.js';
 export {
   UiCommand,
   type UiCommandItem,

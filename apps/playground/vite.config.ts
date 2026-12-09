@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig, normalizePath, type Plugin } from 'vite';
 import { playgroundCssPath, seedPlaygroundCss } from '../../scripts/dev/playground-css';
+import { playgroundVueCompiler, playgroundVueTypeUpdates } from './dev/vue-type-updates';
 import { resolvePlaygroundDocument } from './src/app/playground-document';
 
 const playgroundDocuments = (): Plugin => ({
@@ -53,7 +54,12 @@ export default defineConfig(({ command }) => ({
   appType: 'custom',
   plugins: [
     // Keep the native landmark even though Vue's HTML tag registry omits it.
-    vue({ template: { compilerOptions: { isCustomElement: (tag) => tag === 'search' } } }),
+    vue({
+      ...(command === 'serve' && { compiler: playgroundVueCompiler }),
+      template: { compilerOptions: { isCustomElement: (tag) => tag === 'search' } },
+    }),
+    command === 'serve' &&
+      playgroundVueTypeUpdates(fileURLToPath(new URL('../../packages/vue/src', import.meta.url))),
     command === 'serve' && react(),
     command === 'serve' && playgroundDocuments(),
   ],

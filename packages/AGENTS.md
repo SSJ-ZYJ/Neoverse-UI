@@ -13,7 +13,7 @@ packages/
     src/tests/      token contract and variable tests
   tailwind/         Tailwind v4 theme, material recipes, component selectors and prose styles
     src/materials/  shared scope, Solid and Frosted surface recipes
-    src/components/ domain-grouped component stylesheets (controls, forms, surfaces, navigation, overlays, feedback, display, terminal, prose)
+    src/components/ domain-grouped component stylesheets (controls, forms, surfaces, layout, navigation, overlays, feedback, display, terminal, prose)
   motion/           motion roles, presence and layout-width primitives
   overlay-runtime/  top-layer positioning, tracking and light dismiss
   glass-runtime/    optional Aurora Glass edge renderer with WebGL and CSS fallback (`src/rendering/`, `src/tests/`)

@@ -193,6 +193,39 @@ describe('Glass renderer core', () => {
     expect(control.style.backdropFilter).toBe('blur(12px)');
   });
 
+  it('draws Glass inside the summary but never in closed details content', () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const outer = document.createElement('details');
+    const summary = document.createElement('summary');
+    const visible = document.createElement('span');
+    visible.className = 'material-glass-elevated';
+    const nested = document.createElement('details');
+    const hidden = document.createElement('div');
+    hidden.className = 'material-glass-elevated';
+    summary.append(visible);
+    nested.append(hidden);
+    nested.open = true;
+    outer.append(summary, nested);
+    document.body.append(outer);
+    setRect(visible, { left: 20, top: 30, width: 180, height: 40 });
+    setRect(hidden, { left: 25, top: 90, width: 180, height: 40 });
+
+    const renderer = createTestRenderer();
+    renderer.mount();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+
+    outer.open = true;
+    gl.drawArrays.mockClear();
+    renderer.refresh(true);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+
+    nested.open = false;
+    gl.drawArrays.mockClear();
+    renderer.refresh(true);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+  });
+
   it.each(['component', 'prose'] as const)(
     'updates the %s disclosure edge when its native details element opens',
     (kind) => {

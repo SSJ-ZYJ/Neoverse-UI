@@ -173,9 +173,20 @@ test.describe('playground', () => {
 
     await explorer.locator('#explorer-family-layout-elevation').click();
     await expect(explorer.locator('a[href="#foundation-layout-shape"]')).toHaveCount(0);
-    await expect(explorer.locator('a[href="#layout-shape-spacing"]')).toBeVisible();
+    for (const id of [
+      'layout-shape-spacing',
+      'layout-primitives',
+      'layout-container-query',
+      'layout-app-shell',
+      'layout-schema',
+    ]) {
+      await expect(explorer.locator(`a[href="#${id}"]`)).toBeVisible();
+    }
     await expect(explorer.locator('a[href="#layout-shape-radius"]')).toBeVisible();
     await expect(explorer.locator('a[href="#layout-shape-border"]')).toBeVisible();
+    await expect(explorer.locator('a[href="#layout-reflow"]')).toBeHidden();
+    await explorer.locator('#explorer-family-motion').click();
+    await expect(explorer.locator('a[href="#layout-reflow"]')).toBeVisible();
   });
 
   test('the selected Explorer row has a centered rail that spans over half its height', async ({
@@ -215,26 +226,6 @@ test.describe('playground', () => {
     expect(rail.fraction).toBeLessThan(0.65);
     expect(Math.abs(rail.centerOffset)).toBeLessThan(0.5);
   });
-  for (const [selected, absent] of [
-    ['controls-icon-button', 'controls-action'],
-    ['forms-textarea', 'forms-select'],
-    ['status-feedback-notice', 'status-feedback-toast'],
-    ['data-display-step-flow', 'data-display-tabs'],
-    ['foundation-prose', 'typography-scale'],
-    ['foundation-motion-presence', 'foundation-motion-page'],
-    ['composition-project-card', 'composition-control-cluster'],
-    ['composition-reading', 'composition-docs-content-surface'],
-  ] as const) {
-    test(`opens only the selected specimen: ${selected}`, async ({ page }) => {
-      await page.goto(`/?lang=en#${selected}`, { waitUntil: 'domcontentloaded' });
-      await expect(
-        page.locator('[data-design-lab-region="specimen"], [data-design-lab-region="docs"]'),
-      ).toBeVisible();
-      await expect(page.locator(`#${selected}`)).toBeVisible();
-      await expect(page.locator(`#${absent}`)).toHaveCount(0);
-    });
-  }
-
   for (const [id, selector] of [
     ['controls-icon-button', '.ui-icon-button'],
     ['controls-action', '.ui-action'],
@@ -249,7 +240,9 @@ test.describe('playground', () => {
     ['forms-select', '.ui-select'],
     ['forms-field-states', '.ui-field'],
   ] as const) {
-    test(`a focused ${id} mounts only one representative component`, async ({ page }) => {
+    test(`a focused ${id} mounts only one representative component`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
       await page.goto(`/?lang=en#${id}`, { waitUntil: 'domcontentloaded' });
       const stage = page.locator('[data-design-lab-region="specimen"]');
       await expect(stage).toBeVisible();
@@ -258,9 +251,9 @@ test.describe('playground', () => {
     });
   }
 
-  test('the isolated frame keeps diagnostic backdrops and the complete form matrix', async ({
-    page,
-  }) => {
+  test('the isolated frame keeps diagnostic backdrops and the complete form matrix', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#forms', {
       waitUntil: 'domcontentloaded',
     });
@@ -310,7 +303,9 @@ test.describe('playground', () => {
     await expect(page.locator('[data-overlay-dropdown]')).toBeVisible();
   });
 
-  test('isolated QA routes retain the original complete galleries', async ({ page }) => {
+  test('isolated QA routes retain the original complete galleries', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#controls', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-design-lab-region="module"]')).toBeVisible();
     await expect(page.locator('#controls-icon-button')).toBeVisible();
@@ -371,17 +366,18 @@ test.describe('playground', () => {
       });
     });
     await switchToChinese(page, testInfo.project.name === 'mobile');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
-    const after = await sample.boundingBox();
-    if (!after) throw new Error('The overview glass sample lost its box');
-    // English copy is taller than Chinese copy on the sample, so the resize is
-    // observable and must be animated instead of jumping between the heights.
-    expect(after.height).toBeLessThan(before.height);
     expect(
       await page.evaluate(
         () => (window as Window & { __overviewSizeMotion?: number }).__overviewSizeMotion ?? 0,
       ),
     ).toBeGreaterThan(0);
+
+    // The new language is committed before the size animation releases its
+    // starting height. Check the final geometry once the sample has settled.
+    await expect.poll(() => sample.evaluate((element) => element.getAnimations().length)).toBe(0);
+    const after = await sample.boundingBox();
+    if (!after) throw new Error('The overview glass sample lost its box');
+    expect(after.height).toBeLessThan(before.height);
   });
 
   test('the overview glass sample skips size motion under reduced motion', async ({

@@ -31,7 +31,7 @@ if [[ "${CI_VERIFIED_CHECK:-false}" == true && "$EVENT_NAME" == push ]]; then
   if ci_verified=$(node .github/scripts/ci-evidence.mjs "$HEAD_SHA"); then
     echo "$ci_verified" >> "$GITHUB_OUTPUT"
   else
-    echo 'ci-verified=false' >> "$GITHUB_OUTPUT"
+    printf 'ci-verified=false\npublication-ci-verified=false\n' >> "$GITHUB_OUTPUT"
     echo 'CI evidence lookup failed; keeping release verification.'
   fi
 fi

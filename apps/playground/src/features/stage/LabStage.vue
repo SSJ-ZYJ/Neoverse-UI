@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiButton, UiIconButton, UiSegmentedControl, UiSkeleton, UiSlider } from '@neoverse-ui/vue';
+import { UiButton, UiIconButton, UiSegmentedControl, UiSlider } from '@neoverse-ui/vue';
 import { computed } from 'vue';
 import {
   appCopy,
@@ -20,6 +20,7 @@ import type { SpecimenSession } from '../specimens/lab-specimen-config';
 import LabIcon from '../workspace/LabIcon.vue';
 import LabOverviewHero from '../workspace/LabOverviewHero.vue';
 import type { ShowcaseSurface } from '../workspace/showcase-surface';
+import LabPreviewSkeleton from './LabPreviewSkeleton.vue';
 import { type StageBackground, stageBackgrounds } from './stage-background';
 import {
   createStageTransform,
@@ -35,6 +36,7 @@ const props = defineProps<{
   specimen: LabSpecimen | undefined;
   session: SpecimenSession | undefined;
   previewPending: boolean;
+  previewFailed?: boolean;
   background: StageBackground;
   surface: ShowcaseSurface;
 }>();
@@ -240,6 +242,7 @@ const overviewSummary = computed(() =>
             : undefined
         "
         :style="contentStyle"
+        :data-playground-preview-enter="(!previewPending && !previewFailed) || undefined"
         :aria-busy="previewPending || undefined"
         :data-dragging="dragging || undefined"
         @wheel.ctrl="zoomWithWheel"
@@ -249,21 +252,12 @@ const overviewSummary = computed(() =>
         @pointercancel="endDrag"
         @lostpointercapture="endDrag"
       >
-        <template v-if="previewPending">
-          <p role="status" class="sr-only">
-            {{ localize(appCopy.loadingPreview, locale) }}
-          </p>
-          <div class="playground-startup__specimen-box" aria-hidden="true">
-            <UiSkeleton
-              variant="title"
-              effect="pulse"
-              :lines="1"
-              width="48%"
-              class="text-title-sm"
-            />
-            <UiSkeleton variant="text" effect="pulse" :lines="1" width="74%" class="text-body-sm" />
-          </div>
-        </template>
+        <LabPreviewSkeleton
+          v-if="previewPending || previewFailed"
+          canvas="stage"
+          :locale="locale"
+          :failed="previewFailed ?? false"
+        />
         <FocusedSpecimen v-else />
       </div>
     </section>

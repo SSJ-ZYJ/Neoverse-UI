@@ -49,7 +49,17 @@ export {
   resolveMotionEasing,
   sampleCubicBezier,
 } from './layout/motion-track.js';
+export type {
+  ScopedLayoutReflow,
+  ScopedLayoutReflowOptions,
+} from './layout/scoped-layout-reflow.js';
+export {
+  attachScopedLayoutReflow,
+  scopedLayoutItemAttribute,
+  scopedLayoutStaticAttribute,
+} from './layout/scoped-layout-reflow.js';
 export { attachSegmentedControlSlider } from './layout/segmented-control-slider.js';
+export type { SelectionIndicatorOptions } from './layout/selection-indicator.js';
 export { attachSelectionIndicator } from './layout/selection-indicator.js';
 export type { SelectionPlateOptions } from './layout/selection-plate.js';
 export { attachSelectionPlate } from './layout/selection-plate.js';
@@ -88,6 +98,26 @@ export {
   replayPresence,
 } from './presence/presence.js';
 export type {
+  ScrollRevealHandle,
+  ScrollRevealOptions,
+  ScrollRevealState,
+} from './presence/scroll-reveal.js';
+export {
+  attachScrollReveal,
+  motionStaticAttribute,
+  resolveScrollRoot,
+  scrollRevealAttribute,
+  scrollRevealDistanceAttribute,
+  scrollRevealFadeAttribute,
+  scrollRootAttribute,
+} from './presence/scroll-reveal.js';
+export type {
+  MotionStaggerHandle,
+  MotionStaggerOptions,
+  MotionStaggerTrigger,
+} from './presence/stagger.js';
+export { applyMotionStagger } from './presence/stagger.js';
+export type {
   AppearanceTransitionKind,
   AppearanceTransitionOptions,
 } from './transitions/appearance-transition.js';
@@ -95,6 +125,8 @@ export {
   animateAppearanceChange,
   stopAppearanceTransition,
 } from './transitions/appearance-transition.js';
+export type { DepthTransitionOptions } from './transitions/depth-transition.js';
+export { captureDepthTransition, stopDepthTransition } from './transitions/depth-transition.js';
 export type {
   PageTransitionBackgroundMode,
   PageTransitionDirection,

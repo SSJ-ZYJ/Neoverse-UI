@@ -21,6 +21,7 @@ export { default as UiButton } from './components/actions/UiButton.vue';
 export { default as UiIconButton } from './components/actions/UiIconButton.vue';
 export { default as UiAvatar } from './components/display/UiAvatar.vue';
 export { default as UiBadge } from './components/display/UiBadge.vue';
+export { default as UiCarousel } from './components/display/UiCarousel.vue';
 export { default as UiCodeBlock } from './components/display/UiCodeBlock.vue';
 export { default as UiDataTable } from './components/display/UiDataTable.vue';
 export { default as UiDisclosure } from './components/display/UiDisclosure.vue';
@@ -40,6 +41,7 @@ export { default as UiCheckbox } from './components/forms/UiCheckbox.vue';
 export { default as UiCombobox } from './components/forms/UiCombobox.vue';
 export { default as UiDatePicker } from './components/forms/UiDatePicker.vue';
 export { default as UiField } from './components/forms/UiField.vue';
+export { default as UiFileUpload } from './components/forms/UiFileUpload.vue';
 export { default as UiInput } from './components/forms/UiInput.vue';
 export { default as UiInputGroup } from './components/forms/UiInputGroup.vue';
 export { default as UiMultiSelect } from './components/forms/UiMultiSelect.vue';
@@ -51,6 +53,12 @@ export { default as UiSelect } from './components/forms/UiSelect.vue';
 export { default as UiSlider } from './components/forms/UiSlider.vue';
 export { default as UiSwitch } from './components/forms/UiSwitch.vue';
 export { default as UiTextarea } from './components/forms/UiTextarea.vue';
+export { default as UiAppShell } from './components/layout/UiAppShell.vue';
+export { default as UiContainer } from './components/layout/UiContainer.vue';
+export { default as UiGrid } from './components/layout/UiGrid.vue';
+export { default as UiGridItem } from './components/layout/UiGridItem.vue';
+export { default as UiSplitPane } from './components/layout/UiSplitPane.vue';
+export { default as UiStack } from './components/layout/UiStack.vue';
 export type {
   LayoutWidthMotion,
   LayoutWidthMotionOptions,
@@ -58,7 +66,21 @@ export type {
 export { useLayoutWidthMotion } from './components/motion/layout-width-motion';
 export type { PresenceAttrs, StaggerStyle } from './components/motion/presence';
 export { presence, staggerStyle } from './components/motion/presence';
+export type { ScopedLayoutReflowController } from './components/motion/scoped-layout-reflow';
+export { useScopedLayoutReflow } from './components/motion/scoped-layout-reflow';
+export type {
+  SharedElementAttrs,
+  SharedElementTransitionController,
+  SharedElementTransitionOptions,
+} from './components/motion/shared-element-transition';
+export {
+  sharedElementAttrs,
+  useSharedElementTransition,
+} from './components/motion/shared-element-transition';
+export { default as UiCollapse } from './components/motion/UiCollapse.vue';
 export { default as UiPresence } from './components/motion/UiPresence.vue';
+export { default as UiReveal } from './components/motion/UiReveal.vue';
+export { default as UiStagger } from './components/motion/UiStagger.vue';
 export { default as UiBreadcrumb } from './components/navigation/UiBreadcrumb.vue';
 export { default as UiDock } from './components/navigation/UiDock.vue';
 export { default as UiNavigationItem } from './components/navigation/UiNavigationItem.vue';
@@ -68,6 +90,7 @@ export { default as UiSidebar } from './components/navigation/UiSidebar.vue';
 export { default as UiStepFlow } from './components/navigation/UiStepFlow.vue';
 export { default as UiTableOfContents } from './components/navigation/UiTableOfContents.vue';
 export { default as UiTabs } from './components/navigation/UiTabs.vue';
+export { default as UiTree } from './components/navigation/UiTree.vue';
 export { default as UiCommand } from './components/overlays/UiCommand.vue';
 export { default as UiContextMenu } from './components/overlays/UiContextMenu.vue';
 export { default as UiDialog } from './components/overlays/UiDialog.vue';
@@ -120,6 +143,9 @@ export type {
   ButtonType,
   ButtonVariant,
   CardProps,
+  CarouselItem,
+  CarouselOrientation,
+  CarouselProps,
   CheckboxProps,
   CodeBlockAppearance,
   CodeBlockProps,
@@ -158,6 +184,11 @@ export type {
   EmptyStateProps,
   FieldControlAttrs,
   FieldProps,
+  FileUploadItem,
+  FileUploadProps,
+  FileUploadRejection,
+  FileUploadRejectionReason,
+  FileUploadStatus,
   FormControlStateProps,
   FormControlValidation,
   FormControlValue,
@@ -243,4 +274,16 @@ export type {
   ToastProps,
   TooltipSurfaceProps,
   TooltipSurfaceVariant,
+  TreeNode,
+  TreeProps,
+  TreeSelectionMode,
 } from './types';
+export type {
+  AppShellProps,
+  ContainerProps,
+  GridItemProps,
+  GridProps,
+  SplitPaneProps,
+  StackProps,
+} from './types/layout';
+export type { CollapseProps, RevealProps, StaggerProps } from './types/motion';

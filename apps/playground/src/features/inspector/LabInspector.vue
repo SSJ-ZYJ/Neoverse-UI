@@ -44,7 +44,7 @@ const copy = {
   modified: localized('Modified', '已修改'),
   fixedSpecimen: localized(
     'This page is read-only. Use the stage to interact with it.',
-    '此页面为只读。可在舞台中体验实际交互。',
+    '此页面为只读。可在预览区中体验实际交互。',
   ),
   editable: localized(
     'Only the listed fields can be edited. Other parameters stay as provided by the page or component.',

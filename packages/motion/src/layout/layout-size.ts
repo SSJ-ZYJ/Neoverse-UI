@@ -27,6 +27,28 @@ const labelFrame: Keyframe = {
 };
 const labelFrames = [labelFrame, labelFrame];
 
+function readBorderBox(element: HTMLElement, css: CSSStyleDeclaration): Size {
+  const width = Number.parseFloat(css.width);
+  const height = Number.parseFloat(css.height);
+  const borderBox = css.boxSizing === 'border-box';
+  const horizontalInsets = borderBox
+    ? 0
+    : (Number.parseFloat(css.paddingLeft) || 0) +
+      (Number.parseFloat(css.paddingRight) || 0) +
+      (Number.parseFloat(css.borderLeftWidth) || 0) +
+      (Number.parseFloat(css.borderRightWidth) || 0);
+  const verticalInsets = borderBox
+    ? 0
+    : (Number.parseFloat(css.paddingTop) || 0) +
+      (Number.parseFloat(css.paddingBottom) || 0) +
+      (Number.parseFloat(css.borderTopWidth) || 0) +
+      (Number.parseFloat(css.borderBottomWidth) || 0);
+  return {
+    inlineSize: Number.isFinite(width) ? width + horizontalInsets : element.offsetWidth,
+    blockSize: Number.isFinite(height) ? height + verticalInsets : element.offsetHeight,
+  };
+}
+
 /**
  * Animate natural width and height changes in a mounted group of controls.
  * ResizeObserver only caches geometry; DOM updates start the motion.
@@ -57,7 +79,12 @@ export function attachLayoutSizeMotion(
 
   function observe(element: Element): void {
     if (sizes.has(element)) return;
-    sizes.set(element, undefined);
+    // A newly opened panel can switch views before its first resize notification.
+    const initial =
+      rootAttributesOnly && element instanceof view.HTMLElement && element.offsetHeight > 0
+        ? readBorderBox(element, view.getComputedStyle(element))
+        : undefined;
+    sizes.set(element, initial);
     observer.observe(element, { box: 'border-box' });
   }
 
@@ -84,9 +111,7 @@ export function attachLayoutSizeMotion(
       if (!size?.inlineSize || !size.blockSize) continue;
       previous.set(
         element,
-        active.has(element)
-          ? { inlineSize: element.offsetWidth, blockSize: element.offsetHeight }
-          : size,
+        active.has(element) ? readBorderBox(element, view.getComputedStyle(element)) : size,
       );
     }
     if (previous.size === 0) return;
@@ -100,18 +125,16 @@ export function attachLayoutSizeMotion(
     const easing = style.getPropertyValue(motionRoles.spatial.easing).trim();
     const pending = [];
     for (const [element, old] of previous) {
-      const width = element.offsetWidth;
-      const height = element.offsetHeight;
-      if (!width || !height) continue;
+      if (!element.offsetWidth || !element.offsetHeight) continue;
+      const css = view.getComputedStyle(element);
+      const { inlineSize: width, blockSize: height } = readBorderBox(element, css);
       const widthChanged = Math.abs(width - old.inlineSize) > tolerance;
       const heightChanged = Math.abs(height - old.blockSize) > tolerance;
       if (!widthChanged && !heightChanged) continue;
-      const css = view.getComputedStyle(element);
       const from: Keyframe = {};
       const to: Keyframe = {};
       // Keep fixed component min/max sizes from clamping the animated axis.
-      // Computed width/height use the element's own box sizing (native inputs
-      // can be content-box); offset dimensions are the untransformed border box.
+      // Keep subpixel geometry in layout space, even inside scaled ancestors.
       if (widthChanged) {
         const end = Number.parseFloat(css.width);
         if (Number.isFinite(end)) {
