@@ -1,6 +1,6 @@
 {
   "name": "@neoverse-ui/tokens",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "SEE LICENSE IN LICENSE",
   "description": "Design tokens, CSS variables, and token-name maps for Neoverse UI.",
   "type": "module",

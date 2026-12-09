@@ -1,5 +1,44 @@
 # @neoverse-ui/tailwind
 
+## 0.5.0
+
+### Minor Changes
+
+- eda9b25: Complete the CSS-first layout system and declarative motion layer for 0.6.0:
+  
+  - Extend `UiGrid`, `UiStack`, and `UiAppShell` with responsive alignment, distribution, wrapping, split gaps, auto-flow, container-query shell responsiveness, and opt-in sticky headers.
+  - Add `UiGridItem`, resizable keyboard-accessible `UiSplitPane`, and CSS-first aspect-ratio, sticky, and viewport/container responsive visibility utilities.
+  - Add SSR-safe `attachScrollReveal` and `applyMotionStagger` primitives in `@neoverse-ui/motion` along with Vue and React `UiReveal`, `UiStagger`, `UiCollapse`, `useScopedLayoutReflow`, `useSharedElementTransition`, and React `useLayoutWidthMotion`.
+- eda9b25: Add `UiTree`, `UiCarousel`, and `UiFileUpload` with shared token contracts, three-material styles, SSR safety, keyboard accessibility, and Vue 3 / React 19 parity.
+- eda9b25: Add CSS-first Grid, Stack, and Container primitives with shared responsive layout values for Vue and React.
+  
+  Grid and Stack can opt into named container queries instead of viewport breakpoints. Container can opt into establishing that query scope; existing layouts keep their viewport behavior.
+- eda9b25: Add UiAppShell for Vue and React. It arranges caller-owned page regions across viewport breakpoints without remounting content or taking over navigation, scrolling, or motion.
+- eda9b25: Add opt-in scoped reflow for retained layout items and responsive side-region placement for Vue and React AppShell. Existing breakpoints remain CSS-first without default motion.
+
+### Patch Changes
+
+- eda9b25: Allow Image Preview to animate its live image between an optional thumbnail and the modal in both directions. Keep a theme-aware Glass toolbar without a second scrim, allow dismissal on empty canvas, and give reset zoom a return-arrow icon.
+- eda9b25: Choose a year, then a month and day inside one DatePicker dialog. The grids use a local depth transition that follows the selected cell without moving the panel. Selected dates now use a soft accent, and the text fades before the panel collapses. Dates commit as soon as they are chosen. The default range spans 1970 through next year.
+- eda9b25: Span prose link underlines across the full inline box. The pill caps now meet the left and right text edges instead of sitting inset, so hover and keyboard focus no longer paint an underline shorter than the link.
+- eda9b25: Clear stale keyboard focus rings after primary pointer presses across shared controls, including image preview controls, the restored trigger, the split pane divider and its grip highlight, the scroll area surface ring, and the terminal transcript. Preserve native focus, keyboard navigation, and text-entry feedback.
+- eda9b25: Make the block spinner fill and center its line, and let responsive visibility helpers hide components whose display utilities would otherwise win.
+- eda9b25: Restore a single canvas-rendered glass edge on Switch tracks by removing the duplicate CSS outline. Tint the unchecked track for easier recognition. Keep the track blur, depth shadow, focus indicator, and CSS fallback.
+- eda9b25: Follow a held horizontal drag across Tabs and activate the nearest enabled tab on release, with the selection marker tracking the pointer and reduced motion keeping direct dragging. SegmentedControl now cancels the native click that follows a drag even when the engine retargets it to the origin option, so the released selection stays snapped instead of springing back.
+- Updated dependencies [eda9b25]
+- Updated dependencies [eda9b25]
+- Updated dependencies [eda9b25]
+- Updated dependencies [eda9b25]
+- Updated dependencies [eda9b25]
+- Updated dependencies [eda9b25]
+- Updated dependencies [eda9b25]
+- Updated dependencies [eda9b25]
+- Updated dependencies [eda9b25]
+- Updated dependencies [eda9b25]
+- Updated dependencies [eda9b25]
+  - @neoverse-ui/tokens@0.5.0
+  - @neoverse-ui/motion@0.4.0
+
 ## 0.4.0
 
 ### Minor Changes

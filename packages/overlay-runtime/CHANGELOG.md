@@ -1,5 +1,18 @@
 # @neoverse-ui/overlay-runtime
 
+## 0.5.0
+
+### Minor Changes
+
+- eda9b25: Allow Image Preview to animate its live image between an optional thumbnail and the modal in both directions. Keep a theme-aware Glass toolbar without a second scrim, allow dismissal on empty canvas, and give reset zoom a return-arrow icon.
+
+### Patch Changes
+
+- eda9b25: Choose a year, then a month and day inside one DatePicker dialog. The grids use a local depth transition that follows the selected cell without moving the panel. Selected dates now use a soft accent, and the text fades before the panel collapses. Dates commit as soon as they are chosen. The default range spans 1970 through next year.
+- eda9b25: Clip `UiImagePreview` shared-element open and close flights against higher-stacked sticky and fixed chrome (such as sticky headers and sub-navigation rails) so returning thumbnails do not paint over site headers, and fall back to a modal fade when the origin thumbnail is fully occluded.
+- eda9b25: Restore focus after Escape without adding a keyboard ring to pointer-opened controls, while retaining visible keyboard navigation. Refresh Glass edges when a scroll moves an ancestor clip without moving the surface.
+- eda9b25: Clear stale keyboard focus rings after primary pointer presses across shared controls, including image preview controls, the restored trigger, the split pane divider and its grip highlight, the scroll area surface ring, and the terminal transcript. Preserve native focus, keyboard navigation, and text-entry feedback.
+
 ## 0.4.0
 
 ### Minor Changes
