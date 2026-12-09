@@ -509,11 +509,17 @@ for (const adapter of adapters) {
             return node.getBoundingClientRect().top - (bounds?.top ?? Number.NaN);
           });
         await panel.evaluate((node) =>
-          node.style.setProperty('--neoverse-motion-spatial-duration', '1s'),
+          node.style.setProperty('--neoverse-motion-spatial-duration', '3s'),
         );
         await trigger.fill('Engineering');
+        // Filling the field can resolve a second or more after the filter
+        // reflow starts in CI. Keep the spatial motion long enough that the
+        // first sample still sees the incoming option below its resting slot.
         expect(await optionTop()).toBeGreaterThan(20);
         await expect.poll(optionTop).toBeLessThan(12);
+        await panel.evaluate((node) =>
+          node.style.removeProperty('--neoverse-motion-spatial-duration'),
+        );
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await expect
           .poll(() => page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))
