@@ -34,6 +34,19 @@ function memberTabOptions(locale: Locale): TabsProps['options'] {
 }
 
 const localizedTabs = { en: memberTabOptions('en'), zh: memberTabOptions('zh') };
+const memberPanels = {
+  overview: {
+    title: localized('Member profile', '成员资料'),
+    detail: localized('Alex Morgan · Design team · Maintainer', 'Alex Morgan · 设计团队 · 维护者'),
+  },
+  activity: {
+    title: localized('Recent activity', '近期动态'),
+    detail: localized(
+      'Alex reviewed the workspace navigation update.',
+      'Alex 审阅了工作区导航更新。',
+    ),
+  },
+} as const;
 
 /** The editable Tabs specimen */
 export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: TabValue }>()({
@@ -70,8 +83,19 @@ export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: Tab
         'data-tabs-sample': '',
       },
       {
-        default: ({ value }: { value: string }) =>
-          h('p', { class: 'text-body-sm text-secondary', 'data-tabs-panel-state': '' }, value),
+        default: ({ value }: { value: string }) => {
+          const tab = enabledTabs.find((entry) => entry.value === value);
+          if (!tab) return null;
+          const panel = memberPanels[tab.value];
+          return h('div', { class: 'grid gap-1' }, [
+            h(
+              'h3',
+              { class: 'text-body-sm font-semibold text-primary' },
+              localize(panel.title, locale),
+            ),
+            h('p', { class: 'text-body-sm text-secondary' }, localize(panel.detail, locale)),
+          ]);
+        },
       },
     ),
 });

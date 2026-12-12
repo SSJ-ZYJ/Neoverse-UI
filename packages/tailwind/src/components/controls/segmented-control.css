@@ -135,7 +135,7 @@
       width var(--neoverse-control-segmented-slider-duration)
       var(--neoverse-control-segmented-slider-easing),
       scale var(--neoverse-control-segmented-slider-duration)
-      var(--neoverse-motion-easing-spring-soft),
+      var(--neoverse-control-segmented-slider-easing),
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing),
       var(--neoverse-motion-shape-transition);

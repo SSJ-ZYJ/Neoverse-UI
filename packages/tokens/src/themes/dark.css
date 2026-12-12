@@ -8,6 +8,8 @@
 @neoverse-dark-tokens {
   color-scheme: dark;
 
+  --neoverse-tabs-selected-shadow: var(--neoverse-shadow-none);
+
   --neoverse-material-solid-canvas: #0a1321;
   --neoverse-material-solid-control: #2d4056;
   --neoverse-material-solid-control-in-group: #33485f;

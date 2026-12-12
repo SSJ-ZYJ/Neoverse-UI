@@ -2,14 +2,12 @@ import {
   type ActionProps,
   type ButtonProps,
   type ControlSurfaceProps,
-  type DockProps,
   type IconButtonProps,
   type NavigationItemProps,
   type SegmentedControlProps,
   UiAction,
   UiButton,
   UiControlSurface,
-  UiDock,
   UiIconButton,
   UiNavigationItem,
   UiSegmentedControl,
@@ -34,9 +32,12 @@ import {
   disabled,
   glassOptions,
   loading,
+  shapeLabel,
+  shapeOptions,
   sizeLabel,
   sizeOptions,
   surfaceLabel,
+  surfaceScaleOptions,
   variantLabel,
 } from './shared';
 
@@ -115,11 +116,10 @@ export const button = defineSpecimen<ButtonProps & PreviewCorners, { clicks: num
   },
 });
 
-const segmentCopy = moduleCopy.segmentedControl;
 const segments = [
-  { value: 'overview', label: segmentCopy.options.overview, disabled: false },
-  { value: 'details', label: segmentCopy.options.details, disabled: true },
-  { value: 'activity', label: segmentCopy.options.activity, disabled: false },
+  { value: 'list', label: localized('List', '列表'), disabled: false },
+  { value: 'timeline', label: localized('Timeline', '时间线'), disabled: true },
+  { value: 'grid', label: localized('Grid', '网格'), disabled: false },
 ] as const;
 const enabledSegments = segments.filter((option) => option.disabled === false);
 type SegmentValue = (typeof enabledSegments)[number]['value'];
@@ -129,11 +129,6 @@ function segmentOptions(locale: Locale): SegmentedControlProps['options'] {
 }
 
 const localizedSegments = { en: segmentOptions('en'), zh: segmentOptions('zh') };
-const segmentShapeLabel = localized('Shape', '形态');
-const segmentShapeOptions = [
-  { value: 'pill', label: localized('Pill', '胶囊') },
-  { value: 'rounded', label: localized('Rounded', '圆角矩形') },
-] as const;
 const segmentVariantOptions = [
   { value: 'text', label: localized('Text', '文字') },
   { value: 'icon', label: localized('Icons', '图标') },
@@ -146,6 +141,10 @@ const segmentThemes = themeModes.map((value) => ({
 const segmentLanguages = languageCodes.map((value) => ({ value, label: languageNames[value] }));
 const selectedTheme = localized('Selected theme', '所选主题');
 const selectedLanguage = localized('Selected language', '所选语言');
+const layoutFiles = [
+  localized('Project brief', '项目简介'),
+  localized('Release checklist', '发布清单'),
+] as const;
 
 /** The editable SegmentedControl specimen */
 export const segmented = defineSpecimen<
@@ -157,10 +156,10 @@ export const segmented = defineSpecimen<
   }
 >()({
   initialProps: { shape: 'pill', variant: 'text', surface: 'auto', disabled: false },
-  initialState: () => ({ modelValue: 'overview', theme: 'light', language: 'en' }),
+  initialState: () => ({ modelValue: 'list', theme: 'light', language: 'en' }),
   controls: {
     props: {
-      shape: { kind: 'select', label: segmentShapeLabel, options: segmentShapeOptions },
+      shape: { kind: 'select', label: shapeLabel, options: shapeOptions },
       variant: { kind: 'select', label: variantLabel, options: segmentVariantOptions },
       disabled,
       surface: { kind: 'select', label: surfaceLabel, options: glassOptions },
@@ -207,16 +206,31 @@ export const segmented = defineSpecimen<
         },
       });
     }
-    return h(UiSegmentedControl, {
-      ...props,
-      ariaLabel: localize(segmentCopy.aria.view, locale),
-      options: localizedSegments[locale],
-      modelValue: state.modelValue,
-      'onUpdate:modelValue': (value: string) => {
-        const option = enabledSegments.find((entry) => entry.value === value);
-        if (option !== undefined) setState('modelValue', option.value);
-      },
-    });
+    return h('div', { class: 'grid justify-items-start gap-3' }, [
+      h(UiSegmentedControl, {
+        ...props,
+        ariaLabel: localize(localized('Display layout', '显示布局'), locale),
+        options: localizedSegments[locale],
+        modelValue: state.modelValue,
+        'onUpdate:modelValue': (value: string) => {
+          const option = enabledSegments.find((entry) => entry.value === value);
+          if (option !== undefined) setState('modelValue', option.value);
+        },
+      }),
+      h(
+        'ul',
+        {
+          class: ['grid w-full list-none gap-2 p-0', state.modelValue === 'grid' && 'grid-cols-2'],
+        },
+        layoutFiles.map((name) =>
+          h(
+            'li',
+            { class: 'rounded-control border border-subtle px-2 py-1 text-body-sm text-secondary' },
+            localize(name, locale),
+          ),
+        ),
+      ),
+    ]);
   },
 });
 
@@ -342,10 +356,6 @@ const controlSurfaceItems = [
   { value: 'patterns', label: localized('Patterns', '组合') },
 ] as const;
 type ControlSurfaceDestination = (typeof controlSurfaceItems)[number]['value'];
-const surfaceScaleOptions = [
-  { value: 'md', label: localized('Medium', '中') },
-  { value: 'lg', label: localized('Large', '大') },
-] as const;
 /** The editable ControlSurface specimen */
 export const controlSurface = defineSpecimen<
   ControlSurfaceProps,
@@ -397,64 +407,4 @@ export const controlSurface = defineSpecimen<
           }),
         ),
     ),
-});
-
-const dockCopy = moduleCopy.dock;
-const dockItems = [
-  { value: 'home', label: dockCopy.items.home, icon: 'home' },
-  { value: 'projects', label: dockCopy.items.projects, icon: 'folder' },
-  { value: 'focus', label: dockCopy.items.focus, icon: 'target' },
-  { value: 'activity', label: dockCopy.items.activity, icon: 'activity' },
-] as const;
-type DockDestination = (typeof dockItems)[number]['value'];
-
-/** The editable Dock specimen */
-export const dock = defineSpecimen<DockProps, { destination: DockDestination }>()({
-  initialProps: { surface: 'auto', compact: false, scale: 'md', navigationIndicator: true },
-  initialState: () => ({ destination: 'home' }),
-  controls: {
-    props: {
-      surface: { kind: 'select', label: surfaceLabel, options: glassOptions },
-      compact: { kind: 'boolean', label: dockCopy.states.compact.label },
-      scale: {
-        kind: 'select',
-        label: localized('Scale', '缩放档位'),
-        options: surfaceScaleOptions,
-      },
-      navigationIndicator: {
-        kind: 'boolean',
-        label: localized('Navigation indicator', '导航指示器'),
-      },
-    },
-    state: {
-      destination: {
-        kind: 'select',
-        label: localized('Active destination', '当前导航项'),
-        options: dockItems,
-      },
-    },
-  },
-  render: ({ props, state, setState, locale }) =>
-    h('div', { class: 'playground-stage__dock scrollbar-immersive' }, [
-      h('div', { class: 'playground-dock-preview__content' }, [
-        h(UiDock, { ...props, 'aria-label': localize(dockCopy.ariaLabel, locale) }, () =>
-          dockItems.map(({ value, label, icon }) => {
-            const active = state.destination === value;
-            return h(
-              UiNavigationItem,
-              {
-                key: value,
-                as: 'button',
-                label: localize(label, locale),
-                compact: props.compact === true,
-                active,
-                'aria-current': active ? 'location' : undefined,
-                onClick: () => setState('destination', value),
-              },
-              { icon: () => h(LabIcon, { name: icon }) },
-            );
-          }),
-        ),
-      ]),
-    ]),
 });

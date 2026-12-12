@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<DockProps>(), {
   edgeMode: 'auto',
   scale: 'lg',
   compact: false,
+  shape: 'rounded',
   navigationIndicator: true,
 });
 
@@ -32,6 +33,7 @@ const forwardedAttrs = computed(() => {
     :hover-mode="props.hoverMode"
     :edge-mode="props.edgeMode"
     :scale="props.scale"
+    :data-shape="props.shape"
     :navigation-indicator="props.navigationIndicator"
     navigation-selection
     :class="['ui-dock', { 'ui-dock--compact': props.compact }, attrs.class]"

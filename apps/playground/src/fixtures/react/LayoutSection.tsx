@@ -5,6 +5,7 @@ import {
   UiDatePicker,
   UiGrid,
   UiGridItem,
+  UiNavigationItem,
   UiScrollArea,
   UiSidebar,
   UiSplitPane,
@@ -12,6 +13,11 @@ import {
 } from '@neoverse-ui/react';
 import { useState } from 'react';
 import { layoutColumns, layoutDirection, layoutItems, layoutSpacing } from '../layout-primitives';
+import {
+  followPreviewLink,
+  previewDestinationHref,
+  readPreviewDestination,
+} from '../../runtime/navigation-preview-route';
 import AppShellSection from './AppShellSection';
 import LayoutQuerySection from './LayoutQuerySection';
 
@@ -27,9 +33,16 @@ const columns = [
 ];
 
 const changes = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+const sidebarGroups = [
+  { name: 'Workspace', destinations: ['Overview', 'Projects'] },
+  { name: 'Administration', destinations: ['Members', 'Settings', 'Billing', 'History', 'Access'] },
+] as const;
 
 export default function LayoutSection() {
   const [date, setDate] = useState<string | null>('2026-11-15');
+  const [destination, setDestination] = useState(
+    () => readPreviewDestination('sidebar') ?? 'overview',
+  );
   return (
     <section className="grid gap-4" data-layout-fixture>
       <h2 className="text-title-md font-title text-primary">Layout adapters</h2>
@@ -96,8 +109,36 @@ export default function LayoutSection() {
 
       <div data-react-adapter="UiSidebar" className="h-80 w-full max-w-container-md">
         <UiSidebar ariaLabel="Fixture sidebar" header={<strong>N</strong>} footer="Account">
-          <a href="/overview">Overview</a>
-          <a href="/projects">Projects</a>
+          {sidebarGroups.map(({ name, destinations }) => (
+            <div key={name} className="grid gap-1">
+              <p className="px-2 text-caption text-secondary" aria-hidden="true">
+                {name}
+              </p>
+              <ul
+                className="m-0 grid list-none gap-1 p-0"
+                aria-label={name}
+                data-neoverse-selection-group
+              >
+                {destinations.map((label) => {
+                  const value = label.toLowerCase();
+                  const href = previewDestinationHref('sidebar', value);
+                  return (
+                    <li key={value} className="grid min-w-0">
+                      <UiNavigationItem
+                        href={href}
+                        active={destination === value}
+                        label={label}
+                        indicatorPlacement="start"
+                        onClick={(event) => {
+                          if (followPreviewLink(event, href)) setDestination(value);
+                        }}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </UiSidebar>
       </div>
 

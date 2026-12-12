@@ -32,6 +32,7 @@ export default defineConfig({
     '**/components/navigation.spec.ts',
     '**/components/tabs.spec.ts',
     '**/components/dock-indicator.spec.ts',
+    '**/components/navigation-drag.spec.ts',
     '**/components/segmented-control.spec.ts',
     '**/components/surfaces.spec.ts',
     '**/components/scroll-area.spec.ts',

@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
-import { expect, test } from '../../support/e2e';
+import { expect, test, withPointerDrag } from '../../support/e2e';
 
 test.describe('segmented control', () => {
   test('segmented control supports keyboard selection and skips disabled values', async ({
@@ -162,7 +162,9 @@ test.describe('segmented control', () => {
 
     test(`segmented control follows a horizontal drag and commits only on release in ${framework}`, async ({
       page,
-    }, testInfo) => {
+      hasTouch,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto(url);
       const group = page.locator(selector);
       const radios = group.getByRole('radio');
@@ -170,7 +172,6 @@ test.describe('segmented control', () => {
       const disabled = radios.nth(1);
       const last = radios.last();
       const thumb = group.locator('.ui-segmented-control__slider');
-      const touch = testInfo.project.use.hasTouch ? await page.context().newCDPSession(page) : null;
       await expect(thumb).toHaveAttribute('data-ready', 'true');
       await page.evaluate(() => document.fonts.ready);
       await last.scrollIntoViewIfNeeded();
@@ -179,82 +180,50 @@ test.describe('segmented control', () => {
       const end = await visibleBox(last);
       const x0 = start.x + start.width / 2;
       const x1 = end.x + end.width / 2;
-      let y = start.y + start.height / 2;
+      const y = start.y + start.height / 2;
       const middle = (x0 + x1) / 2;
       const nearLast = x0 * 0.2 + x1 * 0.8;
       const distanceFrom = async (x: number) => {
         const box = await visibleBox(thumb);
         return Math.abs(box.x + box.width / 2 - x);
       };
-      const hold = async (x: number) => {
-        const current = await visibleBox(first);
-        y = current.y + current.height / 2;
-        if (touch) {
-          await touch.send('Input.dispatchTouchEvent', {
-            type: 'touchStart',
-            touchPoints: [{ x, y }],
-          });
-        } else {
-          await page.mouse.move(x, y);
-          await page.mouse.down();
-        }
-      };
-      const move = async (x: number) => {
-        if (touch) {
-          await touch.send('Input.dispatchTouchEvent', {
-            type: 'touchMove',
-            touchPoints: [{ x, y }],
-          });
-        } else {
-          await page.mouse.move(x, y);
-        }
-      };
-      const release = async (cancel = false) => {
-        if (touch) {
-          await touch.send('Input.dispatchTouchEvent', {
-            type: cancel ? 'touchCancel' : 'touchEnd',
-            touchPoints: [],
-          });
-        } else {
-          if (cancel) await page.mouse.move(nearLast, y + start.height + 18);
-          await page.mouse.up();
-        }
-      };
-
-      await hold(x0);
-      await move(middle);
-      await expect.poll(() => distanceFrom(middle)).toBeLessThan(2);
-      await expect(first).toBeChecked();
-      await expect(disabled).not.toBeChecked();
-      await move(nearLast);
-      await expect.poll(() => distanceFrom(nearLast)).toBeLessThan(2);
-      await move(x1 + 16);
-      await expect.poll(() => distanceFrom(x1)).toBeLessThan(2);
-      await release(true);
-      await expect.poll(() => distanceFrom(x0)).toBeLessThan(2);
-      await expect(first).toBeChecked();
-
-      await hold(x0);
-      await move(nearLast);
-      await expect.poll(() => distanceFrom(nearLast)).toBeLessThan(2);
-      await expect(first).toBeChecked();
-      await release();
-      await expect(last).toBeChecked();
       const centerOf = async (option: Locator) => {
         const box = await visibleBox(option);
-        return box.x + box.width / 2;
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
       };
-      await expect.poll(async () => distanceFrom(await centerOf(last))).toBeLessThan(2);
 
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      const left = await centerOf(first);
-      await hold(await centerOf(last));
-      await move(left);
-      await expect.poll(() => distanceFrom(left)).toBeLessThan(2);
-      await expect(last).toBeChecked();
-      await release();
-      await expect(first).toBeChecked();
-      await touch?.detach();
+      await withPointerDrag(page, hasTouch, async (pointer) => {
+        await pointer.start({ x: x0, y });
+        await pointer.move({ x: middle, y }, 3);
+        await expect.poll(() => distanceFrom(middle)).toBeLessThan(2);
+        await expect(first).toBeChecked();
+        await expect(disabled).not.toBeChecked();
+        await pointer.move({ x: x1 + 16, y });
+        await expect.poll(() => distanceFrom(x1)).toBeLessThan(2);
+        if (!hasTouch) await pointer.move({ x: nearLast, y: y + start.height + 18 });
+        await pointer.end(hasTouch);
+        await expect.poll(() => distanceFrom(x0)).toBeLessThan(2);
+        await expect(first).toBeChecked();
+
+        await pointer.start({ x: x0, y });
+        await pointer.move({ x: nearLast, y }, 3);
+        await expect.poll(() => distanceFrom(nearLast)).toBeLessThan(2);
+        await expect(first).toBeChecked();
+        await pointer.end();
+        await expect(last).toBeChecked();
+        await expect.poll(async () => distanceFrom((await centerOf(last)).x)).toBeLessThan(2);
+
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const selected = await centerOf(last);
+        const target = await centerOf(first);
+        await pointer.start(selected);
+        await pointer.move({ x: target.x, y: selected.y }, 4);
+        await expect.poll(() => distanceFrom(target.x)).toBeLessThan(2);
+        await expect(last).toBeChecked();
+        await pointer.end();
+        await expect(first).toBeChecked();
+        await expect.poll(async () => distanceFrom((await centerOf(first)).x)).toBeLessThan(2);
+      });
     });
 
     test(`segmented control presents named theme icons and equal-width language labels in ${framework}`, async ({

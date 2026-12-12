@@ -34,7 +34,7 @@
     position: absolute;
     z-index: 0;
     inset-block: var(--neoverse-tabs-list-padding);
-    inset-inline-start: 0;
+    left: 0;
     width: var(--neoverse-selection-width, var(--neoverse-space-0));
     border: var(--neoverse-border-width-thin) solid var(--neoverse-tabs-selected-border);
     border-radius: var(--neoverse-tabs-tab-radius);
@@ -86,6 +86,8 @@
     font-size: var(--neoverse-tabs-tab-font-size);
     white-space: nowrap;
     cursor: pointer;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
     transition:
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing),

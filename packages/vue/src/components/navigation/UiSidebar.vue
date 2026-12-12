@@ -26,6 +26,7 @@ watchPostEffect((onCleanup) => {
   if (props.navigationIndicator && sidebar && nav && indicator) {
     onCleanup(
       attachSelectionPlate(nav, indicator, '.ui-navigation-item--active', {
+        draggable: true,
         groupSelector: '[data-neoverse-selection-group]',
         layoutOwner: sidebar,
       }),

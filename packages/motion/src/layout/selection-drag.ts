@@ -1,46 +1,40 @@
-/** Shared horizontal selection drag used by selection indicators and segmented controls. */
+/** Pointer tracking and snapping shared by selection controls and navigation. */
 
-export interface DragOption {
-  readonly button: HTMLButtonElement;
+type DragAxis = 'x' | 'y';
+
+export interface DragOption<T extends HTMLElement = HTMLButtonElement> {
+  readonly button: T;
   readonly center: number;
-  readonly width: number;
+  readonly size: number;
 }
 
-export interface Drag {
-  readonly options: DragOption[];
-  readonly first: DragOption;
-  readonly last: DragOption;
+export interface Drag<T extends HTMLElement = HTMLButtonElement> {
+  readonly options: DragOption<T>[];
+  readonly first: DragOption<T>;
+  readonly last: DragOption<T>;
   readonly startCenter: number;
   readonly scale: number;
   center: number;
 }
 
-export interface PointerDragRelease {
-  readonly button: HTMLButtonElement;
-  readonly drag: Drag;
-  readonly nearest: HTMLButtonElement | undefined;
-}
-
-export interface PointerDragOptions {
-  /** Enabled option selector, relative to the track. */
+export interface PointerDragOptions<T extends HTMLElement> {
+  /** Candidate selector, relative to the track. */
   readonly optionSelector: string;
-  /** Called after the pointer lands on an enabled option. */
-  readonly onPress?: (button: HTMLButtonElement) => void;
-  /** Called on every tracked pointer move, with `drag` absent before the threshold. */
-  readonly onMove?: (state: {
-    button: HTMLButtonElement;
-    drag: Drag | undefined;
-    delta: number;
-  }) => void;
-  /** Called on release after a drag activated; `nearest` is absent outside the track. */
-  readonly onRelease?: (state: PointerDragRelease) => void;
-  /** Called when a press or drag ends without activating an option. */
+  readonly axis?: DragAxis;
+  /** Navigation starts from the current item and accepts nested rows. */
+  readonly pressSelector?: string;
+  readonly groupSelector?: string;
+  readonly canStart?: () => boolean;
+  readonly onPress?: (button: T) => void;
+  readonly onMove: (drag: Drag<T>) => void;
+  /** The nearest enabled item is absent if the pointer is released off the track's cross-axis. */
+  readonly onRelease: (nearest: T | undefined, origin: T) => void;
   readonly onEnd?: () => void;
 }
 
 const dragThreshold = 5;
 
-function dragCenter(drag: Drag, delta: number): number {
+function dragCenter(drag: Drag<HTMLElement>, delta: number): number {
   const center = drag.startCenter + delta / drag.scale;
   return Math.max(drag.first.center, Math.min(drag.last.center, center));
 }
@@ -52,65 +46,112 @@ export function dragWidth(drag: Drag): number {
       previous = next;
       continue;
     }
-    if (next.center === previous.center) return next.width;
+    if (next.center === previous.center) return next.size;
     const progress = (drag.center - previous.center) / (next.center - previous.center);
-    return previous.width + (next.width - previous.width) * progress;
+    return previous.size + (next.size - previous.size) * progress;
   }
-  return previous.width;
+  return previous.size;
 }
 
-function nearestEnabled(drag: Drag, center: number): HTMLButtonElement | undefined {
-  let result: HTMLButtonElement | undefined;
+function nearestEnabled<T extends HTMLElement>(
+  drag: Drag<T>,
+  enabled: (item: T) => boolean,
+): T | undefined {
+  let result: T | undefined;
   let closest = Infinity;
   for (const option of drag.options) {
-    const distance = Math.abs(option.center - center);
-    if (option.button.disabled || distance >= closest) continue;
+    const distance = Math.abs(option.center - drag.center);
+    if (!enabled(option.button) || distance >= closest) continue;
     result = option.button;
     closest = distance;
   }
   return result;
 }
 
-function measureDrag(
+function measureDrag<T extends HTMLElement>(
   track: HTMLElement,
-  optionSelector: string,
-  pressed: HTMLButtonElement,
-): Drag | undefined {
-  const options: DragOption[] = [];
+  options: PointerDragOptions<T>,
+  pressed: T,
+  axis: DragAxis,
+): Drag<T> | undefined {
+  const vertical = axis === 'y';
+  const bounds = track.getBoundingClientRect();
+  const trackSize = vertical ? track.offsetHeight : track.offsetWidth;
+  const scale = (vertical ? bounds.height : bounds.width) / trackSize;
+  if (!trackSize || !scale) return;
+
+  const { optionSelector, groupSelector, pressSelector } = options;
+  const group = groupSelector && pressed.closest(groupSelector);
+  const items = pressSelector ? track.querySelectorAll<T>(optionSelector) : track.children;
+  const measured: DragOption<T>[] = [];
   let startCenter: number | undefined;
-  for (const child of track.children) {
-    if (!child.matches(optionSelector)) continue;
-    const button = child as HTMLButtonElement;
-    const width = button.offsetWidth;
-    if (!width) continue;
-    const center = button.offsetLeft + width / 2;
-    options.push({ button, center, width });
+  for (const child of items) {
+    if (
+      !child.matches(optionSelector) ||
+      (groupSelector && child.closest(groupSelector) !== group)
+    ) {
+      continue;
+    }
+    const button = child as T;
+    let size = vertical ? button.offsetHeight : button.offsetWidth;
+    let offset = vertical ? button.offsetTop : button.offsetLeft;
+    if (pressSelector) {
+      const rect = button.getBoundingClientRect();
+      if (
+        rect.bottom <= bounds.top ||
+        rect.top >= bounds.bottom ||
+        rect.right <= bounds.left ||
+        rect.left >= bounds.right
+      )
+        continue;
+      size = (vertical ? rect.height : rect.width) / scale;
+      offset = (vertical ? rect.top - bounds.top : rect.left - bounds.left) / scale;
+    }
+    if (!size) continue;
+    const center = offset + size / 2;
+    measured.push({ button, center, size });
     if (button === pressed) startCenter = center;
   }
-  if (options.length < 2 || startCenter === undefined || !track.offsetWidth) return;
-  options.sort((left, right) => left.center - right.center);
-  const scale = track.getBoundingClientRect().width / track.offsetWidth;
-  const first = options[0];
-  const last = options.at(-1);
-  if (!scale || !first || !last) return;
-  return { options, first, last, startCenter, scale, center: startCenter };
+  if (measured.length < 2 || startCenter === undefined) return;
+  measured.sort((left, right) => left.center - right.center);
+  const first = measured[0];
+  const last = measured.at(-1);
+  if (!first || !last) return;
+  return { options: measured, first, last, startCenter, scale, center: startCenter };
 }
 
 /**
- * Track a horizontal press-and-drag on enabled options inside one track.
+ * Track a press-and-drag on enabled options inside one track.
  * The drag commits the nearest option on release; a native click that follows
  * the same gesture is suppressed so the origin option cannot reclaim it.
  */
-export function attachPointerDrag(track: HTMLElement, options: PointerDragOptions): () => void {
+export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
+  track: HTMLElement,
+  options: PointerDragOptions<T>,
+): () => void {
   const view = track.ownerDocument.defaultView;
   if (!view) return () => undefined;
 
-  let target: HTMLButtonElement | undefined;
+  let target: T | undefined;
   let pointerId: number | undefined;
   let originX = 0;
   let originY = 0;
-  let drag: Drag | undefined;
+  let drag: Drag<T> | undefined;
+  const axis = options.axis ?? 'x';
   let suppressClick = false;
+
+  const enabled = (button: T) =>
+    track.contains(button) &&
+    button.matches(options.optionSelector) &&
+    !button.matches(':disabled, [aria-disabled="true"]') &&
+    !button.closest('[inert], [hidden], [aria-hidden="true"]');
+
+  const withinTrack = (event: PointerEvent) => {
+    const { top, bottom, left, right } = track.getBoundingClientRect();
+    return axis === 'x'
+      ? event.clientY >= top && event.clientY <= bottom
+      : event.clientX >= left && event.clientX <= right;
+  };
 
   const finish = () => {
     view.removeEventListener('pointermove', onPointerMove, true);
@@ -127,15 +168,24 @@ export function attachPointerDrag(track: HTMLElement, options: PointerDragOption
   };
 
   const end = () => {
+    if (drag) suppressClick = true;
     finish();
     options.onEnd?.();
   };
 
   const onPointerDown = (event: PointerEvent) => {
     if (!event.isPrimary || event.button !== 0 || pointerId !== undefined) return;
-    const button = (event.target as Element).closest<HTMLButtonElement>(options.optionSelector);
-    if (button?.parentElement !== track || button.disabled) return;
     suppressClick = false;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const button = (event.target as Element).closest<T>(options.optionSelector);
+    if (!button || !enabled(button)) return;
+    if (
+      options.pressSelector
+        ? !button.matches(options.pressSelector)
+        : button.parentElement !== track
+    )
+      return;
+    if (options.canStart?.() === false) return;
     target = button;
     pointerId = event.pointerId;
     originX = event.clientX;
@@ -149,10 +199,13 @@ export function attachPointerDrag(track: HTMLElement, options: PointerDragOption
 
   const onPointerMove = (event: PointerEvent) => {
     if (event.pointerId !== pointerId || target === undefined) return;
-    const delta = event.clientX - originX;
+    const deltaX = event.clientX - originX;
+    const deltaY = event.clientY - originY;
+    const delta = axis === 'x' ? deltaX : deltaY;
     if (!drag) {
-      if (Math.abs(delta) < Math.max(dragThreshold, Math.abs(event.clientY - originY))) return;
-      drag = measureDrag(track, options.optionSelector, target);
+      const crossDelta = axis === 'x' ? deltaY : deltaX;
+      if (Math.abs(delta) < Math.max(dragThreshold, Math.abs(crossDelta))) return;
+      drag = measureDrag(track, options, target, axis);
       if (!drag) {
         end();
         return;
@@ -160,7 +213,7 @@ export function attachPointerDrag(track: HTMLElement, options: PointerDragOption
       track.setPointerCapture(event.pointerId);
     }
     drag.center = dragCenter(drag, delta);
-    options.onMove?.({ button: target, drag, delta });
+    options.onMove(drag);
   };
 
   const onPointerUp = (event: PointerEvent) => {
@@ -171,12 +224,15 @@ export function attachPointerDrag(track: HTMLElement, options: PointerDragOption
       end();
       return;
     }
-    const { top, bottom } = track.getBoundingClientRect();
-    const inside = event.clientY >= top && event.clientY <= bottom;
-    const nearest = inside ? nearestEnabled(current, current.center) : undefined;
+    current.center = dragCenter(
+      current,
+      axis === 'x' ? event.clientX - originX : event.clientY - originY,
+    );
+    const nearest =
+      enabled(button) && withinTrack(event) ? nearestEnabled(current, enabled) : undefined;
     suppressClick = true;
     finish();
-    options.onRelease?.({ button, drag: current, nearest });
+    options.onRelease(nearest, button);
   };
 
   const onPointerCancel = (event: PointerEvent) => {
@@ -192,7 +248,8 @@ export function attachPointerDrag(track: HTMLElement, options: PointerDragOption
     if (
       drag === undefined &&
       event.pointerId === pointerId &&
-      !track.contains(event.relatedTarget as Node | null)
+      !track.contains(event.relatedTarget as Node | null) &&
+      !withinTrack(event)
     ) {
       end();
     }
@@ -208,16 +265,22 @@ export function attachPointerDrag(track: HTMLElement, options: PointerDragOption
     event.stopPropagation();
   };
 
+  const onNativeDrag = (event: DragEvent) => {
+    if (target?.contains(event.target as Node)) event.preventDefault();
+  };
+
   track.addEventListener('pointerdown', onPointerDown);
   track.addEventListener('lostpointercapture', onLostPointerCapture);
-  track.addEventListener('pointerout', onPointerOut);
+  if (options.onPress) track.addEventListener('pointerout', onPointerOut);
   track.addEventListener('click', onClick, true);
+  if (options.pressSelector) track.addEventListener('dragstart', onNativeDrag);
 
   return () => {
     track.removeEventListener('pointerdown', onPointerDown);
     track.removeEventListener('lostpointercapture', onLostPointerCapture);
     track.removeEventListener('pointerout', onPointerOut);
     track.removeEventListener('click', onClick, true);
+    track.removeEventListener('dragstart', onNativeDrag);
     finish();
   };
 }

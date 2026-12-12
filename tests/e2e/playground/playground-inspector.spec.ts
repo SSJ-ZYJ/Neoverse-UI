@@ -303,17 +303,17 @@ test.describe('playground', () => {
     const panel = live.getByRole('tabpanel');
     await expect(disabled).toBeDisabled();
     await overview.focus();
-    for (const [key, selected, value] of [
-      ['ArrowRight', activity, 'activity'],
-      ['ArrowLeft', overview, 'overview'],
-      ['End', activity, 'activity'],
-      ['Home', overview, 'overview'],
+    for (const [key, selected, heading] of [
+      ['ArrowRight', activity, 'Recent activity'],
+      ['ArrowLeft', overview, 'Member profile'],
+      ['End', activity, 'Recent activity'],
+      ['Home', overview, 'Member profile'],
     ] as const) {
       await page.keyboard.press(key);
       await expect(selected).toBeFocused();
       await expect(selected).toHaveAttribute('tabindex', '0');
       await expect(selected).toHaveAttribute('aria-selected', 'true');
-      await expect(panel).toHaveText(value);
+      await expect(panel.getByRole('heading', { name: heading })).toBeVisible();
     }
     await expect(disabled).toHaveAttribute('aria-selected', 'false');
     await activity.click();
@@ -339,7 +339,7 @@ test.describe('playground', () => {
     await expect(selected).toBeFocused();
     await expect(overview).toHaveAttribute('aria-selected', 'true');
     await expect(panel).toHaveAccessibleName('Overview');
-    await expect(panel).toHaveText('overview');
+    await expect(panel.getByRole('heading', { name: 'Member profile' })).toBeVisible();
     await expect.poll(() => indicatorDistance(overview)).toBeLessThanOrEqual(1);
     await chooseOption(inspector, 'modelValue', 'Activity');
     if (mobile) await page.keyboard.press('Escape');
@@ -373,7 +373,7 @@ test.describe('playground', () => {
     await page.goBack();
     await expect(live).toBeFocused();
     await expect(tablist.getByRole('tab', { name: '概览', selected: true })).toBeVisible();
-    await expect(panel).toHaveText('overview');
+    await expect(panel.getByRole('heading', { name: '成员资料' })).toBeVisible();
     await page.goForward();
     await expect(avatar).toBeFocused();
   });
@@ -388,7 +388,8 @@ test.describe('playground', () => {
     const live = page.locator('#data-display-tabs');
     const panel = live.getByRole('tabpanel');
     await live.getByRole('tab', { selected: true }).press('ArrowRight');
-    await expect(panel).toHaveText('activity');
+    const activity = panel.getByRole('heading', { name: 'Recent activity' });
+    await expect(activity).toBeVisible();
     const inspector = await showInspector(page, testInfo.project.name === 'mobile');
     const stage = live.locator('.playground-stage__specimen-content');
     const list = live.getByRole('tablist');
@@ -397,7 +398,7 @@ test.describe('playground', () => {
     await expect(indicator).toHaveCSS('height', '2px');
     await expect(list).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     const glassFilter = await list.evaluate((element) => getComputedStyle(element).backdropFilter);
-    await expect(panel).toHaveText('activity');
+    await expect(activity).toBeVisible();
     await chooseOption(inspector, 'materialScope', 'Frosted');
     await expect(stage).toHaveAttribute('data-neoverse-material', 'frosted');
     await expect(list).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
@@ -411,7 +412,7 @@ test.describe('playground', () => {
       await chooseOption(inspector, 'variant', appearance);
       await expect(list).toHaveCSS('backdrop-filter', frostedFilter);
       await expect(live.getByRole('tab', { selected: true })).toHaveText('Activity');
-      await expect(panel).toHaveText('activity');
+      await expect(activity).toBeVisible();
     }
     await expect(indicator).toHaveCSS('backdrop-filter', 'none');
     await chooseOption(inspector, 'materialScope', 'Aurora Glass');
@@ -419,11 +420,11 @@ test.describe('playground', () => {
     await expect(list).toHaveCSS('backdrop-filter', glassFilter);
     await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     await expect(indicator).toHaveCSS('border-bottom-left-radius', '0px');
-    await expect(panel).toHaveText('activity');
+    await expect(activity).toBeVisible();
 
     await inspector.getByRole('button', { name: 'Reset specimen' }).press('Enter');
     await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-    await expect(panel).toHaveText('overview');
+    await expect(panel.getByRole('heading', { name: 'Member profile' })).toBeVisible();
   });
 
   test('Card surface edits keep the same card and restore its automatic surface', async ({
@@ -483,25 +484,29 @@ test.describe('playground', () => {
     const mobile = testInfo.project.name === 'mobile';
     await page.goto('/?lang=en#dock-component', { waitUntil: 'domcontentloaded' });
     const dock = page.locator('#dock-component nav');
-    const projects = dock.getByRole('button', { name: 'Projects' });
+    const projects = dock.getByRole('link', { name: 'Projects' });
     await projects.press('Enter');
     await expect(projects).toHaveAttribute('aria-current', 'location');
+    await expect(page).toHaveURL(/[?&]dock=projects(?:&|#)/);
     await expect(dock).toHaveAttribute('data-neoverse-navigation-indicator-ready', 'true');
 
     const inspector = await showInspector(page, mobile);
-    await expect(inspector.getByRole('combobox', { name: 'Active destination' })).toHaveText(
-      'Projects',
-    );
-    await chooseOption(inspector, 'destination', 'Focus');
     await inspector.getByRole('switch', { name: 'Navigation indicator' }).press('Space');
     await expect(dock.locator('.ui-control-surface__indicator')).toHaveCount(0);
     await inspector.getByRole('switch', { name: 'Compact' }).press('Space');
     if (mobile) await page.keyboard.press('Escape');
-    await expect(dock.getByRole('button', { name: 'Focus' })).toHaveAttribute(
-      'aria-current',
-      'location',
+    const focus = dock.getByRole('link', { name: 'Focus' });
+    await focus.press('Enter');
+    await expect(focus).toHaveAttribute('aria-current', 'location');
+    await expect(page).toHaveURL(/[?&]dock=focus(?:&|#)/);
+    await expect(projects).not.toHaveAttribute('aria-current');
+    const reopened = await showInspector(page, mobile);
+    await reopened.getByRole('switch', { name: 'Navigation indicator' }).press('Space');
+    if (mobile) await page.keyboard.press('Escape');
+    await expect(dock.locator('.ui-control-surface__indicator')).toHaveAttribute(
+      'data-ready',
+      'true',
     );
-    await expect(projects).not.toHaveAttribute('aria-current', 'location');
     await expectNoPageOverflow(page);
   });
 
@@ -617,29 +622,29 @@ test.describe('playground', () => {
     const mobile = testInfo.project.name === 'mobile';
     await page.goto('/?lang=en#controls-segmented-control', { waitUntil: 'domcontentloaded' });
     const live = page.locator('#controls-segmented-control');
-    const overview = live.getByRole('radio', { name: 'Overview' });
-    const activity = live.getByRole('radio', { name: 'Activity' });
-    await expect(live.getByRole('radio', { name: 'Details' })).toBeDisabled();
-    await overview.press('ArrowRight');
-    await expect(activity).toBeChecked();
-    await expect(activity).toBeFocused();
+    const list = live.getByRole('radio', { name: 'List' });
+    const grid = live.getByRole('radio', { name: 'Grid' });
+    await expect(live.getByRole('radio', { name: 'Timeline' })).toBeDisabled();
+    await list.press('ArrowRight');
+    await expect(grid).toBeChecked();
+    await expect(grid).toBeFocused();
 
     const inspector = await showInspector(page, mobile);
     const selected = inspector.getByRole('combobox', { name: 'Selected option' });
-    await expect(selected).toHaveText('Activity');
-    await chooseOption(inspector, 'modelValue', 'Overview');
+    await expect(selected).toHaveText('Grid');
+    await chooseOption(inspector, 'modelValue', 'List');
     const disabled = inspector.getByRole('switch', { name: 'Disabled' });
     await disabled.press('Space');
     await expect(selected).toBeDisabled();
     if (mobile) await page.keyboard.press('Escape');
-    await expect(overview).toBeChecked();
-    await expect(activity).toBeDisabled();
+    await expect(list).toBeChecked();
+    await expect(grid).toBeDisabled();
 
     await showInspector(page, mobile);
     await inspector.getByRole('button', { name: 'Reset specimen' }).click();
     if (mobile) await page.keyboard.press('Escape');
-    await expect(activity).toBeEnabled();
-    await expect(overview).toBeChecked();
+    await expect(grid).toBeEnabled();
+    await expect(list).toBeChecked();
   });
 
   test('the Inspector overrides local material scope and explicit Frosted surfaces without remounting', async ({

@@ -592,8 +592,9 @@ list/date semantics and consumer-owned state remain unchanged.
 
 In Aurora Glass, SegmentedControl, Tabs, Pagination, and NavigationItem use a
 28% resting selection tint in both themes. Light uses the ice-azure plate and
-Primary-matched feedback. Dark SegmentedControl, Tabs, and Pagination use
-restrained blue-gray and dim the sample without lifting its black point.
+Primary-matched feedback. Dark SegmentedControl and Pagination dim the sample
+without lifting its black point. Dark Tabs keep the shared Glass blur and use
+the blue-gray tint without an additional brightness filter on the indicator.
 Dark navigation uses a deep blue tint, pale blue text, and an azure indicator.
 The plate keeps subtle backdrop blur, a gradient from a blue catch to a deeper
 blue, and a soft shadow without a border.
@@ -825,8 +826,10 @@ runs are in the [material validation record](../../.agents/notes/archives/materi
 | `glass-runtime/src/rendering/style-resolution.ts` `getDefaultEdgeValues` | Edge width/softness/opacity defaults | Existing compatibility fallback when the CSS contract is absent; ordinary rendering reads the resolved shared edge tokens first. This fallback does not set any component's base blur/alpha |
 | Playground decorative canvas, layout thumbnails, clipping masks | Gradient coordinates, mask shape and decorative background | Examples of geometry/environment; ordinary component Aurora Glass plates have no local material override; the explicitly labeled Custom specimen is an intentional user-controlled override |
 
-ControlSurface/Dock trailing groups borrow the container plate and retain their local
-grouping contrast; they have no independent backdrop filter.
+ControlSurface and Dock trailing groups borrow the container plate and retain
+their local grouping contrast without an independent backdrop filter.
+A single ghost icon button with `surface="none"` in the Dock's trailing group
+sits directly on the shared surface without a separate tray.
 Options inside SegmentedControl own no independent Aurora Glass. Table cells own the Light
 inset planes; its Playground wrapper is `surface="none"`. Disclosure previews use the
 component's actual inset standard rather than adding a second Standard-tier Aurora Glass class.

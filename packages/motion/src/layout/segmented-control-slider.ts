@@ -120,16 +120,17 @@ export function attachSegmentedControlSlider(track: HTMLElement): () => void {
       drag = undefined;
       schedule();
     },
-    onMove: ({ drag: next }) => {
-      if (!next) return;
-      if (!drag) stretch?.cancel();
+    onMove: (next) => {
+      if (!drag) {
+        stretch?.cancel();
+        // A release may arrive before the first drag frame paints.
+        slider?.setAttribute('data-dragging', '');
+      }
       drag = next;
       schedule();
     },
-    onRelease: ({ nearest }) => {
-      pressed = null;
-      drag = undefined;
-      schedule();
+    onRelease: (nearest) => {
+      endPress();
       if (nearest?.parentElement === track) {
         nearest.focus({ preventScroll: true });
         nearest.click();

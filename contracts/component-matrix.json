@@ -396,6 +396,7 @@
         "packages/react/src/tests/overlays/portal-components.test.tsx",
         "apps/playground/src/features/specimens/data-display.ts",
         "tests/e2e/components/surfaces.spec.ts",
+        "tests/e2e/components/tabs.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
         "tests/e2e/playground/playground-inspector.spec.ts"
       ],
@@ -781,10 +782,11 @@
       "consumer": "validated",
       "runtime": "validated",
       "evidence": [
-        "packages/vue/src/tests/components.test.ts",
-        "packages/react/src/tests/navigation.test.tsx",
+        "packages/vue/src/tests/display/navigation-surfaces.test.ts",
+        "packages/react/src/tests/display/navigation.test.tsx",
         "tests/e2e/components/navigation.spec.ts",
         "tests/e2e/components/dock-indicator.spec.ts",
+        "tests/e2e/components/navigation-drag.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
         "docs/architecture/material-standards.md"
       ]
@@ -1609,7 +1611,8 @@
       "runtime": "validated",
       "evidence": [
         "packages/vue/src/tests/layout.test.ts",
-        "packages/react/src/tests/display/layout.test.tsx"
+        "packages/react/src/tests/display/layout.test.tsx",
+        "tests/e2e/components/navigation-drag.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",

@@ -1,5 +1,6 @@
 @layer components {
   .ui-dock {
+    --ui-dock-radius: var(--neoverse-dock-radius);
     --neoverse-control-surface-scale-md: var(--neoverse-dock-scale-md);
     --neoverse-control-surface-scale-lg: var(--neoverse-dock-scale-lg);
     box-sizing: border-box;
@@ -7,14 +8,14 @@
     max-width: 100%;
     min-height: 0;
     isolation: isolate;
-    border-radius: var(--neoverse-dock-radius);
+    border-radius: var(--ui-dock-radius);
     /* The navigation plate's visible inset is the navigation edge inset on
        every side. A full-height trailing tray sits at the block inset; the
        shorter segmented tray overrides its vertical radius in its own rule. */
     --neoverse-control-surface-inner-radius: max(
       var(--neoverse-space-0),
       calc(
-        var(--neoverse-dock-radius) -
+        var(--ui-dock-radius) -
         var(--neoverse-control-surface-boundary-width) -
         var(--neoverse-control-surface-navigation-edge-inset)
       )
@@ -23,7 +24,7 @@
       max(
         var(--neoverse-space-0),
         calc(
-          var(--neoverse-dock-radius) -
+          var(--ui-dock-radius) -
           var(--neoverse-control-surface-boundary-width) -
           var(--neoverse-control-surface-navigation-edge-inset)
         )
@@ -32,13 +33,19 @@
       max(
         var(--neoverse-space-0),
         calc(
-          var(--neoverse-dock-radius) -
+          var(--ui-dock-radius) -
           var(--neoverse-control-surface-boundary-width) -
           var(--neoverse-control-surface-padding-block)
         )
       );
     --neoverse-control-surface-gap: var(--neoverse-space-0);
     --neoverse-control-surface-divider-gap: var(--neoverse-space-2);
+  }
+
+  .ui-dock[data-shape='pill'] {
+    --ui-dock-radius: var(--neoverse-radius-pill);
+    --neoverse-control-surface-inner-radius: var(--neoverse-radius-pill);
+    --neoverse-control-surface-trailing-radius: var(--neoverse-radius-pill);
   }
 
   .ui-dock > .ui-control-surface__group--primary {

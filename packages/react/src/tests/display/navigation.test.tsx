@@ -4,7 +4,7 @@ import { act, type ComponentPropsWithoutRef } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { UiControlSurface } from '../../components/surfaces/control-surface';
-import { UiButton, UiCard, UiDock } from '../../index';
+import { UiButton, UiCard, UiDock, UiNavigationItem } from '../../index';
 
 const fixture = (
   <UiControlSurface navigationIndicator aria-label="Navigation">
@@ -34,8 +34,29 @@ test('a custom Dock host retains named navigation and its trailing action', () =
     </UiDock>,
   );
   expect(html).toStartWith('<section aria-label="Quick actions"');
+  expect(html).toContain('data-shape="rounded"');
   expect(html).toContain('<a href="/overview">Overview</a>');
   expect(html).toContain('<button type="button">Save</button>');
+});
+
+test('a capsule Dock renders native navigation and trailing controls on the server', () => {
+  const html = renderToString(
+    <UiDock
+      aria-label="Site navigation"
+      shape="pill"
+      navigationIndicator={false}
+      trailing={<button type="button">Theme</button>}
+    >
+      <UiNavigationItem href="/overview" label="Overview" compact active />
+    </UiDock>,
+  );
+  expect(html).toStartWith('<nav aria-label="Site navigation"');
+  expect(html).toContain('data-shape="pill"');
+  expect(html).toContain('href="/overview"');
+  expect(html).toContain('aria-current="page"');
+  expect(html).toContain('Overview');
+  expect(html.indexOf('href="/overview"')).toBeLessThan(html.indexOf('>Theme</button>'));
+  expect(html).not.toContain('ui-control-surface__indicator');
 });
 
 const indicatorRect = (left: number, width = 20) => ({
@@ -259,7 +280,7 @@ test('shared indicator takes the destination size before translating one bar', a
 });
 
 test('shared indicator commits without a flight when motion is reduced', async () => {
-  const { browser, container, restore } = installBrowser();
+  const { container, restore } = installBrowser();
   let root: Root | undefined;
   try {
     container.innerHTML = renderToString(fixture);
@@ -271,16 +292,7 @@ test('shared indicator commits without a flight when motion is reduced', async (
     mockRect(group, 0);
     mockRect(firstMarker, 10);
     mockRect(secondMarker, 60);
-    const computed = browser.getComputedStyle.bind(browser);
-    Object.defineProperty(globalThis, 'getComputedStyle', {
-      configurable: true,
-      writable: true,
-      value: (element: HappyHTMLElement) => {
-        const style = computed(element);
-        if (element !== indicator) return style;
-        return { zoom: style.zoom, transitionDuration: '0s' };
-      },
-    });
+    indicator.style.transitionDuration = '0s';
 
     await act(async () => {
       firstItem.setAttribute('aria-current', 'page');

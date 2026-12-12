@@ -37,6 +37,66 @@ export const test = base.extend({
 
 export { expect };
 
+type PointerPosition = { x: number; y: number };
+
+type PointerDrag = {
+  start: (position: PointerPosition) => Promise<void>;
+  move: (position: PointerPosition, steps?: number) => Promise<void>;
+  end: (cancel?: boolean) => Promise<void>;
+};
+
+/** Drive trusted touch input on the mobile Chromium project and mouse input elsewhere. */
+export async function withPointerDrag(
+  page: Page,
+  hasTouch: boolean,
+  run: (drag: PointerDrag) => Promise<void>,
+): Promise<void> {
+  const touch = hasTouch ? await page.context().newCDPSession(page) : undefined;
+  let held = false;
+  const end = async (cancel = false) => {
+    if (!held) return;
+    held = false;
+    if (touch) {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: cancel ? 'touchCancel' : 'touchEnd',
+        touchPoints: [],
+      });
+    } else {
+      await page.mouse.up();
+    }
+  };
+  try {
+    await run({
+      start: async (position) => {
+        if (touch) {
+          await touch.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [position],
+          });
+        } else {
+          await page.mouse.move(position.x, position.y);
+          await page.mouse.down();
+        }
+        held = true;
+      },
+      move: async (position, steps = 1) => {
+        if (touch) {
+          await touch.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [position],
+          });
+        } else {
+          await page.mouse.move(position.x, position.y, { steps });
+        }
+      },
+      end,
+    });
+  } finally {
+    await end(true);
+    await touch?.detach();
+  }
+}
+
 export const themes = ['light', 'dark'] as const;
 export type Theme = (typeof themes)[number];
 

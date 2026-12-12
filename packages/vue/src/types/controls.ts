@@ -119,6 +119,7 @@ export interface DockProps {
   edgeMode?: SurfaceEdgeMode;
   scale?: ControlSurfaceScale;
   compact?: boolean;
+  shape?: 'rounded' | 'pill';
   navigationIndicator?: boolean;
 }
 

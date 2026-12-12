@@ -39,6 +39,7 @@ export function UiSidebar({
   useEffect(() => {
     if (!navigationIndicator || !sidebar.current || !nav.current || !indicator.current) return;
     return attachSelectionPlate(nav.current, indicator.current, '.ui-navigation-item--active', {
+      draggable: true,
       groupSelector: '[data-neoverse-selection-group]',
       layoutOwner: sidebar.current,
     });

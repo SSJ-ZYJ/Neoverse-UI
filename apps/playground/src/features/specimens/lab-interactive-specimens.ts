@@ -6,6 +6,7 @@
  */
 export * from './controls';
 export * from './data-display';
+export * from './dock';
 export * from './expansion';
 export * from './forms';
 export * from './layout';

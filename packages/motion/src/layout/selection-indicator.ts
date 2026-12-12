@@ -36,6 +36,7 @@ export function attachSelectionIndicator(
   };
   const measure = () => {
     measureFrame = 0;
+    indicator.toggleAttribute('data-dragging', drag !== undefined);
     if (drag) {
       const width = dragWidth(drag);
       paint(`${drag.center - width / 2}px`, `${width}px`);
@@ -80,15 +81,12 @@ export function attachSelectionIndicator(
   const detachDrag = draggable
     ? attachPointerDrag(track, {
         optionSelector,
-        onMove: ({ drag: next }) => {
-          if (!next) return;
+        onMove: (next) => {
           drag = next;
-          indicator.dataset.dragging = 'true';
           schedule();
         },
-        onRelease: ({ nearest }) => {
+        onRelease: (nearest) => {
           drag = undefined;
-          indicator.removeAttribute('data-dragging');
           schedule();
           if (nearest) {
             nearest.focus({ preventScroll: true });
@@ -98,7 +96,6 @@ export function attachSelectionIndicator(
         onEnd: () => {
           if (!drag) return;
           drag = undefined;
-          indicator.removeAttribute('data-dragging');
           schedule();
         },
       })
@@ -109,6 +106,7 @@ export function attachSelectionIndicator(
     changes.disconnect();
     resize?.disconnect();
     detachDrag?.();
+    indicator.removeAttribute('data-dragging');
     view.cancelAnimationFrame(measureFrame);
     view.cancelAnimationFrame(readyFrame);
   };

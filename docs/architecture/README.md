@@ -184,6 +184,13 @@ The shared indicator divides out CSS `zoom` and ancestor `scale` to commit
 geometry in the group's layout pixels. `UiStatusIndicator` leaves live-region
 announcements to the caller.
 
+`UiDock` arranges a small set of links and optional trailing actions in one
+horizontal row. `shape="rounded"` (default) gives the shell, navigation items,
+and moving selection rounded rectangles; `shape="pill"` makes all three
+capsules. Tab navigation follows DOM order. For static output, set
+`navigationIndicator` to `false` to use each navigation item's own active marker.
+Use `UiSidebar` for vertical navigation.
+
 ## React components
 
 The current source of `@neoverse-ui/react` provides the same components listed above, including consumer-driven navigation, feedback, terminal, presentation and scrollbar adapters. This is a source inventory, not an assertion that every adapter has real React product acceptance; see [framework parity](framework-parity.md) and the [published baseline](../releases/release-0.5.0.md).
@@ -205,6 +212,26 @@ level indentation, wrapping, native anchors, `aria-current="location"`, and
 reading position during the scroll instead of jumping ahead to the destination.
 Customize row feedback through the shared navigation item tokens.
 
+### Selection and navigation responsibilities
+
+- Use `UiSegmentedControl` to set one value, such as choosing a list or grid for
+  the same collection. Its checked state belongs to a radio group, not a panel.
+- Use `UiTabs` to switch between named content panels on the current page.
+  Each tab controls a panel and participates in arrow-key navigation.
+- Use `UiDock` for a horizontal row of direct destinations and optional
+  trailing actions.
+- Use `UiSidebar` for vertical navigation that can group, scroll, and collapse
+  as part of an application layout, with separate header and footer content.
+
+Mouse and touch drags move the selection with the pointer. SegmentedControl,
+Tabs, and Dock drag horizontally; Sidebar drags vertically. Start a navigation
+drag on the current item with the shared indicator enabled. The nearest
+enabled option activates once on release, with
+one glide that stops at its position without overshoot. Releasing off the side
+of the track or canceling restores the committed selection. Reduced motion
+keeps direct dragging and skips the settling glide. Keyboard activation and
+native navigation remain available without dragging.
+
 ### Sidebar navigation selection
 
 `UiSidebar` aligns expanded navigation rows to the start and centers compact
@@ -216,6 +243,8 @@ those boundaries resets at the destination instead of travelling over group
 headers. Setting it to `false` restores the per-item selected paint. Both
 adapters share the same layout and preserve the static selection under reduced
 motion or forced colors.
+Dragging stays within the current group and its visible rows. Touch scrolling
+can start on inactive rows and other parts of the navigation area.
 
 ### Tabs appearance
 
@@ -236,11 +265,7 @@ and material hairline instead of a flat component border, so the track stays
 visible without replacing the surface's optical rim.
 
 Changing the variant or the local material preserves the selected value,
-keyboard navigation, and tab-to-panel associations. Pressing and dragging
-horizontally across the row moves the selection marker with the pointer and
-activates the nearest enabled tab on release; releasing outside the row cancels
-and restores the committed tab. Reduced motion keeps direct dragging and skips
-the settling glide.
+keyboard navigation, and tab-to-panel associations.
 
 ### Tree, carousel, file upload, and content folding
 

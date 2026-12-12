@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261211-ED15D9B8",
+  "kind": "enhancement",
+  "target": "UiDock",
+  "summary": "为 UiDock 提供纵向导航轨的公开布局选项",
+  "expected": "UiDock 使用公开选项在纵向堆叠导航项和尾部控件，适配页面侧边的窄导航轨。保留横向默认行为与公开尺寸、材质、导航选择契约。调用方保留原生链接、路由状态和可访问名称的控制权。",
+  "acceptanceCriteria": [
+    "Vue 与 React 的公开选项可把导航项和尾部控件放在同一纵向轨道内。用公开尺寸和简洁图标可组成 72 CSS px 轨道，控件与焦点环保持可见。",
+    "纵向导览按 DOM 顺序 Tab 导航，图标链接有可访问名称，当前入口公开 aria-current。服务端生成的导航在关闭指示器且禁用 JavaScript 时仍可浏览和操作。",
+    "启用共享选中指示器时，纵向相邻项与跨项切换均正确定位。请求减少动效时立即定位，当前项语义保持一致。",
+    "在默认横向用法、浅色、深色和三种公开材质下验证导航、尾部控件与焦点。"
+  ],
+  "impact": "normal",
+  "status": "rejected",
+  "consumers": [
+    {
+      "project": "Neoverse-Blog",
+      "location": "/",
+      "framework": "react",
+      "scenario": "Phase 3 计划在宽屏首页（/）沿用约 72 CSS px 的左侧窄导航轨，并与文章页共用。React 0.6.0 的 UiDock 缺少同时纵向排列导航项和尾部控件的公开选项。"
+    }
+  ],
+  "createdAt": "2026-12-11T06:23:11.233Z",
+  "updatedAt": "2026-12-11T15:21:10.281Z",
+  "resolution": "组件边界调整：Dock 仅用于横向导航，纵向导航和折叠图标轨由 UiSidebar 承载。不为 UiDock 增加 orientation；未修改 Neoverse-Blog。"
+}

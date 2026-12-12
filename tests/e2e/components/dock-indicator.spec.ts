@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
 import { expect, test } from '../../support/e2e';
+import { chooseOption, showInspector } from '../../support/playground';
 
 /** The committed layout box of the indicator, independent of any flight. */
 type IndicatorBox = {
@@ -368,6 +369,67 @@ test.describe('navigation', () => {
       expect(await indicator.evaluate((element) => (element as HTMLElement).offsetWidth)).toBe(
         compactWidth,
       );
+    });
+
+    test('Dock switches its shell and selected item between rounded rectangles and capsules', async ({
+      browserName,
+      page,
+      hasTouch,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/?lang=en&material=glass#dock-component');
+      const dock = page.locator('#dock-component[data-design-lab-region="specimen"] nav');
+      const inspector = await showInspector(page, hasTouch);
+      await expect(dock.locator('.ui-control-surface__indicator')).toHaveAttribute(
+        'data-ready',
+        'true',
+      );
+      await expect(dock).toHaveCSS('flex-direction', 'row');
+      for (const [label, shape] of [
+        ['Rounded', 'rounded'],
+        ['Pill', 'pill'],
+      ] as const) {
+        await chooseOption(inspector, 'shape', label);
+        await expect(dock).toHaveAttribute('data-shape', shape);
+        const observed = await dock.evaluate((shell) =>
+          [shell, ...shell.querySelectorAll('.ui-navigation-item, .ui-dock__selection')].map(
+            (element) => {
+              const style = getComputedStyle(element);
+              const radius = Number.parseFloat(style.borderTopLeftRadius);
+              const halfShortSide = Math.min(parseFloat(style.width), parseFloat(style.height)) / 2;
+              return radius >= halfShortSide ? 'pill' : radius > 0 ? 'rounded' : 'square';
+            },
+          ),
+        );
+        expect(new Set(observed)).toEqual(new Set([shape]));
+      }
+      if (hasTouch) await page.keyboard.press('Escape');
+      const links = dock.getByRole('link');
+      const first = links.first();
+      const next = links.nth(1);
+      await first.press('Enter');
+      await expect(first).toBeFocused();
+      await expect(first).toHaveCSS('outline-style', 'solid');
+      // WebKit's default keyboard policy skips links in sequential focus navigation.
+      if (browserName !== 'webkit') {
+        await first.press('Tab');
+        await expect(next).toBeFocused();
+        await next.press('Shift+Tab');
+        await expect(first).toBeFocused();
+      }
+      await next.press('Enter');
+      await expect(next).toHaveAttribute('aria-current', 'location');
+      await expectBackgroundOnActiveItem(dock);
+      await links.last().press('Tab');
+      const reset = dock.getByRole('button', { name: 'Return to start' });
+      const trailing = dock.locator('.ui-control-surface__group--trailing');
+      await expect(trailing).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(trailing).toHaveCSS('background-image', 'none');
+      await expect(trailing).toHaveCSS('box-shadow', 'none');
+      await expect(reset).toBeFocused();
+      if (hasTouch) await reset.tap();
+      else await reset.press('Enter');
+      await expect(first).toHaveAttribute('aria-current', 'location');
     });
 
     test('the React Dock selection background and indicator glide together', async ({ page }) => {
