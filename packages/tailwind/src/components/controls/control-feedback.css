@@ -33,7 +33,10 @@
       ) {
       --selection-hit-inset: max(
         calc(-1 * var(--neoverse-control-touch-hit-area)),
-        calc(var(--selection-hit-gap) / -2 - var(--selection-hit-border, 0px))
+        calc(
+          var(--selection-hit-gap) / -2 -
+          var(--selection-hit-border, var(--neoverse-border-width-none))
+        )
       );
 
       & > .ui-tabs__tab + .ui-tabs__tab::before,
