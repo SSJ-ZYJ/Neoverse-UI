@@ -338,7 +338,7 @@
   }
 
   .nv-presence:is(
-    :popover-open,
+    :popover-open:where(:not([data-neoverse-overlay-exit])),
     :modal,
     :where(.ui-dialog[open]),
     .ui-overlay-panel--fallback-open,

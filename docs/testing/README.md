@@ -54,7 +54,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `overlays/image-preview.spec.ts` | Image preview entrance, exit and zoom motion, toolbar press feedback, direct panning, focus return, Tab after Escape, and reduced motion in both adapters |
 | `overlays/command.spec.ts` | Command search, selection, entrance and exit motion, press feedback, dismissal, focus return, Tab and Shift+Tab after Escape, and reduced motion in both adapters |
 | `overlays/context-menu.spec.ts` | Cursor menu and submenu lifecycle, keyboard entry, hover wash, parent rim and positioning corrections, viewport clamping, touch and no-Popover fallback, native menu passthrough |
-| `overlays/overlay-layering.spec.ts` | Modal drawer and higher-layer toolbar hit testing, anchored fallback overlap and dismissal, calculated gaps and iframe viewport placement |
+| `overlays/overlay-layering.spec.ts` | Dialog and anchored panel exit motion, modal drawer and higher-layer toolbar hit testing, anchored fallback overlap and dismissal, calculated gaps and iframe viewport placement |
 | `components/navigation.spec.ts` | Breadcrumb links and hover feedback, contents selection during native anchor scrolling, dock links and trailing content, step flow, navigation-item feedback and marker geometry, dark Glass selection contrast, Explorer hover and route selection |
 | `components/dock-indicator.spec.ts` | Frame backdrop sizing, synchronized selection motion and settling, reduced motion, compact geometry, matched rounded and capsule contours, keyboard navigation, magnified preview and the dark Glass boundary |
 | `components/navigation-drag.spec.ts` | Mouse and touch dragging in Dock and grouped Sidebar, native destination activation, off-axis cancellation, and normal scrolling from inactive Sidebar rows |
@@ -66,7 +66,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `components/expansion-components.spec.ts` | Tree keyboard navigation and selection, Carousel controls/indicators/keyboard, FileUpload validation/removal, Spinner block layout, React fixture parity, and Phase C composition scenes |
 | `components/terminal.spec.ts` | Transcript composition, suggestions, IME guard, tail following, reader intent |
 | `motion/motion.spec.ts` | List reorder, entrance replay, page transitions, page dissolve, disclosure expansion and collapse, React presence exit, reduced motion, layout width on a language switch, theme reveal reversal and thumb color continuity |
-| `motion/declarative-motion.spec.ts` | Declarative scroll reveal, stagger waves, mounted collapse guards, and shared-element transitions in Vue and React |
+| `motion/declarative-motion.spec.ts` | Declarative scroll reveal, stagger waves, native disclosure interpolation, mounted collapse guards, and shared-element transitions in Vue and React |
 | `motion/multiselect-tags.spec.ts` | MultiSelect tag entry, in-place exit, and keyboard removal in both adapters |
 | `motion/layout-size.spec.ts` | Card and visible surface size-motion participation, outer-card height animation without locking nested control labels, and terminal root opt-out with scoped expand motion |
 | `motion/motion-hierarchy.spec.ts` | Promoted Motion section, right-hand Inspector category switching, distinct-scene zero-flash transitions |

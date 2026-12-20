@@ -122,6 +122,93 @@ test.describe('overlay layering', () => {
       });
     }
 
+    test(`${adapter.name}: scrolling dialog leaves gutters for shadows and focus`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.setViewportSize({ width: 375, height: 480 });
+      await page.goto(adapter.url('light', 'overlays'));
+      const primary = page.locator('[data-dialog-open]');
+      const trigger = page.locator('[data-dialog-open-scrollable]');
+      await trigger.focus();
+      await expect(primary).toHaveCSS('backdrop-filter', /blur\(/);
+      await trigger.press('Enter');
+      const dialog = page.locator('dialog.ui-dialog[open]');
+      const body = dialog.locator('.ui-dialog__body');
+      await expect(body).toBeVisible();
+      const gutters = await body.evaluate((node) => {
+        const panel = node.closest('dialog');
+        if (!panel) throw new Error('Missing dialog panel');
+        const style = getComputedStyle(node);
+        return {
+          inset: style.paddingInlineStart,
+          panelInset: getComputedStyle(panel).paddingInlineStart,
+          scrollPadding: Number.parseFloat(style.scrollPaddingBlockStart),
+          overflow: node.scrollHeight - node.clientHeight,
+        };
+      });
+      expect(gutters.inset).toBe(gutters.panelInset);
+      expect(gutters.scrollPadding).toBeGreaterThan(0);
+      expect(gutters.overflow).toBeGreaterThan(0);
+      await expect(body).toHaveCSS('mask-image', /linear-gradient/);
+      await expect(dialog).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+      await expect(primary).toHaveCSS('backdrop-filter', 'none');
+      await body.evaluate((node) => node.scrollTo(0, node.scrollHeight));
+      const last = body.locator('p').last();
+      await expect(last).toBeInViewport({ ratio: 1 });
+      await expect(dialog.locator('.ui-dialog__footer')).toBeInViewport();
+      await page.emulateMedia({ forcedColors: 'active' });
+      await expect(body).toHaveCSS('mask-image', 'none');
+      await page.emulateMedia({ forcedColors: 'none' });
+      await page.keyboard.press('Escape');
+      await expect(trigger).toBeFocused();
+      await expect(primary).toHaveCSS('backdrop-filter', /blur\(/);
+    });
+
+    test(`${adapter.name}: dialogs and menus retract visibly before disappearing`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(adapter.url('light', 'overlays'));
+      const vue = adapter.name === 'Vue';
+      for (const [owner, action, surface] of [
+        [
+          vue ? '#overlays-dialog' : '[data-react-adapter="UiDialog"]',
+          '[data-dialog-open]',
+          'dialog.ui-dialog',
+        ],
+        [
+          vue ? '[data-overlay-popover]' : '[data-react-adapter="UiPopover"]',
+          '.ui-popover__trigger',
+          '.ui-popover__content',
+        ],
+        [
+          vue ? '[data-overlay-dropdown]' : '[data-react-adapter="UiDropdownMenu"]',
+          '.ui-dropdown-menu__trigger',
+          '.ui-dropdown-menu__panel',
+        ],
+      ] as const) {
+        const trigger = page.locator(owner).locator(action).first();
+        const panel = page.locator(surface).first();
+        await trigger.press('Enter');
+        await expect(panel).toHaveCSS('opacity', '1');
+        const exit = await panel.evaluateHandle((element) => {
+          const result = { fading: false, shrinking: false };
+          element.addEventListener('transitionrun', (event) => {
+            if (event.target !== element || !(event instanceof TransitionEvent)) return;
+            if (event.propertyName === 'opacity') result.fading = true;
+            if (event.propertyName === 'scale') result.shrinking = true;
+          });
+          return result;
+        });
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(trigger).toBeFocused();
+        expect(await exit.jsonValue(), surface).toEqual({ fading: true, shrinking: true });
+        await exit.dispose();
+      }
+    });
+
     for (const material of ['glass', 'solid', 'frosted'] as const) {
       test(`${adapter.name}: a ${material} drawer slides in and out`, async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'no-preference' });

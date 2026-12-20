@@ -5,7 +5,7 @@ type MotionSource = HTMLElement | OverlayPoint;
 type SourceRect = Pick<DOMRectReadOnly, 'left' | 'top' | 'width' | 'height'>;
 const sources = new WeakMap<HTMLElement, MotionSource>();
 const slides = new WeakMap<HTMLElement, Animation>();
-const documentExits = new WeakMap<HTMLElement, () => void>();
+const pendingExits = new WeakMap<HTMLElement, () => void>();
 
 function readSource(overlay: HTMLElement, source: MotionSource): SourceRect | undefined {
   if (!('getBoundingClientRect' in source)) {
@@ -58,46 +58,107 @@ export function refreshOverlayExit(overlay: HTMLElement): void {
   else setEndpoint(overlay, rect);
 }
 
-/** Retain the last layout through a document panel's exit, without relying on discrete display. */
-export function closeDocumentOverlayWithMotion(overlay: HTMLElement, openClass: string): void {
+function needsExitFallback(overlay: HTMLElement): boolean {
   const view = overlay.ownerDocument.defaultView;
-  if (
-    !overlay.classList.contains('nv-presence') ||
-    !view ||
-    view.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  ) {
-    overlay.classList.remove(openClass);
-    return;
+  return (
+    !!view &&
+    !view.CSS?.supports('overlay: auto') &&
+    overlay.classList.contains('nv-presence') &&
+    !view.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+/** The transition itself owns completion. A reopen revokes that exit's cleanup. */
+function finishAfterFade(overlay: HTMLElement, restore: () => void, close?: () => void) {
+  function finish() {
+    if (pendingExits.get(overlay) !== restore) return;
+    close?.();
+    restore();
   }
-
-  const inlineDisplay = overlay.style.display;
-  overlay.style.display = view.getComputedStyle(overlay).display;
-  overlay.classList.remove(openClass);
-  void view.getComputedStyle(overlay).opacity;
-
   const fade = overlay
     .getAnimations?.()
     .find(
       (animation) =>
         'transitionProperty' in animation && animation.transitionProperty === 'opacity',
     );
-  if (!fade) {
-    overlay.style.display = inlineDisplay;
+  if (fade) void fade.finished.then(finish, finish);
+  else finish();
+}
+
+/** Keep the box, not the open state, until the document panel has faded. */
+function retainDisplay(overlay: HTMLElement) {
+  const display = overlay.style.display;
+  const manageInert = !overlay.inert && overlay.dataset.neoverseOverlayLayer !== 'document';
+  overlay.style.display = getComputedStyle(overlay).display;
+  if (manageInert) overlay.inert = true;
+  function restore() {
+    pendingExits.delete(overlay);
+    overlay.style.display = display;
+    if (manageInert) overlay.inert = false;
+  }
+  pendingExits.set(overlay, restore);
+  return restore;
+}
+
+export function closeDocumentOverlayWithMotion(overlay: HTMLElement, openClass: string): void {
+  const restore =
+    overlay.classList.contains('nv-presence') &&
+    !overlay.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ? retainDisplay(overlay)
+      : undefined;
+  overlay.classList.remove(openClass);
+  if (restore) finishAfterFade(overlay, restore);
+}
+
+/** A native light dismiss cannot be canceled once beforetoggle fires. On engines
+ * without overlay transitions let the runtime dismiss while still in the top layer. */
+export function showPopoverWithMotion(overlay: HTMLElement): void {
+  if (overlay.matches(':popover-open')) return;
+  if (overlay.popover === 'auto' && needsExitFallback(overlay)) {
+    overlay.popover = 'manual';
+    overlay.addEventListener('toggle', function restoreAuto() {
+      if (overlay.matches(':popover-open')) return;
+      overlay.removeEventListener('toggle', restoreAuto);
+      if (overlay.popover === 'manual') overlay.popover = 'auto';
+    });
+  }
+  overlay.showPopover();
+}
+
+export function hidePopoverWithMotion(overlay: HTMLElement): void {
+  if (!overlay.matches(':popover-open') || pendingExits.has(overlay)) return;
+  if (!needsExitFallback(overlay)) {
+    overlay.hidePopover();
     return;
   }
-  function restoreDisplay() {
-    if (documentExits.get(overlay) !== restoreDisplay) return;
-    documentExits.delete(overlay);
-    overlay.style.display = inlineDisplay;
+  refreshOverlayExit(overlay);
+  const manageInert = !overlay.inert;
+  function restore() {
+    pendingExits.delete(overlay);
+    overlay.removeAttribute('data-neoverse-overlay-exit');
+    if (manageInert) overlay.inert = false;
   }
-  documentExits.set(overlay, restoreDisplay);
-  void fade.finished.then(restoreDisplay, restoreDisplay);
+  pendingExits.set(overlay, restore);
+  overlay.setAttribute('data-neoverse-overlay-exit', '');
+  if (manageInert) overlay.inert = true;
+  finishAfterFade(overlay, restore, () => {
+    if (overlay.matches(':popover-open')) overlay.hidePopover();
+  });
 }
 
 function onBeforeToggle(event: Event) {
-  if ((event as ToggleEvent).newState === 'closed') {
-    refreshOverlayExit(event.currentTarget as HTMLElement);
-  }
+  if ((event as ToggleEvent).newState !== 'closed') return;
+  const overlay = event.currentTarget as HTMLElement;
+  if (pendingExits.has(overlay)) return;
+  refreshOverlayExit(overlay);
+  if (overlay.localName !== 'dialog' || !needsExitFallback(overlay)) return;
+
+  // A nonmodal dialog closes synchronously. Preserve its layout across the
+  // native open-attribute removal without delaying focus return.
+  const restore = retainDisplay(overlay);
+  queueMicrotask(() => {
+    if (pendingExits.get(overlay) === restore) finishAfterFade(overlay, restore);
+  });
 }
 
 /** Reposition without replaying presence. Retarget an active slide from its painted position. */
@@ -168,17 +229,18 @@ export function openOverlayWithMotion(
       ? readSource(overlay, source)
       : undefined;
   if (rect === undefined || source == null) {
+    if (overlay.localName === 'dialog') overlay.addEventListener('beforetoggle', onBeforeToggle);
     if (sources.has(overlay)) clearMotion(overlay);
+    pendingExits.get(overlay)?.();
     reveal();
-    documentExits.get(overlay)?.();
     return;
   }
 
   // A panel still departing already has a rendered frame to reverse from.
   const seed = replay || overlay.getClientRects().length === 0;
   overlay.dataset.neoverseOverlayMotion = seed ? 'prepare' : 'shared';
+  pendingExits.get(overlay)?.();
   reveal();
-  documentExits.get(overlay)?.();
   if (!setEndpoint(overlay, rect)) {
     clearMotion(overlay);
     return;

@@ -48,7 +48,7 @@ or scaled containing-block support to the fallback contract.
 
 ## Top-layer behavior
 
-Popover, DropdownMenu, and ContextMenu use `popover="auto"` in the preferred browser path. This supplies native top-layer stacking and light dismiss. Their fallback path keeps the same runtime-computed `position: fixed`, `top`, and `left` contract and uses a class to control visibility.
+Popover and DropdownMenu use native top-layer stacking and light dismiss where the browser can keep a closing panel in the top layer. Otherwise the runtime handles outside presses and Escape so the panel can finish its exit without dropping behind its ancestors. ContextMenu uses manual dismissal to include its submenu. Without the Popover API, the same positioning rules apply to a fixed panel in the document.
 
 Select, Combobox, MultiSelect, and DatePicker use the document overlay layer in every browser. Their panels mount at the document body, stay above ordinary content but below higher floating chrome, and retain the invocation's material scope through the portal bridge. The shared runtime owns their positioning, outside dismissal, and focus.
 
@@ -141,6 +141,10 @@ Dialog uses the element focused immediately before opening. Pass `motionSource` 
 The real panel moves and scales between rectangles; no DOM clone or backdrop snapshot is used. CSS retains the existing enter/exit timing and top-layer departure where supported. Reduced-motion preferences skip the shared-element geometry.
 
 Dialog uses its own translucent `--neoverse-dialog-background` fill over the scrim instead of the lighter-coverage overlay fill. `--neoverse-dialog-scrim` dims the surrounding page independently of that fill. The panel retains the elevated tier's blur and edge treatment.
+
+The body scrolls into the panel gutters so shadows and focus rings have room to paint. The header and actions stay outside the scroll area. Forced colors remove the scroll fade.
+
+In light Glass mode, opening a modal pauses backdrop sampling on dimmed page surfaces to avoid stale tiles. The modal and its popups keep their own filters. Closing the last modal restores page sampling.
 
 Use `UiButton variant="danger"` for destructive confirmations such as Delete. Ordinary confirmations retain `primary`; a dialog's `alertdialog` role does not set action colors.
 

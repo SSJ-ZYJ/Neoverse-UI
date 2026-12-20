@@ -9,7 +9,7 @@ Status: adopted
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: cdf55497868622728f9b4bfbb1ef1b390d63258a1704a6901eadfc54aef8a8c6 -->
+<!-- Source-SHA256: dd6ff576fb06908adb7a5e7977fbd1f644ba7699b24378e2a51cd423f8922f4c -->
 
 Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、DropdownMenu 与锚定的表单面板共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 
@@ -36,7 +36,7 @@ Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、Drop
 
 ## 顶层行为
 
-Popover、DropdownMenu 与 ContextMenu 在首选浏览器路径使用 `popover="auto"`，提供原生顶层堆叠与轻触关闭。回退路径保持相同的运行时计算 `position: fixed`、`top` 与 `left` 规则，仅通过回退类改变可见性。
+浏览器能在退场期间保留顶层面板时，Popover 与 DropdownMenu 使用原生顶层堆叠与轻触关闭。否则由运行时处理外部按下和 Esc，面板可在顶层完成退场，不会掉到祖先元素后面。ContextMenu 手动处理关闭，以便把子菜单也视为内部区域。不支持 Popover API 时，文档内的固定定位面板仍遵循相同的定位规则。
 
 Select、Combobox、MultiSelect 与 DatePicker 在所有浏览器中都使用文档浮层。面板挂载到文档 body，高于普通内容但低于更高的浮动界面，并通过 Portal 桥接保留调用位置的材质作用域。共享运行时负责定位、外部关闭与焦点。
 
@@ -87,6 +87,10 @@ Dialog 默认以打开前聚焦的元素为起点。Vue 和 React 都可通过 `
 动画直接移动和缩放面板，不克隆 DOM，不捕获背景。CSS 复用现有出入场时序，并在浏览器支持时保留顶层退出过渡。启用减少动态效果偏好时跳过共享元素的位移和缩放。
 
 Dialog 在遮罩上使用专用的半透明底色 `--neoverse-dialog-background`，而不是覆盖率较低的普通浮层底色。`--neoverse-dialog-scrim` 独立控制周围页面的压暗程度。面板保留抬升层级玻璃的模糊与边缘效果。
+
+正文滚动区域延伸到面板内边距，为阴影和焦点环留出空间。标题和操作区不随正文滚动。强制颜色模式关闭滚动边缘的渐隐。
+
+浅色极光玻璃模式下，打开模态浮层时，遮罩下的页面组件暂停背景采样以避免残影。模态浮层和其内的弹出面板保留自己的滤镜。最后一个模态浮层关闭后，页面恢复采样。
 
 删除等破坏性操作的确认按钮使用 `UiButton variant="danger"`。普通确认保留 `primary`；对话框的 `alertdialog` 角色不会自动改变按钮颜色。
 

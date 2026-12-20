@@ -291,9 +291,9 @@ keyboard navigation, and tab-to-panel associations.
   validation (`accept`, `maxSize`, `maxFiles`), and status/progress rendering
   (reusing `UiProgress`) while leaving network upload transport to the consumer.
 - Independent content folding reuses `UiDisclosure` (native `<details>/<summary>`
-  with progressive CSS `::details-content` motion and native `<details name>`
-  grouping) and `UiCollapse` (controlled `animateDisclosure()` region); no
-  duplicate accordion primitive is added.
+  with `::details-content` motion, a grid track in browsers without intrinsic
+  size interpolation, and native `<details name>` grouping) and `UiCollapse`
+  (controlled `animateDisclosure()` region); no duplicate accordion primitive is added.
 - Secondary expansion candidates (`UiCalendar`, `UiTimePicker`, `UiVirtualList`,
   `UiColorPicker`) remain deferred until real consumer requests establish their
   boundaries; range slider needs are already covered by `UiSlider`'s dual-thumb

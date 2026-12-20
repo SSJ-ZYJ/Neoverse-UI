@@ -1,6 +1,45 @@
 import { expect, test } from '../../support/e2e';
 
 test.describe('declarative motion', () => {
+  for (const adapter of ['Vue', 'React'] as const) {
+    test(`${adapter}: native disclosure moves through intermediate heights in both directions`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(
+        adapter === 'Vue'
+          ? '/frame?theme=dark&lang=en#data-display-disclosure'
+          : '/react-fixture?theme=dark&lang=en',
+      );
+      const disclosure = page.locator('.ui-disclosure').first();
+      await disclosure.scrollIntoViewIfNeeded();
+      // Hold the real size transition halfway from its first style update.
+      // Pseudo-element animations are not exposed by getAnimations() everywhere.
+      await disclosure.evaluate((element) =>
+        element.style.setProperty('--neoverse-motion-spatial-easing', 'steps(1, jump-both)'),
+      );
+      const height = () => disclosure.evaluate((element) => element.getBoundingClientRect().height);
+      const toggle = () =>
+        disclosure.evaluate((element) => {
+          element.querySelector('summary')?.click();
+          return element.getBoundingClientRect().height;
+        });
+      const closed = await height();
+      const open = await toggle();
+      expect(open).toBeGreaterThan(closed);
+      expect(await toggle()).toBe(closed);
+
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      for (const target of [open, closed]) {
+        const intermediate = await toggle();
+        expect(intermediate).toBeGreaterThan(closed);
+        expect(intermediate).toBeLessThan(open);
+        await expect.poll(height).toBeCloseTo(target, 1);
+      }
+      await expect(disclosure.locator('.ui-disclosure__content')).toBeHidden();
+    });
+  }
+
   test('Vue declarative motion reveals scroll sections, replays stagger, toggles collapse, and morphs covers', async ({
     page,
   }) => {

@@ -36,6 +36,7 @@ export default defineConfig({
     '**/components/segmented-control.spec.ts',
     '**/components/surfaces.spec.ts',
     '**/components/scroll-area.spec.ts',
+    '**/motion/declarative-motion.spec.ts',
     '**/motion/layout-size.spec.ts',
     '**/motion/multiselect-tags.spec.ts',
     '**/motion/motion.spec.ts',

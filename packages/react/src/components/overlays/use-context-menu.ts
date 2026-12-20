@@ -7,7 +7,6 @@ import {
   isOverlayOpen,
   type OverlayPoint,
   openOverlayWithMotion,
-  refreshOverlayExit,
   resolveOverlayViewportLayoutBounds,
   showAnchoredOverlay,
   stopOverlayTracking,
@@ -109,12 +108,7 @@ export function useContextMenu({
     setSubmenuState((state) => (state === null ? null : { item: state.item, open: false }));
     const submenu = submenuRef.current;
     if (!submenu) return;
-    if (supportsPopover(submenu)) {
-      if (submenu.matches(':popover-open')) submenu.hidePopover();
-    } else {
-      refreshOverlayExit(submenu);
-      submenu.classList.remove('ui-context-menu__submenu--open');
-    }
+    hideAnchoredOverlay({ overlay: submenu, fallbackOpenClass: 'ui-context-menu__submenu--open' });
   }, []);
 
   const enterSubmenu = useCallback(

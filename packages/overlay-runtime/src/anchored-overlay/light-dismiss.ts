@@ -45,9 +45,6 @@ export function installDismiss(
     options.onDismiss?.('outside');
   };
   const onPointerDown = (event: PointerEvent) => {
-    // A manual popover is never light-dismissed by the browser, so outside pointer input
-    // has to be handled here; an auto popover already does it natively.
-    if (supportsPopover(options.overlay) && options.manual !== true) return;
     // Let the target's contextmenu handler claim a secondary click first.
     secondaryPress = cursorMenu && event.button === 2;
     if (secondaryPress) return;
@@ -93,7 +90,11 @@ export function installDismiss(
     options.onDismiss?.('escape');
   };
 
-  if (!supportsPopover(options.overlay) || options.manual === true) {
+  if (
+    options.manual === true ||
+    !supportsPopover(options.overlay) ||
+    options.overlay.popover === 'manual'
+  ) {
     document.addEventListener('pointerdown', onPointerDown, true);
   }
   if (cursorMenu) {
