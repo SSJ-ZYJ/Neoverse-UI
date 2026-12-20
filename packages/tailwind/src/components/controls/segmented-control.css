@@ -6,6 +6,7 @@
     position: relative;
     display: inline-flex;
     align-items: center;
+    min-width: 0;
     max-width: 100%;
     border-radius: var(--neoverse-control-segmented-corner-radius);
     padding: var(--neoverse-control-segmented-inset);
@@ -45,9 +46,22 @@
     position: relative;
     display: grid;
     min-width: 0;
-    grid-template-columns: repeat(var(--segment-count), max-content);
+    grid-template-columns: repeat(var(--segment-count), auto);
     align-items: stretch;
     gap: var(--neoverse-control-segmented-gap);
+  }
+
+  /* Text tracks share the available width when a toolbar shrinks. Keep the
+     compact height until a translated label actually needs a second line. */
+  .ui-segmented-control[data-variant='text'] .ui-segmented-control__options {
+    flex: 1 1 auto;
+  }
+
+  .ui-segmented-control[data-variant='text'] .ui-segmented-control__option {
+    height: auto;
+    min-height: var(--neoverse-control-segmented-option-height-sm);
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .ui-segmented-control:is([data-variant='icon'], [data-variant='language'])

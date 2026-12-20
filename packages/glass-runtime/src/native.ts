@@ -104,6 +104,7 @@ export class NativeGlassRenderer implements GlassRenderer {
           'hidden',
           'data-theme',
           'data-neoverse-glass-nesting',
+          'data-neoverse-glass-edge-pass',
           materialModeAttribute,
           'data-surface',
         ],
@@ -149,7 +150,12 @@ export class NativeGlassRenderer implements GlassRenderer {
     const getStyle = (element: Element) => view.getComputedStyle(element);
     const seen = new Set<HTMLElement>();
     for (const element of candidates) {
-      if (element.closest(internalSelector) || !canRenderGlassEdge(element, getStyle)) continue;
+      if (
+        element.closest('[data-neoverse-glass-native-defs]') ||
+        !canRenderGlassEdge(element, getStyle)
+      ) {
+        continue;
+      }
       let entry = this.owners.get(element);
       if (entry) {
         const current = element.style.getPropertyValue('backdrop-filter');

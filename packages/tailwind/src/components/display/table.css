@@ -87,10 +87,11 @@
     text-align: start;
     vertical-align: top;
     overflow-wrap: anywhere;
-    transition:
-      background-color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      box-shadow var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+  }
+
+  /* Let data wrap, but keep compact action labels inside their fixed-height controls. */
+  .ui-table :where(th, td) > .ui-button:where(:not(.ui-button--stretch, .ui-action--stretch)) {
+    white-space: nowrap;
   }
 
   :where(.ui-table, .neoverse-prose table) th {
@@ -133,7 +134,7 @@
     :where(.ui-table, .neoverse-prose table):is(
         [data-neoverse-glass-renderer='webgl'] *,
         [data-neoverse-glass-renderer='native'] *
-      ):not([data-neoverse-glass-edge-pass='css'], :is(:popover-open, :modal) *) {
+      ):not([data-neoverse-glass-edge-pass='css'], :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *) {
       box-shadow: var(--neoverse-table-elevated-shadow);
     }
 
@@ -141,28 +142,28 @@
       > .ui-table:is(
         [data-neoverse-glass-renderer='webgl'] *,
         [data-neoverse-glass-renderer='native'] *
-      ):not([data-neoverse-glass-edge-pass='css'], :is(:popover-open, :modal) *) {
+      ):not([data-neoverse-glass-edge-pass='css'], :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *) {
       box-shadow: none;
     }
 
     :where(.ui-table, .neoverse-prose table):is(
         [data-neoverse-glass-renderer='webgl'] *,
         [data-neoverse-glass-renderer='native'] *
-      ):not([data-neoverse-glass-edge-pass='css'], :is(:popover-open, :modal) *):not(:has(> tfoot))
+      ):not([data-neoverse-glass-edge-pass='css'], :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *):not(:has(> tfoot))
       > tbody:last-of-type
       > tr:last-child
       > :where(th, td),
     :where(.ui-table, .neoverse-prose table):is(
         [data-neoverse-glass-renderer='webgl'] *,
         [data-neoverse-glass-renderer='native'] *
-      ):not([data-neoverse-glass-edge-pass='css'], :is(:popover-open, :modal) *)
+      ):not([data-neoverse-glass-edge-pass='css'], :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *)
       > tfoot:last-of-type
       > tr:last-child
       > :where(th, td),
     :where(.ui-table, .neoverse-prose table):is(
         [data-neoverse-glass-renderer='webgl'] *,
         [data-neoverse-glass-renderer='native'] *
-      ):not([data-neoverse-glass-edge-pass='css'], :is(:popover-open, :modal) *):not(
+      ):not([data-neoverse-glass-edge-pass='css'], :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *):not(
         :has(> :is(tbody, tfoot))
       )
       > thead:last-of-type
@@ -260,18 +261,14 @@
     text-overflow: ellipsis;
   }
 
+  /* Switch the row immediately: scrolling under a stationary pointer must not
+     start color and shadow transitions on every cell that passes it. */
   @media (hover: hover) {
     :where(.ui-table--hoverable, .neoverse-prose table) tbody tr:hover td {
       color: var(--neoverse-table-hover-foreground);
       background: var(--neoverse-table-hover-background);
       --neoverse-table-cell-current-shadow: var(--neoverse-table-hover-shadow);
       --neoverse-table-cell-current-upper-shadow: var(--neoverse-table-active-upper-shadow);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    :where(.ui-table, .neoverse-prose table) :where(th, td) {
-      transition: none;
     }
   }
 }

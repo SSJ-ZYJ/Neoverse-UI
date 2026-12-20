@@ -169,12 +169,17 @@ state; its default `surface="none"` lets the surrounding chrome own the plane.
 radius and padding. Button, Card, ControlSurface, SegmentedControl, and Dock
 default to `surface="auto"`; see their [shared recipes](material-standards.md#solid-material).
 
+`UiTable` updates row highlights immediately when a pointer crosses rows.
+Data can wrap in a narrow column. Place a compact `UiButton` or `UiAction`
+directly in a cell to keep its label on one line.
+
 SegmentedControl keeps its roving tab stop on the checked option while focus
-is outside the group. Its selection and keyboard interaction remain available
-with `surface="none"`. ControlSurface owns grouped chrome and trailing
-separation. `hoverMode="static"` holds the surface steady as descendants hover,
-and `edgeMode="local"` requests the CSS Aurora Glass edge. Dock specializes
-that composition for reusable floating navigation; routing, destination state,
+is outside the group. Text options share the available width and can wrap
+long labels. Its selection and keyboard interaction remain available with
+`surface="none"`. ControlSurface owns grouped chrome and trailing separation.
+`hoverMode="static"` holds the surface steady as descendants hover, and
+`edgeMode="local"` keeps the surface and its descendants on CSS edges.
+Dock specializes that composition for floating navigation. Routing, destination state,
 icons, and trailing controls stay consumer-owned. Dock moves the active background
 and indicator together, with a single soft boundary on the background. The
 background uses a distinct hover tint for each material without changing the
@@ -222,6 +227,8 @@ Customize row feedback through the shared navigation item tokens.
   trailing actions.
 - Use `UiSidebar` for vertical navigation that can group, scroll, and collapse
   as part of an application layout, with separate header and footer content.
+  The brand slot reserves space for avatar shadows and focus rings without
+  shifting the collapse button.
 
 Mouse and touch drags move the selection with the pointer. SegmentedControl,
 Tabs, and Dock drag horizontally; Sidebar drags vertically. Start a navigation

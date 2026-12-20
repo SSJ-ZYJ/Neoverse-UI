@@ -169,6 +169,74 @@ for (const [adapter, path, selector] of [
   });
 }
 
+test('Sidebar leaves paint room around a brand avatar and keeps the toggle reachable', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/react-fixture?lang=en&material=glass');
+  const sidebar = page.locator('[data-react-adapter="UiSidebar"] .ui-sidebar');
+  const avatar = sidebar.locator('.ui-sidebar__brand .ui-avatar');
+  const toggle = sidebar.locator('.ui-sidebar__toggle');
+  await sidebar.scrollIntoViewIfNeeded();
+  for (const collapsed of [false, true]) {
+    await expect(avatar).toBeVisible();
+    const room = await avatar.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      const clip = node.closest('.ui-sidebar__brand')?.getBoundingClientRect();
+      if (!clip) throw new Error('Missing brand slot');
+      return Math.min(rect.left - clip.left, rect.top - clip.top, clip.bottom - rect.bottom);
+    });
+    expect(room).toBeGreaterThan(0);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', String(collapsed));
+  }
+});
+
+test('a narrow segmented track keeps translated labels inside their own buttons', async ({
+  page,
+}) => {
+  await page.goto('/frame?theme=light&lang=en#controls-segmented-control');
+  const group = page.locator('#controls-segmented-control .ui-segmented-control').first();
+  await group.evaluate((element) => element.style.setProperty('inline-size', '11rem'));
+  const options = group.getByRole('radio');
+  await expect(options).toHaveCount(3);
+  // Touch hit targets deliberately extend outside the painted buttons.
+  // Measure the label and button boxes, not scrollWidth (which includes ::before).
+  await page.evaluate(() => document.fonts.ready);
+  const fits = await group.evaluate((node) => {
+    const track = node.getBoundingClientRect();
+    const range = document.createRange();
+    return Array.from(node.querySelectorAll('[role="radio"]')).every((option) => {
+      const box = option.getBoundingClientRect();
+      range.selectNodeContents(option);
+      const label = range.getBoundingClientRect();
+      return (
+        box.left >= track.left &&
+        box.right <= track.right &&
+        label.left >= box.left &&
+        label.right <= box.right &&
+        label.top >= box.top &&
+        label.bottom <= box.bottom
+      );
+    });
+  });
+  expect(fits).toBe(true);
+  await options.last().click();
+  await expect(options.last()).toBeChecked();
+  await expectSelectionOn(group.locator('.ui-segmented-control__slider'), options.last(), 'x');
+});
+
+test('a bare segmented thumb uses the Glass tray blur instead of a moving filter', async ({
+  page,
+}) => {
+  await page.goto('/frame?theme=light&lang=en#controls');
+  const tray = page.locator('#controls-surface nav.ui-control-surface').filter({
+    has: page.locator('.ui-segmented-control[data-surface="none"]'),
+  });
+  await expect(tray).toHaveCSS('backdrop-filter', /blur\(/);
+  await expect(tray.locator('.ui-segmented-control__slider')).toHaveCSS('backdrop-filter', 'none');
+});
+
 test('Sidebar keeps scrolling from an inactive row without navigating', async ({
   page,
   hasTouch,

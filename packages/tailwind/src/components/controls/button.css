@@ -282,7 +282,7 @@
       }
 
       :where([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])
-        &:where(:not([data-neoverse-glass-edge-pass='css']))::after {
+        &:where(:not([data-neoverse-glass-edge-pass='css'], [data-neoverse-glass-edge-pass='css'] *))::after {
         display: none;
       }
 

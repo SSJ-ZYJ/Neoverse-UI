@@ -1,4 +1,5 @@
 import {
+  UiAvatar,
   UiCard,
   UiContainer,
   UiDataTable,
@@ -108,7 +109,11 @@ export default function LayoutSection() {
       <AppShellSection />
 
       <div data-react-adapter="UiSidebar" className="h-80 w-full max-w-container-md">
-        <UiSidebar ariaLabel="Fixture sidebar" header={<strong>N</strong>} footer="Account">
+        <UiSidebar
+          ariaLabel="Fixture sidebar"
+          header={<UiAvatar name="Neoverse" size="sm" shape="circle" />}
+          footer="Account"
+        >
           {sidebarGroups.map(({ name, destinations }) => (
             <div key={name} className="grid gap-1">
               <p className="px-2 text-caption text-secondary" aria-hidden="true">

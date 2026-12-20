@@ -23,6 +23,7 @@
 
   .ui-sidebar__header {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     gap: var(--neoverse-sidebar-header-gap);
     min-block-size: var(--neoverse-sidebar-toggle-size);
@@ -35,6 +36,10 @@
   .ui-sidebar__brand {
     flex: 1 1 auto;
     min-inline-size: 0;
+    /* Let avatar shadows and focus rings paint into the existing gap without
+       allowing a long brand to cover the collapse button. */
+    margin: calc(-1 * var(--neoverse-sidebar-header-gap));
+    padding: var(--neoverse-sidebar-header-gap);
     overflow: hidden;
   }
 

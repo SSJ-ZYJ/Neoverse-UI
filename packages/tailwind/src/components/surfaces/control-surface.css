@@ -215,6 +215,14 @@
   }
 
   @scope (.material-glass-scope) {
+    /* An embedded thumb moves over an already sampled tray. A second moving
+       filter can leave stale horizontal tiles when the content below changes. */
+    .ui-control-surface:not([data-surface='none'], .material-frosted)
+      > .ui-control-surface__group
+      > .ui-segmented-control[data-surface='none'] {
+      --neoverse-control-segmented-active-filter: none;
+    }
+
     @media (prefers-reduced-transparency: reduce) {
       .ui-control-surface:not([data-surface='none'], .material-frosted) {
         background-color: var(--neoverse-material-glass-base-tint);

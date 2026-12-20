@@ -246,6 +246,37 @@ describe('Glass renderer lifecycle and observers', () => {
     expect(gl.drawArrays).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps scrolling subtrees off the shared canvas while sibling surfaces still draw', async () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const section = document.createElement('section');
+    const nested = document.createElement('article');
+    const sibling = document.createElement('article');
+    nested.className = 'material-glass-subtle';
+    sibling.className = 'material-glass-subtle';
+    setRect(nested, { top: 20 });
+    setRect(sibling, { top: 240 });
+    section.dataset.neoverseGlassEdgePass = 'css';
+    section.append(nested);
+    document.body.append(section, sibling);
+    const frames = installFrameQueue();
+    const renderer = createTestRenderer();
+    renderer.mount();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+
+    gl.drawArrays.mockClear();
+    delete section.dataset.neoverseGlassEdgePass;
+    await vi.waitFor(() => expect(frames.size()).toBeGreaterThan(0));
+    frames.flush(1100);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+
+    gl.drawArrays.mockClear();
+    section.dataset.neoverseGlassEdgePass = 'css';
+    await vi.waitFor(() => expect(frames.size()).toBeGreaterThan(0));
+    frames.flush(1200);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+  });
+
   it('reacts when a nested Glass surface switches between local and inherited ownership', async () => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });

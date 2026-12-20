@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/material-standards.md)
 
 <!-- Source: docs/architecture/material-standards.md -->
-<!-- Source-SHA256: f28a00d21583b93e5bebc422468d04feb5edce571a524dfcb88aec0b64f1419b -->
+<!-- Source-SHA256: 01dcbaf254a93d6de62261e3745fe3e499880876a44e09374c0f5cf853325c15 -->
 
 本文是[英文材质标准](../../architecture/material-standards.md)的中文摘要，覆盖消费项目最常用的材质、层级、嵌套与修复边界。具体光学数值、逐组件审计与历史验收记录以英文原文为准。
 
@@ -78,6 +78,8 @@ Playground、Frame 路由与 React 测试页面共用一个框架无关的材质
 ## 嵌套材质与背景采样所有权
 
 - ControlSurface 与 Dock 的尾部分组复用外层底板的背景采样，保留局部分组对比度，不另外应用背景滤镜。
+- 当 ControlSurface 绘制底板时，直接放在分组中的 `surface="none"` 分段控件复用托盘的模糊，不在移动的选中块上重复采样。独立分段控件不受影响。
+- 滚动容器设置 `data-neoverse-glass-edge-pass="css"` 后，自身与 DOM 后代使用局部 CSS 边缘，保留各自层级的模糊，不影响兄弟区域。移除标记后，未被其他祖先标记覆盖的合格表面重新交给渲染器。请配套升级 Tailwind 和 Glass Runtime。
 - Dock 尾部只有一个设置了 `variant="ghost"` 和 `surface="none"` 的图标按钮时，按钮直接放在共享表面上，不另设托盘。
 - 三种材质支持任意父子嵌套与局部覆盖，对称 `@scope` 边界防止样式变量、滤镜、阴影与伪元素跨材质泄漏。
 - 实体材质中，嵌套面板切换至 `raised-nested` 与更轻阴影，位于 `group` 内的控件抬升至 `control-in-group`。

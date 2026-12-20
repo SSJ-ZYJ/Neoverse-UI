@@ -257,6 +257,16 @@ blur.
 
 ## Aurora Glass edge reflection
 
+For a scrolling region, set `data-neoverse-glass-edge-pass="css"` on the
+container. The container and its DOM descendants keep local CSS edges and
+their own tier blur. Siblings keep their existing renderer. Removing the
+attribute returns eligible surfaces to the renderer unless another ancestor
+still requests CSS edges. Use matching Tailwind and Glass Runtime releases.
+
+A SegmentedControl with `surface="none"` directly in a painted ControlSurface
+group reuses the tray blur for its moving selection. This does not change
+the blur of a standalone control.
+
 The light shader retains its directional edge profile and 0.34 edge-response
 ceiling. Large light surfaces use edge opacities 0.36 / 0.38 / 0.40 without an
 extra light alpha gain.

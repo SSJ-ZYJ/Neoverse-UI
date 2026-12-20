@@ -97,6 +97,7 @@ export function isHiddenDisclosureContent(element: Element): boolean {
 }
 
 export const canRenderGlassEdge = (element: Element, getStyle: StyleGetter): boolean =>
+  !element.closest('[data-neoverse-particle-capture], [data-neoverse-glass-edge-pass="css"]') &&
   !isHiddenDisclosureContent(element) &&
   getVariant(element, getStyle) !== undefined &&
   !inheritsParentGlassEdge(element, getStyle);
