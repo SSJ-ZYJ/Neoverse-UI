@@ -1,4 +1,5 @@
 import { attachControlSurfaceIndicator } from '@neoverse-ui/motion';
+import { focusElement } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass, type SurfacePreset, type SurfaceRole } from '@neoverse-ui/tokens';
 import {
   type CSSProperties,
@@ -60,6 +61,7 @@ export function UiControlSurface({
     if (!navigationIndicator || !group || !marker) return;
     return attachControlSurfaceIndicator(group, marker, {
       selection: navigationSelection,
+      focusOnRelease: focusElement,
       onReady: setReady,
     });
   }, [navigationIndicator, navigationSelection]);

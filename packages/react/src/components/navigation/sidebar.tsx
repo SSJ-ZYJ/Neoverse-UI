@@ -1,4 +1,5 @@
 import { attachSelectionPlate } from '@neoverse-ui/motion';
+import { focusElement } from '@neoverse-ui/overlay-runtime';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { mergeClassNames } from '../../internal.js';
 
@@ -40,6 +41,7 @@ export function UiSidebar({
     if (!navigationIndicator || !sidebar.current || !nav.current || !indicator.current) return;
     return attachSelectionPlate(nav.current, indicator.current, '.ui-navigation-item--active', {
       draggable: true,
+      focusOnRelease: focusElement,
       groupSelector: '[data-neoverse-selection-group]',
       layoutOwner: sidebar.current,
     });

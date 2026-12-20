@@ -1,7 +1,8 @@
 import { attachNavigationDrag } from './navigation-drag.js';
+import type { DragFocusOptions } from './selection-drag.js';
 
 /** Configure the shared marker and its optional Dock selection plate */
-export interface ControlSurfaceIndicatorOptions {
+export interface ControlSurfaceIndicatorOptions extends DragFocusOptions {
   readonly selection?: boolean;
   readonly onReady: (ready: boolean) => void;
 }
@@ -28,7 +29,7 @@ function trackScale(view: Window, track: HTMLElement): number {
 export function attachControlSurfaceIndicator(
   track: HTMLElement,
   indicator: HTMLElement,
-  { selection = false, onReady }: ControlSurfaceIndicatorOptions,
+  { selection = false, onReady, focusOnRelease }: ControlSurfaceIndicatorOptions,
 ): () => void {
   const view = track.ownerDocument.defaultView;
   if (!view) return () => undefined;
@@ -183,6 +184,7 @@ export function attachControlSurfaceIndicator(
   const detachDrag = selection
     ? attachNavigationDrag(track, indicator, {
         axis: 'x',
+        ...(focusOnRelease ? { focusOnRelease } : {}),
         onPreview: (offset) => {
           dragOffset = offset;
           schedule();

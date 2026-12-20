@@ -1,7 +1,7 @@
-import type { Drag } from './selection-drag.js';
-import { attachPointerDrag, dragWidth } from './selection-drag.js';
+import type { Drag, DragFocusOptions } from './selection-drag.js';
+import { activateDragTarget, attachPointerDrag, dragWidth } from './selection-drag.js';
 
-export interface SelectionIndicatorOptions {
+export interface SelectionIndicatorOptions extends DragFocusOptions {
   /** Follow a horizontal drag and activate the nearest option on release. */
   readonly draggable?: boolean;
   /** Enabled option selector used while dragging. */
@@ -17,8 +17,9 @@ export function attachSelectionIndicator(
   track: HTMLElement,
   indicator: HTMLElement,
   selectedSelector: string,
-  { draggable = false, optionSelector = '[role="tab"]' }: SelectionIndicatorOptions = {},
+  options: SelectionIndicatorOptions = {},
 ): () => void {
+  const { draggable = false, optionSelector = '[role="tab"]' } = options;
   const view = track.ownerDocument.defaultView;
   if (!view) return () => undefined;
 
@@ -88,10 +89,7 @@ export function attachSelectionIndicator(
         onRelease: (nearest) => {
           drag = undefined;
           schedule();
-          if (nearest) {
-            nearest.focus({ preventScroll: true });
-            nearest.click();
-          }
+          if (nearest) activateDragTarget(nearest, options);
         },
         onEnd: () => {
           if (!drag) return;

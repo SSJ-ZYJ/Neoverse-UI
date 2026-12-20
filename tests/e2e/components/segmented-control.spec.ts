@@ -178,6 +178,11 @@ test.describe('segmented control', () => {
 
       const start = await visibleBox(first);
       const end = await visibleBox(last);
+      if (hasTouch) {
+        const box = await visibleBox(disabled);
+        await page.touchscreen.tap(box.x + box.width - 2, box.y + box.height / 2);
+        await expect(first).toBeChecked();
+      }
       const x0 = start.x + start.width / 2;
       const x1 = end.x + end.width / 2;
       const y = start.y + start.height / 2;
@@ -214,15 +219,38 @@ test.describe('segmented control', () => {
         await expect.poll(async () => distanceFrom((await centerOf(last)).x)).toBeLessThan(2);
 
         await page.emulateMedia({ reducedMotion: 'reduce' });
+        await expect(last).toBeFocused();
+        await expect(last).toHaveCSS('outline-style', 'none');
         const selected = await centerOf(last);
         const target = await centerOf(first);
+        const rest = await thumb.evaluate((node) => getComputedStyle(node).backgroundColor);
         await pointer.start(selected);
+        await expect(thumb).not.toHaveCSS('background-color', rest);
+        await expect(thumb).toHaveCSS('scale', 'none');
+        await expect(thumb).toHaveCSS('transition-duration', '0s');
         await pointer.move({ x: target.x, y: selected.y }, 4);
         await expect.poll(() => distanceFrom(target.x)).toBeLessThan(2);
         await expect(last).toBeChecked();
         await pointer.end();
         await expect(first).toBeChecked();
         await expect.poll(async () => distanceFrom((await centerOf(first)).x)).toBeLessThan(2);
+
+        if (hasTouch) {
+          // The coarse-pointer hit area extends above the painted button.
+          const edge = (await visibleBox(first)).y - 2;
+          await pointer.start({ x: target.x, y: edge });
+          await pointer.move({ x: selected.x, y: edge });
+          await expect.poll(() => distanceFrom(selected.x)).toBeLessThan(2);
+          await pointer.end();
+          await expect(last).toBeChecked();
+
+          await pointer.start(selected);
+          await pointer.move(target);
+          await pointer.move({ x: target.x, y: edge - 16 });
+          await pointer.end();
+          await expect.poll(() => distanceFrom(selected.x)).toBeLessThan(2);
+          await expect(last).toBeChecked();
+        }
       });
     });
 

@@ -17,6 +17,17 @@ export interface Drag<T extends HTMLElement = HTMLButtonElement> {
   center: number;
 }
 
+export interface DragFocusOptions {
+  /** Let the adapter apply its pointer focus policy without coupling Motion to overlays. */
+  readonly focusOnRelease?: (target: HTMLElement, options: { modality: 'pointer' }) => void;
+}
+
+export function activateDragTarget(target: HTMLElement, { focusOnRelease }: DragFocusOptions) {
+  if (focusOnRelease) focusOnRelease(target, { modality: 'pointer' });
+  else target.focus({ preventScroll: true });
+  target.click();
+}
+
 export interface PointerDragOptions<T extends HTMLElement> {
   /** Candidate selector, relative to the track. */
   readonly optionSelector: string;
@@ -148,9 +159,18 @@ export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
 
   const withinTrack = (event: PointerEvent) => {
     const { top, bottom, left, right } = track.getBoundingClientRect();
-    return axis === 'x'
-      ? event.clientY >= top && event.clientY <= bottom
-      : event.clientX >= left && event.clientX <= right;
+    const inside =
+      axis === 'x'
+        ? event.clientY >= top && event.clientY <= bottom
+        : event.clientX >= left && event.clientX <= right;
+    if (inside || event.pointerType !== 'touch') return inside;
+
+    // Pointer capture retargets the release. Hit-test the actual expanded CSS
+    // target instead of duplicating its inset or assuming an unscaled track.
+    const hit = track.ownerDocument
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<T>(options.optionSelector);
+    return hit != null && hit.parentElement === track && enabled(hit);
   };
 
   const finish = () => {
@@ -159,6 +179,7 @@ export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
     view.removeEventListener('pointercancel', onPointerCancel, true);
     view.removeEventListener('blur', end);
     const capturedPointer = pointerId;
+    target?.removeAttribute('data-neoverse-selection-pressed');
     target = undefined;
     drag = undefined;
     pointerId = undefined;
@@ -187,6 +208,8 @@ export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
       return;
     if (options.canStart?.() === false) return;
     target = button;
+    // Touch browsers can clear :active before the pointer is released.
+    button.setAttribute('data-neoverse-selection-pressed', '');
     pointerId = event.pointerId;
     originX = event.clientX;
     originY = event.clientY;

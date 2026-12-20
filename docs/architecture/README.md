@@ -229,8 +229,10 @@ drag on the current item with the shared indicator enabled. The nearest
 enabled option activates once on release, with
 one glide that stops at its position without overshoot. Releasing off the side
 of the track or canceling restores the committed selection. Reduced motion
-keeps direct dragging and skips the settling glide. Keyboard activation and
-native navigation remain available without dragging.
+keeps direct dragging and immediate press feedback but skips the settling
+glide. Underline Tabs thicken the marker during a press or drag. A drag
+moves focus to the destination without showing a keyboard ring. Keyboard
+navigation restores visible focus and remains available without dragging.
 
 ### Sidebar navigation selection
 
@@ -645,7 +647,7 @@ region, so applying `hidden` at the end of the exit does not shift the hint.
 
 ## Density and touch strategy
 
-Controls retain compact painted dimensions on every viewport. Shared Button and SegmentedControl CSS uses `@media (pointer: coarse)` to add an invisible 8px hit-area expansion with pseudo-elements. Disabled pseudo hit areas do not intercept input. No `mobile-button`, `docs-button`, or other application-specific component is introduced. The same core components serve desktop and touch; `focus-visible`, keyboard navigation, and disabled behavior remain explicit component contracts.
+Controls retain compact painted dimensions on every viewport. On coarse pointers, Button, SegmentedControl and Tabs expand their touch targets by up to 8px without changing layout. Adjacent options in SegmentedControl, Tabs, Dock and Sidebar share the gap instead of extending into the next option, including disabled options. Disabled pseudo-elements do not intercept input. The same core components serve desktop and touch; `focus-visible`, keyboard navigation and disabled behavior remain explicit component contracts.
 
 ## Design Lab
 

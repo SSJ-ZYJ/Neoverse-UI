@@ -1,6 +1,7 @@
 import { attachNavigationDrag } from './navigation-drag.js';
+import type { DragFocusOptions } from './selection-drag.js';
 
-export interface SelectionPlateOptions {
+export interface SelectionPlateOptions extends DragFocusOptions {
   /** A layout owner whose own transitions resize the selection track. */
   layoutOwner?: HTMLElement;
   /**
@@ -286,6 +287,7 @@ export function attachSelectionPlate(
   const detachDrag = options.draggable
     ? attachNavigationDrag(track, indicator, {
         axis: 'y',
+        ...(options.focusOnRelease ? { focusOnRelease: options.focusOnRelease } : {}),
         ...(options.groupSelector ? { groupSelector: options.groupSelector } : {}),
         onPreview: (offset) => {
           dragOffset = offset;

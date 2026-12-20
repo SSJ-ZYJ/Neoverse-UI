@@ -63,7 +63,12 @@
 
   @media (hover: hover) {
     :is(.ui-dock > .ui-control-surface__group--primary, .ui-navigation-selection-track):has(
-        .ui-navigation-item--active:hover:not(:active, :disabled, [aria-disabled='true'])
+        .ui-navigation-item--active:hover:not(
+            :active,
+            [data-neoverse-selection-pressed],
+            :disabled,
+            [aria-disabled='true']
+          )
       )
       .ui-navigation-selection {
       --neoverse-navigation-selection-image: var(
@@ -78,7 +83,10 @@
   }
 
   :is(.ui-dock > .ui-control-surface__group--primary, .ui-navigation-selection-track):has(
-      .ui-navigation-item--active:active:not(:disabled, [aria-disabled='true'])
+      .ui-navigation-item--active:is(:active, [data-neoverse-selection-pressed]):not(
+          :disabled,
+          [aria-disabled='true']
+        )
     )
     .ui-navigation-selection {
     --neoverse-navigation-selection-image: var(

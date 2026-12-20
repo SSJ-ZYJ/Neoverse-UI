@@ -5,6 +5,70 @@
     outline: none;
   }
 
+  @media (pointer: coarse) {
+    /* Split the gaps between neighbours. Leave the outer edges and the
+       cross-axis at the full touch inset, including beside disabled items. */
+    .ui-tabs__list {
+      --selection-hit-gap: var(--neoverse-tabs-list-gap);
+    }
+
+    .ui-segmented-control__options {
+      --selection-hit-gap: var(--neoverse-control-segmented-gap);
+    }
+
+    /* Absolute hit targets start at the padding edge, inside the border. */
+    .ui-tabs:not([data-variant='card']) > .ui-tabs__list,
+    .ui-segmented-control__options {
+      --selection-hit-border: var(--neoverse-border-width-thin);
+    }
+
+    .ui-dock > .ui-control-surface__group--primary {
+      --selection-hit-gap: var(--neoverse-control-surface-item-gap);
+    }
+
+    :is(
+        .ui-tabs__list,
+        .ui-segmented-control__options,
+        .ui-dock > .ui-control-surface__group--primary
+      ) {
+      --selection-hit-inset: max(
+        calc(-1 * var(--neoverse-control-touch-hit-area)),
+        calc(var(--selection-hit-gap) / -2 - var(--selection-hit-border, 0px))
+      );
+
+      & > .ui-tabs__tab + .ui-tabs__tab::before,
+      & > .ui-segmented-control__option + .ui-segmented-control__option::before,
+      & > .ui-navigation-item + .ui-navigation-item::before {
+        inset-inline-start: var(--selection-hit-inset);
+      }
+
+      & > .ui-tabs__tab:has(+ .ui-tabs__tab)::before,
+      & > .ui-segmented-control__option:has(+ .ui-segmented-control__option)::before,
+      & > .ui-navigation-item:has(+ .ui-navigation-item)::before {
+        inset-inline-end: var(--selection-hit-inset);
+      }
+    }
+
+    .ui-sidebar__nav {
+      --selection-hit-inset: max(
+        calc(-1 * var(--neoverse-control-touch-hit-area)),
+        calc(var(--neoverse-sidebar-gap) / -2)
+      );
+
+      & :is(.ui-navigation-item + .ui-navigation-item, li + li > .ui-navigation-item)::before {
+        inset-block-start: var(--selection-hit-inset);
+      }
+
+      &
+        :is(
+          .ui-navigation-item:has(+ .ui-navigation-item),
+          li:has(+ li) > .ui-navigation-item
+        )::before {
+        inset-block-end: var(--selection-hit-inset);
+      }
+    }
+  }
+
   /* Breadcrumb links are not listed here: they draw their own animated plate,
      but read the same quiet-control hover wash through their component token. */
   :where(

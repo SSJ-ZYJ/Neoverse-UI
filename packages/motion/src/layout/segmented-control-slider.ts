@@ -2,8 +2,8 @@ import {
   appearanceMotionAttribute,
   appearanceSnapshotAttribute,
 } from '../transitions/appearance-transition.js';
-import type { Drag } from './selection-drag.js';
-import { attachPointerDrag, dragWidth } from './selection-drag.js';
+import type { Drag, DragFocusOptions } from './selection-drag.js';
+import { activateDragTarget, attachPointerDrag, dragWidth } from './selection-drag.js';
 
 const stretchKeyframes: Keyframe[] = [
   { transform: 'scaleX(1)', easing: 'ease-out' },
@@ -12,7 +12,10 @@ const stretchKeyframes: Keyframe[] = [
 ];
 
 /** Move the segmented thumb independently of the committed radio selection */
-export function attachSegmentedControlSlider(track: HTMLElement): () => void {
+export function attachSegmentedControlSlider(
+  track: HTMLElement,
+  options: DragFocusOptions = {},
+): () => void {
   const view = track.ownerDocument.defaultView;
   if (!view) return () => undefined;
 
@@ -131,10 +134,7 @@ export function attachSegmentedControlSlider(track: HTMLElement): () => void {
     },
     onRelease: (nearest) => {
       endPress();
-      if (nearest?.parentElement === track) {
-        nearest.focus({ preventScroll: true });
-        nearest.click();
-      }
+      if (nearest?.parentElement === track) activateDragTarget(nearest, options);
     },
     onEnd: endPress,
   });

@@ -37,12 +37,26 @@ async function expectNavigationDrag(
   const held = { ...start };
   held[axis] += (end[axis] - start[axis]) * 0.7;
 
+  const rest = await plate.evaluate((node) => getComputedStyle(node).backgroundImage);
   await withPointerDrag(page, hasTouch, async (drag) => {
+    if (hasTouch) {
+      // The adjacent row's expanded hit area must not steal this press.
+      const box = await current.boundingBox();
+      if (!box) throw new Error('The current link must be visible');
+      const offset = (axis === 'x' ? box.width : box.height) / 2 - 2;
+      await drag.start({ ...start, [axis]: start[axis] + offset });
+      await drag.move({ ...end, [axis]: end[axis] + offset });
+      await expectSelectionOn(plate, destination, axis);
+      await drag.end(true);
+      await expectSelectionOn(plate, current, axis);
+    }
     await drag.start(start);
+    await expect(plate).not.toHaveCSS('background-image', rest);
     await drag.move(held, 5);
     await expect
       .poll(async () => Math.abs((await center(plate))[axis] - held[axis]))
       .toBeLessThanOrEqual(3);
+    await expect(plate).not.toHaveCSS('background-image', rest);
     await expect(destination).not.toHaveAttribute('aria-current');
     expect(page.url()).toBe(url);
 
@@ -64,6 +78,7 @@ async function expectNavigationDrag(
     await drag.end();
   });
 
+  if (hasTouch) await expect(plate).toHaveCSS('background-image', rest);
   if (cancel) {
     expect(page.url()).toBe(url);
     await expectSelectionOn(plate, current, axis);
@@ -73,6 +88,7 @@ async function expectNavigationDrag(
     await expect(page).toHaveURL(new URL(href, url).href);
     expect(await origin.getAttribute('aria-current')).toBeNull();
     await expect(destination).toBeFocused();
+    await expect(destination).toHaveCSS('outline-style', 'none');
     await expectSelectionOn(plate, destination, axis);
   }
 }

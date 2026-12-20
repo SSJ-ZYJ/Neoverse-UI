@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { attachControlSurfaceIndicator } from '@neoverse-ui/motion';
+import { focusElement } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass, type SurfaceRole } from '@neoverse-ui/tokens';
 import { computed, ref, useAttrs, useSlots, watchPostEffect } from 'vue';
 import type { ControlSurfaceProps } from '../../types';
@@ -34,6 +35,7 @@ watchPostEffect((onCleanup) => {
   onCleanup(
     attachControlSurfaceIndicator(group, marker, {
       selection: props.navigationSelection ?? false,
+      focusOnRelease: focusElement,
       onReady: (ready) => {
         indicatorReady.value = ready;
       },

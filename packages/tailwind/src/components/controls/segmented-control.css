@@ -120,7 +120,11 @@
     }
   }
 
-  .ui-segmented-control__options:has(.ui-segmented-control__option--active:active:not(:disabled))
+  .ui-segmented-control__options:has(
+      .ui-segmented-control__option--active:is(:active, [data-neoverse-selection-pressed]):not(
+          :disabled
+        )
+    )
     .ui-segmented-control__slider,
   .ui-segmented-control__options .ui-segmented-control__slider:is([data-pressed], [data-dragging]) {
     background-image: var(--neoverse-control-segmented-active-press-background);
@@ -294,6 +298,15 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    /* The stationary thumb does not preview an uncommitted choice. */
+    .ui-segmented-control__options:not(:has([data-dragging]))
+      .ui-segmented-control__option[data-neoverse-selection-pressed]:not(
+        .ui-segmented-control__option--active,
+        :disabled
+      ) {
+      background-color: var(--neoverse-control-ghost-active-background);
+    }
+
     .ui-segmented-control,
     .ui-segmented-control__slider-track,
     .ui-segmented-control__slider,
@@ -325,7 +338,11 @@
       }
     }
 
-    .ui-segmented-control__options:has(.ui-segmented-control__option--active:active:not(:disabled))
+    .ui-segmented-control__options:has(
+        .ui-segmented-control__option--active:is(:active, [data-neoverse-selection-pressed]):not(
+            :disabled
+          )
+      )
       .ui-segmented-control__slider,
     .ui-segmented-control__options
       .ui-segmented-control__slider:is([data-pressed], [data-dragging]) {

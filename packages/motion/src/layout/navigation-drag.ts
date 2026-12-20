@@ -1,6 +1,6 @@
-import { attachPointerDrag } from './selection-drag.js';
+import { activateDragTarget, attachPointerDrag, type DragFocusOptions } from './selection-drag.js';
 
-export interface NavigationDragOptions {
+export interface NavigationDragOptions extends DragFocusOptions {
   readonly axis: 'x' | 'y';
   readonly groupSelector?: string;
   readonly onPreview: (offset: number) => void;
@@ -34,8 +34,7 @@ export function attachNavigationDrag(
     onRelease: (nearest, button) => {
       end();
       if (nearest && nearest !== button && button.matches(pressSelector)) {
-        nearest.focus({ preventScroll: true });
-        nearest.click();
+        activateDragTarget(nearest, options);
       }
     },
     onEnd: end,
