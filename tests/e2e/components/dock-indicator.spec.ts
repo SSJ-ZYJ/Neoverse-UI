@@ -457,6 +457,38 @@ test.describe('navigation', () => {
 });
 
 test.describe('Dock glass boundary', () => {
+  test('dark Glass pagination and segmented selections stay as visible as the Dock selection', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/react-fixture?theme=dark&material=glass&lang=en&contract-fixtures=1');
+    const dock = page.locator('[data-parity-dock]');
+    const selection = dock.locator('.ui-dock__selection');
+    await expect(selection).toBeVisible();
+    const paint = await selection.evaluate((element) => {
+      const { backgroundColor, backgroundImage, backdropFilter } = getComputedStyle(element);
+      return { backgroundColor, backgroundImage, backdropFilter };
+    });
+    const ink = await dock
+      .locator('.ui-navigation-item--active')
+      .evaluate((element) => getComputedStyle(element).color);
+    for (const [component, plate, label] of [
+      ['UiPagination', '.ui-pagination__indicator', '[aria-current="page"]'],
+      ['UiSegmentedControl', '.ui-segmented-control__slider', '[aria-checked="true"]'],
+    ] as const) {
+      const root = `[data-react-adapter="${component}"]`;
+      const fill = `${root} ${plate}`;
+      const indicator = page.locator(fill);
+      await expect(indicator).toBeVisible();
+      await expect(indicator).toHaveCSS('background-color', paint.backgroundColor);
+      await expect(indicator).toHaveCSS('background-image', paint.backgroundImage);
+      await expect(indicator).toHaveCSS('backdrop-filter', paint.backdropFilter);
+      await expect(page.locator(`${root} ${label}`)).toHaveCSS('color', ink);
+      const [contrast] = await page.evaluate(measureContrast, [{ fill }]);
+      expect(contrast?.ratio, component).toBeGreaterThanOrEqual(1.5);
+    }
+  });
+
   for (const [framework, url, selector, selectionDockSelector = selector] of [
     [
       'Vue',

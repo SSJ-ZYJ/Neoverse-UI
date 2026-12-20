@@ -401,6 +401,36 @@
       var(--neoverse-glass-selection-opacity, 100%),
     transparent
   );
+  /* Standalone page numbers have no tinted track to lift a dark sample.
+     Share the Dock palette and tone, keeping each plate's own geometry and depth. */
+  --neoverse-pagination-current-foreground: var(--neoverse-navigation-item-active-foreground);
+  --neoverse-pagination-current-background-image: var(--neoverse-navigation-item-active-background);
+  --neoverse-pagination-current-background-color: var(--neoverse-navigation-item-active-fill);
+  --neoverse-pagination-current-hover-background-image: var(
+    --neoverse-navigation-item-active-hover-background
+  );
+  --neoverse-pagination-current-hover-background-color: var(
+    --neoverse-navigation-item-active-hover-fill
+  );
+  --neoverse-pagination-current-press-background-image: var(
+    --neoverse-navigation-item-active-press-background
+  );
+  --neoverse-pagination-current-press-background-color: var(
+    --neoverse-navigation-item-active-press-fill
+  );
+  --neoverse-pagination-current-filter: var(--neoverse-navigation-item-filter);
+  --neoverse-control-segmented-active-foreground: var(--neoverse-navigation-item-active-foreground);
+  --neoverse-control-segmented-active-background: var(--neoverse-navigation-item-active-background);
+  --neoverse-control-segmented-active-fill: var(--neoverse-navigation-item-active-fill);
+  --neoverse-control-segmented-active-hover-background: var(
+    --neoverse-navigation-item-active-hover-background
+  );
+  --neoverse-control-segmented-active-hover-fill: var(--neoverse-navigation-item-active-hover-fill);
+  --neoverse-control-segmented-active-press-background: var(
+    --neoverse-navigation-item-active-press-background
+  );
+  --neoverse-control-segmented-active-press-fill: var(--neoverse-navigation-item-active-press-fill);
+  --neoverse-control-segmented-active-filter: var(--neoverse-navigation-item-filter);
   --navigation-item-glass-foreground: color-mix(
     in srgb,
     var(--neoverse-color-text-muted),
