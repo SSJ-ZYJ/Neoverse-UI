@@ -1,4 +1,4 @@
-import { resolveEffectiveScale, resolveOverlayViewportLayoutBounds } from './positioning.js';
+import { measureOverlayViewport, resolveEffectiveScale } from './positioning.js';
 import type { OverlayPoint } from './types.js';
 
 type MotionSource = HTMLElement | OverlayPoint;
@@ -29,24 +29,46 @@ function clearMotion(overlay: HTMLElement) {
   sources.delete(overlay);
   delete overlay.dataset.neoverseOverlayMotion;
   overlay.style.removeProperty('--neoverse-overlay-motion-translate');
-  overlay.style.removeProperty('--neoverse-overlay-motion-scale');
+  overlay.style.removeProperty('--neoverse-overlay-motion-clip');
+}
+
+// Align the largest common span with the nearest edge. A wide field can reveal
+// the whole width of a narrow calendar without stretching it or pulling it sideways.
+function revealAxis(start: number, size: number, source: number, span: number, zoom: number) {
+  const visible = Math.min(size, span);
+  const panelStart = Math.max(start, Math.min(source, start + size - visible));
+  const sourceStart = Math.max(source, Math.min(start, source + span - visible));
+  return {
+    before: (panelStart - start) / zoom,
+    after: (start + size - panelStart - visible) / zoom,
+    travel: (sourceStart - panelStart) / zoom,
+  };
 }
 
 function setEndpoint(overlay: HTMLElement, source: SourceRect): boolean {
-  const { left, top, right, bottom } = resolveOverlayViewportLayoutBounds(overlay);
-  const width = right - left;
-  const height = bottom - top;
+  const { left, top, width, height, zoom } = measureOverlayViewport(overlay);
   if (width <= 0 || height <= 0) return false;
-  const zoom = width / overlay.offsetWidth;
+  const x = revealAxis(left, width, source.left, source.width, zoom);
+  const y = revealAxis(top, height, source.top, source.height, zoom);
+  overlay.style.setProperty('--neoverse-overlay-motion-translate', `${x.travel}px ${y.travel}px`);
   overlay.style.setProperty(
-    '--neoverse-overlay-motion-translate',
-    `${(source.left - left) / zoom}px ${(source.top - top) / zoom}px`,
-  );
-  overlay.style.setProperty(
-    '--neoverse-overlay-motion-scale',
-    `${source.width / width} ${source.height / height}`,
+    '--neoverse-overlay-motion-clip',
+    `inset(${y.before}px ${x.after}px ${y.after}px ${x.before}px round var(--neoverse-overlay-radius))`,
   );
   return true;
+}
+
+// An idle panel must not clip shadows or establish a clip for nested surfaces.
+function releaseReveal(event: TransitionEvent) {
+  const overlay = event.currentTarget as HTMLElement;
+  if (
+    event.target === overlay &&
+    event.propertyName === 'clip-path' &&
+    !event.pseudoElement &&
+    overlay.dataset.neoverseOverlayMotion === 'shared'
+  ) {
+    delete overlay.dataset.neoverseOverlayMotion;
+  }
 }
 
 /** Resample the original source so dismissal returns to its current position. */
@@ -54,8 +76,13 @@ export function refreshOverlayExit(overlay: HTMLElement): void {
   const source = sources.get(overlay);
   if (source === undefined) return;
   const rect = readSource(overlay, source);
-  if (rect === undefined) clearMotion(overlay);
-  else setEndpoint(overlay, rect);
+  if (!rect) {
+    clearMotion(overlay);
+    return;
+  }
+  // The layout read in setEndpoint commits the open clip before dismissal.
+  overlay.dataset.neoverseOverlayMotion = 'return';
+  if (!setEndpoint(overlay, rect)) clearMotion(overlay);
 }
 
 function needsExitFallback(overlay: HTMLElement): boolean {
@@ -238,6 +265,11 @@ export function openOverlayWithMotion(
 
   // A panel still departing already has a rendered frame to reverse from.
   const seed = replay || overlay.getClientRects().length === 0;
+  // Repositioning an already settled submenu should not install a new clip.
+  if (!seed && !overlay.dataset.neoverseOverlayMotion && sources.get(overlay) === source) {
+    reveal();
+    return;
+  }
   overlay.dataset.neoverseOverlayMotion = seed ? 'prepare' : 'shared';
   pendingExits.get(overlay)?.();
   reveal();
@@ -248,9 +280,10 @@ export function openOverlayWithMotion(
   if (seed) {
     // Placement can force style resolution before the endpoint is known. Commit
     // the measured start frame without transitions before releasing it to CSS.
-    void overlay.ownerDocument.defaultView?.getComputedStyle(overlay).scale;
+    void overlay.ownerDocument.defaultView?.getComputedStyle(overlay).clipPath;
     overlay.dataset.neoverseOverlayMotion = 'shared';
   }
   sources.set(overlay, source);
   overlay.addEventListener('beforetoggle', onBeforeToggle);
+  overlay.addEventListener('transitionend', releaseReveal);
 }

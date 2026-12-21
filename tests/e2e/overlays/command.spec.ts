@@ -51,8 +51,9 @@ for (const adapter of adapters) {
       .poll(() => dialog.evaluate((element) => getComputedStyle(element, '::backdrop').opacity))
       .toBe('1');
     expect(await transitions.jsonValue()).toEqual(
-      expect.arrayContaining(['in:opacity', 'in:scale']),
+      expect.arrayContaining(['in:opacity', 'in:translate']),
     );
+    expect(await transitions.jsonValue()).not.toContain('in:scale');
 
     await input.fill('docs');
     const option = dialog.getByRole('option');
@@ -72,15 +73,19 @@ for (const adapter of adapters) {
     await option.click({ trial: true });
     const unpressed = await optionInPanel();
     await holdButton(page, option);
-    await expect(option.locator('.ui-command__option-copy')).toHaveCSS('scale', '0.97');
+    await expect(option.locator('.ui-command__option-copy')).toHaveCSS('scale', 'none');
+    expect(
+      await option.evaluate((node) => getComputedStyle(node, '::after').backgroundColor),
+    ).not.toBe('rgba(0, 0, 0, 0)');
     expect(await optionInPanel()).toEqual(unpressed);
     await page.mouse.up();
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
     await expect(page.locator('[data-contract-command-selection]')).toContainText('Search docs');
     expect(await transitions.jsonValue()).toEqual(
-      expect.arrayContaining(['out:opacity', 'out:scale']),
+      expect.arrayContaining(['out:opacity', 'out:translate']),
     );
+    expect(await transitions.jsonValue()).not.toContain('out:scale');
 
     await trigger.press('Enter');
     await expect(input).toBeFocused();
@@ -88,7 +93,8 @@ for (const adapter of adapters) {
     await expect(panel).toHaveCSS('scale', 'none');
     const close = dialog.getByRole('button');
     await holdButton(page, close);
-    await expect(close.locator('svg')).toHaveCSS('scale', '0.97');
+    await expect(close.locator('svg')).toHaveCSS('scale', 'none');
+    await expect(close).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await page.mouse.up();
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
@@ -143,7 +149,7 @@ for (const adapter of adapters) {
     await expect(input).toBeFocused();
     await expect(dialog.locator('.ui-command__panel')).not.toHaveCSS(
       'transition-property',
-      /opacity|scale|all/,
+      /opacity|translate|scale|all/,
     );
     const selected = dialog.getByRole('option', { selected: true });
     await expect(selected).toContainText('Open settings');

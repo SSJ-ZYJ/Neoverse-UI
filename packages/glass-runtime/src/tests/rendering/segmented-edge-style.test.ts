@@ -202,13 +202,4 @@ describe('segmented selection styling', () => {
     expect(source).not.toContain('--neoverse-effect-press-wash');
     expect(source).not.toContain('--neoverse-effect-press-shadow');
   });
-
-  it('squishes only capsule pills on press and scales circular and rounded thumbs uniformly', () => {
-    expect(source).toContain('transform-origin: center;');
-    expect(source).toContain('scale: var(--neoverse-control-segmented-press-scale);');
-    expect(source).toContain(
-      'scale: var(--neoverse-control-segmented-press-scale)\n      var(--neoverse-control-segmented-pill-press-scale-y);',
-    );
-    expect(source).toContain('scale: var(--neoverse-control-segmented-circular-press-scale);');
-  });
 });

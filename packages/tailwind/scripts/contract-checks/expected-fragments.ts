@@ -112,9 +112,7 @@ export const expectedProseFragments = [
 
 export const expectedNavigationMotionFragments = [
   'opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing)',
-  'top var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing)',
-  'left var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing)',
-  'transform var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing)',
+  '--neoverse-navigation-turn var(--neoverse-motion-state-duration)',
 ];
 
 export const expectedTooltipFragments = [

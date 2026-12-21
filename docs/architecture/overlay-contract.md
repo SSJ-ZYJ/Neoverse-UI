@@ -138,7 +138,7 @@ skips the animated movement without changing placement, layering, or dismissal.
 
 Dialog uses the element focused immediately before opening. Pass `motionSource` in Vue or React to use a different element, such as `event.currentTarget` from a pointer handler, or pass `null` to keep the default presence effect. This prop does not change where focus returns. The source is selected at open time and measured again on dismissal, so a moved trigger remains the destination. A hidden, disconnected, or missing source falls back to the default presence effect.
 
-The real panel moves and scales between rectangles; no DOM clone or backdrop snapshot is used. CSS retains the existing enter/exit timing and top-layer departure where supported. Reduced-motion preferences skip the shared-element geometry.
+The live panel keeps its final layout and type size throughout the round trip. A rounded opening reveals it from the nearest part of the trigger, then closes toward the same source. A wide field never stretches a narrow calendar; a point menu reveals from the pointer without shrinking its labels. HoverCard uses the same motion. Reversing an unfinished transition continues from the visible frame. The clip clears at rest so shadows remain visible. No DOM clone or backdrop snapshot is needed. Reduced motion skips both the travel and the reveal.
 
 Dialog uses its own translucent `--neoverse-dialog-background` fill over the scrim instead of the lighter-coverage overlay fill. `--neoverse-dialog-scrim` dims the surrounding page independently of that fill. The panel retains the elevated tier's blur and edge treatment.
 
@@ -150,11 +150,13 @@ Use `UiButton variant="danger"` for destructive confirmations such as Delete. Or
 
 ## Image preview
 
+The photo scales uniformly in both directions. When the thumbnail and preview have different proportions, the thumbnail bounds crop the photo rather than stretching it.
+
 `UiImagePreview` uses a native modal dialog. Pass the rendered thumbnail element as `origin` to move the live preview image between the thumbnail and the modal in both directions, retaining the thumbnail crop at the handoff. The scrim and theme-aware Glass toolbar fade separately from the moving image. The toolbar uses the active theme's tint, foreground and control feedback without adding a second scrim. Click empty canvas to dismiss; image presses and drag gestures do not dismiss. With no visible thumbnail the preview keeps a centered fade and scale. Zoom steps from the toolbar, keyboard, wheel, and double click ease between scales; dragging and pinching track the pointer without easing. Enabled toolbar buttons show press feedback without changing their hit area. Reduced motion removes the transitions and press scaling but keeps the pressed color.
 
 ## Command palette
 
-`UiCommand` focuses its search field on open. The scrim fades while the panel scales slightly into and out of view. Selection, Escape, the close button, and the scrim request dismissal. Enabled options and the close button give press feedback without changing their hit area. Reduced motion skips the transitions and scaling but keeps the pressed color.
+`UiCommand` focuses its search field on open. The panel fades and slides down a short distance, then returns along the same path. The scrim fades separately. Selection, Escape, the close button, and the scrim request dismissal. Enabled options and the close button change their background on press without resizing their text, icons, or hit areas. Reduced motion skips the transitions but keeps the pressed color.
 
 The default search matches the command's label, description, group, and
 keywords by case-insensitive substring. Pass `filterItem(item, query)` to

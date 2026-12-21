@@ -84,8 +84,10 @@
     --neoverse-control-segmented-slider-duration: var(--neoverse-motion-state-duration);
     --neoverse-control-segmented-slider-easing: var(--neoverse-motion-state-easing);
     --neoverse-control-segmented-press-scale: var(--neoverse-effect-press-scale);
-    --neoverse-control-segmented-circular-press-scale: 0.88;
-    --neoverse-control-segmented-pill-press-scale-y: 0.84;
+    --neoverse-control-segmented-circular-press-scale: var(
+      --neoverse-control-segmented-press-scale
+    );
+    --neoverse-control-segmented-pill-press-scale-y: var(--neoverse-control-segmented-press-scale);
     --neoverse-control-segmented-disabled-opacity: var(--neoverse-effect-disabled-content-opacity);
     --neoverse-control-segmented-border: var(--neoverse-control-button-border);
     --neoverse-control-segmented-shadow: var(--neoverse-effect-choice-rest-shadow);

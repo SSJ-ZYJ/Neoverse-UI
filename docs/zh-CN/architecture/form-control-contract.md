@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/form-control-contract.md)
 
 <!-- Source: docs/architecture/form-control-contract.md -->
-<!-- Source-SHA256: 9ed9859170dc026fa89982c7ec3adc2ef00875d5c9112d54e5ee1ecc0fb5de7f -->
+<!-- Source-SHA256: cb211715531968b4736219b49e9d9f533b04955514916563b792588bab13348e -->
 
 Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障碍与样式规则。原生 HTML 控件仍是交互语义的来源；组件层增加 Neoverse 材质、几何、状态语言与框架绑定。
 
@@ -41,6 +41,7 @@ Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障�
 文本未改动时，光标在同一行水平拉伸，在多行文本框中则沿两行之间的直线路径拉伸。前缘先到，尾缘随后收拢，光标恢复原有形状与闪烁。连续移动从当前绘制的形状继续。滑行时长受 glide 变量限制；编辑文本、滚动控件或启用减少动态效果偏好时，光标直接落在插入位置。
 
 选择控件保留原生 `input` 元素。Checkbox 与 Switch 使用原生 checkbox 状态；RadioGroup 使用按 `name` 分组的原生 radio 输入。视觉控件是相邻的展示层，不替代浏览器语义。
+选中底色和单选圆点按原尺寸淡入淡出。按住开关时，圆形滑块向中央轻移，不会变宽。启用减少动态效果偏好时，滑块不预移，切换时直接落在选中端。
 
 透明的选择输入显式填满其视觉行；在 WebKit 中，单独使用 `inset: 0` 不会拉伸替换型 checkbox 输入。这样既让可见选择文本位于原生命中区域内，又不改变已绘制控件的尺寸。鼠标聚焦策略仍归浏览器所有；键盘聚焦与空格激活与指针激活分开测试。
 

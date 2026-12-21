@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
-import { expect, test, withPointerDrag } from '../../support/e2e';
+import { expect, sampleControlMotion, test, withPointerDrag } from '../../support/e2e';
 
 test.describe('segmented control', () => {
   test('segmented control supports keyboard selection and skips disabled values', async ({
@@ -98,10 +98,9 @@ test.describe('segmented control', () => {
       const last = group.getByRole('radio').last();
       const thumb = group.locator('.ui-segmented-control__slider');
       const touch = testInfo.project.use.hasTouch ? await page.context().newCDPSession(page) : null;
-      await expect(thumb).toHaveAttribute('data-ready', 'true');
       await page.evaluate(() => document.fonts.ready);
       await last.scrollIntoViewIfNeeded();
-      const original = await visibleBox(thumb);
+      await expect(thumb).toHaveAttribute('data-ready', 'true');
       const destination = await visibleBox(last);
       const center = destination.x + destination.width / 2;
       const distanceTo = async (option: Locator) => {
@@ -110,25 +109,26 @@ test.describe('segmented control', () => {
         return Math.abs(plate.x + plate.width / 2 - button.x - button.width / 2);
       };
 
-      if (touch) {
-        await touch.send('Input.dispatchTouchEvent', {
-          type: 'touchStart',
-          touchPoints: [{ x: center, y: destination.y + destination.height / 2 }],
-        });
-      } else {
-        await last.hover();
-        await page.mouse.down();
-      }
+      const press = async () => {
+        if (touch) {
+          await touch.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [{ x: center, y: destination.y + destination.height / 2 }],
+          });
+        } else {
+          await last.hover();
+          await page.mouse.down();
+        }
+      };
+      const frames = await sampleControlMotion(thumb, press, 'translate');
+      for (const frame of frames) expect(frame.distortion).toBeLessThan(0.01);
       await expect.poll(() => distanceTo(last)).toBeLessThan(2);
-      await expect
-        .poll(async () => (await visibleBox(thumb)).height)
-        .toBeLessThan(original.height * 0.9);
       await expect
         .poll(async () => {
           const box = await visibleBox(thumb);
-          return box.width / destination.width - box.height / destination.height;
+          return Math.abs(box.width / destination.width - box.height / destination.height);
         })
-        .toBeGreaterThan(0.08);
+        .toBeLessThan(0.02);
       await expect(last).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await expect
         .poll(() => thumb.evaluate((node) => getComputedStyle(node, '::after').backgroundColor))
@@ -172,9 +172,9 @@ test.describe('segmented control', () => {
       const disabled = radios.nth(1);
       const last = radios.last();
       const thumb = group.locator('.ui-segmented-control__slider');
-      await expect(thumb).toHaveAttribute('data-ready', 'true');
       await page.evaluate(() => document.fonts.ready);
       await last.scrollIntoViewIfNeeded();
+      await expect(thumb).toHaveAttribute('data-ready', 'true');
 
       const start = await visibleBox(first);
       const end = await visibleBox(last);
@@ -295,7 +295,7 @@ test.describe('segmented control', () => {
       await expect(chinese).toBeChecked();
     });
 
-    test(`circular and rounded segmented thumbs shrink uniformly from center when pressed in ${framework}`, async ({
+    test(`segmented thumbs keep their proportions and center on press in ${framework}`, async ({
       page,
     }, testInfo) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -312,17 +312,12 @@ test.describe('segmented control', () => {
       );
       const touch = testInfo.project.use.hasTouch ? await page.context().newCDPSession(page) : null;
 
-      const verifyUniformPress = async (
-        well: Locator,
-        expectedCircular: string,
-        maxScale: number,
-        minScale: number,
-      ) => {
+      const verifyUniformPress = async (well: Locator) => {
         const active = well.getByRole('radio', { checked: true });
         const thumb = well.locator('.ui-segmented-control__slider');
-        await expect(thumb).toHaveAttribute('data-ready', 'true');
         await page.evaluate(() => document.fonts.ready);
         await active.scrollIntoViewIfNeeded();
+        await expect(thumb).toHaveAttribute('data-ready', 'true');
         const original = await visibleBox(thumb);
         const target = await visibleBox(active);
         const cx = target.x + target.width / 2;
@@ -338,7 +333,6 @@ test.describe('segmented control', () => {
           await page.mouse.down();
         }
         await expect(thumb).toHaveAttribute('data-pressed', '');
-        await expect(thumb).toHaveAttribute('data-circular', expectedCircular);
         await expect
           .poll(async () => {
             const [box, button] = await Promise.all([visibleBox(thumb), visibleBox(active)]);
@@ -347,8 +341,8 @@ test.describe('segmented control', () => {
             const offsetX = Math.abs(box.x + box.width / 2 - (button.x + button.width / 2));
             const offsetY = Math.abs(box.y + box.height / 2 - (button.y + button.height / 2));
             return (
-              ratioX <= maxScale &&
-              ratioX >= minScale &&
+              ratioX < 1 &&
+              ratioX > 0.94 &&
               Math.abs(ratioX - ratioY) < 0.02 &&
               offsetX < 1 &&
               offsetY < 1
@@ -363,8 +357,9 @@ test.describe('segmented control', () => {
         }
       };
 
-      await verifyUniformPress(icons, 'true', 0.92, 0.84);
-      await verifyUniformPress(rounded, 'false', 0.99, 0.94);
+      await verifyUniformPress(page.locator(selector));
+      await verifyUniformPress(icons);
+      await verifyUniformPress(rounded);
       await touch?.detach();
     });
   }

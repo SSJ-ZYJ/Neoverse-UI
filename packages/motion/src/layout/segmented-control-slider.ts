@@ -5,12 +5,6 @@ import {
 import type { Drag, DragFocusOptions } from './selection-drag.js';
 import { activateDragTarget, attachPointerDrag, dragWidth } from './selection-drag.js';
 
-const stretchKeyframes: Keyframe[] = [
-  { transform: 'scaleX(1)', easing: 'ease-out' },
-  { transform: 'scaleX(1.12)', offset: 0.24, easing: 'ease-out' },
-  { transform: 'scaleX(1)' },
-];
-
 /** Move the segmented thumb independently of the committed radio selection */
 export function attachSegmentedControlSlider(
   track: HTMLElement,
@@ -27,14 +21,12 @@ export function attachSegmentedControlSlider(
   let drag: Drag | undefined;
   let frame = 0;
   let readyFrame = 0;
-  let stretch: Animation | undefined;
 
   const measure = () => {
     frame = 0;
     const nextSlider = track.querySelector<HTMLElement>('.ui-segmented-control__slider');
     if (nextSlider !== slider) {
       view.cancelAnimationFrame(readyFrame);
-      stretch?.cancel();
       slider = nextSlider;
       target = null;
     }
@@ -67,7 +59,6 @@ export function attachSegmentedControlSlider(
     const next = preview
       ? pressed
       : track.querySelector<HTMLButtonElement>('button[aria-checked="true"]');
-    const wasDragging = slider.hasAttribute('data-dragging');
     const width = drag ? dragWidth(drag) : next?.offsetWidth;
     const height = slider.offsetHeight;
     if (!next || !width) return;
@@ -77,18 +68,6 @@ export function attachSegmentedControlSlider(
     slider.toggleAttribute('data-dragging', Boolean(drag));
     if (offset !== slider.style.getPropertyValue('--segment-active-offset')) {
       slider.style.setProperty('--segment-active-offset', offset);
-      if (
-        !instant &&
-        !drag &&
-        !wasDragging &&
-        target &&
-        target !== next &&
-        !reducedMotion.matches &&
-        stretch?.playState !== 'running'
-      ) {
-        stretch = slider.animate?.(stretchKeyframes, { duration: 240 });
-        stretch?.finished?.catch(() => undefined);
-      }
     }
     if (inlineSize !== slider.style.getPropertyValue('--segment-active-width')) {
       slider.style.setProperty('--segment-active-width', inlineSize);
@@ -125,7 +104,6 @@ export function attachSegmentedControlSlider(
     },
     onMove: (next) => {
       if (!drag) {
-        stretch?.cancel();
         // A release may arrive before the first drag frame paints.
         slider?.setAttribute('data-dragging', '');
       }
@@ -138,10 +116,6 @@ export function attachSegmentedControlSlider(
     },
     onEnd: endPress,
   });
-  const onMotionChange = () => {
-    if (reducedMotion.matches) stretch?.cancel();
-    schedule();
-  };
 
   const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule);
   const observeSizes = () => {
@@ -190,16 +164,15 @@ export function attachSegmentedControlSlider(
     attributes: true,
     attributeFilter: [appearanceMotionAttribute, appearanceSnapshotAttribute],
   });
-  reducedMotion.addEventListener('change', onMotionChange);
+  reducedMotion.addEventListener('change', schedule);
   observeSizes();
   measure();
 
   return () => {
-    reducedMotion.removeEventListener('change', onMotionChange);
+    reducedMotion.removeEventListener('change', schedule);
     changes.disconnect();
     appearance.disconnect();
     resize?.disconnect();
-    stretch?.cancel();
     detachDrag();
     slider?.removeAttribute('data-ready');
     slider?.removeAttribute('data-pressed');

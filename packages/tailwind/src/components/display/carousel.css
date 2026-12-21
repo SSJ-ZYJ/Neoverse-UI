@@ -117,7 +117,6 @@
     transition:
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing),
-      transform var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
       opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
   }
 
@@ -138,7 +137,10 @@
   }
 
   .ui-carousel__control:not(:disabled):active {
-    transform: scale(0.96);
+    background-image: linear-gradient(
+      var(--neoverse-control-ghost-active-background),
+      var(--neoverse-control-ghost-active-background)
+    );
   }
 
   .ui-carousel__control:disabled {
@@ -159,31 +161,56 @@
     gap: var(--neoverse-carousel-indicator-gap);
   }
 
+  /* Reserve the active footprint so changing pages never moves another target. */
   .ui-carousel__dot {
     position: relative;
-    inline-size: var(--neoverse-carousel-indicator-size);
+    display: grid;
+    place-items: center;
+    inline-size: var(--neoverse-carousel-indicator-active-width);
     block-size: var(--neoverse-carousel-indicator-size);
     padding: 0;
     border: 0;
     border-radius: var(--neoverse-radius-pill);
-    background-color: var(--neoverse-carousel-indicator-color);
+    background-color: transparent;
     cursor: pointer;
-    transition:
-      inline-size var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
-      background-color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+    transition: background-color var(--neoverse-motion-state-duration)
+      var(--neoverse-motion-state-easing);
+  }
+
+  .ui-carousel__dot::before {
+    content: '';
+    inline-size: var(--neoverse-carousel-indicator-size);
+    block-size: var(--neoverse-carousel-indicator-size);
+    border-radius: inherit;
+    background-color: var(--neoverse-carousel-indicator-color);
+    transition: opacity var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
   }
 
   .ui-carousel__dot[aria-current='true'] {
-    inline-size: var(--neoverse-carousel-indicator-active-width);
     background-color: var(--neoverse-carousel-indicator-active-color);
   }
 
+  .ui-carousel__dot[aria-current='true']::before {
+    opacity: 0;
+  }
+
   @media (pointer: coarse) {
+    /* Adjacent hit areas meet in the gap, including on wrapped rows. */
+    .ui-carousel__indicators {
+      row-gap: max(var(--neoverse-carousel-indicator-gap), var(--neoverse-space-2) * 2);
+    }
+
     .ui-carousel__control::after,
     .ui-carousel__dot::after {
       content: '';
       position: absolute;
-      inset: calc(var(--neoverse-space-2) * -1);
+      inset-block: calc(var(--neoverse-space-2) * -1);
+      inset-inline: calc(var(--neoverse-space-2) / -2);
+    }
+
+    .ui-carousel__dot::after {
+      inset-inline: calc(var(--neoverse-carousel-indicator-gap) / -2);
     }
   }
 
@@ -193,7 +220,8 @@
     }
 
     .ui-carousel__control,
-    .ui-carousel__dot {
+    .ui-carousel__dot,
+    .ui-carousel__dot::before {
       transition: none;
     }
   }
@@ -246,14 +274,12 @@
       box-shadow: none;
     }
 
-    .ui-carousel__dot {
-      border: var(--neoverse-border-width-thin) solid ButtonText;
-      background: Canvas;
+    .ui-carousel__dot::before {
+      background: ButtonText;
     }
 
     .ui-carousel__dot[aria-current='true'] {
       background: Highlight;
-      border-color: Highlight;
     }
   }
 }

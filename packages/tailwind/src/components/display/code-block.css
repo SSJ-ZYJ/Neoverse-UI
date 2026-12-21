@@ -343,28 +343,23 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     pointer-events: none;
-    transform-origin: center;
   }
 
-  .ui-code-block__copy[data-copied] .ui-code-block__copy-glyph {
-    animation: ui-code-block-copy-check var(--neoverse-motion-enter-duration)
-      var(--neoverse-motion-enter-easing);
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-code-block__copy[data-copied] .ui-code-block__copy-glyph {
+      stroke-dasharray: 100%;
+      animation: ui-code-block-copy-check var(--neoverse-motion-enter-duration)
+        var(--neoverse-motion-enter-easing);
+    }
   }
 
   @keyframes ui-code-block-copy-check {
     from {
-      opacity: 0;
-      transform: scale(0.4) rotate(-16deg);
-    }
-
-    65% {
-      opacity: 1;
-      transform: scale(1.16) rotate(2deg);
+      stroke-dashoffset: 100%;
     }
 
     to {
-      opacity: 1;
-      transform: scale(1) rotate(0deg);
+      stroke-dashoffset: 0;
     }
   }
 
@@ -434,10 +429,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ui-code-block__copy,
-    .ui-code-block__copy-glyph {
+    .ui-code-block__copy {
       transition: none;
-      animation: none;
     }
 
     .ui-code-block__tab-indicator[data-ready='true'] {

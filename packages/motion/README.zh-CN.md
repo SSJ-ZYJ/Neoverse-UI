@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 69be6c7a9c0b3b45a8a5eeebbff617f6a43cb2995521f562cf31dc4c68af58d1 -->
+<!-- Source-SHA256: 51581f864886e267459710c3d64b04e91444d22a763258eabaa65e7ec40a901c -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -225,7 +225,7 @@ function showWork(key: string, direction: 'forward' | 'backward') {
 }
 ```
 
-返回时传入同一标识，路由处理浏览器后退时也是如此。更新前后保留同一个内容容器，并在每个视图中只渲染一张带该标识的可见封面。更新回调完成前需提交 DOM 并恢复滚动位置，例如在 Vue 中返回 `nextTick()`，或在 React 中用 `flushSync` 提交。动画测量起点和终点，`direction` 不决定目标卡片。返回后把焦点还给原卡片。不支持 View Transitions 时，WAAPI 让新封面在相同的边界之间移动；启用减少动效时则直接切换。
+返回时传入同一标识，路由处理浏览器后退时也是如此。更新前后保留同一个内容容器，并在每个视图中只渲染一张带该标识的可见封面。更新回调完成前需提交 DOM 并恢复滚动位置，例如在 Vue 中返回 `nextTick()`，或在 React 中用 `flushSync` 提交。动画测量起点和终点，`direction` 不决定目标卡片。返回后把焦点还给原卡片。两张封面的宽高比不同时，图片等比填满移动中的画框，超出部分居中裁切，不会拉伸。不支持 View Transitions 时，WAAPI 让新封面在相同的边界之间移动；启用减少动效时则直接切换。
 
 Design Lab 的“页面切换”样例展示作品网格的往返效果。
 

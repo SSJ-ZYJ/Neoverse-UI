@@ -369,8 +369,10 @@ that key per view. The update callback must commit the DOM and any scroll
 restoration before it resolves (for example, return `nextTick()` in Vue or
 commit with `flushSync` in React). The transition measures both endpoints;
 the direction flag does not choose the card. Restore focus to the originating
-card on return. Without View Transitions, WAAPI moves the incoming cover
-between the same bounds. Reduced motion updates the view without animation.
+card on return. When the two covers have different proportions, the image
+fills the moving frame without stretching: excess content is cropped around
+the center. Without View Transitions, WAAPI moves the incoming cover between
+the same bounds. Reduced motion updates the view without animation.
 
 The Design Lab's Page transitions specimen demonstrates this with a work grid.
 

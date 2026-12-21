@@ -47,10 +47,10 @@
     -webkit-backdrop-filter: var(--neoverse-overlay-filter);
     backdrop-filter: var(--neoverse-overlay-filter);
     opacity: 0;
-    scale: var(--neoverse-motion-scale-near);
-    transform-origin: top center;
+    translate: 0 calc(-1 * var(--neoverse-motion-distance-near));
     --neoverse-command-panel-transition:
-      opacity var(--neoverse-command-presence-timing), scale var(--neoverse-command-presence-timing);
+      opacity var(--neoverse-command-presence-timing),
+      translate var(--neoverse-command-presence-timing);
     transition: var(--neoverse-command-panel-transition);
   }
 
@@ -60,7 +60,7 @@
   }
 
   .ui-command[open]:not([data-neoverse-closing]) .ui-command__panel {
-    scale: none;
+    translate: none;
   }
 
   @starting-style {
@@ -70,7 +70,7 @@
     }
 
     .ui-command[open]:not([data-neoverse-closing]) .ui-command__panel {
-      scale: var(--neoverse-motion-scale-near);
+      translate: 0 calc(-1 * var(--neoverse-motion-distance-near));
     }
   }
 
@@ -231,18 +231,6 @@
     font-size: var(--neoverse-typography-body-sm-size);
     line-height: var(--neoverse-typography-body-sm-line-height);
     text-align: center;
-  }
-
-  :is(.ui-command__close-glyph, .ui-command__option-copy, .ui-command__shortcut) {
-    transition: scale var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    :is(.ui-command__close, .ui-command__option):active:not(:disabled)
-      > :is(.ui-command__close-glyph, .ui-command__option-copy, .ui-command__shortcut) {
-      scale: var(--neoverse-effect-press-scale);
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {

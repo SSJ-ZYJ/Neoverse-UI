@@ -437,7 +437,9 @@ test('morph falls back to non-sticky WAAPI FLIP transforms without View Transiti
 
   const recorded: Array<{ frames: Keyframe[]; options: KeyframeAnimationOptions }> = [];
   const resolvers: Array<() => void> = [];
-  let currentRect = createRect(200, 40, 100, 60);
+  const grid = createRect(200, 40, 100, 100);
+  const detail = createRect(40, 60, 400, 200);
+  let currentRect = grid;
 
   const box = dom.document.createElement('div') as unknown as HTMLElement;
   box.setAttribute(pageTransitionMorphAttribute, 'figure');
@@ -456,21 +458,49 @@ test('morph falls back to non-sticky WAAPI FLIP transforms without View Transiti
 
   const pending = startViewTransition(
     () => {
-      currentRect = createRect(40, 60, 200, 120);
+      currentRect = detail;
     },
-    { variant: 'morph', contentTarget: stage },
+    { variant: 'morph', morphKey: 'figure', contentTarget: stage },
   );
   await flushMicrotasks();
 
   expect(recorded).toHaveLength(1);
   expect(recorded[0]?.options.fill).toBe('none');
   expect(recorded[0]?.frames[0]).toMatchObject({
-    transformOrigin: 'top left',
-    transform: 'translate3d(160px, -20px, 0) scale(0.5, 0.5)',
+    transformOrigin: 'center',
+    transform: 'translate3d(10px, -70px, 0) scale(0.5)',
+    clipPath: 'inset(0px 100px)',
+  });
+  expect(recorded[0]?.frames.at(-1)).toMatchObject({
+    transform: 'none',
+    clipPath: 'inset(0px 0px)',
   });
 
   resolvers[0]?.();
   await pending;
+  expect(box.style.transform).toBe('');
+  expect(box.style.getPropertyValue('clip-path')).toBe('');
+
+  const returning = startViewTransition(
+    () => {
+      currentRect = grid;
+    },
+    { variant: 'morph', direction: 'backward', morphKey: 'figure', contentTarget: stage },
+  );
+  await flushMicrotasks();
+  expect(recorded[1]?.frames[0]).toMatchObject({
+    transformOrigin: 'center',
+    transform: 'translate3d(-10px, 70px, 0) scale(4)',
+    clipPath: 'inset(25px 0px)',
+  });
+  expect(recorded[1]?.frames.at(-1)).toMatchObject({
+    transform: 'none',
+    clipPath: 'inset(0px 0px)',
+  });
+  stopViewTransition();
+  await returning;
+  expect(box.style.transform).toBe('');
+  expect(box.style.getPropertyValue('clip-path')).toBe('');
 });
 
 test('smoothly animates resizeTarget height across page height changes on ready', async () => {

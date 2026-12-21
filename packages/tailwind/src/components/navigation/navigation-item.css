@@ -1,3 +1,9 @@
+@property --neoverse-navigation-turn {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: -1;
+}
+
 @layer components {
   .ui-navigation-item {
     position: relative;
@@ -89,31 +95,47 @@
   .ui-navigation-item__indicator {
     position: absolute;
     z-index: 2;
-    /* Keep the same centered marker when placement moves it to another edge. */
-    top: calc(
-      100% -
-      var(--neoverse-navigation-item-indicator-height) /
-      2 -
-      var(--neoverse-navigation-item-indicator-inset)
-    );
-    left: 50%;
+    /* One reversible turn: follow the bottom edge to the corner, then the
+       start edge. Only one axis lengthens, so the bar never becomes a block. */
     --navigation-indicator-length: var(--neoverse-navigation-item-indicator-width);
-    --navigation-indicator-scale-x: 0.55;
-    --navigation-indicator-scale-y: 1;
-    width: var(--navigation-indicator-length);
-    height: var(--neoverse-navigation-item-indicator-height);
+    --along-bottom: max(0, -1 * var(--neoverse-navigation-turn));
+    --along-start: max(0, var(--neoverse-navigation-turn));
+    --corner-inset: calc(
+      (1 - var(--along-bottom) - var(--along-start)) *
+      var(--neoverse-radius-control-compact) /
+      3
+    );
+    left: calc(
+      (100% - var(--navigation-indicator-length)) /
+      2 *
+      var(--along-bottom) +
+      var(--corner-inset)
+    );
+    bottom: calc(
+      (100% - var(--neoverse-navigation-item-start-indicator-length)) /
+      2 *
+      var(--along-start) +
+      var(--neoverse-navigation-item-indicator-inset) *
+      var(--along-bottom) +
+      var(--corner-inset)
+    );
+    width: max(
+      var(--neoverse-navigation-item-start-indicator-width),
+      var(--navigation-indicator-length) *
+      var(--along-bottom)
+    );
+    height: max(
+      var(--neoverse-navigation-item-indicator-height),
+      var(--neoverse-navigation-item-start-indicator-length) *
+      var(--along-start)
+    );
     border-radius: var(--neoverse-radius-pill);
     background: var(--neoverse-navigation-item-indicator-color);
     opacity: 0;
-    transform: translate(-50%, -50%)
-      scale(var(--navigation-indicator-scale-x), var(--navigation-indicator-scale-y));
     transition:
       opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      top var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      left var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      width var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      height var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+      --neoverse-navigation-turn var(--neoverse-motion-state-duration)
+      var(--neoverse-motion-easing-symmetric);
   }
 
   .ui-navigation-item--compact .ui-navigation-item__indicator {
@@ -122,24 +144,14 @@
 
   .ui-navigation-item--active .ui-navigation-item__indicator {
     opacity: 1;
-    --navigation-indicator-scale-x: 1;
   }
 
   .ui-navigation-item--indicator-start .ui-navigation-item__indicator {
-    top: 50%;
-    left: calc(var(--neoverse-navigation-item-start-indicator-width) / 2);
+    --neoverse-navigation-turn: 1;
     /* The start token defaults to the shared indicator colour; keeping the
        reference lets consumers retheme one placement without splitting the
        navigation identity. */
     background: var(--neoverse-navigation-item-start-indicator-color);
-    --navigation-indicator-scale-x: 1;
-    --navigation-indicator-scale-y: 0.55;
-    width: var(--neoverse-navigation-item-start-indicator-width);
-    height: var(--neoverse-navigation-item-start-indicator-length);
-  }
-
-  .ui-navigation-item--indicator-start.ui-navigation-item--active .ui-navigation-item__indicator {
-    --navigation-indicator-scale-y: 1;
   }
 
   @media (prefers-reduced-motion: reduce) {

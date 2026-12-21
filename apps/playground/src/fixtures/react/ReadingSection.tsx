@@ -85,7 +85,11 @@ export default function ReadingSection() {
           className="relative block h-auto min-h-0 w-full max-w-64 cursor-zoom-in overflow-hidden rounded-control p-0"
           aria-label="Open image preview"
           data-contract-image-preview-trigger
-          onClick={() => setPreviewOpen(true)}
+          onClick={(event) => {
+            // Keep the native focus return aligned with the thumbnail in WebKit.
+            event.currentTarget.focus({ preventScroll: true });
+            setPreviewOpen(true);
+          }}
         >
           <img
             ref={setThumbnail}

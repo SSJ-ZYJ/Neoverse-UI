@@ -165,6 +165,8 @@ The adapters compose Tailwind classes and preserve native interaction.
 `UiAction` defaults to an anchor and accepts a framework link renderer.
 `UiNavigationItem` owns current-page semantics and selection feedback, not route
 state; its default `surface="none"` lets the surrounding chrome own the plane.
+Its marker follows the bottom and start edges around the corner, keeping its
+stroke thin when placement changes.
 `UiSurface` is the generic material primitive; `UiCard` adds standard card
 radius and padding. Button, Card, ControlSurface, SegmentedControl, and Dock
 default to `surface="auto"`; see their [shared recipes](material-standards.md#solid-material).
@@ -175,8 +177,10 @@ directly in a cell to keep its label on one line.
 
 SegmentedControl keeps its roving tab stop on the checked option while focus
 is outside the group. Text options share the available width and can wrap
-long labels. Its selection and keyboard interaction remain available with
-`surface="none"`. ControlSurface owns grouped chrome and trailing separation.
+long labels. The thumb glides to each label's width without overshooting it.
+On press, all thumb shapes scale uniformly around their center. The pill
+press token controls both axes. Selection and keyboard interaction remain
+available with `surface="none"`. ControlSurface owns grouped chrome and trailing separation.
 `hoverMode="static"` holds the surface steady as descendants hover, and
 `edgeMode="local"` keeps the surface and its descendants on CSS edges.
 Dock specializes that composition for floating navigation. Routing, destination state,
@@ -293,6 +297,7 @@ keyboard navigation, and tab-to-panel associations.
   With `loop`, Next on the last page returns to the first page and Previous
   on the first returns to the last. Intermediate scroll positions do not
   replace the requested page during navigation.
+  Page indicators keep fixed hit areas while the active mark fades between them.
 - `UiFileUpload` handles native file selection, drag-and-drop, client-side
   validation (`accept`, `maxSize`, `maxFiles`), and status/progress rendering
   (reusing `UiProgress`) while leaving network upload transport to the consumer.
@@ -366,7 +371,8 @@ React `children`. The plain `code` prop renders one unstyled line per source
 line, while a slot or `children` value bypasses line generation entirely.
 
 The language badge, title, variant tabs and copy control belong to the
-non-scrolling header. Structured blocks scroll their `pre` content; bare
+non-scrolling header. A successful copy draws a check at its final size. With
+reduced motion, the check appears immediately. Structured blocks scroll their `pre` content; bare
 Markdown `pre[data-language]` fences keep the generated language row outside
 the horizontal scrollport by scrolling the direct `code` child instead.
 

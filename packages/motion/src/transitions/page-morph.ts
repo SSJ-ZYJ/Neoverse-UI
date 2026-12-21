@@ -145,14 +145,36 @@ export function animateMorphFallback(
       continue;
     }
 
+    // Match object-fit: cover. Move the centers together, cropping only the excess axis.
+    const scale = Math.max(sx, sy);
+    const x = dx + (prev.rect.width - next.width) / 2;
+    const y = dy + (prev.rect.height - next.height) / 2;
     const fromFrame: Keyframe = {
-      transformOrigin: 'top left',
-      transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`,
+      transformOrigin: 'center',
+      transform: `translate3d(${x}px, ${y}px, 0) scale(${scale})`,
     };
+    const toFrame: Keyframe = { transformOrigin: 'center', transform: 'none' };
     if (prev.borderRadius) fromFrame.borderRadius = prev.borderRadius;
 
+    const frames = [fromFrame];
+    if (sx !== sy) {
+      const cropX = (next.width * scale - prev.rect.width) / 2;
+      const cropY = (next.height * scale - prev.rect.height) / 2;
+      // Insets are applied before scaling. Sample the inverse scale so a shrinking
+      // cover doesn't briefly grow wider as the crop opens on the return trip.
+      const inset = (ratio: number) => `inset(${cropY * ratio}px ${cropX * ratio}px)`;
+      fromFrame.clipPath = inset(1 / scale);
+      const steps = Math.ceil(Math.abs(Math.log2(scale)) * 8);
+      for (let i = 1; i < steps; i += 1) {
+        const currentScale = scale ** (1 - i / steps);
+        const offset = (scale - currentScale) / (scale - 1);
+        frames.push({ offset, clipPath: inset((1 - offset) / currentScale) });
+      }
+      toFrame.clipPath = 'inset(0px 0px)';
+    }
+    frames.push(toFrame);
     animations.push(
-      element.animate([fromFrame, { transformOrigin: 'top left', transform: 'none' }], {
+      element.animate(frames, {
         duration: durationMs,
         easing,
         fill: 'none',

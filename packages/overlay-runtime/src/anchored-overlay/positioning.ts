@@ -152,6 +152,22 @@ function resolveMotionOffset(element: HTMLElement, style: CSSStyleDeclaration) {
   };
 }
 
+/** Read fractional viewport dimensions before rounding to integer layout offsets.
+ * Anchored reveals only translate; preset-based presence may also scale the box. */
+export function measureOverlayViewport(element: HTMLElement) {
+  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
+  const zoom = resolveEffectiveScale(element);
+  const rect = element.getBoundingClientRect();
+  const motion = style ? resolveMotionOffset(element, style) : undefined;
+  return {
+    left: rect.left - (motion?.x ?? 0) * zoom,
+    top: rect.top - (motion?.y ?? 0) * zoom,
+    width: rect.width,
+    height: rect.height,
+    zoom,
+  };
+}
+
 /**
  * The CSS left/top of a fallback panel can be relative to a transformed ancestor.
  * A submenu teleported to the document body instead needs viewport coordinates.
@@ -163,12 +179,7 @@ export function resolveOverlayViewportLayoutBounds(element: HTMLElement): {
   top: number;
   bottom: number;
 } {
-  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
-  const zoom = resolveEffectiveScale(element);
-  const rect = element.getBoundingClientRect();
-  const motion = style ? resolveMotionOffset(element, style) : undefined;
-  const left = rect.left - (motion?.x ?? 0) * zoom;
-  const top = rect.top - (motion?.y ?? 0) * zoom;
+  const { left, top, zoom } = measureOverlayViewport(element);
   return {
     left,
     right: left + element.offsetWidth * zoom,

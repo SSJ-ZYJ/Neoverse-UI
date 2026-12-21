@@ -8,7 +8,7 @@ import {
   expectSearchResults,
   formValues,
   pressObservedEnter,
-  sampleSearchFilterMotion,
+  sampleOverlayMotion,
   searchFilterButton,
   test,
 } from '../../support/e2e';
@@ -604,7 +604,10 @@ test.describe('forms', () => {
     const source = await field.boundingBox();
     if (source === null) throw new Error('The SearchBox field is missing');
 
-    const entry = await sampleSearchFilterMotion(page, id, () => filters.press('Enter'));
+    const entry = await sampleOverlayMotion(panel, () => filters.press('Enter'));
+    expect(entry.early.height).toBeGreaterThan(entry.from.height);
+    expect(entry.early.height).toBeLessThan(entry.to.height);
+    expect(entry.middle.contentY).toBeCloseTo((entry.from.contentY + entry.to.contentY) / 2, 0);
     for (const dimension of ['x', 'y', 'width', 'height'] as const) {
       expect(Math.abs(entry.from[dimension] - source[dimension])).toBeLessThan(2);
     }
@@ -630,7 +633,10 @@ test.describe('forms', () => {
     const resting = await panel.boundingBox();
     const closingAnchor = await field.boundingBox();
     if (resting === null || closingAnchor === null) throw new Error('The open filters are missing');
-    const exit = await sampleSearchFilterMotion(page, id, () => filters.press('Enter'));
+    const exit = await sampleOverlayMotion(panel, () => filters.press('Enter'));
+    expect(exit.late.height).toBeLessThan(exit.from.height);
+    expect(exit.late.height).toBeGreaterThan(exit.to.height);
+    expect(exit.middle.contentY).toBeCloseTo((exit.from.contentY + exit.to.contentY) / 2, 0);
     for (const dimension of ['x', 'y', 'width', 'height'] as const) {
       expect(Math.abs(exit.from[dimension] - resting[dimension])).toBeLessThan(2);
       expect(Math.abs(exit.to[dimension] - closingAnchor[dimension])).toBeLessThan(2);
@@ -647,7 +653,7 @@ test.describe('forms', () => {
           .some(
             (animation) =>
               animation instanceof CSSTransition &&
-              ['scale', 'translate'].includes(animation.transitionProperty),
+              ['clip-path', 'scale', 'translate'].includes(animation.transitionProperty),
           ),
       ),
     ).toBe(false);

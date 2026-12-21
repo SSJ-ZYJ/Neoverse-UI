@@ -120,10 +120,23 @@ test.describe('Phase C expansion components and composition patterns', () => {
       );
       const controls = carousel.locator('.ui-carousel__control');
       const viewport = carousel.locator('.ui-carousel__viewport');
+      const dots = carousel.locator('.ui-carousel__dot');
+      const targets = () =>
+        dots.evaluateAll((items) => {
+          const origin = items[0]?.parentElement?.getBoundingClientRect();
+          if (!origin) throw new Error('Missing page indicators');
+          return items.map((item) => {
+            const box = item.getBoundingClientRect();
+            return [box.left - origin.left, box.top - origin.top, box.width, box.height];
+          });
+        });
+      await expect(dots.first()).toBeVisible();
+      const initial = await targets();
       await controls.last().click();
       await expectCurrentSlide(carousel, 1);
       await viewport.press('End');
       await expectCurrentSlide(carousel, 3);
+      expect(await targets()).toEqual(initial);
       await controls.last().click();
       await expectCurrentSlide(carousel, 0);
       if (adapter.name === 'Vue') {
@@ -132,7 +145,7 @@ test.describe('Phase C expansion components and composition patterns', () => {
 
       await controls.first().click();
       await expectCurrentSlide(carousel, 3);
-      await carousel.locator('.ui-carousel__dot').first().click();
+      await dots.first().click();
       await expectCurrentSlide(carousel, 0);
 
       await page.emulateMedia({ reducedMotion: 'reduce' });

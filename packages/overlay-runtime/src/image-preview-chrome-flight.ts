@@ -35,25 +35,24 @@ export function previewFrame(
   clip: DOMRect,
   radii: CornerRadii,
 ): Keyframe {
-  const sx = box.width / base.width;
-  const sy = box.height / base.height;
+  // Cover the positioned image box, not the visible crop: object-position and
+  // chrome can move the clip off center without moving the photograph.
+  const scale = Math.max(box.width / base.width, box.height / base.height);
+  const extraX = (base.width * scale - box.width) / 2;
+  const extraY = (base.height * scale - box.height) / 2;
   const dx = box.left + box.width / 2 - (base.left + base.width / 2);
   const dy = box.top + box.height / 2 - (base.top + base.height / 2);
-  const top = cleanPx(Math.max(0, clip.top - box.top) / sy);
-  const right = cleanPx(Math.max(0, box.right - clip.right) / sx);
-  const bottom = cleanPx(Math.max(0, box.bottom - clip.bottom) / sy);
-  const left = cleanPx(Math.max(0, clip.left - box.left) / sx);
-  const tlX = cleanPx(radii.topLeft / sx);
-  const trX = cleanPx(radii.topRight / sx);
-  const brX = cleanPx(radii.bottomRight / sx);
-  const blX = cleanPx(radii.bottomLeft / sx);
-  const tlY = cleanPx(radii.topLeft / sy);
-  const trY = cleanPx(radii.topRight / sy);
-  const brY = cleanPx(radii.bottomRight / sy);
-  const blY = cleanPx(radii.bottomLeft / sy);
+  const top = cleanPx(Math.max(0, clip.top - box.top + extraY) / scale);
+  const right = cleanPx(Math.max(0, box.right - clip.right + extraX) / scale);
+  const bottom = cleanPx(Math.max(0, box.bottom - clip.bottom + extraY) / scale);
+  const left = cleanPx(Math.max(0, clip.left - box.left + extraX) / scale);
+  const tl = cleanPx(radii.topLeft / scale);
+  const tr = cleanPx(radii.topRight / scale);
+  const br = cleanPx(radii.bottomRight / scale);
+  const bl = cleanPx(radii.bottomLeft / scale);
   return {
-    transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`,
-    clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round ${tlX}px ${trX}px ${brX}px ${blX}px / ${tlY}px ${trY}px ${brY}px ${blY}px)`,
+    transform: `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`,
+    clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px round ${tl}px ${tr}px ${br}px ${bl}px)`,
   };
 }
 

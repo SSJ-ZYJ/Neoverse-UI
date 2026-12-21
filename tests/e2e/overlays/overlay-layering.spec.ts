@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import type * as OverlayRuntime from '../../../packages/overlay-runtime/src/index';
-import { adapters, disablePopoverApi, expect, test } from '../../support/e2e';
+import { adapters, disablePopoverApi, expect, sampleOverlayMotion, test } from '../../support/e2e';
 
 test.describe('overlay layering', () => {
   for (const adapter of adapters) {
@@ -190,22 +190,31 @@ test.describe('overlay layering', () => {
       ] as const) {
         const trigger = page.locator(owner).locator(action).first();
         const panel = page.locator(surface).first();
-        await trigger.press('Enter');
+        await trigger.scrollIntoViewIfNeeded();
+        // A modal scrollbar lock can move both the panel and its anchor. Compare
+        // each end against the trigger in the corresponding unlocked viewport.
+        const source = await trigger.boundingBox();
+        const entry = await sampleOverlayMotion(panel, () => trigger.press('Enter'));
         await expect(panel).toHaveCSS('opacity', '1');
-        const exit = await panel.evaluateHandle((element) => {
-          const result = { fading: false, shrinking: false };
-          element.addEventListener('transitionrun', (event) => {
-            if (event.target !== element || !(event instanceof TransitionEvent)) return;
-            if (event.propertyName === 'opacity') result.fading = true;
-            if (event.propertyName === 'scale') result.shrinking = true;
-          });
-          return result;
-        });
-        await page.keyboard.press('Escape');
+        await expect(panel).toHaveCSS('clip-path', 'none');
+        const exit = await sampleOverlayMotion(panel, () => page.keyboard.press('Escape'));
         await expect(panel).toBeHidden();
         await expect(trigger).toBeFocused();
-        expect(await exit.jsonValue(), surface).toEqual({ fading: true, shrinking: true });
-        await exit.dispose();
+        expect(exit.from.contentHeight, surface).toBeCloseTo(entry.to.contentHeight, 1);
+        expect(exit.from.contentWidth, surface).toBeCloseTo(entry.to.contentWidth, 1);
+        for (const [endpoint, anchor] of [
+          [entry.from, source],
+          [exit.to, await trigger.boundingBox()],
+        ] as const) {
+          if (!anchor) throw new Error(`Missing anchor for ${surface}`);
+          expect(endpoint.height, surface).toBeCloseTo(anchor.height, 0);
+          expect(endpoint.width, surface).toBeCloseTo(Math.min(anchor.width, entry.to.width), 0);
+          expect(endpoint.y, surface).toBeCloseTo(anchor.y, 0);
+          expect(endpoint.x, surface).toBeGreaterThanOrEqual(anchor.x - 1);
+          expect(endpoint.x + endpoint.width, surface).toBeLessThanOrEqual(
+            anchor.x + anchor.width + 1,
+          );
+        }
       }
     });
 

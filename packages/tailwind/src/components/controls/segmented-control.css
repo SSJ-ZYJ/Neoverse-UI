@@ -167,13 +167,12 @@
       var(--neoverse-motion-feedback-duration), var(--neoverse-motion-shape-duration);
   }
 
-  /* Only elongated capsule thumbs compress vertically; circular and rounded
-     thumbs scale uniformly from their center. */
+  /* The public pill token controls both axes so custom press feedback
+     preserves the capsule's proportions while its layout width changes. */
   .ui-segmented-control--pill:not([data-variant='icon'])
     .ui-segmented-control__slider[data-pressed]:not([data-circular='true']),
   .ui-segmented-control--pill .ui-segmented-control__slider[data-pressed][data-circular='false'] {
-    scale: var(--neoverse-control-segmented-press-scale)
-      var(--neoverse-control-segmented-pill-press-scale-y);
+    scale: var(--neoverse-control-segmented-pill-press-scale-y);
   }
 
   .ui-segmented-control[data-variant='icon']

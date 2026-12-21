@@ -40,6 +40,9 @@ In dark Aurora Glass, text fields, selectors, and individual code cells retain t
 When the insertion point moves without a text edit, the mirrored caret stretches toward it horizontally on the same row and along the direct path between rows in a textarea. The leading edge arrives first; the trailing edge catches up, restoring the normal bar and its blink. Retargeting starts from the currently painted shape. The glide token caps the duration, and text changes, control scrolling, and reduced motion place the caret directly at the insertion point.
 
 Choice controls preserve native `input` elements. Checkbox and Switch use native checkbox state; RadioGroup uses native radio inputs grouped by `name`. The visual control is a sibling presentation layer and does not replace browser semantics.
+Choice fills and radio dots fade at their full size. Pressing a Switch nudges
+its circular thumb toward the center without widening it. Reduced motion
+skips the nudge and places the thumb directly at the selected end.
 
 The transparent choice input explicitly fills its visual row; `inset: 0` alone
 does not stretch replaced checkbox inputs in WebKit. This keeps visible choice

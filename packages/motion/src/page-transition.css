@@ -45,6 +45,8 @@
 :root[data-neoverse-page-transition='morph']::view-transition-new(*) {
   inline-size: 100%;
   block-size: 100%;
+  object-fit: cover;
+  overflow: clip;
   animation-duration: var(--neoverse-motion-page-expressive-duration);
   animation-timing-function: var(--neoverse-motion-easing-emphasized);
   mix-blend-mode: normal;
@@ -170,6 +172,15 @@
 :root[data-neoverse-page-transition='morph']::view-transition-group(nv-page),
 :root[data-neoverse-page-transition='morph']::view-transition-group(root) {
   z-index: 1;
+}
+
+/* The page layers are not shared covers. Keep their existing snapshot sizing. */
+:root[data-neoverse-page-transition='morph']::view-transition-old(root),
+:root[data-neoverse-page-transition='morph']::view-transition-new(root),
+:root[data-neoverse-page-transition='morph']::view-transition-old(nv-page),
+:root[data-neoverse-page-transition='morph']::view-transition-new(nv-page) {
+  object-fit: revert;
+  overflow: revert;
 }
 
 :root[data-neoverse-page-transition='morph']::view-transition-old(root),
