@@ -8,7 +8,7 @@
     min-inline-size: 0;
   }
 
-  .ui-tree__group {
+  .ui-tree__group:not([hidden]) {
     display: grid;
     gap: var(--neoverse-tree-gap);
     margin: 0;
@@ -29,9 +29,13 @@
 
   .ui-tree__item {
     display: grid;
-    gap: var(--neoverse-tree-gap);
     min-inline-size: 0;
     outline: none;
+  }
+
+  /* The leading gap must collapse with the group, not when it unmounts. */
+  .ui-tree__group > .ui-tree__item:first-child {
+    margin-block-start: var(--neoverse-tree-gap);
   }
 
   .ui-tree__row {
@@ -61,12 +65,12 @@
   }
 
   @media (hover: hover) {
-    .ui-tree__item:not([aria-disabled='true']) > .ui-tree__row:hover {
+    .ui-tree__item:not([aria-disabled='true'], [aria-selected='true']) > .ui-tree__row:hover {
       background-color: var(--neoverse-tree-hover-background);
     }
   }
 
-  .ui-tree__item:not([aria-disabled='true']) > .ui-tree__row:active {
+  .ui-tree__item:not([aria-disabled='true'], [aria-selected='true']) > .ui-tree__row:active {
     background-color: var(--neoverse-tree-active-background);
   }
 

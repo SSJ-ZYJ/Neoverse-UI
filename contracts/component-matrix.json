@@ -1313,7 +1313,8 @@
       "runtime": "validated",
       "evidence": [
         "packages/vue/src/tests/expansion.test.ts",
-        "packages/react/src/tests/expansion.test.tsx"
+        "packages/react/src/tests/display/expansion.test.tsx",
+        "tests/e2e/components/form-contrast.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",
@@ -1568,7 +1569,8 @@
       "runtime": "validated",
       "evidence": [
         "packages/vue/src/tests/selection.test.ts",
-        "packages/react/src/tests/display/selection.test.tsx"
+        "packages/react/src/tests/display/selection.test.tsx",
+        "tests/e2e/components/form-feedback.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",

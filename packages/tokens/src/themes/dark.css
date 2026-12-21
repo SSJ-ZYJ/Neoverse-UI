@@ -114,8 +114,12 @@
   --neoverse-material-edge-filter-subtle: brightness(125%);
   --neoverse-material-edge-filter-elevated: brightness(135%);
   --neoverse-material-edge-filter-immersive: brightness(145%);
-  /* Scale the sampled light without lifting black or flattening the backdrop into gray. */
-  --neoverse-glass-readable-tone: brightness(0.35);
+  --neoverse-glass-readable-limit: 0.35;
+  --neoverse-glass-readable-tone: brightness(var(--neoverse-glass-readable-limit));
+  /* Each filter clamps its output. Restore dark channels at unit gain while
+     keeping the same upper bound as reading surfaces over bright backdrops. */
+  --neoverse-glass-field-tone: brightness(calc(1 / var(--neoverse-glass-readable-limit)))
+    var(--neoverse-glass-readable-tone);
   --neoverse-glass-readable-secondary: color-mix(
     in srgb,
     var(--neoverse-color-text-primary) 55%,

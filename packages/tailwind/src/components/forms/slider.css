@@ -81,7 +81,10 @@
     border-radius: inherit;
     background: var(--neoverse-slider-fill-background);
     background-image: var(--neoverse-slider-fill-sheen);
-    box-shadow: var(--ui-slider-fill-edge, none);
+    box-shadow: var(
+      --ui-slider-fill-edge,
+      inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-color-border-subtle)
+    );
     transform: translateX(var(--ui-slider-fill-start)) scaleX(var(--ui-slider-fill-span));
     transform-origin: left center;
   }
@@ -246,6 +249,7 @@
   .ui-slider[data-disabled] .ui-slider__fill {
     background: var(--neoverse-slider-fill-disabled-background);
     background-image: none;
+    box-shadow: none;
   }
 
   .ui-slider__input:disabled {
@@ -263,13 +267,30 @@
     }
   }
 
+  @media (prefers-contrast: more) {
+    .ui-slider {
+      --neoverse-slider-fill-background: var(--neoverse-control-selection-strong-fill);
+    }
+  }
+
+  @scope (.material-glass-scope) {
+    .ui-slider {
+      --ui-slider-fill-edge: none;
+      --neoverse-slider-fill-background: var(--neoverse-control-segmented-active-fill);
+      --neoverse-slider-fill-sheen: var(--neoverse-control-segmented-active-background);
+
+      @media (prefers-reduced-transparency: reduce) {
+        --neoverse-slider-fill-background: var(--neoverse-effect-choice-selected-fill-opaque);
+      }
+    }
+  }
+
   @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
     @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
       @scope (.material-glass-scope) {
         .ui-slider__rail {
-          --neoverse-slider-track-background: var(--neoverse-effect-meter-glass-track);
+          --neoverse-slider-track-background: var(--neoverse-material-glass-subtle-background);
           --neoverse-slider-track-shadow: var(--neoverse-effect-meter-glass-edge);
-          --neoverse-slider-fill-sheen: var(--neoverse-effect-meter-fill-sheen);
         }
 
         .ui-slider__rail::before {
@@ -299,6 +320,7 @@
       forced-color-adjust: none;
       background: Highlight;
       background-image: none;
+      box-shadow: none;
     }
 
     .ui-slider[data-disabled] .ui-slider__fill {

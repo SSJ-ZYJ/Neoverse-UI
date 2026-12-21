@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { focusElement, markPointerModality } from '@neoverse-ui/overlay-runtime';
+import { focusElement } from '@neoverse-ui/overlay-runtime';
 import {
   expandTreeSiblings,
   findTreeTypeaheadMatch,
@@ -107,7 +107,7 @@ function setSelected(id: string): void {
 }
 
 function handleToggleExpand(id: string): void {
-  activeId.value = id;
+  focusItem(id);
   setExpanded(id);
 }
 
@@ -119,16 +119,6 @@ function handleSelectOrToggle(node: TreeNode, hasChildren: boolean): void {
   } else {
     setSelected(node.id);
   }
-}
-
-function onPointerDownItem(event: PointerEvent): void {
-  const item = event.currentTarget as HTMLElement;
-  item.dataset.neoverseFocusOrigin = 'pointer';
-  markPointerModality(item.ownerDocument);
-}
-
-function onBlurItem(event: FocusEvent): void {
-  delete (event.currentTarget as HTMLElement).dataset.neoverseFocusOrigin;
 }
 
 function onKeyDown(event: KeyboardEvent, id: string): void {
@@ -235,8 +225,6 @@ function onKeyDown(event: KeyboardEvent, id: string): void {
       :on-toggle-expand="handleToggleExpand"
       :on-select-or-toggle="handleSelectOrToggle"
       :on-item-key-down="onKeyDown"
-      :on-item-pointer-down="onPointerDownItem"
-      :on-item-blur="onBlurItem"
     >
       <template #node="slotProps">
         <slot name="node" v-bind="slotProps">

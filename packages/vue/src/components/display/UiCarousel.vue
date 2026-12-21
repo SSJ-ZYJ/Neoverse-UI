@@ -41,8 +41,8 @@ const internalIndex = ref(
 const hovered = ref(false);
 const focused = ref(false);
 let autoplayTimer: ReturnType<typeof setInterval> | undefined;
-let scrollSyncTimer: ReturnType<typeof setTimeout> | undefined;
-let programmaticScroll = false;
+let targetOffset: number | undefined;
+let scrolledIndex: number | undefined;
 
 const perView = computed(() => normalizeSlidesPerView(props.slidesPerView));
 const pageCount = computed(() => resolveCarouselPageCount(props.items.length, perView.value));
@@ -71,25 +71,29 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function slideOffset(viewport: HTMLDivElement, index: number): number {
+  const first = viewport.firstElementChild as HTMLElement | null;
+  const slide = viewport.children.item(index) as HTMLElement | null;
+  if (!first || !slide) return 0;
+  // The first slide is the scroll origin, including in multi-slide RTL layouts.
+  const axis = props.orientation === 'vertical' ? 'offsetTop' : 'offsetLeft';
+  return slide[axis] - first[axis];
+}
+
 function scrollToSlide(index: number, instant = false): void {
   const viewport = viewportRef.value;
   if (!viewport || typeof viewport.scrollTo !== 'function') return;
-  const slide = viewport.children.item(index) as HTMLElement | null;
-  if (!slide) return;
-  programmaticScroll = true;
-  const behavior: ScrollBehavior = instant || prefersReducedMotion() ? 'auto' : 'smooth';
+  const offset = slideOffset(viewport, index);
+  targetOffset = offset;
+  const behavior = instant || prefersReducedMotion() ? 'instant' : 'smooth';
   if (props.orientation === 'vertical') {
-    viewport.scrollTo({ top: slide.offsetTop, behavior });
+    viewport.scrollTo({ top: offset, behavior });
   } else {
-    viewport.scrollTo({ left: slide.offsetLeft, behavior });
+    viewport.scrollTo({ left: offset, behavior });
   }
-  if (scrollSyncTimer !== undefined) clearTimeout(scrollSyncTimer);
-  scrollSyncTimer = setTimeout(() => {
-    programmaticScroll = false;
-  }, 180);
 }
 
-function commitIndex(nextRaw: number, scroll = true): void {
+function commitIndex(nextRaw: number): void {
   if (pageCount.value <= 0) return;
   const previous = activeIndex.value;
   const next = clampCarouselIndex(nextRaw, props.items.length, props.loop, perView.value);
@@ -100,7 +104,6 @@ function commitIndex(nextRaw: number, scroll = true): void {
     emit('update:modelValue', next);
     emit('change', next);
   }
-  if (scroll) scrollToSlide(next);
 }
 
 function step(delta: number): void {
@@ -116,25 +119,21 @@ function step(delta: number): void {
 }
 
 function onViewportScroll(): void {
-  if (programmaticScroll) return;
   const viewport = viewportRef.value;
-  if (!viewport || pageCount.value <= 1) return;
+  const last = pageCount.value - 1;
+  if (!viewport || last <= 0) return;
   const position = props.orientation === 'vertical' ? viewport.scrollTop : viewport.scrollLeft;
-  let closest = 0;
-  let minDistance = Number.POSITIVE_INFINITY;
-  for (let index = 0; index < pageCount.value; index += 1) {
-    const slide = viewport.children.item(index) as HTMLElement | null;
-    if (!slide) continue;
-    const offset = props.orientation === 'vertical' ? slide.offsetTop : slide.offsetLeft;
-    const distance = Math.abs(offset - position);
-    if (distance < minDistance) {
-      minDistance = distance;
-      closest = index;
-    }
+  // A long smooth scroll crosses other pages. Only direct input can take it over.
+  if (targetOffset !== undefined) {
+    if (Math.abs(position - targetOffset) <= 1) targetOffset = undefined;
+    return;
   }
-  if (closest !== activeIndex.value) {
-    commitIndex(closest, false);
-  }
+  const stride = slideOffset(viewport, last) / last;
+  if (!stride) return;
+  const index = Math.max(0, Math.min(last, Math.round(position / stride)));
+  if (index === activeIndex.value) return;
+  scrolledIndex = index;
+  commitIndex(index);
 }
 
 function onKeyDown(event: KeyboardEvent): void {
@@ -166,6 +165,7 @@ function onKeyDown(event: KeyboardEvent): void {
 
 function markPointerFocus(event: PointerEvent): void {
   const target = event.currentTarget as HTMLElement;
+  if (target === viewportRef.value) targetOffset = undefined;
   target.dataset.neoverseFocusOrigin = 'pointer';
   markPointerModality(target.ownerDocument);
 }
@@ -208,10 +208,12 @@ function onVisibilityChange(): void {
 }
 
 watch(
-  () => props.modelValue,
-  (next) => {
-    if (next !== undefined) scrollToSlide(activeIndex.value);
+  [activeIndex, () => props.orientation],
+  ([index]) => {
+    if (index !== scrolledIndex) scrollToSlide(index);
+    scrolledIndex = undefined;
   },
+  { flush: 'post' },
 );
 
 watch(
@@ -231,7 +233,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearAutoplay();
-  if (scrollSyncTimer !== undefined) clearTimeout(scrollSyncTimer);
   if (typeof document !== 'undefined') {
     document.removeEventListener('visibilitychange', onVisibilityChange);
   }
@@ -259,6 +260,7 @@ onBeforeUnmount(() => {
         tabindex="0"
         :style="{ '--ui-carousel-slides-per-view': String(perView) }"
         @scroll.passive="onViewportScroll"
+        @wheel.passive="targetOffset = undefined"
         @keydown="onKeyDown"
         @pointerdown="markPointerFocus"
         @blur="clearPointerFocus"

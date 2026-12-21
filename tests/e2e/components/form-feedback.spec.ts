@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test';
 import {
   adapters,
   chooseSearchFilter,
+  controlledPanel,
   expect,
   expectSearchResults,
   formValues,
@@ -218,6 +219,30 @@ test.describe('form feedback', () => {
       await page.keyboard.press('Tab');
       await expect(input).toBeFocused();
       await expect(field).toHaveCSS('outline-style', 'solid');
+    });
+
+    test(`${adapter.name}: adjacent multi-select choices stay separate and toggle independently`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(adapter.url('dark', 'forms-multiselect'));
+      const picker = page.locator(
+        adapter.name === 'Vue' ? '#forms-multiselect' : '[data-react-adapter="UiMultiSelect"]',
+      );
+      const input = picker.getByRole('combobox');
+      await input.press('ArrowDown');
+      const options = (await controlledPanel(input)).getByRole('option');
+      const first = options.nth(0);
+      const second = options.nth(1);
+      await expect(first).toHaveAttribute('aria-selected', 'true');
+      if ((await second.getAttribute('aria-selected')) === 'false') await second.click();
+      await expect(second).toHaveAttribute('aria-selected', 'true');
+      const firstBottom = await first.evaluate((node) => node.getBoundingClientRect().bottom);
+      const secondTop = await second.evaluate((node) => node.getBoundingClientRect().top);
+      expect(secondTop).toBeGreaterThan(firstBottom);
+      await second.click();
+      await expect(first).toHaveAttribute('aria-selected', 'true');
+      await expect(second).toHaveAttribute('aria-selected', 'false');
     });
 
     test(`${adapter.name}: a code input advances without a pointer ring and keeps the Tab ring`, async ({

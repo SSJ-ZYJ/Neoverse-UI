@@ -604,7 +604,7 @@ test.describe('navigation', () => {
     await page.goto('/?theme=dark&material=glass&lang=en#controls-button');
     const toggle = page.locator('button[aria-controls="design-lab-navigation"]');
     if (hasTouch) await toggle.tap();
-    const explorer = page.locator('.playground-explorer');
+    const explorer = page.locator('#design-lab-navigation .playground-explorer');
     const plate = explorer.locator('.ui-navigation-selection[data-ready="true"]');
     const active = explorer.locator('a[href="#controls-button"]');
     const inactive = explorer.locator('a[href="#controls-icon-button"]');
@@ -633,7 +633,7 @@ test.describe('navigation', () => {
     test.skip(testInfo.project.name === 'mobile', 'The Explorer is a drawer on touch layouts.');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/?theme=light&lang=en#controls-button');
-    const explorer = page.locator('.playground-explorer');
+    const explorer = page.locator('#design-lab-navigation .playground-explorer');
     const indicator = explorer.locator('.ui-navigation-selection');
     const alignment = () =>
       explorer.evaluate((root) => {

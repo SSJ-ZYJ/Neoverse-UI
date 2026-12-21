@@ -82,7 +82,7 @@ test('foundation and comparison entries open the docs canvas without stage inspe
 
 test('the Select specimen centers its trigger in the stage', async ({ page }) => {
   await page.goto('/?theme=light&lang=en#forms-select', { waitUntil: 'domcontentloaded' });
-  const content = page.locator('.playground-stage__specimen-content');
+  const content = page.locator('#forms-select [data-playground-preview-enter]');
   const trigger = page.locator('[data-form-select]');
   await expect(trigger).toBeVisible();
   const [contentBox, triggerBox] = await Promise.all([

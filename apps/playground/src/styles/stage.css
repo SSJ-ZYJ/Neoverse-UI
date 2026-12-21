@@ -139,9 +139,8 @@ html[data-startup-background='optical'] [data-playground-startup] .playground-sh
   padding-block: var(--neoverse-space-8);
 }
 
-/* Move only the ready preview. An opacity fade would isolate nested Glass,
-   and the keyed route already replaces rather than overlays the previous page. */
-[data-playground-view='shell'] [data-playground-preview-enter] {
+/* A direct or cached preview has no outgoing placeholder to crossfade. */
+[data-playground-view='shell'] [data-playground-preview-enter='move'] {
   animation: playground-specimen-enter var(--neoverse-motion-spatial-duration)
     var(--neoverse-motion-spatial-easing) backwards;
 }
@@ -184,7 +183,7 @@ html[data-startup-background='optical'] [data-playground-startup] .playground-sh
 
 @media (prefers-reduced-motion: reduce) {
   .playground-stage__heading,
-  [data-playground-view='shell'] [data-playground-preview-enter] {
+  [data-playground-view='shell'] [data-playground-preview-enter='move'] {
     animation: none;
   }
 

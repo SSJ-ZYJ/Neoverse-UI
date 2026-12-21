@@ -282,11 +282,17 @@ keyboard navigation, and tab-to-panel associations.
   `role="treeitem"`, `role="group"`, roving `tabindex`, arrow/Home/End/Enter/Space/
   `*` sibling-expand, and single-character typeahead) with controlled or uncontrolled
   `expandedIds` and `selectedIds`, optional hierarchy lines (`showLines`), and
-  single/multiple/none selection modes in both Vue and React.
+  single/multiple/none selection modes in both Vue and React. Expanding or
+  collapsing a branch animates its height unless reduced motion is requested.
+  Closing descendants stop accepting input immediately. Toggling a branch
+  keeps keyboard focus on its tree item without changing the selection.
 - `UiCarousel` uses CSS scroll-snap (`scroll-snap-type`) with touch/pointer swipe
   synchronization, prev/next controls, pagination indicators, RTL-aware keyboard
   navigation, configurable `slidesPerView`, and optional autoplay that pauses on
   hover, focus, hidden documents, and `prefers-reduced-motion: reduce`.
+  With `loop`, Next on the last page returns to the first page and Previous
+  on the first returns to the last. Intermediate scroll positions do not
+  replace the requested page during navigation.
 - `UiFileUpload` handles native file selection, drag-and-drop, client-side
   validation (`accept`, `maxSize`, `maxFiles`), and status/progress rendering
   (reusing `UiProgress`) while leaving network upload transport to the consumer.
@@ -686,11 +692,13 @@ own body blur and optical edge.
 
 The ordinary Design Lab shell and its Stage use a flat semantic canvas by default. A persisted stage-background control repaints only the centre column with the existing Playground field tokens — solid, tint, gradient or optical — so a component can be judged against a coloured or textured backdrop without opening the isolated frame; every other shell contract keeps the flat default. Docs entries always paint the flat canvas: the background picker, zoom, move handle and Inspector belong to component inspection and are absent from the reading canvas. The centre column keeps its heading and description and scrolls as one document. The overview's Preview material choice uses the same preference record, so a reload keeps the selected tier. A stage specimen route mounts exactly the preview declared by that catalogue entry. The keyed Stage section owns the deep-link anchor and focus target; leaving the route unmounts the instance. A preview may be a single Vue adapter or a deliberately composed scene. It does not select children from a gallery or use CSS to hide sibling specimens.
 
-When an Explorer destination mounts, the stage and docs canvases both use the
-spatial motion role for the incoming preview. The entrance starts after its
-lazy preview is ready, so a loading placeholder never consumes it. The old
-page is removed immediately; translating the incoming preview without fading
-it keeps the Glass backdrop intact. Reduced motion skips the entrance.
+The startup skeleton fades over the mounted workspace without dimming the
+canvas. A slow stage or docs preview crossfades its skeleton and content in
+the same grid slot. The incoming preview sets the scroll height immediately;
+the outgoing skeleton cannot intercept input. Both handoffs use the standard
+duration and symmetric easing, then release opacity so nested Glass can sample
+the backdrop. Direct and cached previews keep their spatial entrance. Reduced
+motion skips the handoffs and the entrance.
 
 The Stage background picker uses the shared SegmentedControl with
 `surface="glass-elevated"`. The Playground defines the backdrop presets, not

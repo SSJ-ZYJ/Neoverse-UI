@@ -4,7 +4,7 @@
     --neoverse-slider-track-radius: var(--neoverse-radius-pill);
     --neoverse-slider-track-background: var(--neoverse-effect-meter-track);
     --neoverse-slider-track-shadow: none;
-    --neoverse-slider-fill-background: var(--neoverse-effect-meter-fill);
+    --neoverse-slider-fill-background: var(--neoverse-control-selection-neutral-fill);
     --neoverse-slider-fill-sheen: none;
     --neoverse-slider-hit-size: var(--neoverse-space-7);
     --neoverse-slider-fill-disabled-background: var(--neoverse-color-action-disabled);

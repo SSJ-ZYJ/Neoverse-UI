@@ -60,7 +60,7 @@
       --neoverse-combobox-popover-inline-size,
       var(--neoverse-overlay-inline-size, auto)
     );
-    gap: 0;
+    gap: var(--neoverse-space-1);
     max-block-size: var(--neoverse-combobox-popover-max-block-size);
     overflow: auto;
     padding: var(--neoverse-space-1);

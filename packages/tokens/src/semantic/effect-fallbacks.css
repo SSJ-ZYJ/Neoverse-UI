@@ -35,6 +35,7 @@
       --neoverse-material-glass-subtle-filter: none;
       --neoverse-material-glass-elevated-filter: none;
       --neoverse-glass-readable-filter: none;
+      --neoverse-form-control-filter: none;
       --neoverse-form-control-rest-fill: var(--neoverse-material-glass-base-tint);
       --neoverse-reading-plate-glass-fill: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-neutral-base: var(--neoverse-material-glass-base-tint);
@@ -79,6 +80,7 @@
       --neoverse-material-glass-subtle-filter: none;
       --neoverse-material-glass-elevated-filter: none;
       --neoverse-glass-readable-filter: none;
+      --neoverse-form-control-filter: none;
       --neoverse-form-control-rest-fill: var(--neoverse-material-glass-base-tint);
       --neoverse-reading-plate-glass-fill: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-neutral-base: var(--neoverse-material-glass-base-tint);
