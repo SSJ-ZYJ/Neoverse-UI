@@ -37,27 +37,22 @@
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-primary);
       --neoverse-button-hover-tone: var(--neoverse-material-solid-primary-hover);
       --neoverse-button-press-tone: var(--neoverse-material-solid-primary-press);
-      color: var(--neoverse-material-solid-primary-text);
     }
 
     :where(:scope, :scope *).material-recipe-auto.ui-button--danger {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-danger);
-      color: var(--neoverse-material-solid-danger-text);
     }
 
     :where(:scope, :scope *).material-recipe-auto.ui-button--success {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-success);
-      color: var(--neoverse-material-solid-success-text);
     }
 
     :where(:scope, :scope *).material-recipe-auto.ui-button--warning {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-warning);
-      color: var(--neoverse-material-solid-warning-text);
     }
 
     :where(:scope, :scope *).material-recipe-auto.ui-button--accent {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-accent);
-      color: var(--neoverse-material-solid-accent-text);
     }
 
     /* Reset filled variant ink alongside the disabled plate so primary/semantic
@@ -69,10 +64,10 @@
         .ui-button--success,
         .ui-button--warning,
         .ui-button--accent
-      ):is(:disabled, [aria-disabled='true']) {
+      ):is(:disabled, [aria-disabled='true']):not([data-loading]) {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-disabled);
       --neoverse-solid-plate-shadow: none;
-      color: var(--neoverse-color-text-primary);
+      --button-foreground: var(--neoverse-color-text-primary);
     }
 
     :where(:scope, :scope *).material-recipe-auto.ui-button--ghost {
@@ -132,42 +127,37 @@
         --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-control-shadow);
         --neoverse-button-hover-tone: var(--neoverse-material-frosted-primary-hover);
         --neoverse-button-press-tone: var(--neoverse-material-frosted-primary-press);
-        color: var(--neoverse-material-frosted-primary-text);
       }
 
       &.ui-button--danger {
         --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-danger);
         --neoverse-frosted-plate-fallback: var(--neoverse-material-solid-danger);
         --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-control-shadow);
-        color: var(--neoverse-material-solid-danger-text);
       }
 
       &.ui-button--success {
         --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-success);
         --neoverse-frosted-plate-fallback: var(--neoverse-material-solid-success);
         --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-control-shadow);
-        color: var(--neoverse-material-solid-success-text);
       }
 
       &.ui-button--warning {
         --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-warning);
         --neoverse-frosted-plate-fallback: var(--neoverse-material-solid-warning);
         --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-control-shadow);
-        color: var(--neoverse-material-solid-warning-text);
       }
 
       &.ui-button--accent {
         --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-accent);
         --neoverse-frosted-plate-fallback: var(--neoverse-material-solid-accent);
         --neoverse-frosted-plate-shadow: var(--neoverse-material-frosted-control-shadow);
-        color: var(--neoverse-material-solid-accent-text);
       }
 
-      &:is(:disabled, [aria-disabled='true']) {
+      &:is(:disabled, [aria-disabled='true']):not([data-loading]) {
         --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-disabled-fill);
         --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-group-fallback);
         --neoverse-frosted-plate-shadow: none;
-        color: var(--neoverse-color-text-primary);
+        --button-foreground: var(--neoverse-color-text-primary);
       }
     }
 

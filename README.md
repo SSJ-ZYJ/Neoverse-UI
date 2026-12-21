@@ -112,7 +112,7 @@ The current source exposes the same **64 components** in both frameworks:
 | Terminal | `UiTerminalSurface`, `UiTerminalTranscript`, `UiTerminalLine`, `UiTerminalPrompt`, `UiTerminalEcho` |
 | Scroll and presence | `UiScrollbar`, `UiScrollArea`, `UiPresence` |
 
-Buttons use `primary`, `secondary` and `ghost`; sizes are `sm`, `md` and `lg`. Forms support disabled, read-only and validation states. Menus and segmented controls support keyboard navigation.
+`UiButton`, `UiAction` and `UiIconButton` share seven variants: `primary`, `secondary`, `ghost`, `danger`, `success`, `warning` and `accent`. Use `size="sm"`, `"md"` or `"lg"` for matching heights. The theme supplies the label and icon colors; no application text-color overrides are needed. Forms support disabled, read-only and validation states. Menus and segmented controls support keyboard navigation.
 
 ## Theme
 

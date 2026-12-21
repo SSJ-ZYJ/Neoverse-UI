@@ -23,15 +23,15 @@
   --neoverse-material-solid-selection: #354a62;
   --neoverse-material-solid-selection-text: var(--neoverse-color-text-primary);
   --neoverse-material-solid-primary: #63b6ed;
-  --neoverse-material-solid-primary-text: var(--neoverse-color-neutral-950);
+  --neoverse-material-solid-primary-text: var(--neoverse-control-primary-foreground);
   --neoverse-material-solid-danger: var(--neoverse-color-status-danger);
-  --neoverse-material-solid-danger-text: var(--neoverse-color-status-danger-foreground);
+  --neoverse-material-solid-danger-text: var(--neoverse-control-danger-foreground);
   --neoverse-material-solid-success: var(--neoverse-color-status-success);
-  --neoverse-material-solid-success-text: var(--neoverse-color-status-success-foreground);
+  --neoverse-material-solid-success-text: var(--neoverse-control-success-foreground);
   --neoverse-material-solid-warning: var(--neoverse-color-status-warning);
-  --neoverse-material-solid-warning-text: var(--neoverse-color-status-warning-foreground);
+  --neoverse-material-solid-warning-text: var(--neoverse-control-warning-foreground);
   --neoverse-material-solid-accent: var(--neoverse-color-accent-tertiary-filled);
-  --neoverse-material-solid-accent-text: var(--neoverse-color-accent-tertiary-foreground);
+  --neoverse-material-solid-accent-text: var(--neoverse-control-accent-foreground);
   --neoverse-material-solid-divider: #3a4e64;
   --neoverse-material-solid-field-edge: #899fb5;
   --neoverse-material-solid-focus: var(--neoverse-color-blue-300);
@@ -75,7 +75,7 @@
   --neoverse-material-frosted-hover: rgb(220 235 251 / 8%);
   --neoverse-material-frosted-press: rgb(220 235 251 / 15%);
   --neoverse-material-frosted-primary-fallback: #66b8ee;
-  --neoverse-material-frosted-primary-text: var(--neoverse-color-neutral-950);
+  --neoverse-material-frosted-primary-text: var(--neoverse-control-primary-foreground);
   --neoverse-material-frosted-primary-hover: rgb(255 255 255 / 14%);
   --neoverse-material-frosted-primary-press: rgb(0 0 0 / 12%);
   --neoverse-material-frosted-selection: rgb(64 88 115 / 78%);
@@ -173,7 +173,6 @@
     --neoverse-effect-choice-selected-inset-shadow-dark
   );
   --neoverse-effect-choice-selected-foreground: var(--neoverse-color-blue-300);
-  --neoverse-effect-choice-selected-hover-foreground: var(--neoverse-color-blue-200);
   --neoverse-effect-choice-filled-field: var(--neoverse-effect-choice-filled-field-dark);
   --neoverse-effect-choice-filled-field-opaque: var(
     --neoverse-effect-choice-filled-field-dark-opaque
@@ -367,7 +366,9 @@
   --neoverse-control-active-border: transparent;
   --neoverse-control-active-highlight: var(--neoverse-effect-selection-highlight);
   --neoverse-control-active-shadow: var(--neoverse-effect-selection-shadow);
-  --neoverse-control-primary-foreground: #081324;
+  --neoverse-control-primary-foreground: var(--neoverse-color-neutral-950);
+  --neoverse-control-secondary-foreground: var(--neoverse-color-neutral-200);
+  --neoverse-control-danger-foreground: var(--neoverse-color-status-danger-foreground);
   /* Leave room for pale blue text over bright samples without flattening the dark canvas. */
   --neoverse-navigation-item-tone: contrast(0.32) brightness(0.34);
   --neoverse-navigation-item-active-background: linear-gradient(
@@ -382,7 +383,6 @@
   --neoverse-navigation-item-active-press-background: var(
     --neoverse-navigation-item-active-background
   );
-  --neoverse-navigation-item-active-foreground: var(--neoverse-color-blue-200);
   --neoverse-navigation-item-active-shadow:
     var(--neoverse-effect-choice-selected-inset-shadow-dark), var(--neoverse-shadow-control);
   --neoverse-navigation-item-active-fill: color-mix(
@@ -407,7 +407,6 @@
   );
   /* Standalone page numbers have no tinted track to lift a dark sample.
      Share the Dock palette and tone, keeping each plate's own geometry and depth. */
-  --neoverse-pagination-current-foreground: var(--neoverse-navigation-item-active-foreground);
   --neoverse-pagination-current-background-image: var(--neoverse-navigation-item-active-background);
   --neoverse-pagination-current-background-color: var(--neoverse-navigation-item-active-fill);
   --neoverse-pagination-current-hover-background-image: var(
@@ -423,7 +422,6 @@
     --neoverse-navigation-item-active-press-fill
   );
   --neoverse-pagination-current-filter: var(--neoverse-navigation-item-filter);
-  --neoverse-control-segmented-active-foreground: var(--neoverse-navigation-item-active-foreground);
   --neoverse-control-segmented-active-background: var(--neoverse-navigation-item-active-background);
   --neoverse-control-segmented-active-fill: var(--neoverse-navigation-item-active-fill);
   --neoverse-control-segmented-active-hover-background: var(
@@ -444,10 +442,6 @@
   --neoverse-control-primary-border: #869cc8;
   --neoverse-control-button-border: #566b8b;
   --neoverse-control-primary-shadow: var(--neoverse-effect-primary-rest-shadow);
-  --neoverse-control-secondary-active-foreground: var(--neoverse-color-text-primary);
-  --neoverse-control-ghost-foreground: var(--neoverse-color-text-muted);
-  --neoverse-control-ghost-hover-foreground: var(--neoverse-color-text-primary);
-  --neoverse-control-ghost-active-foreground: var(--neoverse-color-text-primary);
   --neoverse-control-ghost-border: transparent;
   --neoverse-control-ghost-hover-background: rgb(112 141 183 / var(--neoverse-effect-strength-22));
   --neoverse-control-ghost-active-background: rgb(74 99 140 / var(--neoverse-effect-strength-22));
@@ -481,7 +475,6 @@
   --neoverse-control-button-edge-hover: var(--neoverse-effect-command-hover-shadow);
   --neoverse-control-button-edge-refraction-opacity: 0.46;
   --neoverse-control-primary-hover-shadow: var(--neoverse-effect-primary-hover-shadow);
-  --neoverse-control-secondary-hover-foreground: var(--neoverse-color-text-primary);
 
   --neoverse-control-button-edge-carrier: var(--neoverse-effect-command-edge-carrier);
   --neoverse-control-button-refraction-gradient: var(--neoverse-effect-button-edge-field);

@@ -462,6 +462,8 @@ const segOptions = computed(() => [
             <UiButton size="sm" variant="secondary" data-state-btn="secondary">Secondary</UiButton>
             <UiButton size="sm" variant="danger" data-state-btn="danger">Danger</UiButton>
             <UiButton size="sm" variant="success" data-state-btn="success">Success</UiButton>
+            <UiButton size="sm" variant="warning" data-state-btn="warning">Warning</UiButton>
+            <UiButton size="sm" variant="accent" data-state-btn="accent">Accent</UiButton>
             <UiButton size="sm" variant="ghost" data-state-btn="ghost">Ghost</UiButton>
             <UiButton size="sm" variant="secondary" disabled data-state-btn="disabled"
               >Disabled</UiButton

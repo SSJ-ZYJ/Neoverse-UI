@@ -34,7 +34,8 @@
       --selection-hit-inset: max(
         calc(-1 * var(--neoverse-control-touch-hit-area)),
         calc(
-          var(--selection-hit-gap) / -2 -
+          var(--selection-hit-gap) /
+          -2 -
           var(--selection-hit-border, var(--neoverse-border-width-none))
         )
       );
@@ -143,23 +144,6 @@
       var(--neoverse-control-selection-neutral-press-wash),
       var(--neoverse-control-selection-neutral-press-wash)
     );
-  }
-
-  @media (hover: hover) and (forced-colors: none) {
-    @scope (.material-glass-scope) {
-      :is(
-          .ui-segmented-control:not(.material-frosted) .ui-segmented-control__option--active,
-          .ui-tabs:not([data-variant='underline'])
-            .ui-tabs__list:not(.material-frosted)
-            > .ui-tabs__tab--active,
-          .ui-pagination__button--current
-        ):hover:not(:active, :disabled, [aria-disabled='true']) {
-        color: var(
-          --neoverse-effect-choice-selected-hover-foreground,
-          var(--neoverse-effect-choice-selected-foreground)
-        );
-      }
-    }
   }
 
   :where(.ui-tabs__list, .ui-segmented-control) {

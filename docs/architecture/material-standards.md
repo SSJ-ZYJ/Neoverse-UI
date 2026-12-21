@@ -679,6 +679,14 @@ or hit testing. Disabled and loading controls keep the resting tint and dim only
 their content. Ghost and `surface="none"` do not own a material plate; they
 paint only a local neutral wash on hover or press.
 
+Button, Action, IconButton and overlay triggers share one foreground per variant
+and theme across materials. Hover, press and loading keep the resting label and
+icon color. Unplated actions use neutral text; disabled Solid and Frosted plates
+use their neutral foreground. Application resets for native buttons and links
+do not replace these colors. Forced colors retain the system palette.
+In Dark Glass, segmented options and tabs use the same selected text color;
+hover changes the plate, not the label.
+
 The sampled plate, tint, and glass rim use the button's outer radius, including
 circular icon buttons. The rim replaces the painted stroke; reduced transparency,
 forced colors, and browsers without backdrop filters retain a fallback boundary.

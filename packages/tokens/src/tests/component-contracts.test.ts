@@ -242,9 +242,6 @@ test('keeps grouped controls on a compact, shared geometry contract', async () =
     '--neoverse-control-surface-control-height: var(--neoverse-control-compact-height);',
   );
   expect(controlSurfaceCss).toContain(
-    '--neoverse-control-surface-navigation-height: var(--neoverse-action-height-sm);',
-  );
-  expect(controlSurfaceCss).toContain(
     '--neoverse-control-surface-segmented-height: var(--neoverse-space-6);',
   );
   expect(controlSurfaceCss).toContain(

@@ -7,7 +7,7 @@
     /* Grouped navigation keeps destination-sized rhythm while embedded
        segmented controls stay compact. The surface owns this relationship so
        consumers do not need to force both control families to one height. */
-    --neoverse-control-surface-navigation-height: var(--neoverse-action-height-sm);
+    --neoverse-control-surface-navigation-height: var(--neoverse-control-compact-height);
     /* Embedded language options retain the 0.2.0 footprint independently of
        the larger standalone compact-control baseline. */
     --neoverse-control-surface-segmented-height: var(--neoverse-space-6);

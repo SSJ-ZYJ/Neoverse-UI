@@ -36,6 +36,9 @@
 
     --neoverse-control-danger-background: var(--neoverse-effect-danger-rest-field);
     --neoverse-control-danger-foreground: var(--neoverse-color-status-danger-foreground);
+    --neoverse-control-success-foreground: var(--neoverse-color-status-success-foreground);
+    --neoverse-control-warning-foreground: var(--neoverse-color-status-warning-foreground);
+    --neoverse-control-accent-foreground: var(--neoverse-color-neutral-950);
     --neoverse-control-danger-hover-background: var(--neoverse-effect-danger-hover-field);
     --neoverse-control-danger-active-background: var(--neoverse-color-status-danger);
     --neoverse-control-button-accent-tone: var(--neoverse-color-accent-tertiary-filled);
@@ -68,7 +71,7 @@
     --neoverse-control-button-active-background: var(--neoverse-effect-command-press-field-light);
     --neoverse-control-button-ghost-active-background:
       var(--neoverse-control-active-background), transparent;
-    /* Ghost feedback changes only the local wash and foreground. */
+    /* Ghost feedback changes only the local wash. */
     --neoverse-control-ghost-border: transparent;
     --neoverse-control-ghost-hover-border: transparent;
     --neoverse-control-ghost-active-border: transparent;
@@ -80,11 +83,11 @@
 
     /* Button-only foreground and filter states. */
     --neoverse-control-secondary-foreground: var(--neoverse-color-text-secondary);
-    --neoverse-control-secondary-hover-foreground: var(--neoverse-color-text-primary);
-    --neoverse-control-secondary-active-foreground: var(--neoverse-color-text-primary);
-    --neoverse-control-ghost-foreground: var(--neoverse-color-text-secondary);
-    --neoverse-control-ghost-hover-foreground: var(--neoverse-color-text-primary);
-    --neoverse-control-ghost-active-foreground: var(--neoverse-color-text-primary);
+    --neoverse-control-secondary-hover-foreground: var(--neoverse-control-secondary-foreground);
+    --neoverse-control-secondary-active-foreground: var(--neoverse-control-secondary-foreground);
+    --neoverse-control-ghost-foreground: var(--neoverse-control-secondary-foreground);
+    --neoverse-control-ghost-hover-foreground: var(--neoverse-control-ghost-foreground);
+    --neoverse-control-ghost-active-foreground: var(--neoverse-control-ghost-foreground);
     --neoverse-control-button-disabled-opacity: var(--neoverse-effect-disabled-content-opacity);
     --neoverse-control-button-hover-glow-opacity: var(--neoverse-effect-hover-opacity);
   }

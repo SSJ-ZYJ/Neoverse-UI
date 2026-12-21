@@ -81,7 +81,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `accessibility/layout-preset-motion.spec.ts` | Application shell, JSON layout, Layout primitives, and Split pane trajectories, shadow clearance, mid-flight reversal, viewport cancellation, and reduced motion in both adapters |
 | `accessibility/layout-schema.spec.ts` | Vue and React schema preset, container layout, allowlisted action, and retained keyboard focus |
 | `accessibility/app-shell.spec.ts` | Page region placement and opt-in stacking, stable form and focus in both adapters, and scoped reflow path clearance, mid-flight reversal and reduced motion |
-| `accessibility/contrast.spec.ts` | WCAG contrast floors for the primary, secondary and muted text roles in both themes |
+| `accessibility/contrast.spec.ts` | WCAG contrast floors for text roles and action variants, stable button and link labels across materials, interaction and host resets |
 | `playground/playground-preview-motion.spec.ts` | Startup and lazy preview fades, ready-preview entrances, stale chunk isolation, failed-preview recovery, browser history, and reduced motion |
 | `playground/playground.spec.ts` | Explorer disclosure and specimen search, theme and layout continuity on reload, preview persistence and reading position, browser history and deep links, drawer focus, responsive shell overflow |
 | `materials/material-switching.spec.ts` | Three-material desktop and touch switching, specimen form/zoom/scroll continuity, last-request-wins, appearance snapshot cleanup, Solid status and selection |

@@ -18,7 +18,10 @@
 
   @scope (.material-glass-scope) {
     .ui-navigation-item.ui-button--ghost {
-      color: var(--navigation-item-glass-foreground, var(--neoverse-control-ghost-foreground));
+      --button-foreground: var(
+        --navigation-item-glass-foreground,
+        var(--neoverse-control-ghost-foreground)
+      );
     }
   }
 
@@ -150,7 +153,7 @@
   /* Persistent selection gets its own hover and press states without a second wash. */
   .ui-navigation-item.ui-navigation-item--active.ui-button--ghost {
     --neoverse-quiet-control-feedback: transparent;
-    color: var(--neoverse-navigation-item-active-foreground);
+    --button-foreground: var(--neoverse-navigation-item-active-foreground);
     background-origin: padding-box;
     background-repeat: no-repeat;
     background-image: var(--neoverse-navigation-item-active-background);
@@ -227,7 +230,7 @@
         .material-recipe-auto,
         [data-surface='none']
       ) {
-      color: var(--neoverse-material-solid-selection-text);
+      --button-foreground: var(--neoverse-material-solid-selection-text);
       background-color: var(--neoverse-navigation-solid-selection-fill);
       background-image: none;
       border-color: transparent;
@@ -252,7 +255,7 @@
           [data-surface='none']
         ) {
         --neoverse-navigation-item-indicator-color: var(--neoverse-control-selection-strong-ink);
-        color: var(--neoverse-control-selection-strong-ink);
+        --button-foreground: var(--neoverse-control-selection-strong-ink);
         background-color: var(--neoverse-control-selection-strong-fill);
       }
     }
@@ -288,7 +291,7 @@
         .material-frosted,
         [data-surface='none']
       ) {
-      color: var(--neoverse-material-frosted-selection-text);
+      --button-foreground: var(--neoverse-material-frosted-selection-text);
       background-color: var(--neoverse-navigation-frosted-selection-fallback);
       background-image: none;
       border-color: transparent;
@@ -328,7 +331,7 @@
           [data-surface='none']
         ) {
         --neoverse-navigation-item-indicator-color: var(--neoverse-control-selection-strong-ink);
-        color: var(--neoverse-control-selection-strong-ink);
+        --button-foreground: var(--neoverse-control-selection-strong-ink);
         background-color: var(--neoverse-control-selection-strong-fill);
       }
     }

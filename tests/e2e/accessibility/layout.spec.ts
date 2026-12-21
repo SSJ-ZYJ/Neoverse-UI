@@ -38,6 +38,18 @@ test.describe('layout', () => {
       expect(shape.zoom).toBe('1');
     }
 
+    for (const [index, size] of ['sm', 'md', 'lg'].entries()) {
+      const row = page.locator(`#controls-button [data-button-size="${size}"]`);
+      const command = await box(row.locator('button:not(.ui-icon-button)'));
+      const link = await box(row.getByRole('link'));
+      const icon = await box(row.locator('.ui-icon-button'));
+      expect(command.height).toBeCloseTo(sizes[index] ?? 0, 0);
+      expect(link).toEqual(command);
+      expect(icon.width).toBe(command.height);
+      expect(icon.height).toBe(command.height);
+      expect((await box(row.locator('.ui-icon-button svg'))).width).toBe(size === 'lg' ? 20 : 16);
+    }
+
     const button = await box(page.locator('#controls-button .ui-button').first());
     expect(button.height).toBeCloseTo(36, 0);
     expect(button.paddingInline).toBeCloseTo(12, 0);
@@ -263,6 +275,19 @@ test('React adapters keep the shared control baseline', async ({ page }) => {
   expect(button.paddingInline).toBeCloseTo(12, 0);
   expect(button.fontSize).toBeCloseTo(14, 0);
   expect(button.zoom).toBe('1');
+  for (const selector of [
+    '[data-react-adapter="UiAction"]',
+    '[data-react-adapter="UiPopover"] .ui-popover__trigger',
+    '[data-react-adapter="UiDropdownMenu"] .ui-dropdown-menu__trigger',
+  ]) {
+    const trigger = await box(page.locator(selector));
+    expect(trigger.height, selector).toBe(button.height);
+    expect(trigger.fontSize, selector).toBe(button.fontSize);
+    expect(trigger.paddingInline, selector).toBe(button.paddingInline);
+  }
+  const icon = await box(page.locator('[data-react-adapter="UiIconButton"]'));
+  expect(icon.width).toBe(button.height);
+  expect(icon.height).toBe(button.height);
 
   const input = await box(page.locator('[data-react-adapter="UiInput"]'));
   expect(input.height).toBeCloseTo(40, 0);

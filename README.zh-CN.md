@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: af9d2e032f0bc8b1bdd9a1954e58ca4604b4da3989902c85c45f1c107b21f532 -->
+<!-- Source-SHA256: 215f36b3d17023c90dd73d4d7187450650fe0f5ec568c95ccdaeae366a18aa16 -->
 
 ## 设计语言
 
@@ -115,7 +115,7 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 | 终端 | `UiTerminalSurface`、`UiTerminalTranscript`、`UiTerminalLine`、`UiTerminalPrompt`、`UiTerminalEcho` |
 | 滚动与出入场 | `UiScrollbar`、`UiScrollArea`、`UiPresence` |
 
-按钮提供 `primary`、`secondary` 与 `ghost`，尺寸为 `sm`、`md` 与 `lg`。表单支持禁用、只读与校验状态。菜单与分段控件支持键盘导航。
+`UiButton`、`UiAction` 与 `UiIconButton` 共享七种变体：`primary`、`secondary`、`ghost`、`danger`、`success`、`warning` 和 `accent`。设置相同的 `size`（`sm`、`md` 或 `lg`）即可对齐高度。文字和图标颜色由主题提供，应用无需自行覆盖。表单支持禁用、只读与校验状态。菜单与分段控件支持键盘导航。
 
 ## 主题
 

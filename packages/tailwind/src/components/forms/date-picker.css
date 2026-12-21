@@ -108,7 +108,7 @@
 
   .ui-date-picker__choices .ui-button[aria-pressed='true']:not(:disabled) {
     background: var(--neoverse-date-picker-day-selected-background);
-    color: var(--neoverse-date-picker-day-selected-foreground);
+    --button-foreground: var(--neoverse-date-picker-day-selected-foreground);
     font-weight: var(--neoverse-font-weight-semibold);
   }
 
