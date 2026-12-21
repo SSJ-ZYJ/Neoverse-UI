@@ -134,7 +134,10 @@
     :where(.ui-table, .neoverse-prose table):is(
         [data-neoverse-glass-renderer='webgl'] *,
         [data-neoverse-glass-renderer='native'] *
-      ):not([data-neoverse-glass-edge-pass='css'], :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *) {
+      ):not(
+        [data-neoverse-glass-edge-pass='css'],
+        :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *
+      ) {
       box-shadow: var(--neoverse-table-elevated-shadow);
     }
 
@@ -142,30 +145,40 @@
       > .ui-table:is(
         [data-neoverse-glass-renderer='webgl'] *,
         [data-neoverse-glass-renderer='native'] *
-      ):not([data-neoverse-glass-edge-pass='css'], :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *) {
+      ):not(
+        [data-neoverse-glass-edge-pass='css'],
+        :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *
+      ) {
       box-shadow: none;
     }
 
     :where(.ui-table, .neoverse-prose table):is(
         [data-neoverse-glass-renderer='webgl'] *,
         [data-neoverse-glass-renderer='native'] *
-      ):not([data-neoverse-glass-edge-pass='css'], :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *):not(:has(> tfoot))
+      ):not(
+        [data-neoverse-glass-edge-pass='css'],
+        :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *
+      ):not(:has(> tfoot))
       > tbody:last-of-type
       > tr:last-child
       > :where(th, td),
     :where(.ui-table, .neoverse-prose table):is(
         [data-neoverse-glass-renderer='webgl'] *,
         [data-neoverse-glass-renderer='native'] *
-      ):not([data-neoverse-glass-edge-pass='css'], :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *)
+      ):not(
+        [data-neoverse-glass-edge-pass='css'],
+        :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *
+      )
       > tfoot:last-of-type
       > tr:last-child
       > :where(th, td),
     :where(.ui-table, .neoverse-prose table):is(
         [data-neoverse-glass-renderer='webgl'] *,
         [data-neoverse-glass-renderer='native'] *
-      ):not([data-neoverse-glass-edge-pass='css'], :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *):not(
-        :has(> :is(tbody, tfoot))
-      )
+      ):not(
+        [data-neoverse-glass-edge-pass='css'],
+        :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *
+      ):not(:has(> :is(tbody, tfoot)))
       > thead:last-of-type
       > tr:last-child
       > :where(th, td) {

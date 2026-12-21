@@ -45,7 +45,9 @@ const segmentStyle = computed(() => ({
 
 onMounted(() => {
   if (optionsElement.value) {
-    detachSlider = attachSegmentedControlSlider(optionsElement.value, { focusOnRelease: focusElement });
+    detachSlider = attachSegmentedControlSlider(optionsElement.value, {
+      focusOnRelease: focusElement,
+    });
   }
 });
 onBeforeUnmount(() => detachSlider?.());

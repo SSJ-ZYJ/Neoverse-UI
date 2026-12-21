@@ -409,7 +409,10 @@
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
-      ):not(.ui-button):is([data-neoverse-glass-edge-pass='css'], [data-neoverse-glass-edge-pass='css'] *)::before {
+      ):not(.ui-button):is(
+        [data-neoverse-glass-edge-pass='css'],
+        [data-neoverse-glass-edge-pass='css'] *
+      )::before {
       display: block;
     }
 
@@ -460,7 +463,10 @@
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
-      ):not(.ui-button):is([data-neoverse-glass-edge-pass='css'], [data-neoverse-glass-edge-pass='css'] *):not(:focus-visible),
+      ):not(.ui-button):is(
+        [data-neoverse-glass-edge-pass='css'],
+        [data-neoverse-glass-edge-pass='css'] *
+      ):not(:focus-visible),
     :is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,

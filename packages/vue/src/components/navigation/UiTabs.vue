@@ -25,7 +25,11 @@ onMounted(() => {
       track.value,
       indicator.value,
       '[role="tab"][aria-selected="true"]',
-      { draggable: true, optionSelector: '[role="tab"]:not(:disabled)', focusOnRelease: focusElement },
+      {
+        draggable: true,
+        optionSelector: '[role="tab"]:not(:disabled)',
+        focusOnRelease: focusElement,
+      },
     );
   }
 });

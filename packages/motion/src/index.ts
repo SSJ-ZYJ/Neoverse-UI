@@ -21,6 +21,8 @@ export {
 } from './foundation/motion-tokens.js';
 export { prefersReducedMotion } from './foundation/reduced-motion.js';
 export { syncCaretFlight } from './layout/caret-flight.js';
+export type { ControlSurfaceIndicatorOptions } from './layout/control-surface-indicator.js';
+export { attachControlSurfaceIndicator } from './layout/control-surface-indicator.js';
 export type {
   LayoutHandoffHandle,
   LayoutHandoffOptions,
@@ -59,8 +61,6 @@ export {
   scopedLayoutStaticAttribute,
 } from './layout/scoped-layout-reflow.js';
 export { attachSegmentedControlSlider } from './layout/segmented-control-slider.js';
-export type { ControlSurfaceIndicatorOptions } from './layout/control-surface-indicator.js';
-export { attachControlSurfaceIndicator } from './layout/control-surface-indicator.js';
 export type { SelectionIndicatorOptions } from './layout/selection-indicator.js';
 export { attachSelectionIndicator } from './layout/selection-indicator.js';
 export type { SelectionPlateOptions } from './layout/selection-plate.js';
