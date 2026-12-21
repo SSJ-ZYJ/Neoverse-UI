@@ -27,10 +27,10 @@
     }
 
     :is(
-        .ui-tabs__list,
-        .ui-segmented-control__options,
-        .ui-dock > .ui-control-surface__group--primary
-      ) {
+      .ui-tabs__list,
+      .ui-segmented-control__options,
+      .ui-dock > .ui-control-surface__group--primary
+    ) {
       --selection-hit-inset: max(
         calc(-1 * var(--neoverse-control-touch-hit-area)),
         calc(
@@ -158,19 +158,19 @@
 
   @scope (.material-solid-scope) {
     :where(:scope, :scope *):where(
-        .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
-        .ui-tabs__tab,
-        .ui-pagination__button,
-        .ui-breadcrumb__link,
-        .ui-input-number__step,
-        .ui-toast__dismiss,
-        .ui-image-preview__button,
-        .ui-command__close,
-        .ui-command__option,
-        .ui-dropdown-menu__item,
-        .ui-context-menu__item,
-        .ui-select__option
-      ) {
+      .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
+      .ui-tabs__tab,
+      .ui-pagination__button,
+      .ui-breadcrumb__link,
+      .ui-input-number__step,
+      .ui-toast__dismiss,
+      .ui-image-preview__button,
+      .ui-command__close,
+      .ui-command__option,
+      .ui-dropdown-menu__item,
+      .ui-context-menu__item,
+      .ui-select__option
+    ) {
       --neoverse-control-ghost-hover-background: var(--neoverse-material-solid-hover);
       --neoverse-control-ghost-active-background: var(--neoverse-material-solid-press);
       --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
@@ -189,9 +189,9 @@
        row, so the focused label, shortcut and marker take the paired selection
        ink instead of their muted or accent colors. */
     :where(:scope, :scope *):where(
-        .ui-dropdown-menu__item,
-        .ui-context-menu__item
-      ):focus-visible:not([data-neoverse-focus-origin='pointer']) {
+      .ui-dropdown-menu__item,
+      .ui-context-menu__item
+    ):focus-visible:not([data-neoverse-focus-origin='pointer']) {
       --neoverse-context-menu-shortcut-foreground: var(--neoverse-material-solid-selection-text);
       --neoverse-context-menu-check-foreground: var(--neoverse-material-solid-selection-text);
       color: var(--neoverse-material-solid-selection-text);
@@ -200,19 +200,19 @@
 
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *):where(
-        .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
-        .ui-tabs__tab,
-        .ui-pagination__button,
-        .ui-breadcrumb__link,
-        .ui-input-number__step,
-        .ui-toast__dismiss,
-        .ui-image-preview__button,
-        .ui-command__close,
-        .ui-command__option,
-        .ui-dropdown-menu__item,
-        .ui-context-menu__item,
-        .ui-select__option
-      ) {
+      .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
+      .ui-tabs__tab,
+      .ui-pagination__button,
+      .ui-breadcrumb__link,
+      .ui-input-number__step,
+      .ui-toast__dismiss,
+      .ui-image-preview__button,
+      .ui-command__close,
+      .ui-command__option,
+      .ui-dropdown-menu__item,
+      .ui-context-menu__item,
+      .ui-select__option
+    ) {
       --neoverse-control-ghost-hover-background: var(--neoverse-material-frosted-hover);
       --neoverse-control-ghost-active-background: var(--neoverse-material-frosted-press);
       --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
@@ -234,9 +234,9 @@
     }
 
     :where(:scope, :scope *):where(
-        .ui-dropdown-menu__item,
-        .ui-context-menu__item
-      ):focus-visible:not([data-neoverse-focus-origin='pointer']) {
+      .ui-dropdown-menu__item,
+      .ui-context-menu__item
+    ):focus-visible:not([data-neoverse-focus-origin='pointer']) {
       --neoverse-context-menu-shortcut-foreground: var(--neoverse-material-frosted-selection-text);
       --neoverse-context-menu-check-foreground: var(--neoverse-material-frosted-selection-text);
       color: var(--neoverse-material-frosted-selection-text);

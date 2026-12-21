@@ -8,28 +8,28 @@
     }
 
     :where(
-        .ui-surface-inset,
-        .ui-input,
-        .ui-textarea,
-        .ui-input-group,
-        .ui-select,
-        .ui-select__popover,
-        .ui-overlay-panel,
-        .ui-disclosure,
-        .ui-table,
-        .ui-choice__control,
-        .ui-notice,
-        .neoverse-prose table,
-        .neoverse-prose details,
-        .neoverse-prose blockquote,
-        .neoverse-prose pre,
-        .neoverse-code-block,
-        .neoverse-prose figure[data-code-block],
-        .neoverse-callout,
-        .neoverse-prose .markdown-alert,
-        .neoverse-prose [data-callout],
-        .neoverse-prose :is(code, kbd):not(pre *)
-      ) {
+      .ui-surface-inset,
+      .ui-input,
+      .ui-textarea,
+      .ui-input-group,
+      .ui-select,
+      .ui-select__popover,
+      .ui-overlay-panel,
+      .ui-disclosure,
+      .ui-table,
+      .ui-choice__control,
+      .ui-notice,
+      .neoverse-prose table,
+      .neoverse-prose details,
+      .neoverse-prose blockquote,
+      .neoverse-prose pre,
+      .neoverse-code-block,
+      .neoverse-prose figure[data-code-block],
+      .neoverse-callout,
+      .neoverse-prose .markdown-alert,
+      .neoverse-prose [data-callout],
+      .neoverse-prose :is(code, kbd):not(pre *)
+    ) {
       --neoverse-material-glass-subtle-background: var(--neoverse-material-glass-base-tint);
       --neoverse-material-glass-elevated-background: var(--neoverse-material-glass-base-tint);
       --neoverse-material-glass-subtle-filter: none;
@@ -53,28 +53,28 @@
     }
 
     :where(
-        .ui-surface-inset,
-        .ui-input,
-        .ui-textarea,
-        .ui-input-group,
-        .ui-select,
-        .ui-select__popover,
-        .ui-overlay-panel,
-        .ui-disclosure,
-        .ui-table,
-        .ui-choice__control,
-        .ui-notice,
-        .neoverse-prose table,
-        .neoverse-prose details,
-        .neoverse-prose blockquote,
-        .neoverse-prose pre,
-        .neoverse-code-block,
-        .neoverse-prose figure[data-code-block],
-        .neoverse-callout,
-        .neoverse-prose .markdown-alert,
-        .neoverse-prose [data-callout],
-        .neoverse-prose :is(code, kbd):not(pre *)
-      ) {
+      .ui-surface-inset,
+      .ui-input,
+      .ui-textarea,
+      .ui-input-group,
+      .ui-select,
+      .ui-select__popover,
+      .ui-overlay-panel,
+      .ui-disclosure,
+      .ui-table,
+      .ui-choice__control,
+      .ui-notice,
+      .neoverse-prose table,
+      .neoverse-prose details,
+      .neoverse-prose blockquote,
+      .neoverse-prose pre,
+      .neoverse-code-block,
+      .neoverse-prose figure[data-code-block],
+      .neoverse-callout,
+      .neoverse-prose .markdown-alert,
+      .neoverse-prose [data-callout],
+      .neoverse-prose :is(code, kbd):not(pre *)
+    ) {
       --neoverse-material-glass-subtle-background: var(--neoverse-material-glass-base-tint);
       --neoverse-material-glass-elevated-background: var(--neoverse-material-glass-base-tint);
       --neoverse-material-glass-subtle-filter: none;

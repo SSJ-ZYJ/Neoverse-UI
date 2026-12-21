@@ -2,13 +2,7 @@ import type { ControlSurfacePreset, SurfacePreset } from '@neoverse-ui/tokens';
 import type { Component } from 'vue';
 
 export type ButtonVariant =
-  | 'primary'
-  | 'secondary'
-  | 'ghost'
-  | 'danger'
-  | 'success'
-  | 'warning'
-  | 'accent';
+  'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'warning' | 'accent';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 export type ButtonType = 'button' | 'submit' | 'reset';
 

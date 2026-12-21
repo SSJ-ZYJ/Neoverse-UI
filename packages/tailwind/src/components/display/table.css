@@ -132,12 +132,12 @@
      selector even when the renderer is outside this material scope. */
   @scope (.material-glass-scope) {
     :where(.ui-table, .neoverse-prose table):is(
-        [data-neoverse-glass-renderer='webgl'] *,
-        [data-neoverse-glass-renderer='native'] *
-      ):not(
-        [data-neoverse-glass-edge-pass='css'],
-        :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *
-      ) {
+      [data-neoverse-glass-renderer='webgl'] *,
+      [data-neoverse-glass-renderer='native'] *
+    ):not(
+      [data-neoverse-glass-edge-pass='css'],
+      :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *
+    ) {
       box-shadow: var(--neoverse-table-elevated-shadow);
     }
 

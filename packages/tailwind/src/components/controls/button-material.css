@@ -10,13 +10,13 @@
     }
 
     :where(:scope, :scope *).material-recipe-auto:is(
-        .ui-button--primary,
-        .ui-button--secondary,
-        .ui-button--danger,
-        .ui-button--success,
-        .ui-button--warning,
-        .ui-button--accent
-      ) {
+      .ui-button--primary,
+      .ui-button--secondary,
+      .ui-button--danger,
+      .ui-button--success,
+      .ui-button--warning,
+      .ui-button--accent
+    ) {
       --neoverse-button-tone-color: transparent;
       --neoverse-button-hover-tone: var(--neoverse-material-solid-hover);
       --neoverse-button-press-tone: var(--neoverse-material-solid-press);
@@ -58,13 +58,13 @@
     /* Reset filled variant ink alongside the disabled plate so primary/semantic
        labels never render white-on-light or dark-on-dark when disabled. */
     :where(:scope, :scope *).material-recipe-auto:is(
-        .ui-button--primary,
-        .ui-button--secondary,
-        .ui-button--danger,
-        .ui-button--success,
-        .ui-button--warning,
-        .ui-button--accent
-      ):is(:disabled, [aria-disabled='true']):not([data-loading]) {
+      .ui-button--primary,
+      .ui-button--secondary,
+      .ui-button--danger,
+      .ui-button--success,
+      .ui-button--warning,
+      .ui-button--accent
+    ):is(:disabled, [aria-disabled='true']):not([data-loading]) {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-disabled);
       --neoverse-solid-plate-shadow: none;
       --button-foreground: var(--neoverse-color-text-primary);
@@ -89,9 +89,9 @@
       }
 
       :where(:scope, :scope *).material-recipe-auto.ui-button:not(.ui-button--ghost):is(
-          :disabled,
-          [aria-disabled='true']
-        ) {
+        :disabled,
+        [aria-disabled='true']
+      ) {
         border-color: GrayText;
         color: GrayText;
       }

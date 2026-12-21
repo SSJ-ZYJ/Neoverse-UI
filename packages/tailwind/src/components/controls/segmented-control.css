@@ -136,8 +136,8 @@
 
   .ui-segmented-control__options:has(
       .ui-segmented-control__option--active:is(:active, [data-neoverse-selection-pressed]):not(
-          :disabled
-        )
+        :disabled
+      )
     )
     .ui-segmented-control__slider,
   .ui-segmented-control__options .ui-segmented-control__slider:is([data-pressed], [data-dragging]) {
@@ -348,8 +348,8 @@
 
     .ui-segmented-control__options:has(
         .ui-segmented-control__option--active:is(:active, [data-neoverse-selection-pressed]):not(
-            :disabled
-          )
+          :disabled
+        )
       )
       .ui-segmented-control__slider,
     .ui-segmented-control__options
@@ -368,10 +368,10 @@
      while the recessed tint and inset cavity shadow carve the track behind
      the embedded thumb. */
     .ui-segmented-control:is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      )[data-surface] {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    )[data-surface] {
       --neoverse-material-shadow: var(--neoverse-control-segmented-shadow);
       border-color: var(--neoverse-control-segmented-border);
       background-image: var(--neoverse-control-segmented-background-image);
@@ -385,10 +385,10 @@
   @scope (.material-scopes) {
     @media (pointer: coarse) {
       .ui-segmented-control:is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ) {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ) {
         overflow: visible;
       }
     }

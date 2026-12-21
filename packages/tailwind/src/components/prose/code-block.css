@@ -287,14 +287,14 @@
       );
 
       &:where(
-          [data-neoverse-glass-renderer='webgl'] *,
-          [data-neoverse-glass-renderer='native'] *
-        ):not(
-          :where(
-            :is(:popover-open, :modal, [data-neoverse-glass-edge-pass='css']),
-            :is(:popover-open, :modal, [data-neoverse-glass-edge-pass='css']) *
-          )
-        ) {
+        [data-neoverse-glass-renderer='webgl'] *,
+        [data-neoverse-glass-renderer='native'] *
+      ):not(
+        :where(
+          :is(:popover-open, :modal, [data-neoverse-glass-edge-pass='css']),
+          :is(:popover-open, :modal, [data-neoverse-glass-edge-pass='css']) *
+        )
+      ) {
         box-shadow: var(--neoverse-surface-inset-ambient-shadow);
       }
     }

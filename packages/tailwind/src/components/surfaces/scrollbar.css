@@ -210,9 +210,9 @@
       }
 
       :where(:scope, :scope *):is(
-          .scrollbar-immersive,
-          .scrollbar-immersive *
-        )::-webkit-scrollbar-thumb {
+        .scrollbar-immersive,
+        .scrollbar-immersive *
+      )::-webkit-scrollbar-thumb {
         background: var(--neoverse-material-solid-field-edge);
         background-clip: padding-box;
         box-shadow: none;
@@ -226,9 +226,9 @@
 
       @media (hover: hover) {
         :where(:scope, :scope *):is(
-            .scrollbar-immersive,
-            .scrollbar-immersive *
-          )::-webkit-scrollbar-thumb:hover {
+          .scrollbar-immersive,
+          .scrollbar-immersive *
+        )::-webkit-scrollbar-thumb:hover {
           background-color: var(--neoverse-color-text-secondary);
         }
 
@@ -238,9 +238,9 @@
       }
 
       :where(:scope, :scope *):is(
-          .scrollbar-immersive,
-          .scrollbar-immersive *
-        )::-webkit-scrollbar-thumb:active {
+        .scrollbar-immersive,
+        .scrollbar-immersive *
+      )::-webkit-scrollbar-thumb:active {
         background-color: var(--neoverse-color-text-primary);
       }
 
@@ -269,9 +269,9 @@
       }
 
       :where(:scope, :scope *):is(
-          .scrollbar-immersive,
-          .scrollbar-immersive *
-        )::-webkit-scrollbar-thumb {
+        .scrollbar-immersive,
+        .scrollbar-immersive *
+      )::-webkit-scrollbar-thumb {
         background: var(--neoverse-material-frosted-border-strong);
         background-clip: padding-box;
         box-shadow: none;
@@ -285,9 +285,9 @@
 
       @media (hover: hover) {
         :where(:scope, :scope *):is(
-            .scrollbar-immersive,
-            .scrollbar-immersive *
-          )::-webkit-scrollbar-thumb:hover {
+          .scrollbar-immersive,
+          .scrollbar-immersive *
+        )::-webkit-scrollbar-thumb:hover {
           background-color: var(--neoverse-color-text-secondary);
         }
 
@@ -297,9 +297,9 @@
       }
 
       :where(:scope, :scope *):is(
-          .scrollbar-immersive,
-          .scrollbar-immersive *
-        )::-webkit-scrollbar-thumb:active {
+        .scrollbar-immersive,
+        .scrollbar-immersive *
+      )::-webkit-scrollbar-thumb:active {
         background-color: var(--neoverse-color-text-primary);
       }
 

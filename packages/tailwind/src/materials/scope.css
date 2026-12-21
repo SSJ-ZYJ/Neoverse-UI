@@ -12,10 +12,10 @@
 
   @scope (.material-scopes) {
     :is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(.ui-button, .ui-segmented-control)[data-neoverse-glass-nesting='inherit'] {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ):not(.ui-button, .ui-segmented-control)[data-neoverse-glass-nesting='inherit'] {
       background: var(--neoverse-material-borrowed, revert-layer);
       border: var(--neoverse-material-borrowed, revert-layer);
       box-shadow: var(--neoverse-material-borrowed, revert-layer);

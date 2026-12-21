@@ -172,14 +172,14 @@
       );
 
       &:where(
-          [data-neoverse-glass-renderer='webgl'] *,
-          [data-neoverse-glass-renderer='native'] *
-        ):not(
-          :where(
-            :is(:popover-open, :modal, [data-neoverse-glass-edge-pass='css']),
-            :is(:popover-open, :modal, [data-neoverse-glass-edge-pass='css']) *
-          )
-        ) {
+        [data-neoverse-glass-renderer='webgl'] *,
+        [data-neoverse-glass-renderer='native'] *
+      ):not(
+        :where(
+          :is(:popover-open, :modal, [data-neoverse-glass-edge-pass='css']),
+          :is(:popover-open, :modal, [data-neoverse-glass-edge-pass='css']) *
+        )
+      ) {
         box-shadow: var(--neoverse-surface-inset-ambient-shadow);
       }
     }
@@ -239,11 +239,11 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     :where(:scope, :scope *):is(
-        .neoverse-callout,
-        .neoverse-prose .markdown-alert,
-        .neoverse-prose [data-callout],
-        .neoverse-prose blockquote[data-alert]
-      ) {
+      .neoverse-callout,
+      .neoverse-prose .markdown-alert,
+      .neoverse-prose [data-callout],
+      .neoverse-prose blockquote[data-alert]
+    ) {
       background: var(--neoverse-callout-solid-background);
       box-shadow: none;
       -webkit-backdrop-filter: none;
@@ -252,11 +252,11 @@
 
     @media (forced-colors: active) {
       :where(:scope, :scope *):is(
-          .neoverse-callout,
-          .neoverse-prose .markdown-alert,
-          .neoverse-prose [data-callout],
-          .neoverse-prose blockquote[data-alert]
-        ) {
+        .neoverse-callout,
+        .neoverse-prose .markdown-alert,
+        .neoverse-prose [data-callout],
+        .neoverse-prose blockquote[data-alert]
+      ) {
         background: Canvas;
         border: var(--neoverse-border-width-thin) solid CanvasText;
       }
@@ -265,11 +265,11 @@
 
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *):is(
-        .neoverse-callout,
-        .neoverse-prose .markdown-alert,
-        .neoverse-prose [data-callout],
-        .neoverse-prose blockquote[data-alert]
-      ) {
+      .neoverse-callout,
+      .neoverse-prose .markdown-alert,
+      .neoverse-prose [data-callout],
+      .neoverse-prose blockquote[data-alert]
+    ) {
       background: var(--neoverse-callout-frosted-fallback);
       border: 0;
       box-shadow: none;
@@ -291,11 +291,11 @@
 
     @media (prefers-reduced-transparency: reduce) {
       :where(:scope, :scope *):is(
-          .neoverse-callout,
-          .neoverse-prose .markdown-alert,
-          .neoverse-prose [data-callout],
-          .neoverse-prose blockquote[data-alert]
-        ) {
+        .neoverse-callout,
+        .neoverse-prose .markdown-alert,
+        .neoverse-prose [data-callout],
+        .neoverse-prose blockquote[data-alert]
+      ) {
         background: var(--neoverse-callout-frosted-fallback);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
@@ -304,11 +304,11 @@
 
     @media (forced-colors: active) {
       :where(:scope, :scope *):is(
-          .neoverse-callout,
-          .neoverse-prose .markdown-alert,
-          .neoverse-prose [data-callout],
-          .neoverse-prose blockquote[data-alert]
-        ) {
+        .neoverse-callout,
+        .neoverse-prose .markdown-alert,
+        .neoverse-prose [data-callout],
+        .neoverse-prose blockquote[data-alert]
+      ) {
         background: Canvas;
         border: var(--neoverse-border-width-thin) solid CanvasText;
         -webkit-backdrop-filter: none;

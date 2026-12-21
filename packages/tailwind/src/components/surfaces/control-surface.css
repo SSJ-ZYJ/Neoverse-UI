@@ -236,10 +236,10 @@
     @media (prefers-reduced-motion: no-preference) {
       /* Compose scale with the transition in the shared Glass utility layer. */
       .ui-control-surface:is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button) {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button) {
         transition:
           var(--neoverse-material-transition), var(--neoverse-control-surface-scale-transition);
       }

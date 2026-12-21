@@ -239,8 +239,8 @@
     }
 
     :is(.ui-tag__action, .ui-tag__remove):focus-visible:not(
-        :where([data-neoverse-focus-origin='pointer'])
-      ) {
+      :where([data-neoverse-focus-origin='pointer'])
+    ) {
       outline-color: Highlight;
     }
   }

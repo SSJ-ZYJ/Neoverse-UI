@@ -31,8 +31,8 @@
     }
 
     :where(.material-recipe-auto.material-role-control):not(
-        :where(.ui-button--ghost, [data-surface='none'])
-      ) {
+      :where(.ui-button--ghost, [data-surface='none'])
+    ) {
       --neoverse-solid-plate-fill: var(
         --neoverse-solid-control-fill,
         var(--neoverse-material-solid-control)
@@ -75,9 +75,9 @@
     }
 
     .material-recipe-auto:not(
-        .ui-button,
-        .ui-segmented-control
-      )[data-neoverse-glass-nesting='inherit'] {
+      .ui-button,
+      .ui-segmented-control
+    )[data-neoverse-glass-nesting='inherit'] {
       background: var(--neoverse-solid-borrowed, revert-layer);
       border: var(--neoverse-solid-borrowed, revert-layer);
       box-shadow: var(--neoverse-solid-borrowed, revert-layer);
@@ -85,12 +85,12 @@
 
     /* Set feedback values on their owners so nested Glass or Frosted never inherits them. */
     :where(:scope, :scope *):where(
-        .ui-input,
-        .ui-input-group,
-        .ui-select,
-        .ui-textarea,
-        .ui-choice__control
-      ) {
+      .ui-input,
+      .ui-input-group,
+      .ui-select,
+      .ui-textarea,
+      .ui-choice__control
+    ) {
       --neoverse-solid-hover-wash: linear-gradient(
         var(--neoverse-material-solid-hover),
         var(--neoverse-material-solid-hover)

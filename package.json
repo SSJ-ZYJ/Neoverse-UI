@@ -4,7 +4,7 @@
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -51,13 +51,13 @@
     "check:test-registry": "bun scripts/gates/check-test-registry.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.6",
-    "@changesets/cli": "3.0.3",
-    "@changesets/parse": "1.0.0",
-    "@playwright/test": "1.65.1",
-    "@types/node": "^24.0.0",
-    "bun-types": "1.4.5",
-    "stylelint": "18.0.0",
+    "@biomejs/biome": "2.6.11",
+    "@changesets/cli": "3.2.0",
+    "@changesets/parse": "1.1.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.19.5",
+    "bun-types": "1.5.0",
+    "stylelint": "18.2.0",
     "typescript": "^5.9.3"
   }
 }

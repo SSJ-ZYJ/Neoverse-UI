@@ -126,8 +126,8 @@
 
     @media (hover: hover) {
       :where(:scope, :scope *).ui-dock.material-recipe-auto:not(
-          [data-neoverse-surface-hover='static']
-        ) {
+        [data-neoverse-surface-hover='static']
+      ) {
         @media (prefers-reduced-motion: no-preference) {
           transition:
             var(--neoverse-control-surface-scale-transition),

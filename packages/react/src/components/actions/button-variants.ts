@@ -1,13 +1,7 @@
 import type { ActionSize } from './action-size.js';
 
 export type ButtonVariant =
-  | 'primary'
-  | 'secondary'
-  | 'ghost'
-  | 'danger'
-  | 'success'
-  | 'warning'
-  | 'accent';
+  'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'warning' | 'accent';
 
 /** Shared button variant classes; the overlay triggers reuse the same mapping. */
 export const buttonVariantClasses: Record<ButtonVariant, string> = {

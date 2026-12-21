@@ -79,7 +79,7 @@ const forwardedAttrs = computed(() => {
         ref="indicator"
         class="ui-control-surface__indicator"
         :class="{ 'ui-control-surface__indicator--selection': props.navigationSelection }"
-        style="visibility: hidden"
+        style="visibility: hidden;"
         :data-ready="indicatorReady"
         aria-hidden="true"
       >

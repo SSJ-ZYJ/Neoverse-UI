@@ -182,10 +182,10 @@
 
   @media (hover: hover) {
     .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:hover:not(
-        :active,
-        :disabled,
-        [aria-disabled='true']
-      ) {
+      :active,
+      :disabled,
+      [aria-disabled='true']
+    ) {
       background-image: var(--neoverse-navigation-item-active-hover-background);
       background-color: var(--neoverse-navigation-item-active-hover-fill);
     }
@@ -209,18 +209,18 @@
 
     @media (hover: hover) {
       .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:hover:not(
-          :active,
-          :disabled,
-          [aria-disabled='true']
-        ) {
+        :active,
+        :disabled,
+        [aria-disabled='true']
+      ) {
         background-color: var(--neoverse-navigation-item-active-hover-fill-opaque);
       }
     }
 
     .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:active:not(
-        :disabled,
-        [aria-disabled='true']
-      ) {
+      :disabled,
+      [aria-disabled='true']
+    ) {
       background-color: var(--neoverse-navigation-item-active-press-fill-opaque);
     }
   }
@@ -229,9 +229,9 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     :where(:scope, :scope *).ui-navigation-item.ui-button--ghost:is(
-        .material-recipe-auto,
-        [data-surface='none']
-      ) {
+      .material-recipe-auto,
+      [data-surface='none']
+    ) {
       --neoverse-control-ghost-foreground: var(
         --neoverse-navigation-rest-foreground,
         var(--neoverse-color-text-secondary)
@@ -239,9 +239,9 @@
     }
 
     :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-        .material-recipe-auto,
-        [data-surface='none']
-      ) {
+      .material-recipe-auto,
+      [data-surface='none']
+    ) {
       --button-foreground: var(--neoverse-material-solid-selection-text);
       background-color: var(--neoverse-navigation-solid-selection-fill);
       background-image: none;
@@ -263,9 +263,9 @@
 
     @media (prefers-contrast: more) {
       :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-          .material-recipe-auto,
-          [data-surface='none']
-        ) {
+        .material-recipe-auto,
+        [data-surface='none']
+      ) {
         --neoverse-navigation-item-indicator-color: var(--neoverse-control-selection-strong-ink);
         --button-foreground: var(--neoverse-control-selection-strong-ink);
         background-color: var(--neoverse-control-selection-strong-fill);
@@ -274,9 +274,9 @@
 
     @media (forced-colors: active) {
       :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-          .material-recipe-auto,
-          [data-surface='none']
-        ) {
+        .material-recipe-auto,
+        [data-surface='none']
+      ) {
         background-color: Canvas;
         background-image: none;
         border-color: Highlight;
@@ -288,10 +288,10 @@
 
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *).ui-navigation-item.ui-button--ghost:is(
-        .material-recipe-auto,
-        .material-frosted,
-        [data-surface='none']
-      ) {
+      .material-recipe-auto,
+      .material-frosted,
+      [data-surface='none']
+    ) {
       --neoverse-control-ghost-foreground: var(
         --neoverse-navigation-rest-foreground,
         var(--neoverse-color-text-secondary)
@@ -299,10 +299,10 @@
     }
 
     :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-        .material-recipe-auto,
-        .material-frosted,
-        [data-surface='none']
-      ) {
+      .material-recipe-auto,
+      .material-frosted,
+      [data-surface='none']
+    ) {
       --button-foreground: var(--neoverse-material-frosted-selection-text);
       background-color: var(--neoverse-navigation-frosted-selection-fallback);
       background-image: none;
@@ -328,20 +328,20 @@
 
     @media (prefers-reduced-transparency: reduce) {
       :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-          .material-recipe-auto,
-          .material-frosted,
-          [data-surface='none']
-        ) {
+        .material-recipe-auto,
+        .material-frosted,
+        [data-surface='none']
+      ) {
         background-color: var(--neoverse-navigation-frosted-selection-fallback);
       }
     }
 
     @media (prefers-contrast: more) {
       :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-          .material-recipe-auto,
-          .material-frosted,
-          [data-surface='none']
-        ) {
+        .material-recipe-auto,
+        .material-frosted,
+        [data-surface='none']
+      ) {
         --neoverse-navigation-item-indicator-color: var(--neoverse-control-selection-strong-ink);
         --button-foreground: var(--neoverse-control-selection-strong-ink);
         background-color: var(--neoverse-control-selection-strong-fill);
@@ -350,10 +350,10 @@
 
     @media (forced-colors: active) {
       :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-          .material-recipe-auto,
-          .material-frosted,
-          [data-surface='none']
-        ) {
+        .material-recipe-auto,
+        .material-frosted,
+        [data-surface='none']
+      ) {
         background-color: Canvas;
         background-image: none;
         border-color: Highlight;

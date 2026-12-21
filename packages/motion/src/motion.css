@@ -379,12 +379,12 @@
 
   @starting-style {
     .nv-presence:is(
-        :popover-open,
-        :modal,
-        :where(.ui-dialog[open]),
-        .ui-overlay-panel--fallback-open,
-        .ui-context-menu__submenu--open
-      ) {
+      :popover-open,
+      :modal,
+      :where(.ui-dialog[open]),
+      .ui-overlay-panel--fallback-open,
+      .ui-context-menu__submenu--open
+    ) {
       opacity: 0;
       translate: var(--neoverse-motion-from-translate, 0 0);
       scale: var(--neoverse-motion-from-scale, 1);
@@ -423,12 +423,12 @@
     .nv-move,
     .nv-presence,
     .nv-presence:is(
-        :popover-open,
-        :modal,
-        :where(.ui-dialog[open]),
-        .ui-overlay-panel--fallback-open,
-        .ui-context-menu__submenu--open
-      ) {
+      :popover-open,
+      :modal,
+      :where(.ui-dialog[open]),
+      .ui-overlay-panel--fallback-open,
+      .ui-context-menu__submenu--open
+    ) {
       transition-duration: 1ms;
     }
 

@@ -38,11 +38,11 @@
 
     /* The canvas paints the rim; CSS contributes ambient depth only. */
     :where(.ui-disclosure, .neoverse-prose details):is(
-        [data-neoverse-glass-renderer='webgl'] *
-      ):not([data-neoverse-glass-edge-pass='css'], [data-neoverse-glass-edge-pass='css'] *):not(
-        :is(:popover-open, :modal),
-        :is(:popover-open, :modal) *
-      ) {
+      [data-neoverse-glass-renderer='webgl'] *
+    ):not([data-neoverse-glass-edge-pass='css'], [data-neoverse-glass-edge-pass='css'] *):not(
+      :is(:popover-open, :modal),
+      :is(:popover-open, :modal) *
+    ) {
       --neoverse-disclosure-rendered-shadow: var(--neoverse-surface-inset-ambient-shadow);
     }
   }

@@ -23,14 +23,14 @@
     "@neoverse-ui/vue": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "vue": "^3.5.45"
+    "vue": "^3.5.48"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "@vitejs/plugin-vue": "^6.0.10",
-    "vite": "^8.3.7",
-    "vue-tsc": "^3.3.14"
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "vite": "^8.4.5",
+    "vue-tsc": "^3.4.4"
   }
 }

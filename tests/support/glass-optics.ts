@@ -5,13 +5,7 @@ import { expect } from '@playwright/test';
 export type OpticsTheme = 'light' | 'dark';
 export type OpticsTier = 'subtle' | 'elevated' | 'immersive';
 export type OpticsBackdrop =
-  | 'neutral'
-  | 'dark-canvas'
-  | 'pale'
-  | 'pale-blue'
-  | 'terminal-pale'
-  | 'cool'
-  | 'warm';
+  'neutral' | 'dark-canvas' | 'pale' | 'pale-blue' | 'terminal-pale' | 'cool' | 'warm';
 
 export const opticsThemes: readonly OpticsTheme[] = ['light', 'dark'];
 export const opticsTiers: readonly OpticsTier[] = ['subtle', 'elevated', 'immersive'];

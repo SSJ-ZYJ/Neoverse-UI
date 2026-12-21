@@ -18,20 +18,20 @@
     [data-neoverse-material='frosted']
   ) {
     :is(
-        .material-recipe-auto,
-        .material-glass-subtle,
-        .material-glass-elevated,
-        .material-glass-immersive,
-        .ui-input,
-        .ui-textarea-shell,
-        .ui-textarea,
-        .ui-select,
-        .ui-choice__control,
-        .ui-badge,
-        .ui-navigation-selection,
-        .ui-segmented-control__slider,
-        .ui-tabs__indicator
-      ):not(.material-frosted) {
+      .material-recipe-auto,
+      .material-glass-subtle,
+      .material-glass-elevated,
+      .material-glass-immersive,
+      .ui-input,
+      .ui-textarea-shell,
+      .ui-textarea,
+      .ui-select,
+      .ui-choice__control,
+      .ui-badge,
+      .ui-navigation-selection,
+      .ui-segmented-control__slider,
+      .ui-tabs__indicator
+    ):not(.material-frosted) {
       :scope[data-theme='light'] & {
         &,
         &::before,
@@ -220,10 +220,10 @@
   @scope (.material-scopes) {
     /* Panel edges travel with the panel in both the native and fallback layers. */
     .ui-overlay-panel:is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ) {
       --neoverse-material-shadow: var(--neoverse-shadow-overlay);
     }
 
@@ -235,10 +235,10 @@
     @supports (mask-composite: subtract) and
       ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) {
       .ui-overlay-panel:is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button)::before {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button)::before {
         display: block;
         box-sizing: border-box;
         padding: var(--neoverse-material-edge-refraction-width);
@@ -253,10 +253,10 @@
 
     @media (prefers-reduced-transparency: reduce) {
       .ui-overlay-panel:is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button)::before {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button)::before {
         display: none;
       }
     }
@@ -275,17 +275,17 @@
         :where([data-neoverse-overlay-layer='document'], .nv-presence)
       ),
     .ui-overlay-panel:is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):is(
-        :popover-open,
-        :modal,
-        :where(.ui-dialog[open]),
-        .ui-overlay-panel--fallback-open,
-        .ui-context-menu__submenu--open,
-        :where([data-neoverse-overlay-layer='document'], .nv-presence)
-      ) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ):is(
+      :popover-open,
+      :modal,
+      :where(.ui-dialog[open]),
+      .ui-overlay-panel--fallback-open,
+      .ui-context-menu__submenu--open,
+      :where([data-neoverse-overlay-layer='document'], .nv-presence)
+    ) {
       border-width: 0;
       border-color: transparent;
       box-shadow:

@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { type ComponentMountingOptions, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   UiBreadcrumb,
@@ -28,10 +28,7 @@ import {
 
 const mounted: Array<{ unmount: () => void }> = [];
 
-function mountTracked<T extends Parameters<typeof mount>[0]>(
-  component: T,
-  options?: Parameters<typeof mount>[1],
-) {
+function mountTracked<T>(component: T, options?: ComponentMountingOptions<T>) {
   const wrapper = mount(component, options);
   mounted.push(wrapper);
   return wrapper;

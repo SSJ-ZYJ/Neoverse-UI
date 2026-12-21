@@ -192,19 +192,19 @@
     }
 
     .ui-button:is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ) {
       overflow: visible;
       isolation: isolate;
     }
 
     .ui-button:is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(:where(.ui-button--ghost, [data-surface='none'])) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ):not(:where(.ui-button--ghost, [data-surface='none'])) {
       --neoverse-button-tone-color: var(--neoverse-control-button-filled-background);
       --neoverse-button-hover-tone: var(--neoverse-control-button-filled-hover-background);
       --neoverse-button-press-tone: var(--neoverse-control-button-active-background);
@@ -381,10 +381,10 @@
   @scope (.material-scopes) {
     /* Same layer as Aurora Glass; interactions change feedback, never the base plate. */
     .ui-button:is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(.ui-button--ghost) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ):not(.ui-button--ghost) {
       --neoverse-button-fallback-border: var(--neoverse-control-button-border);
       /* Shared recipes retain tier alpha and apply compact, theme-owned sampling. */
       --neoverse-material-filter: var(--neoverse-control-button-filter);
@@ -401,10 +401,10 @@
     }
 
     .ui-button.ui-button--primary:is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ) {
       --neoverse-material-shadow: var(--neoverse-control-primary-shadow);
       box-shadow: var(--neoverse-control-primary-shadow);
       --neoverse-button-fallback-border: var(--neoverse-control-primary-border);
@@ -412,30 +412,30 @@
 
     @supports not ((backdrop-filter: none) or (-webkit-backdrop-filter: none)) {
       .ui-button:is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button--ghost) {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button--ghost) {
         border-color: var(--neoverse-button-fallback-border);
       }
     }
 
     @media (prefers-reduced-transparency: reduce) {
       .ui-button:is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button--ghost) {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button--ghost) {
         border-color: var(--neoverse-button-fallback-border);
       }
     }
 
     @media (forced-colors: active) {
       .ui-button:is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button--ghost) {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button--ghost) {
         border-color: ButtonText;
       }
     }
