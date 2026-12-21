@@ -120,8 +120,8 @@ const label = (text: LocalizedText) =>
 const handoff = (key: string, resize = false) =>
   `${layoutHandoffAttribute}="${key}"${resize ? ` ${layoutHandoffResizeAttribute}` : ''}`;
 
-const barClass = 'ui-skeleton skeleton-surface ui-skeleton--rect ui-skeleton--static';
-const lineBarClass = 'ui-skeleton skeleton-surface ui-skeleton--text ui-skeleton--static';
+const barClass = 'ui-skeleton skeleton-surface ui-skeleton--rect ui-skeleton--pulse';
+const lineBarClass = 'ui-skeleton skeleton-surface ui-skeleton--text ui-skeleton--pulse';
 
 const bar = `<span class="${barClass} playground-startup__bar"></span>`;
 

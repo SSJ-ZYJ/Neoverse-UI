@@ -154,7 +154,7 @@ test('an older slow preview cannot clear the current preview skeleton', async ({
     });
     const during = page.locator('#layout-container-query [aria-busy="true"]');
     await expect(during).toBeVisible();
-    await expect(during.locator('.ui-skeleton--static').first()).toBeVisible();
+    await expect(during.locator('.ui-skeleton--pulse').first()).toBeVisible();
     const firstResponse = page.waitForResponse(firstChunk);
     releaseFirst();
     await (await firstResponse).finished();

@@ -242,9 +242,12 @@ html:lang(zh) .playground-startup__options--material > :nth-child(3) {
 .playground-startup__card,
 .playground-startup__specimen-box,
 .playground-startup__docs-card {
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
+  border: var(--neoverse-border-width-thin) solid var(--neoverse-material-surface-elevated-border);
   border-radius: var(--neoverse-radius-card);
-  background: var(--neoverse-color-surface-subtle);
+  background: var(--neoverse-material-surface-elevated-background);
+  box-shadow:
+    var(--neoverse-material-surface-elevated-edge-highlight),
+    var(--neoverse-material-surface-elevated-shadow);
 }
 
 .playground-startup__specimen-box {
