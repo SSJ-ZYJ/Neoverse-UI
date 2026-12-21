@@ -5,6 +5,12 @@
 }
 
 @layer components {
+  .ui-navigation-item.ui-button {
+    /* Navigation indicators resolve percentages against the item's full edge;
+       reserve the 1px border only for forced-colors outlines. */
+    border-width: 0;
+  }
+
   .ui-navigation-item {
     position: relative;
     box-sizing: border-box;
@@ -152,6 +158,12 @@
        reference lets consumers retheme one placement without splitting the
        navigation identity. */
     background: var(--neoverse-navigation-item-start-indicator-color);
+  }
+
+  @media (forced-colors: active) {
+    .ui-navigation-item.ui-button {
+      border-width: var(--neoverse-border-width-thin);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -390,15 +390,18 @@ test.describe('playground', () => {
     await live.getByRole('tab', { selected: true }).press('ArrowRight');
     const activity = panel.getByRole('heading', { name: 'Recent activity' });
     await expect(activity).toBeVisible();
-    const inspector = await showInspector(page, testInfo.project.name === 'mobile');
+    const mobile = testInfo.project.name === 'mobile';
+    const dismiss = () => (mobile ? page.keyboard.press('Escape') : undefined);
     const stage = live.locator('.playground-stage__specimen-content');
     const list = live.getByRole('tablist');
     const indicator = live.locator('.ui-tabs__indicator');
-    await chooseOption(inspector, 'variant', 'Underline');
+    await chooseOption(await showInspector(page, mobile), 'variant', 'Underline');
+    await dismiss(); // Light Glass pauses backdrop sampling behind the open mobile drawer.
     await expect(indicator).toHaveCSS('height', '2px');
     await expect(list).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     const glassFilter = await list.evaluate((element) => getComputedStyle(element).backdropFilter);
     await expect(activity).toBeVisible();
+    const inspector = await showInspector(page, mobile);
     await chooseOption(inspector, 'materialScope', 'Frosted');
     await expect(stage).toHaveAttribute('data-neoverse-material', 'frosted');
     await expect(list).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
@@ -416,13 +419,15 @@ test.describe('playground', () => {
     }
     await expect(indicator).toHaveCSS('backdrop-filter', 'none');
     await chooseOption(inspector, 'materialScope', 'Aurora Glass');
+    await dismiss();
     await expect(stage).toHaveAttribute('data-neoverse-material', 'glass');
     await expect(list).toHaveCSS('backdrop-filter', glassFilter);
     await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     await expect(indicator).toHaveCSS('border-bottom-left-radius', '0px');
     await expect(activity).toBeVisible();
-
+    await showInspector(page, mobile);
     await inspector.getByRole('button', { name: 'Reset specimen' }).press('Enter');
+    await dismiss();
     await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     await expect(panel.getByRole('heading', { name: 'Member profile' })).toBeVisible();
   });

@@ -450,7 +450,7 @@
   /* Separate fields from dark panels without washing out placeholders over bright backdrops. */
   --neoverse-form-control-rest-tint: color-mix(
     in srgb,
-    var(--neoverse-color-neutral-400) 75%,
+    var(--neoverse-color-neutral-400) 55%,
     var(--neoverse-color-neutral-500)
   );
   --neoverse-form-control-rest-fill: color-mix(

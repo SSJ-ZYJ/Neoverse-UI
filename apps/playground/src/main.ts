@@ -45,6 +45,7 @@ if (frameView) {
   // workspace so each fading pixel reveals content, never the document canvas.
   if (startup) {
     startup.inert = true;
+    startup.setAttribute('aria-hidden', 'true');
     root.after(startup);
   }
   app.mount(root);
