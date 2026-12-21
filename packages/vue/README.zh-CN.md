@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/vue/README.md -->
-<!-- Source-SHA256: 32dd65e3eb1d0d0e27513212b8b38093e0f79c0974e82251e9b550f51fcf59f9 -->
+<!-- Source-SHA256: 4ba063e2d77751fae491441b6a67f6dd9124ec148a33eb20daaa49bce005355d -->
 
 Neoverse-UI 设计系统的 Vue 3 组件，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.zh-CN.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -21,15 +21,17 @@ import { UiButton, UiCard, UiDisclosure, UiDock, UiNotice, UiTable, UiTooltipSur
 @import '@neoverse-ui/vue/index.css';
 ```
 
-`UiDock` 是构建在共享 `UiControlSurface` 行为上的公开浮动导航外壳。消费项目提供自己的 `UiNavigationItem` 子节点、路由状态、图标与可选 `trailing` 控件；Dock 负责外观、缩放、紧凑布局、分隔线几何与共享导航指示器行为。`UiNavigationItem` 还在标签内提供 `suffix` 插槽，用于需要与主文字共用基线的次要文本；`decoration` 插槽会与内置的选中指示条一同渲染。
+`UiDock` 是构建在共享 `UiControlSurface` 行为上的公开浮动导航外壳。消费项目提供自己的 `UiNavigationItem` 子节点、路由状态、图标与可选 `trailing` 控件；Dock 负责外观、缩放、紧凑布局、分隔线几何与共享导航指示器行为。`shape` 为 `rounded`（默认）或 `pill`，外壳、导航项与移动中的选中底板保持同形；纵向导航使用 `UiSidebar`。`UiNavigationItem` 还在标签内提供 `suffix` 插槽，用于需要与主文字共用基线的次要文本；`decoration` 插槽会与内置的选中指示条一同渲染。
 
 Vue `>=3.5 <4` 是必需的 peer dependency。Field 与选择控件的 ID 使用 [Vue 3.5 引入的 SSR 稳定 `useId` API](https://blog.vuejs.org/posts/vue-3-5#useid)。共享的 Tailwind、Motion、Tokens 与 Overlay Runtime 层通过包依赖图安装。
 
 ## 公开组件
 
-`UiButton`、`UiIconButton`、`UiAction`、`UiBreadcrumb`、`UiNavigationItem`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiControlSurface`、`UiDock`、`UiSurface`、`UiCard`、`UiProse`、`UiCodeBlock`、`UiInput`、`UiSearchBox`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiField`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiPopover`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiTable`、`UiDisclosure`、`UiBadge`、`UiStatusIndicator`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag`、`UiDivider`、`UiDataTable`、`UiScrollbar`、`UiScrollArea`、`UiNotice`、`UiTooltipSurface`、`UiPresence`、`UiTerminalSurface`、`UiTerminalLine`、`UiTerminalTranscript`、`UiTerminalPrompt`、`UiTerminalEcho`、`UiStatCard`、`UiTimeline` 与 `UiStepFlow` 从包根导出。
+`UiButton`、`UiIconButton`、`UiAction`、`UiBreadcrumb`、`UiNavigationItem`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiControlSurface`、`UiDock`、`UiSurface`、`UiCard`、`UiProse`、`UiCodeBlock`、`UiInput`、`UiSearchBox`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiField`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiFileUpload`、`UiPopover`、`UiDialog`、`UiDrawer`、`UiToast`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiTable`、`UiDisclosure`、`UiTabs`、`UiAvatar`、`UiPagination`、`UiEmptyState`、`UiBadge`、`UiStatusIndicator`、`UiNotice`、`UiTooltipSurface`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag`、`UiDivider`、`UiDataTable`、`UiTree`、`UiCarousel`、`UiScrollbar`、`UiScrollArea`、`UiPresence`、`UiReveal`、`UiStagger`、`UiCollapse`、`UiGrid`、`UiGridItem`、`UiSplitPane`、`UiStack`、`UiContainer`、`UiAppShell`、`UiTerminalSurface`、`UiTerminalLine`、`UiTerminalTranscript`、`UiTerminalPrompt`、`UiTerminalEcho`、`UiStatCard`、`UiTimeline` 与 `UiStepFlow` 从包根导出。
 
 `UiSearchBox` 使用 `v-model` 绑定查询词，通过 `#filters` 插槽接收筛选控件。详见[搜索组合](../../docs/zh-CN/architecture/form-control-contract.md#搜索组合)。
+
+Vue 与 React 共享 CSS 优先的布局原语 `UiGrid`、`UiGridItem`、`UiStack`、`UiContainer`、`UiSplitPane` 与 `UiAppShell`，以及声明式动效封装 `UiReveal`、`UiStagger` 与 `UiCollapse`。两端同时导出 `useScopedLayoutReflow`、`useSharedElementTransition`（含 `sharedElementAttrs`）与 `useLayoutWidthMotion`；详见[架构](../../docs/architecture/README.md#responsive-layout-primitives)与 [Motion](../motion/README.zh-CN.md)。
 
 `UiTooltipSurface` 立即呈现材质和内容。无障碍关联与可选动效组合见[提示表面](../../docs/zh-CN/architecture/overlay-contract.md#提示表面)。
 
@@ -70,10 +72,10 @@ const steps: readonly StepFlowItem[] = [
 </template>
 ```
 
-- `UiStatCard` 使用 `UiSurface`（默认 `surface="glass-elevated"`）与原生定义列表。`value` 是字符串或数字，包含零值。`unit`、`trend` 与 `footnote` 是可选文本；`label`、`value`、`trend` 与 `footnote` 具名插槽可定制内容。趋势含义、格式与本地化归消费项目负责。`.ui-stat-grid` 在可用宽度内适配两到四张卡片，并在狭窄容器中堆叠。
+- `UiStatCard` 使用 `UiSurface`（默认 `surface="auto"`）与原生定义列表。`value` 是字符串或数字，包含零值。`unit`、`trend` 与 `footnote` 是可选文本；`label`、`value`、`trend` 与 `footnote` 具名插槽可定制内容。趋势含义、格式与本地化归消费项目负责。`.ui-stat-grid` 在可用宽度内适配两到四张卡片，并在狭窄容器中堆叠。
 - `UiTimeline` 是垂直有序列表；条目要求稳定唯一的 `id` 与 `title`，可选 `description`、`time` 与机器可读的 `dateTime`。`#item="{ item, index }"` 插槽替换主体，但不替换列表或装饰轴。不导出水平变体。
 - `UiStepFlow` 是静态有序列表，不是步骤控制器。条目要求稳定唯一的 `id` 与 `title`，可选 `description`、`status`（`pending`、`current`、`complete`）与本地化 `statusLabel`。推进由消费项目负责，并且最多把一个条目标记为 current。Current 条目暴露 `aria-current="step"`；状态形状彼此不同，并在提供时用 `statusLabel` 作为无障碍名称。`#item="{ item, index }"` 与 `#status="{ item, index }"` 定制主体与本地化状态。低于 48rem 的容器使用垂直步骤；更宽的容器使用等宽水平布局。
-- 字符串 prop 按文本渲染，绝不作为 HTML。三个组件都复用既有主题/排版 Tokens，不引入动效。它们是 Vue Consumer Driven 组件；不声称已有 React 适配、发布级视觉验收或 Neoverse-Slides 的真实接入。
+- 字符串 prop 按文本渲染，绝不作为 HTML。三个组件都复用既有主题/排版 Tokens，不引入动效。它们是 Consumer Driven 组件，Vue 与 React 适配器均已提供并有发布级视觉覆盖；详见[组件矩阵](../../docs/architecture/component-contract-matrix.md)。
 - Design Lab 深链接：`#data-display-stat-card`、`#data-display-timeline` 与 `#data-display-step-flow`。导入上面的打包样式表以获得组件选择器与 `.ui-stat-grid`。
 
 响应式步骤阈值在构建时从共享 Tailwind 的 `--breakpoint-md` 解析（默认 48rem）；指标最小宽度来自 `--neoverse-layout-container-md`。零配置的 `index.css` 入口已经编译。使用 `components.css` / `theme.css` 源码门面的消费项目必须通过 Tailwind 编译，而不是把门面当作普通浏览器样式表加载。

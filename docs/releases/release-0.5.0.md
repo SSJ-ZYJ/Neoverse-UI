@@ -17,7 +17,7 @@ Runtime reached 0.3.0, Vue and React reached 0.5.0, and Giscus Theme reached 0.2
 | Registry | The `Publish to npm` job ran `bun run verify:published` against the official registry without local overrides and succeeded. npm records publication between 04:11 and 04:18 UTC on 2026-12-05. |
 | Tags and releases | The eight package tags point to `142a7a2b`; GitHub Releases were created 2026-12-05 04:10 UTC. |
 
-The version PR consumed 171 Changeset records. Release ran its own Chromium, Windows
+The version PR consumed 177 Changeset records. Release ran its own Chromium, Windows
 and SwiftShader verification on `142a7a2b`; Firefox and WebKit interaction smoke ran
 on the same tree in six shards each, all successful, and the cross-browser workspace
 build was skipped because the verified build was reused.

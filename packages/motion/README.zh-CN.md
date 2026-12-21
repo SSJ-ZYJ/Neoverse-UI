@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 51581f864886e267459710c3d64b04e91444d22a763258eabaa65e7ec40a901c -->
+<!-- Source-SHA256: 2b42a104003d6af42f0fe722521a763aa923aec060ddbded19aca558fd8a66c1 -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -24,7 +24,7 @@ bun add @neoverse-ui/motion
 1. **变量尺度**（`@neoverse-ui/tokens`）：时长（`fast` / `standard` / `expressive`）、缓动（`linear` / `standard` / `emphasized` / `accelerate` / `spring`）、位移距离、Presence 几何与粒子消散时序。在 `prefers-reduced-motion` 下，整个尺度折叠为瞬时。
 2. **语义角色**：`feedback`、`state`、`spatial`、`enter` 与 `exit`。组件引用角色而不是原始值，因此修改一个变量即可重新调节整个系统。
 3. **Presence 引擎**（`.nv-*` 类）：为所有框架提供统一的入场/出场行为，由 `data-neoverse-motion` 预设属性驱动。
-4. **布局动效**：`captureLayoutWidths` / `animateLayoutWidths` 让一组盒子在内容尺寸变化时保持同步，`attachLayoutSizeMotion` / `attachLayoutReflow` 追踪已挂载 DOM 变更，`captureLayoutHandoff` / `reconcileLayoutHandoff` 在 DOM 替换前后（如首屏骨架屏切换为真实内容）平滑交接具名地标。
+4. **布局动效**：`captureLayoutWidths` / `animateLayoutWidths` 让一组盒子在内容尺寸变化时保持同步，`attachLayoutSizeMotion` / `attachLayoutReflow` 追踪已挂载 DOM 变更，`attachScopedLayoutReflow` 只移动显式选择的保留布局项，`captureLayoutHandoff` / `reconcileLayoutHandoff` 在 DOM 替换前后（如首屏骨架屏切换为真实内容）平滑交接具名地标。
 5. **页面切换动画**：由 `startViewTransition()` 编排的 9 种标准 View Transition 预设（`fade`、`glide`、`slide`、`push`、`depth`、`veil`、`curtain`、`iris`、`morph`），支持 `nv-page` / `nv-morph-*` 快照与 WAAPI 回退，并保留可选的 WebGL 粒子 `dissolve` 管线。
 
 ## 锚点滚动
@@ -87,6 +87,16 @@ animateLayoutWidths(samples);
 
 `captureLayoutWidths` 与 `animateLayoutWidths` 与框架无关；Vue 适配为 `@neoverse-ui/vue` 的 `useLayoutWidthMotion`。Design Lab 的「切换动效」样例（`foundation-motion-playground`）展示了语言切换下的结果。
 
+## 局部布局重排
+
+`attachScopedLayoutReflow(owner, options)` 为局部且显式归属的布局变化提供只含位移的动效。调用方在状态更新前立即调用 `capture()`，在 DOM 提交后、绘制前调用 `reconcile()`，卸载时调用 `dispose()`；在此之前不执行测量。
+
+- 只有标记了 `data-neoverse-layout-item`（`scopedLayoutItemAttribute`）的直接子元素会移动；用 `data-neoverse-layout-static`（`scopedLayoutStaticAttribute`）标记的元素或子树保持普通布局。
+- 该原语不插值尺寸、不保留已移除节点，也不观察视口变化。响应式尺寸仍使用普通 CSS，路由或骨架屏替换使用布局交接原语。
+- Glass 绘制归属者、浮层、缩放或 `zoom` 的归属者以及减少动效用户会被排除，直接应用 CSS 布局。归属者应保持较小，不要把共享浮层或应用外壳包在其中。
+
+Vue 与 React 通过 `useScopedLayoutReflow` 封装同一原语。
+
 ## 布局交接动效
 
 当首屏预绘制外壳或骨架屏子树被已挂载的真实内容替换时，持久节点观察器无法跟随旧节点一起跨越替换边界。给对应地标标上 `data-neoverse-layout-handoff="<key>"`（`layoutHandoffAttribute`），并为高度可能变化的容器（例如包含长描述的页面头部）加上 `data-neoverse-layout-handoff-resize`（`layoutHandoffResizeAttribute`）：
@@ -103,6 +113,17 @@ const handle = reconcileLayoutHandoff(root, snapshot);
 - 可变高度地标会先在 `spatial` 角色上过渡 `height`，使下方流式兄弟节点自然随动，不产生双重位移。
 - 其余残余位置偏移以叠加 `translate3d` 做 FLIP 滑行，并在结束后释放填充，不在极光玻璃表面外引入透明度层。
 - 未发生明显变化的盒子（在 `tolerance` 内，默认 1px）、减少动效或视口缩放时，自动跳过或干净取消。
+
+## 选中与导航指示器
+
+Motion 拥有选中底板与导航标记的框架无关几何计算：
+
+- `attachSelectionIndicator(track, indicator, selectedSelector, options)` 在选中元素之间移动控件底板。`draggable` 与 `optionSelector` 让 Tabs 等控件跟随横向拖动，并在释放时激活最近启用选项。
+- `attachSelectionPlate(track, indicator, selectedSelector, options)` 处理跨布局封装与嵌套滚动容器的底板，将底板裁切到选中行的可见盒子，并接受 `groupSelector`、`layoutOwner` 与 `draggable`，供 Sidebar 与目录使用。
+- `attachControlSurfaceIndicator(track, indicator, { selection, onReady })` 将 ControlSurface 或 Dock 的导航标记与可选 Dock 选中底板合并在同一个 transform 中，并除以 CSS `zoom` 与祖先 `scale`，使几何保持在布局像素中。
+- `attachSegmentedControlSlider(track, options)` 移动分段滑块、预览按下选项，并在释放时落定到最近启用选项且不过冲。
+
+`attachSelectionPlate` 与 `attachControlSurfaceIndicator` 测量视口矩形并除以累积祖先 CSS `zoom` 与 `scale`；`attachSelectionIndicator` 与 `attachSegmentedControlSlider` 使用布局偏移。可拖动辅助函数接受 `focusOnRelease` 以应用适配器的指针焦点策略，减少动效下保持直接拖动并跳过落定滑行。
 
 ## 披露区域动效
 
@@ -258,7 +279,7 @@ Design Lab 的“页面切换”样例展示作品网格的往返效果。
 | 组 | 值 |
 | --- | --- |
 | 时长 | `fast` 140ms · `standard` 240ms · `expressive` 420ms |
-| 缓动 | `linear` · `standard` · `emphasized` · `accelerate` |
+| 缓动 | `linear` · `standard` · `emphasized` · `accelerate` · `spring` |
 | 距离 | `near` · `mid` · `far`（space-2 / space-4 / space-8） |
 | 页面 | `duration` 360ms · `expressive` 520ms · `exit` 140ms · `enter` 240ms · `delay` 120ms · `blur` 8px |
 | 粒子 | `duration` 910ms · `enter-delay` 455ms · `enter-duration` 234ms |

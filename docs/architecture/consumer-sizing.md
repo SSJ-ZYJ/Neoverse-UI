@@ -68,7 +68,7 @@ Neoverse-Slides 已接入 `bun run ui:sync`；门户的开发、构建、生成�
 - `scripts/sync/sync-consumer.test.ts` 覆盖旧 CSS、嵌套副本、硬链接和根 overrides。
 - Neoverse-Slides 的 `bun run test:ui-size` 检查真实 `/slides` 页面在桌面/手机、深浅主题下的导航、按钮、输入框、选择框尺寸和横向溢出。
 
-历史依赖审计与逐次尺寸验证记录见[消费项目依赖审计与尺寸验证](../../.agents/notes/archives/consumer-dependency-audit-2026-10-25.md)。当前发布基线见 [0.5.0 发布记录](../releases/release-0.5.0.md)。
+历史依赖审计与逐次尺寸验证记录见[消费项目依赖审计与尺寸验证](../../.agents/notes/archives/consumer-dependency-audit-2026-10-25.md)。当前发布基线见 [0.6.0 发布记录](../releases/release-0.6.0.md)。
 
 尺寸几何由 `tests/e2e/accessibility/layout.spec.ts` 在真实浏览器中断言：28 / 36 / 44px 按钮与圆形控件、40px 输入框、13 / 14 / 16px 徽标字号、24px 最小点击区，以及各模块不被隐式放大。几何规则同时由 Token 单测、消费 CSS 测试和真实消费项目检查承担；`tests/e2e/playground/playground.spec.ts` 覆盖响应式横向溢出。
 

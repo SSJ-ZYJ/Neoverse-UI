@@ -64,7 +64,7 @@ For work originating in consumer projects (Neoverse, Neoverse-Docs, Neoverse-Sli
 
 ## Running entry
 
-Use Bun 1.4 and the existing `bun.lock`; do not introduce another package manager. Commands come from `package.json`.
+Use Bun 1.5 and the existing `bun.lock`; do not introduce another package manager. Commands come from `package.json`.
 
 | Command | Purpose |
 | --- | --- |

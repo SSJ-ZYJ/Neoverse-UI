@@ -5,8 +5,8 @@ Status: adopted
 [Chinese](../zh-CN/releases/migration-0.3.1.md)
 
 This guide covers the 0.3.1 / 0.4.0 coordinated release from 2026-11-05. The current
-published baseline is the [0.5.0 release](release-0.5.0.md) and its
-[migration guide](migration-0.5.0.md); apply this guide first only when the consumer is
+published baseline is the [0.6.0 release](release-0.6.0.md) and its
+[migration guide](migration-0.6.0.md); apply this guide first only when the consumer is
 still on the 0.3.0 line. Package versions remain independent; `0.3.1` is a release
 label, not a version shared by every package.
 

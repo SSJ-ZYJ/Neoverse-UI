@@ -5,9 +5,9 @@ Status: adopted
 [English](../../releases/migration-0.5.0.md)
 
 <!-- Source: docs/releases/migration-0.5.0.md -->
-<!-- Source-SHA256: d02e593063b12beb8975a0a2ce610c9703aa8cd9723beafce7fecaefeb1fd66b -->
+<!-- Source-SHA256: fac9c022fc6a7010d66c4f21f6eb49e60197cff52eace9419abcef835a4b6689 -->
 
-Neoverse-UI 0.5.0 发布线完成了实体（Solid）、磨砂（Frosted）与极光玻璃（Aurora Glass）三材质架构。消费项目应同步升级 Tokens、Tailwind、Motion、Overlay Runtime、Glass Runtime 与对应框架适配器。各包独立版本管理，按协调发布计划选择版本，不要给每个依赖都指定 `0.5.0`。
+Neoverse-UI 0.5.0 发布线完成了实体（Solid）、磨砂（Frosted）与极光玻璃（Aurora Glass）三材质架构。消费项目应同步升级 Tokens、Tailwind、Motion、Overlay Runtime、Glass Runtime 与对应框架适配器。各包独立版本管理，按协调发布计划选择版本，不要给每个依赖都指定 `0.5.0`。当前已发布基线是 [0.6.0 发布记录](../../releases/release-0.6.0.md) 及其[迁移指南](migration-0.6.0.md)。
 
 ## 材质作用域与破坏性 API 变更
 

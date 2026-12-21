@@ -8,6 +8,8 @@ The 0.5.0 release line completes the three-material architecture across Solid,
 Frosted, and Aurora Glass. Upgrade Tokens, Tailwind, Motion, Overlay Runtime,
 Glass Runtime, and the framework adapter together. Packages have independent
 versions: use the coordinated release plan, not `0.5.0` for every dependency.
+The current published baseline is the [0.6.0 release](release-0.6.0.md) and its
+[migration guide](migration-0.6.0.md).
 
 ## Material scope and breaking API changes
 
