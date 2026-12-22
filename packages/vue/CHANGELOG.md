@@ -1,5 +1,38 @@
 # @neoverse-ui/vue
 
+## 0.6.1
+
+### Patch Changes
+
+- 907b034: Keep adjacent Combobox and MultiSelect options visually separate. Let dark Aurora Glass fields, including verification code cells, show backdrop color without losing text contrast on bright backgrounds.
+  
+  Animate tree branches on expansion and collapse, keep focus on the toggled tree item, and preserve selected rows under the pointer. Keep looping carousels on the requested slide when navigating between the last and first pages. Match the filled Slider portion to SegmentedControl selection across themes and materials.
+- e3929a1: Restore animated disclosure expansion and collapse in Firefox. Dialogs, popovers, dropdowns and context menus now finish their exit motion in browsers that cannot keep a closing panel in the top layer. Reopening interrupts the exit, and reduced motion still skips the movement. Reveal panels from their trigger and back without stretching text or icons, and keep preview images and shared covers proportional when source and destination shapes differ.
+- 962c23f: Add `shape="pill"` to `UiDock` for a capsule-shaped shell, navigation items, and moving selection. The default `shape="rounded"` keeps all three rounded rectangles. Use Sidebar for vertical navigation.
+  A single ghost icon button with `surface="none"` in the trailing slot shares the Dock surface without a separate tray.
+  
+  Drag the selection with a mouse or touch in Dock, Sidebar, Tabs, and SegmentedControl. The selection follows the pointer and glides once to the nearest enabled destination or choice on release, without bounce. Dock and Sidebar activate their existing links without owning route state; Sidebar limits dragging to the current group and preserves scrolling from inactive rows. Reduced motion keeps direct dragging and skips the settling glide.
+  `@neoverse-ui/motion` exports `attachControlSurfaceIndicator` and `ControlSurfaceIndicatorOptions` for the shared Dock/ControlSurface marker and selection geometry; `SelectionIndicatorOptions` and `SelectionPlateOptions` accept `draggable` (and `SelectionIndicatorOptions.optionSelector`). Tabs render dedicated tabpanels and Dock/Sidebar use native links for destinations.
+- 3135fa6: Keep touch targets from overlapping adjacent options in Tabs, SegmentedControl, Dock, and Sidebar. Dragging now moves focus without showing a keyboard ring, and keyboard navigation restores visible focus.
+  
+  Keep pressed feedback visible during touch gestures, including underline Tabs and reduced-motion SegmentedControl. Tabs show only the moving highlight during a drag. SegmentedControl accepts releases inside the expanded touch target instead of snapping back at the button edge.
+- Updated dependencies [2de63de]
+- Updated dependencies [962c23f]
+- Updated dependencies [7992078]
+- Updated dependencies [c1167e4]
+- Updated dependencies [907b034]
+- Updated dependencies [e3929a1]
+- Updated dependencies [962c23f]
+- Updated dependencies [5c0922d]
+- Updated dependencies [a7aa5c1]
+- Updated dependencies [3135fa6]
+- Updated dependencies [907b034]
+- Updated dependencies [2de63de]
+  - @neoverse-ui/motion@0.4.1
+  - @neoverse-ui/overlay-runtime@0.5.1
+  - @neoverse-ui/tailwind@0.5.1
+  - @neoverse-ui/tokens@0.5.1
+
 ## 0.6.0
 
 ### Minor Changes

@@ -1,5 +1,43 @@
 # @neoverse-ui/tailwind
 
+## 0.5.1
+
+### Patch Changes
+
+- 2de63de: Reveal dialogs, menus, hover cards and form panels from their trigger and back without stretching their text or icons. Keep preview images and shared covers proportional when the source and destination have different shapes. Clip Image Preview flights against sticky and fixed chrome, fall back to a modal fade when the origin thumbnail is fully occluded, and keep closed disclosure content out of the optical scene.
+- 7992078: Keep button, action, icon and overlay trigger labels readable across themes and materials, including pages with global button and link color resets. Dark segmented selections use the shared selected text color. Match action sizing to buttons at 28, 36 and 44 CSS pixels at the default root font size and keep widths stable when switching materials. Restore touch-target spacing across adjacent Tabs, SegmentedControl, Dock and Sidebar options and clear keyboard focus rings after pointer drags.
+- c1167e4: Keep the current page and selected segment visible on dark Aurora Glass backgrounds by matching the Dock's blue selection tint, label color, and hover and press feedback.
+- 907b034: Keep adjacent Combobox and MultiSelect options visually separate. Let dark Aurora Glass fields, including verification code cells, show backdrop color without losing text contrast on bright backgrounds.
+  
+  Animate tree branches on expansion and collapse, keep focus on the toggled tree item, and preserve selected rows under the pointer. Keep looping carousels on the requested slide when navigating between the last and first pages. Match the filled Slider portion to SegmentedControl selection across themes and materials.
+- e3929a1: Restore animated disclosure expansion and collapse in Firefox. Dialogs, popovers, dropdowns and context menus now finish their exit motion in browsers that cannot keep a closing panel in the top layer. Reopening interrupts the exit, and reduced motion still skips the movement. Reveal panels from their trigger and back without stretching text or icons, and keep preview images and shared covers proportional when source and destination shapes differ.
+- 962c23f: Add `shape="pill"` to `UiDock` for a capsule-shaped shell, navigation items, and moving selection. The default `shape="rounded"` keeps all three rounded rectangles. Use Sidebar for vertical navigation.
+  A single ghost icon button with `surface="none"` in the trailing slot shares the Dock surface without a separate tray.
+  
+  Drag the selection with a mouse or touch in Dock, Sidebar, Tabs, and SegmentedControl. The selection follows the pointer and glides once to the nearest enabled destination or choice on release, without bounce. Dock and Sidebar activate their existing links without owning route state; Sidebar limits dragging to the current group and preserves scrolling from inactive rows. Reduced motion keeps direct dragging and skips the settling glide.
+  `@neoverse-ui/motion` exports `attachControlSurfaceIndicator` and `ControlSurfaceIndicatorOptions` for the shared Dock/ControlSurface marker and selection geometry; `SelectionIndicatorOptions` and `SelectionPlateOptions` accept `draggable` (and `SelectionIndicatorOptions.optionSelector`). Tabs render dedicated tabpanels and Dock/Sidebar use native links for destinations.
+- a7aa5c1: Keep Glass edges attached to scrolling content. Set `data-neoverse-glass-edge-pass="css"` on a container to keep its nested surfaces on CSS edges while other sections continue to use the renderer. Update Tailwind and Glass Runtime together for this behavior.
+  
+  Table rows now highlight immediately without starting a transition on each cell, and compact row actions keep their labels on one line. Narrow text segments share space, grouped selections reuse the tray blur, and sidebar avatars have room for their shadows. Dialogs leave space for focus rings inside the scroll area and pause backdrop sampling on the dimmed page in light Glass mode.
+- 3135fa6: Keep touch targets from overlapping adjacent options in Tabs, SegmentedControl, Dock, and Sidebar. Dragging now moves focus without showing a keyboard ring, and keyboard navigation restores visible focus.
+  
+  Keep pressed feedback visible during touch gestures, including underline Tabs and reduced-motion SegmentedControl. Tabs show only the moving highlight during a drag. SegmentedControl accepts releases inside the expanded touch target instead of snapping back at the button edge.
+- 907b034: Match the filled portion of Slider to the selected segment in SegmentedControl across themes and materials. On Aurora Glass, both controls use the same translucent base so the track does not dull the selected color. Progress keeps its accent fill.
+- 2de63de: Keep segmented thumbs proportional and switch thumbs round during interaction. Navigation markers follow the edges without thickening; navigation items used as buttons reserve their border for forced colors so indicator percentages resolve against the full edge. Command text, choice marks and copy confirmations stay at their natural size, and carousel targets stay in place as the selected page changes.
+- Updated dependencies [2de63de]
+- Updated dependencies [962c23f]
+- Updated dependencies [7992078]
+- Updated dependencies [c1167e4]
+- Updated dependencies [907b034]
+- Updated dependencies [e3929a1]
+- Updated dependencies [962c23f]
+- Updated dependencies [5c0922d]
+- Updated dependencies [3135fa6]
+- Updated dependencies [907b034]
+- Updated dependencies [2de63de]
+  - @neoverse-ui/motion@0.4.1
+  - @neoverse-ui/tokens@0.5.1
+
 ## 0.5.0
 
 ### Minor Changes
