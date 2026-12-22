@@ -1,5 +1,29 @@
 # @neoverse-ui/motion
 
+## 0.4.1
+
+### Patch Changes
+
+- 2de63de: Reveal dialogs, menus, hover cards and form panels from their trigger and back without stretching their text or icons. Keep preview images and shared covers proportional when the source and destination have different shapes. Clip Image Preview flights against sticky and fixed chrome, fall back to a modal fade when the origin thumbnail is fully occluded, and keep closed disclosure content out of the optical scene.
+- e3929a1: Restore animated disclosure expansion and collapse in Firefox. Dialogs, popovers, dropdowns and context menus now finish their exit motion in browsers that cannot keep a closing panel in the top layer. Reopening interrupts the exit, and reduced motion still skips the movement. Reveal panels from their trigger and back without stretching text or icons, and keep preview images and shared covers proportional when source and destination shapes differ.
+- 962c23f: Add `shape="pill"` to `UiDock` for a capsule-shaped shell, navigation items, and moving selection. The default `shape="rounded"` keeps all three rounded rectangles. Use Sidebar for vertical navigation.
+  A single ghost icon button with `surface="none"` in the trailing slot shares the Dock surface without a separate tray.
+  
+  Drag the selection with a mouse or touch in Dock, Sidebar, Tabs, and SegmentedControl. The selection follows the pointer and glides once to the nearest enabled destination or choice on release, without bounce. Dock and Sidebar activate their existing links without owning route state; Sidebar limits dragging to the current group and preserves scrolling from inactive rows. Reduced motion keeps direct dragging and skips the settling glide.
+  `@neoverse-ui/motion` exports `attachControlSurfaceIndicator` and `ControlSurfaceIndicatorOptions` for the shared Dock/ControlSurface marker and selection geometry; `SelectionIndicatorOptions` and `SelectionPlateOptions` accept `draggable` (and `SelectionIndicatorOptions.optionSelector`). Tabs render dedicated tabpanels and Dock/Sidebar use native links for destinations.
+- 3135fa6: Keep touch targets from overlapping adjacent options in Tabs, SegmentedControl, Dock, and Sidebar. Dragging now moves focus without showing a keyboard ring, and keyboard navigation restores visible focus.
+  
+  Keep pressed feedback visible during touch gestures, including underline Tabs and reduced-motion SegmentedControl. Tabs show only the moving highlight during a drag. SegmentedControl accepts releases inside the expanded touch target instead of snapping back at the button edge.
+- 2de63de: Keep segmented thumbs proportional and switch thumbs round during interaction. Navigation markers follow the edges without thickening; navigation items used as buttons reserve their border for forced colors so indicator percentages resolve against the full edge. Command text, choice marks and copy confirmations stay at their natural size, and carousel targets stay in place as the selected page changes.
+- Updated dependencies [962c23f]
+- Updated dependencies [7992078]
+- Updated dependencies [c1167e4]
+- Updated dependencies [907b034]
+- Updated dependencies [5c0922d]
+- Updated dependencies [907b034]
+- Updated dependencies [2de63de]
+  - @neoverse-ui/tokens@0.5.1
+
 ## 0.4.0
 
 ### Minor Changes

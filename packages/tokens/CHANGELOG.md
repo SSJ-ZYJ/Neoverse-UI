@@ -1,5 +1,19 @@
 # @neoverse-ui/tokens
 
+## 0.5.1
+
+### Patch Changes
+
+- 962c23f: Remove the outline, inset shadow, and extra backdrop darkening from dark Glass tab selections while preserving the selection tint, backdrop blur, keyboard focus ring, and forced-colors indicator.
+- 7992078: Keep button, action, icon and overlay trigger labels readable across themes and materials, including pages with global button and link color resets. Dark segmented selections use the shared selected text color. Match action sizing to buttons at 28, 36 and 44 CSS pixels at the default root font size and keep widths stable when switching materials. Restore touch-target spacing across adjacent Tabs, SegmentedControl, Dock and Sidebar options and clear keyboard focus rings after pointer drags.
+- c1167e4: Keep the current page and selected segment visible on dark Aurora Glass backgrounds by matching the Dock's blue selection tint, label color, and hover and press feedback.
+- 907b034: Keep adjacent Combobox and MultiSelect options visually separate. Let dark Aurora Glass fields, including verification code cells, show backdrop color without losing text contrast on bright backgrounds.
+  
+  Animate tree branches on expansion and collapse, keep focus on the toggled tree item, and preserve selected rows under the pointer. Keep looping carousels on the requested slide when navigating between the last and first pages. Match the filled Slider portion to SegmentedControl selection across themes and materials.
+- 5c0922d: Use a cool gray instead of cyan for dark Aurora Glass form fields, including unchecked checkboxes and radio buttons. Keep the existing 13% fill opacity, focus rings, and selected colors. The rest tint mixes neutral-400 at 68% with neutral-500 so fields stay at 1.14 contrast on pure black and 1.21 on surface-raised.
+- 907b034: Match the filled portion of Slider to the selected segment in SegmentedControl across themes and materials. On Aurora Glass, both controls use the same translucent base so the track does not dull the selected color. Progress keeps its accent fill.
+- 2de63de: Keep segmented thumbs proportional and switch thumbs round during interaction. Navigation markers follow the edges without thickening; navigation items used as buttons reserve their border for forced colors so indicator percentages resolve against the full edge. Command text, choice marks and copy confirmations stay at their natural size, and carousel targets stay in place as the selected page changes.
+
 ## 0.5.0
 
 ### Minor Changes
