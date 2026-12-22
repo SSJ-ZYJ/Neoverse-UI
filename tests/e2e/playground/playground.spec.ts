@@ -103,7 +103,9 @@ test.describe('playground', () => {
     await page.goto('/?theme=light&lang=en&fps=0#data-display-tabs');
     await expect(page.locator('#stage-title')).toHaveAccessibleName('Tabs');
     await expect(page.locator('.playground-stage__title-secondary')).toHaveCount(0);
-    await expect(page.locator('.playground-stage__heading p')).toHaveText('Navigation');
+    await expect(page.locator('#data-display-tabs .playground-stage__heading p')).toHaveText(
+      'Navigation',
+    );
   });
 
   test('the Explorer opens component pages directly from their family', async ({

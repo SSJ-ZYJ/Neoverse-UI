@@ -17,7 +17,10 @@ const defaultGlassScope = (source: string): string =>
       /(:where\([^)]+\)):is\(\s*(\[data-neoverse-glass-renderer='webgl'\](?:\s+:is\([^)]+\))?)\s+\*\s*\)/g,
       '$2 $1',
     )
-    .replace(/:not\(\s+([^)]+?)\s+\)/g, ':not($1)');
+    .replace(
+      /:not\(\s+([^)]+?)\s+\)/g,
+      (_, inner: string) => `:not(${inner.replace(/\s+/g, ' ').trim()})`,
+    );
 
 // happy-dom does not support @layer and cannot resolve every nested var()
 // fallback. Keep the actual component rules and resolve their computed custom

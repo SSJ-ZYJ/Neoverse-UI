@@ -126,13 +126,13 @@
 [data-playground-view='frame']
   .playground-material-backdrop:has(
     :is(
-        .playground-specimen-preview,
-        .playground-qa-stage,
-        .playground-dock-preview,
-        .playground-motion-stage,
-        .playground-overview-hero__stage,
-        .playground-material-backdrop
-      )
+      .playground-specimen-preview,
+      .playground-qa-stage,
+      .playground-dock-preview,
+      .playground-motion-stage,
+      .playground-overview-hero__stage,
+      .playground-material-backdrop
+    )
   ) {
   background-image:
     var(--neoverse-playground-stage-color-field), var(--neoverse-playground-stage-underlay);

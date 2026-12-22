@@ -1,4 +1,16 @@
+@property --neoverse-navigation-turn {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: -1;
+}
+
 @layer components {
+  .ui-navigation-item.ui-button {
+    /* Navigation indicators resolve percentages against the item's full edge;
+       reserve the 1px border only for forced-colors outlines. */
+    border-width: 0;
+  }
+
   .ui-navigation-item {
     position: relative;
     box-sizing: border-box;
@@ -18,7 +30,10 @@
 
   @scope (.material-glass-scope) {
     .ui-navigation-item.ui-button--ghost {
-      color: var(--navigation-item-glass-foreground, var(--neoverse-control-ghost-foreground));
+      --button-foreground: var(
+        --navigation-item-glass-foreground,
+        var(--neoverse-control-ghost-foreground)
+      );
     }
   }
 
@@ -86,31 +101,47 @@
   .ui-navigation-item__indicator {
     position: absolute;
     z-index: 2;
-    /* Keep the same centered marker when placement moves it to another edge. */
-    top: calc(
-      100% -
-      var(--neoverse-navigation-item-indicator-height) /
-      2 -
-      var(--neoverse-navigation-item-indicator-inset)
-    );
-    left: 50%;
+    /* One reversible turn: follow the bottom edge to the corner, then the
+       start edge. Only one axis lengthens, so the bar never becomes a block. */
     --navigation-indicator-length: var(--neoverse-navigation-item-indicator-width);
-    --navigation-indicator-scale-x: 0.55;
-    --navigation-indicator-scale-y: 1;
-    width: var(--navigation-indicator-length);
-    height: var(--neoverse-navigation-item-indicator-height);
+    --along-bottom: max(0, -1 * var(--neoverse-navigation-turn));
+    --along-start: max(0, var(--neoverse-navigation-turn));
+    --corner-inset: calc(
+      (1 - var(--along-bottom) - var(--along-start)) *
+      var(--neoverse-radius-control-compact) /
+      3
+    );
+    left: calc(
+      (100% - var(--navigation-indicator-length)) /
+      2 *
+      var(--along-bottom) +
+      var(--corner-inset)
+    );
+    bottom: calc(
+      (100% - var(--neoverse-navigation-item-start-indicator-length)) /
+      2 *
+      var(--along-start) +
+      var(--neoverse-navigation-item-indicator-inset) *
+      var(--along-bottom) +
+      var(--corner-inset)
+    );
+    width: max(
+      var(--neoverse-navigation-item-start-indicator-width),
+      var(--navigation-indicator-length) *
+      var(--along-bottom)
+    );
+    height: max(
+      var(--neoverse-navigation-item-indicator-height),
+      var(--neoverse-navigation-item-start-indicator-length) *
+      var(--along-start)
+    );
     border-radius: var(--neoverse-radius-pill);
     background: var(--neoverse-navigation-item-indicator-color);
     opacity: 0;
-    transform: translate(-50%, -50%)
-      scale(var(--navigation-indicator-scale-x), var(--navigation-indicator-scale-y));
     transition:
       opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      top var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      left var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      width var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      height var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+      --neoverse-navigation-turn var(--neoverse-motion-state-duration)
+      var(--neoverse-motion-easing-symmetric);
   }
 
   .ui-navigation-item--compact .ui-navigation-item__indicator {
@@ -119,24 +150,20 @@
 
   .ui-navigation-item--active .ui-navigation-item__indicator {
     opacity: 1;
-    --navigation-indicator-scale-x: 1;
   }
 
   .ui-navigation-item--indicator-start .ui-navigation-item__indicator {
-    top: 50%;
-    left: calc(var(--neoverse-navigation-item-start-indicator-width) / 2);
+    --neoverse-navigation-turn: 1;
     /* The start token defaults to the shared indicator colour; keeping the
        reference lets consumers retheme one placement without splitting the
        navigation identity. */
     background: var(--neoverse-navigation-item-start-indicator-color);
-    --navigation-indicator-scale-x: 1;
-    --navigation-indicator-scale-y: 0.55;
-    width: var(--neoverse-navigation-item-start-indicator-width);
-    height: var(--neoverse-navigation-item-start-indicator-length);
   }
 
-  .ui-navigation-item--indicator-start.ui-navigation-item--active .ui-navigation-item__indicator {
-    --navigation-indicator-scale-y: 1;
+  @media (forced-colors: active) {
+    .ui-navigation-item.ui-button {
+      border-width: var(--neoverse-border-width-thin);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -150,7 +177,7 @@
   /* Persistent selection gets its own hover and press states without a second wash. */
   .ui-navigation-item.ui-navigation-item--active.ui-button--ghost {
     --neoverse-quiet-control-feedback: transparent;
-    color: var(--neoverse-navigation-item-active-foreground);
+    --button-foreground: var(--neoverse-navigation-item-active-foreground);
     background-origin: padding-box;
     background-repeat: no-repeat;
     background-image: var(--neoverse-navigation-item-active-background);
@@ -167,10 +194,10 @@
 
   @media (hover: hover) {
     .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:hover:not(
-        :active,
-        :disabled,
-        [aria-disabled='true']
-      ) {
+      :active,
+      :disabled,
+      [aria-disabled='true']
+    ) {
       background-image: var(--neoverse-navigation-item-active-hover-background);
       background-color: var(--neoverse-navigation-item-active-hover-fill);
     }
@@ -194,18 +221,18 @@
 
     @media (hover: hover) {
       .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:hover:not(
-          :active,
-          :disabled,
-          [aria-disabled='true']
-        ) {
+        :active,
+        :disabled,
+        [aria-disabled='true']
+      ) {
         background-color: var(--neoverse-navigation-item-active-hover-fill-opaque);
       }
     }
 
     .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:active:not(
-        :disabled,
-        [aria-disabled='true']
-      ) {
+      :disabled,
+      [aria-disabled='true']
+    ) {
       background-color: var(--neoverse-navigation-item-active-press-fill-opaque);
     }
   }
@@ -214,9 +241,9 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     :where(:scope, :scope *).ui-navigation-item.ui-button--ghost:is(
-        .material-recipe-auto,
-        [data-surface='none']
-      ) {
+      .material-recipe-auto,
+      [data-surface='none']
+    ) {
       --neoverse-control-ghost-foreground: var(
         --neoverse-navigation-rest-foreground,
         var(--neoverse-color-text-secondary)
@@ -224,10 +251,10 @@
     }
 
     :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-        .material-recipe-auto,
-        [data-surface='none']
-      ) {
-      color: var(--neoverse-material-solid-selection-text);
+      .material-recipe-auto,
+      [data-surface='none']
+    ) {
+      --button-foreground: var(--neoverse-material-solid-selection-text);
       background-color: var(--neoverse-navigation-solid-selection-fill);
       background-image: none;
       border-color: transparent;
@@ -248,20 +275,20 @@
 
     @media (prefers-contrast: more) {
       :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-          .material-recipe-auto,
-          [data-surface='none']
-        ) {
+        .material-recipe-auto,
+        [data-surface='none']
+      ) {
         --neoverse-navigation-item-indicator-color: var(--neoverse-control-selection-strong-ink);
-        color: var(--neoverse-control-selection-strong-ink);
+        --button-foreground: var(--neoverse-control-selection-strong-ink);
         background-color: var(--neoverse-control-selection-strong-fill);
       }
     }
 
     @media (forced-colors: active) {
       :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-          .material-recipe-auto,
-          [data-surface='none']
-        ) {
+        .material-recipe-auto,
+        [data-surface='none']
+      ) {
         background-color: Canvas;
         background-image: none;
         border-color: Highlight;
@@ -273,10 +300,10 @@
 
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *).ui-navigation-item.ui-button--ghost:is(
-        .material-recipe-auto,
-        .material-frosted,
-        [data-surface='none']
-      ) {
+      .material-recipe-auto,
+      .material-frosted,
+      [data-surface='none']
+    ) {
       --neoverse-control-ghost-foreground: var(
         --neoverse-navigation-rest-foreground,
         var(--neoverse-color-text-secondary)
@@ -284,11 +311,11 @@
     }
 
     :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-        .material-recipe-auto,
-        .material-frosted,
-        [data-surface='none']
-      ) {
-      color: var(--neoverse-material-frosted-selection-text);
+      .material-recipe-auto,
+      .material-frosted,
+      [data-surface='none']
+    ) {
+      --button-foreground: var(--neoverse-material-frosted-selection-text);
       background-color: var(--neoverse-navigation-frosted-selection-fallback);
       background-image: none;
       border-color: transparent;
@@ -313,32 +340,32 @@
 
     @media (prefers-reduced-transparency: reduce) {
       :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-          .material-recipe-auto,
-          .material-frosted,
-          [data-surface='none']
-        ) {
+        .material-recipe-auto,
+        .material-frosted,
+        [data-surface='none']
+      ) {
         background-color: var(--neoverse-navigation-frosted-selection-fallback);
       }
     }
 
     @media (prefers-contrast: more) {
       :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-          .material-recipe-auto,
-          .material-frosted,
-          [data-surface='none']
-        ) {
+        .material-recipe-auto,
+        .material-frosted,
+        [data-surface='none']
+      ) {
         --neoverse-navigation-item-indicator-color: var(--neoverse-control-selection-strong-ink);
-        color: var(--neoverse-control-selection-strong-ink);
+        --button-foreground: var(--neoverse-control-selection-strong-ink);
         background-color: var(--neoverse-control-selection-strong-fill);
       }
     }
 
     @media (forced-colors: active) {
       :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
-          .material-recipe-auto,
-          .material-frosted,
-          [data-surface='none']
-        ) {
+        .material-recipe-auto,
+        .material-frosted,
+        [data-surface='none']
+      ) {
         background-color: Canvas;
         background-image: none;
         border-color: Highlight;

@@ -24,8 +24,10 @@ docs/                          current state of the repository
   releases/                    process records and upgrade paths
     releasing.md               release process, gates and automation
     migration-0.3.1.md         upgrade path for 0.3.1 / 0.4.0
-    migration-0.5.0.md         current v0.5.0 three-material upgrade guide
-    release-0.5.0.md           latest published release record
+    migration-0.5.0.md         upgrade path for 0.5.0
+    migration-0.6.0.md         current v0.6.0 layout, motion and expansion upgrade guide
+    release-0.5.0.md           published 0.5.0 release record
+    release-0.6.0.md           latest published release record
   testing/
     README.md                  test layers, browser spec ownership and commands
   zh-CN/                       Chinese translations of consumer-facing documents
@@ -37,6 +39,7 @@ docs/                          current state of the repository
     architecture/terminal-composition.md
     releases/migration-0.3.1.md
     releases/migration-0.5.0.md
+    releases/migration-0.6.0.md
   images/                      README artwork
 .agents/notes/
   audits/                      dated audits whose conclusion still governs current work
@@ -65,7 +68,7 @@ Process material belongs in `.agents/notes/` as `<type>-<date>.md`. An audit or 
 | Test layers, spec ownership and commands | [testing/README.md](testing/README.md) |
 | Release process, gates and automation | [releasing.md](releases/releasing.md) |
 | Upgrade steps between published versions | `releases/migration-*.md`, newest adopted |
-| What the latest release shipped | [release-0.5.0.md](releases/release-0.5.0.md) |
+| What the latest release shipped | [release-0.6.0.md](releases/release-0.6.0.md) |
 | What an older release shipped | `.agents/notes/archives/release-*.md` |
 
 ## Status metadata

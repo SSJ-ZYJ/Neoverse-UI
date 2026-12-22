@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/tailwind/README.md -->
-<!-- Source-SHA256: 43ae7ce5f5b6719977bf9b66229f9eb542ee5ea405b86b5bc298383d7fb542f2 -->
+<!-- Source-SHA256: fa4ac95955c49dbdbf022367f99e78ab09560f8d9c65399ab9f8ac61edafd2ca -->
 
 Neoverse-UI 的 Tailwind CSS v4 语义主题与组件样式。
 
@@ -23,6 +23,8 @@ bun add @neoverse-ui/tailwind
 此包还导出 `@neoverse-ui/tailwind/index.css` 作为编译后的消费端样式包，导出 `@neoverse-ui/tailwind/components.css` 作为组件选择器门面，并导出 `@neoverse-ui/tailwind/prose.css` 作为共享的 `.neoverse-prose` 阅读语义。
 
 表面配方通过对称的 CSS `@scope` 边界，从最近的 `data-neoverse-material` 作用域（`solid`、`frosted` 或 `glass`）自动解析全部七种 `SurfaceRole`（`control`、`panel`、`group`、`field`、`overlay`、`compactOverlay`、`table`），提供不透明回退、磨砂嵌套去重模糊以及减少透明度与强制颜色支持。需要清晰对比度的嵌入式滑道、曲线框或预览底槽可使用 `.ui-surface-well`，在三种材质下保持一致层次。
+
+在滚动容器上设置 `data-neoverse-glass-edge-pass="css"`，可让其内部表面改用 CSS 玻璃边缘，同时其他区域继续使用 `@neoverse-ui/glass-runtime`；Tailwind 与 Glass Runtime 版本需配套。
 
 在 `<html>` 或滚动容器上添加 `.scrollbar-immersive` 即可启用共享的沉浸式滚动条。轨道会通过 `--neoverse-scrollbar-immersive-track-margin` 沿滚动轴向内退让，避免滑块两端超出容器圆角（大圆角 `rounded-panel` 容器可按需覆写）。任何 `scrollbar-width` / `scrollbar-color` 回退声明都必须置于 `@supports not selector(::-webkit-scrollbar)` 之内，以免 Chromium 禁掉自定义滚动条伪元素。
 

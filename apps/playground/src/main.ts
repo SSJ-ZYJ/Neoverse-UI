@@ -1,4 +1,8 @@
-import { captureLayoutHandoff, reconcileLayoutHandoff } from '@neoverse-ui/motion';
+import {
+  captureLayoutHandoff,
+  prefersReducedMotion,
+  reconcileLayoutHandoff,
+} from '@neoverse-ui/motion';
 import { installFocusModality } from '@neoverse-ui/overlay-runtime';
 import { createApp } from 'vue';
 import App from './app/App.vue';
@@ -22,23 +26,43 @@ if (!favicon.isConnected) {
 
 const root = document.getElementById('app');
 if (root === null) throw new Error('Playground root is missing.');
+const app = createApp(App);
 if (frameView) {
   await Promise.all([
     preloadComponent(LabBoard),
     preloadLabRoute(window.location.hash, { frame: true }),
   ]);
+  app.mount(root);
 } else {
   // Warm the deep-linked preview without holding the interactive shell on a slow chunk.
   void preloadLabRoute(window.location.hash).catch(() => undefined);
   await preloadComponent(LabWorkspace);
+  const snapshot = captureLayoutHandoff(root);
+  const startup = prefersReducedMotion()
+    ? null
+    : root.querySelector<HTMLElement>('[data-playground-startup]');
+  // Vue clears the mount point. Keep the original opaque shell above the live
+  // workspace so each fading pixel reveals content, never the document canvas.
+  if (startup) {
+    startup.inert = true;
+    startup.setAttribute('aria-hidden', 'true');
+    root.after(startup);
+  }
+  app.mount(root);
+  reconcileLayoutHandoff(root, snapshot);
+
+  const finishStartup = () => {
+    startup?.remove();
+    const { dataset } = document.documentElement;
+    delete dataset.startupPersistent;
+    delete dataset.startupBackground;
+    delete dataset.startupCanvas;
+    delete dataset.startupDocsWidth;
+    delete dataset.startupStage;
+    delete dataset.startupFps;
+  };
+  const exit = startup?.getAnimations()[0];
+  if (exit) void exit.finished.then(finishStartup, finishStartup);
+  else finishStartup();
 }
-const startupSnapshot = frameView ? undefined : captureLayoutHandoff(root);
-createApp(App).mount(root);
-delete document.documentElement.dataset.startupPersistent;
-delete document.documentElement.dataset.startupBackground;
-delete document.documentElement.dataset.startupCanvas;
-delete document.documentElement.dataset.startupDocsWidth;
-delete document.documentElement.dataset.startupStage;
-delete document.documentElement.dataset.startupFps;
-if (startupSnapshot) reconcileLayoutHandoff(root, startupSnapshot);
 mountPlaygroundEffects(root);

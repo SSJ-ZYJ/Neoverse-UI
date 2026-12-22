@@ -162,9 +162,9 @@
     }
 
     .material-recipe-frosted:not(
-        .ui-button,
-        .ui-segmented-control
-      )[data-neoverse-glass-nesting='inherit'] {
+      .ui-button,
+      .ui-segmented-control
+    )[data-neoverse-glass-nesting='inherit'] {
       background: var(--neoverse-frosted-borrowed, revert-layer);
       border: var(--neoverse-frosted-borrowed, revert-layer);
       box-shadow: var(--neoverse-frosted-borrowed, revert-layer);
@@ -193,12 +193,12 @@
 
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *):where(
-        .ui-input,
-        .ui-input-group,
-        .ui-select,
-        .ui-textarea,
-        .ui-choice__control
-      ) {
+      .ui-input,
+      .ui-input-group,
+      .ui-select,
+      .ui-textarea,
+      .ui-choice__control
+    ) {
       --neoverse-frosted-hover-wash: linear-gradient(
         var(--neoverse-material-frosted-hover),
         var(--neoverse-material-frosted-hover)

@@ -10,8 +10,8 @@
   .ui-navigation-selection {
     position: absolute;
     z-index: 0;
-    inset-block-start: 0;
-    inset-inline-start: 0;
+    top: 0;
+    left: 0;
     box-sizing: border-box;
     width: var(--neoverse-selection-width, 0);
     height: var(--neoverse-selection-height, 0);
@@ -57,13 +57,18 @@
       var(--neoverse-motion-feedback-easing);
   }
 
-  .ui-navigation-selection[data-ready='true'][data-instant] {
+  .ui-navigation-selection[data-ready='true']:is([data-instant], [data-dragging]) {
     transition: none;
   }
 
   @media (hover: hover) {
     :is(.ui-dock > .ui-control-surface__group--primary, .ui-navigation-selection-track):has(
-        .ui-navigation-item--active:hover:not(:active, :disabled, [aria-disabled='true'])
+        .ui-navigation-item--active:hover:not(
+          :active,
+          [data-neoverse-selection-pressed],
+          :disabled,
+          [aria-disabled='true']
+        )
       )
       .ui-navigation-selection {
       --neoverse-navigation-selection-image: var(
@@ -78,7 +83,10 @@
   }
 
   :is(.ui-dock > .ui-control-surface__group--primary, .ui-navigation-selection-track):has(
-      .ui-navigation-item--active:active:not(:disabled, [aria-disabled='true'])
+      .ui-navigation-item--active:is(:active, [data-neoverse-selection-pressed]):not(
+        :disabled,
+        [aria-disabled='true']
+      )
     )
     .ui-navigation-selection {
     --neoverse-navigation-selection-image: var(
@@ -90,6 +98,22 @@
       --neoverse-navigation-item-active-press-fill-opaque
     );
     transition-property: transform, width, height;
+  }
+
+  @media (forced-colors: none) {
+    .ui-sidebar__nav {
+      --neoverse-navigation-drag-touch-action: pan-x pinch-zoom;
+    }
+
+    :is(
+        .ui-sidebar__nav:has(> .ui-navigation-selection[data-ready='true']),
+        .ui-dock[data-neoverse-navigation-indicator-ready='true']
+          > .ui-control-surface__group--primary
+      )
+      .ui-navigation-item--active:is(a[href], button) {
+      touch-action: var(--neoverse-navigation-drag-touch-action, pan-y pinch-zoom);
+      user-select: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

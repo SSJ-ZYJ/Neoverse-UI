@@ -358,7 +358,16 @@
       "name": "UiDock",
       "vueType": "DockProps",
       "reactType": "UiDockProps",
-      "props": ["as", "surface", "hoverMode", "edgeMode", "scale", "compact", "navigationIndicator"]
+      "props": [
+        "as",
+        "surface",
+        "hoverMode",
+        "edgeMode",
+        "scale",
+        "compact",
+        "shape",
+        "navigationIndicator"
+      ]
     },
     {
       "name": "UiNavigationItem",

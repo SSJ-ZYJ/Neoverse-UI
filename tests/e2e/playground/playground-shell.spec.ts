@@ -172,7 +172,7 @@ test.describe('playground shell navigation and links', () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/?theme=light&lang=en#controls-button', { waitUntil: 'domcontentloaded' });
-    const explorer = page.locator('.playground-explorer');
+    const explorer = page.locator('#design-lab-navigation .playground-explorer');
     const groupLabel = page.locator('.playground-explorer__section-label').first();
     const pageLink = page.locator('.playground-explorer__leaf').first();
 
@@ -186,7 +186,7 @@ test.describe('playground shell navigation and links', () => {
     ).toBeLessThanOrEqual(1);
 
     const stage = page.locator('[data-design-lab-workspace]');
-    const toolbar = page.locator('.playground-shell__toolbar');
+    const toolbar = page.locator('#app .playground-shell__toolbar');
     const original = await stage.boundingBox();
     await toolbar
       .getByRole('radiogroup', { name: 'Playground theme' })
@@ -276,7 +276,7 @@ test.describe('playground shell navigation and links', () => {
   test('English Explorer labels stay complete without resizing the stage', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
-    const explorer = page.locator('.playground-explorer');
+    const explorer = page.locator('#design-lab-navigation .playground-explorer');
     await expect(explorer).toBeVisible();
 
     const clippedLabels = await explorer.evaluate((element) =>
@@ -376,7 +376,7 @@ test.describe('playground shell navigation and links', () => {
       await page.goto(`/?lang=en#${pageId}`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('[data-design-lab-region="specimen"]')).toBeVisible();
       await expect(page.locator(`#${pageId}`)).toBeVisible();
-      await expect(page.locator('.playground-stage__heading p')).toHaveText(family);
+      await expect(page.locator(`#${pageId} .playground-stage__heading p`)).toHaveText(family);
     }
   });
 
@@ -649,7 +649,7 @@ test.describe('playground shell navigation and links', () => {
     await page.goto('/?theme=light&lang=en&fps=0#foundation-motion-page', {
       waitUntil: 'domcontentloaded',
     });
-    const heading = page.locator('.playground-docs__heading');
+    const heading = page.locator('#foundation-motion-page .playground-docs__heading');
     await expect(heading).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 

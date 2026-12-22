@@ -14,8 +14,12 @@ It owns anchored positioning, Popover API fallback, scroll/resize tracking, and 
 - `hideAnchoredOverlay` closes a panel and removes its handlers.
 - `stopOverlayTracking` removes handlers for a captured panel during cleanup.
 - `supportsPopover` and `isOverlayOpen` expose the native/fallback state checks.
+- `openOverlayWithMotion` and `refreshOverlayExit` drive shared-element reveals and exit resampling; `closeModalWithMotion`, `openModalWithFocusOrigin` and `ownsDocumentModalKeyboard` manage native modal dialogs.
+- `installFocusModality`, `markPointerModality`, `markControlPointerFocus`, `isKeyboardModality`, `focusElement`, `installAnchoredPortalTabOrder` and `trapModalTabKey` share pointer/keyboard focus policy across adapters.
+- `createImagePreviewHandoff`, `createDrawerController` and `bridgeAnchoredPortalScope` / `bridgeDialogMaterialScope` / `bridgePortalMaterialScope` support preview flights, drawers and material-scope bridging.
+- `resolveCalendarWeekStart`, `calendarDateParts`, `calendarDateString`, `calendarDateBounds`, `calendarPeriodOptions`, `changeCalendarPeriod`, `clampCalendarDate`, `parseCalendarDate`, `focusCalendarChoice` and `navigateCalendarChoices` power the Date Picker grid; `filterComboboxOptions` and `filterCommandItems` provide optional option matching.
 
-`AnchoredOverlayOptions` supplies the trigger and panel elements, their gap/position CSS variable names, optional width matching and placement, a fallback-open class, and an optional dismiss callback. Placement is `auto | bottom-start | bottom-end`; auto can flip upward and all positions clamp to the viewport. The adapter owns panel visibility CSS and component state.
+`AnchoredOverlayOptions` supplies the trigger and panel elements, their gap/position CSS variable names, optional width matching and placement, a fallback-open class, and an optional dismiss callback. It also accepts a cursor `point` anchor instead of `trigger`, `focusReturn`, `previousFocus`, `manual` popovers with `containedElements`, `topLayer: false` for document-layer panels, and an `onDismiss(reason)` callback. Placement is `auto | bottom-start | bottom | bottom-end | top-start | top | top-end | left-start | left-end | right-start | right-end`; auto can flip upward and all positions clamp to the viewport. The adapter owns panel visibility CSS and component state.
 
 ```ts
 import { resolveAnchoredPosition } from '@neoverse-ui/overlay-runtime';

@@ -22,15 +22,15 @@
   --neoverse-material-solid-selection: #dbe9f7;
   --neoverse-material-solid-selection-text: var(--neoverse-color-text-primary);
   --neoverse-material-solid-primary: #9fd2ff;
-  --neoverse-material-solid-primary-text: var(--neoverse-color-blue-950);
+  --neoverse-material-solid-primary-text: var(--neoverse-control-primary-foreground);
   --neoverse-material-solid-danger: var(--neoverse-color-status-danger);
-  --neoverse-material-solid-danger-text: var(--neoverse-color-status-danger-foreground);
+  --neoverse-material-solid-danger-text: var(--neoverse-control-danger-foreground);
   --neoverse-material-solid-success: var(--neoverse-color-status-success);
-  --neoverse-material-solid-success-text: var(--neoverse-color-status-success-foreground);
+  --neoverse-material-solid-success-text: var(--neoverse-control-success-foreground);
   --neoverse-material-solid-warning: var(--neoverse-color-status-warning);
-  --neoverse-material-solid-warning-text: var(--neoverse-color-status-warning-foreground);
+  --neoverse-material-solid-warning-text: var(--neoverse-control-warning-foreground);
   --neoverse-material-solid-accent: var(--neoverse-color-accent-tertiary-filled);
-  --neoverse-material-solid-accent-text: var(--neoverse-color-neutral-950);
+  --neoverse-material-solid-accent-text: var(--neoverse-control-accent-foreground);
   --neoverse-material-solid-divider: #d1deea;
   --neoverse-material-solid-field-edge: #617a92;
   --neoverse-material-solid-focus: var(--neoverse-color-blue-700);
@@ -75,7 +75,7 @@
   --neoverse-material-frosted-hover: rgb(22 44 69 / 6%);
   --neoverse-material-frosted-press: rgb(22 44 69 / 12%);
   --neoverse-material-frosted-primary-fallback: #a2d4ff;
-  --neoverse-material-frosted-primary-text: var(--neoverse-color-blue-950);
+  --neoverse-material-frosted-primary-text: var(--neoverse-control-primary-foreground);
   --neoverse-material-frosted-primary-hover: rgb(3 105 161 / 10%);
   --neoverse-material-frosted-primary-press: rgb(3 105 161 / 18%);
   --neoverse-material-frosted-selection: rgb(203 222 240 / 78%);
@@ -253,8 +253,8 @@
   --neoverse-color-accent-primary-foreground: var(--neoverse-color-neutral-900);
   --neoverse-color-accent-secondary: var(--neoverse-color-mint-500);
   --neoverse-color-accent-tertiary: var(--neoverse-color-violet-500);
-  /* Filled controls keep the accent base in Light; Dark lifts it separately. */
-  --neoverse-color-accent-tertiary-filled: var(--neoverse-color-accent-tertiary);
+  /* Keep dark labels legible even under the pressed wash on a filled control. */
+  --neoverse-color-accent-tertiary-filled: var(--neoverse-color-violet-400);
   --neoverse-color-accent-tertiary-foreground: var(--neoverse-color-white);
   --neoverse-color-accent-soft: color-mix(
     in srgb,
@@ -411,13 +411,10 @@
   --neoverse-control-primary-background: var(--neoverse-effect-primary-rest-field-light);
   --neoverse-control-primary-hover-background: var(--neoverse-effect-primary-hover-field-light);
   --neoverse-control-primary-active-background: var(--neoverse-effect-primary-press-field-light);
-  --neoverse-control-primary-foreground: #203b6a;
+  --neoverse-control-primary-foreground: var(--neoverse-color-blue-950);
+  --neoverse-control-danger-foreground: var(--neoverse-color-red-950);
   --neoverse-control-primary-border: #abc1e4;
   --neoverse-control-button-border: #a9b9cf;
-  --neoverse-control-secondary-hover-foreground: var(--neoverse-color-text-primary);
-  --neoverse-control-secondary-active-foreground: var(--neoverse-color-text-primary);
-  --neoverse-control-ghost-hover-foreground: var(--neoverse-color-text-primary);
-  --neoverse-control-ghost-active-foreground: var(--neoverse-color-text-primary);
   --neoverse-control-button-filled-shadow: var(--neoverse-effect-command-rest-shadow);
   --neoverse-control-button-filled-hover-shadow: var(--neoverse-effect-command-hover-shadow);
   --neoverse-control-button-edge-active: var(--neoverse-shadow-none);

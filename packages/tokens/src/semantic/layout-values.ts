@@ -8,16 +8,7 @@ import {
 
 export type ResponsiveValue<T> = T | Readonly<Partial<Record<'base' | LayoutBreakpoint, T>>>;
 export type LayoutElement =
-  | 'div'
-  | 'section'
-  | 'main'
-  | 'aside'
-  | 'article'
-  | 'header'
-  | 'footer'
-  | 'nav'
-  | 'ul'
-  | 'ol';
+  'div' | 'section' | 'main' | 'aside' | 'article' | 'header' | 'footer' | 'nav' | 'ul' | 'ol';
 export type LayoutDirection = 'row' | 'column';
 export type LayoutAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
 export type LayoutJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';

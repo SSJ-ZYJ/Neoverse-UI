@@ -97,22 +97,23 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 
 ## Components
 
-The current source exposes the same **64 components** in both frameworks:
+The current source exposes the same **77 components** in both frameworks:
 
 | Group | Components |
 | --- | --- |
 | Actions | `UiButton`, `UiIconButton`, `UiAction` |
 | Surfaces | `UiSurface`, `UiCard`, `UiControlSurface` |
-| Navigation | `UiDock`, `UiNavigationItem`, `UiBreadcrumb`, `UiSegmentedControl`, `UiTableOfContents`, `UiSidebar` |
-| Forms | `UiField`, `UiInput`, `UiTextarea`, `UiSelect`, `UiCheckbox`, `UiRadioGroup`, `UiSwitch`, `UiNumberInput`, `UiSlider`, `UiInputGroup`, `UiOTPInput`, `UiCombobox`, `UiMultiSelect`, `UiDatePicker` |
-| Overlays | `UiPopover`, `UiDropdownMenu`, `UiContextMenu`, `UiHoverCard`, `UiImagePreview`, `UiCommand` |
+| Layout | `UiAppShell`, `UiContainer`, `UiGrid`, `UiGridItem`, `UiSplitPane`, `UiStack` |
+| Navigation | `UiDock`, `UiNavigationItem`, `UiBreadcrumb`, `UiSegmentedControl`, `UiTableOfContents`, `UiSidebar`, `UiTabs` |
+| Forms | `UiField`, `UiInput`, `UiTextarea`, `UiSelect`, `UiCheckbox`, `UiRadioGroup`, `UiSwitch`, `UiNumberInput`, `UiSlider`, `UiInputGroup`, `UiOTPInput`, `UiCombobox`, `UiMultiSelect`, `UiDatePicker`, `UiSearchBox`, `UiFileUpload` |
+| Overlays | `UiPopover`, `UiDialog`, `UiDrawer`, `UiDropdownMenu`, `UiContextMenu`, `UiHoverCard`, `UiImagePreview`, `UiCommand`, `UiToast` |
 | Feedback | `UiBadge`, `UiStatusIndicator`, `UiNotice`, `UiTooltipSurface`, `UiSkeleton`, `UiProgress`, `UiSpinner`, `UiTag` |
-| Data | `UiTable`, `UiDisclosure`, `UiStatCard`, `UiTimeline`, `UiStepFlow`, `UiDivider`, `UiDataTable` |
+| Data | `UiTable`, `UiDisclosure`, `UiStatCard`, `UiTimeline`, `UiStepFlow`, `UiDivider`, `UiDataTable`, `UiTree`, `UiCarousel`, `UiEmptyState`, `UiAvatar`, `UiPagination` |
 | Content | `UiProse`, `UiCodeBlock` |
 | Terminal | `UiTerminalSurface`, `UiTerminalTranscript`, `UiTerminalLine`, `UiTerminalPrompt`, `UiTerminalEcho` |
-| Scroll and presence | `UiScrollbar`, `UiScrollArea`, `UiPresence` |
+| Scroll and presence | `UiScrollbar`, `UiScrollArea`, `UiPresence`, `UiReveal`, `UiStagger`, `UiCollapse` |
 
-Buttons use `primary`, `secondary` and `ghost`; sizes are `sm`, `md` and `lg`. Forms support disabled, read-only and validation states. Menus and segmented controls support keyboard navigation.
+`UiButton`, `UiAction` and `UiIconButton` share seven variants: `primary`, `secondary`, `ghost`, `danger`, `success`, `warning` and `accent`. Use `size="sm"`, `"md"` or `"lg"` for matching heights. The theme supplies the label and icon colors; no application text-color overrides are needed. Forms support disabled, read-only and validation states. Menus and segmented controls support keyboard navigation.
 
 ## Theme
 
@@ -165,7 +166,7 @@ Then omit the component package's `index.css` import. Use semantic utilities or 
 - [Vue guide](packages/vue/README.md) and [React guide](packages/react/README.md): APIs and composition examples.
 - [Forms](docs/architecture/form-control-contract.md), [overlays](docs/architecture/overlay-contract.md) and [terminal](docs/architecture/terminal-composition.md): interaction contracts.
 - [Material standards](docs/architecture/material-standards.md): Aurora Glass optics and repair guardrails.
-- [Migration guide](docs/releases/migration-0.5.0.md): upgrading to the three-material 0.5.0 baseline.
+- [Migration guide](docs/releases/migration-0.6.0.md): upgrading to the 0.6.0 layout, motion and expansion baseline.
 - [Component requests](docs/architecture/component-requests.md): reporting reusable gaps from consumer projects.
 
 ## Development

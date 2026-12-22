@@ -148,20 +148,20 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     :where(:scope, :scope *):is(
-        .neoverse-prose hr,
-        .neoverse-prose [data-divider='label'],
-        .ui-divider
-      ) {
+      .neoverse-prose hr,
+      .neoverse-prose [data-divider='label'],
+      .ui-divider
+    ) {
       --neoverse-divider-color: var(--neoverse-material-solid-divider);
     }
   }
 
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *):is(
-        .neoverse-prose hr,
-        .neoverse-prose [data-divider='label'],
-        .ui-divider
-      ) {
+      .neoverse-prose hr,
+      .neoverse-prose [data-divider='label'],
+      .ui-divider
+    ) {
       --neoverse-divider-color: var(--neoverse-material-frosted-divider);
     }
   }

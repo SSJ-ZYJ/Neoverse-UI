@@ -13,8 +13,6 @@ import { mixSignature, mixSignatureText } from './scene-colors.js';
 import { canRenderGlassEdge, glassSelector } from './style-resolution.js';
 import type { CanvasViewport } from './viewport.js';
 
-const cssEdgePassSelector = '.ui-overlay-panel, [data-neoverse-glass-edge-pass="css"]';
-
 type ObserverWindow = Window & {
   ResizeObserver?: typeof ResizeObserver;
   MutationObserver?: typeof MutationObserver;
@@ -153,9 +151,7 @@ export class GlassSurfaceTracker {
       candidates ?? Array.from(ownerDocument.querySelectorAll<HTMLElement>(glassSelector));
     const currentElements: HTMLElement[] = [];
     for (const element of elements) {
-      if (element.closest('[data-neoverse-particle-capture]')) continue;
-      if (element.matches(cssEdgePassSelector)) continue;
-      if (!canRenderGlassEdge(element, getStyle)) continue;
+      if (element.matches('.ui-overlay-panel') || !canRenderGlassEdge(element, getStyle)) continue;
       if (topLayer.isInTopLayer(element, getStyle, topLayerCache)) continue;
       currentElements.push(element);
     }

@@ -8,5 +8,5 @@ export function supportsPopover(element: HTMLElement): boolean {
 
 export function isOverlayOpen(element: HTMLElement, fallbackOpenClass: string): boolean {
   if (!supportsPopover(element)) return element.classList.contains(fallbackOpenClass);
-  return element.matches(':popover-open');
+  return element.matches(':popover-open') && !element.hasAttribute('data-neoverse-overlay-exit');
 }

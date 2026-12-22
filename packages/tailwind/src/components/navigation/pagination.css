@@ -55,7 +55,6 @@
     border-radius: var(--neoverse-pagination-button-radius);
     padding-inline: var(--neoverse-space-2);
     background-color: var(--neoverse-quiet-control-feedback);
-    color: var(--neoverse-color-text-primary);
     font-size: var(--neoverse-pagination-button-font-size);
     cursor: pointer;
     transition:
@@ -65,7 +64,6 @@
   }
   .ui-pagination__button--current {
     --neoverse-quiet-control-feedback: transparent;
-    color: var(--neoverse-pagination-current-foreground);
     border-color: var(--neoverse-pagination-current-border);
     background-origin: border-box;
     background-repeat: no-repeat;
@@ -163,6 +161,15 @@
     .ui-pagination__indicator[data-ready='true'] ~ .ui-pagination__button--current {
       background-color: transparent;
     }
+  }
+}
+
+@media (forced-colors: none) {
+  .ui-pagination .ui-pagination__button {
+    color: var(--neoverse-color-text-primary);
+  }
+  .ui-pagination .ui-pagination__button--current {
+    color: var(--neoverse-pagination-current-foreground);
   }
 }
 

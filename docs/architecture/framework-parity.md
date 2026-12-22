@@ -43,7 +43,7 @@ React 的原生事件名称、`className`、`htmlFor` 和 ref 遵循 React 约�
 
 ## 本次补齐
 
-- 导航：`UiControlSurface`、`UiNavigationItem`、`UiSegmentedControl`；`UiDock` 复用 ControlSurface 并支持默认启用的 `navigationIndicator`。
+- 导航：`UiControlSurface`、`UiNavigationItem`、`UiSegmentedControl`。两种适配器的 `UiDock` 都是横向导航，支持 `shape="rounded"` 和 `shape="pill"`，默认启用 `navigationIndicator`；纵向导航使用 `UiSidebar`。
 - 反馈：`UiBadge`、`UiStatusIndicator`、`UiTooltipSurface`、`UiSkeleton`。
 - 数据展示：`UiStatCard`、`UiTimeline`、`UiStepFlow`。
 - 终端：`UiTerminalSurface`、`UiTerminalTranscript`、`UiTerminalLine`、`UiTerminalPrompt`、`UiTerminalEcho`。Echo 使用共享提示符分段渲染器，历史为可选择的纯文本，不产生输入框或 Tab 停靠点。

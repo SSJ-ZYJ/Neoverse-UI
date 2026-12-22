@@ -20,7 +20,7 @@ import type { SpecimenSession } from '../specimens/lab-specimen-config';
 import LabIcon from '../workspace/LabIcon.vue';
 import LabOverviewHero from '../workspace/LabOverviewHero.vue';
 import type { ShowcaseSurface } from '../workspace/showcase-surface';
-import LabPreviewSkeleton from './LabPreviewSkeleton.vue';
+import LabPreviewReveal from './LabPreviewReveal.vue';
 import { type StageBackground, stageBackgrounds } from './stage-background';
 import {
   createStageTransform,
@@ -232,7 +232,11 @@ const overviewSummary = computed(() =>
           </span>
         </h2>
       </header>
-      <div
+      <LabPreviewReveal
+        canvas="stage"
+        :locale="locale"
+        :pending="previewPending"
+        :failed="previewFailed ?? false"
         class="playground-stage__specimen-content"
         data-neoverse-layout-handoff="stage-content"
         data-specimen-variant-region
@@ -242,8 +246,6 @@ const overviewSummary = computed(() =>
             : undefined
         "
         :style="contentStyle"
-        :data-playground-preview-enter="(!previewPending && !previewFailed) || undefined"
-        :aria-busy="previewPending || undefined"
         :data-dragging="dragging || undefined"
         @wheel.ctrl="zoomWithWheel"
         @pointerdown="startStageDrag"
@@ -252,14 +254,8 @@ const overviewSummary = computed(() =>
         @pointercancel="endDrag"
         @lostpointercapture="endDrag"
       >
-        <LabPreviewSkeleton
-          v-if="previewPending || previewFailed"
-          canvas="stage"
-          :locale="locale"
-          :failed="previewFailed ?? false"
-        />
-        <FocusedSpecimen v-else />
-      </div>
+        <FocusedSpecimen />
+      </LabPreviewReveal>
     </section>
 
     <LabOverviewHero

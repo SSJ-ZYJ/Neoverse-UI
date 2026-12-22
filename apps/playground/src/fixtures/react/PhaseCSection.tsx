@@ -24,6 +24,7 @@ const carouselItems: readonly CarouselItem[] = [
   { id: 's1', label: 'Aurora Glass', caption: 'Adaptive translucency' },
   { id: 's2', label: 'Frosted', caption: 'Native backdrop blur' },
   { id: 's3', label: 'Solid', caption: 'Opaque semantic surface' },
+  { id: 's4', label: 'Declarative Motion', caption: 'Scroll reveal and transitions' },
 ];
 
 export default function PhaseCSection() {

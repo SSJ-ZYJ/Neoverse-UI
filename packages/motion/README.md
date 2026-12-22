@@ -31,7 +31,8 @@ Import the shared motion layer with:
    framework, driven by the `data-neoverse-motion` preset attribute.
 4. **Layout motion**: `captureLayoutWidths` / `animateLayoutWidths` keep a group
    of boxes in step when their content changes size, `attachLayoutSizeMotion` /
-   `attachLayoutReflow` track live DOM mutations, and `captureLayoutHandoff` /
+   `attachLayoutReflow` track live DOM mutations, `attachScopedLayoutReflow`
+   moves only opted-in retained layout items, and `captureLayoutHandoff` /
    `reconcileLayoutHandoff` reconcile keyed landmarks across DOM replacement
    (such as a pre-paint startup shell or skeleton swapping to live content).
 5. **Page-change choreography**: nine standard View Transition presets
@@ -142,6 +143,26 @@ adapter is `useLayoutWidthMotion` from `@neoverse-ui/vue`. The Design Lab's
 Transitions specimen (`foundation-motion-playground`) shows the result on a
 language switch.
 
+## Scoped layout reflow
+
+`attachScopedLayoutReflow(owner, options)` provides placement-only motion for a
+local, explicitly owned layout change. No measurement runs until the caller
+calls `capture()` immediately before the state update, then `reconcile()` after
+the DOM commit but before paint, and `dispose()` on unmount.
+
+- Only direct children marked with `data-neoverse-layout-item`
+  (`scopedLayoutItemAttribute`) move; mark an element or subtree with
+  `data-neoverse-layout-static` (`scopedLayoutStaticAttribute`) to keep it in
+  ordinary layout.
+- The helper does not interpolate size, keep removed nodes alive, or observe
+  viewport changes. Use normal CSS for responsive sizing and the layout handoff
+  primitives for route or skeleton replacements.
+- Glass paint owners, overlays, scaled or zoomed owners, and reduced-motion
+  users are excluded; they receive the CSS layout immediately. Keep the owner
+  small and do not wrap a shared overlay or application shell in it.
+
+Vue and React expose `useScopedLayoutReflow` around the same primitive.
+
 ## Layout handoff motion
 
 When a pre-paint startup shell or skeleton subtree is replaced by mounted live
@@ -168,6 +189,34 @@ const handle = reconcileLayoutHandoff(root, snapshot);
   around Aurora Glass surfaces.
 - Unchanged boxes (within `tolerance`, 1px by default), reduced motion, or
   viewport resize skip or cancel the run cleanly.
+
+## Selection and navigation indicators
+
+Motion owns the framework-neutral geometry for moving selection plates and
+navigation markers:
+
+- `attachSelectionIndicator(track, indicator, selectedSelector, options)` moves
+  a control's selection plate between selected elements. `draggable` and
+  `optionSelector` let Tabs and similar controls follow a horizontal drag and
+  activate the nearest enabled option on release.
+- `attachSelectionPlate(track, indicator, selectedSelector, options)` handles
+  plates that move across layout wrappers and nested scrollports, clips the
+  plate to the selected row's visible box, and accepts `groupSelector`,
+  `layoutOwner` and `draggable` for Sidebar and Table of Contents.
+- `attachControlSurfaceIndicator(track, indicator, { selection, onReady })`
+  keeps a ControlSurface or Dock navigation marker and optional Dock selection
+  plate in one transform, dividing out CSS `zoom` and ancestor `scale` so
+  geometry stays in layout pixels.
+- `attachSegmentedControlSlider(track, options)` moves the segmented thumb,
+  previews the pressed option, and commits the nearest enabled choice on
+  release without overshooting.
+
+`attachSelectionPlate` and `attachControlSurfaceIndicator` measure viewport
+rectangles and divide out cumulative ancestor CSS `zoom` and `scale`;
+`attachSelectionIndicator` and `attachSegmentedControlSlider` use layout offsets.
+The draggable helpers accept `focusOnRelease` to apply the adapter's pointer
+focus policy, and reduced motion keeps direct dragging while skipping the
+settling glide.
 
 ## Disclosure motion
 
@@ -369,8 +418,10 @@ that key per view. The update callback must commit the DOM and any scroll
 restoration before it resolves (for example, return `nextTick()` in Vue or
 commit with `flushSync` in React). The transition measures both endpoints;
 the direction flag does not choose the card. Restore focus to the originating
-card on return. Without View Transitions, WAAPI moves the incoming cover
-between the same bounds. Reduced motion updates the view without animation.
+card on return. When the two covers have different proportions, the image
+fills the moving frame without stretching: excess content is cropped around
+the center. Without View Transitions, WAAPI moves the incoming cover between
+the same bounds. Reduced motion updates the view without animation.
 
 The Design Lab's Page transitions specimen demonstrates this with a work grid.
 

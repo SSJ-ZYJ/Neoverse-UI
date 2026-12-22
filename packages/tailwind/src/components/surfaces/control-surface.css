@@ -112,6 +112,10 @@
       var(--neoverse-control-surface-indicator-easing);
   }
 
+  .ui-control-surface__indicator[data-dragging] {
+    transition: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .ui-control-surface__indicator[data-ready='true'] {
       transition: none;
@@ -145,6 +149,16 @@
     padding-inline: var(--neoverse-control-surface-trailing-padding-inline);
     background: var(--neoverse-control-surface-trailing-background);
     box-shadow: var(--neoverse-control-surface-trailing-shadow);
+  }
+
+  /* A lone quiet action uses the Dock surface; a group keeps its tray. */
+  .ui-dock
+    > .ui-control-surface__group--trailing:has(
+      > :where(.ui-icon-button.ui-button--ghost[data-surface='none']:only-child)
+    ) {
+    padding: var(--neoverse-space-0);
+    background: none;
+    box-shadow: none;
   }
 
   /* A trailing tray that carries a segmented control adopts that control's
@@ -201,6 +215,14 @@
   }
 
   @scope (.material-glass-scope) {
+    /* An embedded thumb moves over an already sampled tray. A second moving
+       filter can leave stale horizontal tiles when the content below changes. */
+    .ui-control-surface:not([data-surface='none'], .material-frosted)
+      > .ui-control-surface__group
+      > .ui-segmented-control[data-surface='none'] {
+      --neoverse-control-segmented-active-filter: none;
+    }
+
     @media (prefers-reduced-transparency: reduce) {
       .ui-control-surface:not([data-surface='none'], .material-frosted) {
         background-color: var(--neoverse-material-glass-base-tint);
@@ -214,10 +236,10 @@
     @media (prefers-reduced-motion: no-preference) {
       /* Compose scale with the transition in the shared Glass utility layer. */
       .ui-control-surface:is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button) {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button) {
         transition:
           var(--neoverse-material-transition), var(--neoverse-control-surface-scale-transition);
       }

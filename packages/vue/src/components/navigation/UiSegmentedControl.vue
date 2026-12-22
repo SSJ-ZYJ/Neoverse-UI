@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { attachSegmentedControlSlider } from '@neoverse-ui/motion';
+import { focusElement } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import type { ComponentPublicInstance } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
@@ -43,7 +44,11 @@ const segmentStyle = computed(() => ({
 }));
 
 onMounted(() => {
-  if (optionsElement.value) detachSlider = attachSegmentedControlSlider(optionsElement.value);
+  if (optionsElement.value) {
+    detachSlider = attachSegmentedControlSlider(optionsElement.value, {
+      focusOnRelease: focusElement,
+    });
+  }
 });
 onBeforeUnmount(() => detachSlider?.());
 

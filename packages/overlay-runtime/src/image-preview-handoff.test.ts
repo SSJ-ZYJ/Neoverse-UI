@@ -220,6 +220,37 @@ function parseInset(clipPath: string) {
   };
 }
 
+for (const [fit, leftCrop] of [
+  ['fill', 200],
+  ['cover', 300],
+] as const) {
+  test(`a square ${fit} thumbnail keeps the photo proportional and returns to its crop`, () => {
+    const { shell, makeNode, createDialog } = createHarness();
+    const origin = Object.assign(
+      makeNode(
+        'img',
+        createRect(300, 100, 200, 200),
+        { objectFit: fit, objectPosition: '75% 50%' },
+        shell,
+      ),
+      { complete: true, naturalWidth: 1200, naturalHeight: 400 },
+    ) as unknown as HTMLImageElement;
+    const { dialog, previewImage, calls } = createDialog();
+    const handoff = createImagePreviewHandoff();
+    handoff.sync(dialog, previewImage, origin, true);
+    handoff.sync(dialog, previewImage, origin, false);
+
+    // A 600×200 photo covers the square. Fill has no natural crop; cover
+    // places 75% of the excess width to the left of the visible thumbnail.
+    for (const frame of [calls[0]?.keyframes[0], calls[1]?.keyframes.at(-1)]) {
+      const inset = parseInset(String(frame?.clipPath));
+      expect(inset.left * 0.5).toBeCloseTo(leftCrop);
+      expect(inset.right * 0.5).toBeCloseTo(400 - leftCrop);
+      expect(frame?.transform).toBe(`translate3d(${-120 - leftCrop}px, -200px, 0) scale(0.5)`);
+    }
+  });
+}
+
 test('clips open and close handoff keyframes below a floating sticky header', async () => {
   const { shell, makeNode, createDialog } = createHarness();
   const headerWrap = makeNode(
@@ -265,10 +296,11 @@ test('clips open and close handoff keyframes below a floating sticky header', as
   expect(origin.style.getPropertyValue('clip-path')).toContain('inset(0% 0% ');
   const openFrames = calls[0]?.keyframes ?? [];
   const openStart = parseInset(String(openFrames[0]?.clipPath));
-  const sy = 285 / 400;
+  const scale = 856 / 1200;
+  const crop = (400 * scale - 285) / 2;
   // Top edge is trimmed from y=10 down to header bottom y=88 (78px in viewport space).
-  expect(openStart.top * sy).toBeCloseTo(78, 1);
-  expect(openStart.bottom).toBeCloseTo(0, 1);
+  expect(openStart.top * scale - crop).toBeCloseTo(78, 1);
+  expect(openStart.bottom * scale).toBeCloseTo(crop, 1);
   expect(openStart.round.startsWith('0px 0px ')).toBe(true);
   // Real thumbnail fades its behind-header strip out cleanly on open using opacity-only keyframes.
   expect(originCalls).toHaveLength(1);
@@ -293,10 +325,11 @@ test('clips open and close handoff keyframes below a floating sticky header', as
     (stop) => typeof stop.offset === 'number' && stop.offset > 0.5 && stop.offset < 0.65,
   );
   expect(crossingFrame).toBeDefined();
-  expect(parseInset(String(crossingFrame?.clipPath)).top).toBeCloseTo(0, 1);
+  const crossing = parseInset(String(crossingFrame?.clipPath));
+  expect(crossing.top).toBeCloseTo(crossing.bottom, 1);
   const closeEnd = parseInset(String(closeFrames.at(-1)?.clipPath));
-  expect(closeEnd.top * sy).toBeCloseTo(78, 1);
-  expect(closeEnd.bottom).toBeCloseTo(0, 1);
+  expect(closeEnd.top * scale - crop).toBeCloseTo(78, 1);
+  expect(closeEnd.bottom * scale).toBeCloseTo(crop, 1);
   expect(closeEnd.round.startsWith('0px 0px ')).toBe(true);
   // Real thumbnail fades its behind-header strip back in with fill: both so glass blur does not pop.
   expect(originCalls).toHaveLength(2);
@@ -330,7 +363,7 @@ test('does not keep a viewport-scrolled thumbnail sliced in mid-air after cleari
   );
   const main = makeNode('main', createRect(0, 88, 1440, 2000), {}, shell);
   const origin = Object.assign(
-    makeNode('img', createRect(264, -40, 856, 285), { borderTopLeftRadius: '16px' }, main),
+    makeNode('img', createRect(264, -40, 855, 285), { borderTopLeftRadius: '16px' }, main),
     { complete: true, naturalWidth: 2172, naturalHeight: 724 },
   ) as unknown as HTMLImageElement;
 
@@ -477,7 +510,7 @@ test('ignores pointer-events:none overlays, narrow scrollbars, and lower-stacked
     main,
   );
   const origin = Object.assign(
-    makeNode('img', createRect(264, 152, 856, 285), { borderTopLeftRadius: '16px' }, card),
+    makeNode('img', createRect(264, 152, 855, 285), { borderTopLeftRadius: '16px' }, card),
     { complete: true, naturalWidth: 2172, naturalHeight: 724 },
   ) as unknown as HTMLImageElement;
 
@@ -514,9 +547,15 @@ test('clips the bottom edge against a fixed footer bar', () => {
   handoff.sync(dialog, previewImage, origin, true);
   handoff.sync(dialog, previewImage, origin, false);
   const closeEnd = parseInset(String(calls[1]?.keyframes.at(-1)?.clipPath));
-  const sy = 240 / 400;
+  const scale = 856 / 1200;
+  const crop = (400 * scale - 240) / 2;
   // Bottom edge is trimmed from y=880 up to fixed footer top y=820 (60px in viewport space).
-  expect(closeEnd.top).toBeCloseTo(0, 1);
-  expect(closeEnd.bottom * sy).toBeCloseTo(60, 1);
+  expect(closeEnd.top * scale).toBeCloseTo(crop, 1);
+  expect(closeEnd.bottom * scale - crop).toBeCloseTo(60, 1);
+  for (const { keyframes } of calls) {
+    for (const frame of keyframes) {
+      expect(String(frame.transform)).toMatch(/scale\([\d.]+\)$/);
+    }
+  }
   expect(closeEnd.round.endsWith('0px 0px')).toBe(true);
 });

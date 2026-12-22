@@ -1,5 +1,27 @@
-import { expect, test } from '../../support/e2e';
+import type { Locator } from '@playwright/test';
+import { adapters, expect, test } from '../../support/e2e';
 import { showInspector } from '../../support/playground';
+
+async function expectCurrentSlide(carousel: Locator, index: number) {
+  const slide = carousel.locator('.ui-carousel__slide').nth(index);
+  // A controlled value can change before the scroller reaches its snap point.
+  await expect
+    .poll(() =>
+      slide.evaluate((element) => {
+        const viewport = element.parentElement;
+        if (!viewport) throw new Error('Missing carousel viewport');
+        return Math.abs(
+          element.getBoundingClientRect().left - viewport.getBoundingClientRect().left,
+        );
+      }),
+    )
+    .toBeLessThan(1);
+  await expect(slide).toHaveAttribute('data-active', 'true');
+  await expect(carousel.locator('.ui-carousel__dot').nth(index)).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+}
 
 test.describe('Phase C expansion components and composition patterns', () => {
   test('UiTree supports keyboard expand, collapse, and selection in Design Lab', async ({
@@ -24,24 +46,116 @@ test.describe('Phase C expansion components and composition patterns', () => {
     await expect(docsItem).toHaveAttribute('aria-expanded', 'false');
   });
 
-  test('UiCarousel navigates slides via controls, indicators, and keyboard', async ({ page }) => {
-    await page.goto('/?theme=light&lang=en#data-display-carousel', {
-      waitUntil: 'domcontentloaded',
+  for (const adapter of adapters) {
+    test(`${adapter.name}: tree branches animate both ways and preserve selection under the pointer`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(adapter.url('light', 'data-display-tree'));
+      const tree = page.locator(
+        adapter.name === 'Vue' ? '[data-specimen-tree]' : '[data-react-adapter="UiTree"]',
+      );
+      const branch = tree.locator('[data-tree-id="docs"]');
+      const toggle = branch.locator('.ui-tree__toggle').first();
+      const child = branch.getByRole('treeitem').first();
+      const row = child.locator('.ui-tree__row');
+      const selection = await tree
+        .locator('[aria-selected="true"] > .ui-tree__row')
+        .evaluate((node) => getComputedStyle(node).backgroundColor);
+
+      // Hold each direction halfway, then release it without relying on frame timing.
+      await branch.evaluate((node) => {
+        node.style.setProperty('--neoverse-motion-state-duration', '3s');
+        node.style.setProperty('--neoverse-motion-state-easing', 'steps(1, jump-both)');
+      });
+      const height = () => branch.evaluate((node) => node.getBoundingClientRect().height);
+      const sampleAndFinish = () =>
+        branch.evaluate((node) => {
+          const sample = node.getBoundingClientRect().height;
+          for (const animation of node.getAnimations({ subtree: true })) animation.finish();
+          return sample;
+        });
+      const closed = await height();
+      await toggle.click();
+      await expect(branch).toBeFocused();
+      const opening = await sampleAndFinish();
+      const open = await height();
+      expect(opening).toBeGreaterThan(closed);
+      expect(opening).toBeLessThan(open);
+
+      await row.click();
+      await expect(child).toBeFocused();
+      await expect(child).toHaveAttribute('aria-selected', 'true');
+      await expect(row).toHaveCSS('outline-style', 'none');
+      await expect(row).toHaveCSS('background-color', selection);
+      await page.keyboard.press('ArrowLeft');
+      await expect(branch).toBeFocused();
+      await expect(branch.locator(':scope > .ui-tree__row')).toHaveCSS('outline-style', 'solid');
+      await page.keyboard.press('ArrowLeft');
+      await expect(branch).toHaveAttribute('aria-expanded', 'false');
+      await expect(child).toHaveCount(0);
+      const closing = await sampleAndFinish();
+      expect(closing).toBeGreaterThan(closed);
+      expect(closing).toBeLessThan(open);
+      await expect.poll(height).toBe(closed);
+
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await toggle.click();
+      expect(await height()).toBe(open);
+      await toggle.click();
+      expect(await height()).toBe(closed);
     });
-    const container = page.locator('[data-specimen-carousel]');
-    await expect(container).toBeVisible();
 
-    await container.getByRole('button', { name: 'Next slide' }).click();
-    await expect(container.locator('[data-carousel-readout]')).toContainText('2');
+    test(`${adapter.name}: UiCarousel wraps from the fourth slide and keeps the active slide in view`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(
+        adapter.name === 'Vue'
+          ? '/?theme=light&lang=en#data-display-carousel'
+          : adapter.url('light'),
+      );
+      const carousel = page.locator(
+        adapter.name === 'Vue' ? '[data-specimen-carousel]' : '[data-react-adapter="UiCarousel"]',
+      );
+      const controls = carousel.locator('.ui-carousel__control');
+      const viewport = carousel.locator('.ui-carousel__viewport');
+      const dots = carousel.locator('.ui-carousel__dot');
+      const targets = () =>
+        dots.evaluateAll((items) => {
+          const origin = items[0]?.parentElement?.getBoundingClientRect();
+          if (!origin) throw new Error('Missing page indicators');
+          return items.map((item) => {
+            const box = item.getBoundingClientRect();
+            return [box.left - origin.left, box.top - origin.top, box.width, box.height];
+          });
+        });
+      await expect(dots.first()).toBeVisible();
+      const initial = await targets();
+      await controls.last().click();
+      await expectCurrentSlide(carousel, 1);
+      await viewport.press('End');
+      await expectCurrentSlide(carousel, 3);
+      expect(await targets()).toEqual(initial);
+      await controls.last().click();
+      await expectCurrentSlide(carousel, 0);
+      if (adapter.name === 'Vue') {
+        await expect(carousel.locator('[data-carousel-readout]')).toContainText('1');
+      }
 
-    const viewport = container.locator('.ui-carousel__viewport');
-    await viewport.focus();
-    await viewport.press('End');
-    await expect(container.locator('[data-carousel-readout]')).toContainText('4');
+      await controls.first().click();
+      await expectCurrentSlide(carousel, 3);
+      await dots.first().click();
+      await expectCurrentSlide(carousel, 0);
 
-    await container.locator('.ui-carousel__dot').first().click();
-    await expect(container.locator('[data-carousel-readout]')).toContainText('1');
-  });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await viewport.hover();
+      await page.mouse.wheel(await viewport.evaluate((node) => node.clientWidth), 0);
+      await expectCurrentSlide(carousel, 1);
+      await controls.last().click();
+      await expectCurrentSlide(carousel, 2);
+    });
+  }
 
   test('UiFileUpload validates file types, renders errors, and supports item removal @desktop-baseline', async ({
     page,

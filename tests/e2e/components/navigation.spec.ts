@@ -1,5 +1,5 @@
 import { measureContrast } from '../../support/contrast';
-import { expect, test } from '../../support/e2e';
+import { expect, sampleControlMotion, test } from '../../support/e2e';
 import { chooseOption, showInspector } from '../../support/playground';
 
 test.describe('navigation', () => {
@@ -500,24 +500,23 @@ test.describe('navigation', () => {
     expect((await length('height')).marker).toBeGreaterThan(compactStart.marker);
   });
 
-  test('the navigation indicator travels when the Inspector changes placement', async ({
-    page,
-  }) => {
+  test('the navigation marker stays thin around the corner', async ({ page }, testInfo) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/?theme=light&lang=en#controls-navigation-item', {
-      waitUntil: 'domcontentloaded',
-    });
-    const indicator = page.locator(
-      '[data-design-lab-region="specimen"] .ui-navigation-item__indicator',
-    );
-    const transition = await indicator.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { property: style.transitionProperty, duration: style.transitionDuration };
-    });
-    expect(transition.property).toContain('top');
-    expect(transition.property).toContain('left');
-    expect(transition.property).toContain('transform');
-    expect(transition.duration.split(',')[0]?.trim()).toBe('0.24s');
+    await page.goto('/?theme=light&lang=en#controls-navigation-item');
+    const marker = page.locator('#controls-navigation-item .ui-navigation-item__indicator');
+    const thickness = await marker.evaluate((node) => node.getBoundingClientRect().height);
+    const inspector = await showInspector(page, testInfo.project.name === 'mobile');
+    for (const edge of ['Start', 'Bottom']) {
+      const turn = () => chooseOption(inspector, 'indicatorPlacement', edge);
+      const frames = await sampleControlMotion(marker, turn);
+      for (const { width, height } of frames) {
+        expect(Math.min(width, height)).toBeCloseTo(thickness, 1);
+      }
+      expect(new Set(frames.map((frame) => frame.width)).size).toBeGreaterThan(2);
+      await expect
+        .poll(() => marker.evaluate((e) => e.clientHeight > e.clientWidth))
+        .toBe(edge === 'Start');
+    }
   });
 
   test('the sidebar selection responds to hover and moves between active items', async ({
@@ -604,7 +603,7 @@ test.describe('navigation', () => {
     await page.goto('/?theme=dark&material=glass&lang=en#controls-button');
     const toggle = page.locator('button[aria-controls="design-lab-navigation"]');
     if (hasTouch) await toggle.tap();
-    const explorer = page.locator('.playground-explorer');
+    const explorer = page.locator('#design-lab-navigation .playground-explorer');
     const plate = explorer.locator('.ui-navigation-selection[data-ready="true"]');
     const active = explorer.locator('a[href="#controls-button"]');
     const inactive = explorer.locator('a[href="#controls-icon-button"]');
@@ -633,7 +632,7 @@ test.describe('navigation', () => {
     test.skip(testInfo.project.name === 'mobile', 'The Explorer is a drawer on touch layouts.');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/?theme=light&lang=en#controls-button');
-    const explorer = page.locator('.playground-explorer');
+    const explorer = page.locator('#design-lab-navigation .playground-explorer');
     const indicator = explorer.locator('.ui-navigation-selection');
     const alignment = () =>
       explorer.evaluate((root) => {

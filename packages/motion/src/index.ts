@@ -21,6 +21,8 @@ export {
 } from './foundation/motion-tokens.js';
 export { prefersReducedMotion } from './foundation/reduced-motion.js';
 export { syncCaretFlight } from './layout/caret-flight.js';
+export type { ControlSurfaceIndicatorOptions } from './layout/control-surface-indicator.js';
+export { attachControlSurfaceIndicator } from './layout/control-surface-indicator.js';
 export type {
   LayoutHandoffHandle,
   LayoutHandoffOptions,

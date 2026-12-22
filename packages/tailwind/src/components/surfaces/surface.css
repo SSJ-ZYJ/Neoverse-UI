@@ -68,10 +68,10 @@
 
   @media (hover: hover) {
     .ui-surface-interactive:hover:not(:active):not(
-        :disabled,
-        [aria-disabled='true'],
-        [aria-busy='true']
-      ) {
+      :disabled,
+      [aria-disabled='true'],
+      [aria-busy='true']
+    ) {
       transform: translateY(calc(var(--neoverse-border-width-thin) * -1));
       box-shadow: var(--neoverse-effect-hover-shadow);
     }

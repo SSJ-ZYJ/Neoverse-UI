@@ -4,6 +4,7 @@ import {
   disablePopoverApi,
   expect,
   openContextMenuAtZone,
+  sampleOverlayMotion,
   test,
 } from '../../support/e2e';
 
@@ -118,6 +119,7 @@ test.describe('context menu', () => {
     test(`${adapter.name}: keyboard opening anchors the menu to the invoking button`, async ({
       page,
     }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto(adapter.url('light', 'overlays'));
       const trigger = page.locator('[data-context-menu-keyboard]');
       await trigger.evaluate((element) => element.scrollIntoView({ block: 'center' }));
@@ -136,11 +138,15 @@ test.describe('context menu', () => {
         );
         return origin;
       });
-      await trigger.press('Enter');
       const panel = page.locator('.ui-context-menu');
+      const entry = await sampleOverlayMotion(panel, () => trigger.press('Enter'));
+      const point = await invocation.jsonValue();
+      expect(entry.from.x).toBeCloseTo(point.left, 0);
+      expect(entry.from.y).toBeCloseTo(point.bottom, 0);
+      expect(entry.from.width).toBeCloseTo(0, 0);
+      expect(entry.from.height).toBeCloseTo(0, 0);
       await expect(panel.locator('[data-entry-id="copy"]')).toBeFocused();
       await expect(panel).toHaveCSS('opacity', '1');
-      // The entrance can reach full opacity before its geometry settles.
       await expect(async () => {
         const delta = await panel.evaluate((menu, origin) => {
           const menuRect = menu.getBoundingClientRect();
@@ -338,9 +344,7 @@ test.describe('context menu', () => {
       await panel.getByRole('menuitem', { name: 'Theme' }).hover();
       await expect(submenu).toBeVisible();
       await expect(submenu).toHaveAttribute('aria-label', 'Theme');
-      // Both menu levels animate their geometry. Waiting only for the column's
-      // translate to reach zero still samples the parent's or column's scale
-      // transition, giving transient gaps or an overlap above the real 4px.
+      // Wait until both reveals finish before measuring the seam and hit targets.
       await expectSubmenuAtRest(page);
 
       const seam = await page.evaluate(() => {
@@ -373,6 +377,7 @@ test.describe('context menu', () => {
       await resetSubmenuMotion(page);
       await panel.getByRole('menuitem', { name: 'Language' }).click();
       await expectSubmenuAtRest(page);
+      await expect(submenu).toHaveCSS('clip-path', 'none');
       expect(await submenuMotionCount(page)).toBe(0);
     });
   }

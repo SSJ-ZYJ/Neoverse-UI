@@ -11,32 +11,21 @@ import {
 } from '@neoverse-ui/vue';
 import { h } from 'vue';
 import { localize, localized } from '../../content/playground-content';
+import {
+  followPreviewLink,
+  previewDestinationHref,
+  readPreviewDestination,
+} from '../../runtime/navigation-preview-route';
 import LabIcon from '../workspace/LabIcon.vue';
 import { defineSpecimen } from './lab-specimen-config';
 import { disabled } from './shared';
 
 const readonly = { kind: 'boolean', label: localized('Read-only', '只读') } as const;
 
-/** The editable Sidebar specimen */
-export const sidebar = defineSpecimen<
-  Pick<SidebarProps, 'ariaLabel' | 'expandLabel' | 'collapseLabel'>,
-  { collapsed: boolean; active: string }
->()({
-  initialProps: {
-    ariaLabel: 'Workspace sidebar',
-    expandLabel: 'Expand sidebar',
-    collapseLabel: 'Collapse sidebar',
-  },
-  initialState: () => ({ collapsed: false, active: 'overview' }),
-  controls: {
-    props: {
-      ariaLabel: { kind: 'text', label: localized('Accessible label', '无障碍标签') },
-      expandLabel: { kind: 'text', label: localized('Expand label', '展开标签') },
-      collapseLabel: { kind: 'text', label: localized('Collapse label', '折叠标签') },
-    },
-  },
-  render: ({ props, state, setState, locale }) => {
-    const items = [
+const sidebarGroups = [
+  {
+    label: localized('Workspace', '工作区'),
+    items: [
       {
         id: 'overview',
         icon: 'home',
@@ -55,6 +44,11 @@ export const sidebar = defineSpecimen<
           '查看此工作区共享的项目。',
         ),
       },
+    ],
+  },
+  {
+    label: localized('Administration', '管理'),
+    items: [
       {
         id: 'members',
         icon: 'users',
@@ -73,8 +67,51 @@ export const sidebar = defineSpecimen<
           '管理工作区偏好与权限。',
         ),
       },
-    ] as const;
-    const active = items.find((item) => item.id === state.active) ?? items[0];
+    ],
+  },
+] as const;
+const sidebarItems = [...sidebarGroups[0].items, ...sidebarGroups[1].items] as const;
+type SidebarDestination = (typeof sidebarItems)[number]['id'];
+
+/** The editable Sidebar specimen */
+export const sidebar = defineSpecimen<
+  Pick<SidebarProps, 'ariaLabel' | 'expandLabel' | 'collapseLabel'>,
+  { collapsed: boolean; active: SidebarDestination }
+>()({
+  initialProps: {
+    ariaLabel: 'Workspace sidebar',
+    expandLabel: 'Expand sidebar',
+    collapseLabel: 'Collapse sidebar',
+  },
+  initialState: () => {
+    const destination = readPreviewDestination('sidebar');
+    return {
+      collapsed: false,
+      active: sidebarItems.find((item) => item.id === destination)?.id ?? 'overview',
+    };
+  },
+  note: localized(
+    'Browse grouped destinations or collapse the sidebar. Drag the current link within its group.',
+    '浏览分组导航或折叠侧栏；可以在当前分组内拖动已选链接。',
+  ),
+  controls: {
+    props: {
+      ariaLabel: { kind: 'text', label: localized('Accessible label', '无障碍标签') },
+      expandLabel: { kind: 'text', label: localized('Expand label', '展开标签') },
+      collapseLabel: { kind: 'text', label: localized('Collapse label', '折叠标签') },
+    },
+  },
+  render: ({ props, state, setState, locale }) => {
+    const active = sidebarItems.find((item) => item.id === state.active) ?? sidebarItems[0];
+    const destinationLink = (id: SidebarDestination) => {
+      const href = previewDestinationHref('sidebar', id);
+      return {
+        href,
+        onClick: (event: MouseEvent) => {
+          if (followPreviewLink(event, href)) setState('active', id);
+        },
+      };
+    };
     const workspace = localize(localized('Workspace', '工作区'), locale);
     const title = localize(active.label, locale);
     return h(
@@ -113,24 +150,40 @@ export const sidebar = defineSpecimen<
                 ]),
               ]),
             default: () =>
-              items.map((item) =>
-                h(
-                  UiNavigationItem,
-                  {
-                    key: item.id,
-                    href: '#',
-                    label: localize(item.label, locale),
-                    active: state.active === item.id,
-                    compact: state.collapsed,
-                    indicatorPlacement: 'start',
-                    title: localize(item.label, locale),
-                    onClick: (event: MouseEvent) => {
-                      event.preventDefault();
-                      setState('active', item.id);
+              sidebarGroups.map(({ label, items }) =>
+                h('div', { key: label.en, class: 'grid min-w-0 gap-1' }, [
+                  state.collapsed
+                    ? null
+                    : h(
+                        'p',
+                        { class: 'px-2 text-caption text-secondary', 'aria-hidden': 'true' },
+                        localize(label, locale),
+                      ),
+                  h(
+                    'ul',
+                    {
+                      class: 'm-0 grid min-w-0 list-none gap-1 p-0',
+                      'aria-label': localize(label, locale),
+                      'data-neoverse-selection-group': '',
                     },
-                  },
-                  { icon: () => h(LabIcon, { name: item.icon }) },
-                ),
+                    items.map((item) =>
+                      h('li', { key: item.id, class: 'grid min-w-0' }, [
+                        h(
+                          UiNavigationItem,
+                          {
+                            ...destinationLink(item.id),
+                            label: localize(item.label, locale),
+                            active: state.active === item.id,
+                            compact: state.collapsed,
+                            indicatorPlacement: 'start',
+                            title: localize(item.label, locale),
+                          },
+                          { icon: () => h(LabIcon, { name: item.icon }) },
+                        ),
+                      ]),
+                    ),
+                  ),
+                ]),
               ),
             footer: () =>
               h(
@@ -169,15 +222,14 @@ export const sidebar = defineSpecimen<
             ? h(
                 'div',
                 { class: 'mt-4 grid max-w-xs gap-1 border-t border-subtle pt-2' },
-                items.slice(1).map((item) =>
+                sidebarItems.slice(1).map((item) =>
                   h(
-                    'button',
+                    'a',
                     {
                       key: item.id,
-                      type: 'button',
+                      ...destinationLink(item.id),
                       class:
                         'flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-start text-body-sm text-secondary hover:bg-accent-soft hover:text-primary focus-visible:outline-2 focus-visible:outline-accent-primary',
-                      onClick: () => setState('active', item.id),
                     },
                     [
                       h(LabIcon, { name: item.icon }),

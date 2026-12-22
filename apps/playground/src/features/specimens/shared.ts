@@ -26,6 +26,13 @@ export const sizeOptions = [
   { value: 'lg', label: localized('Large', '大') },
 ] as const;
 
+export const surfaceScaleOptions = [sizeOptions[1], sizeOptions[2]] as const;
+
+export const shapeOptions = [
+  { value: 'pill', label: localized('Pill', '胶囊') },
+  { value: 'rounded', label: localized('Rounded', '圆角矩形') },
+] as const;
+
 export const statusVariantOptions = [
   { value: 'neutral', label: localized('Neutral', '中性') },
   { value: 'info', label: localized('Info', '信息') },

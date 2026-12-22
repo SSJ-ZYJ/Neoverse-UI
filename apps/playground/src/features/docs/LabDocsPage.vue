@@ -9,7 +9,7 @@ import {
 } from '../../content/playground-content';
 import type { LabFamilyEntry, LabSpecimen } from '../catalogue/lab-modules';
 import type { SpecimenSession } from '../specimens/lab-specimen-config';
-import LabPreviewSkeleton from '../stage/LabPreviewSkeleton.vue';
+import LabPreviewReveal from '../stage/LabPreviewReveal.vue';
 import { type StageBackground, stageBackgrounds } from '../stage/stage-background';
 
 const props = defineProps<{
@@ -100,20 +100,16 @@ const backgroundOptions = computed(() =>
           {{ localize(description, locale) }}
         </p>
       </header>
-      <div
+      <LabPreviewReveal
+        canvas="docs"
+        :locale="locale"
+        :pending="previewPending"
+        :failed="previewFailed ?? false"
         class="playground-docs__body"
         data-neoverse-layout-handoff="docs-body"
-        :data-playground-preview-enter="(!previewPending && !previewFailed) || undefined"
-        :aria-busy="previewPending || undefined"
       >
-        <LabPreviewSkeleton
-          v-if="previewPending || previewFailed"
-          canvas="docs"
-          :locale="locale"
-          :failed="previewFailed ?? false"
-        />
-        <FocusedSpecimen v-else />
-      </div>
+        <FocusedSpecimen />
+      </LabPreviewReveal>
     </section>
   </div>
 </template>

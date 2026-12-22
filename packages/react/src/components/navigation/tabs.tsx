@@ -1,4 +1,5 @@
 import { attachSelectionIndicator } from '@neoverse-ui/motion';
+import { focusElement } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type HTMLAttributes,
@@ -55,6 +56,7 @@ export function UiTabs({
     if (!track || !indicator) return;
     return attachSelectionIndicator(track, indicator, '[role="tab"][aria-selected="true"]', {
       draggable: true,
+      focusOnRelease: focusElement,
       optionSelector: '[role="tab"]:not(:disabled)',
     });
   }, []);

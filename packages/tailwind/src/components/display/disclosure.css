@@ -38,11 +38,11 @@
 
     /* The canvas paints the rim; CSS contributes ambient depth only. */
     :where(.ui-disclosure, .neoverse-prose details):is(
-        [data-neoverse-glass-renderer='webgl'] *
-      ):not([data-neoverse-glass-edge-pass='css']):not(
-        :is(:popover-open, :modal),
-        :is(:popover-open, :modal) *
-      ) {
+      [data-neoverse-glass-renderer='webgl'] *
+    ):not([data-neoverse-glass-edge-pass='css'], [data-neoverse-glass-edge-pass='css'] *):not(
+      :is(:popover-open, :modal),
+      :is(:popover-open, :modal) *
+    ) {
       --neoverse-disclosure-rendered-shadow: var(--neoverse-surface-inset-ambient-shadow);
     }
   }
@@ -134,16 +134,45 @@
     margin-block-end: var(--neoverse-disclosure-content-padding-block-end);
   }
 
-  /* Progressive disclosure unfolds from the summary edge: the content region
-     interpolates from zero to its natural block size while fading and settling
-     into place. Browsers without interpolate-size/::details-content keep the
-     instant open, which is the correct graceful degradation. */
+  /* Keep all body children in one track, including multi-paragraph prose.
+     Engines without intrinsic size interpolation can animate the track instead. */
+  @supports selector(::details-content) and (not (interpolate-size: allow-keywords)) {
+    :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 0fr);
+      align-content: start;
+      transition:
+        grid-template-rows var(--neoverse-motion-spatial-duration)
+        var(--neoverse-motion-spatial-easing),
+        background-color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+        box-shadow var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+    }
+
+    :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure)[open] {
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+  }
+
   @supports (interpolate-size: allow-keywords) and (selector(::details-content)) {
     :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure)::details-content {
       interpolate-size: allow-keywords;
-      display: flow-root;
       block-size: 0;
+    }
+
+    :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure)[open]::details-content {
+      block-size: auto;
+    }
+  }
+
+  /* Native content-visibility can discard the body before either size transition
+     finishes. Hide it at the end of the exit and reveal it immediately on open. */
+  @supports selector(::details-content) {
+    :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure)::details-content {
+      display: flow-root;
       overflow: clip;
+      content-visibility: visible;
+      visibility: hidden;
       pointer-events: none;
       /* biome-ignore lint/correctness/noUnknownProperty: CSS interactivity is the standardized inert-subtree property. */
       interactivity: inert;
@@ -153,11 +182,11 @@
         block-size var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
         opacity var(--neoverse-motion-exit-duration) var(--neoverse-motion-spatial-easing),
         translate var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
-        content-visibility var(--neoverse-motion-spatial-duration) allow-discrete;
+        visibility var(--neoverse-motion-spatial-duration) linear;
     }
 
     :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure)[open]::details-content {
-      block-size: auto;
+      visibility: visible;
       pointer-events: inherit;
       /* biome-ignore lint/correctness/noUnknownProperty: CSS interactivity is the standardized inert-subtree property. */
       interactivity: inherit;
@@ -166,19 +195,19 @@
       transition:
         block-size var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
         opacity var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing),
-        translate var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing),
-        content-visibility var(--neoverse-motion-spatial-duration) allow-discrete;
+        translate var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :where(.ui-disclosure, .neoverse-prose details),
+    :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure),
     :where(.ui-disclosure__summary, .neoverse-prose summary),
     :where(.ui-disclosure__summary, .neoverse-prose summary)::after {
       transition: none;
     }
 
-    :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure)::details-content {
+    :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure)::details-content,
+    :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure)[open]::details-content {
       transition: none;
     }
   }

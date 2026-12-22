@@ -5,7 +5,6 @@ import {
   installFocusModality,
   isOverlayOpen,
   openOverlayWithMotion,
-  refreshOverlayExit,
   resolveOverlayViewportLayoutBounds,
   showAnchoredOverlay,
   stopOverlayTracking,
@@ -143,12 +142,7 @@ export function createContextMenuState(options: UseContextMenuOptions) {
     submenuState.value.open = false;
     const submenu = submenuRef.value;
     if (submenu === null) return;
-    if (supportsPopover(submenu)) {
-      if (submenu.matches(':popover-open')) submenu.hidePopover();
-    } else {
-      refreshOverlayExit(submenu);
-      submenu.classList.remove('ui-context-menu__submenu--open');
-    }
+    hideAnchoredOverlay({ overlay: submenu, fallbackOpenClass: 'ui-context-menu__submenu--open' });
   }
 
   async function syncOverlay(value: boolean) {

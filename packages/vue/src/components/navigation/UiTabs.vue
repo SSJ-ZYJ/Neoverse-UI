@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { attachSelectionIndicator } from '@neoverse-ui/motion';
+import { focusElement } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import type { ComponentPublicInstance } from 'vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
@@ -24,7 +25,11 @@ onMounted(() => {
       track.value,
       indicator.value,
       '[role="tab"][aria-selected="true"]',
-      { draggable: true, optionSelector: '[role="tab"]:not(:disabled)' },
+      {
+        draggable: true,
+        optionSelector: '[role="tab"]:not(:disabled)',
+        focusOnRelease: focusElement,
+      },
     );
   }
 });

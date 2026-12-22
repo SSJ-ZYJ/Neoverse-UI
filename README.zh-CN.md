@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: af9d2e032f0bc8b1bdd9a1954e58ca4604b4da3989902c85c45f1c107b21f532 -->
+<!-- Source-SHA256: db9491bff81caebea3ee524c55bb0cb9b3a526db36e8e271d7fd0c018b27a3d2 -->
 
 ## 设计语言
 
@@ -100,22 +100,23 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 
 ## 组件
 
-当前源码在 Vue 与 React 中都提供相同的 **64 个组件**：
+当前源码在 Vue 与 React 中都提供相同的 **77 个组件**：
 
 | 分组 | 组件 |
 | --- | --- |
 | 操作 | `UiButton`、`UiIconButton`、`UiAction` |
 | 表面 | `UiSurface`、`UiCard`、`UiControlSurface` |
-| 导航 | `UiDock`、`UiNavigationItem`、`UiBreadcrumb`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar` |
-| 表单 | `UiField`、`UiInput`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker` |
-| 浮层 | `UiPopover`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand` |
+| 布局 | `UiAppShell`、`UiContainer`、`UiGrid`、`UiGridItem`、`UiSplitPane`、`UiStack` |
+| 导航 | `UiDock`、`UiNavigationItem`、`UiBreadcrumb`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiTabs` |
+| 表单 | `UiField`、`UiInput`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiSearchBox`、`UiFileUpload` |
+| 浮层 | `UiPopover`、`UiDialog`、`UiDrawer`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiToast` |
 | 反馈 | `UiBadge`、`UiStatusIndicator`、`UiNotice`、`UiTooltipSurface`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag` |
-| 数据 | `UiTable`、`UiDisclosure`、`UiStatCard`、`UiTimeline`、`UiStepFlow`、`UiDivider`、`UiDataTable` |
+| 数据 | `UiTable`、`UiDisclosure`、`UiStatCard`、`UiTimeline`、`UiStepFlow`、`UiDivider`、`UiDataTable`、`UiTree`、`UiCarousel`、`UiEmptyState`、`UiAvatar`、`UiPagination` |
 | 内容 | `UiProse`、`UiCodeBlock` |
 | 终端 | `UiTerminalSurface`、`UiTerminalTranscript`、`UiTerminalLine`、`UiTerminalPrompt`、`UiTerminalEcho` |
-| 滚动与出入场 | `UiScrollbar`、`UiScrollArea`、`UiPresence` |
+| 滚动与出入场 | `UiScrollbar`、`UiScrollArea`、`UiPresence`、`UiReveal`、`UiStagger`、`UiCollapse` |
 
-按钮提供 `primary`、`secondary` 与 `ghost`，尺寸为 `sm`、`md` 与 `lg`。表单支持禁用、只读与校验状态。菜单与分段控件支持键盘导航。
+`UiButton`、`UiAction` 与 `UiIconButton` 共享七种变体：`primary`、`secondary`、`ghost`、`danger`、`success`、`warning` 和 `accent`。设置相同的 `size`（`sm`、`md` 或 `lg`）即可对齐高度。文字和图标颜色由主题提供，应用无需自行覆盖。表单支持禁用、只读与校验状态。菜单与分段控件支持键盘导航。
 
 ## 主题
 
@@ -168,7 +169,7 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 - [Vue 指南](packages/vue/README.zh-CN.md)与 [React 指南](packages/react/README.zh-CN.md)：API 与组合示例。
 - [表单规范](docs/zh-CN/architecture/form-control-contract.md)、[浮层行为规范](docs/zh-CN/architecture/overlay-contract.md)与[终端组合](docs/zh-CN/architecture/terminal-composition.md)：交互规则。
 - [材质标准](docs/zh-CN/architecture/material-standards.md)：极光玻璃光学与修复规则。
-- [迁移指南](docs/zh-CN/releases/migration-0.5.0.md)：升级到三材质 0.5.0 基线。
+- [迁移指南](docs/zh-CN/releases/migration-0.6.0.md)：升级到 0.6.0 布局、动效与组件扩展基线。
 - [组件需求](docs/architecture/component-requests.md)：从消费项目提交可复用能力缺口。
 
 ## 开发

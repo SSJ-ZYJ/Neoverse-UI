@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { attachSelectionPlate } from '@neoverse-ui/motion';
+import { focusElement } from '@neoverse-ui/overlay-runtime';
 import { computed, ref, watchPostEffect } from 'vue';
 import type { SidebarProps } from '../../types';
 
@@ -26,6 +27,8 @@ watchPostEffect((onCleanup) => {
   if (props.navigationIndicator && sidebar && nav && indicator) {
     onCleanup(
       attachSelectionPlate(nav, indicator, '.ui-navigation-item--active', {
+        draggable: true,
+        focusOnRelease: focusElement,
         groupSelector: '[data-neoverse-selection-group]',
         layoutOwner: sidebar,
       }),

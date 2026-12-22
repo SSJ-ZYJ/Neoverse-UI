@@ -1,3 +1,60 @@
+/* Chromium can retain old backdrop tiles under a translucent modal scrim.
+   Pause only the dimmed Light Glass surfaces, never the modal, a child popup,
+   an unrelated application filter, or an independent Solid/Frosted scope. */
+@layer neoverse-material-mode {
+  @scope (
+    :root:not([data-neoverse-material='solid'], [data-neoverse-material='frosted']):has(
+      > body > .ui-overlay-portal > .ui-dialog[open],
+      > body > .ui-drawer__host[data-open='true'],
+      dialog:is(.ui-command, .ui-image-preview):modal
+    )
+  ) to (
+    .ui-overlay-portal,
+    .ui-drawer__host,
+    dialog:modal,
+    [popover],
+    .ui-overlay-panel,
+    [data-neoverse-material='solid'],
+    [data-neoverse-material='frosted']
+  ) {
+    :is(
+      .material-recipe-auto,
+      .material-glass-subtle,
+      .material-glass-elevated,
+      .material-glass-immersive,
+      .ui-input,
+      .ui-textarea-shell,
+      .ui-textarea,
+      .ui-select,
+      .ui-choice__control,
+      .ui-badge,
+      .ui-navigation-selection,
+      .ui-segmented-control__slider,
+      .ui-tabs__indicator
+    ):not(.material-frosted) {
+      :scope[data-theme='light'] & {
+        &,
+        &::before,
+        &::after {
+          -webkit-backdrop-filter: none;
+          backdrop-filter: none;
+        }
+      }
+
+      @media (prefers-color-scheme: light) {
+        :scope:not([data-theme='light'], [data-theme='dark']) & {
+          &,
+          &::before,
+          &::after {
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+          }
+        }
+      }
+    }
+  }
+}
+
 @layer components {
   /* Generated material scope values */
 
@@ -163,10 +220,10 @@
   @scope (.material-scopes) {
     /* Panel edges travel with the panel in both the native and fallback layers. */
     .ui-overlay-panel:is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ) {
       --neoverse-material-shadow: var(--neoverse-shadow-overlay);
     }
 
@@ -178,10 +235,10 @@
     @supports (mask-composite: subtract) and
       ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) {
       .ui-overlay-panel:is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button)::before {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button)::before {
         display: block;
         box-sizing: border-box;
         padding: var(--neoverse-material-edge-refraction-width);
@@ -196,10 +253,10 @@
 
     @media (prefers-reduced-transparency: reduce) {
       .ui-overlay-panel:is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button)::before {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button)::before {
         display: none;
       }
     }
@@ -215,20 +272,20 @@
         :where(.ui-dialog[open]),
         .ui-overlay-panel--fallback-open,
         .ui-context-menu__submenu--open,
-        :where([data-neoverse-overlay-layer='document'])
+        :where([data-neoverse-overlay-layer='document'], .nv-presence)
       ),
     .ui-overlay-panel:is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):is(
-        :popover-open,
-        :modal,
-        :where(.ui-dialog[open]),
-        .ui-overlay-panel--fallback-open,
-        .ui-context-menu__submenu--open,
-        :where([data-neoverse-overlay-layer='document'])
-      ) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ):is(
+      :popover-open,
+      :modal,
+      :where(.ui-dialog[open]),
+      .ui-overlay-panel--fallback-open,
+      .ui-context-menu__submenu--open,
+      :where([data-neoverse-overlay-layer='document'], .nv-presence)
+    ) {
       border-width: 0;
       border-color: transparent;
       box-shadow:

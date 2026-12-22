@@ -84,7 +84,17 @@ export default function DataAndNavigationSection({
           <tbody>
             <tr>
               <td>React runtime</td>
-              <td>{copy.ready}</td>
+              <td>
+                <span className="me-2">{copy.ready}</span>
+                <UiButton
+                  size="sm"
+                  variant="secondary"
+                  data-react-presence-toggle
+                  onClick={() => setPresenceVisible((value) => !value)}
+                >
+                  {presenceVisible ? copy.presenceHide : copy.presenceShow}
+                </UiButton>
+              </td>
             </tr>
           </tbody>
         </UiTable>
@@ -94,15 +104,6 @@ export default function DataAndNavigationSection({
         </UiDisclosure>
 
         <div className="flex flex-wrap items-center gap-2">
-          <UiButton
-            size="sm"
-            variant="secondary"
-            data-react-presence-toggle
-            onClick={() => setPresenceVisible((value) => !value)}
-          >
-            {presenceVisible ? copy.presenceHide : copy.presenceShow}
-          </UiButton>
-
           <UiPresence
             as="article"
             show={presenceVisible}

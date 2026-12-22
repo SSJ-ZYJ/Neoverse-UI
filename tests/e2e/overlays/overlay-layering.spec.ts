@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import type * as OverlayRuntime from '../../../packages/overlay-runtime/src/index';
-import { adapters, disablePopoverApi, expect, test } from '../../support/e2e';
+import { adapters, disablePopoverApi, expect, sampleOverlayMotion, test } from '../../support/e2e';
 
 test.describe('overlay layering', () => {
   for (const adapter of adapters) {
@@ -121,6 +121,102 @@ test.describe('overlay layering', () => {
         await expect(trigger).toBeFocused();
       });
     }
+
+    test(`${adapter.name}: scrolling dialog leaves gutters for shadows and focus`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.setViewportSize({ width: 375, height: 480 });
+      await page.goto(adapter.url('light', 'overlays'));
+      const primary = page.locator('[data-dialog-open]');
+      const trigger = page.locator('[data-dialog-open-scrollable]');
+      await trigger.focus();
+      await expect(primary).toHaveCSS('backdrop-filter', /blur\(/);
+      await trigger.press('Enter');
+      const dialog = page.locator('dialog.ui-dialog[open]');
+      const body = dialog.locator('.ui-dialog__body');
+      await expect(body).toBeVisible();
+      const gutters = await body.evaluate((node) => {
+        const panel = node.closest('dialog');
+        if (!panel) throw new Error('Missing dialog panel');
+        const style = getComputedStyle(node);
+        return {
+          inset: style.paddingInlineStart,
+          panelInset: getComputedStyle(panel).paddingInlineStart,
+          scrollPadding: Number.parseFloat(style.scrollPaddingBlockStart),
+          overflow: node.scrollHeight - node.clientHeight,
+        };
+      });
+      expect(gutters.inset).toBe(gutters.panelInset);
+      expect(gutters.scrollPadding).toBeGreaterThan(0);
+      expect(gutters.overflow).toBeGreaterThan(0);
+      await expect(body).toHaveCSS('mask-image', /linear-gradient/);
+      await expect(dialog).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+      await expect(primary).toHaveCSS('backdrop-filter', 'none');
+      await body.evaluate((node) => node.scrollTo(0, node.scrollHeight));
+      const last = body.locator('p').last();
+      await expect(last).toBeInViewport({ ratio: 1 });
+      await expect(dialog.locator('.ui-dialog__footer')).toBeInViewport();
+      await page.emulateMedia({ forcedColors: 'active' });
+      await expect(body).toHaveCSS('mask-image', 'none');
+      await page.emulateMedia({ forcedColors: 'none' });
+      await page.keyboard.press('Escape');
+      await expect(trigger).toBeFocused();
+      await expect(primary).toHaveCSS('backdrop-filter', /blur\(/);
+    });
+
+    test(`${adapter.name}: dialogs and menus retract visibly before disappearing`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(adapter.url('light', 'overlays'));
+      const vue = adapter.name === 'Vue';
+      for (const [owner, action, surface] of [
+        [
+          vue ? '#overlays-dialog' : '[data-react-adapter="UiDialog"]',
+          '[data-dialog-open]',
+          'dialog.ui-dialog',
+        ],
+        [
+          vue ? '[data-overlay-popover]' : '[data-react-adapter="UiPopover"]',
+          '.ui-popover__trigger',
+          '.ui-popover__content',
+        ],
+        [
+          vue ? '[data-overlay-dropdown]' : '[data-react-adapter="UiDropdownMenu"]',
+          '.ui-dropdown-menu__trigger',
+          '.ui-dropdown-menu__panel',
+        ],
+      ] as const) {
+        const trigger = page.locator(owner).locator(action).first();
+        const panel = page.locator(surface).first();
+        await trigger.scrollIntoViewIfNeeded();
+        // A modal scrollbar lock can move both the panel and its anchor. Compare
+        // each end against the trigger in the corresponding unlocked viewport.
+        const source = await trigger.boundingBox();
+        const entry = await sampleOverlayMotion(panel, () => trigger.press('Enter'));
+        await expect(panel).toHaveCSS('opacity', '1');
+        await expect(panel).toHaveCSS('clip-path', 'none');
+        const exit = await sampleOverlayMotion(panel, () => page.keyboard.press('Escape'));
+        await expect(panel).toBeHidden();
+        await expect(trigger).toBeFocused();
+        expect(exit.from.contentHeight, surface).toBeCloseTo(entry.to.contentHeight, 1);
+        expect(exit.from.contentWidth, surface).toBeCloseTo(entry.to.contentWidth, 1);
+        for (const [endpoint, anchor] of [
+          [entry.from, source],
+          [exit.to, await trigger.boundingBox()],
+        ] as const) {
+          if (!anchor) throw new Error(`Missing anchor for ${surface}`);
+          expect(endpoint.height, surface).toBeCloseTo(anchor.height, 0);
+          expect(endpoint.width, surface).toBeCloseTo(Math.min(anchor.width, entry.to.width), 0);
+          expect(endpoint.y, surface).toBeCloseTo(anchor.y, 0);
+          expect(endpoint.x, surface).toBeGreaterThanOrEqual(anchor.x - 1);
+          expect(endpoint.x + endpoint.width, surface).toBeLessThanOrEqual(
+            anchor.x + anchor.width + 1,
+          );
+        }
+      }
+    });
 
     for (const material of ['glass', 'solid', 'frosted'] as const) {
       test(`${adapter.name}: a ${material} drawer slides in and out`, async ({ page }) => {

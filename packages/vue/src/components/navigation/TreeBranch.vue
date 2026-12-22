@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { markControlPointerFocus } from '@neoverse-ui/overlay-runtime';
 import type { TreeNode, TreeSelectionMode } from '../../types/expansion';
+import TreeGroup from './TreeGroup.vue';
 
 defineOptions({ name: 'TreeBranch' });
 
@@ -16,8 +18,6 @@ const props = defineProps<{
   onToggleExpand: (id: string) => void;
   onSelectOrToggle: (node: TreeNode, hasChildren: boolean) => void;
   onItemKeyDown: (event: KeyboardEvent, id: string) => void;
-  onItemPointerDown: (event: PointerEvent) => void;
-  onItemBlur: (event: FocusEvent) => void;
 }>();
 
 defineSlots<{
@@ -29,6 +29,11 @@ defineSlots<{
     hasChildren: boolean;
   }) => unknown;
 }>();
+
+function onItemClick(event: MouseEvent, node: TreeNode): void {
+  if (event.detail && !(event.target as Element).closest('.ui-tree__row')) return;
+  props.onSelectOrToggle(node, (node.children?.length ?? 0) > 0);
+}
 </script>
 
 <template>
@@ -47,9 +52,8 @@ defineSlots<{
     :aria-disabled="props.disabled || node.disabled ? 'true' : undefined"
     :data-tree-id="node.id"
     @focus="props.onFocusItem(node.id)"
-    @pointerdown="props.onItemPointerDown"
-    @blur="props.onItemBlur"
-    @click.stop="props.onSelectOrToggle(node, (node.children?.length ?? 0) > 0)"
+    @pointerdown="markControlPointerFocus"
+    @click.stop="onItemClick($event, node)"
     @keydown="(event) => props.onItemKeyDown(event, node.id)"
   >
     <div class="ui-tree__row">
@@ -62,6 +66,7 @@ defineSlots<{
         :aria-label="
           props.expandedSet.has(node.id) ? `Collapse ${node.label}` : `Expand ${node.label}`
         "
+        @mousedown.prevent
         @click.stop="props.onToggleExpand(node.id)"
       >
         <svg class="ui-tree__chevron" viewBox="0 0 16 16" aria-hidden="true">
@@ -85,14 +90,9 @@ defineSlots<{
       </div>
     </div>
 
-    <!-- biome-ignore lint/a11y/useSemanticElements: WAI-ARIA TreeView nested branches use role="group", not form <fieldset>. -->
-    <div
-      v-if="(node.children?.length ?? 0) > 0 && props.expandedSet.has(node.id)"
-      class="ui-tree__group"
-      role="group"
-    >
+    <TreeGroup v-if="node.children?.length" :expanded="props.expandedSet.has(node.id)">
       <TreeBranch
-        :nodes="node.children ?? []"
+        :nodes="node.children"
         :level="props.level + 1"
         :expanded-set="props.expandedSet"
         :selected-set="props.selectedSet"
@@ -104,13 +104,11 @@ defineSlots<{
         :on-toggle-expand="props.onToggleExpand"
         :on-select-or-toggle="props.onSelectOrToggle"
         :on-item-key-down="props.onItemKeyDown"
-        :on-item-pointer-down="props.onItemPointerDown"
-        :on-item-blur="props.onItemBlur"
       >
         <template #node="slotProps">
           <slot name="node" v-bind="slotProps" />
         </template>
       </TreeBranch>
-    </div>
+    </TreeGroup>
   </div>
 </template>

@@ -71,13 +71,7 @@ export type ControlSurfacePreset = Extract<
 
 /** Describe a surface's responsibility without specifying its paint */
 export type SurfaceRole =
-  | 'control'
-  | 'panel'
-  | 'group'
-  | 'field'
-  | 'overlay'
-  | 'compactOverlay'
-  | 'table';
+  'control' | 'panel' | 'group' | 'field' | 'overlay' | 'compactOverlay' | 'table';
 
 const roleClasses = {
   control: 'material-role-control',

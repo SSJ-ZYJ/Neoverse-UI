@@ -21,26 +21,26 @@ function reload() {
       <div v-for="card in 2" :key="card" class="playground-startup__docs-card">
         <UiSkeleton
           variant="title"
-          effect="none"
+          effect="pulse"
           :lines="1"
           width="34%"
           class="text-title-sm font-title"
         />
-        <UiSkeleton effect="none" :lines="2" class="text-body-sm" />
+        <UiSkeleton effect="pulse" :lines="2" class="text-body-sm" />
         <div class="playground-startup__docs-grid">
           <UiSkeleton
             v-for="block in 2"
             :key="block"
             variant="rect"
-            effect="none"
+            effect="pulse"
             class="playground-startup__block"
           />
         </div>
       </div>
     </div>
     <div v-else class="playground-startup__specimen-box" aria-hidden="true">
-      <UiSkeleton variant="title" effect="none" :lines="1" width="48%" class="text-title-sm" />
-      <UiSkeleton variant="text" effect="none" :lines="1" width="74%" class="text-body-sm" />
+      <UiSkeleton variant="title" effect="pulse" :lines="1" width="48%" class="text-title-sm" />
+      <UiSkeleton variant="text" effect="pulse" :lines="1" width="74%" class="text-body-sm" />
     </div>
   </template>
 </template>

@@ -3,11 +3,15 @@
 [English](README.md)
 
 <!-- Source: packages/react/README.md -->
-<!-- Source-SHA256: 754f223ed0cfec770ff28b57d6717cb1ee61cf7006535a8d518b94f810c1b6c2 -->
+<!-- Source-SHA256: 03ed54e04d961cef7ee09fec4fb9cf3f64ada56d5cd62795aeb71319053ac34e -->
 
 Neoverse-UI 的 React 适配器，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
-此包提供与 Vue 包相同的公开组件，包括导航、表单、浮层、反馈、数据展示、终端组合与文档滚动条。两套适配器复用共享的 Tokens、Tailwind、Material、Motion 与 Overlay Runtime。状态绑定与验证范围见[框架对应](../../docs/architecture/framework-parity.md)。
+此包提供与 Vue 包相同的公开组件，包括导航、表单、浮层、反馈、数据展示、布局、声明式动效、终端组合与文档滚动条。两套适配器复用共享的 Tokens、Tailwind、Material、Motion 与 Overlay Runtime。状态绑定与验证范围见[框架对应](../../docs/architecture/framework-parity.md)。
+
+## 布局与动效
+
+React 与 Vue 共享 CSS 优先的布局原语 `UiGrid`、`UiGridItem`、`UiStack`、`UiContainer`、`UiSplitPane` 与 `UiAppShell`，以及声明式动效封装 `UiReveal`、`UiStagger` 与 `UiCollapse`。两端同时导出 `useScopedLayoutReflow`、`useSharedElementTransition`（含 `sharedElementAttrs`）与 `useLayoutWidthMotion`；详见[架构](../../docs/architecture/README.md#responsive-layout-primitives)与 [Motion](../motion/README.zh-CN.md)。
 
 ## 表单与浮层
 
@@ -45,7 +49,7 @@ import { UiAction } from '@neoverse-ui/react';
 
 ## Dock
 
-`UiDock` 是可复用的浮动导航外壳。通过 `children` 传入导航内容，通过 `trailing` 传入可选的模式/语言控件；路由数据与激活状态仍由消费项目持有。`navigationIndicator` 默认是 `true`，使用与 `UiControlSurface` 相同的实测共享指示器。用 `UiNavigationItem` 子节点提供激活标记。
+`UiDock` 是可复用的浮动导航外壳。通过 `children` 传入导航内容，通过 `trailing` 传入可选的模式/语言控件；路由数据与激活状态仍由消费项目持有。`navigationIndicator` 默认是 `true`，使用与 `UiControlSurface` 相同的实测共享指示器。`shape` 为 `rounded`（默认）或 `pill`，外壳、导航项与移动中的选中底板保持同形；纵向导航使用 `UiSidebar`。用 `UiNavigationItem` 子节点提供激活标记。
 
 ```tsx
 <UiDock aria-label="Primary navigation" trailing={<LanguageControl />}>
@@ -79,7 +83,7 @@ import { UiButton } from '@neoverse-ui/react';
 </UiButton>
 ```
 
-`UiButton` 接受原生按钮属性与 React 19 ref，默认 `type="button"`，支持 `primary | secondary | ghost`、`sm | md | lg`、`stretch`、`leading` 与 `trailing`。`loading` 设置原生 disabled 与 `aria-busy`，同时保留标签。非加载状态下显式 `aria-busy` 会被保留。仅图标子节点要求消费项目提供无障碍标签。
+`UiButton` 接受原生按钮属性与 React 19 ref，默认 `type="button"`，支持 `primary | secondary | ghost | danger | success | warning | accent`、`sm | md | lg`、`stretch`、`leading` 与 `trailing`。`loading` 设置原生 disabled 与 `aria-busy`，同时保留标签。非加载状态下显式 `aria-busy` 会被保留。仅图标子节点要求消费项目提供无障碍标签。
 
 ## 仅图标控件
 
@@ -128,7 +132,7 @@ import { UiPresence } from '@neoverse-ui/react';
 
 `UiControlSurface` 将任意控件分组，并可带 `trailing` 内容。`UiNavigationItem` 提供无障碍 `label`、`icon`、`active`、`compact`、`indicatorPlacement` 以及禁用链接/按钮语义。它像 `UiAction` 一样支持与路由元素配合的 `asChild`。
 
-`UiSegmentedControl` 使用 `options`，包含 `value`、`label`、可选 `disabled` 与 `ariaLabel`。绑定 `value/onValueChange`，或使用 `defaultValue` 作为内部状态。ArrowLeft/ArrowRight 在启用选项间循环；Home/End 选择端点。加载与禁用状态阻止变化。受控父级可以拒绝更新而不改变选中值。`shape` 是一套完整几何契约：`pill` 时外框、选项与滑块都保持胶囊；`rounded` 时外框保持圆角矩形，并由同一外半径与内缩推导内部选项和滑块。禁止圆角矩形外框搭配胶囊选项/滑块、胶囊外框搭配圆角矩形选项，或只覆写其中一层圆角。承载分段控件的外部托盘同样采用该形状。
+`UiSegmentedControl` 使用 `options`，包含 `value`、`label`、可选 `disabled` 与 `ariaLabel`。绑定 `value/onValueChange`，或使用 `defaultValue` 作为内部状态。ArrowLeft/ArrowRight 在启用选项间循环；Home/End 选择端点。禁用状态阻止变化。受控父级可以拒绝更新而不改变选中值。`shape` 是一套完整几何契约：`pill` 时外框、选项与滑块都保持胶囊；`rounded` 时外框保持圆角矩形，并由同一外半径与内缩推导内部选项和滑块。禁止圆角矩形外框搭配胶囊选项/滑块、胶囊外框搭配圆角矩形选项，或只覆写其中一层圆角。承载分段控件的外部托盘同样采用该形状。
 
 ## 反馈与展示
 

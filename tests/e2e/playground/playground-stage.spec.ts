@@ -95,7 +95,7 @@ test.describe('playground stage', () => {
       );
       expect(
         await page
-          .locator('.playground-shell')
+          .locator('#app .playground-shell')
           .evaluate((element) => getComputedStyle(element).backgroundImage),
       ).toBe('none');
       await expect(
@@ -376,7 +376,7 @@ test('the Slider fill stays aligned with native pointer and keyboard values', as
   expect(geometry.fillRatio).toBeCloseTo(geometry.valueRatio, 2);
 });
 
-test('Slider and Progress share a quiet meter geometry across themes and materials', async ({
+test('Slider matches the selected segment and keeps Progress geometry across themes and materials', async ({
   page,
 }) => {
   for (const theme of ['light', 'dark'] as const) {
@@ -398,9 +398,17 @@ test('Slider and Progress share a quiet meter geometry across themes and materia
           sheen: fill.backgroundImage,
         };
       });
+      const segmented = page.locator('#app .playground-stage__chrome .ui-segmented-control');
+      const plate = segmented.locator('.ui-segmented-control__slider');
+      await expect(plate).toHaveCSS('background-color', geometry.fill);
+      await expect(plate).toHaveCSS('background-image', geometry.sheen);
       expect(geometry.background).not.toBe(geometry.fill);
       expect(Number.parseFloat(geometry.height)).toBeGreaterThan(6);
-      if (material !== 'glass') expect(geometry.sheen).toBe('none');
+      if (material === 'glass') {
+        await expect(segmented).toHaveCSS('background-color', geometry.background);
+      } else {
+        expect(geometry.sheen).toBe('none');
+      }
       await expect(tick).toBeVisible();
       const tickSize = await tick.evaluate((element) => ({
         width: element.getBoundingClientRect().width,

@@ -1,6 +1,31 @@
 import { measureContrast } from '../../support/contrast';
 import { expect, test } from '../../support/e2e';
 
+test('dark Glass code cells transmit dark backdrop changes without losing digit contrast', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  await page.goto('/frame?theme=dark&material=glass&lang=en#forms-otp-input');
+  const cells = '.ui-otp__input';
+  await expect(page.locator(cells).first()).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+  const sample = async (gray: number) => {
+    await page.locator('.ui-otp').evaluate((group, level) => {
+      group.style.backgroundColor = `rgb(${level} ${level} ${level})`;
+    }, gray);
+    const readings = await page.evaluate(measureContrast, [cells]);
+    expect(readings).toHaveLength(6);
+    for (const reading of readings) expect(reading.ratio).toBeGreaterThanOrEqual(4.5);
+    return readings.map(({ background }) => Number(background.match(/\d+/)?.[0]));
+  };
+
+  // A neutral backdrop isolates transmission from the tier's saturation adjustment.
+  const dark = await sample(16);
+  const lighter = await sample(64);
+  for (const [index, base] of dark.entries()) {
+    expect(Number(lighter[index]) - base).toBeGreaterThan((64 - 16) * 0.7);
+  }
+  await sample(255);
+});
+
 test.describe('search form contrast', () => {
   test('the dark Glass SearchBox placeholder stays readable over white', {
     tag: '@desktop-baseline',

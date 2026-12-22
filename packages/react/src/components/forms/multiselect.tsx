@@ -44,8 +44,7 @@ export interface UiMultiSelectProps
 
 type ExitingTag = { option: UiComboboxOption; index: number };
 type TagSlot =
-  | { kind: 'selected'; option: UiComboboxOption }
-  | { kind: 'exiting'; entry: ExitingTag };
+  { kind: 'selected'; option: UiComboboxOption } | { kind: 'exiting'; entry: ExitingTag };
 
 export function UiMultiSelect({
   value = [],

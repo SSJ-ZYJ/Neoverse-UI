@@ -1,6 +1,62 @@
 /* Shared skeleton ink, material adaptation, and `1lh` line boxes come from
    `@neoverse-ui/tailwind`'s `.ui-skeleton` / `.ui-skeleton-line` rules.
-   This sheet only owns Design Lab shell slot geometry and pre-paint visibility. */
+   This sheet owns Design Lab slot geometry, visibility and skeleton handoffs. */
+[data-playground-startup][inert] {
+  position: fixed;
+  z-index: var(--neoverse-layout-layer-overlay);
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+/* The live body sizes the second grid row immediately, including on reload. */
+.playground-stage__specimen,
+.playground-docs__page {
+  position: relative;
+}
+
+.playground-swap-leave-active {
+  position: absolute;
+  grid-area: 2 / 1 / 3 / 2;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A fast chunk can resolve before Vue paints the transition classes.
+     Start the same entrance on the ready body and release its opacity at rest. */
+  [data-playground-preview-enter='fade'],
+  .playground-swap-enter-active,
+  [data-playground-startup][inert],
+  .playground-swap-leave-active {
+    animation: playground-reveal var(--neoverse-motion-duration-standard)
+      var(--neoverse-motion-easing-symmetric) backwards;
+  }
+
+  [data-playground-startup][inert],
+  .playground-swap-leave-active {
+    animation-direction: reverse;
+    animation-fill-mode: both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playground-swap-leave-active {
+    display: none;
+  }
+}
+
+@keyframes playground-reveal {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 .playground-startup__bar {
   block-size: var(--neoverse-space-2);
   --ui-skeleton-radius: var(--neoverse-radius-pill);
@@ -186,9 +242,12 @@ html:lang(zh) .playground-startup__options--material > :nth-child(3) {
 .playground-startup__card,
 .playground-startup__specimen-box,
 .playground-startup__docs-card {
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
+  border: var(--neoverse-border-width-thin) solid var(--neoverse-material-surface-elevated-border);
   border-radius: var(--neoverse-radius-card);
-  background: var(--neoverse-color-surface-subtle);
+  background: var(--neoverse-material-surface-elevated-background);
+  box-shadow:
+    var(--neoverse-material-surface-elevated-edge-highlight),
+    var(--neoverse-material-surface-elevated-shadow);
 }
 
 .playground-startup__specimen-box {

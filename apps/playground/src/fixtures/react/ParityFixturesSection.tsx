@@ -23,6 +23,11 @@ import {
 import { Fragment, useState } from 'react';
 import { appCopy, type Locale, localize } from '../../content/playground-content';
 import {
+  followPreviewLink,
+  previewDestinationHref,
+  readPreviewDestination,
+} from '../../runtime/navigation-preview-route';
+import {
   type FixtureCopy,
   fixtureLanguageSegments,
   pickNext,
@@ -40,6 +45,7 @@ export default function ParityFixturesSection({
   copy: FixtureCopy;
 }) {
   const [active, setActive] = useState(0);
+  const [dockDestination, setDockDestination] = useState(() => readPreviewDestination('dock'));
   const [segment, setSegment] = useState('en');
   const [blocked, setBlocked] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -67,6 +73,11 @@ export default function ParityFixturesSection({
   const [password, setPassword] = useState(false);
   const [mounted, setMounted] = useState(true);
   const text = (en: string, zh: string) => (locale === 'zh' ? zh : en);
+  const dockItems = [
+    { label: copy.home, id: 'react-dock-home' },
+    { label: copy.docs, id: 'react-dock-docs' },
+  ] as const;
+  const dockActive = dockItems.find(({ id }) => id === dockDestination) ?? dockItems[0];
 
   return (
     <section data-react-parity-fixture className="grid min-w-0 gap-4">
@@ -136,19 +147,21 @@ export default function ParityFixturesSection({
           onClick={() => setActive(1)}
         />
       </UiControlSurface>
-      <UiDock data-parity-dock>
-        <UiNavigationItem
-          as="button"
-          label={copy.home}
-          active={active === 0}
-          onClick={() => setActive(0)}
-        />
-        <UiNavigationItem
-          as="button"
-          label={copy.docs}
-          active={active === 1}
-          onClick={() => setActive(1)}
-        />
+      <UiDock aria-label={copy.dock} shape="pill" data-parity-dock>
+        {dockItems.map(({ label, id }) => {
+          const href = previewDestinationHref('dock', id);
+          return (
+            <UiNavigationItem
+              key={id}
+              href={href}
+              label={label}
+              active={dockActive.id === id}
+              onClick={(event) => {
+                if (followPreviewLink(event, href)) setDockDestination(id);
+              }}
+            />
+          );
+        })}
       </UiDock>
       <UiSegmentedControl
         data-react-adapter="UiSegmentedControl"

@@ -19,6 +19,27 @@ test.describe('layout size motion on cards and surfaces', () => {
     await expectNoPageOverflow(page);
   });
 
+  test('narrow table actions stay on one line without animating every cell', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/react-fixture?theme=light&lang=en&contract-fixtures=1');
+    const table = page.locator('[data-react-adapter="UiTable"]');
+    await table.evaluate((element) => element.style.setProperty('width', '13rem'));
+    await page.evaluate(() => document.fonts.ready);
+    const action = table.getByRole('button');
+    const label = action.locator('.ui-button__content');
+    await expect(table.locator('td').first()).toHaveCSS('transition-duration', '0s');
+    for (const name of ['Hide presence', 'Show presence']) {
+      await expect(action).toHaveAccessibleName(name);
+      const lines = await label.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+      });
+      expect(lines).toBe(1);
+      await action.click();
+    }
+  });
+
   test('card height growth animates on the outer card without locking nested button labels', async ({
     page,
   }) => {

@@ -2,9 +2,12 @@ import type { Locator } from '@playwright/test';
 import {
   adapters,
   chooseSearchFilter,
+  controlledPanel,
   expect,
   expectSearchResults,
   formValues,
+  sampleControlMotion,
+  sampleOverlayMotion,
   searchFilterButton,
   test,
 } from '../../support/e2e';
@@ -165,6 +168,70 @@ test.describe('form feedback', () => {
   }
 
   for (const adapter of adapters) {
+    test(`${adapter.name}: the switch thumb stays round while pressing and toggling`, async ({
+      page,
+      hasTouch,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(adapter.url('light'));
+      const input = page.locator('[data-contract-form] [data-contract-switch]');
+      const thumb = input.locator('..').locator('.ui-switch__thumb');
+      await input.scrollIntoViewIfNeeded();
+      const geometry = () =>
+        thumb.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          const track = element.parentElement?.getBoundingClientRect();
+          if (!track) throw new Error('Missing switch track');
+          return {
+            x: box.left - track.left,
+            inset: track.right - box.right,
+            size: box.width,
+            height: box.height,
+            center: { x: track.left + track.width / 2, y: track.top + track.height / 2 },
+          };
+        });
+      const on = await geometry();
+      for (const checked of [true, false]) {
+        await expect(input).toBeChecked({ checked });
+        const start = await geometry();
+        await page.mouse.move(start.center.x, start.center.y);
+        await page.mouse.down();
+        await expect
+          .poll(async () => {
+            const offset = (await geometry()).x - start.x;
+            return checked ? -offset : offset;
+          })
+          .toBeGreaterThan(1);
+        const pressed = await geometry();
+        expect(pressed.size).toBeCloseTo(on.size, 1);
+        expect(pressed.height).toBeCloseTo(on.size, 1);
+        await page.mouse.up();
+        await expect(input).toBeChecked({ checked: !checked });
+        await expect
+          .poll(async () => (await geometry()).x)
+          .toBeCloseTo(checked ? on.inset : on.x, 1);
+      }
+      // Touch browsers can defer :active until release. Sample the actual
+      // native toggle, not a mouse-style press that may never be painted.
+      if (hasTouch) {
+        for (const checked of [false, true]) {
+          const frames = await sampleControlMotion(thumb, () => input.tap(), 'transform');
+          for (const frame of frames) {
+            expect(frame.width).toBeCloseTo(on.size, 1);
+            expect(frame.height).toBeCloseTo(on.size, 1);
+          }
+          await expect(input).toBeChecked({ checked });
+          await expect
+            .poll(async () => (await geometry()).x)
+            .toBeCloseTo(checked ? on.x : on.inset, 1);
+        }
+      }
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await input.press('Space');
+      await expect(input).not.toBeChecked();
+      expect((await geometry()).x).toBeCloseTo(on.inset, 1);
+    });
+
     test(`${adapter.name}: an input group shares one plate and shows its ring only on Tab`, async ({
       page,
       hasTouch,
@@ -218,6 +285,30 @@ test.describe('form feedback', () => {
       await page.keyboard.press('Tab');
       await expect(input).toBeFocused();
       await expect(field).toHaveCSS('outline-style', 'solid');
+    });
+
+    test(`${adapter.name}: adjacent multi-select choices stay separate and toggle independently`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(adapter.url('dark', 'forms-multiselect'));
+      const picker = page.locator(
+        adapter.name === 'Vue' ? '#forms-multiselect' : '[data-react-adapter="UiMultiSelect"]',
+      );
+      const input = picker.getByRole('combobox');
+      await input.press('ArrowDown');
+      const options = (await controlledPanel(input)).getByRole('option');
+      const first = options.nth(0);
+      const second = options.nth(1);
+      await expect(first).toHaveAttribute('aria-selected', 'true');
+      if ((await second.getAttribute('aria-selected')) === 'false') await second.click();
+      await expect(second).toHaveAttribute('aria-selected', 'true');
+      const firstBottom = await first.evaluate((node) => node.getBoundingClientRect().bottom);
+      const secondTop = await second.evaluate((node) => node.getBoundingClientRect().top);
+      expect(secondTop).toBeGreaterThan(firstBottom);
+      await second.click();
+      await expect(first).toHaveAttribute('aria-selected', 'true');
+      await expect(second).toHaveAttribute('aria-selected', 'false');
     });
 
     test(`${adapter.name}: a code input advances without a pointer ring and keeps the Tab ring`, async ({
@@ -486,21 +577,12 @@ for (const adapter of adapters) {
       await trigger.scrollIntoViewIfNeeded();
       await expect(panel).toBeHidden();
 
-      const entry = await page.evaluateHandle((panelId) => {
-        const state = { started: false };
-        const onStart = (event: TransitionEvent) => {
-          if (event.propertyName !== 'scale' || (event.target as Element).id !== panelId) return;
-          state.started = true;
-          document.removeEventListener('transitionrun', onStart);
-        };
-        document.addEventListener('transitionrun', onStart);
-        return state;
-      }, id);
-      await trigger.press('ArrowDown');
+      const entry = await sampleOverlayMotion(panel, () => trigger.press('ArrowDown'));
       await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-      await expect.poll(() => entry.evaluate((state) => state.started)).toBe(true);
-      await entry.dispose();
+      expect(entry.from.height).toBeLessThan(entry.to.height);
+      expect(entry.from.width).toBeLessThanOrEqual(entry.to.width);
       await expect(panel).toHaveCSS('opacity', '1');
+      await expect(panel).toHaveCSS('clip-path', 'none');
       if (component === 'UiCombobox') {
         const option = panel.getByRole('option', { name: /^Engineering/ });
         const optionTop = () =>

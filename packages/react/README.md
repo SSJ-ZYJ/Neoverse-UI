@@ -4,7 +4,11 @@
 
 React adapters for Neoverse UI, with Aurora Glass as the shared glass material. Light, Standard, and Immersive are its tiers, not separate styles. Use the [Tokens `glassMaterial` metadata](../tokens/README.md#aurora-glass) for localized display labels; `glass-*` surface identifiers remain stable. See [material standards](../../docs/architecture/material-standards.md).
 
-The package provides the same public components as the Vue package, including navigation, forms, overlays, feedback, data presentation, terminal composition and document scrollbars. Both adapters use the shared Tokens, Tailwind, Material, Motion and Overlay Runtime. See [framework parity](../../docs/architecture/framework-parity.md) for state bindings and validation scope.
+The package provides the same public components as the Vue package, including navigation, forms, overlays, feedback, data presentation, layout, declarative motion, terminal composition and document scrollbars. Both adapters use the shared Tokens, Tailwind, Material, Motion and Overlay Runtime. See [framework parity](../../docs/architecture/framework-parity.md) for state bindings and validation scope.
+
+## Layout and motion
+
+React and Vue share the CSS-first layout primitives `UiGrid`, `UiGridItem`, `UiStack`, `UiContainer`, `UiSplitPane` and `UiAppShell`, plus the declarative motion wrappers `UiReveal`, `UiStagger` and `UiCollapse`. Both adapters export `useScopedLayoutReflow`, `useSharedElementTransition` (with `sharedElementAttrs`) and `useLayoutWidthMotion`; see [architecture](../../docs/architecture/README.md#responsive-layout-primitives) and [Motion](../motion/README.md).
 
 ## Forms and overlays
 
@@ -42,7 +46,7 @@ For framework routing components, use `asChild` so the router keeps ownership of
 
 ## Dock
 
-`UiDock` is a reusable floating-navigation shell. Pass navigation content through `children` and optional mode/language controls through `trailing`; route data and active state remain consumer-owned. `navigationIndicator` defaults to `true`, using the same measured shared indicator as `UiControlSurface`. Use `UiNavigationItem` children to supply the active marker.
+`UiDock` is a reusable floating-navigation shell. Pass navigation content through `children` and optional mode/language controls through `trailing`; route data and active state remain consumer-owned. `navigationIndicator` defaults to `true`, using the same measured shared indicator as `UiControlSurface`. `shape` is `rounded` (default) or `pill`, matching the shell, navigation items and moving selection; use `UiSidebar` for vertical navigation. Use `UiNavigationItem` children to supply the active marker.
 
 ```tsx
 <UiDock aria-label="Primary navigation" trailing={<LanguageControl />}>
@@ -75,7 +79,7 @@ import { UiButton } from '@neoverse-ui/react';
 </UiButton>
 ```
 
-`UiButton` accepts native button attributes and React 19 refs, defaults to `type="button"`, and supports `primary | secondary | ghost`, `sm | md | lg`, `stretch`, `leading`, and `trailing`. `loading` sets native disabled and `aria-busy` while retaining the label. An explicit `aria-busy` is preserved when not loading. Icon-only children require an accessible label from the consumer.
+`UiButton` accepts native button attributes and React 19 refs, defaults to `type="button"`, and supports `primary | secondary | ghost | danger | success | warning | accent`, `sm | md | lg`, `stretch`, `leading`, and `trailing`. `loading` sets native disabled and `aria-busy` while retaining the label. An explicit `aria-busy` is preserved when not loading. Icon-only children require an accessible label from the consumer.
 
 ## Icon-only controls
 
@@ -123,7 +127,7 @@ Consumers without their own Tailwind build can import `@neoverse-ui/react/index.
 
 `UiControlSurface` groups arbitrary controls with optional `trailing` content. `UiNavigationItem` supplies accessible `label`, `icon`, `active`, `compact`, `indicatorPlacement`, and disabled link/button semantics. It supports `asChild` with a routed element, like `UiAction`.
 
-`UiSegmentedControl` uses `options` with `value`, `label`, optional `disabled` and `ariaLabel`. Bind `value/onValueChange`, or use `defaultValue` for internal state. ArrowLeft/ArrowRight wrap through enabled choices; Home/End select the endpoints. Loading and disabled states prevent changes. A controlled parent can reject updates without changing the selected value. `shape` is one geometry contract: `pill` keeps the well, options and slider pill; `rounded` keeps a rounded-rectangle well and derives the options and slider concentrically. Never pair a rounded well with pill options/slider, a pill well with rounded options, or override only one layer's radius. A host trailing tray that carries the segmented control adopts the same shape.
+`UiSegmentedControl` uses `options` with `value`, `label`, optional `disabled` and `ariaLabel`. Bind `value/onValueChange`, or use `defaultValue` for internal state. ArrowLeft/ArrowRight wrap through enabled choices; Home/End select the endpoints. Disabled states prevent changes. A controlled parent can reject updates without changing the selected value. `shape` is one geometry contract: `pill` keeps the well, options and slider pill; `rounded` keeps a rounded-rectangle well and derives the options and slider concentrically. Never pair a rounded well with pill options/slider, a pill well with rounded options, or override only one layer's radius. A host trailing tray that carries the segmented control adopts the same shape.
 
 ## Feedback and presentation
 

@@ -1,4 +1,4 @@
-import { focusElement, markPointerModality } from '@neoverse-ui/overlay-runtime';
+import { focusElement, markControlPointerFocus } from '@neoverse-ui/overlay-runtime';
 import {
   expandTreeSiblings,
   findTreeTypeaheadMatch,
@@ -9,9 +9,7 @@ import {
 } from '@neoverse-ui/tokens';
 import {
   type ComponentPropsWithRef,
-  type FocusEvent,
   type KeyboardEvent,
-  type PointerEvent,
   type ReactNode,
   useEffect,
   useId,
@@ -20,6 +18,7 @@ import {
   useState,
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { TreeGroup } from './tree-group.js';
 
 export type { TreeSelectionMode };
 
@@ -53,15 +52,6 @@ export interface UiTreeProps
   onExpandedIdsChange?: (ids: string[]) => void;
   onSelectedIdsChange?: (ids: string[]) => void;
   renderNode?: (state: TreeNodeRenderState) => ReactNode;
-}
-
-function markPointerFocus(event: PointerEvent<HTMLElement>): void {
-  event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
-  markPointerModality(event.currentTarget.ownerDocument);
-}
-
-function clearPointerFocus(event: FocusEvent<HTMLElement>): void {
-  delete event.currentTarget.dataset.neoverseFocusOrigin;
 }
 
 export function UiTree({
@@ -108,15 +98,12 @@ export function UiTree({
   });
 
   useEffect(() => {
-    if (visibleNodes.length === 0) {
-      if (activeId !== null) setActiveId(null);
-      return;
-    }
-    if (activeId === null || !visibleNodes.some((entry) => entry.id === activeId)) {
+    setActiveId((current) => {
+      if (current !== null && visibleMap.has(current)) return current;
       const first = visibleNodes.find((entry) => !entry.disabled) ?? visibleNodes[0];
-      setActiveId(first?.id ?? null);
-    }
-  }, [visibleNodes, activeId]);
+      return first?.id ?? null;
+    });
+  }, [visibleMap, visibleNodes]);
 
   const itemDomId = (id: string): string => `${treeId}-item-${id}`;
 
@@ -246,11 +233,13 @@ export function UiTree({
           aria-selected={selectionMode === 'none' ? undefined : selected}
           aria-disabled={isDisabled ? true : undefined}
           data-tree-id={node.id}
-          onFocus={() => setActiveId(node.id)}
-          onPointerDown={markPointerFocus}
-          onBlur={clearPointerFocus}
+          onFocus={(event) => {
+            if (event.target === event.currentTarget) setActiveId(node.id);
+          }}
+          onPointerDown={markControlPointerFocus}
           onClick={(event) => {
             event.stopPropagation();
+            if (event.detail && !(event.target as Element).closest('.ui-tree__row')) return;
             setActiveId(node.id);
             if (isDisabled) return;
             if (selectionMode === 'none') {
@@ -269,9 +258,10 @@ export function UiTree({
                 tabIndex={-1}
                 disabled={isDisabled}
                 aria-label={expanded ? `Collapse ${node.label}` : `Expand ${node.label}`}
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={(event) => {
                   event.stopPropagation();
-                  setActiveId(node.id);
+                  focusItem(node.id);
                   toggleExpand(node.id);
                 }}
               >
@@ -297,11 +287,8 @@ export function UiTree({
             </div>
           </div>
 
-          {hasChildren && expanded ? (
-            // biome-ignore lint/a11y/useSemanticElements: WAI-ARIA TreeView nested branches use role="group", not form <fieldset>.
-            <div className="ui-tree__group" role="group">
-              {renderNodes(children, level + 1)}
-            </div>
+          {hasChildren ? (
+            <TreeGroup expanded={expanded}>{() => renderNodes(children, level + 1)}</TreeGroup>
           ) : null}
         </div>
       );

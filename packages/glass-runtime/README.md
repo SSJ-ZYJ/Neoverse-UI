@@ -40,6 +40,12 @@ remain locked to every display refresh. Element `ResizeObserver` callbacks
 repaint synchronously before paint, and one final settle frame is always drawn
 when motion ends.
 
+Set `data-neoverse-glass-edge-pass="css"` on a scrolling container to keep
+the edges of its surfaces in sync with the scroll position without disabling
+the renderer elsewhere. The setting covers the container and its DOM
+descendants, including surfaces inside components. Use a matching version
+of `@neoverse-ui/tailwind` to paint those edges.
+
 Fixed-size, single-line text-only readouts may opt in to the
 `data-neoverse-static-readout` attribute. Text node replacement does not wake
 edge rendering; structural and attribute changes remain tracked. Only use it

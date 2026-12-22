@@ -1,4 +1,7 @@
-export interface SelectionPlateOptions {
+import { attachNavigationDrag } from './navigation-drag.js';
+import type { DragFocusOptions } from './selection-drag.js';
+
+export interface SelectionPlateOptions extends DragFocusOptions {
   /** A layout owner whose own transitions resize the selection track. */
   layoutOwner?: HTMLElement;
   /**
@@ -7,6 +10,8 @@ export interface SelectionPlateOptions {
    * group boundary.
    */
   groupSelector?: string;
+  /** Let the user drag the active navigation row vertically. */
+  draggable?: boolean;
 }
 
 function animationTarget(animation: Animation): Element | null {
@@ -95,6 +100,8 @@ export function attachSelectionPlate(
   let readyFrame = 0;
   let ready = false;
   let previousSelected: HTMLElement | undefined;
+  let blockOffset = 0;
+  let dragOffset: number | undefined;
 
   // The measured rect includes every rendered scale above the track. CSS zoom
   // and ancestor scale transforms multiply, so both are divided out before the
@@ -187,6 +194,11 @@ export function attachSelectionPlate(
 
   const measure = () => {
     measureFrame = 0;
+    indicator.toggleAttribute('data-dragging', dragOffset !== undefined);
+    if (dragOffset !== undefined) {
+      write('--neoverse-selection-block-offset', `${blockOffset + dragOffset}px`);
+      return;
+    }
     const selected = track.querySelector<HTMLElement>(selectedSelector);
     if (!selected) {
       previousSelected = undefined;
@@ -217,8 +229,7 @@ export function attachSelectionPlate(
     const { scale } = selectedRect;
     const offset =
       (selectedRect.left - trackRect.left) / scale - track.clientLeft + track.scrollLeft;
-    const blockOffset =
-      (selectedRect.top - trackRect.top) / scale - track.clientTop + track.scrollTop;
+    blockOffset = (selectedRect.top - trackRect.top) / scale - track.clientTop + track.scrollTop;
     if (following || crossesGroup) indicator.dataset.instant = '';
     write('--neoverse-selection-offset', `${offset}px`);
     write('--neoverse-selection-block-offset', `${blockOffset}px`);
@@ -273,12 +284,29 @@ export function attachSelectionPlate(
     // first mutation starts the frame loop that follows the clipping region.
     attributeFilter: ['class', 'aria-current', 'aria-selected', 'hidden', 'style'],
   });
+  const detachDrag = options.draggable
+    ? attachNavigationDrag(track, indicator, {
+        axis: 'y',
+        ...(options.focusOnRelease ? { focusOnRelease: options.focusOnRelease } : {}),
+        ...(options.groupSelector ? { groupSelector: options.groupSelector } : {}),
+        onPreview: (offset) => {
+          dragOffset = offset;
+          schedule();
+        },
+        onEnd: () => {
+          dragOffset = undefined;
+          schedule();
+        },
+      })
+    : undefined;
   observeSizes();
   measure();
 
   return () => {
     changes.disconnect();
     resize?.disconnect();
+    detachDrag?.();
+    delete indicator.dataset.dragging;
     ownerView.cancelAnimationFrame(measureFrame);
     ownerView.cancelAnimationFrame(readyFrame);
   };

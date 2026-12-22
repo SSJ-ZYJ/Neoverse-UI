@@ -35,9 +35,14 @@ The canonical control set is:
 - `UiSearchBox` for search text and optional consumer-owned filters.
 - `UiField` for label, description, required marker, control placement, and validation message composition.
 
+In dark Aurora Glass, text fields, selectors, and individual code cells retain the color of dark backdrops while limiting highlights for legible text.
+
 When the insertion point moves without a text edit, the mirrored caret stretches toward it horizontally on the same row and along the direct path between rows in a textarea. The leading edge arrives first; the trailing edge catches up, restoring the normal bar and its blink. Retargeting starts from the currently painted shape. The glide token caps the duration, and text changes, control scrolling, and reduced motion place the caret directly at the insertion point.
 
 Choice controls preserve native `input` elements. Checkbox and Switch use native checkbox state; RadioGroup uses native radio inputs grouped by `name`. The visual control is a sibling presentation layer and does not replace browser semantics.
+Choice fills and radio dots fade at their full size. Pressing a Switch nudges
+its circular thumb toward the center without widening it. Reduced motion
+skips the nudge and places the thumb directly at the selected end.
 
 The transparent choice input explicitly fills its visual row; `inset: 0` alone
 does not stretch replaced checkbox inputs in WebKit. This keeps visible choice
@@ -50,8 +55,10 @@ Slider keeps a native range input for each handle. A scalar slider uses
 endpoint labels to that name. `inputId` associates an external label with the
 first input, and `ariaValueText` can describe a scalar value with its unit.
 Use `step="any"` to preserve fractional changes without fixed-step rounding or
-tick marks. Slider and Progress share a neutral capsule track and accent fill.
-Glass may add a quiet inset highlight; Solid and Frosted keep the meter fill flat.
+tick marks. Slider and Progress share a neutral capsule track. The Slider fill
+matches the selected segment in SegmentedControl: a translucent tint and gradient
+on Aurora Glass, a flat selection color on Solid and Frosted. Progress retains
+its accent fill.
 The Slider uses a compact circular thumb without a persistent halo, short ticks, and a visible keyboard focus
 ring. Its fill follows the native handle without a transition delay. The thumb remains opaque and neutral across all three materials, without
 material-specific gradients or backdrop filters.
@@ -91,6 +98,7 @@ and restores trigger focus. Disabled/readonly controls do not accept changes.
 SSR-stable IDs associate the combobox and listbox through `aria-controls`.
 
 Form popovers follow the [document overlay layer](overlay-contract.md#top-layer-behavior).
+Combobox and MultiSelect keep a gap between adjacent options, even when both are selected.
 Adding or removing a MultiSelect tag keeps the field's slots in motion: new tags
 fade in, removed tags fade in place, and the remaining tags and input glide to
 their new positions. Reduced motion places every change immediately.

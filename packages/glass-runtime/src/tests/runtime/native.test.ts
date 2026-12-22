@@ -74,6 +74,23 @@ describe('native live-backdrop ownership', () => {
     expect(document.querySelectorAll('feDisplacementMap')).toHaveLength(0);
   });
 
+  it('returns the original filter to a CSS-owned subtree without detaching its sibling', () => {
+    const group = document.createElement('section');
+    const nested = surface();
+    const sibling = surface();
+    group.append(nested);
+    document.body.append(group);
+    renderer.mount();
+    expect(nested.style.backdropFilter).toContain('url(');
+    group.dataset.neoverseGlassEdgePass = 'css';
+    renderer.refresh();
+    expect(nested.style.backdropFilter).toBe('blur(18px)');
+    expect(sibling.style.backdropFilter).toContain('url(');
+    delete group.dataset.neoverseGlassEdgePass;
+    renderer.refresh();
+    expect(nested.style.backdropFilter).toContain('url(');
+  });
+
   it('does not attach effects to invisible or particle-capture surfaces', () => {
     const a = surface();
     a.style.visibility = 'hidden';

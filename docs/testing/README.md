@@ -48,24 +48,25 @@ Keep distinct engine, input, or rendering paths explicit.
 | Spec | Covers |
 | --- | --- |
 | `components/forms.spec.ts` | Field wiring, text submission and IME, Select keyboard and controlled rejection, readonly choice submission and consumer reset, number inputs, SearchBox pointer and keyboard activation, outside and Tab dismissal, nested Escape order, full-field anchored entry and exit, reduced motion, query clearing, filter independence and native submission, accessibility roles |
-| `components/form-feedback.spec.ts` | Pointer and Tab focus, caret painting and motion, dark form contrast, SearchBox filters with a locked query, InputGroup material continuity, anchored form popup motion and stacking |
-| `components/form-contrast.spec.ts` | SearchBox placeholder legibility, contrast of search selection and keyboard targets, and surface parity between standalone and grouped inputs across themes and materials |
+| `components/form-feedback.spec.ts` | Pointer and Tab focus, caret painting and motion, circular Switch travel, separate MultiSelect choices, SearchBox filters with a locked query, InputGroup material continuity, anchored form popup motion and stacking |
+| `components/form-contrast.spec.ts` | Dark Glass code cell transmission, SearchBox placeholder legibility, contrast of search selection and keyboard targets, and surface parity between standalone and grouped inputs across themes and materials |
 | `overlays/overlays.spec.ts` | Dialog, popover and dropdown lifecycle, dismissal, focus return, anchor tracking, tooltip and toast behavior, unified overlay typography and destructive confirmation |
 | `overlays/image-preview.spec.ts` | Image preview entrance, exit and zoom motion, toolbar press feedback, direct panning, focus return, Tab after Escape, and reduced motion in both adapters |
 | `overlays/command.spec.ts` | Command search, selection, entrance and exit motion, press feedback, dismissal, focus return, Tab and Shift+Tab after Escape, and reduced motion in both adapters |
 | `overlays/context-menu.spec.ts` | Cursor menu and submenu lifecycle, keyboard entry, hover wash, parent rim and positioning corrections, viewport clamping, touch and no-Popover fallback, native menu passthrough |
-| `overlays/overlay-layering.spec.ts` | Modal drawer and higher-layer toolbar hit testing, anchored fallback overlap and dismissal, calculated gaps and iframe viewport placement |
+| `overlays/overlay-layering.spec.ts` | Dialog and anchored panel reveals, constant content dimensions during entry and exit, return to the trigger, modal drawer and higher-layer toolbar hit testing, anchored fallback overlap and dismissal, calculated gaps and iframe viewport placement |
 | `components/navigation.spec.ts` | Breadcrumb links and hover feedback, contents selection during native anchor scrolling, dock links and trailing content, step flow, navigation-item feedback and marker geometry, dark Glass selection contrast, Explorer hover and route selection |
-| `components/dock-indicator.spec.ts` | Frame backdrop sizing, synchronized selection background and indicator motion and settling, reduced motion, compact geometry, magnified preview and the dark Glass boundary in Vue and React |
-| `components/segmented-control.spec.ts` | Segmented control direction keys and roving tab stop, rejected and disabled reconciliation, held-drag preview and release commit, theme icon and language label geometry, Aurora Glass well, and pill/rounded outer-inner shape pairing |
+| `components/dock-indicator.spec.ts` | Frame backdrop sizing, synchronized selection motion and settling, reduced motion, compact geometry, matched rounded and capsule contours, keyboard navigation, magnified preview and the dark Glass boundary |
+| `components/navigation-drag.spec.ts` | Mouse and touch dragging in Dock and grouped Sidebar, native destination activation, off-axis cancellation, and normal scrolling from inactive Sidebar rows |
+| `components/segmented-control.spec.ts` | Segmented control direction keys and roving tab stop, rejected and disabled reconciliation, uniform thumb proportions during travel and press, held-drag preview and release commit, theme icon and language label geometry, Aurora Glass well, and pill/rounded outer-inner shape pairing |
 | `components/surfaces.spec.ts` | Grouped-control scale motion, tabs, pagination, disclosure, table, skeleton, timeline, stat card, scrollbar, avatar initials and placeholder icon |
 | `components/tabs.spec.ts` | Tabs held horizontal drag follows the pointer, activates the nearest enabled tab on release, and cancels outside the row |
 | `components/scroll-area.spec.ts` | Fixed header and frame geometry, rounded and square corners, material switching, fades at all four edges in LTR and RTL, keyboard scrolling and content growth |
 | `components/tag.spec.ts` | Tag semantic frame colors, neutral ink across variants, and selected-border deepening |
-| `components/expansion-components.spec.ts` | Tree keyboard navigation and selection, Carousel controls/indicators/keyboard, FileUpload validation/removal, Spinner block layout, React fixture parity, and Phase C composition scenes |
+| `components/expansion-components.spec.ts` | Tree branch motion, keyboard focus and pointer selection, Carousel controls, indicators, keyboard and loop snap positions, FileUpload validation/removal, Spinner block layout, React fixture parity, and Phase C composition scenes |
 | `components/terminal.spec.ts` | Transcript composition, suggestions, IME guard, tail following, reader intent |
 | `motion/motion.spec.ts` | List reorder, entrance replay, page transitions, page dissolve, disclosure expansion and collapse, React presence exit, reduced motion, layout width on a language switch, theme reveal reversal and thumb color continuity |
-| `motion/declarative-motion.spec.ts` | Declarative scroll reveal, stagger waves, mounted collapse guards, and shared-element transitions in Vue and React |
+| `motion/declarative-motion.spec.ts` | Declarative scroll reveal, stagger waves, native disclosure interpolation, mounted collapse guards, and shared-element transitions in Vue and React |
 | `motion/multiselect-tags.spec.ts` | MultiSelect tag entry, in-place exit, and keyboard removal in both adapters |
 | `motion/layout-size.spec.ts` | Card and visible surface size-motion participation, outer-card height animation without locking nested control labels, and terminal root opt-out with scoped expand motion |
 | `motion/motion-hierarchy.spec.ts` | Promoted Motion section, right-hand Inspector category switching, distinct-scene zero-flash transitions |
@@ -80,8 +81,8 @@ Keep distinct engine, input, or rendering paths explicit.
 | `accessibility/layout-preset-motion.spec.ts` | Application shell, JSON layout, Layout primitives, and Split pane trajectories, shadow clearance, mid-flight reversal, viewport cancellation, and reduced motion in both adapters |
 | `accessibility/layout-schema.spec.ts` | Vue and React schema preset, container layout, allowlisted action, and retained keyboard focus |
 | `accessibility/app-shell.spec.ts` | Page region placement and opt-in stacking, stable form and focus in both adapters, and scoped reflow path clearance, mid-flight reversal and reduced motion |
-| `accessibility/contrast.spec.ts` | WCAG contrast floors for the primary, secondary and muted text roles in both themes |
-| `playground/playground-preview-motion.spec.ts` | Ready-preview entrances, stale chunk isolation, failed-preview recovery, browser history, and reduced motion |
+| `accessibility/contrast.spec.ts` | WCAG contrast floors for text roles and action variants, stable button and link labels across materials, interaction and host resets |
+| `playground/playground-preview-motion.spec.ts` | Startup and lazy preview fades, ready-preview entrances, stale chunk isolation, failed-preview recovery, browser history, and reduced motion |
 | `playground/playground.spec.ts` | Explorer disclosure and specimen search, theme and layout continuity on reload, preview persistence and reading position, browser history and deep links, drawer focus, responsive shell overflow |
 | `materials/material-switching.spec.ts` | Three-material desktop and touch switching, specimen form/zoom/scroll continuity, last-request-wins, appearance snapshot cleanup, Solid status and selection |
 | `playground/playground-stage.spec.ts` | Focused stage canvas, stage background switcher and persistence, specimen move handle and Home recentering, preview zoom, wheel zoom around the pointer, magnified pan without clipping the shadow, chrome and heading above a magnified preview |

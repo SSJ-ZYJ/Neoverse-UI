@@ -1,0 +1,209 @@
+import { attachNavigationDrag } from './navigation-drag.js';
+import type { DragFocusOptions } from './selection-drag.js';
+
+/** Configure the shared marker and its optional Dock selection plate */
+export interface ControlSurfaceIndicatorOptions extends DragFocusOptions {
+  readonly selection?: boolean;
+  readonly onReady: (ready: boolean) => void;
+}
+
+type IndicatorRect = { left: number; top: number; width: number; height: number };
+
+const itemSelector = '.ui-navigation-item';
+const markerSelector = '.ui-navigation-item--active .ui-navigation-item__indicator';
+
+function trackScale(view: Window, track: HTMLElement): number {
+  // CSS zoom and ancestor scale both contribute to the measured rect.
+  let scale = 1;
+  for (let element: HTMLElement | null = track; element; element = element.parentElement) {
+    const style = view.getComputedStyle(element);
+    const zoom = Number.parseFloat(style.zoom);
+    const factor = Number.parseFloat(style.scale);
+    if (Number.isFinite(zoom) && zoom > 0) scale *= zoom;
+    if (Number.isFinite(factor) && factor > 0) scale *= factor;
+  }
+  return scale;
+}
+
+/** Keep the navigation marker and Dock selection in one transform, including during a drag */
+export function attachControlSurfaceIndicator(
+  track: HTMLElement,
+  indicator: HTMLElement,
+  { selection = false, onReady, focusOnRelease }: ControlSurfaceIndicatorOptions,
+): () => void {
+  const view = track.ownerDocument.defaultView;
+  if (!view) return () => undefined;
+
+  let frame = 0;
+  let readyFrame = 0;
+  let ready = false;
+  let base: IndicatorRect | undefined;
+  let target: IndicatorRect | undefined;
+  let dragOffset: number | undefined;
+  const style = indicator.style;
+
+  const place = (rect: IndicatorRect) => {
+    style.left = `${rect.left}px`;
+    style.top = `${rect.top}px`;
+    style.width = `${rect.width}px`;
+    style.height = `${rect.height}px`;
+    style.transform = '';
+    style.visibility = 'inherit';
+    base = rect;
+  };
+
+  const commit = (rect: IndicatorRect) => {
+    // Clear the translate against the new base without animating back to the old box.
+    style.transition = 'none';
+    place(rect);
+    void indicator.offsetWidth;
+    style.transition = '';
+  };
+
+  const translate = (x: number, y: number) => {
+    const transform = x || y ? `translate(${x}px, ${y}px)` : '';
+    if (style.transform !== transform) style.transform = transform;
+  };
+
+  const measure = () => {
+    frame = 0;
+    if (dragOffset !== undefined && target && base) {
+      indicator.toggleAttribute('data-dragging', true);
+      translate(target.left - base.left + dragOffset, target.top - base.top);
+      return;
+    }
+
+    const wasDragging = indicator.hasAttribute('data-dragging');
+    delete indicator.dataset.dragging;
+    const marker = track.querySelector<HTMLElement>(markerSelector);
+    const item = marker?.closest(itemSelector);
+    if (!marker || !item) {
+      if (readyFrame) view.cancelAnimationFrame(readyFrame);
+      readyFrame = 0;
+      if (ready) onReady(false);
+      ready = false;
+      base = undefined;
+      target = undefined;
+      style.visibility = 'hidden';
+      style.transform = '';
+      return;
+    }
+
+    const group = track.getBoundingClientRect();
+    const rect = marker.getBoundingClientRect();
+    const scale = trackScale(view, track);
+    if (selection) {
+      const plate = item.getBoundingClientRect();
+      style.setProperty('--neoverse-selection-offset', `${(plate.left - rect.left) / scale}px`);
+      style.setProperty('--neoverse-selection-block-offset', `${(plate.top - rect.top) / scale}px`);
+      style.setProperty('--neoverse-selection-width', `${plate.width / scale}px`);
+      style.setProperty('--neoverse-selection-height', `${plate.height / scale}px`);
+    }
+
+    const previous = target;
+    target = {
+      left: (rect.left - group.left + (selection ? rect.width / 2 : 0)) / scale,
+      top: (rect.top - group.top + (selection ? rect.height / 2 : 0)) / scale,
+      width: rect.width / scale,
+      height: rect.height / scale,
+    };
+    if (!base) {
+      place(target);
+      if (!readyFrame) {
+        readyFrame = view.requestAnimationFrame(() => {
+          readyFrame = 0;
+          ready = true;
+          onReady(true);
+        });
+      }
+      return;
+    }
+    if (
+      !wasDragging &&
+      previous?.left === target.left &&
+      previous.top === target.top &&
+      previous.width === target.width &&
+      previous.height === target.height
+    )
+      return;
+
+    if (
+      base.width === 0 ||
+      base.height === 0 ||
+      view
+        .getComputedStyle(indicator)
+        .transitionDuration.split(',')
+        .every((value) => Number.parseFloat(value) === 0)
+    ) {
+      commit(target);
+      return;
+    }
+    if (target.width !== previous?.width) style.width = `${target.width}px`;
+    if (target.height !== previous?.height) style.height = `${target.height}px`;
+    translate(target.left - base.left, target.top - base.top);
+    if (!style.transform) base = target;
+  };
+
+  const schedule = () => {
+    if (!frame) frame = view.requestAnimationFrame(measure);
+  };
+  const settle = (event: TransitionEvent) => {
+    if (
+      event.target === indicator &&
+      event.propertyName === 'transform' &&
+      target !== base &&
+      target &&
+      dragOffset === undefined
+    ) {
+      commit(target);
+    }
+  };
+  indicator.addEventListener('transitionend', settle);
+
+  const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule);
+  const observeItems = () => {
+    if (!resize) return;
+    resize.disconnect();
+    resize.observe(track);
+    for (const item of track.querySelectorAll(itemSelector)) resize.observe(item);
+  };
+  observeItems();
+  const changes = new view.MutationObserver((records) => {
+    if (records.every((record) => record.target === indicator)) return;
+    if (records.some((record) => record.type === 'childList')) observeItems();
+    view.cancelAnimationFrame(frame);
+    measure();
+  });
+  changes.observe(track, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['class', 'aria-current'],
+  });
+  const detachDrag = selection
+    ? attachNavigationDrag(track, indicator, {
+        axis: 'x',
+        ...(focusOnRelease ? { focusOnRelease } : {}),
+        onPreview: (offset) => {
+          dragOffset = offset;
+          schedule();
+        },
+        onEnd: () => {
+          dragOffset = undefined;
+          schedule();
+        },
+      })
+    : undefined;
+  measure();
+
+  return () => {
+    indicator.removeEventListener('transitionend', settle);
+    delete indicator.dataset.dragging;
+    resize?.disconnect();
+    changes.disconnect();
+    detachDrag?.();
+    view.cancelAnimationFrame(frame);
+    view.cancelAnimationFrame(readyFrame);
+  };
+}

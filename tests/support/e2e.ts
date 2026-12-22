@@ -37,6 +37,66 @@ export const test = base.extend({
 
 export { expect };
 
+type PointerPosition = { x: number; y: number };
+
+type PointerDrag = {
+  start: (position: PointerPosition) => Promise<void>;
+  move: (position: PointerPosition, steps?: number) => Promise<void>;
+  end: (cancel?: boolean) => Promise<void>;
+};
+
+/** Drive trusted touch input on the mobile Chromium project and mouse input elsewhere. */
+export async function withPointerDrag(
+  page: Page,
+  hasTouch: boolean,
+  run: (drag: PointerDrag) => Promise<void>,
+): Promise<void> {
+  const touch = hasTouch ? await page.context().newCDPSession(page) : undefined;
+  let held = false;
+  const end = async (cancel = false) => {
+    if (!held) return;
+    held = false;
+    if (touch) {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: cancel ? 'touchCancel' : 'touchEnd',
+        touchPoints: [],
+      });
+    } else {
+      await page.mouse.up();
+    }
+  };
+  try {
+    await run({
+      start: async (position) => {
+        if (touch) {
+          await touch.send('Input.dispatchTouchEvent', {
+            type: 'touchStart',
+            touchPoints: [position],
+          });
+        } else {
+          await page.mouse.move(position.x, position.y);
+          await page.mouse.down();
+        }
+        held = true;
+      },
+      move: async (position, steps = 1) => {
+        if (touch) {
+          await touch.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [position],
+          });
+        } else {
+          await page.mouse.move(position.x, position.y, { steps });
+        }
+      },
+      end,
+    });
+  } finally {
+    await end(true);
+    await touch?.detach();
+  }
+}
+
 export const themes = ['light', 'dark'] as const;
 export type Theme = (typeof themes)[number];
 
@@ -180,16 +240,63 @@ export async function pressObservedEnter(control: Locator): Promise<void> {
   }
 }
 
-/** Read the actual transition endpoints rather than a runner-dependent frame. */
-export async function sampleSearchFilterMotion(
-  page: Page,
-  panelId: string,
+/** Seek a control's real transition before a slow click can consume the whole glide. */
+export async function sampleControlMotion(
+  control: Locator,
   trigger: () => Promise<void>,
+  property?: string,
 ) {
-  const capture = await page.evaluateHandle((id) => {
+  const sample = await control.evaluateHandle((element, property) => {
+    const measure = () => {
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        width: box.width,
+        height: box.height,
+        // Layout width can legitimately change between different label lengths.
+        distortion: Math.abs(
+          box.width / Number.parseFloat(style.width) - box.height / Number.parseFloat(style.height),
+        ),
+      };
+    };
+    const frames: { width: number; height: number; distortion: number }[] = [];
+    const capture = (event: Event) => {
+      if (
+        !(event instanceof TransitionEvent) ||
+        event.target !== element ||
+        event.pseudoElement ||
+        (property && event.propertyName !== property)
+      )
+        return;
+      element.removeEventListener('transitionrun', capture);
+      const animations = element.getAnimations();
+      const times = animations.map((animation) => animation.currentTime);
+      for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
+        for (const animation of animations) {
+          animation.currentTime = Number(animation.effect?.getTiming().duration) * progress;
+        }
+        frames.push(measure());
+      }
+      animations.forEach((animation, index) => {
+        animation.currentTime = times[index] ?? null;
+      });
+    };
+    element.addEventListener('transitionrun', capture);
+    return frames;
+  }, property);
+  try {
+    await trigger();
+    await expect.poll(() => sample.evaluate((frames) => frames.length)).toBe(5);
+    return await sample.jsonValue();
+  } finally {
+    await sample.dispose();
+  }
+}
+
+/** Sample the visible aperture separately from the panel's full-size content. */
+export async function sampleOverlayMotion(surface: Locator, trigger: () => Promise<void>) {
+  const capture = await surface.evaluateHandle((panel) => {
     const observer = new AbortController();
-    const panel = document.getElementById(id);
-    if (panel === null) throw new Error('The SearchBox filter panel is missing');
     const result = new Promise<{
       panel: Element;
       transitions: CSSTransition[];
@@ -198,12 +305,13 @@ export async function sampleSearchFilterMotion(
       const captureTransitions = () => {
         const transitions = panel
           .getAnimations()
-          .filter(
-            (animation): animation is CSSTransition =>
-              animation instanceof CSSTransition &&
-              ['opacity', 'translate', 'scale'].includes(animation.transitionProperty),
-          );
-        if (transitions.length !== 3) return;
+          .filter((animation): animation is CSSTransition => animation instanceof CSSTransition);
+        if (
+          !transitions.some((motion) => motion.transitionProperty === 'clip-path') ||
+          !transitions.some((motion) => motion.transitionProperty === 'opacity')
+        ) {
+          return;
+        }
         const times = transitions.map((transition) => transition.currentTime);
         for (const transition of transitions) transition.pause();
         observer.abort();
@@ -227,31 +335,57 @@ export async function sampleSearchFilterMotion(
       );
     });
     return { observer, result };
-  }, panelId);
+  });
   try {
     await trigger();
-    return await capture.evaluate(async ({ result }) => {
+    const motion = await capture.evaluate(async ({ result }) => {
       const state = await result;
-      if (state === null) throw new Error('The SearchBox filter motion did not start');
+      if (state === null) throw new Error('The anchored reveal did not start');
       const { panel, transitions, times } = state;
       await Promise.all(transitions.map((transition) => transition.ready));
       const boundsAt = (progress: number) => {
         for (const transition of transitions) {
-          // Keep opacity paused so exit cleanup cannot remove the measured box.
-          if (transition.transitionProperty === 'opacity') continue;
+          // Keep dismissal paused while seeking the geometry on the real surface.
+          if (!['clip-path', 'translate', 'scale'].includes(transition.transitionProperty))
+            continue;
           transition.currentTime = Number(transition.effect?.getTiming().duration) * progress;
         }
-        const { x, y, width, height } = panel.getBoundingClientRect();
-        return { x, y, width, height };
+        const box = panel.getBoundingClientRect();
+        const clip = getComputedStyle(panel).clipPath.match(
+          /^inset\(([^)]+?)(?: round .*)?\)$/,
+        )?.[1];
+        if (!clip) throw new Error('The reveal lost its clip');
+        const [top = 0, right = top, bottom = top, left = right] = clip
+          .split(/\s+/)
+          .map((length) => Math.max(0, Number.parseFloat(length)));
+        return {
+          x: box.x + left,
+          y: box.y + top,
+          width: box.width - left - right,
+          height: box.height - top - bottom,
+          contentY: box.y,
+          contentWidth: box.width,
+          contentHeight: box.height,
+        };
       };
       const from = boundsAt(0);
+      // A short strip finishes uncovering its content before its shadow. Sample
+      // near both ends as well as halfway through the travel.
+      const early = boundsAt(0.2);
+      const middle = boundsAt(0.5);
+      const late = boundsAt(0.8);
       const to = boundsAt(1);
       for (const [index, transition] of transitions.entries()) {
         transition.currentTime = times[index] ?? null;
         transition.play();
       }
-      return { from, to };
+      return { from, early, middle, late, to };
     });
+    for (const frame of [motion.from, motion.early, motion.late, motion.to]) {
+      expect(frame.contentWidth).toBeCloseTo(motion.middle.contentWidth, 1);
+      expect(frame.contentHeight).toBeCloseTo(motion.middle.contentHeight, 1);
+    }
+    return motion;
   } finally {
     await capture.evaluate(({ observer }) => observer.abort());
     await capture.dispose();

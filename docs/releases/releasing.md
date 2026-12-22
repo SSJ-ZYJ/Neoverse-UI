@@ -15,14 +15,15 @@ Neoverse UI publishes the following public packages under the npm `@neoverse-ui`
 
 `apps/playground` is an internal workspace and is never published.
 
-The current published baseline is the [0.5.0 release](release-0.5.0.md) from
-2026-12-05: Tokens, Tailwind and Overlay Runtime at 0.4.0; Motion and Glass Runtime
-at 0.3.0; Vue and React at 0.5.0; Giscus Theme at 0.2.1. Release labels are not
-shared versions, so read the coordinated table in that record instead of assigning
-one version to every dependency.
+The current published baseline is the [0.6.0 release](release-0.6.0.md) from
+2026-12-09: Tokens, Tailwind and Overlay Runtime at 0.5.0; Motion at 0.4.0; Glass
+Runtime at 0.3.1; Vue and React at 0.6.0; Giscus Theme at 0.2.1. Release labels are
+not shared versions, so read the coordinated table in that record instead of
+assigning one version to every dependency.
 
 Earlier baselines remain as dated records:
 
+- [0.5.0 release record](release-0.5.0.md), published 2026-12-05.
 - [0.3.1 / 0.4.0 coordinated release](../../.agents/notes/archives/release-0.3.1.md),
   published 2026-11-05.
 - [0.3.0 release notes](../../.agents/notes/archives/release-0.3.0.md), published
@@ -221,13 +222,14 @@ Choose the affected packages and the appropriate SemVer bump. Commit the generat
 
 For the 0.2.0 line, breaking changes from 0.1.x use a `minor` bump because every public package is still pre-1.0. The migration contract is documented in [migration-0.2.0.md](../../.agents/notes/archives/migration-0.2.0.md).
 
-For migration to the latest published baseline, use [migration-0.5.0.md](migration-0.5.0.md); the
-0.3.0 → 0.3.1 / 0.4.0 guide stays in [migration-0.3.1.md](migration-0.3.1.md) for consumers on that line.
+For migration to the latest published baseline, use [migration-0.6.0.md](migration-0.6.0.md); the
+0.5.0 guide stays in [migration-0.5.0.md](migration-0.5.0.md) and the
+0.3.0 → 0.3.1 / 0.4.0 guide stays in [migration-0.3.1.md](migration-0.3.1.md) for consumers on those lines.
 Consumers from 0.2.x first apply the [0.3.0 migration requirements](../../.agents/notes/archives/migration-0.3.0.md).
-Packages are not fixed or linked as one version group: the 0.5.0 release used minor bumps
-for Tokens, Tailwind, Overlay Runtime, Motion, Glass Runtime and both adapters, and a patch
-bump for Giscus Theme. Pending Changesets describe later source changes; inspect their
-actual release plan rather than assigning one version to every dependency.
+Packages are not fixed or linked as one version group: the 0.6.0 release used minor bumps
+for Tokens, Tailwind, Overlay Runtime, Motion, Vue and React, and patch bumps for Glass
+Runtime; Giscus Theme was unchanged. Pending Changesets describe later source changes;
+inspect their actual release plan rather than assigning one version to every dependency.
 
 When an internal runtime fix is required by its adapters, include the runtime
 and both adapters in the same release. The `updateInternalDependencies: "patch"`

@@ -17,6 +17,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type UIEvent,
   useCallback,
   useEffect,
   useRef,
@@ -65,6 +66,19 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function slideOffset(
+  viewport: HTMLDivElement,
+  index: number,
+  orientation: CarouselOrientation,
+): number {
+  const first = viewport.firstElementChild as HTMLElement | null;
+  const slide = viewport.children.item(index) as HTMLElement | null;
+  if (!first || !slide) return 0;
+  // The first slide is the scroll origin, including in multi-slide RTL layouts.
+  const axis = orientation === 'vertical' ? 'offsetTop' : 'offsetLeft';
+  return slide[axis] - first[axis];
+}
+
 function markPointerFocus(event: PointerEvent<HTMLElement>): void {
   event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
   markPointerModality(event.currentTarget.ownerDocument);
@@ -103,9 +117,9 @@ export function UiCarousel({
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const programmaticRef = useRef(false);
   const mountedRef = useRef(false);
-  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const targetOffsetRef = useRef<number | undefined>(undefined);
+  const scrolledIndexRef = useRef<number | undefined>(undefined);
 
   const activeIndex = clampCarouselIndex(value ?? internalIndex, items.length, loop, perView);
   const canGoPrevious = pageCount > 1 && (loop || activeIndex > 0);
@@ -113,36 +127,14 @@ export function UiCarousel({
   const frameSurfaceClass = surface === 'none' ? '' : getSurfaceClass(surface, 'panel');
   const pageItems = items.slice(0, pageCount);
 
-  const scrollToSlide = useCallback(
-    (index: number, instant = false): void => {
-      const viewport = viewportRef.current;
-      if (!viewport || typeof viewport.scrollTo !== 'function') return;
-      const slide = viewport.children.item(index) as HTMLElement | null;
-      if (!slide) return;
-      programmaticRef.current = true;
-      const behavior: ScrollBehavior = instant || prefersReducedMotion() ? 'auto' : 'smooth';
-      if (orientation === 'vertical') {
-        viewport.scrollTo({ top: slide.offsetTop, behavior });
-      } else {
-        viewport.scrollTo({ left: slide.offsetLeft, behavior });
-      }
-      if (scrollTimerRef.current !== undefined) clearTimeout(scrollTimerRef.current);
-      scrollTimerRef.current = setTimeout(() => {
-        programmaticRef.current = false;
-      }, 180);
-    },
-    [orientation],
-  );
-
   const commitIndex = useCallback(
-    (nextRaw: number, scroll = true): void => {
+    (nextRaw: number): void => {
       if (pageCount <= 0) return;
       const next = clampCarouselIndex(nextRaw, items.length, loop, perView);
       if (value === undefined) setInternalIndex(next);
       if (next !== activeIndex) onValueChange?.(next);
-      if (scroll) scrollToSlide(next);
     },
-    [pageCount, items.length, loop, perView, value, activeIndex, onValueChange, scrollToSlide],
+    [pageCount, items.length, loop, perView, value, activeIndex, onValueChange],
   );
 
   const step = useCallback(
@@ -154,19 +146,22 @@ export function UiCarousel({
   );
 
   useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true;
-      if (activeIndex > 0) scrollToSlide(activeIndex, true);
-      return;
+    const initial = !mountedRef.current;
+    mountedRef.current = true;
+    const scrolledIndex = scrolledIndexRef.current;
+    scrolledIndexRef.current = undefined;
+    if ((initial && activeIndex === 0) || activeIndex === scrolledIndex) return;
+    const viewport = viewportRef.current;
+    if (!viewport || typeof viewport.scrollTo !== 'function') return;
+    const offset = slideOffset(viewport, activeIndex, orientation);
+    targetOffsetRef.current = offset;
+    const behavior = initial || prefersReducedMotion() ? 'instant' : 'smooth';
+    if (orientation === 'vertical') {
+      viewport.scrollTo({ top: offset, behavior });
+    } else {
+      viewport.scrollTo({ left: offset, behavior });
     }
-    if (value !== undefined) scrollToSlide(activeIndex);
-  }, [value, activeIndex, scrollToSlide]);
-
-  useEffect(() => {
-    return () => {
-      if (scrollTimerRef.current !== undefined) clearTimeout(scrollTimerRef.current);
-    };
-  }, []);
+  }, [activeIndex, orientation]);
 
   useEffect(() => {
     if (
@@ -192,24 +187,23 @@ export function UiCarousel({
     return () => clearInterval(timer);
   }, [autoplay, pageCount, hovered, focused, interval, activeIndex, loop, commitIndex, step]);
 
-  const onViewportScroll = (): void => {
-    if (programmaticRef.current) return;
-    const viewport = viewportRef.current;
-    if (!viewport || pageCount <= 1) return;
+  const onViewportScroll = (event: UIEvent<HTMLDivElement>): void => {
+    const viewport = event.currentTarget;
+    const last = pageCount - 1;
+    if (last <= 0) return;
     const position = orientation === 'vertical' ? viewport.scrollTop : viewport.scrollLeft;
-    let closest = 0;
-    let minDistance = Number.POSITIVE_INFINITY;
-    for (let index = 0; index < pageCount; index += 1) {
-      const slide = viewport.children.item(index) as HTMLElement | null;
-      if (!slide) continue;
-      const offset = orientation === 'vertical' ? slide.offsetTop : slide.offsetLeft;
-      const distance = Math.abs(offset - position);
-      if (distance < minDistance) {
-        minDistance = distance;
-        closest = index;
-      }
+    // A long smooth scroll crosses other pages. Only direct input can take it over.
+    const target = targetOffsetRef.current;
+    if (target !== undefined) {
+      if (Math.abs(position - target) <= 1) targetOffsetRef.current = undefined;
+      return;
     }
-    if (closest !== activeIndex) commitIndex(closest, false);
+    const stride = slideOffset(viewport, last, orientation) / last;
+    if (!stride) return;
+    const index = Math.max(0, Math.min(last, Math.round(position / stride)));
+    if (index === activeIndex) return;
+    scrolledIndexRef.current = index;
+    commitIndex(index);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -262,8 +256,14 @@ export function UiCarousel({
           tabIndex={0}
           style={viewportStyle}
           onScroll={onViewportScroll}
+          onWheel={() => {
+            targetOffsetRef.current = undefined;
+          }}
           onKeyDown={onKeyDown}
-          onPointerDown={markPointerFocus}
+          onPointerDown={(event) => {
+            targetOffsetRef.current = undefined;
+            markPointerFocus(event);
+          }}
           onBlur={clearPointerFocus}
         >
           {items.map((item, index) => (

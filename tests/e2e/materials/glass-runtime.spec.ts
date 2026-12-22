@@ -28,6 +28,32 @@ test.describe('Aurora Glass runtime', () => {
     });
   });
 
+  test('a scrolling section can use local edges while adjacent Glass stays on WebGL', async ({
+    page,
+  }) => {
+    await page.goto('/frame?theme=light&lang=en#controls');
+    await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+    const stage = page.locator('[data-qa-stage="neutral"]').filter({
+      has: page.locator('[data-contract-button="primary"]'),
+    });
+    const button = stage.locator('[data-contract-button="primary"]');
+    const other = page
+      .locator('[data-qa-stage]:not([data-qa-stage="neutral"]) [data-contract-button="primary"]')
+      .first();
+    const edge = (element: Element) => getComputedStyle(element, '::after').display;
+    await expect(button).toBeVisible();
+    const filter = await button.evaluate((node) => getComputedStyle(node).backdropFilter);
+    expect(filter).toContain('blur(');
+    expect(await button.evaluate(edge)).toBe('none');
+    await stage.evaluate((node) => node.setAttribute('data-neoverse-glass-edge-pass', 'css'));
+    expect(await button.evaluate(edge)).not.toBe('none');
+    expect(await other.evaluate(edge)).toBe('none');
+    await expect(button).toHaveCSS('backdrop-filter', filter);
+    await expect(page.locator(canvasSelector)).toHaveCount(1);
+    await stage.evaluate((node) => node.removeAttribute('data-neoverse-glass-edge-pass'));
+    expect(await button.evaluate(edge)).toBe('none');
+  });
+
   test('the CSS edge and backdrop blur remain when WebGL is unavailable', async ({ page }) => {
     await page.addInitScript(() => {
       const getContext = HTMLCanvasElement.prototype.getContext;

@@ -1,5 +1,5 @@
 import { measureContrast } from '../../support/contrast';
-import { expect, test, themes } from '../../support/e2e';
+import { colorPixels, expect, test, themes } from '../../support/e2e';
 
 const materials = ['solid', 'frosted', 'glass'] as const;
 
@@ -9,6 +9,7 @@ test.describe('component material integration', () => {
     for (const [selector, alpha] of [
       ['[data-react-adapter="UiInput"]', 0.13],
       ['[data-react-adapter="UiSelect"]', 0.13],
+      ['[data-react-adapter="UiOTPInput"] .ui-otp__input', 0.13],
       ['[data-react-adapter="UiDisclosure"]', 0.15],
       ['[data-react-adapter="UiSegmentedControl"] .ui-segmented-control__slider', 0.28],
       ['[data-react-adapter="UiTabs"] .ui-tabs__indicator', 0.28],
@@ -20,15 +21,9 @@ test.describe('component material integration', () => {
     ] as const) {
       const plate = page.locator(selector).first();
       await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-      const opacity = await plate.evaluate((element) => {
-        const canvas = new OffscreenCanvas(1, 1);
-        const context = canvas.getContext('2d');
-        if (!context) throw new Error('A 2D canvas context is required');
-        context.fillStyle = getComputedStyle(element).backgroundColor;
-        context.fillRect(0, 0, 1, 1);
-        return (context.getImageData(0, 0, 1, 1).data[3] ?? 0) / 255;
-      });
-      expect(opacity, selector).toBeCloseTo(alpha, 2);
+      const fill = await plate.evaluate((element) => getComputedStyle(element).backgroundColor);
+      const [pixel] = await colorPixels(page, [fill]);
+      expect(Number(pixel?.[3]) / 255, selector).toBeCloseTo(alpha, 2);
     }
   });
 

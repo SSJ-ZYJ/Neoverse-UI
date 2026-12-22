@@ -4,7 +4,8 @@
  * Fill targets compare the plate with its track; paired text reads a sibling
  * indicator's paint when the label itself has no background.
  * Uniform backdrop colors include the brightness and contrast of the sampling
- * surface; spatial blur and background images are not measured here.
+ * surface and the uniform button feedback tint. Spatial blur and other
+ * background images are not measured here.
  *
  * The function runs inside the page, so it carries its own canvas-based color
  * parsing: the engine serializes colors as `rgb()`, `rgba()`, `color(srgb ...)`
@@ -92,6 +93,10 @@ export function measureContrast(targets: readonly ContrastTarget[]): ContrastSam
     while (node !== null) {
       const style = getComputedStyle(node);
       const color = parse(style.backgroundColor);
+      if (node.classList.contains('ui-button') && style.backgroundImage !== 'none') {
+        const tint = style.getPropertyValue('--neoverse-button-tone-color');
+        if (tint) layers.push({ color: parse(tint), filter: '' });
+      }
       layers.push({
         color,
         filter:

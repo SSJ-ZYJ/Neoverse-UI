@@ -34,7 +34,7 @@
     position: absolute;
     z-index: 0;
     inset-block: var(--neoverse-tabs-list-padding);
-    inset-inline-start: 0;
+    left: 0;
     width: var(--neoverse-selection-width, var(--neoverse-space-0));
     border: var(--neoverse-border-width-thin) solid var(--neoverse-tabs-selected-border);
     border-radius: var(--neoverse-tabs-tab-radius);
@@ -59,6 +59,19 @@
     border-radius: var(--neoverse-radius-pill);
     forced-color-adjust: none;
   }
+  :where(
+      .ui-tabs[data-variant='underline']
+        > .ui-tabs__list:has(
+          .ui-tabs__tab--active:is(:active, [data-neoverse-selection-pressed]),
+          .ui-tabs__indicator[data-dragging]
+        )
+    )
+    > .ui-tabs__indicator {
+    block-size: calc(
+      var(--neoverse-tabs-underline-marker-width) +
+      var(--neoverse-border-width-thin)
+    );
+  }
   .ui-tabs__indicator[data-ready='true'] {
     opacity: 1;
     transition:
@@ -81,11 +94,12 @@
     border: var(--neoverse-border-width-thin) solid transparent;
     border-radius: var(--neoverse-tabs-tab-radius);
     padding-inline: var(--neoverse-tabs-tab-padding);
-    color: var(--neoverse-color-text-secondary);
     background-color: var(--neoverse-quiet-control-feedback);
     font-size: var(--neoverse-tabs-tab-font-size);
     white-space: nowrap;
     cursor: pointer;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
     transition:
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing),
@@ -93,7 +107,6 @@
   }
   .ui-tabs__tab--active {
     --neoverse-quiet-control-feedback: transparent;
-    color: var(--neoverse-tabs-selected-foreground);
     border-color: var(--neoverse-tabs-selected-border);
     background-origin: border-box;
     background-repeat: no-repeat;
@@ -121,8 +134,10 @@
       background-image: var(--neoverse-tabs-selected-hover-background-image);
       background-color: var(--neoverse-tabs-selected-hover-background-color);
     }
-    .ui-tabs__list:has(.ui-tabs__tab--active:hover:not(:active, :disabled))
-      .ui-tabs__indicator[data-ready='true'] {
+    .ui-tabs__list:has(
+        .ui-tabs__tab--active:hover:not(:active, [data-neoverse-selection-pressed], :disabled)
+      )
+      .ui-tabs__indicator[data-ready='true']:not([data-dragging]) {
       background-image: var(--neoverse-tabs-selected-hover-background-image);
       background-color: var(--neoverse-tabs-selected-hover-background-color);
     }
@@ -132,8 +147,15 @@
     background-color: var(--neoverse-tabs-selected-press-background-color);
     transition: none;
   }
-  .ui-tabs__list:has(.ui-tabs__tab--active:active:not(:disabled))
-    .ui-tabs__indicator[data-ready='true'] {
+  .ui-tabs__tab[data-neoverse-selection-pressed]:not(.ui-tabs__tab--active, :disabled) {
+    background-color: var(--neoverse-control-ghost-active-background);
+    transition: none;
+  }
+  .ui-tabs__list:has(
+      .ui-tabs__tab--active:is(:active, [data-neoverse-selection-pressed]):not(:disabled)
+    )
+    .ui-tabs__indicator[data-ready='true'],
+  .ui-tabs__indicator[data-ready='true'][data-dragging] {
     background-image: var(--neoverse-tabs-selected-press-background-image);
     background-color: var(--neoverse-tabs-selected-press-background-color);
     transition-property: transform, width;
@@ -145,6 +167,11 @@
     box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  /* Once the drag starts, only the moving indicator paints feedback. */
+  .ui-tabs__indicator[data-dragging] ~ .ui-tabs__tab {
+    background-color: transparent;
+    transition-property: color;
   }
   /* The card plate attaches to the track's bottom edge. Both the plate and the
      track square that edge, so the plate merges into the shelf instead of
@@ -251,6 +278,15 @@
   }
 }
 
+@media (forced-colors: none) {
+  .ui-tabs__list .ui-tabs__tab {
+    color: var(--tab-foreground, var(--neoverse-color-text-secondary));
+  }
+  .ui-tabs__list .ui-tabs__tab--active {
+    color: var(--neoverse-tabs-selected-foreground);
+  }
+}
+
 @layer neoverse-material-mode {
   .ui-tabs:is([data-variant='underline'], [data-variant='card']) > .ui-tabs__list {
     border-color: transparent;
@@ -281,9 +317,7 @@
       --neoverse-tabs-selected-shadow: none;
       --neoverse-tabs-selected-filter: none;
 
-      & > .ui-tabs__tab:not(.ui-tabs__tab--active) {
-        color: var(--neoverse-control-selection-rest-ink);
-      }
+      --tab-foreground: var(--neoverse-control-selection-rest-ink);
     }
   }
 
@@ -309,9 +343,7 @@
       --neoverse-tabs-selected-shadow: none;
       --neoverse-tabs-selected-filter: none;
 
-      & > .ui-tabs__tab:not(.ui-tabs__tab--active) {
-        color: var(--neoverse-control-selection-rest-ink);
-      }
+      --tab-foreground: var(--neoverse-control-selection-rest-ink);
     }
   }
 }

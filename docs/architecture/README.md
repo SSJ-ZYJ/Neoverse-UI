@@ -165,16 +165,25 @@ The adapters compose Tailwind classes and preserve native interaction.
 `UiAction` defaults to an anchor and accepts a framework link renderer.
 `UiNavigationItem` owns current-page semantics and selection feedback, not route
 state; its default `surface="none"` lets the surrounding chrome own the plane.
+Its marker follows the bottom and start edges around the corner, keeping its
+stroke thin when placement changes.
 `UiSurface` is the generic material primitive; `UiCard` adds standard card
 radius and padding. Button, Card, ControlSurface, SegmentedControl, and Dock
 default to `surface="auto"`; see their [shared recipes](material-standards.md#solid-material).
 
+`UiTable` updates row highlights immediately when a pointer crosses rows.
+Data can wrap in a narrow column. Place a compact `UiButton` or `UiAction`
+directly in a cell to keep its label on one line.
+
 SegmentedControl keeps its roving tab stop on the checked option while focus
-is outside the group. Its selection and keyboard interaction remain available
-with `surface="none"`. ControlSurface owns grouped chrome and trailing
-separation. `hoverMode="static"` holds the surface steady as descendants hover,
-and `edgeMode="local"` requests the CSS Aurora Glass edge. Dock specializes
-that composition for reusable floating navigation; routing, destination state,
+is outside the group. Text options share the available width and can wrap
+long labels. The thumb glides to each label's width without overshooting it.
+On press, all thumb shapes scale uniformly around their center. The pill
+press token controls both axes. Selection and keyboard interaction remain
+available with `surface="none"`. ControlSurface owns grouped chrome and trailing separation.
+`hoverMode="static"` holds the surface steady as descendants hover, and
+`edgeMode="local"` keeps the surface and its descendants on CSS edges.
+Dock specializes that composition for floating navigation. Routing, destination state,
 icons, and trailing controls stay consumer-owned. Dock moves the active background
 and indicator together, with a single soft boundary on the background. The
 background uses a distinct hover tint for each material without changing the
@@ -184,9 +193,16 @@ The shared indicator divides out CSS `zoom` and ancestor `scale` to commit
 geometry in the group's layout pixels. `UiStatusIndicator` leaves live-region
 announcements to the caller.
 
+`UiDock` arranges a small set of links and optional trailing actions in one
+horizontal row. `shape="rounded"` (default) gives the shell, navigation items,
+and moving selection rounded rectangles; `shape="pill"` makes all three
+capsules. Tab navigation follows DOM order. For static output, set
+`navigationIndicator` to `false` to use each navigation item's own active marker.
+Use `UiSidebar` for vertical navigation.
+
 ## React components
 
-The current source of `@neoverse-ui/react` provides the same components listed above, including consumer-driven navigation, feedback, terminal, presentation and scrollbar adapters. This is a source inventory, not an assertion that every adapter has real React product acceptance; see [framework parity](framework-parity.md) and the [published baseline](../releases/release-0.5.0.md).
+The current source of `@neoverse-ui/react` provides the same components listed above, including consumer-driven navigation, feedback, terminal, presentation and scrollbar adapters. This is a source inventory, not an assertion that every adapter has real React product acceptance; see [framework parity](framework-parity.md) and the [published baseline](../releases/release-0.6.0.md).
 
 React adapters share the same Tailwind component selectors, Surface presets, native interaction semantics, and accessibility expectations as Vue. Canonical Shared and Consumer Driven remain distinct maturity tracks even where both adapters now exist. `UiAction` supports `asChild` routing composition, `UiBreadcrumb` exposes a custom item renderer seam, and `UiDock` shares ControlSurface's navigation indicator while leaving navigation content and active state to the consumer. Native controls preserve refs and platform attributes. Form controls share the state and accessibility rules documented in [`form-control-contract.md`](./form-control-contract.md). Top-layer controls share the positioning and dismiss rules documented in [`overlay-contract.md`](./overlay-contract.md).
 
@@ -205,6 +221,30 @@ level indentation, wrapping, native anchors, `aria-current="location"`, and
 reading position during the scroll instead of jumping ahead to the destination.
 Customize row feedback through the shared navigation item tokens.
 
+### Selection and navigation responsibilities
+
+- Use `UiSegmentedControl` to set one value, such as choosing a list or grid for
+  the same collection. Its checked state belongs to a radio group, not a panel.
+- Use `UiTabs` to switch between named content panels on the current page.
+  Each tab controls a panel and participates in arrow-key navigation.
+- Use `UiDock` for a horizontal row of direct destinations and optional
+  trailing actions.
+- Use `UiSidebar` for vertical navigation that can group, scroll, and collapse
+  as part of an application layout, with separate header and footer content.
+  The brand slot reserves space for avatar shadows and focus rings without
+  shifting the collapse button.
+
+Mouse and touch drags move the selection with the pointer. SegmentedControl,
+Tabs, and Dock drag horizontally; Sidebar drags vertically. Start a navigation
+drag on the current item with the shared indicator enabled. The nearest
+enabled option activates once on release, with
+one glide that stops at its position without overshoot. Releasing off the side
+of the track or canceling restores the committed selection. Reduced motion
+keeps direct dragging and immediate press feedback but skips the settling
+glide. Underline Tabs thicken the marker during a press or drag. A drag
+moves focus to the destination without showing a keyboard ring. Keyboard
+navigation restores visible focus and remains available without dragging.
+
 ### Sidebar navigation selection
 
 `UiSidebar` aligns expanded navigation rows to the start and centers compact
@@ -216,6 +256,8 @@ those boundaries resets at the destination instead of travelling over group
 headers. Setting it to `false` restores the per-item selected paint. Both
 adapters share the same layout and preserve the static selection under reduced
 motion or forced colors.
+Dragging stays within the current group and its visible rows. Touch scrolling
+can start on inactive rows and other parts of the navigation area.
 
 ### Tabs appearance
 
@@ -236,11 +278,7 @@ and material hairline instead of a flat component border, so the track stays
 visible without replacing the surface's optical rim.
 
 Changing the variant or the local material preserves the selected value,
-keyboard navigation, and tab-to-panel associations. Pressing and dragging
-horizontally across the row moves the selection marker with the pointer and
-activates the nearest enabled tab on release; releasing outside the row cancels
-and restores the committed tab. Reduced motion keeps direct dragging and skips
-the settling glide.
+keyboard navigation, and tab-to-panel associations.
 
 ### Tree, carousel, file upload, and content folding
 
@@ -248,18 +286,25 @@ the settling glide.
   `role="treeitem"`, `role="group"`, roving `tabindex`, arrow/Home/End/Enter/Space/
   `*` sibling-expand, and single-character typeahead) with controlled or uncontrolled
   `expandedIds` and `selectedIds`, optional hierarchy lines (`showLines`), and
-  single/multiple/none selection modes in both Vue and React.
+  single/multiple/none selection modes in both Vue and React. Expanding or
+  collapsing a branch animates its height unless reduced motion is requested.
+  Closing descendants stop accepting input immediately. Toggling a branch
+  keeps keyboard focus on its tree item without changing the selection.
 - `UiCarousel` uses CSS scroll-snap (`scroll-snap-type`) with touch/pointer swipe
   synchronization, prev/next controls, pagination indicators, RTL-aware keyboard
   navigation, configurable `slidesPerView`, and optional autoplay that pauses on
   hover, focus, hidden documents, and `prefers-reduced-motion: reduce`.
+  With `loop`, Next on the last page returns to the first page and Previous
+  on the first returns to the last. Intermediate scroll positions do not
+  replace the requested page during navigation.
+  Page indicators keep fixed hit areas while the active mark fades between them.
 - `UiFileUpload` handles native file selection, drag-and-drop, client-side
   validation (`accept`, `maxSize`, `maxFiles`), and status/progress rendering
   (reusing `UiProgress`) while leaving network upload transport to the consumer.
 - Independent content folding reuses `UiDisclosure` (native `<details>/<summary>`
-  with progressive CSS `::details-content` motion and native `<details name>`
-  grouping) and `UiCollapse` (controlled `animateDisclosure()` region); no
-  duplicate accordion primitive is added.
+  with `::details-content` motion, a grid track in browsers without intrinsic
+  size interpolation, and native `<details name>` grouping) and `UiCollapse`
+  (controlled `animateDisclosure()` region); no duplicate accordion primitive is added.
 - Secondary expansion candidates (`UiCalendar`, `UiTimePicker`, `UiVirtualList`,
   `UiColorPicker`) remain deferred until real consumer requests establish their
   boundaries; range slider needs are already covered by `UiSlider`'s dual-thumb
@@ -326,7 +371,8 @@ React `children`. The plain `code` prop renders one unstyled line per source
 line, while a slot or `children` value bypasses line generation entirely.
 
 The language badge, title, variant tabs and copy control belong to the
-non-scrolling header. Structured blocks scroll their `pre` content; bare
+non-scrolling header. A successful copy draws a check at its final size. With
+reduced motion, the check appears immediately. Structured blocks scroll their `pre` content; bare
 Markdown `pre[data-language]` fences keep the generated language row outside
 the horizontal scrollport by scrolling the direct `code` child instead.
 
@@ -620,7 +666,7 @@ region, so applying `hidden` at the end of the exit does not shift the hint.
 
 ## Density and touch strategy
 
-Controls retain compact painted dimensions on every viewport. Shared Button and SegmentedControl CSS uses `@media (pointer: coarse)` to add an invisible 8px hit-area expansion with pseudo-elements. Disabled pseudo hit areas do not intercept input. No `mobile-button`, `docs-button`, or other application-specific component is introduced. The same core components serve desktop and touch; `focus-visible`, keyboard navigation, and disabled behavior remain explicit component contracts.
+Controls retain compact painted dimensions on every viewport. On coarse pointers, Button, SegmentedControl and Tabs expand their touch targets by up to 8px without changing layout. Adjacent options in SegmentedControl, Tabs, Dock and Sidebar share the gap instead of extending into the next option, including disabled options. Disabled pseudo-elements do not intercept input. The same core components serve desktop and touch; `focus-visible`, keyboard navigation and disabled behavior remain explicit component contracts.
 
 ## Design Lab
 
@@ -652,11 +698,13 @@ own body blur and optical edge.
 
 The ordinary Design Lab shell and its Stage use a flat semantic canvas by default. A persisted stage-background control repaints only the centre column with the existing Playground field tokens — solid, tint, gradient or optical — so a component can be judged against a coloured or textured backdrop without opening the isolated frame; every other shell contract keeps the flat default. Docs entries always paint the flat canvas: the background picker, zoom, move handle and Inspector belong to component inspection and are absent from the reading canvas. The centre column keeps its heading and description and scrolls as one document. The overview's Preview material choice uses the same preference record, so a reload keeps the selected tier. A stage specimen route mounts exactly the preview declared by that catalogue entry. The keyed Stage section owns the deep-link anchor and focus target; leaving the route unmounts the instance. A preview may be a single Vue adapter or a deliberately composed scene. It does not select children from a gallery or use CSS to hide sibling specimens.
 
-When an Explorer destination mounts, the stage and docs canvases both use the
-spatial motion role for the incoming preview. The entrance starts after its
-lazy preview is ready, so a loading placeholder never consumes it. The old
-page is removed immediately; translating the incoming preview without fading
-it keeps the Glass backdrop intact. Reduced motion skips the entrance.
+The startup skeleton fades over the mounted workspace without dimming the
+canvas. A slow stage or docs preview crossfades its skeleton and content in
+the same grid slot. The incoming preview sets the scroll height immediately;
+the outgoing skeleton cannot intercept input. Both handoffs use the standard
+duration and symmetric easing, then release opacity so nested Glass can sample
+the backdrop. Direct and cached previews keep their spatial entrance. Reduced
+motion skips the handoffs and the entrance.
 
 The Stage background picker uses the shared SegmentedControl with
 `surface="glass-elevated"`. The Playground defines the backdrop presets, not

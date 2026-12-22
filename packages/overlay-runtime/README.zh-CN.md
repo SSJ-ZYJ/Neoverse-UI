@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/overlay-runtime/README.md -->
-<!-- Source-SHA256: 245120ba33167988339f76e45d63cc2b0c51c6ebec07744062da198283c47fcd -->
+<!-- Source-SHA256: f0621bae9bd1f5a5c3119b329ee643fbf242a33817369bc4965dc04c89611f56 -->
 
 与框架无关的 DOM 运行时，为 Neoverse-UI 顶层浮层提供定位能力。
 
@@ -17,8 +17,12 @@
 - `hideAnchoredOverlay` 关闭面板并移除处理器。
 - `stopOverlayTracking` 在清理阶段为已捕获的面板移除处理器。
 - `supportsPopover` 与 `isOverlayOpen` 提供原生/回退状态检查。
+- `openOverlayWithMotion` 与 `refreshOverlayExit` 驱动共享元素揭示与离场重采样；`closeModalWithMotion`、`openModalWithFocusOrigin` 与 `ownsDocumentModalKeyboard` 管理原生模态对话框。
+- `installFocusModality`、`markPointerModality`、`markControlPointerFocus`、`isKeyboardModality`、`focusElement`、`installAnchoredPortalTabOrder` 与 `trapModalTabKey` 在适配器间共享指针/键盘焦点策略。
+- `createImagePreviewHandoff`、`createDrawerController` 与 `bridgeAnchoredPortalScope` / `bridgeDialogMaterialScope` / `bridgePortalMaterialScope` 支持预览飞行动画、抽屉与材质作用域桥接。
+- `resolveCalendarWeekStart`、`calendarDateParts`、`calendarDateString`、`calendarDateBounds`、`calendarPeriodOptions`、`changeCalendarPeriod`、`clampCalendarDate`、`parseCalendarDate`、`focusCalendarChoice` 与 `navigateCalendarChoices` 支撑 Date Picker 网格；`filterComboboxOptions` 与 `filterCommandItems` 提供可选选项匹配。
 
-`AnchoredOverlayOptions` 提供触发器与面板元素、两者的间距和位置 CSS 变量名、可选的宽度匹配与放置方式、回退打开类，以及可选的关闭回调。放置方式为 `auto | bottom-start | bottom-end`；`auto` 可以向上翻转，所有位置都会限制在视口内。面板可见性 CSS 与组件状态由适配层负责。
+`AnchoredOverlayOptions` 提供触发器与面板元素、两者的间距和位置 CSS 变量名、可选的宽度匹配与放置方式、回退打开类，以及可选的关闭回调。它还接受替代 `trigger` 的光标 `point` 锚点、`focusReturn`、`previousFocus`、带 `containedElements` 的 `manual` popover、用于文档层浮层的 `topLayer: false`，以及 `onDismiss(reason)` 回调。放置方式为 `auto | bottom-start | bottom | bottom-end | top-start | top | top-end | left-start | left-end | right-start | right-end`；`auto` 可以向上翻转，所有位置都会限制在视口内。面板可见性 CSS 与组件状态由适配层负责。
 
 ```ts
 import { resolveAnchoredPosition } from '@neoverse-ui/overlay-runtime';

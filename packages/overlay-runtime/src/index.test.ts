@@ -441,7 +441,7 @@ test('a closed manual overlay releases focus it still owns', () => {
     contains: (node: unknown) => node === focused,
     matches: () => false,
     hidePopover: () => undefined,
-    classList: { remove: () => undefined },
+    classList: fakeClassList(),
   } as unknown as HTMLElement;
   hideAnchoredOverlay({
     manual: true,
@@ -474,7 +474,7 @@ test('a closed manual overlay returns focus to the remembered owner', () => {
     contains: (node: unknown) => node === focused,
     matches: () => false,
     hidePopover: () => undefined,
-    classList: { remove: () => undefined },
+    classList: fakeClassList(),
   } as unknown as HTMLElement;
   hideAnchoredOverlay({
     manual: true,
@@ -501,7 +501,7 @@ test('a light-dismissed overlay leaves focus to the engine', () => {
     contains: (node: unknown) => node === focused,
     matches: () => false,
     hidePopover: () => undefined,
-    classList: { remove: () => undefined },
+    classList: fakeClassList(),
   } as unknown as HTMLElement;
   hideAnchoredOverlay({
     overlay: panel,

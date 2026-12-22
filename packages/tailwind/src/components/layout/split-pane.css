@@ -136,10 +136,10 @@
   /* Responsive stacking for horizontal split panes below a viewport or container breakpoint. */
   @media (width < 40rem) {
     .ui-split-pane:where(
-        :not(.ui-split-pane--vertical):not(
-          [data-nv-layout-responsive='container']
-        )[data-nv-split-stack-below='sm']
-      ) {
+      :not(.ui-split-pane--vertical):not(
+        [data-nv-layout-responsive='container']
+      )[data-nv-split-stack-below='sm']
+    ) {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto auto;
       gap: var(--neoverse-space-3);
@@ -155,10 +155,10 @@
   }
   @media (width < 48rem) {
     .ui-split-pane:where(
-        :not(.ui-split-pane--vertical):not(
-          [data-nv-layout-responsive='container']
-        )[data-nv-split-stack-below='md']
-      ) {
+      :not(.ui-split-pane--vertical):not(
+        [data-nv-layout-responsive='container']
+      )[data-nv-split-stack-below='md']
+    ) {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto auto;
       gap: var(--neoverse-space-3);
@@ -174,10 +174,10 @@
   }
   @media (width < 64rem) {
     .ui-split-pane:where(
-        :not(.ui-split-pane--vertical):not(
-          [data-nv-layout-responsive='container']
-        )[data-nv-split-stack-below='lg']
-      ) {
+      :not(.ui-split-pane--vertical):not(
+        [data-nv-layout-responsive='container']
+      )[data-nv-split-stack-below='lg']
+    ) {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto auto;
       gap: var(--neoverse-space-3);
@@ -193,10 +193,10 @@
   }
   @media (width < 80rem) {
     .ui-split-pane:where(
-        :not(.ui-split-pane--vertical):not(
-          [data-nv-layout-responsive='container']
-        )[data-nv-split-stack-below='xl']
-      ) {
+      :not(.ui-split-pane--vertical):not(
+        [data-nv-layout-responsive='container']
+      )[data-nv-split-stack-below='xl']
+    ) {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto auto;
       gap: var(--neoverse-space-3);
@@ -212,10 +212,10 @@
   }
   @media (width < 96rem) {
     .ui-split-pane:where(
-        :not(.ui-split-pane--vertical):not(
-          [data-nv-layout-responsive='container']
-        )[data-nv-split-stack-below='2xl']
-      ) {
+      :not(.ui-split-pane--vertical):not(
+        [data-nv-layout-responsive='container']
+      )[data-nv-split-stack-below='2xl']
+    ) {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto auto;
       gap: var(--neoverse-space-3);
@@ -232,10 +232,10 @@
 
   @container nv-layout (inline-size < 24rem) {
     .ui-split-pane:where(
-        :not(
-          .ui-split-pane--vertical
-        )[data-nv-layout-responsive='container'][data-nv-split-stack-below='sm']
-      ) {
+      :not(
+        .ui-split-pane--vertical
+      )[data-nv-layout-responsive='container'][data-nv-split-stack-below='sm']
+    ) {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto auto;
       gap: var(--neoverse-space-3);
@@ -251,10 +251,10 @@
   }
   @container nv-layout (inline-size < 40rem) {
     .ui-split-pane:where(
-        :not(
-          .ui-split-pane--vertical
-        )[data-nv-layout-responsive='container'][data-nv-split-stack-below='md']
-      ) {
+      :not(
+        .ui-split-pane--vertical
+      )[data-nv-layout-responsive='container'][data-nv-split-stack-below='md']
+    ) {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto auto;
       gap: var(--neoverse-space-3);
@@ -270,10 +270,10 @@
   }
   @container nv-layout (inline-size < 56rem) {
     .ui-split-pane:where(
-        :not(
-          .ui-split-pane--vertical
-        )[data-nv-layout-responsive='container'][data-nv-split-stack-below='lg']
-      ) {
+      :not(
+        .ui-split-pane--vertical
+      )[data-nv-layout-responsive='container'][data-nv-split-stack-below='lg']
+    ) {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto auto;
       gap: var(--neoverse-space-3);
@@ -289,10 +289,10 @@
   }
   @container nv-layout (inline-size < 72rem) {
     .ui-split-pane:where(
-        :not(
-          .ui-split-pane--vertical
-        )[data-nv-layout-responsive='container'][data-nv-split-stack-below='xl']
-      ) {
+      :not(
+        .ui-split-pane--vertical
+      )[data-nv-layout-responsive='container'][data-nv-split-stack-below='xl']
+    ) {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto auto;
       gap: var(--neoverse-space-3);
@@ -308,10 +308,10 @@
   }
   @container nv-layout (inline-size < 88rem) {
     .ui-split-pane:where(
-        :not(
-          .ui-split-pane--vertical
-        )[data-nv-layout-responsive='container'][data-nv-split-stack-below='2xl']
-      ) {
+      :not(
+        .ui-split-pane--vertical
+      )[data-nv-layout-responsive='container'][data-nv-split-stack-below='2xl']
+    ) {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto auto;
       gap: var(--neoverse-space-3);

@@ -171,9 +171,7 @@
     --neoverse-motion-from-translate: calc(var(--neoverse-motion-distance-mid) * -1) 0;
   }
 
-  /* Where an element grows from. Point the origin at the edge that launched
-     it (a popover anchored under its trigger uses 'top') so motion is always
-     edge-to-edge between the source and the destination. */
+  /* Unmeasured presets grow from the edge that launched them. */
   [data-neoverse-motion-origin='top'] {
     transform-origin: 50% 0%;
   }
@@ -312,24 +310,25 @@
     }
   }
 
-  /* --------------------------------------------------------------------
-     Top-layer presence for popover/dialog surfaces. The closed state is the
-     exit destination, native/fallback open is the resting state. Forgiving :is()
-     keeps fallback selectors valid without :popover-open support. @starting-style
-     seeds the enter frame, so opening and closing are both continuous with
-     zero JavaScript. display/overlay interpolate via allow-discrete to keep
-     the element in the top layer for the whole departure.
-     -------------------------------------------------------------------- */
+  /* Keep the real surface in the top layer throughout departure. The same
+     clock drives the reveal, travel and fade so a reversal retraces the opening. */
   .nv-presence {
+    --nv-presence-duration: var(--neoverse-motion-exit-duration);
+    --nv-presence-display: var(
+      --neoverse-motion-display-exit-duration,
+      var(--nv-presence-duration)
+    );
+    --nv-presence-timing: var(--nv-presence-duration) var(--neoverse-motion-exit-easing);
+    --nv-presence-clip: var(--neoverse-overlay-motion-clip);
     transition:
-      opacity var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing),
-      translate var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing),
-      scale var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing),
-      rotate var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing),
-      filter var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing),
-      overlay var(--neoverse-motion-exit-duration) allow-discrete,
-      display var(--neoverse-motion-display-exit-duration, var(--neoverse-motion-exit-duration))
-      allow-discrete;
+      opacity var(--nv-presence-timing),
+      translate var(--nv-presence-timing),
+      clip-path var(--nv-presence-timing),
+      scale var(--nv-presence-timing),
+      rotate var(--nv-presence-timing),
+      filter var(--nv-presence-timing),
+      overlay var(--nv-presence-duration) allow-discrete,
+      display var(--nv-presence-display) allow-discrete;
     opacity: 0;
     translate: var(--neoverse-motion-from-translate, 0 0);
     scale: var(--neoverse-motion-from-scale, 1);
@@ -338,20 +337,18 @@
   }
 
   .nv-presence:is(
-    :popover-open,
+    :popover-open:where(:not([data-neoverse-overlay-exit])),
     :modal,
     :where(.ui-dialog[open]),
     .ui-overlay-panel--fallback-open,
     .ui-context-menu__submenu--open
   ) {
-    transition:
-      opacity var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing),
-      translate var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing),
-      scale var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing),
-      rotate var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing),
-      filter var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing),
-      overlay var(--neoverse-motion-enter-duration) allow-discrete,
-      display var(--neoverse-motion-enter-duration) allow-discrete;
+    --nv-presence-duration: var(--neoverse-motion-enter-duration);
+    --nv-presence-display: var(--nv-presence-duration);
+    --nv-presence-timing: var(--nv-presence-duration) var(--neoverse-motion-enter-easing);
+    --nv-presence-clip: inset(
+      calc(-1 * var(--neoverse-space-16)) round var(--neoverse-overlay-radius)
+    );
     opacity: 1;
     translate: 0 0;
     scale: 1;
@@ -359,10 +356,14 @@
     filter: blur(0);
   }
 
-  .nv-presence:where([data-neoverse-overlay-motion]) {
-    --neoverse-motion-from-translate: var(--neoverse-overlay-motion-translate, 0 0);
-    --neoverse-motion-from-scale: var(--neoverse-overlay-motion-scale, 1);
-    transform-origin: top left;
+  @media (prefers-reduced-motion: no-preference) {
+    .nv-presence:where([data-neoverse-overlay-motion]) {
+      --neoverse-motion-from-translate: var(--neoverse-overlay-motion-translate, 0 0);
+      --neoverse-motion-from-scale: 1;
+      --neoverse-motion-enter-easing: var(--neoverse-motion-easing-symmetric);
+      --neoverse-motion-exit-easing: var(--neoverse-motion-easing-symmetric);
+      clip-path: var(--nv-presence-clip);
+    }
   }
 
   .nv-presence:where([data-neoverse-overlay-motion]):not(
@@ -378,12 +379,12 @@
 
   @starting-style {
     .nv-presence:is(
-        :popover-open,
-        :modal,
-        :where(.ui-dialog[open]),
-        .ui-overlay-panel--fallback-open,
-        .ui-context-menu__submenu--open
-      ) {
+      :popover-open,
+      :modal,
+      :where(.ui-dialog[open]),
+      .ui-overlay-panel--fallback-open,
+      .ui-context-menu__submenu--open
+    ) {
       opacity: 0;
       translate: var(--neoverse-motion-from-translate, 0 0);
       scale: var(--neoverse-motion-from-scale, 1);
@@ -392,12 +393,10 @@
     }
   }
 
-  /* @starting-style only seeds an element's first rendered frame. An adapter
-     that swaps content inside an already-open top layer surface pins this
-     attribute for one frame, then releases it so the same enter transition
-     replays. Declared after the resting rules so the pinned frame wins. */
+  /* Pin the measured source or replay a swap inside an already open surface. */
   .nv-presence[data-neoverse-motion-replay='from'],
   .nv-presence[data-neoverse-overlay-motion='prepare'] {
+    --nv-presence-clip: var(--neoverse-overlay-motion-clip);
     transition: none;
     opacity: 0;
     translate: var(--neoverse-motion-from-translate, 0 0);
@@ -424,12 +423,12 @@
     .nv-move,
     .nv-presence,
     .nv-presence:is(
-        :popover-open,
-        :modal,
-        :where(.ui-dialog[open]),
-        .ui-overlay-panel--fallback-open,
-        .ui-context-menu__submenu--open
-      ) {
+      :popover-open,
+      :modal,
+      :where(.ui-dialog[open]),
+      .ui-overlay-panel--fallback-open,
+      .ui-context-menu__submenu--open
+    ) {
       transition-duration: 1ms;
     }
 

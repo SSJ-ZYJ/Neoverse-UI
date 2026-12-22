@@ -109,12 +109,12 @@
 
   @media (hover: hover) {
     :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):not(
-        :disabled,
-        [data-disabled],
-        [aria-disabled='true'],
-        [readonly],
-        [aria-readonly='true']
-      ):hover {
+      :disabled,
+      [data-disabled],
+      [aria-disabled='true'],
+      [readonly],
+      [aria-readonly='true']
+    ):hover {
       background: var(
         --neoverse-field-interaction-fill,
         var(--neoverse-form-control-hover-background)
@@ -206,8 +206,8 @@
   /* A native top layer and an explicit CSS edge pass cannot use the document canvas. */
   @scope (.material-glass-scope) {
     :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):is(
-        [data-neoverse-glass-renderer='webgl'] *
-      ):not([data-neoverse-glass-edge-pass='css']) {
+      [data-neoverse-glass-renderer='webgl'] *
+    ):not([data-neoverse-glass-edge-pass='css'], [data-neoverse-glass-edge-pass='css'] *) {
       --neoverse-form-control-effective-shadow: var(
         --neoverse-form-control-webgl-shadow,
         var(--neoverse-form-control-shadow)
@@ -227,8 +227,9 @@
     }
 
     :where(.ui-choice__control):is([data-neoverse-glass-renderer='webgl'] *):not(
-        [data-neoverse-glass-edge-pass='css']
-      ) {
+      [data-neoverse-glass-edge-pass='css'],
+      [data-neoverse-glass-edge-pass='css'] *
+    ) {
       --neoverse-choice-control-effective-shadow: var(
         --neoverse-choice-control-webgl-shadow,
         var(--neoverse-choice-control-shadow)
@@ -244,16 +245,17 @@
 
     @media (forced-colors: none) {
       :where(.ui-switch .ui-switch__control):is([data-neoverse-glass-renderer='webgl'] *):not(
-          [data-neoverse-glass-edge-pass='css']
-        ) {
+        [data-neoverse-glass-edge-pass='css'],
+        [data-neoverse-glass-edge-pass='css'] *
+      ) {
         /* The Glass canvas alone defines the switch track's perimeter. */
         --neoverse-choice-control-silhouette-shadow: 0 0 transparent;
       }
     }
 
     :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):is(
-        [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
-      ) {
+      [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
+    ) {
       --neoverse-form-control-effective-shadow: var(--neoverse-form-control-shadow);
       --neoverse-form-control-effective-hover-shadow: var(--neoverse-form-control-hover-shadow);
       --neoverse-form-control-effective-focus-depth-shadow: var(
@@ -263,8 +265,8 @@
     }
 
     :where(.ui-choice__control):is(
-        [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
-      ) {
+      [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
+    ) {
       --neoverse-choice-control-effective-shadow: var(--neoverse-choice-control-shadow);
       --neoverse-choice-control-silhouette-shadow: var(--neoverse-choice-control-css-silhouette);
       --neoverse-choice-control-webgl-rest-outline: initial;
@@ -273,8 +275,8 @@
 
     @media (prefers-reduced-transparency: reduce) {
       :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):is(
-          [data-neoverse-glass-renderer='webgl'] *
-        ):not([data-neoverse-glass-edge-pass='css']) {
+        [data-neoverse-glass-renderer='webgl'] *
+      ):not([data-neoverse-glass-edge-pass='css'], [data-neoverse-glass-edge-pass='css'] *) {
         --neoverse-form-control-effective-shadow: var(--neoverse-form-control-shadow);
         --neoverse-form-control-effective-hover-shadow: var(--neoverse-form-control-hover-shadow);
         --neoverse-form-control-effective-focus-depth-shadow: var(
@@ -284,8 +286,9 @@
       }
 
       :where(.ui-choice__control):is([data-neoverse-glass-renderer='webgl'] *):not(
-          [data-neoverse-glass-edge-pass='css']
-        ) {
+        [data-neoverse-glass-edge-pass='css'],
+        [data-neoverse-glass-edge-pass='css'] *
+      ) {
         --neoverse-choice-control-effective-shadow: var(--neoverse-choice-control-shadow);
         --neoverse-choice-control-silhouette-shadow: var(--neoverse-choice-control-css-silhouette);
         --neoverse-choice-control-webgl-rest-outline: initial;

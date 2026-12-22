@@ -1,5 +1,63 @@
 import { expect, test } from '@playwright/test';
 
+test('the workspace and slow previews appear behind their fading skeletons', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const startup = Promise.withResolvers<void>();
+  const preview = Promise.withResolvers<void>();
+  await page.route(/\/(?:assets\/playground\.js|src\/main\.ts)(?:\?.*)?$/, async (route) => {
+    await startup.promise;
+    await route.continue();
+  });
+  await page.route(/\/LayoutQueryExample(?:-[^/]+\.js|\.vue)(?:\?.*)?$/, async (route) => {
+    await preview.promise;
+    await route.continue();
+  });
+
+  try {
+    await page.goto('/?fps=0#layout-container-query', { waitUntil: 'commit' });
+    const app = page.locator('#app');
+    const shell = page.locator('[data-playground-startup]');
+    await expect(shell).toHaveCSS('opacity', '1');
+    // Stretch the overlap so a busy browser can sample both layers together.
+    await page.addStyleTag({ content: ':root { --neoverse-motion-duration-standard: 800ms; }' });
+    const partial = /^0\.\d+$/;
+    startup.resolve();
+    await expect(shell).toHaveCSS('opacity', partial);
+    await expect(shell).toHaveCSS('pointer-events', 'none');
+    await expect(app).toHaveCSS('opacity', '1');
+    const workspace = app.locator('[data-design-lab-workspace]');
+    await expect(workspace).toHaveCSS('opacity', '1');
+    await expect(shell).toHaveCount(0);
+
+    const pending = workspace.locator('#layout-container-query > [aria-busy="true"]');
+    await expect(pending.locator('.ui-skeleton').first()).toBeVisible();
+    preview.resolve();
+    const content = workspace.locator('[data-playground-preview-enter]');
+    await expect(content).toHaveCSS('opacity', partial);
+    const overlap = await pending.evaluate((outgoing) => {
+      const incoming = outgoing.parentElement?.querySelector('[data-playground-preview-enter]');
+      if (!incoming) throw new Error('Missing incoming preview');
+      const before = outgoing.getBoundingClientRect();
+      const after = incoming.getBoundingClientRect();
+      return {
+        opacity:
+          Number(getComputedStyle(outgoing).opacity) + Number(getComputedStyle(incoming).opacity),
+        offset: Math.hypot(before.left - after.left, before.top - after.top),
+        inert: outgoing.hasAttribute('inert'),
+      };
+    });
+    expect(overlap.opacity).toBeCloseTo(1, 2);
+    expect(overlap.offset).toBeLessThan(1);
+    expect(overlap.inert).toBe(true);
+    await expect(content.locator('[data-contract-layout-query]')).toBeVisible();
+    await expect(pending).toHaveCount(0);
+    await expect(content).toHaveCSS('opacity', '1');
+  } finally {
+    startup.resolve();
+    preview.resolve();
+  }
+});
+
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`switching between component and docs previews respects ${reducedMotion}`, async ({
     page,
@@ -17,8 +75,8 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
         recordPreviewEntrance?: (id: string, loading: boolean) => Promise<void>;
       };
       document.addEventListener('animationstart', (event) => {
-        if (event.animationName !== 'playground-specimen-enter') return;
         if (!(event.target instanceof HTMLElement)) return;
+        if (!event.target.hasAttribute('data-playground-preview-enter')) return;
         const region = event.target.closest('[data-design-lab-region]');
         if (region && region.id !== 'controls-button') {
           void browser.recordPreviewEntrance?.(region.id, event.target.ariaBusy === 'true');
@@ -96,7 +154,7 @@ test('an older slow preview cannot clear the current preview skeleton', async ({
     });
     const during = page.locator('#layout-container-query [aria-busy="true"]');
     await expect(during).toBeVisible();
-    await expect(during.locator('.ui-skeleton--static').first()).toBeVisible();
+    await expect(during.locator('.ui-skeleton--pulse').first()).toBeVisible();
     const firstResponse = page.waitForResponse(firstChunk);
     releaseFirst();
     await (await firstResponse).finished();

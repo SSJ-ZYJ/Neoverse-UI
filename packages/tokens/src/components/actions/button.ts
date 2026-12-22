@@ -39,6 +39,9 @@ export const buttonCssVariables = {
     hoverBackground: '--neoverse-control-danger-hover-background',
     activeBackground: '--neoverse-control-danger-active-background',
   },
+  success: { foreground: '--neoverse-control-success-foreground' },
+  warning: { foreground: '--neoverse-control-warning-foreground' },
+  accent: { foreground: '--neoverse-control-accent-foreground' },
   secondary: {
     background: '--neoverse-control-secondary-background',
     border: '--neoverse-control-secondary-border',

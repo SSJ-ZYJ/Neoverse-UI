@@ -1,4 +1,5 @@
 import { attachSegmentedControlSlider } from '@neoverse-ui/motion';
+import { focusElement } from '@neoverse-ui/overlay-runtime';
 import { type ControlSurfacePreset, getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type CSSProperties,
@@ -71,7 +72,9 @@ export function UiSegmentedControl({
       setInternal(options.find((option) => !option.disabled)?.value);
   }, [options, value, internal]);
   useEffect(() => {
-    if (group.current) return attachSegmentedControlSlider(group.current);
+    if (group.current) {
+      return attachSegmentedControlSlider(group.current, { focusOnRelease: focusElement });
+    }
   }, []);
   const select = (index: number, focus = false) => {
     const option = options[index];

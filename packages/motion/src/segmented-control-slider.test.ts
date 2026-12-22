@@ -96,8 +96,8 @@ describe('attachSegmentedControlSlider', () => {
     detach();
   });
 
-  test('suppresses a native click after a drag so the origin option cannot reclaim the selection', () => {
-    const { win, track, buttons } = createTrack([
+  test('settles a quick drag without a click on the starting option', async () => {
+    const { win, track, slider, buttons } = createTrack([
       { width: 32, left: 0, height: 32 },
       { width: 32, left: 35, height: 32 },
     ]);
@@ -108,7 +108,11 @@ describe('attachSegmentedControlSlider', () => {
       ({ top: 0, bottom: 32, left: 0, right: 67, width: 67, height: 32, x: 0, y: 0 }) as DOMRect;
     const clicks: string[] = [];
     buttons[0]?.addEventListener('click', () => clicks.push('first'));
-    buttons[1]?.addEventListener('click', () => clicks.push('second'));
+    buttons[1]?.addEventListener('click', () => {
+      clicks.push('second');
+      buttons[0]?.setAttribute('aria-checked', 'false');
+      buttons[1]?.setAttribute('aria-checked', 'true');
+    });
 
     const detach = attachSegmentedControlSlider(track);
     buttons[0]?.dispatchEvent(
@@ -147,6 +151,11 @@ describe('attachSegmentedControlSlider', () => {
     buttons[0]?.dispatchEvent(nativeClick);
     expect(nativeClick.defaultPrevented).toBe(true);
     expect(clicks).toEqual(['second']);
+    await new Promise<void>((resolve) => {
+      win.requestAnimationFrame(() => resolve());
+    });
+    expect(slider.style.getPropertyValue('--segment-active-offset')).toBe('35px');
+    expect(slider.hasAttribute('data-dragging')).toBe(false);
     detach();
   });
 

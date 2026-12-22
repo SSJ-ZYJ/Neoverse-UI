@@ -1,5 +1,5 @@
 import type { SurfacePreset } from '@neoverse-ui/tokens';
-import { createElement, type HTMLAttributes, type ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import {
   type ControlSurfaceScale,
@@ -17,6 +17,7 @@ export interface UiDockProps extends Omit<HTMLAttributes<HTMLElement>, 'children
   compact?: boolean;
   hoverMode?: SurfaceHoverMode;
   edgeMode?: SurfaceEdgeMode;
+  shape?: 'rounded' | 'pill';
   navigationIndicator?: boolean;
   trailing?: ReactNode;
   children?: ReactNode;
@@ -30,27 +31,29 @@ export function UiDock({
   compact = false,
   hoverMode = 'static',
   edgeMode = 'auto',
+  shape = 'rounded',
   navigationIndicator = true,
   trailing,
   children,
   className,
   ...rest
 }: UiDockProps) {
-  return createElement(
-    UiControlSurface,
-    {
-      ...rest,
-      as,
-      surface,
-      surfaceRole: 'panel',
-      scale,
-      hoverMode,
-      edgeMode,
-      navigationIndicator,
-      navigationSelection: true,
-      trailing,
-      className: mergeClassNames('ui-dock', compact && 'ui-dock--compact', className),
-    },
-    children,
+  return (
+    <UiControlSurface
+      {...rest}
+      as={as}
+      surface={surface}
+      surfaceRole="panel"
+      scale={scale}
+      hoverMode={hoverMode}
+      edgeMode={edgeMode}
+      data-shape={shape}
+      navigationIndicator={navigationIndicator}
+      navigationSelection
+      trailing={trailing}
+      className={mergeClassNames('ui-dock', compact && 'ui-dock--compact', className)}
+    >
+      {children}
+    </UiControlSurface>
   );
 }

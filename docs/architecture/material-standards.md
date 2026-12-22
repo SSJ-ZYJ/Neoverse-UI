@@ -257,6 +257,16 @@ blur.
 
 ## Aurora Glass edge reflection
 
+For a scrolling region, set `data-neoverse-glass-edge-pass="css"` on the
+container. The container and its DOM descendants keep local CSS edges and
+their own tier blur. Siblings keep their existing renderer. Removing the
+attribute returns eligible surfaces to the renderer unless another ancestor
+still requests CSS edges. Use matching Tailwind and Glass Runtime releases.
+
+A SegmentedControl with `surface="none"` directly in a painted ControlSurface
+group reuses the tray blur for its moving selection. This does not change
+the blur of a standalone control.
+
 The light shader retains its directional edge profile and 0.34 edge-response
 ceiling. Large light surfaces use edge opacities 0.36 / 0.38 / 0.40 without an
 extra light alpha gain.
@@ -592,11 +602,12 @@ list/date semantics and consumer-owned state remain unchanged.
 
 In Aurora Glass, SegmentedControl, Tabs, Pagination, and NavigationItem use a
 28% resting selection tint in both themes. Light uses the ice-azure plate and
-Primary-matched feedback. Dark SegmentedControl, Tabs, and Pagination use
-restrained blue-gray and dim the sample without lifting its black point.
-Dark navigation uses a deep blue tint, pale blue text, and an azure indicator.
-The plate keeps subtle backdrop blur, a gradient from a blue catch to a deeper
-blue, and a soft shadow without a border.
+Primary-matched feedback. In Dark, Pagination and SegmentedControl share the
+Dock selection's deep blue tint, directional gradient, pale blue text, and
+backdrop tone so the selection stays visible even on a near-black canvas.
+Dark Tabs keep the shared Glass blur and use the blue-gray tint without an
+additional brightness filter on the indicator. Dark navigation items retain
+their azure indicator and soft shadow without a border.
 Hover visibly brightens the selected tint without replacing the Dark
 gradient; press or drag deepens it. Reduced transparency preserves the state
 distinction with opaque fills. Solid and Frosted share a neutral wash for
@@ -667,6 +678,14 @@ The tint sits over the sampled plate without adding another filter, layout geome
 or hit testing. Disabled and loading controls keep the resting tint and dim only
 their content. Ghost and `surface="none"` do not own a material plate; they
 paint only a local neutral wash on hover or press.
+
+Button, Action, IconButton and overlay triggers share one foreground per variant
+and theme across materials. Hover, press and loading keep the resting label and
+icon color. Unplated actions use neutral text; disabled Solid and Frosted plates
+use their neutral foreground. Application resets for native buttons and links
+do not replace these colors. Forced colors retain the system palette.
+In Dark Glass, segmented options and tabs use the same selected text color;
+hover changes the plate, not the label.
 
 The sampled plate, tint, and glass rim use the button's outer radius, including
 circular icon buttons. The rim replaces the painted stroke; reduced transparency,
@@ -825,8 +844,10 @@ runs are in the [material validation record](../../.agents/notes/archives/materi
 | `glass-runtime/src/rendering/style-resolution.ts` `getDefaultEdgeValues` | Edge width/softness/opacity defaults | Existing compatibility fallback when the CSS contract is absent; ordinary rendering reads the resolved shared edge tokens first. This fallback does not set any component's base blur/alpha |
 | Playground decorative canvas, layout thumbnails, clipping masks | Gradient coordinates, mask shape and decorative background | Examples of geometry/environment; ordinary component Aurora Glass plates have no local material override; the explicitly labeled Custom specimen is an intentional user-controlled override |
 
-ControlSurface/Dock trailing groups borrow the container plate and retain their local
-grouping contrast; they have no independent backdrop filter.
+ControlSurface and Dock trailing groups borrow the container plate and retain
+their local grouping contrast without an independent backdrop filter.
+A single ghost icon button with `surface="none"` in the Dock's trailing group
+sits directly on the shared surface without a separate tray.
 Options inside SegmentedControl own no independent Aurora Glass. Table cells own the Light
 inset planes; its Playground wrapper is `surface="none"`. Disclosure previews use the
 component's actual inset standard rather than adding a second Standard-tier Aurora Glass class.

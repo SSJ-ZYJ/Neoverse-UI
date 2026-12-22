@@ -80,10 +80,7 @@
     background: var(--neoverse-choice-control-active-background);
     content: '';
     opacity: 0;
-    scale: 0.72;
-    transition:
-      opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      scale var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+    transition: opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
   }
 
   .ui-choice__content {
@@ -117,7 +114,7 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     /* Normalized pathLength="1" lets stroke-dashoffset draw the check smoothly
-       from start to tip right as the active fill blooms underneath. */
+       from start to tip as the active fill fades in underneath. */
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
     opacity: 0;
@@ -129,7 +126,6 @@
 
   .ui-choice__native:is(:checked, .ui-checkbox :indeterminate) + .ui-choice__control::after {
     opacity: 1;
-    scale: none;
   }
 
   .ui-choice__native:is(:checked, .ui-checkbox :indeterminate) + .ui-choice__control {
@@ -180,7 +176,6 @@
 
   .ui-choice:has(> :disabled) .ui-choice__control::after {
     opacity: 0;
-    scale: 0.72;
   }
 
   :where(.ui-choice:has(> :disabled))
@@ -188,10 +183,8 @@
     opacity: var(--neoverse-choice-control-disabled-opacity);
   }
 
-  /* Press previews the flowing active fill without compressing the outer plate. */
   .ui-choice:not(:has(> :disabled), [data-readonly='true']):active .ui-choice__control::after {
     opacity: var(--neoverse-effect-alpha-intense);
-    scale: 0.88;
   }
 
   .ui-choice[data-readonly='true']:not(:has(> :disabled)) {
@@ -247,14 +240,8 @@
     border-radius: var(--neoverse-radius-pill);
     background: currentColor;
     stroke: none;
-    scale: 0;
-    transition:
-      opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-      scale var(--neoverse-motion-state-duration) var(--neoverse-motion-easing-spring);
-  }
-
-  .ui-radio .ui-choice__native:checked + .ui-choice__control .ui-choice__indicator {
-    scale: none;
+    transition: opacity var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
   }
 
   .ui-switch .ui-choice__control {
@@ -275,6 +262,7 @@
   }
 
   .ui-switch__thumb {
+    --switch-press-offset: var(--neoverse-space-0);
     position: absolute;
     z-index: 1;
     inset-block-start: var(--neoverse-switch-thumb-inset);
@@ -284,14 +272,20 @@
     border-radius: var(--neoverse-radius-pill);
     background: var(--neoverse-switch-thumb-background);
     box-shadow: var(--neoverse-switch-thumb-shadow);
+    transform: translateX(var(--switch-press-offset));
     transition:
-      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-easing-spring-soft),
-      width var(--neoverse-motion-feedback-duration) var(--neoverse-motion-easing-spring-soft),
+      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       background var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
   }
 
-  .ui-switch:not(:has(> :disabled), [data-readonly='true']):active .ui-switch__thumb {
-    width: var(--neoverse-switch-thumb-press-width);
+  @media (prefers-reduced-motion: no-preference) {
+    /* Keep the pressed center but move the disc instead of widening it. */
+    .ui-switch:not(:has(> :disabled), [data-readonly='true']):active .ui-switch__thumb {
+      --switch-press-offset: calc(
+        (var(--neoverse-switch-thumb-press-width) - var(--neoverse-switch-thumb-size)) /
+        2
+      );
+    }
   }
 
   .ui-switch__native:checked + .ui-switch__control .ui-switch__thumb {
@@ -300,20 +294,8 @@
       calc(
         var(--neoverse-switch-inline-size) -
         var(--neoverse-switch-thumb-size) -
-        (var(--neoverse-switch-thumb-inset) * 2)
-      )
-    );
-  }
-
-  .ui-switch:not(:has(> :disabled), [data-readonly='true']):active
-    .ui-switch__native:checked
-    + .ui-switch__control
-    .ui-switch__thumb {
-    transform: translateX(
-      calc(
-        var(--neoverse-switch-inline-size) -
-        var(--neoverse-switch-thumb-press-width) -
-        (var(--neoverse-switch-thumb-inset) * 2)
+        (var(--neoverse-switch-thumb-inset) * 2) -
+        var(--switch-press-offset)
       )
     );
   }

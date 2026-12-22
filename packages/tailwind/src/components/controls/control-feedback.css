@@ -5,6 +5,74 @@
     outline: none;
   }
 
+  @media (pointer: coarse) {
+    /* Split the gaps between neighbours. Leave the outer edges and the
+       cross-axis at the full touch inset, including beside disabled items. */
+    .ui-tabs__list {
+      --selection-hit-gap: var(--neoverse-tabs-list-gap);
+    }
+
+    .ui-segmented-control__options {
+      --selection-hit-gap: var(--neoverse-control-segmented-gap);
+    }
+
+    /* Absolute hit targets start at the padding edge, inside the border. */
+    .ui-tabs:not([data-variant='card']) > .ui-tabs__list,
+    .ui-segmented-control__options {
+      --selection-hit-border: var(--neoverse-border-width-thin);
+    }
+
+    .ui-dock > .ui-control-surface__group--primary {
+      --selection-hit-gap: var(--neoverse-control-surface-item-gap);
+    }
+
+    :is(
+      .ui-tabs__list,
+      .ui-segmented-control__options,
+      .ui-dock > .ui-control-surface__group--primary
+    ) {
+      --selection-hit-inset: max(
+        calc(-1 * var(--neoverse-control-touch-hit-area)),
+        calc(
+          var(--selection-hit-gap) /
+          -2 -
+          var(--selection-hit-border, var(--neoverse-border-width-none))
+        )
+      );
+
+      & > .ui-tabs__tab + .ui-tabs__tab::before,
+      & > .ui-segmented-control__option + .ui-segmented-control__option::before,
+      & > .ui-navigation-item + .ui-navigation-item::before {
+        inset-inline-start: var(--selection-hit-inset);
+      }
+
+      & > .ui-tabs__tab:has(+ .ui-tabs__tab)::before,
+      & > .ui-segmented-control__option:has(+ .ui-segmented-control__option)::before,
+      & > .ui-navigation-item:has(+ .ui-navigation-item)::before {
+        inset-inline-end: var(--selection-hit-inset);
+      }
+    }
+
+    .ui-sidebar__nav {
+      --selection-hit-inset: max(
+        calc(-1 * var(--neoverse-control-touch-hit-area)),
+        calc(var(--neoverse-sidebar-gap) / -2)
+      );
+
+      & :is(.ui-navigation-item + .ui-navigation-item, li + li > .ui-navigation-item)::before {
+        inset-block-start: var(--selection-hit-inset);
+      }
+
+      &
+        :is(
+          .ui-navigation-item:has(+ .ui-navigation-item),
+          li:has(+ li) > .ui-navigation-item
+        )::before {
+        inset-block-end: var(--selection-hit-inset);
+      }
+    }
+  }
+
   /* Breadcrumb links are not listed here: they draw their own animated plate,
      but read the same quiet-control hover wash through their component token. */
   :where(
@@ -78,23 +146,6 @@
     );
   }
 
-  @media (hover: hover) and (forced-colors: none) {
-    @scope (.material-glass-scope) {
-      :is(
-          .ui-segmented-control:not(.material-frosted) .ui-segmented-control__option--active,
-          .ui-tabs:not([data-variant='underline'])
-            .ui-tabs__list:not(.material-frosted)
-            > .ui-tabs__tab--active,
-          .ui-pagination__button--current
-        ):hover:not(:active, :disabled, [aria-disabled='true']) {
-        color: var(
-          --neoverse-effect-choice-selected-hover-foreground,
-          var(--neoverse-effect-choice-selected-foreground)
-        );
-      }
-    }
-  }
-
   :where(.ui-tabs__list, .ui-segmented-control) {
     --neoverse-control-neutral-selection-fill: var(--neoverse-control-selection-neutral-fill);
     --neoverse-control-neutral-selection-ink: var(--neoverse-control-selection-rest-ink);
@@ -107,19 +158,19 @@
 
   @scope (.material-solid-scope) {
     :where(:scope, :scope *):where(
-        .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
-        .ui-tabs__tab,
-        .ui-pagination__button,
-        .ui-breadcrumb__link,
-        .ui-input-number__step,
-        .ui-toast__dismiss,
-        .ui-image-preview__button,
-        .ui-command__close,
-        .ui-command__option,
-        .ui-dropdown-menu__item,
-        .ui-context-menu__item,
-        .ui-select__option
-      ) {
+      .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
+      .ui-tabs__tab,
+      .ui-pagination__button,
+      .ui-breadcrumb__link,
+      .ui-input-number__step,
+      .ui-toast__dismiss,
+      .ui-image-preview__button,
+      .ui-command__close,
+      .ui-command__option,
+      .ui-dropdown-menu__item,
+      .ui-context-menu__item,
+      .ui-select__option
+    ) {
       --neoverse-control-ghost-hover-background: var(--neoverse-material-solid-hover);
       --neoverse-control-ghost-active-background: var(--neoverse-material-solid-press);
       --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
@@ -138,9 +189,9 @@
        row, so the focused label, shortcut and marker take the paired selection
        ink instead of their muted or accent colors. */
     :where(:scope, :scope *):where(
-        .ui-dropdown-menu__item,
-        .ui-context-menu__item
-      ):focus-visible:not([data-neoverse-focus-origin='pointer']) {
+      .ui-dropdown-menu__item,
+      .ui-context-menu__item
+    ):focus-visible:not([data-neoverse-focus-origin='pointer']) {
       --neoverse-context-menu-shortcut-foreground: var(--neoverse-material-solid-selection-text);
       --neoverse-context-menu-check-foreground: var(--neoverse-material-solid-selection-text);
       color: var(--neoverse-material-solid-selection-text);
@@ -149,19 +200,19 @@
 
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *):where(
-        .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
-        .ui-tabs__tab,
-        .ui-pagination__button,
-        .ui-breadcrumb__link,
-        .ui-input-number__step,
-        .ui-toast__dismiss,
-        .ui-image-preview__button,
-        .ui-command__close,
-        .ui-command__option,
-        .ui-dropdown-menu__item,
-        .ui-context-menu__item,
-        .ui-select__option
-      ) {
+      .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
+      .ui-tabs__tab,
+      .ui-pagination__button,
+      .ui-breadcrumb__link,
+      .ui-input-number__step,
+      .ui-toast__dismiss,
+      .ui-image-preview__button,
+      .ui-command__close,
+      .ui-command__option,
+      .ui-dropdown-menu__item,
+      .ui-context-menu__item,
+      .ui-select__option
+    ) {
       --neoverse-control-ghost-hover-background: var(--neoverse-material-frosted-hover);
       --neoverse-control-ghost-active-background: var(--neoverse-material-frosted-press);
       --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
@@ -183,9 +234,9 @@
     }
 
     :where(:scope, :scope *):where(
-        .ui-dropdown-menu__item,
-        .ui-context-menu__item
-      ):focus-visible:not([data-neoverse-focus-origin='pointer']) {
+      .ui-dropdown-menu__item,
+      .ui-context-menu__item
+    ):focus-visible:not([data-neoverse-focus-origin='pointer']) {
       --neoverse-context-menu-shortcut-foreground: var(--neoverse-material-frosted-selection-text);
       --neoverse-context-menu-check-foreground: var(--neoverse-material-frosted-selection-text);
       color: var(--neoverse-material-frosted-selection-text);

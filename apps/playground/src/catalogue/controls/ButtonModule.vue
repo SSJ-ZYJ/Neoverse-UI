@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  UiAction,
   UiButton,
   UiCard,
   UiIconButton,
@@ -182,6 +183,31 @@ const qaCopy = {
         <UiButton loading>{{ props.locale === 'zh' ? '加载中' : 'Loading' }}</UiButton>
       </div>
       <LabCounter :text="formatLocalized(interactionCount, props.locale, { count: clicks })" />
+    </div>
+  </StateRow>
+  <StateRow
+    :label="localized('Matched sizes', '同档尺寸')"
+    :hint="localized('Button, link and icon at each size.', '对比各档按钮、链接和图标的尺寸。')"
+    :locale="props.locale"
+  >
+    <div class="grid gap-2">
+      <div
+        v-for="size in ['sm', 'md', 'lg'] as const"
+        :key="size"
+        :data-button-size="size"
+        class="flex flex-wrap items-center gap-2"
+      >
+        <UiButton :size="size" @click="clicks += 1">{{ size }}</UiButton>
+        <UiAction href="#controls-button" :size="size" variant="secondary">{{ size }}</UiAction>
+        <UiIconButton
+          :size="size"
+          variant="ghost"
+          :label="localize(moduleCopy.iconButton.controls.addItem, props.locale)"
+          @click="clicks += 1"
+        >
+          <LabIcon name="plus" />
+        </UiIconButton>
+      </div>
     </div>
   </StateRow>
   <StateRow

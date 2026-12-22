@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { h, nextTick } from 'vue';
+import { createSSRApp, h, nextTick } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import UiBreadcrumb from '../../components/navigation/UiBreadcrumb.vue';
 import UiDock from '../../components/navigation/UiDock.vue';
 import UiNavigationItem from '../../components/navigation/UiNavigationItem.vue';
@@ -325,7 +326,7 @@ describe('UiControlSurface', () => {
 });
 
 describe('UiDock', () => {
-  it('owns reusable dock composition while keeping product content caller-owned', () => {
+  it('owns reusable dock composition while keeping product content caller-owned', async () => {
     const wrapper = mount(UiDock, {
       attrs: { 'aria-label': 'Primary navigation' },
       props: { compact: true },
@@ -338,6 +339,7 @@ describe('UiDock', () => {
     expect(wrapper.element.tagName).toBe('NAV');
     expect(wrapper.attributes('aria-label')).toBe('Primary navigation');
     expect(wrapper.attributes('data-surface')).toBe('auto');
+    expect(wrapper.attributes('data-shape')).toBe('rounded');
     expect(wrapper.classes()).toEqual(
       expect.arrayContaining([
         'ui-dock',
@@ -349,5 +351,42 @@ describe('UiDock', () => {
     );
     expect(wrapper.classes()).toContain('ui-control-surface--shared-indicator');
     expect(wrapper.find('.ui-control-surface__divider').exists()).toBe(true);
+
+    await wrapper.setProps({ shape: 'pill' });
+    expect(wrapper.attributes('data-shape')).toBe('pill');
+  });
+
+  it('renders native capsule navigation and trailing controls on the server', async () => {
+    const html = await renderToString(
+      createSSRApp({
+        render: () =>
+          h(
+            UiDock,
+            {
+              'aria-label': 'Site navigation',
+              navigationIndicator: false,
+              shape: 'pill',
+            },
+            {
+              default: () =>
+                h(UiNavigationItem, {
+                  href: '/overview',
+                  label: 'Overview',
+                  compact: true,
+                  active: true,
+                }),
+              trailing: () => h('button', { type: 'button' }, 'Theme'),
+            },
+          ),
+      }),
+    );
+    expect(html).toMatch(/^<nav\b/);
+    expect(html).toContain('aria-label="Site navigation"');
+    expect(html).toContain('data-shape="pill"');
+    expect(html).toContain('href="/overview"');
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain('Overview');
+    expect(html.indexOf('href="/overview"')).toBeLessThan(html.indexOf('>Theme</button>'));
+    expect(html).not.toContain('ui-control-surface__indicator');
   });
 });

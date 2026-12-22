@@ -1,10 +1,10 @@
 @layer utilities {
   @scope (.material-scopes) {
     :is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ) {
       --neoverse-material-shadow: var(--neoverse-material-tier-shadow);
     }
 
@@ -178,10 +178,10 @@
     }
 
     :is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(.ui-button) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ):not(.ui-button) {
       background-color: var(--neoverse-material-background-fallback);
       background-image: none;
       /* Paint the tokenized hairline. Light resolves --neoverse-material-border
@@ -210,10 +210,10 @@
     /* Opted-in surfaces paint the stroke ahead of the material highlights, so an
      edge that cannot borrow backdrop light keeps a readable silhouette. */
     :is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(.ui-button)[data-neoverse-glass-edge-stroke] {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ):not(.ui-button)[data-neoverse-glass-edge-stroke] {
       box-shadow:
         var(--neoverse-material-edge-stroke), var(--neoverse-material-edge-highlight),
         var(--neoverse-material-inner-glow), var(--neoverse-material-seam-glow),
@@ -225,29 +225,29 @@
      focus rings, shadows, or translated children can opt into visible
      overflow without disabling the material plane itself. */
     :is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(.ui-button)[data-neoverse-surface-overflow='visible'] {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ):not(.ui-button)[data-neoverse-surface-overflow='visible'] {
       overflow: visible;
     }
 
     /* Floating overlay panels scroll their menu items instead of clipping at the frame edge. */
     .ui-overlay-panel:not(.ui-dialog):is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ) {
       overflow: auto;
     }
 
     @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and
       (background-color: color-mix(in srgb, white 50%, transparent)) {
       :is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button) {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button) {
         background-color: var(--neoverse-material-background);
         /* Refraction belongs to the edge field below; keeping the main plane
          free of a full-surface wash prevents the card from looking painted. */
@@ -263,12 +263,12 @@
 
       @media (forced-colors: none) {
         :is(
-            .material-recipe-glass-subtle,
-            .material-recipe-glass-elevated,
-            .material-recipe-glass-immersive
-          ):is(.ui-card, .ui-surface, .ui-dock):where(
-            :not(.ui-button, [data-neoverse-glass-edge-stroke])
-          ) {
+          .material-recipe-glass-subtle,
+          .material-recipe-glass-elevated,
+          .material-recipe-glass-immersive
+        ):is(.ui-card, .ui-surface, .ui-dock):where(
+          :not(.ui-button, [data-neoverse-glass-edge-stroke])
+        ) {
           /* Keep the border box for sampling and layout. Feather only the static
              hairline, not the directional optical edge or the body blur. */
           border-color: transparent;
@@ -288,14 +288,14 @@
 
       @media (hover: hover) {
         :is(
-            .material-recipe-glass-subtle,
-            .material-recipe-glass-elevated,
-            .material-recipe-glass-immersive
-          ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(
-            .ui-segmented-control
-          ):not(.ui-overlay-panel, .ui-select__popover):not(
-            [data-neoverse-surface-hover='static']
-          ):hover {
+          .material-recipe-glass-subtle,
+          .material-recipe-glass-elevated,
+          .material-recipe-glass-immersive
+        ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(
+          .ui-segmented-control
+        ):not(.ui-overlay-panel, .ui-select__popover):not(
+          [data-neoverse-surface-hover='static']
+        ):hover {
           box-shadow:
             var(--neoverse-material-bloom),
             var(--neoverse-material-hover-shadow, var(--neoverse-material-shadow));
@@ -306,17 +306,12 @@
        Its gradients fade through the card while the backdrop filter samples
        whatever is behind each catch, so there is no closed geometric loop. */
       :where(
-          :is(
-            .material-recipe-glass-subtle,
-            .material-recipe-glass-elevated,
-            .material-recipe-glass-immersive
-          ):not(
-            .ui-overlay-panel,
-            .ui-select__popover,
-            .ui-context-menu__submenu,
-            .ui-toast__dismiss
-          )
-        ) {
+        :is(
+          .material-recipe-glass-subtle,
+          .material-recipe-glass-elevated,
+          .material-recipe-glass-immersive
+        ):not(.ui-overlay-panel, .ui-select__popover, .ui-context-menu__submenu, .ui-toast__dismiss)
+      ) {
         position: relative;
       }
 
@@ -339,10 +334,10 @@
       }
 
       :is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button)::before {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button)::before {
         position: absolute;
         z-index: 0;
         inset: 0;
@@ -384,10 +379,10 @@
     }
 
     :is(.ui-card, .ui-surface):is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ) {
       --neoverse-material-hover-transparency: var(--neoverse-material-transparency);
     }
 
@@ -402,39 +397,42 @@
       display: none;
     }
 
-    /* An explicitly CSS-backed surface keeps the complete library edge field
-     even while the shared renderer paints other Aurora Glass surfaces. */
+    /* CSS edges scroll with the marked subtree, including nested surfaces
+       generated by components that do not expose their internal markup. */
     :is([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])
       :is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
-      ):not(.ui-button)[data-neoverse-glass-edge-pass='css']::before {
+      ):not(.ui-button):is(
+        [data-neoverse-glass-edge-pass='css'],
+        [data-neoverse-glass-edge-pass='css'] *
+      )::before {
       display: block;
     }
 
     /* The shared canvas cannot paint inside a native top layer. */
     :is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(.ui-button):is(
-        [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal),
-        [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
-      )::before {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ):not(.ui-button):is(
+      [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal),
+      [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
+    )::before {
       display: block;
     }
 
     @media (hover: hover) {
       :is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(
-          .ui-segmented-control
-        ):not(.ui-overlay-panel, .ui-select__popover):not(
-          [data-neoverse-surface-hover='static']
-        ):hover {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(
+        .ui-segmented-control
+      ):not(.ui-overlay-panel, .ui-select__popover):not(
+        [data-neoverse-surface-hover='static']
+      ):hover {
         box-shadow:
           var(--neoverse-material-edge-highlight), var(--neoverse-material-inner-glow),
           var(--neoverse-material-seam-glow), var(--neoverse-material-bloom),
@@ -460,15 +458,18 @@
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
-      ):not(.ui-button)[data-neoverse-glass-edge-pass='css']:not(:focus-visible),
+      ):not(.ui-button):is(
+        [data-neoverse-glass-edge-pass='css'],
+        [data-neoverse-glass-edge-pass='css'] *
+      ):not(:focus-visible),
     :is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(.ui-button, .ui-overlay-panel):is(
-        [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal),
-        [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
-      ):not(:focus-visible) {
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ):not(.ui-button, .ui-overlay-panel):is(
+      [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal),
+      [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
+    ):not(:focus-visible) {
       box-shadow: var(--neoverse-material-bloom), var(--neoverse-material-shadow);
       -webkit-backdrop-filter: var(--neoverse-material-filter);
       backdrop-filter: var(--neoverse-material-filter);
@@ -506,15 +507,15 @@
 
     @media (prefers-reduced-transparency: reduce) {
       :is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ),
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ),
       :is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button) {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button) {
         /* Match the normal sampled-plane specificity so reduced-transparency
          fallback wins at rest as well as on non-interactive surfaces. */
         background-color: var(--neoverse-material-background-fallback);
@@ -526,20 +527,20 @@
       }
 
       :is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button) {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button) {
         background-image: none;
       }
 
       /* The painted stroke survives the reduced-transparency fallback; only surfaces
        that asked for it keep it, exactly like the sampled path. */
       :is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button)[data-neoverse-glass-edge-stroke] {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button)[data-neoverse-glass-edge-stroke] {
         box-shadow:
           var(--neoverse-material-edge-stroke), var(--neoverse-material-edge-highlight),
           var(--neoverse-material-inner-glow), var(--neoverse-material-shadow);
@@ -549,10 +550,10 @@
        state. Repeat the accessibility fallback at matching specificity so
        reduced transparency cannot be shadowed by that component contract. */
       .ui-segmented-control:is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        )[data-surface] {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      )[data-surface] {
         background-color: var(--neoverse-material-background-fallback);
         background-image: none;
         box-shadow: var(--neoverse-control-segmented-shadow);
@@ -561,18 +562,18 @@
       }
 
       :is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-button)::before {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button)::before {
         display: none;
       }
 
       :is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):not(.ui-tooltip-surface)::after {
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-tooltip-surface)::after {
         display: none;
       }
     }
