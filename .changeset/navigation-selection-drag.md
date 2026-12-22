@@ -1,8 +1,8 @@
 ---
-"@neoverse-ui/motion": minor
-"@neoverse-ui/react": minor
-"@neoverse-ui/tailwind": minor
-"@neoverse-ui/vue": minor
+"@neoverse-ui/motion": patch
+"@neoverse-ui/react": patch
+"@neoverse-ui/tailwind": patch
+"@neoverse-ui/vue": patch
 ---
 
 Add `shape="pill"` to `UiDock` for a capsule-shaped shell, navigation items, and moving selection. The default `shape="rounded"` keeps all three rounded rectangles. Use Sidebar for vertical navigation.
