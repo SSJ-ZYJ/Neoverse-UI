@@ -1,6 +1,22 @@
 import { prefersReducedMotion, syncCaretFlight } from '@neoverse-ui/motion';
 import type * as React from 'react';
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type RefObject,
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+
+// Firefox can deliver the final input after compositionend. A synchronous
+// caret render would restore the previous controlled value before onChange.
+export function finishCaretComposition(setComposing: (active: boolean) => void, sync: () => void) {
+  startTransition(() => {
+    setComposing(false);
+    sync();
+  });
+}
 
 // The terminal keeps a narrow, fixed-width bar while it glides.
 function caretFrame(glyph: HTMLElement): { left: number; scaleX: number } {
@@ -334,8 +350,7 @@ export function useTextareaCaret(
         handlers.onCompositionStart?.(event);
       },
       onCompositionEnd: (event: React.CompositionEvent<HTMLTextAreaElement>) => {
-        setComposing(false);
-        sync();
+        finishCaretComposition(setComposing, sync);
         handlers.onCompositionEnd?.(event);
       },
     },

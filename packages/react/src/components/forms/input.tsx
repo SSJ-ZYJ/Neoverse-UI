@@ -1,7 +1,7 @@
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { type ComponentPropsWithRef, useEffect, useRef, useState } from 'react';
 import { mergeClassNames } from '../../internal.js';
-import { useCaretMotion } from '../motion/caret-motion.js';
+import { finishCaretComposition, useCaretMotion } from '../motion/caret-motion.js';
 import {
   type FormControlMaterialScope,
   type FormControlValidation,
@@ -189,8 +189,7 @@ export function UiInput({
         onCompositionStart?.(event);
       }}
       onCompositionEnd={(event) => {
-        setComposing(false);
-        syncCaret();
+        finishCaretComposition(setComposing, syncCaret);
         onCompositionEnd?.(event);
       }}
     />

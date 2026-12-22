@@ -407,9 +407,8 @@ test.describe('navigation', () => {
       const links = dock.getByRole('link');
       const first = links.first();
       const next = links.nth(1);
-      await first.press('Enter');
-      await expect(first).toBeFocused();
-      await expect(first).toHaveCSS('outline-style', 'solid');
+      // Enter on a programmatically focused link can retain pointer modality
+      // after the Inspector click. Navigate by keyboard before checking the ring.
       // WebKit's default keyboard policy skips links in sequential focus navigation.
       if (browserName !== 'webkit') {
         await first.press('Tab');
@@ -417,6 +416,9 @@ test.describe('navigation', () => {
         await next.press('Shift+Tab');
         await expect(first).toBeFocused();
       }
+      await first.press('Enter');
+      await expect(first).toBeFocused();
+      await expect(first).toHaveCSS('outline-style', 'solid');
       await next.press('Enter');
       await expect(next).toHaveAttribute('aria-current', 'location');
       await expectBackgroundOnActiveItem(dock);
