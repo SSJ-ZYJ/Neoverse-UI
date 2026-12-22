@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useCaretMotion } from '../motion/caret-motion.js';
+import { finishCaretComposition, useCaretMotion } from '../motion/caret-motion.js';
 import {
   TerminalPromptContext,
   type TerminalPromptPreset,
@@ -220,8 +220,7 @@ export function UiTerminalPrompt({
               onCompositionStart?.(event);
             }}
             onCompositionEnd={(event) => {
-              setComposing(false);
-              syncEditor();
+              finishCaretComposition(setComposing, syncEditor);
               onCompositionEnd?.(event);
             }}
           />

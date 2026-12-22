@@ -322,6 +322,23 @@ test.describe('forms', () => {
     await expect(output).toHaveText('你好');
   });
 
+  test('React: controlled text fields retain committed edits across renders', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.goto('/react-fixture?lang=en&contract-fixtures=1');
+    const form = page.locator('[data-text-contract-form]');
+    const text = form.getByRole('textbox', { name: 'Contract text', exact: true });
+    const notes = form.getByRole('textbox', { name: 'Contract notes', exact: true });
+
+    await text.fill('你好');
+    await notes.fill('第一行\n第二行');
+    await form.locator('[data-text-toggle-hints]').click();
+    await expect(form.locator('[data-text-value]')).toHaveText('你好');
+    await expect(form.locator('[data-notes-value]')).toHaveText('第一行\n第二行');
+    await expect(text).toHaveValue('你好');
+    await expect(notes).toHaveValue('第一行\n第二行');
+  });
+
   test('React: uncontrolled text controls keep edits and reset natively', {
     tag: '@desktop-baseline',
   }, async ({ page }) => {

@@ -676,51 +676,53 @@ test.describe('segmented control', () => {
     await expect(thumb).toHaveAttribute('data-ready', 'true');
     const localeButton = page.locator('#foundation-motion-playground [data-motion-locale]');
     await localeButton.scrollIntoViewIfNeeded();
-    // Stretch the existing effects in this page so a slow compositor cannot
-    // consume the brief overlap between the snapshots and the live thumb.
-    await thumb.evaluate((element) => {
-      for (const [target, token] of [
-        [element as HTMLElement, '--neoverse-control-segmented-slider-duration'],
-        [document.documentElement, '--neoverse-motion-state-duration'],
-      ] as const) {
-        const duration = getComputedStyle(target).getPropertyValue(token).trim();
-        target.style.setProperty(token, `calc(8 * ${duration})`);
-      }
-    });
-
+    // A software compositor can finish both animations between two frames.
+    // Sample the real transition as soon as the slider commits its new offset.
+    const observe = await thumb.evaluateHandle((element, selector) => {
+      const control = element.closest(selector);
+      if (!control) throw new Error('Missing language control');
+      const center = (node: Element) => {
+        const { x, width } = node.getBoundingClientRect();
+        return x + width / 2;
+      };
+      const sample = () => {
+        if (document.documentElement.lang !== 'en') return;
+        const fade = document
+          .getAnimations()
+          .some(
+            (entry) =>
+              entry instanceof CSSAnimation &&
+              entry.animationName === 'nv-appearance-fade' &&
+              entry.playState === 'running',
+          );
+        if (!fade) return;
+        const slide = element
+          .getAnimations()
+          .find(
+            (entry) => entry instanceof CSSTransition && entry.transitionProperty === 'translate',
+          );
+        const end = slide?.effect?.getComputedTiming().endTime;
+        if (!slide || typeof end !== 'number') return;
+        const stops = Array.from(control.querySelectorAll('[role="radio"]'), center);
+        const time = slide.currentTime;
+        slide.currentTime = end / 2;
+        const middle = center(element);
+        slide.currentTime = time;
+        return { middle, left: Math.min(...stops), right: Math.max(...stops) };
+      };
+      let positions: ReturnType<typeof sample>;
+      const changes = new MutationObserver(() => {
+        positions ??= sample();
+      });
+      changes.observe(element, { attributes: true, attributeFilter: ['style'] });
+      return () => {
+        positions ??= sample();
+        if (positions) changes.disconnect();
+        return positions;
+      };
+    }, selector);
     const [frame] = await Promise.all([
-      page.waitForFunction(
-        (selector) => {
-          const control = document.querySelector(selector);
-          const thumb = control?.querySelector('.ui-segmented-control__slider');
-          const fade = document
-            .getAnimations()
-            .some(
-              (entry) =>
-                entry instanceof CSSAnimation && entry.animationName === 'nv-appearance-fade',
-            );
-          if (!fade || document.documentElement.lang !== 'en' || !control || !thumb) return;
-          const slide = thumb
-            .getAnimations()
-            .find(
-              (entry) => entry instanceof CSSTransition && entry.transitionProperty === 'translate',
-            );
-          const end = slide?.effect?.getComputedTiming().endTime;
-          if (!slide || typeof end !== 'number') return;
-          const center = (element: Element) => {
-            const { x, width } = element.getBoundingClientRect();
-            return x + width / 2;
-          };
-          const stops = Array.from(control.querySelectorAll('[role="radio"]'), center);
-          const time = slide.currentTime;
-          slide.currentTime = end / 2;
-          const middle = center(thumb);
-          slide.currentTime = time;
-          return { middle, left: Math.min(...stops), right: Math.max(...stops) };
-        },
-        selector,
-        { timeout: 8_000 },
-      ),
+      page.waitForFunction((read) => read(), observe, { timeout: 8_000 }),
       localeButton.click(),
     ]);
     const positions = await frame.jsonValue();
