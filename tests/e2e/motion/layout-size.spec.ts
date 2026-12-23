@@ -19,6 +19,102 @@ test.describe('layout size motion on cards and surfaces', () => {
     await expectNoPageOverflow(page);
   });
 
+  test('text segmented controls keep option labels on one line during locale width transitions', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name === 'mobile', 'Toolbar text segments are desktop-only');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?theme=light&lang=zh&fps=0');
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+    const material = page.locator('[data-playground-material-control="segments"]');
+    await expect(material).toBeVisible();
+    const beforeHeight = await material.evaluate((node) => node.getBoundingClientRect().height);
+
+    const capturePromise = material.evaluate((control) => {
+      const app = document.getElementById('app');
+      if (!app) throw new Error('Missing playground root');
+      return new Promise<{
+        animatedOptions: number;
+        maxLines: number;
+        lockedLabels: number;
+        midHeight: number;
+      }>((resolve, reject) => {
+        const timer = window.setTimeout(
+          () => reject(new Error('Size motion did not start during locale switch')),
+          5000,
+        );
+        const onStart = () => {
+          const options = Array.from(
+            control.querySelectorAll<HTMLElement>('.ui-segmented-control__option'),
+          );
+          const running = options.flatMap((option) =>
+            option
+              .getAnimations()
+              .filter(
+                (entry) =>
+                  entry.effect instanceof KeyframeEffect &&
+                  entry.effect.getKeyframes().some((frame) => 'width' in frame),
+              ),
+          );
+          if (running.length === 0) return;
+          app.removeEventListener('neoverse-motion-start', onStart);
+          window.clearTimeout(timer);
+
+          const paused = [
+            ...control.getAnimations(),
+            ...options.flatMap((option) => option.getAnimations()),
+            ...Array.from(control.querySelectorAll('.ui-segmented-control__label')).flatMap(
+              (label) => label.getAnimations(),
+            ),
+          ];
+          for (const animation of paused) {
+            animation.pause();
+            animation.currentTime = 0;
+          }
+
+          let maxLines = 0;
+          let lockedLabels = 0;
+          for (const option of options) {
+            const label = option.querySelector<HTMLElement>('.ui-segmented-control__label');
+            if (!label) continue;
+            if (label.getAnimations().length > 0) lockedLabels += 1;
+            const range = document.createRange();
+            range.selectNodeContents(label);
+            const tops: number[] = [];
+            for (const rect of range.getClientRects()) {
+              if (rect.width <= 0.5 || rect.height <= 0.5) continue;
+              if (!tops.some((top) => Math.abs(top - rect.top) < 4)) tops.push(rect.top);
+            }
+            maxLines = Math.max(maxLines, tops.length);
+          }
+          const midHeight = control.getBoundingClientRect().height;
+          for (const animation of paused) animation.play();
+          resolve({
+            animatedOptions: running.length,
+            maxLines,
+            lockedLabels,
+            midHeight,
+          });
+        };
+        app.addEventListener('neoverse-motion-start', onStart);
+      });
+    });
+
+    await page
+      .locator('.playground-shell__toolbar [data-variant="language"]')
+      .getByRole('radio', { name: '英文' })
+      .click();
+
+    const sample = await capturePromise;
+    expect(sample.animatedOptions).toBeGreaterThan(0);
+    expect(sample.lockedLabels).toBe(sample.animatedOptions);
+    expect(sample.maxLines).toBe(1);
+    expect(Math.abs(sample.midHeight - beforeHeight)).toBeLessThan(1);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect.poll(() => material.evaluate((node) => node.getAnimations().length)).toBe(0);
+  });
+
   test('narrow table actions stay on one line without animating every cell', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/react-fixture?theme=light&lang=en&contract-fixtures=1');

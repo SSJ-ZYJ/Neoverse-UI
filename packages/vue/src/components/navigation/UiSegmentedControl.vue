@@ -268,7 +268,9 @@ function optionClasses(option: SegmentOption): string[] {
         >
           <component :is="option.icon" />
         </span>
-        <template v-else>{{ option.label }}</template>
+        <span v-else class="ui-segmented-control__label" data-neoverse-size-motion-label>{{
+          option.label
+        }}</span>
       </button>
     </span>
   </div>

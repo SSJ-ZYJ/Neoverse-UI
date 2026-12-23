@@ -14,6 +14,7 @@ import {
   UiProgress,
   UiScrollArea,
   UiSearchBox,
+  UiSegmentedControl,
   UiSpinner,
   UiStatCard,
   UiStepFlow,
@@ -105,6 +106,16 @@ test('composite surfaces, display, feedback, forms, navigation, and overlay trig
   const spinnerHtml = renderToStaticMarkup(<UiSpinner label="Loading" />);
   expect(spinnerHtml).toContain('data-neoverse-size-motion');
   expect(spinnerHtml).toContain('data-neoverse-size-motion-label');
+
+  const segmentedHtml = renderToStaticMarkup(
+    <UiSegmentedControl
+      options={[
+        { value: 'solid', label: 'Solid' },
+        { value: 'frosted', label: 'Frosted' },
+      ]}
+    />,
+  );
+  expect(segmentedHtml).toContain('ui-segmented-control__label" data-neoverse-size-motion-label');
 
   expect(renderToStaticMarkup(<UiDivider />)).toContain('data-neoverse-size-motion');
   expect(

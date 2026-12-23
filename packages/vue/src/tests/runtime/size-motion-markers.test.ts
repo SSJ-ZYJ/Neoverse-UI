@@ -14,6 +14,7 @@ import {
   UiProgress,
   UiScrollArea,
   UiSearchBox,
+  UiSegmentedControl,
   UiSpinner,
   UiStatCard,
   UiStepFlow,
@@ -139,6 +140,22 @@ describe('size-motion markers (Vue)', () => {
     expect(spinner.get('.ui-spinner__label').attributes('data-neoverse-size-motion-label')).toBe(
       '',
     );
+
+    const segmented = mountTracked(UiSegmentedControl, {
+      props: {
+        options: [
+          { value: 'solid', label: 'Solid' },
+          { value: 'frosted', label: 'Frosted' },
+        ],
+      },
+    });
+    expect(segmented.attributes('data-neoverse-size-motion')).toBe('');
+    expect(
+      segmented.get('.ui-segmented-control__option').attributes('data-neoverse-size-motion'),
+    ).toBe('');
+    expect(
+      segmented.get('.ui-segmented-control__label').attributes('data-neoverse-size-motion-label'),
+    ).toBe('');
 
     expect(mountTracked(UiDivider).attributes('data-neoverse-size-motion')).toBe('');
     expect(

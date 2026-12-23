@@ -156,7 +156,9 @@ export function UiSegmentedControl({
                 {option.icon}
               </span>
             ) : (
-              option.label
+              <span className="ui-segmented-control__label" data-neoverse-size-motion-label="">
+                {option.label}
+              </span>
             )}
           </button>
         ))}
