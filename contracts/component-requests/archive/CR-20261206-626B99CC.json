@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261206-626B99CC",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/motion:animateAppearanceChange",
+  "summary": "主题快速反切时 appearance-cutout 镜像未继承祖先 zoom 缩放，导致控件内容向左收缩偏移",
+  "expected": "appearance-cutout.ts 克隆主题控件到 document.body 时，计算源控件的累积祖先 zoom/缩放系数（例如 UiControlSurface 默认 scale=\"md\" 的 zoom: 1.08），保持外层镜像容器使用视口坐标以对齐径向遮罩原点，并对内部克隆节点应用对应缩放与未缩放布局尺寸，使快速连续反切（如深色与跟随设备间快切）时镜像按钮与滑块几何与真实控件逐像素重合，不发生向左收缩偏移与回弹。",
+  "acceptanceCriteria": [
+    "置于 UiControlSurface（默认 scale=\"md\"，zoom: 1.08）或其他非 1 缩放祖先内的 UiSegmentedControl，在连续快速切换主题触发 appearance-cutout 镜像覆盖期间，镜像内各选项按钮和滑块的视口边界与真实控件偏差不超过 0.5px",
+    "快速在深色与跟随系统（浅色）之间连续反切时，主题控件图标与选中指示器不向左收缩、不出现右侧空白间隙，过渡结束后无突兀回弹",
+    "径向揭示遮罩中心（mirrorCenter）仍准确对准触发按钮的视口几何中心",
+    "无缩放祖先（zoom: 1）场景与现有 appearance-transition / theme-transition 行为完全保持一致"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/site/SiteHeaderPreferences.vue",
+      "framework": "vue",
+      "scenario": "顶栏主题分段控件（.site-theme-control）嵌套在 UiControlSurface（edge-mode=\"local\"，默认 zoom: 1.08）内，用户在浅色系统下快速连续切换深色与跟随系统时，镜像快照持续约 120ms 呈现约 8% 向左收缩偏移"
+    }
+  ],
+  "createdAt": "2026-12-06T09:02:24.362Z",
+  "updatedAt": "2026-12-23T11:59:04.187Z",
+  "resolution": "Root cause: createAppearanceCutout mounted the cloned theme control on document.body, losing ancestor CSS zoom (UiControlSurface default scale=md zoom: 1.08), which shrank and shifted the outgoing mirror left during rapid theme reversals. Fix: commit 9620b61 (released in @neoverse-ui/motion 0.4.1: tag @neoverse-ui/motion@0.4.1 contains 9620b61 while tag @neoverse-ui/motion@0.4.0 does not; no unreleased package change or new Changeset required) adds measureCumulativeScale in packages/motion/src/transitions/appearance-cutout.ts. The outer mirror container stays in viewport pixels while the inner clone resets zoom/scale, applies inverse layout width/height plus transform scale(x, y) for scaled ancestors, and keeps width/height 100% with transform none at zoom 1; segmented-control sizing tokens are inherited. Unit evidence: packages/motion/src/appearance-cutout.test.ts passes (2 tests, 18 assertions via bun test). Consumer evidence: verified on the real XCA-Portal dev server (http://localhost:4100/, @neoverse-ui/motion 0.4.1 installed) exercising SiteHeaderPreferences.vue .site-theme-control inside UiControlSurface (edge-mode=local, computed zoom 1.08) in Chromium with Light/Dark/System rapid reversals. At zoom 1.08 with 30/60/120ms reversal intervals, 9 cutout mirrors across 14 sampled animation frames showed max button-vs-live deviation 0.0132px (<=0.5px), max mirror-slider-vs-live-slider deviation 0.0132px (<=0.5px) and max mirror-slider-vs-selected-option deviation 0.405px (<=0.5px), with clone transform scale(1.08, 1.08). A 30/80/150ms reversal run observed 8 cutout mirrors with 0px deviation between mirror cutout center and root radial reveal center (revealOrigin, the initial trigger button viewport center) and max button/slider deviation 0.0132px. A negative control intercepting the module to force cumulative scale {x:1,y:1} reproduced the original bug at 5.625px button deviation and 5.60px live-slider offset. With surface zoom forced to 1 on the same page, button and slider deviations were 0px with clone transform 'none' and width '100%', matching unscaled behavior. Mirror containers carry aria-hidden='true' and inert, and stripInteractiveAttributes removes descendant id/tabindex/disabled; a live Tab probe (25 Tab presses while mirrors were mounted) recorded 0 focus entries inside mirrors. After settling, no mirror element and no data-neoverse-appearance-cutout or data-neoverse-appearance-motion attribute remain on documentElement, and aria-checked stays on the final committed choice with no snap-back."
+}
