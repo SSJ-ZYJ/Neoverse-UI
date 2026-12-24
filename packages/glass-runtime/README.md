@@ -18,14 +18,14 @@ default or used as the Glass repair described in the
 [repair guardrails](../../docs/architecture/material-standards.md#glass-repair-guardrails).
 
 The WebGL renderer also recognizes the shared Input, Textarea, Select, choice
-and Disclosure classes, plus `UiTable`, prose tables and prose details. It draws the table perimeter and
-visible internal cell borders on the same canvas, while CSS keeps the table's
-single backdrop filter. The final row's local lower catch stays on the CSS edge
-path only, so the renderer's perimeter is not doubled by a second mint line.
+and Disclosure classes, plus `UiTable`, prose tables and prose details. It draws
+one perimeter per table, leaving row separators and the single backdrop filter
+to CSS. Scrolling no longer measures, observes or draws individual cells.
+With CSS edges, the table itself paints the rim, not the last row.
 Form panels use the shared CSS edge field described in the
 [Overlay Contract](../../docs/architecture/overlay-contract.md). The optional
 historical `native` backend does not extend its displacement filters to these
-implicit control, disclosure and table surfaces. Native text inputs, disclosures and table grids inside
+implicit control, disclosure and table surfaces. Native text inputs, disclosures and tables inside
 top-layer popovers or modals retain their existing inset styling because the
 shared canvas cannot reach them.
 

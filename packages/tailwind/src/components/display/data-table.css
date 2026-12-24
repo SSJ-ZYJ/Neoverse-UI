@@ -57,13 +57,16 @@
 
   .ui-data-table__selection {
     inline-size: var(--neoverse-data-table-selection-width);
+    min-inline-size: var(--neoverse-data-table-selection-width);
     padding-inline: var(--neoverse-space-2);
   }
 
+  .ui-data-table__table th[data-align='center'],
   .ui-data-table__cell[data-align='center'] {
     text-align: center;
   }
 
+  .ui-data-table__table th[data-align='end'],
   .ui-data-table__cell[data-align='end'] {
     text-align: end;
   }

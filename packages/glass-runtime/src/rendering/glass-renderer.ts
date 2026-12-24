@@ -462,7 +462,7 @@ class GlassRendererImpl implements GlassRenderer {
         this.resources.colorProbe,
       );
       if (sceneColors.isLight) this.ensureChromaCanvas();
-      const visibleTableCells = drawGlassSurfacesPass({
+      drawGlassSurfacesPass({
         ownerDocument: this.ownerDocument,
         view,
         resources: this.resources,
@@ -484,7 +484,6 @@ class GlassRendererImpl implements GlassRenderer {
         occluderBases: this.occluderBases,
         occluderRadii: this.occluderRadii,
       });
-      if (excluded.length === 0) this.tracker.syncTableCells(visibleTableCells);
     } finally {
       this.isRendering = false;
     }

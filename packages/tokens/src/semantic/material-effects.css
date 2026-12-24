@@ -119,12 +119,7 @@
     --neoverse-disclosure-open-fill: var(--neoverse-reading-plate-fill);
     --neoverse-disclosure-open-hover-fill: var(--neoverse-reading-plate-fill);
     --neoverse-disclosure-filter: var(--neoverse-glass-readable-filter);
-    --neoverse-table-background: var(--neoverse-surface-inset-fill);
-    --neoverse-table-header-background: var(--neoverse-surface-inset-fill);
-    --neoverse-table-stripe-background: var(--neoverse-surface-inset-fill);
-    --neoverse-table-hover-background: var(--neoverse-surface-inset-fill);
     --neoverse-surface-inset-header-background: var(--neoverse-surface-inset-fill);
-    --neoverse-table-filter: var(--neoverse-surface-inset-filter);
     /* A readable glass tint for compact chrome above a modal scrim. */
     --neoverse-glass-readable-chrome-fill: color-mix(
       in oklab,
@@ -414,6 +409,44 @@
       var(--neoverse-material-tint, var(--neoverse-material-glass-subtle-tint))
         var(--neoverse-material-transparency, var(--neoverse-material-glass-subtle-transparency)),
       var(--neoverse-material-glass-subtle-background-fallback)
+    );
+  }
+
+  :root {
+    /* A single achromatic catch avoids repeating the accent bloom on every cell. */
+    --neoverse-effect-table-rim:
+      inset 1px 1px 1px
+      color-mix(in srgb, var(--neoverse-color-edge-light) var(--neoverse-effect-alpha-intense), transparent),
+      inset -1px -1px 1px
+      color-mix(in srgb, var(--neoverse-color-edge-light) var(--neoverse-effect-alpha-strong), transparent);
+    --neoverse-effect-table-divider: color-mix(
+      in srgb,
+      var(--neoverse-color-text-primary) var(--neoverse-effect-strength-8),
+      transparent
+    );
+  }
+
+  :root,
+  :where(.ui-table, .neoverse-prose table) {
+    --neoverse-effect-table-header: color-mix(
+      in srgb,
+      var(--neoverse-color-text-primary) var(--neoverse-effect-strength-7),
+      var(--neoverse-surface-inset-header-background)
+    );
+    --neoverse-effect-table-stripe: color-mix(
+      in srgb,
+      var(--neoverse-color-text-primary) var(--neoverse-effect-strength-3),
+      var(--neoverse-surface-inset-alternate-fill)
+    );
+    --neoverse-effect-table-hover: color-mix(
+      in srgb,
+      var(--neoverse-color-accent-primary) var(--neoverse-effect-alpha-quiet),
+      var(--neoverse-surface-inset-hover-background)
+    );
+    --neoverse-effect-table-selection: color-mix(
+      in srgb,
+      var(--neoverse-color-accent-primary) var(--neoverse-effect-alpha-soft),
+      var(--neoverse-surface-inset-rest-background)
     );
   }
 

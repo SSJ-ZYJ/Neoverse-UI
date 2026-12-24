@@ -139,8 +139,8 @@
     );
     --neoverse-material-frosted-table-stripe-fill: color-mix(
       in srgb,
-      var(--neoverse-material-frosted-base-inset) var(--neoverse-material-frosted-opacity-table),
-      transparent
+      var(--neoverse-material-frosted-table-header-fill) var(--neoverse-effect-alpha-strong),
+      var(--neoverse-frosted-nested-table-fill, var(--neoverse-material-frosted-table-fill))
     );
     --neoverse-material-frosted-table-filter: blur(var(--neoverse-material-frosted-blur-table))
       saturate(var(--neoverse-material-frosted-saturation-standard));

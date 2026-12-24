@@ -588,9 +588,8 @@ prose `details` share this treatment.
 Inline code and keyboard keys in prose share a monospace treatment and a
 theme-aware chip, including inside bold text. Code blocks retain their own
 material. In Glass, the code block keeps its backdrop blur and uses a single
-directional inset edge. The shared renderer owns a Glass table's perimeter
-even inside a local material scope; the last row paints its local catch only
-when the table uses CSS edges.
+directional inset edge. A Glass table has one perimeter, even inside a local
+material scope. Row separators never carry an optical edge.
 
 Timeline and StepFlow use `UiSurface` with the Light tier of Aurora Glass for their markers and content.
 Timeline dates precede each title; thin rails remain continuous between markers.
@@ -782,30 +781,27 @@ rendering rules; Vue/React adapter sources are scanned separately.
 | Breadcrumb, Field, Presence | No independent material plate | Shared foreground, focus/press and presence roles; 0/1 visibility endpoints | Adapter/unit/native behavior tests |
 | Playground | Local material overrides and unlabeled samples | Shared tiers; live per-sample computed annotations | Annotation/customization tests |
 
-Glass tables sample the Light inset backdrop once on the table, including prose tables.
-Cells retain their semantic fills, grid lines, and interaction shadows without
-separate backdrop filters, so long tables keep continuous frost across cell boundaries.
-Prose captions leave the table's filter and shadow box; the layout reserves the
-caption band above the grid so the label sits on the page instead of on a
-filtered strip of the plate.
-Cells in the final table row also reuse the lower directional material catch,
-which remains above their fills without adding a dark outer border.
-The optional WebGL renderer also draws the Light edge around Input, Textarea,
-Select, Checkbox, RadioGroup, Switch and Disclosure, and around tables and their
-existing internal grid lines. Table grid geometry follows visible cell borders, including
-spanning cells and horizontal clipping; captions remain outside the table rim.
-Form panels use the Standard edge on the shared CSS overlay surface. Select,
-choice controls and the Textarea shell use the CSS edge field when the shared
-canvas is unavailable.
-Native text inputs and disclosures retain their existing inset shadows without
-the optional renderer; tables retain their grid lines and cell fills. While the
-shared renderer owns the table perimeter, CSS retains the table's outer shadow
-and the final row's upper cell glow, but leaves the lower edge to the renderer.
-The CSS edge path retains the directional rim and full cell shadows. The shared
-canvas also cannot reach native text inputs, tables or disclosures inside a browser
-top-layer popover or modal, so those retain their CSS material there. Reduced
-transparency disables the added edge fields. None of these paths adds per-cell
-background blur.
+`UiTable`, `UiDataTable` and prose tables separate rows with fine horizontal
+rules, not a grid of outlined cells. A stronger header band, quieter optional
+stripes and immediate hover feedback keep rows readable without animation.
+Solid uses opaque tonal steps and a soft shadow. Frosted keeps its matte fill
+under hover and skips redundant backdrop sampling inside a Frosted panel.
+Selection stays distinct from hover. Captions sit outside the filter and shadow
+box, above the grid.
+
+Glass tables sample the Light inset backdrop once on the table. The optional
+WebGL renderer draws only the perimeter; CSS owns row dividers, including
+around spanning cells. Without WebGL, on a local CSS edge pass, or in the
+browser top layer, the table paints a neutral directional rim. Cells never
+repeat the rim or add their own blur or glow, including the final row and footer.
+
+The renderer also draws the Light edge around Input, Textarea, Select,
+Checkbox, RadioGroup, Switch and Disclosure. Form panels use the Standard edge
+on the shared CSS overlay surface. Select, choice controls and the Textarea
+shell use the CSS edge field when the shared canvas is unavailable. Native text
+inputs and disclosures retain their inset shadows without the optional renderer
+and in top-layer popovers and modals. Reduced transparency disables the added
+edge fields.
 
 With the WebGL edge active in either theme, text inputs, Textarea, Select,
 Checkbox, RadioGroup and Switch leave perimeter shading to the canvas. CSS

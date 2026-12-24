@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/glass-runtime/README.md -->
-<!-- Source-SHA256: 73d9b2a50e855e2a82a9b1b5d4a08f9557b7e6fc26422d3e5644c112fdfbe2c6 -->
+<!-- Source-SHA256: 357afec368aad374891cbe869671a84c1fc35e1eaa255ed10cc9113d749a1d2b -->
 
 Neoverse-UI 的共享、可选、方向性极光玻璃（Aurora Glass）边缘增强。极光玻璃是唯一的共享玻璃材质；Light / 轻薄、Standard / 标准与 Immersive / 厚实层级共享同一名称。展示标签从 `@neoverse-ui/tokens` 的 `glassMaterial` 获取；详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。包与渲染器标识保持稳定。
 
@@ -11,7 +11,7 @@ Neoverse-UI 的共享、可选、方向性极光玻璃（Aurora Glass）边缘�
 
 不透明度、裁剪与浮层遮挡仍然生效。Light 对左上与右下做适度聚焦；深色按钮保留其聚焦高光。减少透明度会禁用渲染器。CSS 回退使用仅含 alpha 的渐变遮罩与背景亮度。历史 `native` 后端仍是显式 API 选项，但不得把全表面 SVG 位移设为默认，也不得用它进行[修复守则](../../docs/zh-CN/architecture/material-standards.md#glass-修复守则)所述的 Glass 修复。
 
-WebGL 渲染器还识别共享的 Input、Textarea、Select、选择控件与 Disclosure 类，以及 `UiTable`、正文表格与正文 details。它在同一画布上绘制表格外框与可见的内部单元格边框，而 CSS 保留表格唯一的背景滤镜。最后一行的局部下侧高光只走 CSS 边缘路径，避免渲染器外框被第二条薄荷色线重复。表单面板使用[浮层规范](../../docs/zh-CN/architecture/overlay-contract.md)所述的共享 CSS 边缘场。可选的历史 `native` 后端不会把位移滤镜扩展到这些隐式控件、折叠内容与表格表面。弹出层或模态框内的原生文本输入、折叠内容与表格网格保留既有内嵌样式，因为共享画布无法触达它们。
+WebGL 渲染器还识别共享的 Input、Textarea、Select、选择控件与 Disclosure 类，以及 `UiTable`、正文表格与正文 details。渲染器只绘制整张表的外缘，不再在滚动时逐格测量、监听和绘制。行分隔和整表唯一的背景滤镜由 CSS 负责。使用 CSS 边缘时，由表格自身绘制外缘，不在末行叠加高光。表单面板使用[浮层规范](../../docs/zh-CN/architecture/overlay-contract.md)所述的共享 CSS 边缘场。可选的历史 `native` 后端不会把位移滤镜扩展到这些隐式控件、折叠内容与表格表面。弹出层或模态框内的原生文本输入、折叠内容与表格保留既有内嵌样式，因为共享画布无法触达它们。
 
 在滚动容器上设置 `data-neoverse-glass-edge-pass="css"`，可让边缘随内容滚动，而不关闭其他区域的渲染器。标记作用于容器自身和所有 DOM 后代，包括组件内部的表面。请使用配套版本的 `@neoverse-ui/tailwind` 绘制这些边缘。
 

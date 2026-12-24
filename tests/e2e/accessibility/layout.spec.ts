@@ -172,6 +172,54 @@ test.describe('layout', () => {
     }
   });
 
+  test('narrow tables scroll inside the port before short labels stack vertically', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    for (const lang of ['zh', 'en']) {
+      await page.goto(`/frame?theme=light&lang=${lang}#data-display-table`);
+      const table = page.locator('[data-data-display-table]').first();
+      const team = table.locator('tbody tr').nth(1).locator('td').nth(1);
+      await expect(team).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const lines = await team.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+      });
+      expect(lines).toBe(1);
+      const port = page.locator('.ui-table-region').first();
+      await table.getByRole('button').first().scrollIntoViewIfNeeded();
+      expect(await port.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        390,
+      );
+    }
+  });
+
+  test('React table corners follow the last row group rather than each body', async ({ page }) => {
+    await page.goto('/react-fixture?theme=light&material=solid&lang=en&contract-fixtures=1');
+    const table = page.locator('table[data-react-adapter="UiTable"]');
+    const radius = await table.evaluate((node: HTMLTableElement) => {
+      const row = node.createTBody().insertRow();
+      row.insertCell().textContent = 'Review';
+      const total = node.createTFoot().insertRow().insertCell();
+      total.colSpan = node.rows[0]?.cells.length ?? 1;
+      total.textContent = 'Total';
+      return getComputedStyle(node).borderEndStartRadius;
+    });
+    expect(radius).not.toBe('0px');
+    await expect(table.locator('tbody td:first-child').last()).toHaveCSS(
+      'border-end-start-radius',
+      '0px',
+    );
+    const footer = table.locator('tfoot td');
+    await expect(footer).toHaveCSS('border-end-start-radius', radius);
+    await expect(footer).toHaveCSS('border-end-end-radius', radius);
+    await expect(footer).toHaveCSS('border-block-end-width', '0px');
+    await expect(footer).toHaveCSS('box-shadow', 'none');
+  });
+
   test('prose table captions stay outside the filtered plate', async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#foundation-prose', {
       waitUntil: 'domcontentloaded',

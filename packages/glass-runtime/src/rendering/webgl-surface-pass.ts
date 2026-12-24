@@ -2,7 +2,7 @@ import { paintBackdropChroma } from '../backdrop-chroma.js';
 import { createProgram, type GlassGl } from '../gl-program.js';
 import type { OverflowClipCache } from '../overflow-clip.js';
 import type { Mat2, StyleGetter, SurfaceVisualState } from '../surface-geometry.js';
-import { getTableGridEdges, getTableOuterRect } from '../table-edges.js';
+import { getTableOuterRect } from '../table-edges.js';
 import {
   collectOccluders,
   maxOccluders,
@@ -232,7 +232,7 @@ export interface SurfacePassInput {
   occluderRadii: Float32Array;
 }
 
-export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement> => {
+export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
   const {
     ownerDocument,
     view,
@@ -324,7 +324,6 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
 
   gl.enable(gl.SCISSOR_TEST);
   const overflowClips: OverflowClipCache = new Map();
-  const visibleTableCells = new Set<HTMLElement>();
   const uploadOccluders = (occluders: readonly Occluder[]): void => {
     if (locations.occluders === null || locations.occluderCount === null) return;
     gl.uniform1f(locations.occluderCount, occluders.length);
@@ -350,9 +349,11 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
   };
 
   for (const element of elements) {
-    const table = element.matches(tableGlassSelector) ? (element as HTMLTableElement) : undefined;
     const measuredRect = measuredRects.get(element) ?? element.getBoundingClientRect();
-    const rect = table ? getTableOuterRect(table, measuredRect) : measuredRect;
+    const rect =
+      element.localName === 'table' && element.matches(tableGlassSelector)
+        ? getTableOuterRect(element as HTMLTableElement, measuredRect)
+        : measuredRect;
     // Skip surfaces the fixed canvas cannot show before reading their style:
     // a document-wide refresh otherwise resolves computed style and the
     // ancestor opacity chain for every offscreen control.
@@ -413,7 +414,6 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
     const occluders = occlusionCache.collect(
       element,
       style.rect,
-      false,
       changedSurfaces,
       mutationRevision,
       () =>
@@ -442,56 +442,9 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
       gl.scissor(strip.x, strip.y, strip.width, strip.height);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
-
-    if (!table) continue;
-    const grid = getTableGridEdges(
-      table,
-      style.rect,
-      style.clipRect,
-      viewport,
-      style.edgeWidth,
-      view,
-    );
-    if (grid.length === 0) continue;
-    // Unlike the outer rim, a grid can be covered by an overlay entirely
-    // inside the table. Share one interior occlusion pass across its cells.
-    uploadOccluders(
-      occlusionCache.collect(element, style.rect, true, changedSurfaces, mutationRevision, () =>
-        collectOccluders(
-          element,
-          style.rect,
-          ownerDocument,
-          view,
-          visibleCandidates,
-          true,
-          occlusionContext,
-        ),
-      ),
-    );
-    gl.uniform4f(locations.basis, 1, 0, 0, 1);
-    gl.uniform4f(locations.radii, 0, 0, 0, 0);
-    gl.uniform3f(locations.pointer, 0, 0, 0);
-    for (const { cell, rect: cellRect, strips } of grid) {
-      visibleTableCells.add(cell);
-      gl.uniform4f(
-        locations.rect,
-        cellRect.left - viewport.left,
-        cellRect.top - viewport.top,
-        cellRect.width,
-        cellRect.height,
-      );
-      gl.uniform2f(locations.rectSize, cellRect.width, cellRect.height);
-      for (const strip of strips) {
-        const area = getScissorRect(strip, viewport, pixelRatio, drawingWidth, drawingHeight);
-        if (area.width === 0 || area.height === 0) continue;
-        gl.scissor(area.x, area.y, area.width, area.height);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      }
-    }
   }
 
   gl.disable(gl.SCISSOR_TEST);
-  return visibleTableCells;
 };
 
 export { maxOccluders };

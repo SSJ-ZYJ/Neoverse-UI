@@ -3,10 +3,9 @@ import { cssVariables } from '../index.js';
 import { readCssFile, readDarkTokenCss, readTokenCss } from './css-helpers.test-support.js';
 
 test('keeps inset component states on shared material roles', async () => {
-  const [materialCss, formCss, tableCss, disclosureCss, proseCss] = await Promise.all([
+  const [materialCss, formCss, disclosureCss, proseCss] = await Promise.all([
     readTokenCss('materials/glass.css'),
     readTokenCss('components/forms/form-control.css'),
-    readTokenCss('components/display/data/table.css'),
     readTokenCss('components/display/content/disclosure.css'),
     readTokenCss('components/display/content/prose.css'),
   ]);
@@ -20,10 +19,6 @@ test('keeps inset component states on shared material roles', async () => {
     '--neoverse-form-control-hover-background: var(--neoverse-surface-inset-hover-background);',
   );
   expect(formCss).toContain('--neoverse-surface-inset-disabled-background');
-  expect(tableCss).toContain(
-    '--neoverse-table-header-background: var(--neoverse-surface-inset-header-background);',
-  );
-  expect(tableCss).toContain('--neoverse-material-glass-subtle-edge-highlight');
   expect(disclosureCss).toContain(
     '--neoverse-disclosure-hover-fill: var(--neoverse-surface-inset-hover-fill);',
   );

@@ -4,6 +4,8 @@ import {
   type TableProps,
   type TabsProps,
   UiAvatar,
+  UiBadge,
+  UiButton,
   UiDisclosure,
   UiStatCard,
   UiTable,
@@ -133,32 +135,38 @@ export const avatar = defineSpecimen<AvatarProps>()({
     }),
 });
 
-const tableCaption = localized('Package compatibility matrix', '包兼容性矩阵');
+const tableCaption = localized('Team access', '团队成员权限');
 const tableColumns = [
-  localized('Package', '包'),
-  localized('Runtime', '运行时'),
-  localized('Status', '状态'),
+  localized('Member', '成员'),
+  localized('Team', '部门'),
+  localized('Access', '权限状态'),
+  localized('Last visit', '上次访问'),
+  localized('Action', '操作'),
 ];
 const tableRows = [
-  ['@neoverse-ui/vue', 'Vue 3.5+'],
-  ['@neoverse-ui/react', 'React 19'],
-  ['@neoverse-ui/tailwind', 'Tailwind CSS 4'],
+  ['Alex Morgan', localized('Design', '产品设计部'), '09:42'],
+  ['Lin Chen', localized('Engineering', '技术开发部'), '09:18'],
+  ['Maya Rao', localized('Operations', '运营部'), '08:56'],
+  ['Ellis Park', localized('Engineering', '技术开发部'), '08:31'],
+  ['Kim Liu', localized('Design', '产品设计部'), '08:05'],
 ] as const;
-const tableReady = localized('Ready', '可用');
+const enabledAccess = localized('Active', '已启用');
+const pausedAccess = localized('Paused', '已暂停');
+const pauseAccess = localized('Pause', '暂停');
+const resumeAccess = localized('Resume', '恢复');
 
 /** The editable Table specimen */
-export const table = defineSpecimen<TableProps>()({
+export const table = defineSpecimen<TableProps, { paused: string[] }>()({
   initialProps: { striped: true, hoverable: true },
-  initialState: () => ({}),
+  initialState: () => ({ paused: ['Maya Rao'] }),
   controls: {
     props: {
       striped: { kind: 'boolean', label: localized('Striped', '斑马纹') },
       hoverable: { kind: 'boolean', label: localized('Hoverable', '悬停高亮') },
     },
   },
-  render: ({ props, locale }) => {
+  render: ({ props, locale, state, setState }) => {
     const caption = localize(tableCaption, locale);
-    const ready = localize(tableReady, locale);
     return h(
       UiTable,
       { ...props, caption, 'aria-label': caption, 'data-data-display-table': '' },
@@ -166,14 +174,43 @@ export const table = defineSpecimen<TableProps>()({
         h('thead', [
           h(
             'tr',
-            tableColumns.map((column) => h('th', localize(column, locale))),
+            tableColumns.map((column) => h('th', { scope: 'col' }, localize(column, locale))),
           ),
         ]),
         h(
           'tbody',
-          tableRows.map(([name, runtime]) =>
-            h('tr', { key: name }, [h('td', name), h('td', runtime), h('td', ready)]),
-          ),
+          tableRows.map(([name, team, time]) => {
+            const paused = state.paused.includes(name);
+            const action = localize(paused ? resumeAccess : pauseAccess, locale);
+            return h('tr', { key: name }, [
+              h('td', [h('strong', name)]),
+              h('td', localize(team, locale)),
+              h('td', [
+                h(UiBadge, { variant: paused ? 'warning' : 'success', size: 'sm' }, () =>
+                  localize(paused ? pausedAccess : enabledAccess, locale),
+                ),
+              ]),
+              h('td', [h('time', { datetime: time }, time)]),
+              h('td', [
+                h(
+                  UiButton,
+                  {
+                    size: 'sm',
+                    variant: 'secondary',
+                    'aria-label': `${action} ${name}`,
+                    onClick: () =>
+                      setState(
+                        'paused',
+                        paused
+                          ? state.paused.filter((item) => item !== name)
+                          : [...state.paused, name],
+                      ),
+                  },
+                  () => action,
+                ),
+              ]),
+            ]);
+          }),
         ),
       ],
     );

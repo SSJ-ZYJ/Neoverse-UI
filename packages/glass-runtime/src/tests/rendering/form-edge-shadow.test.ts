@@ -39,13 +39,10 @@ const componentCss = [
 // the table-owner selector so prose-table token resolution can be exercised.
 const tableCss = defaultGlassScope(
   unwrap(read('../../../../tailwind/src/components/display/table.css'), '@layer'),
-)
-  .replace(
-    ':where(.ui-table, .neoverse-prose table) {',
-    ':where(.ui-table), :where(.neoverse-prose) table {',
-  )
-  .replaceAll('@media (hover: hover)', '@media all')
-  .replaceAll('tr:hover td', 'tr[data-test-hover] td');
+).replace(
+  ':where(.ui-table, .neoverse-prose table) {',
+  ':where(.ui-table), :where(.neoverse-prose) table {',
+);
 const materialCss = unwrap(read('../../../../tokens/src/materials/glass.css'), '@layer');
 const controlEffectsCss = unwrap(
   read('../../../../tokens/src/semantic/control-effects.css'),
@@ -407,91 +404,6 @@ describe('form control shadows with the shared Glass renderer', () => {
     expect(property(choice, '--neoverse-choice-control-effective-shadow')).not.toContain(
       'rgb(0 0 0 / 18%)',
     );
-  });
-});
-
-describe('table lower-edge shadows', () => {
-  afterEach(() => {
-    document.head.replaceChildren();
-    document.body.replaceChildren();
-    delete document.documentElement.dataset.theme;
-    delete document.documentElement.dataset.neoverseGlassRenderer;
-  });
-
-  it.each(['light', 'dark'] as const)(
-    'keeps the %s CSS fallback lower highlight without changing grid lines or hover feedback',
-    (theme) => {
-      installStyles(theme, 'none');
-      const table = document.createElement('table');
-      table.className = 'ui-table ui-table--hoverable';
-      table.style.setProperty(
-        '--neoverse-material-edge-highlight-subtle-bottom',
-        'inset 0 -1px 2px purple',
-      );
-      table.style.setProperty('--neoverse-table-cell-shadow', 'inset 0 1px 3px blue');
-      table.style.setProperty('--neoverse-table-hover-shadow', 'inset 0 1px 3px orange');
-      table.style.setProperty('--neoverse-table-grid-line', 'black');
-      table.style.setProperty('--neoverse-border-width-thin', '1px');
-      const body = table.createTBody();
-      const firstRow = body.insertRow();
-      const firstCell = firstRow.insertCell();
-      firstRow.insertCell();
-      const lastRow = body.insertRow();
-      const lastCell = lastRow.insertCell();
-      lastRow.insertCell();
-      document.body.append(table);
-
-      expect(property(firstCell, 'box-shadow')).toContain('blue');
-      expect(property(firstCell, 'box-shadow')).not.toContain('purple');
-      expect(property(lastCell, 'box-shadow')).toContain('purple');
-      expect(property(lastCell, 'box-shadow')).toContain('blue');
-      expect(getComputedStyle(firstCell).getPropertyValue('border-block-end')).toContain('solid');
-      expect(getComputedStyle(lastCell).getPropertyValue('border-inline-end')).toContain('solid');
-
-      lastRow.setAttribute('data-test-hover', '');
-      expect(property(lastCell, 'box-shadow')).toContain('purple');
-      expect(property(lastCell, 'box-shadow')).toContain('orange');
-    },
-  );
-
-  it('moves the lower highlight to the footer when one is present', () => {
-    installStyles('light', 'none');
-    const table = document.createElement('table');
-    table.className = 'ui-table';
-    table.style.setProperty(
-      '--neoverse-material-edge-highlight-subtle-bottom',
-      'inset 0 -1px 2px purple',
-    );
-    table.style.setProperty('--neoverse-table-cell-shadow', 'inset 0 1px 3px blue');
-    const bodyCell = table.createTBody().insertRow().insertCell();
-    const footerCell = table.createTFoot().insertRow().insertCell();
-    document.body.append(table);
-
-    expect(property(bodyCell, 'box-shadow')).not.toContain('purple');
-    expect(property(footerCell, 'box-shadow')).toContain('purple');
-  });
-
-  it('targets only the last body group and also supports a header-only table', () => {
-    installStyles('light', 'none');
-    const table = document.createElement('table');
-    table.className = 'ui-table';
-    table.style.setProperty(
-      '--neoverse-material-edge-highlight-subtle-bottom',
-      'inset 0 -1px 2px purple',
-    );
-    table.style.setProperty('--neoverse-table-cell-shadow', 'inset 0 1px 3px blue');
-    table.style.setProperty('--neoverse-table-header-shadow', 'inset 0 1px 3px green');
-    const earlierBodyCell = table.createTBody().insertRow().insertCell();
-    const lastBodyCell = table.createTBody().insertRow().insertCell();
-    document.body.append(table);
-    expect(property(earlierBodyCell, 'box-shadow')).not.toContain('purple');
-    expect(property(lastBodyCell, 'box-shadow')).toContain('purple');
-
-    for (const body of Array.from(table.tBodies)) body.remove();
-    const headerCell = document.createElement('th');
-    table.createTHead().insertRow().append(headerCell);
-    expect(property(headerCell, 'box-shadow')).toContain('purple');
-    expect(property(headerCell, 'box-shadow')).toContain('green');
   });
 });
 

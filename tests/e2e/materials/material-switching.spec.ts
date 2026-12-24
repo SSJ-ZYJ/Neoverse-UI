@@ -1,7 +1,49 @@
 import { expect, test } from '@playwright/test';
-import { expectNoPageOverflow } from '../../support/e2e';
+import { expectNoPageOverflow, themes } from '../../support/e2e';
 
 test.describe('material switching', () => {
+  for (const theme of themes) {
+    test(`table rows keep a single divider and distinct bands across materials in ${theme}`, async ({
+      page,
+    }, testInfo) => {
+      await page.goto(`/frame?theme=${theme}&lang=en#data-display-table`);
+      const table = page.locator('[data-data-display-table]').first();
+      const header = table.locator('thead th').first();
+      const body = table.locator('tbody tr');
+      const first = body.first().locator('td').first();
+      const second = body.nth(1).locator('td').first();
+      const last = body.last().locator('td').last();
+
+      for (const material of ['solid', 'frosted', 'glass']) {
+        await table.evaluate((element, value) => {
+          element.setAttribute('data-neoverse-material', value);
+        }, material);
+        const base = await first.evaluate((cell) => getComputedStyle(cell).backgroundColor);
+        const stripe = await second.evaluate((cell) => getComputedStyle(cell).backgroundColor);
+        expect(stripe).not.toBe(base);
+        await expect(header).not.toHaveCSS('background-color', base);
+        await expect(header).not.toHaveCSS('background-color', stripe);
+        await expect(header).toHaveCSS('border-inline-end-width', '0px');
+        await expect(first).toHaveCSS('border-inline-end-width', '0px');
+        await expect(second).toHaveCSS('border-block-start-width', '1px');
+        await expect(last).toHaveCSS('border-block-end-width', '0px');
+        await expect(last).toHaveCSS('box-shadow', 'none');
+        await expect(second).toHaveCSS('backdrop-filter', 'none');
+        if (!testInfo.project.use.hasTouch) {
+          await second.hover();
+          if (material === 'frosted') {
+            await expect(second).toHaveCSS('background-color', stripe);
+            await expect(second).toHaveCSS('background-image', /linear-gradient/);
+          } else {
+            await expect(second).not.toHaveCSS('background-color', stripe);
+          }
+          await header.hover();
+          await expect(second).toHaveCSS('background-color', stripe);
+        }
+      }
+    });
+  }
+
   test('material switching preserves the specimen session, zoom and scroll', async ({
     page,
   }, testInfo) => {

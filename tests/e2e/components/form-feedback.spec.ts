@@ -149,11 +149,15 @@ test.describe('form feedback', () => {
         expect(fillRatio).toBeGreaterThanOrEqual(1.2);
       }
 
+      const name = table.locator('tbody tr:first-child .ui-data-table__cell').first();
+      const rest = await name.evaluate((cell) => getComputedStyle(cell).backgroundColor);
       await checkboxes.nth(1).press('Space');
       await expect(checkboxes.nth(1)).toBeChecked();
+      await expect(name).not.toHaveCSS('background-color', rest);
       await expect(plates.nth(1)).not.toHaveCSS('box-shadow', paints[1]?.shadow ?? '');
       await checkboxes.nth(1).press('Space');
       await expect(checkboxes.nth(1)).not.toBeChecked();
+      await expect(name).toHaveCSS('background-color', rest);
       await expect(plates.nth(1)).toHaveCSS('box-shadow', paints[1]?.shadow ?? '');
 
       const inspector = await showInspector(page, testInfo.project.name === 'mobile');

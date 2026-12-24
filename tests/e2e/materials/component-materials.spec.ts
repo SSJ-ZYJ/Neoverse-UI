@@ -556,12 +556,11 @@ test.describe('component material integration', () => {
       const table = page.locator('[data-foundation-prose]').getByRole('table');
       const lastCell = table.getByRole('cell').last();
       const rendererShadow = await table.evaluate((element) => getComputedStyle(element).boxShadow);
-      const lowerInset = /0px -[\d.]+px [\d.]+px [\d.]+px inset/;
-      await expect(lastCell).toHaveCSS('box-shadow', /0px 1px 3px 0px inset/);
-      await expect(lastCell).not.toHaveCSS('box-shadow', lowerInset);
+      expect(rendererShadow).not.toContain('inset');
+      await expect(lastCell).toHaveCSS('box-shadow', 'none');
       if (!testInfo.project.use.hasTouch) {
         await lastCell.hover();
-        await expect(lastCell).not.toHaveCSS('box-shadow', lowerInset);
+        await expect(lastCell).toHaveCSS('box-shadow', 'none');
         await page.mouse.move(0, 0);
       }
       await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
@@ -569,11 +568,9 @@ test.describe('component material integration', () => {
       await table.evaluate((element) =>
         element.setAttribute('data-neoverse-glass-edge-pass', 'css'),
       );
-      await expect(table).not.toHaveCSS('box-shadow', rendererShadow);
-      await expect(lastCell).toHaveCSS('box-shadow', lowerInset);
-      const cssCellShadow = await lastCell.evaluate(
-        (element) => getComputedStyle(element).boxShadow,
-      );
+      await expect(table).toHaveCSS('box-shadow', /inset/);
+      await expect(lastCell).toHaveCSS('box-shadow', 'none');
+      const cssShadow = await table.evaluate((element) => getComputedStyle(element).boxShadow);
       await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
 
       await table.evaluate((element) => {
@@ -584,7 +581,8 @@ test.describe('component material integration', () => {
         popover.append(element);
         popover.showPopover();
       });
-      await expect(lastCell).toHaveCSS('box-shadow', cssCellShadow);
+      await expect(table).toHaveCSS('box-shadow', cssShadow);
+      await expect(lastCell).toHaveCSS('box-shadow', 'none');
       await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     },
   );

@@ -60,7 +60,6 @@ export const computeSceneSignature = (
 /** Owns Glass surface eligibility discovery plus ResizeObserver and MutationObserver tracking. */
 export class GlassSurfaceTracker {
   public readonly observedGlassElements = new Set<HTMLElement>();
-  private readonly observedTableCells = new Set<HTMLElement>();
   private resizeObserver: ResizeObserver | undefined;
   private mutationObserver: MutationObserver | undefined;
   private topLayer: TopLayerHelpers | undefined;
@@ -108,7 +107,6 @@ export class GlassSurfaceTracker {
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
     this.observedGlassElements.clear();
-    this.observedTableCells.clear();
   }
 
   public hasSceneMutation(
@@ -159,31 +157,17 @@ export class GlassSurfaceTracker {
       for (const element of currentElements) {
         if (!this.observedGlassElements.has(element)) {
           this.observedGlassElements.add(element);
-          if (!this.observedTableCells.has(element)) this.resizeObserver?.observe(element);
+          this.resizeObserver?.observe(element);
         }
       }
       const currentSet = new Set(currentElements);
       for (const element of this.observedGlassElements) {
         if (!currentSet.has(element)) {
-          if (!this.observedTableCells.has(element)) this.resizeObserver?.unobserve(element);
+          this.resizeObserver?.unobserve(element);
           this.observedGlassElements.delete(element);
         }
       }
     }
     return currentElements;
-  }
-
-  public syncTableCells(current: ReadonlySet<HTMLElement>): void {
-    if (!this.resizeObserver) return;
-    for (const cell of current) {
-      if (this.observedTableCells.has(cell)) continue;
-      this.observedTableCells.add(cell);
-      if (!this.observedGlassElements.has(cell)) this.resizeObserver.observe(cell);
-    }
-    for (const cell of this.observedTableCells) {
-      if (current.has(cell)) continue;
-      if (!this.observedGlassElements.has(cell)) this.resizeObserver.unobserve(cell);
-      this.observedTableCells.delete(cell);
-    }
   }
 }

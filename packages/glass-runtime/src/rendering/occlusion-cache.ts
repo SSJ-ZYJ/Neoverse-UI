@@ -10,8 +10,7 @@ interface Bounds {
 interface OcclusionCacheEntry {
   signature: string;
   revision: number;
-  outer?: Occluder[];
-  interior?: Occluder[];
+  occluders: Occluder[];
 }
 
 /** Occlusion depends on the surface box, the boxes of the surfaces that can
@@ -65,29 +64,22 @@ export class OcclusionCache {
   public collect(
     element: HTMLElement,
     bounds: Bounds,
-    includeInterior: boolean,
     changed: ReadonlySet<Element>,
     revision: number,
     compute: () => Occluder[],
   ): Occluder[] {
     const signature = `${bounds.left}:${bounds.top}:${bounds.width}:${bounds.height}`;
     const cached = this.entries.get(element);
-    const valid =
-      cached !== undefined && cached.signature === signature && cached.revision === revision;
-    const memo = valid ? (includeInterior ? cached.interior : cached.outer) : undefined;
-    if (memo !== undefined && !this.changedOverlaps(bounds, changed, element)) return memo;
+    if (
+      cached?.signature === signature &&
+      cached.revision === revision &&
+      !this.changedOverlaps(bounds, changed, element)
+    ) {
+      return cached.occluders;
+    }
 
     const occluders = compute();
-    if (valid && cached !== undefined) {
-      if (includeInterior) cached.interior = occluders;
-      else cached.outer = occluders;
-    } else {
-      this.entries.set(element, {
-        signature,
-        revision,
-        ...(includeInterior ? { interior: occluders } : { outer: occluders }),
-      });
-    }
+    this.entries.set(element, { signature, revision, occluders });
     return occluders;
   }
 }
