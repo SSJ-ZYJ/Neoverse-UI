@@ -81,11 +81,6 @@ export const appearanceSnapshotAttribute = 'data-neoverse-theme-view-transitioni
  */
 export const appearanceMotionAttribute = 'data-neoverse-appearance-motion';
 const liveAttribute = 'data-neoverse-appearance-live';
-// Locale changes may keep an entire chrome region live for size motion.
-const appearanceChromeSelector = '[data-neoverse-appearance-chrome]';
-
-const excludedAttribute = 'data-neoverse-appearance-excluded';
-const maxLiveRegions = 4;
 const tokenFadeAttribute = 'data-neoverse-theme-transitioning';
 const revealCenter = '--neoverse-appearance-reveal-center';
 const revealRadius = '--neoverse-appearance-reveal-radius';
@@ -164,27 +159,6 @@ export async function animateAppearanceChange(
     }
   }
 
-  const liveRegions: HTMLElement[] = [];
-  if (kind === 'locale') {
-    const selector = `${appearanceChromeSelector}, .ui-segmented-control[data-variant='language']`;
-    for (const element of document.querySelectorAll<HTMLElement>(selector)) {
-      if (liveRegions.length >= maxLiveRegions) break;
-      if (element.parentElement?.closest(selector)) continue;
-      const box = element.getBoundingClientRect();
-      if (!box.width || !box.height) continue;
-      element.setAttribute(excludedAttribute, '');
-      element.style.setProperty('view-transition-name', `nv-appearance-live-${liveRegions.length}`);
-      liveRegions.push(element);
-    }
-  }
-  const releaseLiveRegions = () => {
-    for (const element of liveRegions) {
-      element.removeAttribute(excludedAttribute);
-      element.style.removeProperty('view-transition-name');
-    }
-    liveRegions.length = 0;
-  };
-
   const capturedOrigin = options.origin;
   const originControl = theme
     ? (options.origin?.closest?.<HTMLElement>('.ui-segmented-control') ?? undefined)
@@ -213,7 +187,6 @@ export async function animateAppearanceChange(
     if (captureCommit === undefined) {
       // Capture only the outgoing page. Capturing the new root makes the
       // browser skip hit-testing its real DOM until the transition ends.
-      releaseLiveRegions();
       root.setAttribute(liveAttribute, '');
       root.removeAttribute(appearanceSnapshotAttribute);
       captureCommit = apply(request);
@@ -306,7 +279,6 @@ export async function animateAppearanceChange(
     view.cancelAnimationFrame(frame);
     if (releaseTimer !== undefined) view.clearTimeout(releaseTimer);
     active.delete(document);
-    releaseLiveRegions();
     cutout.clear();
     root.removeAttribute(appearanceMotionAttribute);
     root.removeAttribute(liveAttribute);

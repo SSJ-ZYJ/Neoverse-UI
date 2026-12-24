@@ -676,6 +676,7 @@ test.describe('segmented control', () => {
     const observe = await thumb.evaluateHandle((element, selector) => {
       const control = element.closest(selector);
       if (!control) throw new Error('Missing language control');
+      const { x, y, width, height } = control.getBoundingClientRect();
       const center = (node: Element) => {
         const { x, width } = node.getBoundingClientRect();
         return x + width / 2;
@@ -703,7 +704,16 @@ test.describe('segmented control', () => {
         slide.currentTime = end / 2;
         const middle = center(element);
         slide.currentTime = time;
-        return { middle, left: Math.min(...stops), right: Math.max(...stops) };
+        // The thumb can move in the DOM while the outgoing background covers it.
+        const old = getComputedStyle(document.documentElement, '::view-transition-old(root)');
+        const sizes = old.maskSize.split(',');
+        const visible =
+          old.maskComposite.startsWith('subtract') &&
+          old.maskPosition.split(',').some((position, i) => {
+            const rect = `${position} ${sizes[i]}`.trim().split(/\s+/).map(Number.parseFloat);
+            return [x, y, width, height].every((v, j) => Math.abs(v - (rect[j] ?? NaN)) < 1);
+          });
+        return { middle, left: Math.min(...stops), right: Math.max(...stops), visible };
       };
       let positions: ReturnType<typeof sample>;
       const changes = new MutationObserver(() => {
@@ -722,6 +732,7 @@ test.describe('segmented control', () => {
     ]);
     const positions = await frame.jsonValue();
     if (!positions) throw new Error('The language crossfade did not animate the toolbar thumb');
+    expect(positions.visible).toBe(true);
     expect(positions.middle).toBeGreaterThan(positions.left);
     expect(positions.middle).toBeLessThan(positions.right);
     await expect(language.getByRole('radio', { name: 'English' })).toBeChecked();

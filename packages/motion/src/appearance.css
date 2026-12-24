@@ -19,19 +19,9 @@
   display: none !important;
 }
 
-/* Named live regions are cut out of the outgoing capture and not redrawn
-   as snapshots. The live DOM keeps its own controls, focus and motion. */
-:root[data-neoverse-appearance-motion] :not([data-neoverse-appearance-excluded]),
-:root[data-neoverse-appearance-live],
-:root[data-neoverse-appearance-live] * {
+:root[data-neoverse-appearance-motion] *,
+:root[data-neoverse-appearance-live] {
   view-transition-name: none !important;
-}
-
-:root[data-neoverse-appearance-motion]::view-transition-group(nv-appearance-live-0),
-:root[data-neoverse-appearance-motion]::view-transition-group(nv-appearance-live-1),
-:root[data-neoverse-appearance-motion]::view-transition-group(nv-appearance-live-2),
-:root[data-neoverse-appearance-motion]::view-transition-group(nv-appearance-live-3) {
-  display: none;
 }
 
 :root[data-neoverse-appearance-motion='theme-fade']::view-transition-old(root) {
@@ -114,6 +104,14 @@
 :root[data-neoverse-appearance-motion='locale']::view-transition-old(root) {
   animation: nv-appearance-fade var(--neoverse-motion-state-duration)
     var(--neoverse-motion-state-easing) both;
+}
+
+:root[data-neoverse-appearance-motion='locale'][data-neoverse-appearance-cutout]::view-transition-old(
+  root
+) {
+  mask:
+    linear-gradient(black, black) subtract,
+    var(--neoverse-appearance-cutout-mask);
 }
 
 :root[data-neoverse-appearance-motion='material-fade']::view-transition-old(root) {

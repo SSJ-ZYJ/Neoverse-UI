@@ -162,6 +162,26 @@ function stripInteractiveAttributes(root: Element): void {
   }
 }
 
+// Removing a named region from the capture still leaves an opaque background
+// over its live controls. Subtract their viewport boxes from the snapshot instead.
+function captureLocaleCutouts(document: Document, view: Window, root: HTMLElement) {
+  const layers: string[] = [];
+  const selector =
+    "[data-neoverse-appearance-chrome], .ui-segmented-control[data-variant='language']";
+  for (const element of document.querySelectorAll(selector)) {
+    const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+    if (!width || !height || right <= 0 || bottom <= 0) continue;
+    if (left >= view.innerWidth || top >= view.innerHeight) continue;
+    layers.push(
+      `linear-gradient(black, black) ${left}px ${top}px / ${width}px ${height}px no-repeat`,
+    );
+  }
+  if (layers.length) {
+    root.style.setProperty(cutoutMask, layers.join(', '));
+    root.setAttribute(cutoutAttribute, '');
+  }
+}
+
 /**
  * Keep a retargeted theme segmented control free of stale-button flash-back AND
  * theme-color flicker by punching out its exact pill from `::view-transition-old(root)`
@@ -175,6 +195,7 @@ export function createAppearanceCutout(
   initialControl: HTMLElement | undefined,
   revealOrigin?: { readonly x: number; readonly y: number },
 ): AppearanceCutout {
+  if (kind === 'locale') captureLocaleCutouts(document, view, root);
   const capturedTheme =
     initialControl && (kind === 'theme-reveal' || kind === 'theme-fade')
       ? captureOutgoingTheme(document, view, initialControl)
