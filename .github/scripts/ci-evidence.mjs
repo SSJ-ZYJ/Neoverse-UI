@@ -56,7 +56,9 @@ const PUBLICATION_JOBS = [
   'Verify workspace (Linux)',
   'Verify workspace (Windows)',
   'Glass optical smoke (Linux)',
-  ...[1, 2, 3].map((shard) => `Browser checks (Linux, shard ${shard}/3)`),
+  ...[1, 2, 3, 4].map((shard) => `Browser checks (Linux, desktop ${shard}/4)`),
+  ...[1, 2].map((shard) => `Browser checks (Linux, mobile ${shard}/2)`),
+  ...[1, 2].map((shard) => `Browser checks (Windows, shard ${shard}/2)`),
 ].map((name) => `Verify workspace / ${name}`);
 
 export function verifiedPublicationRun(pull, run, jobs, repository, tree) {

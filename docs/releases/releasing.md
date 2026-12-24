@@ -173,14 +173,14 @@ does not force unrelated browser checks. Publication automation remains opt-in.
 
 Linux runs `release:check` once for source changes. It uploads the built package
 and Playground assets when browser shards run or a release needs to pack them.
-Three Ubuntu 24.04 browser jobs then download that same build and run the complete
-Playwright suite with `--shard=1/3`, `2/3`, or `3/3`, two workers each.
-`Verify workspace (Linux)` remains the required aggregate gate, checking only
-the jobs selected by change scope and rejecting any selected failed job.
-Windows reuses the validated playground assets Linux already built, then runs its
-own keyboard/overlay/theme browser gate only for UI-impacting or publication
-changes; it does not duplicate Linux's `release:check` static analysis or unit
-test matrix.
+Ubuntu 24.04 runs the complete Chromium suite in four `desktop` shards and two
+`mobile` shards. Windows runs its keyboard, overlay, and theme checks in two
+shards across both projects for UI-impacting changes or publication. Each shard
+downloads the same validated build and runs two workers.
+`Verify workspace (Linux)` checks the jobs selected by change scope.
+`Verify workspace (Windows)` requires both Windows shards when browser checks
+are selected. Publication reuse requires both aggregate checks and every
+individual shard to pass.
 
 These OS jobs do not run equivalent browser workloads. In failed run
 [39412200952](https://github.com/SSJ-ZYJ/Neoverse-UI/actions/runs/39412200952),
