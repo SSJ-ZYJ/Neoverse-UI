@@ -251,8 +251,7 @@
     pointer-events: none;
   }
 
-  .nv-enter-from,
-  .nv-leave-to {
+  :is(.nv-enter-from, .nv-leave-to):where(:not([data-neoverse-motion-content])) {
     opacity: 0;
     translate: var(--neoverse-motion-from-translate, 0 0);
     scale: var(--neoverse-motion-from-scale, 1);
@@ -269,13 +268,9 @@
       scale var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing);
   }
 
-  /* Mount-time entrance. The animation plays the moment the element is first
-     rendered, so components that conditionally render their own content stay
-     animated with zero JavaScript and zero framework coupling. The `from`
-     frame reads the same preset variables as the transition engine, so
-     data-neoverse-motion picks the choreography and exits (when the consumer
-     wraps the element in a Transition) return along the same path. */
-  .nv-appear {
+  /* Keyframe adapters start at mount, with the same preset variables as
+     Vue transitions. Foreground-only branches leave the surface alone. */
+  .nv-appear:where(:not([data-neoverse-motion-content])) {
     animation: nv-appear var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing)
       var(--neoverse-motion-enter-delay) both;
   }
@@ -296,7 +291,7 @@
      when both classes are present. */
   .nv-vanish {
     animation: nv-vanish var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing)
-      both;
+      var(--neoverse-motion-exit-delay) both;
     pointer-events: none;
   }
 
@@ -432,12 +427,15 @@
       transition-duration: 1ms;
     }
 
-    .nv-appear {
-      animation-duration: 1ms;
+    .nv-enter-active,
+    .nv-leave-active {
+      transition-delay: 0ms;
     }
 
+    .nv-appear,
     .nv-vanish {
       animation-duration: 1ms;
+      animation-delay: 0ms;
     }
   }
 }

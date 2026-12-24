@@ -1,4 +1,74 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { withPointerDrag } from './e2e';
+
+/** Pull both ends of a real scroller, then release an in-range swipe to coast */
+export async function expectEdgeSpringScroll(page: Page, hasTouch: boolean) {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/frame?theme=light&lang=en#foundation-motion-playground');
+  const strip = page.locator('[data-motion-edge-scroller]');
+  await strip.scrollIntoViewIfNeeded();
+  const box = await strip.boundingBox();
+  if (!box) throw new Error('The horizontal strip must be visible');
+  const y = box.y + box.height / 2;
+  const left = { x: box.x + 16, y };
+  const right = { x: box.x + box.width - 16, y };
+  const measure = () =>
+    strip.evaluate((element) => {
+      const content = element.querySelector('[data-motion-edge-content]');
+      if (!content) throw new Error('Missing inner strip');
+      return {
+        width: element.scrollWidth,
+        viewport: element.clientWidth,
+        scroll: element.scrollLeft,
+        offset: content.getBoundingClientRect().left - element.getBoundingClientRect().left,
+      };
+    });
+  const resting = await measure();
+  const range = resting.width - resting.viewport;
+  expect(range).toBeGreaterThan(100);
+
+  await withPointerDrag(page, hasTouch, async (drag) => {
+    for (const end of [false, true]) {
+      await strip.evaluate(
+        (element, x) => {
+          element.scrollLeft = x;
+        },
+        end ? range : 0,
+      );
+      const before = await measure();
+      await drag.start(end ? right : left);
+      await drag.move(end ? left : right);
+      await expect
+        .poll(async () => ((await measure()).offset - before.offset) * (end ? -1 : 1))
+        .toBeGreaterThan(5);
+      const stretched = await measure();
+      expect(stretched.width).toBe(resting.width);
+      expect(stretched.viewport).toBe(resting.viewport);
+      expect(stretched.scroll).toBe(before.scroll);
+      expect(Math.abs(stretched.offset - before.offset)).toBeLessThan(52);
+      await drag.end();
+      await expect.poll(measure).toEqual(before);
+    }
+
+    await drag.start(left);
+    await drag.move({ x: left.x + 60, y });
+    await drag.end();
+    await expect.poll(async () => (await measure()).scroll).toBeLessThan(range - 65);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await strip.evaluate((element) => {
+      element.scrollLeft = 0;
+    });
+    await drag.start(left);
+    await drag.move(right);
+    expect(await measure()).toEqual(resting);
+    await drag.end();
+    await drag.start(right);
+    await drag.move({ x: right.x - 60, y });
+    await drag.end();
+    expect((await measure()).scroll).toBeCloseTo(60, 0);
+  });
+}
 
 /** Require only the platform features the asserted transition actually uses. */
 export async function requireViewTransition(page: Page, effect: 'snapshot' | 'mask') {

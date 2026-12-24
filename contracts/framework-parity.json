@@ -239,7 +239,7 @@
       "name": "UiPresence",
       "vueType": "PresenceProps",
       "reactType": "UiPresenceProps",
-      "props": ["show", "variant", "origin", "as"]
+      "props": ["show", "variant", "origin", "as", "contentReveal", "failsafeMs"]
     },
     {
       "name": "UiReveal",
@@ -367,7 +367,8 @@
         "scale",
         "compact",
         "shape",
-        "navigationIndicator"
+        "navigationIndicator",
+        "widthMotionKey"
       ]
     },
     {

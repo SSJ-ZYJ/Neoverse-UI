@@ -9,7 +9,7 @@ Status: adopted
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: a64cb96f1193be83dbe2bcb21435d35d5831a3c5581fbf12c059eaed29c7b348 -->
+<!-- Source-SHA256: 5d61a4f2733e3fd1f2fc3cefb62becd794fd8e012a8a9a3e1e05e6f2c7d6f8d4 -->
 
 Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、DropdownMenu 与锚定的表单面板共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 
@@ -108,7 +108,42 @@ Dialog 在遮罩上使用专用的半透明底色 `--neoverse-dialog-background`
 
 ## 提示表面
 
-`UiTooltipSurface` 绘制提示表面和箭头，内容立即显示，默认没有动画。调用方管理显示状态、定位、`role="tooltip"`，以及触发器通过 `aria-describedby` 建立的关联。
+将 `useAnchoredTooltip()` 与 `UiTooltipSurface` 配合使用，展示不含交互控件的提示。把 `triggerProps` 绑定到一个或多个可聚焦元素，把 `tooltipProps` 绑定到同一文档内的一个提示表面。hook 设置 `role="tooltip"`，并将提示与当前触发器关联，保留 `aria-describedby` 中已有的 ID。每个触发器仍需有自己的无障碍名称。浮层内需要链接或其他交互内容时，请使用 `UiHoverCard`。
+
+```vue
+<script setup lang="ts">
+import { UiTooltipSurface, useAnchoredTooltip } from '@neoverse-ui/vue';
+
+const { activeTrigger, triggerProps, tooltipProps } = useAnchoredTooltip();
+</script>
+
+<template>
+  <button v-bind="triggerProps" type="button" data-hint="请先选择文件" aria-disabled="true">
+    导出
+  </button>
+  <UiTooltipSurface v-bind="tooltipProps">{{ activeTrigger?.dataset.hint }}</UiTooltipSurface>
+</template>
+```
+
+```tsx
+import { UiTooltipSurface, useAnchoredTooltip } from '@neoverse-ui/react';
+
+function ExportAction() {
+  const { triggerProps, tooltipProps } = useAnchoredTooltip();
+  return (
+    <>
+      <button {...triggerProps} type="button" aria-disabled="true">导出</button>
+      <UiTooltipSurface {...tooltipProps}>请先选择文件</UiTooltipSurface>
+    </>
+  );
+}
+```
+
+`activeTrigger` 是当前触发元素或 `null`，在 Vue 中是浅层引用。指针移入或触发器聚焦时显示提示。指针移出时，如果触发器仍有焦点，提示保持可见。失焦、按 Escape 或调用 `dismiss()` 都会隐藏提示，不主动移动焦点。仅触摸移入不会显示提示。可以使用 `aria-disabled` 控件解释操作不可用的原因，原生禁用的按钮无法获得键盘焦点。
+
+提示随滚动、布局和尺寸变化重新定位，在视口和裁剪祖先的边界内换行，优先显示在触发器上方，空间不足时改在下方。若滚动容器太矮，上下均放不下提示，则允许提示在垂直方向超出容器。触发器滚出可视范围，或视口上下均无足够空间时，提示关闭。支持原生弹出层的浏览器通过手动弹出层避开裁剪。若固定定位的回退路径受到祖先变换或裁剪影响，可将表面异地挂载至文档主体（Vue 使用 `Teleport`，React 使用 `createPortal`）。
+
+`data-neoverse-overlay-side` 的值为 `top` 或 `bottom`。hook 提供 `--neoverse-tooltip-anchor-x`，表示触发器中心距提示表面左边缘的距离，单位为表面所在坐标系的 CSS 像素。`--ui-tooltip-arrow-left` 控制箭头中心。靠近边缘时，提示框会收窄箭头底边并减小圆角，保持箭头尖端对准小尺寸触发器。消费项目无需自行测量。单独使用 `UiTooltipSurface` 时，内容立即显示，箭头默认在底部居中，调用方管理定位、显示状态和无障碍关联。
 
 如需入场动效，将[共享 Motion 的 `fade` 预设](../../../packages/motion/README.zh-CN.md#presence-引擎)应用到包裹文字的子元素，例如设置 `class="nv-appear"`（React 使用 `className`）和 `data-neoverse-motion="fade"`。不要在提示表面的根节点上应用不透明度或滤镜动画，以便背景滤镜从第一帧起采样真实背景。
 

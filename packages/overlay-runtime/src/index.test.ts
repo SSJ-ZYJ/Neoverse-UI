@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import {
   acquireNativeScrollbarHiding,
+  createAnchoredTooltip,
   hideAnchoredOverlay,
   positionAnchoredOverlay,
   resolveAnchoredPosition,
@@ -174,6 +175,102 @@ test('clamps to its document viewport and keeps following it after a resize', ()
   } finally {
     hideAnchoredOverlay(options);
   }
+});
+
+test('a tooltip flips at the scrollport edge and its pointer follows the zoomed trigger', () => {
+  const values = new Map<string, string>();
+  const document = layoutDocument(() => ({
+    zoom: '1.25',
+    transformOrigin: '0px 0px',
+    overflowX: 'auto',
+    overflowY: 'hidden',
+    getPropertyValue: () => '8px',
+  }));
+  const scrollport = {
+    parentElement: null,
+    offsetWidth: 300,
+    offsetHeight: 180,
+    clientWidth: 296,
+    clientHeight: 176,
+    clientLeft: 2,
+    clientTop: 2,
+    getBoundingClientRect: () => ({ left: 100, top: 50, width: 300, height: 180 }),
+  };
+  const rect = { left: 350, right: 390, top: 60, bottom: 80, width: 40, height: 20 };
+  const trigger = {
+    ownerDocument: document,
+    parentElement: scrollport,
+    getBoundingClientRect: () => rect,
+  } as unknown as HTMLElement;
+  const overlay = {
+    ownerDocument: document,
+    parentElement: null,
+    classList: { contains: () => true },
+    offsetWidth: 160,
+    offsetHeight: 32,
+    dataset: {},
+    style: { setProperty: (name: string, value: string) => values.set(name, value) },
+    getBoundingClientRect: () => ({
+      left: Number.parseFloat(values.get('--left') ?? '') * 1.25,
+      top: Number.parseFloat(values.get('--top') ?? '') * 1.25,
+      width: 200,
+      height: 40,
+    }),
+  } as unknown as HTMLElement;
+  let hidden = false;
+  const options = {
+    trigger,
+    overlay,
+    gapVariable: '--gap',
+    leftVariable: '--left',
+    topVariable: '--top',
+    fallbackOpenClass: 'open',
+    tooltip: {
+      onHidden: () => {
+        hidden = true;
+      },
+    },
+  };
+  positionAnchoredOverlay(options);
+  expect(overlay.dataset.neoverseOverlaySide).toBe('bottom');
+  expect(overlay.getBoundingClientRect().top).toBeCloseTo(90);
+  expect(overlay.getBoundingClientRect().left).toBeCloseTo(188);
+  expect(values.get('--neoverse-tooltip-max-width')).toBe('220.8px');
+  expect(values.get('--neoverse-tooltip-anchor-x')).toBe('145.6px');
+
+  Object.assign(rect, { left: 105, right: 145, top: 170, bottom: 190 });
+  positionAnchoredOverlay(options);
+  expect(overlay.dataset.neoverseOverlaySide).toBe('top');
+  expect(overlay.getBoundingClientRect().top).toBeCloseTo(120);
+  expect(overlay.getBoundingClientRect().left).toBeCloseTo(112);
+  expect(values.get('--neoverse-tooltip-anchor-x')).toBe('10.4px');
+  expect(hidden).toBe(false);
+
+  Object.assign(rect, { left: 40, right: 80 });
+  positionAnchoredOverlay(options);
+  expect(hidden).toBe(true);
+});
+
+test('late blur and pointer leave cannot dismiss a different focused tooltip', () => {
+  const state: { active: HTMLElement | null } = { active: null };
+  const tooltip = createAnchoredTooltip('hint', (update) => {
+    state.active = update(state.active);
+  });
+  const document = { activeElement: null as HTMLElement | null };
+  const first = { ownerDocument: document, matches: () => false } as unknown as HTMLElement;
+  const second = { ownerDocument: document, matches: () => false } as unknown as HTMLElement;
+  tooltip.show({ currentTarget: first, pointerType: 'touch' });
+  expect(state.active).toBeNull();
+  tooltip.show({ currentTarget: first, pointerType: 'mouse' });
+  expect(state.active).toBe(first);
+  document.activeElement = second;
+  tooltip.show({ currentTarget: second });
+  tooltip.blur({ currentTarget: first });
+  tooltip.leave({ currentTarget: second });
+  expect(state.active).toBe(second);
+  document.activeElement = null;
+  tooltip.blur({ currentTarget: second });
+  expect(state.active).toBeNull();
 });
 
 test('keeps a bottom-start overlay aligned to the trigger when space is available', () => {

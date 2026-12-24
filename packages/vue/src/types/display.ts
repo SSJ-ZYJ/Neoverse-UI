@@ -312,6 +312,10 @@ export interface PresenceProps {
   variant?: PresenceVariant;
   origin?: PresenceOrigin;
   as?: string;
+  /** Fade marked foreground nodes without fading the surface. */
+  contentReveal?: boolean;
+  /** Maximum exit wait in milliseconds, including any delay. */
+  failsafeMs?: number;
 }
 
 export type SkeletonVariant = 'text' | 'title' | 'avatar' | 'circle' | 'rect';

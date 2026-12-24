@@ -1,7 +1,8 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSSRApp, h, nextTick } from 'vue';
+import { createSSRApp, h, nextTick, ref } from 'vue';
 import { renderToString } from 'vue/server-renderer';
+import { useDockSelection } from '../../components/navigation/dock-selection';
 import UiBreadcrumb from '../../components/navigation/UiBreadcrumb.vue';
 import UiDock from '../../components/navigation/UiDock.vue';
 import UiNavigationItem from '../../components/navigation/UiNavigationItem.vue';
@@ -326,6 +327,88 @@ describe('UiControlSurface', () => {
 });
 
 describe('UiDock', () => {
+  it('keeps the newest selection when older navigations fail or finish out of order', async () => {
+    const active = ref('home');
+    const { selected, pending, navigate } = useDockSelection(active);
+    const first = Promise.withResolvers<void>();
+    const second = Promise.withResolvers<void>();
+    const latest = Promise.withResolvers<string>();
+    const older = navigate('docs', () => first.promise);
+    const duplicate = navigate('posts', () => second.promise);
+    const current = navigate('posts', () => latest.promise);
+
+    first.reject(new Error('Canceled'));
+    await expect(older).rejects.toThrow('Canceled');
+    expect(selected.value).toBe('posts');
+    second.resolve();
+    await duplicate;
+    active.value = 'docs';
+    expect(selected.value).toBe('posts');
+    expect(pending.value).toBe('posts');
+
+    latest.resolve('redirected');
+    await expect(current).resolves.toBe('redirected');
+    expect(pending.value).toBeUndefined();
+    expect(selected.value).toBe('docs');
+  });
+
+  it('falls back to the committed route when the latest request is rejected', async () => {
+    const { selected, navigate } = useDockSelection<string>('home');
+    const older = Promise.withResolvers<void>();
+    const first = navigate('docs', () => older.promise);
+    const failed = navigate('posts', () => {
+      throw new Error('Denied');
+    });
+    await expect(failed).rejects.toThrow('Denied');
+    expect(selected.value).toBe('home');
+    older.resolve();
+    await first;
+    expect(selected.value).toBe('home');
+  });
+
+  it('resizes links from their previous width until the Dock becomes compact', async () => {
+    const label = ref('Docs');
+    const wrapper = mount(
+      {
+        setup: () => () =>
+          h(
+            UiDock,
+            { widthMotionKey: label.value, compact: label.value === 'Menu' },
+            { default: () => h(UiNavigationItem, { href: '/docs', label: label.value }) },
+          ),
+      },
+      { attachTo: document.body },
+    );
+    try {
+      const item = wrapper.get('a').element;
+      const cancel = vi.fn();
+      const animate = vi.fn(() => ({ finished: new Promise<void>(() => undefined), cancel }));
+      Object.defineProperty(item, 'animate', { value: animate });
+      vi.spyOn(item, 'getClientRects').mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+      const original = window.getComputedStyle.bind(window);
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((node, pseudo) => {
+        if (node !== item) return original(node, pseudo);
+        return {
+          width: item.textContent === 'Docs' ? '65px' : '142px',
+          getPropertyValue: (name: string) => (name.endsWith('duration') ? '420ms' : ''),
+        } as CSSStyleDeclaration;
+      });
+      label.value = 'Documentation';
+      await nextTick();
+      expect(animate).toHaveBeenCalledWith(
+        [{ width: '65px' }, { width: '142px' }],
+        expect.anything(),
+      );
+      label.value = 'Menu';
+      await nextTick();
+      expect(cancel).toHaveBeenCalledOnce();
+      expect(animate).toHaveBeenCalledOnce();
+      expect(item.style.overflow).toBe('');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('switches to stacked labels without replacing the current link', async () => {
     const wrapper = mount(UiDock, {
       slots: {

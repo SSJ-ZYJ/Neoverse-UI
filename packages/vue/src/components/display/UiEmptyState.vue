@@ -25,16 +25,21 @@ const descriptionId = `${useId()}-empty-state-description`;
     :aria-labelledby="titleId"
     :aria-describedby="description ? descriptionId : undefined"
   >
-    <div v-if="$slots.icon" class="ui-empty-state__icon" aria-hidden="true">
+    <div
+      v-if="$slots.icon"
+      class="ui-empty-state__icon"
+      aria-hidden="true"
+      data-neoverse-content-reveal
+    >
       <slot name="icon" />
     </div>
-    <div class="ui-empty-state__content">
+    <div class="ui-empty-state__content" data-neoverse-content-reveal>
       <h3 :id="titleId" class="ui-empty-state__title">{{ title }}</h3>
       <p v-if="description" :id="descriptionId" class="ui-empty-state__description">
         {{ description }}
       </p>
     </div>
-    <div v-if="$slots.action" class="ui-empty-state__action">
+    <div v-if="$slots.action" class="ui-empty-state__action" data-neoverse-content-reveal>
       <slot name="action" />
     </div>
   </UiSurface>

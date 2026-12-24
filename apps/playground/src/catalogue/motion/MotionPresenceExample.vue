@@ -10,6 +10,7 @@ import {
   UiBadge,
   UiButton,
   UiCard,
+  UiEmptyState,
   UiIconButton,
   UiPresence,
   UiSegmentedControl,
@@ -52,13 +53,19 @@ const selectedPreset = ref<PresenceVariant>(props.preset);
 const pathCopy = {
   helper: localized('Transition helper', '过渡辅助函数'),
   helperHint: localized(
-    'presence(variant) writes the preset attribute; a wrapping <Transition name="nv"> plays it through the class engine.',
-    'presence(variant) 只写入预设属性；由外层 <Transition name="nv"> 通过 class 引擎播放。',
+    'Inside <Transition name="nv">, presence(variant) applies a preset and blocks interaction with the outgoing branch.',
+    '在 <Transition name="nv"> 中，presence(variant) 应用预设并阻止用户与离场分支交互。',
   ),
   adapter: localized('Presence component', 'Presence 组件'),
   adapterHint: localized(
     'UiPresence mounts and unmounts its own child, so the same preset runs through the keyframe engine with no Transition wrapper.',
     'UiPresence 自行控制子元素挂载与卸载，同一预设改由关键帧引擎播放，无需 Transition 包裹。',
+  ),
+  foreground: localized('Foreground only', '仅淡入前景'),
+  empty: localized('No results', '暂无结果'),
+  hint: localized(
+    'Fade the icon, message and action without dimming the surface.',
+    '仅淡入图标、说明和操作，保持表面不透明。',
   ),
   replay: localized('Replay {name}', '重播 {name}'),
   presetPicker: localized('UiPresence preset', 'UiPresence 预设'),
@@ -280,6 +287,24 @@ function replayLabel(name: string): string {
                   <UiBadge size="md" variant="info">UiPresence</UiBadge>
                 </UiPresence>
               </UiCard>
+            </div>
+            <div class="grid gap-2 md:col-span-2">
+              <code class="text-code text-secondary">
+                {{ localize(pathCopy.foreground, props.locale) }} · contentReveal
+              </code>
+              <UiPresence :show="presenceOn" content-reveal data-contract-presence-content>
+                <UiEmptyState
+                  :title="localize(pathCopy.empty, props.locale)"
+                  :description="localize(pathCopy.hint, props.locale)"
+                >
+                  <template #icon><LabIcon name="replay" /></template>
+                  <template #action>
+                    <UiButton size="sm" variant="secondary" @click="presenceOn = false">
+                      {{ localize(presenceCopy.hide, props.locale) }}
+                    </UiButton>
+                  </template>
+                </UiEmptyState>
+              </UiPresence>
             </div>
           </div>
         </section>

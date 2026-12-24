@@ -1,3 +1,26 @@
+@layer base {
+  :where(
+    a[href],
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex],
+    [contenteditable='true'],
+    .ui-action,
+    .ui-button,
+    .ui-focus-ring
+  ):focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: var(--neoverse-focus-ring-offset);
+
+    @media (forced-colors: active) {
+      outline-color: Highlight;
+    }
+  }
+}
+
 @layer components {
   /* A captured pointer press can leave the browser's previous keyboard
      ring active. Only targets tracked by the shared runtime are reset. */

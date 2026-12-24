@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { attachEdgeSpringScroll } from '@neoverse-ui/motion';
 import {
   type ButtonSize,
   UiButton,
@@ -23,7 +24,7 @@ import { motionPlaygroundCopy as copy } from './motion-playground-copy';
 const props = withDefaults(
   defineProps<
     LabModuleProps & {
-      category?: 'all' | 'theme' | 'width' | 'size';
+      category?: 'all' | 'theme' | 'width' | 'size' | 'scroll';
       size?: ButtonSize;
       inlineControls?: boolean;
     }
@@ -52,6 +53,12 @@ const widthNavItems = computed(() => [
   { id: 'motion', label: localize(copy.locale.navMotion, props.locale) },
   { id: 'components', label: localize(copy.locale.navComponents, props.locale) },
 ]);
+
+const edgeScroller = ref<HTMLElement | null>(null);
+const edgeContent = ref<HTMLElement | null>(null);
+watch([edgeScroller, edgeContent], ([scroller, content], _, cleanup) => {
+  if (scroller && content) cleanup(attachEdgeSpringScroll(scroller, content));
+});
 
 const size = ref<ButtonSize>(props.size);
 watch(
@@ -184,6 +191,34 @@ function toggleTheme(event?: MouseEvent): void {
           <LabIcon name="spark" />
         </UiIconButton>
       </div>
+    </UiSurface>
+    <UiSurface
+      v-if="props.category === 'all' || props.category === 'scroll'"
+      surface="none"
+      class="playground-specimen-panel grid min-w-0 gap-3"
+    >
+      <LabSpecimenHeader
+        :title="localize(copy.scroll.label, locale)"
+        :description="localize(copy.scroll.description, locale)"
+      />
+      <section
+        ref="edgeScroller"
+        data-motion-edge-scroller
+        :aria-label="localize(copy.scroll.label, locale)"
+        class="scrollbar-immersive min-w-0 cursor-grab overflow-x-auto scroll-auto select-none active:cursor-grabbing"
+      >
+        <div class="w-max min-w-full overflow-clip">
+          <ol ref="edgeContent" data-motion-edge-content class="flex gap-2 pb-2">
+            <li
+              v-for="item in 24"
+              :key="item"
+              class="ui-surface-well w-20 shrink-0 rounded-control py-3 text-center text-label font-label"
+            >
+              {{ item }}
+            </li>
+          </ol>
+        </div>
+      </section>
     </UiSurface>
   </div>
 </template>

@@ -31,11 +31,11 @@ export function UiEmptyState({
       aria-describedby={description ? `${id}-description` : undefined}
     >
       {icon != null && (
-        <div className="ui-empty-state__icon" aria-hidden="true">
+        <div className="ui-empty-state__icon" aria-hidden="true" data-neoverse-content-reveal="">
           {icon}
         </div>
       )}
-      <div className="ui-empty-state__content">
+      <div className="ui-empty-state__content" data-neoverse-content-reveal="">
         <h3 className="ui-empty-state__title" id={`${id}-title`}>
           {title}
         </h3>
@@ -45,7 +45,11 @@ export function UiEmptyState({
           </p>
         )}
       </div>
-      {action != null && <div className="ui-empty-state__action">{action}</div>}
+      {action != null && (
+        <div className="ui-empty-state__action" data-neoverse-content-reveal="">
+          {action}
+        </div>
+      )}
     </UiSurface>
   );
 }

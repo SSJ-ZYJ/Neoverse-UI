@@ -1,5 +1,31 @@
 import { expect, test } from '@playwright/test';
 
+for (const theme of ['light', 'dark'] as const) {
+  test(`custom ${theme} controls use the shared ring with keyboard and forced colors @desktop-baseline`, async ({
+    page,
+  }) => {
+    await page.goto(`/?theme=${theme}&lang=en&fps=0#controls-button`);
+    const toggle = page.locator('.playground-explorer__section-toggle').first();
+    await expect(toggle).toBeVisible();
+    await page.keyboard.press('Tab');
+    await toggle.focus();
+    await expect(toggle).toHaveCSS('outline-style', 'solid');
+    const geometry = await toggle.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { width: style.outlineWidth, offset: style.outlineOffset };
+    });
+    expect(Number.parseFloat(geometry.width)).toBeGreaterThan(0);
+    await toggle.click();
+    await expect(toggle).toHaveCSS('outline-style', 'none');
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.keyboard.press('Tab');
+    await toggle.focus();
+    await expect(toggle).toHaveCSS('outline-style', 'solid');
+    await expect(toggle).toHaveCSS('outline-width', geometry.width);
+    await expect(toggle).toHaveCSS('outline-offset', geometry.offset);
+  });
+}
+
 const controls = [
   ['Vue button', '/?theme=light&lang=en&fps=0#controls-button', '#controls-button button'],
   [

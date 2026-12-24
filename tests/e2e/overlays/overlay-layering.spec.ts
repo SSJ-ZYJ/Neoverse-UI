@@ -122,6 +122,130 @@ test.describe('overlay layering', () => {
       });
     }
 
+    test(`${adapter.name}: a shared tooltip follows focus until Escape or blur`, async ({
+      page,
+    }) => {
+      await page.goto(adapter.url('light', 'status-feedback'));
+      const first = page.locator('[data-contract-tooltip-trigger="export"]');
+      const second = page.locator('[data-contract-tooltip-trigger="publish"]');
+      const panel = page.locator('[data-neoverse-anchored-tooltip]');
+      await first.scrollIntoViewIfNeeded();
+      await first.evaluate((node) => node.setAttribute('aria-describedby', 'existing-help'));
+      await first.focus();
+      await expect(panel).toBeVisible();
+      const id = await panel.getAttribute('id');
+      await expect(first).toHaveAttribute('aria-describedby', `existing-help ${id}`);
+      const hint = await panel.innerText();
+      await page.keyboard.press('Tab');
+      await expect(second).toBeFocused();
+      await expect(first).toHaveAttribute('aria-describedby', 'existing-help');
+      await expect(second).toHaveAttribute('aria-describedby', String(id));
+      await expect(panel).toBeVisible();
+      await expect(panel).not.toBeEmpty();
+      await expect(panel).not.toHaveText(hint);
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(second).toBeFocused();
+      await expect(second).not.toHaveAttribute('aria-describedby');
+      await first.focus();
+      await expect(panel).toBeVisible();
+      await first.blur();
+      await expect(panel).toBeHidden();
+    });
+
+    test(`${adapter.name}: the tooltip follows a clipped trigger without covering it`, async ({
+      page,
+    }) => {
+      await page.goto(adapter.url('light', 'status-feedback'));
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const group = page.locator('[data-contract-tooltip]');
+      const trigger = group.locator('button').first();
+      const panel = page.locator('[data-neoverse-anchored-tooltip]');
+      await group.evaluate((node) => {
+        Object.assign(node.style, { width: '192px', overflow: 'auto' });
+        for (const button of node.querySelectorAll('button')) {
+          button.style.flex = '0 0 112px';
+        }
+        node.scrollIntoView({ block: 'center' });
+      });
+      await trigger.focus();
+      await expect(panel).toBeVisible();
+      const aligned = () =>
+        panel.evaluate((node) => {
+          const group = document.querySelector('[data-contract-tooltip]');
+          const trigger = group?.querySelector('button');
+          if (!trigger || !group) throw new Error('Missing tooltip trigger');
+          const anchor = trigger.getBoundingClientRect();
+          const clip = group.getBoundingClientRect();
+          const box = node.getBoundingClientRect();
+          const arrow = getComputedStyle(node, '::after');
+          const x = box.left + Number.parseFloat(arrow.left);
+          const height = Number.parseFloat(arrow.height);
+          const above = box.bottom < anchor.top;
+          return (
+            Math.abs(x - anchor.left - anchor.width / 2) < 2 &&
+            Number.parseFloat(arrow.width) > 0 &&
+            // Firefox exposes fractional DOMRect sums such as 918.000015 for a 918px edge.
+            box.left >= clip.left - 0.01 &&
+            box.right <= clip.right + 0.01 &&
+            (above
+              ? Number.parseFloat(arrow.bottom) < 0 && box.bottom + height <= anchor.top + 1
+              : Number.parseFloat(arrow.top) < 0 && box.top - height >= anchor.bottom - 1) &&
+            document.documentElement.scrollWidth <= document.documentElement.clientWidth
+          );
+        });
+      await expect.poll(aligned).toBe(true);
+      await trigger.evaluate((button) => {
+        button.style.marginLeft = '40px';
+      });
+      await expect.poll(aligned).toBe(true);
+      await group.evaluate((node) => node.scrollTo(24, 0));
+      await expect.poll(aligned).toBe(true);
+      // Include the outermost cells of a dense date grid, narrower than the
+      // default pointer plus the rounded corner on either side.
+      for (const edge of ['left', 'right']) {
+        await group.evaluate((node, side) => {
+          const first = node.querySelector('button');
+          if (!first) throw new Error('Missing tooltip trigger');
+          Object.assign(first.style, {
+            flexBasis: '12px',
+            minWidth: '0',
+            padding: '0',
+            marginLeft: side === 'left' ? '0' : '180px',
+            overflow: 'hidden',
+          });
+          node.scrollTo({ left: 0, behavior: 'instant' });
+        }, edge);
+        await expect.poll(aligned).toBe(true);
+      }
+      await group.evaluate((node) => {
+        const last = node.querySelector('button:last-child');
+        if (last instanceof HTMLElement) last.style.flexBasis = '320px';
+        node.scrollTo({ left: node.scrollWidth, behavior: 'instant' });
+      });
+      await expect(panel).toBeHidden();
+    });
+
+    test(`${adapter.name}: leaving a hovered tooltip respects keyboard focus without Popover`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
+      await disablePopoverApi(page);
+      await page.goto(adapter.url('light', 'status-feedback'));
+      const trigger = page.locator('[data-contract-tooltip-trigger="export"]');
+      const panel = page.locator('[data-neoverse-anchored-tooltip]');
+      await trigger.hover();
+      await expect(panel).toBeVisible();
+      await page.mouse.move(0, 0);
+      await expect(panel).toBeHidden();
+      await trigger.hover();
+      await trigger.focus();
+      await page.mouse.move(0, 0);
+      await expect(panel).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(trigger).toBeFocused();
+    });
+
     test(`${adapter.name}: scrolling dialog leaves gutters for shadows and focus`, async ({
       page,
     }) => {

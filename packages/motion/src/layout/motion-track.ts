@@ -8,6 +8,7 @@
  * `prefers-reduced-motion` support.
  */
 
+import { cssTimeToMilliseconds } from '../foundation/css-time.js';
 import { motionRoles } from '../foundation/motion-tokens.js';
 import { prefersReducedMotion } from '../foundation/reduced-motion.js';
 
@@ -77,11 +78,9 @@ export function resolveMotionDuration(
     return Number.isFinite(value) && value >= 0 ? value : 0;
   }
   const resolved = resolveCssValue(value, host);
-  const amount = Number.parseFloat(resolved);
-  if (!Number.isFinite(amount) || amount < 0) return 0;
-  if (resolved.endsWith('ms')) return amount;
-  if (resolved.endsWith('s')) return amount * 1000;
-  return amount;
+  // Unlike a CSS token, the track API also accepts unitless milliseconds.
+  const amount = /s$/i.test(resolved) ? cssTimeToMilliseconds(resolved) : Number(resolved);
+  return Number.isFinite(amount) && amount >= 0 ? amount : 0;
 }
 
 /** Resolve a CSS timing function string or CSS custom property into an easing string. */

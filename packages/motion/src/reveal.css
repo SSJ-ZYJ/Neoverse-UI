@@ -3,6 +3,56 @@
    runtime opts into pending/entering states and returns to resting layout on
    visible so Aurora Glass and overlay layers never stay in a backdrop root. */
 @layer neoverse.motion {
+  /* Foreground-only presence keeps real surfaces out of opacity/filter
+     stacking contexts. Visibility keeps Vue's transition clock on the root. */
+  [data-neoverse-motion-content].nv-vanish {
+    animation-name: nv-content-vanish;
+  }
+
+  @keyframes nv-content-vanish {
+    to {
+      visibility: hidden;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-neoverse-motion-content].nv-enter-active {
+      transition: visibility var(--neoverse-motion-enter-duration) step-start
+        var(--neoverse-motion-enter-delay);
+    }
+
+    [data-neoverse-motion-content].nv-leave-active {
+      transition: visibility var(--neoverse-motion-exit-duration) step-end
+        var(--neoverse-motion-exit-delay);
+    }
+
+    [data-neoverse-motion-content]:is(.nv-enter-from, .nv-leave-to) {
+      visibility: hidden;
+    }
+
+    [data-neoverse-motion-content]:is(.nv-enter-to, .nv-appear) [data-neoverse-content-reveal] {
+      animation: nv-content-in var(--neoverse-motion-enter-duration)
+        var(--neoverse-motion-enter-easing) var(--neoverse-motion-enter-delay) backwards;
+    }
+
+    [data-neoverse-motion-content]:is(.nv-leave-to, .nv-vanish) [data-neoverse-content-reveal] {
+      animation: nv-content-out var(--neoverse-motion-exit-duration)
+        var(--neoverse-motion-exit-easing) var(--neoverse-motion-exit-delay) both;
+    }
+  }
+
+  @keyframes nv-content-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes nv-content-out {
+    to {
+      opacity: 0;
+    }
+  }
+
   [data-neoverse-reveal-fade='false'] {
     --neoverse-reveal-from-opacity: 1;
   }

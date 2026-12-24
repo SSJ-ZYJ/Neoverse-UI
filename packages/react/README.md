@@ -56,6 +56,8 @@ For bottom navigation, set `layout="stacked"` on `UiDock` and pass the icon thro
 </UiDock>
 ```
 
+Use `const { selected, navigate } = useDockSelection(activeRoute)` for pending feedback. Call `navigate(id, () => router.push(path))` for ordinary clicks. Only the latest request can clear the selection override. Pass `widthMotionKey={locale}` to `UiDock` for inline label changes.
+
 ## Cards
 
 ```tsx
@@ -113,6 +115,8 @@ import { UiNotice } from '@neoverse-ui/react';
 
 ## Presence
 
+Leaving branches become inert. Pass `failsafeMs` to `UiPresence` or `useUiPresence(open, { failsafeMs })` to bound the exit wait. `contentReveal` fades only foreground nodes marked `data-neoverse-content-reveal`. `UiEmptyState` marks its content; mark the foreground inside a card yourself.
+
 ```tsx
 import { UiPresence } from '@neoverse-ui/react';
 
@@ -135,13 +139,15 @@ Consumers without their own Tailwind build can import `@neoverse-ui/react/index.
 
 - `UiBadge`: `variant` (neutral/info/success/warning/danger), `size` (sm/md/lg), and label children.
 - `UiStatusIndicator`: `status`, `size` (sm/md), `pulse`, `loading`, and label children.
-- `UiTooltipSurface`: `as`, `variant` (neutral/accent), and content; caller controls tooltip visibility and associations.
+- Spread `useAnchoredTooltip()`'s `triggerProps` on the trigger and `tooltipProps` on `UiTooltipSurface` while `activeTrigger` is set. See [tooltip surface](../../docs/architecture/overlay-contract.md#tooltip-surface).
 - `UiSkeleton`: `variant` (text/title/avatar/circle/rect), `effect` (shimmer/pulse/none), `width`, `height`, rectangular `radius`, and optional `lines` for typography-matched `1lh` line-box placeholders. Numeric dimensions use CSS pixels.
 - `UiStatCard`: `label`, `value`, optional `unit`, `trend`, `footnote` and `surface`; label/value/trend/footnote accept ReactNode content.
 - `UiTimeline`: `items`, `ariaLabel`, and optional `renderItem({ item, index })`.
 - `UiStepFlow`: `items` with pending/current/complete state, `ariaLabel`, `renderItem`, and `renderStatus`.
 
 ## Terminal and scrollbars
+
+For a client-only `UiScrollbar`, inline `scrollbarCriticalCss` in the server head only when native rails are always hidden. Navigation and content growth refresh the rail without a route key.
 
 [Terminal composition](../../docs/architecture/terminal-composition.md) includes a React example. `UiTerminalSurface` accepts `titlebar` (`default | auto | macos | windows | linux`), `maximized`, `onWindowAction`, `status` and `actions` content. `UiTerminalTranscript` follows output only while the reader is at the tail, and retains a nested accessible log. `UiTerminalLine` renders escaped text or children.
 

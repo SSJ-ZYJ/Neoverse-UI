@@ -35,6 +35,8 @@ export interface OverlayViewport {
 
 export interface ResolveAnchoredPositionOptions {
   trigger: OverlayRect;
+  /** Restrict placement to the visible part of a clipping container. */
+  boundary?: Pick<OverlayRect, 'top' | 'right' | 'bottom' | 'left'> | undefined;
   overlayWidth: number;
   overlayHeight: number;
   viewport: OverlayViewport;
@@ -81,5 +83,7 @@ export interface AnchoredOverlayOptions {
   containedElements?: () => Array<HTMLElement | null | undefined>;
   /** Keep the overlay in the document layer instead of the native top layer. */
   topLayer?: boolean;
+  /** Constrain a noninteractive tooltip to its trigger's visible scroll region. */
+  tooltip?: { onHidden: () => void };
   onDismiss?: (reason: OverlayDismissReason) => void;
 }

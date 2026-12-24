@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261224-7C60FB4D",
+  "kind": "enhancement",
+  "target": "UiScrollbar",
+  "summary": "导出 SSR 首帧滚动条隐藏 CSS 并减少手动 refresh-key",
+  "expected": "@neoverse-ui/vue 或 @neoverse-ui/tailwind 导出 UiScrollbar 首帧原生轨隐藏的关键 CSS 片段（供 SSR 内联），并让 UiScrollbar 在路由或内容高度变化时自动刷新，减少消费端传递 :refresh-key 的需求。",
+  "acceptanceCriteria": [
+    "SSR 首帧即隐藏原生滚动条，水合后视口可用宽度不变",
+    "路由切换或内容高度变化时滚动条进度与可见性自动更新，无需手写 refresh-key",
+    "无 JS 或水合失败时页面滚动与内容保持可用",
+    "消费端 critical shell 与 app.vue 可移除手写的 scrollbar-width:none 内联规则与 :refresh-key='route.fullPath'"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "nuxt.config.ts",
+      "framework": "vue",
+      "scenario": "Nuxt critical shell 需内联隐藏原生滚动条以避免水合改变视口宽度，且每次路由变化需手动传 :refresh-key 给 UiScrollbar"
+    }
+  ],
+  "createdAt": "2026-12-24T09:33:51.015Z",
+  "updatedAt": "2026-12-24T10:04:18.992Z",
+  "resolution": "共享 scrollbarCriticalCss 与两端 UiScrollbar 的自动刷新通过 scroll-area.spec.ts 的首帧宽度、无脚本、无水合、等高路由和内容增长测试。Neoverse 隔离副本使用共享首屏 CSS、去掉 route.fullPath 刷新键，check-critical-shell 通过，桌面和移动浏览器完成导航并显示滚动条。"
+}

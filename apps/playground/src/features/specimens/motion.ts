@@ -122,10 +122,10 @@ export const motionPresence = withPreload(
 );
 
 export interface MotionTransitionsSpecimenProps {
-  category: 'all' | 'theme' | 'width' | 'size';
+  category: 'all' | 'theme' | 'width' | 'size' | 'scroll';
 }
 
-/** Interactive Theme, width and control sizing transition specimen */
+/** Interactive theme, width, control sizing and edge spring specimen */
 export const motionPlayground = withPreload(
   defineSpecimen<MotionTransitionsSpecimenProps>()({
     initialProps: { category: 'all' },
@@ -140,6 +140,7 @@ export const motionPlayground = withPreload(
             { value: 'theme', label: localized('Theme transitions', '主题切换光学揭示') },
             { value: 'width', label: localized('Layout width group', '语言宽度协同缩放') },
             { value: 'size', label: localized('Control sizing', '控件尺寸过渡') },
+            { value: 'scroll', label: localized('Horizontal edge spring', '横向滚动回弹') },
           ],
         },
       },

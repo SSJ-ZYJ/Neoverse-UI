@@ -19,6 +19,8 @@ import {
   UiTerminalTranscript,
   UiTimeline,
   UiTooltipSurface,
+  useAnchoredTooltip,
+  useDockSelection,
 } from '@neoverse-ui/react';
 import { Fragment, useState } from 'react';
 import { appCopy, type Locale, localize } from '../../content/playground-content';
@@ -30,6 +32,7 @@ import {
 import {
   type FixtureCopy,
   fixtureLanguageSegments,
+  getFixtureCopy,
   pickNext,
   type TerminalHistoryLine,
   terminalSegmentsFor,
@@ -45,8 +48,9 @@ export default function ParityFixturesSection({
   copy: FixtureCopy;
 }) {
   const [active, setActive] = useState(0);
+  const { activeTrigger, triggerProps, tooltipProps } = useAnchoredTooltip();
   const [dockDestination, setDockDestination] = useState(() => readPreviewDestination('dock'));
-  const [segment, setSegment] = useState('en');
+  const [segment, setSegment] = useState<Locale>(locale);
   const [blocked, setBlocked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [reject, setReject] = useState(false);
@@ -73,11 +77,13 @@ export default function ParityFixturesSection({
   const [password, setPassword] = useState(false);
   const [mounted, setMounted] = useState(true);
   const text = (en: string, zh: string) => (locale === 'zh' ? zh : en);
+  const labels = segment === locale ? copy : getFixtureCopy(segment);
   const dockItems = [
-    { label: copy.home, id: 'react-dock-home' },
-    { label: copy.docs, id: 'react-dock-docs' },
+    { label: labels.home, id: 'react-dock-home' },
+    { label: labels.docs, id: 'react-dock-docs' },
   ] as const;
   const dockActive = dockItems.find(({ id }) => id === dockDestination) ?? dockItems[0];
+  const { selected, navigate } = useDockSelection(dockActive.id);
   const stackedItems = [
     { id: 'home', label: copy.home, path: 'm4 10 8-7 8 7v10h-5v-6H9v6H4V10Z' },
     { id: 'posts', label: text('Posts', '文章'), path: 'M6 3h9l3 3v15H6V3Zm3 6h6M9 13h6M9 17h4' },
@@ -105,6 +111,27 @@ export default function ParityFixturesSection({
         />
         <UiTooltipSurface data-react-adapter="UiTooltipSurface">{copy.notice}</UiTooltipSurface>
       </div>
+      <div className="flex gap-2" data-contract-tooltip>
+        <UiButton
+          {...triggerProps}
+          data-contract-tooltip-trigger="export"
+          data-hint={text('Select a file to export.', '请先选择要导出的文件。')}
+          variant="secondary"
+          aria-disabled="true"
+        >
+          {text('Export', '导出')}
+        </UiButton>
+        <UiButton
+          {...triggerProps}
+          data-contract-tooltip-trigger="publish"
+          data-hint={text('Request approval before publishing.', '请先申请发布审批。')}
+          variant="secondary"
+          aria-disabled="true"
+        >
+          {text('Publish', '发布')}
+        </UiButton>
+      </div>
+      <UiTooltipSurface {...tooltipProps}>{activeTrigger?.dataset.hint}</UiTooltipSurface>
       <UiStatCard
         data-react-adapter="UiStatCard"
         label={copy.count}
@@ -152,7 +179,13 @@ export default function ParityFixturesSection({
           onClick={() => setActive(1)}
         />
       </UiControlSurface>
-      <UiDock aria-label={copy.dock} shape="pill" data-parity-dock>
+      <UiDock
+        aria-label={copy.dock}
+        shape="pill"
+        widthMotionKey={segment}
+        data-motion-width-stage
+        data-parity-dock
+      >
         {dockItems.map(({ label, id }) => {
           const href = previewDestinationHref('dock', id);
           return (
@@ -160,9 +193,10 @@ export default function ParityFixturesSection({
               key={id}
               href={href}
               label={label}
-              active={dockActive.id === id}
+              active={selected === id}
+              aria-current={dockActive.id === id ? 'page' : undefined}
               onClick={(event) => {
-                if (followPreviewLink(event, href)) setDockDestination(id);
+                if (followPreviewLink(event, href)) void navigate(id, () => setDockDestination(id));
               }}
             />
           );
@@ -213,7 +247,7 @@ export default function ParityFixturesSection({
         ]}
         value={segment}
         onValueChange={(value) => {
-          if (!reject) setSegment(value);
+          if (!reject && (value === 'en' || value === 'zh')) setSegment(value);
         }}
         disabled={blocked}
       />
@@ -353,7 +387,6 @@ export default function ParityFixturesSection({
           // before a slow WebKit compositor commits the revealed state, letting
           // show and auto-hide collapse into one render that never exposes the rail.
           autoHideMs={1200}
-          refreshKey={lines.length}
         />
       ) : null}
     </section>

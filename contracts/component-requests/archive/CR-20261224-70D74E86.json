@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261224-70D74E86",
+  "kind": "enhancement",
+  "target": "overlay-runtime",
+  "summary": "为嵌入式 Chromium 的旧版 CSS zoom 提供标准 Element 几何补丁",
+  "expected": "在 @neoverse-ui/overlay-runtime（或 motion）导出可幂等安装的 installCssZoomGeometry(view?)，检测宿主是否关闭 StandardizedBrowserZoom，仅在 legacy 模式下按累计 CSS zoom 归一化 Element.prototype.getBoundingClientRect 与 getClientRects，使 UI 控件选中指示器、浮层锚定与指针命中恢复视口像素口径；标准浏览器下不改写原型。",
+  "acceptanceCriteria": [
+    "VS Code 内置浏览器（--disable-blink-features=StandardizedBrowserZoom）与标准 Chromium 下，UiNavigationItem 与 UiControlSurface 选中指示器的位置及尺寸误差 < 0.75px",
+    "嵌套 CSS zoom（0.8 / 1.25 / 1.5）与 transform 同时存在时，getBoundingClientRect、getClientRects 与 elementFromPoint 命中一致，误差 < 0.1px",
+    "重复安装或 HMR 二次调用不会重复放大坐标；标准浏览器下 Element.prototype 保持不变",
+    "消费端迁移后可移除 app/utils/browserGeometry.ts、app/plugins/browser-geometry.client.ts 及专属几何测试"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "app/utils/browserGeometry.ts",
+      "framework": "vue",
+      "scenario": "嵌入式 Chromium 宿主禁用 StandardizedBrowserZoom 时，消费端通过 pre 插件全局修补 Element 几何，以保证 UI 库导航指示器与指针命中对齐；该修复实际上服务于 UI 库控件"
+    }
+  ],
+  "createdAt": "2026-12-24T09:33:43.941Z",
+  "updatedAt": "2026-12-24T10:04:18.863Z",
+  "resolution": "overlay-runtime 提供 installCssZoomGeometry。zoom-geometry.spec.ts 验证双模式、嵌套变换、命中及重复安装。Neoverse 隔离副本使用共享实现，check-browser-geometry 在标准 Chromium 和关闭 StandardizedBrowserZoom 的 Chromium 中分别通过 100%、80%、125%、150% 四组测试。"
+}

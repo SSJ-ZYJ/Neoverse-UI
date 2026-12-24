@@ -6,6 +6,7 @@ import type { LabModuleProps } from '../../features/catalogue/types';
 import { toastPresentationOptions, toastPreviewCopy } from '../../features/specimens/status';
 import LabSpecimenSection from '../../features/stage/LabSpecimenSection.vue';
 import QaPreviewMatrix from '../../features/stage/QaPreviewMatrix.vue';
+import AnchoredTooltipPreview from './AnchoredTooltipPreview.vue';
 import BadgeModule from './BadgeModule.vue';
 import SkeletonModule from './SkeletonModule.vue';
 import StatusIndicatorModule from './StatusIndicatorModule.vue';
@@ -58,8 +59,8 @@ const copy = {
   tooltip: {
     label: localized('TooltipSurface', '工具提示表面'),
     description: localized(
-      'TooltipSurface owns the visual plate only; positioning, trigger state, and disclosure semantics stay with the consumer.',
-      'TooltipSurface 只负责视觉表面；定位、触发状态与显示语义仍由消费端负责。',
+      'Hover or focus either action to see why it is unavailable. Press Escape to dismiss the tooltip.',
+      '将指针移到操作上或用键盘聚焦，查看不可用的原因。按 Escape 隐藏提示。',
     ),
     neutral: localized('Neutral tooltip surface', '中性工具提示表面'),
     accent: localized('Accent tooltip surface', '强调工具提示表面'),
@@ -129,6 +130,7 @@ const copy = {
           {{ localize(copy.tooltip.accent, props.locale) }}
         </UiTooltipSurface>
       </QaPreviewMatrix>
+      <AnchoredTooltipPreview :locale="props.locale" />
     </LabSpecimenSection>
     <LabSpecimenSection
       id="status-feedback-toast"

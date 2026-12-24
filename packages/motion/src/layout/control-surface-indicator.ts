@@ -1,3 +1,4 @@
+import { dockWidthMotionAttribute } from './dock-width-motion.js';
 import { attachNavigationDrag } from './navigation-drag.js';
 import type { DragFocusOptions } from './selection-drag.js';
 
@@ -37,6 +38,7 @@ export function attachControlSurfaceIndicator(
   let frame = 0;
   let readyFrame = 0;
   let ready = false;
+  let resizing = false;
   let base: IndicatorRect | undefined;
   let target: IndicatorRect | undefined;
   let dragOffset: number | undefined;
@@ -67,6 +69,9 @@ export function attachControlSurfaceIndicator(
 
   const measure = () => {
     frame = 0;
+    const wasResizing = resizing;
+    resizing = selection && track.hasAttribute(dockWidthMotionAttribute);
+    if (resizing !== wasResizing) style.transition = resizing ? 'none' : '';
     if (dragOffset !== undefined && target && base) {
       indicator.toggleAttribute('data-dragging', true);
       translate(target.left - base.left + dragOffset, target.top - base.top);
@@ -118,6 +123,11 @@ export function attachControlSurfaceIndicator(
       }
       return;
     }
+    // The widths already supply the curve. A second flight would trail the selected link.
+    if (resizing || wasResizing) {
+      place(target);
+      return;
+    }
     if (
       !wasDragging &&
       previous?.left === target.left &&
@@ -160,7 +170,14 @@ export function attachControlSurfaceIndicator(
   };
   indicator.addEventListener('transitionend', settle);
 
-  const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule);
+  const refresh = () => {
+    view.cancelAnimationFrame(frame);
+    measure();
+  };
+  const resize =
+    typeof ResizeObserver === 'undefined'
+      ? undefined
+      : new ResizeObserver(() => (resizing ? refresh() : schedule()));
   const observeItems = () => {
     if (!resize) return;
     resize.disconnect();
@@ -171,15 +188,14 @@ export function attachControlSurfaceIndicator(
   const changes = new view.MutationObserver((records) => {
     if (records.every((record) => record.target === indicator)) return;
     if (records.some((record) => record.type === 'childList')) observeItems();
-    view.cancelAnimationFrame(frame);
-    measure();
+    refresh();
   });
   changes.observe(track, {
     subtree: true,
     childList: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ['class', 'aria-current'],
+    attributeFilter: ['class', 'aria-current', dockWidthMotionAttribute],
   });
   const detachDrag = selection
     ? attachNavigationDrag(track, indicator, {
@@ -199,6 +215,7 @@ export function attachControlSurfaceIndicator(
 
   return () => {
     indicator.removeEventListener('transitionend', settle);
+    if (resizing) style.transition = '';
     delete indicator.dataset.dragging;
     resize?.disconnect();
     changes.disconnect();

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
-
-import { animateLayoutWidths, captureLayoutWidths } from './index.js';
+import { Window } from 'happy-dom';
+import { animateLayoutWidths, captureLayoutWidths, createDockWidthMotion } from './index.js';
 
 type FakeGlobal = Record<string, unknown>;
 
@@ -113,6 +113,43 @@ function setWidth(element: Element, width: string): void {
   if (style === undefined) throw new Error('unstyled element');
   style.width = width;
 }
+
+test('a Dock resumes at the interrupted width and releases on resize', async () => {
+  installStyles();
+  const view = new Window();
+  const originalEvent = globalThis.Event;
+  try {
+    globalThis.Event = view.Event as unknown as typeof Event;
+    const group = view.document.createElement('div');
+    const link = view.document.createElement('a');
+    link.className = 'ui-navigation-item';
+    group.append(link);
+    view.document.body.append(group);
+    const item = link as unknown as HTMLElement;
+    const { element, animations } = createElement('docs', { width: '120px' });
+    Object.assign(item, { animate: element.animate, getClientRects: element.getClientRects });
+    elementStyles.set(item, { width: '120px' });
+    const widths = createDockWidthMotion();
+    widths.capture(group as unknown as HTMLElement);
+    setWidth(item, '65px');
+    widths.animate();
+
+    setWidth(item, '98px');
+    widths.capture(group as unknown as HTMLElement);
+    expect(animations[0]?.cancels).toBe(1);
+    setWidth(item, '155px');
+    widths.animate();
+    expect(recorded[1]?.keyframes).toEqual([{ width: '98px' }, { width: '155px' }]);
+    await view.happyDOM.waitUntilComplete();
+    expect(item.style.overflow).toBe('clip');
+    view.dispatchEvent(new view.Event('resize'));
+    expect(animations[1]?.cancels).toBe(1);
+    expect(item.style.overflow).toBe('');
+  } finally {
+    globalThis.Event = originalEvent;
+    await view.happyDOM.close();
+  }
+});
 
 test('captures only the boxes that are currently laid out', () => {
   installStyles();

@@ -67,6 +67,14 @@ bun D:/SSJ/Projects/Neoverse-UI/scripts/sync/sync-consumer.ts --consumer .
 
 Neoverse-Slides 已接入 `bun run ui:sync`；门户的开发、构建、生成、类型检查和样式同步会先同步共享包，再复制预编译 CSS 到 `/vendor/neoverse-ui.css`。
 
+## 消费端边界检查
+
+在消费项目根目录执行 `bun ../Neoverse-UI/scripts/gates/check-ui-boundary.ts`，或在 UI 仓库执行 `bun run check:ui-boundary --consumer ../Neoverse`。默认扫描 `app`，没有该目录时扫描 `src`；可用 `--source` 指定源码目录。检查结果包含文件、行号和规则名，覆盖已移除的接口、材质实现细节、自定义模糊、骨架样式及控件内部覆盖。
+
+命令从消费项目解析 `@neoverse-ui/tailwind/index.css`，使用该项目的 Nuxt 生产 PostCSS 插件顺序检查 Disclosure 正向特性查询。非 Nuxt 项目需安装 PostCSS 和 Autoprefixer。`--css` 可选择待验收的构建产物；`--source-only` 仅检查源码，不验证样式。路径均相对于消费项目。
+
+本地 `file:` 同步会清理包含旧 UI 预构建副本的 Vite 与 Nuxt 缓存。同步后重启开发服务器以释放内存中的模块。发布包升级后使用更新的锁文件启动 Vite。
+
 ## 验证
 
 - `packages/tokens/src/index.test.ts` 断言尺寸基线 Token 的取值。

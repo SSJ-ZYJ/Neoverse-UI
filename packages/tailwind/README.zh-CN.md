@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/tailwind/README.md -->
-<!-- Source-SHA256: fa4ac95955c49dbdbf022367f99e78ab09560f8d9c65399ab9f8ac61edafd2ca -->
+<!-- Source-SHA256: 6be587dbcc095010523be190e70b6eb2862d499c42308534ad6b2492addea648 -->
 
 Neoverse-UI 的 Tailwind CSS v4 语义主题与组件样式。
 
@@ -21,6 +21,10 @@ bun add @neoverse-ui/tailwind
 ```
 
 此包还导出 `@neoverse-ui/tailwind/index.css` 作为编译后的消费端样式包，导出 `@neoverse-ui/tailwind/components.css` 作为组件选择器门面，并导出 `@neoverse-ui/tailwind/prose.css` 作为共享的 `.neoverse-prose` 阅读语义。
+
+原生控件、链接与 `[tabindex]` 元素沿用 `UiButton` 的键盘焦点环。其他可聚焦元素可使用 `.ui-focus-ring`。通过局部设置 `--neoverse-focus-ring-width`、`--neoverse-focus-ring-offset` 和 `--neoverse-color-focus-ring` 调整外观。调用 `@neoverse-ui/overlay-runtime` 的 `installFocusModality(document)` 可在指针按下时清除残留的键盘焦点环。强制颜色模式使用 `Highlight`。
+
+如需仅在键盘聚焦时增加装饰，可在 Tailwind 主题下使用 `ui-focus-visible:underline` 或 `@variant ui-focus-visible`。在作用域样式表中添加 `@reference "@neoverse-ui/tailwind/theme.css";` 即可使用该变体，不会重复输出主题。
 
 表面配方通过对称的 CSS `@scope` 边界，从最近的 `data-neoverse-material` 作用域（`solid`、`frosted` 或 `glass`）自动解析全部七种 `SurfaceRole`（`control`、`panel`、`group`、`field`、`overlay`、`compactOverlay`、`table`），提供不透明回退、磨砂嵌套去重模糊以及减少透明度与强制颜色支持。需要清晰对比度的嵌入式滑道、曲线框或预览底槽可使用 `.ui-surface-well`，在三种材质下保持一致层次。
 

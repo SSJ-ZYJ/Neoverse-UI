@@ -8,6 +8,7 @@ It owns anchored positioning, Popover API fallback, scroll/resize tracking, and 
 
 ## API
 
+- Call `installCssZoomGeometry(window)` before mounting controls in embedded Chromium hosts. Only engines with legacy CSS zoom get viewport-normalized `Element` rectangles. Repeated calls are safe; standard engines keep both native methods.
 - `resolveAnchoredPosition` computes viewport placement without DOM access.
 - `positionAnchoredOverlay` updates the open panel's CSS custom properties.
 - `showAnchoredOverlay` opens a panel, positions it, and installs tracking/dismiss handlers.

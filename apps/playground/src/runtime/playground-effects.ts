@@ -7,8 +7,6 @@ import { mountPlaygroundGlass } from './glass-runtime';
 // Sidebar navigation also inherits the sidebar's native width transition.
 // Animating each compact item independently fights that transition.
 const controls = `[data-neoverse-size-motion]:not(
-  [data-motion-width-stage] *,
-  [data-motion-page-stage] *,
   .playground-specimen-section,
   .playground-explorer__link,
   .playground-explorer__section-toggle,
@@ -20,19 +18,7 @@ const controls = `[data-neoverse-size-motion]:not(
 export function mountPlaygroundEffects(root: HTMLElement): () => void {
   const detachSizeMotion = attachLayoutSizeMotion(root, {
     targets: controls,
-    singleLineLabels: '[data-neoverse-size-motion-label]',
-    attributes: [
-      'class',
-      'data-size',
-      'data-scale',
-      'data-density',
-      'data-compact',
-      'data-variant',
-      'data-surface',
-      'data-empty-state-variant',
-      'data-orientation',
-      'hidden',
-    ],
+    exclude: '[data-motion-width-stage], [data-motion-page-stage]',
   });
   mountPlaygroundGlass();
   return detachSizeMotion;

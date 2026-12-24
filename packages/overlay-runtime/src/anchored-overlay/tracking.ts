@@ -1,5 +1,6 @@
 import { isOverlayOpen } from './popover-state.js';
-import { positionAnchoredOverlay } from './positioning.js';
+import { positionAnchoredOverlay, resolveLayoutViewportSize } from './positioning.js';
+import { readTooltipBoundary } from './tooltip-layout.js';
 import type { AnchoredOverlayOptions } from './types.js';
 
 const overlayCleanup = new WeakMap<HTMLElement, () => void>();
@@ -18,7 +19,7 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
   // geometry is sampled; an element trigger also contributes its rect.
   const readGeometry = () => {
     const rect = options.trigger?.getBoundingClientRect();
-    return [
+    const geometry = [
       rect?.left ?? options.point?.x ?? 0,
       rect?.top ?? options.point?.y ?? 0,
       rect?.width ?? 0,
@@ -26,6 +27,11 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
       options.overlay.offsetWidth,
       options.overlay.offsetHeight,
     ];
+    if (options.tooltip && options.trigger) {
+      const boundary = readTooltipBoundary(options.trigger, view, resolveLayoutViewportSize(view));
+      geometry.push(boundary.left, boundary.top, boundary.right, boundary.bottom);
+    }
+    return geometry;
   };
   let previous = readGeometry();
   let frame = 0;
@@ -38,6 +44,7 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
       !isOverlayOpen(options.overlay, options.fallbackOpenClass)
     ) {
       stopOverlayTracking(options.overlay);
+      options.tooltip?.onHidden();
       return;
     }
     const next = readGeometry();

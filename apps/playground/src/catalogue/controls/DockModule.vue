@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import {
+  useDockSelection as bindDockSelection,
   UiButton,
   UiDock,
   UiNavigationItem,
   UiSegmentedControl,
-  useLayoutWidthMotion,
 } from '@neoverse-ui/vue';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { type Locale, localize, moduleCopy } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
@@ -18,7 +18,6 @@ const copy = moduleCopy.dock;
 const activeNavigationId = ref('home');
 const showProfile = ref(false);
 const language = ref<Locale>(props.locale);
-const dockRoot = ref<HTMLElement | null>(null);
 
 watch(
   () => props.locale,
@@ -27,12 +26,14 @@ watch(
   },
 );
 
-// biome-ignore lint/correctness/useHookAtTopLevel: Vue composables belong at <script setup> top level; the playground's React dependency makes Biome apply React hook rules here.
-useLayoutWidthMotion({
-  root: dockRoot,
-  targets: '.ui-dock',
-  trigger: () => language.value,
-});
+const { selected, navigate } = bindDockSelection(activeNavigationId);
+
+function openDestination(id: string) {
+  return navigate(id, () => {
+    activeNavigationId.value = id;
+    return nextTick();
+  });
+}
 
 const navigationItems = computed(
   () =>
@@ -68,7 +69,7 @@ function setLanguage(value: string): void {
 </script>
 
 <template>
-  <div id="dock-component" ref="dockRoot" class="grid min-w-0 gap-5">
+  <div id="dock-component" class="grid min-w-0 gap-5">
     <MaterialBackdrop>
       <div class="grid gap-6">
         <section class="grid gap-3" data-dock-specimen="standard">
@@ -78,15 +79,20 @@ function setLanguage(value: string): void {
           />
           <div class="playground-dock-preview scrollbar-immersive" data-dock-preview>
             <div class="playground-dock-preview__content">
-              <UiDock scale="md" :aria-label="localize(copy.ariaLabel, props.locale)">
+              <UiDock
+                scale="md"
+                :width-motion-key="language"
+                data-motion-width-stage
+                :aria-label="localize(copy.ariaLabel, props.locale)"
+              >
                 <UiNavigationItem
                   v-for="item in navigationItems"
                   :key="item.id"
                   href="#dock-component"
                   :label="item.label"
-                  :active="activeNavigationId === item.id"
+                  :active="selected === item.id"
                   surface="none"
-                  @click.prevent="activeNavigationId = item.id"
+                  @click.prevent="openDestination(item.id)"
                 >
                   <template #icon><LabIcon :name="item.icon" /></template>
                 </UiNavigationItem>
@@ -117,10 +123,10 @@ function setLanguage(value: string): void {
                   :key="item.id"
                   href="#dock-component"
                   :label="item.label"
-                  :active="activeNavigationId === item.id"
+                  :active="selected === item.id"
                   compact
                   surface="none"
-                  @click.prevent="activeNavigationId = item.id"
+                  @click.prevent="openDestination(item.id)"
                 >
                   <template #icon><LabIcon :name="item.icon" /></template>
                 </UiNavigationItem>
@@ -153,9 +159,9 @@ function setLanguage(value: string): void {
                 :key="item.id"
                 :href="`#dock-${item.id}`"
                 :label="item.label"
-                :active="activeNavigationId === item.id"
+                :active="selected === item.id"
                 draggable="false"
-                @click.prevent="activeNavigationId = item.id"
+                @click.prevent="openDestination(item.id)"
               >
                 <template #icon><LabIcon :name="item.icon" /></template>
               </UiNavigationItem>

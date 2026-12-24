@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/react/README.md -->
-<!-- Source-SHA256: c10d60dcdbf135cb9a5b90aeadacaa48f326da77dc3ac2a9400f7b1778e6eceb -->
+<!-- Source-SHA256: 65fa92eecdf3c4ee9f8bf5cb4ad02a146e1a52813feab704aa0c6c6a087b081c -->
 
 Neoverse-UI 的 React 适配器，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -58,6 +58,8 @@ import { UiAction } from '@neoverse-ui/react';
   {navigationItems}
 </UiDock>
 ```
+
+使用 `const { selected, navigate } = useDockSelection(activeRoute)` 提供挂起反馈。普通点击调用 `navigate(id, () => router.push(path))`，只有最新请求能清除选中项覆盖。给 `UiDock` 传入 `widthMotionKey={locale}` 可在行内标签变化时平滑调整宽度。
 
 ## 卡片
 
@@ -118,6 +120,8 @@ import { UiNotice } from '@neoverse-ui/react';
 
 ## Presence
 
+离场分支在过渡期间不可交互。通过 `UiPresence` 的 `failsafeMs` 或 `useUiPresence(open, { failsafeMs })` 限制退出等待时间。`contentReveal` 只对带 `data-neoverse-content-reveal` 的前景做淡入淡出。`UiEmptyState` 已标记内容，卡片内的前景由使用方标记。
+
 ```tsx
 import { UiPresence } from '@neoverse-ui/react';
 
@@ -140,13 +144,15 @@ import { UiPresence } from '@neoverse-ui/react';
 
 - `UiBadge`：`variant`（neutral/info/success/warning/danger）、`size`（sm/md/lg）与标签子节点。
 - `UiStatusIndicator`：`status`、`size`（sm/md）、`pulse`、`loading` 与标签子节点。
-- `UiTooltipSurface`：`as`、`variant`（neutral/accent）与内容；调用方控制提示可见性与关联。
+- 使用 `useAnchoredTooltip()` 时，将 `triggerProps` 传给触发器，在 `activeTrigger` 有值时显示接收 `tooltipProps` 的 `UiTooltipSurface`。详见[提示表面](../../docs/zh-CN/architecture/overlay-contract.md#提示表面)。
 - `UiSkeleton`：`variant`（text/title/avatar/circle/rect）、`effect`（shimmer/pulse/none）、`width`、`height`、矩形 `radius` 与可选 `lines`（按所在排版 `1lh` 行盒高度生成单行或多行占位）。数值尺寸使用 CSS 像素。
 - `UiStatCard`：`label`、`value`、可选 `unit`、`trend`、`footnote` 与 `surface`；label/value/trend/footnote 接受 ReactNode 内容。
 - `UiTimeline`：`items`、`ariaLabel` 与可选 `renderItem({ item, index })`。
 - `UiStepFlow`：`items` 带 pending/current/complete 状态、`ariaLabel`、`renderItem` 与 `renderStatus`。
 
 ## 终端与滚动条
+
+仅在始终隐藏原生滚动条时，为客户端挂载的 `UiScrollbar` 在服务端页头内联 `scrollbarCriticalCss`。导航与内容增高会自动刷新滚动条，无需路由键。
 
 [终端组合](../../docs/zh-CN/architecture/terminal-composition.md)包含 React 示例。`UiTerminalSurface` 接受 `titlebar`（`default | auto | macos | windows | linux`）、`maximized`、`onWindowAction`、`status` 与 `actions` 内容。`UiTerminalTranscript` 仅在读者位于尾部时跟随输出，并保留嵌套的无障碍日志。`UiTerminalLine` 渲染转义文本或子节点。
 

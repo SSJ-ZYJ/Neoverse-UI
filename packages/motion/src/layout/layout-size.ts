@@ -1,3 +1,4 @@
+import { cssTimeToMilliseconds } from '../foundation/css-time.js';
 import { motionRoles } from '../foundation/motion-tokens.js';
 import { hasActiveDisclosure, isDisclosureManaged } from '../presence/disclosure.js';
 
@@ -5,7 +6,9 @@ import { hasActiveDisclosure, isDisclosureManaged } from '../presence/disclosure
 export interface LayoutSizeMotionOptions {
   /** Selector relative to the root. Defaults to `[data-neoverse-size-motion]`. */
   readonly targets?: string;
-  /** Attributes that can resize the targets. Defaults to `class`, `style`, and `hidden`. */
+  /** Skip matching elements and their entire subtrees, including compact labels */
+  readonly exclude?: string;
+  /** Replace the default `class`, `style`, `hidden`, and component sizing attributes */
   readonly attributes?: readonly string[];
   /** Observe only the root attribute changes, not streaming content or descendant mutations. */
   readonly rootAttributesOnly?: boolean;
@@ -18,6 +21,19 @@ interface Size {
   readonly blockSize: number;
 }
 
+const defaultAttributes = [
+  'class',
+  'style',
+  'hidden',
+  'data-size',
+  'data-scale',
+  'data-density',
+  'data-compact',
+  'data-variant',
+  'data-surface',
+  'data-empty-state-variant',
+  'data-orientation',
+];
 const tolerance = 0.5;
 const labelFrame: Keyframe = {
   whiteSpace: 'nowrap',
@@ -58,7 +74,8 @@ export function attachLayoutSizeMotion(
   root: HTMLElement,
   {
     targets = '[data-neoverse-size-motion]',
-    attributes = ['class', 'style', 'hidden'],
+    exclude,
+    attributes,
     rootAttributesOnly = false,
     singleLineLabels = '[data-neoverse-size-motion-label]',
   }: LayoutSizeMotionOptions = {},
@@ -77,8 +94,25 @@ export function attachLayoutSizeMotion(
     }
   });
 
-  function observe(element: Element): void {
-    if (sizes.has(element)) return;
+  function excluded(element: Element): boolean {
+    return !!exclude && element.closest(exclude) !== null;
+  }
+
+  function forget(element: Element): void {
+    if (!sizes.delete(element)) return;
+    cancel(element, false);
+    observer.unobserve(element);
+  }
+
+  function track(element: Element, changed?: Set<HTMLElement>): void {
+    if (excluded(element)) {
+      forget(element);
+      return;
+    }
+    if (sizes.has(element)) {
+      if (element instanceof view.HTMLElement) changed?.add(element);
+      return;
+    }
     // A newly opened panel can switch views before its first resize notification.
     const initial =
       rootAttributesOnly && element instanceof view.HTMLElement && element.offsetHeight > 0
@@ -119,8 +153,7 @@ export function attachLayoutSizeMotion(
     for (const element of previous.keys()) cancel(element);
 
     const style = view.getComputedStyle(root);
-    const time = style.getPropertyValue(motionRoles.spatial.duration).trim();
-    const duration = Number.parseFloat(time) * (time.endsWith('ms') ? 1 : 1000);
+    const duration = cssTimeToMilliseconds(style.getPropertyValue(motionRoles.spatial.duration));
     if (!Number.isFinite(duration) || duration <= 1) return;
     const easing = style.getPropertyValue(motionRoles.spatial.easing).trim();
     const pending = [];
@@ -163,7 +196,8 @@ export function attachLayoutSizeMotion(
       for (const label of singleLineLabels === false
         ? []
         : element.querySelectorAll(singleLineLabels)) {
-        if (lockedLabels.has(label) || label.closest(targets) !== element) continue;
+        if (lockedLabels.has(label) || excluded(label) || label.closest(targets) !== element)
+          continue;
         lockedLabels.add(label);
         // Keep the live copy on one line while the label's viewport changes.
         // Do not clip the control itself: its focus and material stay visible.
@@ -186,20 +220,14 @@ export function attachLayoutSizeMotion(
     }
   }
 
-  root.querySelectorAll(targets).forEach(observe);
+  for (const element of root.querySelectorAll(targets)) track(element);
   const mutations = new view.MutationObserver((records) => {
     const changed = new Set<HTMLElement>();
     if (rootAttributesOnly) {
       // Scan the group once for the whole root attribute batch.
-      for (const element of root.querySelectorAll<HTMLElement>(targets)) {
-        if (sizes.has(element)) changed.add(element);
-        else observe(element);
-      }
+      for (const element of root.querySelectorAll(targets)) track(element, changed);
       for (const element of sizes.keys()) {
-        if (root.contains(element)) continue;
-        cancel(element, false);
-        sizes.delete(element);
-        observer.unobserve(element);
+        if (!root.contains(element)) forget(element);
       }
       animate(changed);
       return;
@@ -209,15 +237,18 @@ export function attachLayoutSizeMotion(
       const element = target instanceof view.Element ? target : target.parentElement;
       if (!element || !root.contains(element)) continue;
       if (type === 'attributes' && isDisclosureManaged(element)) continue;
+      if (excluded(element)) {
+        // A class change can transfer a running group to another motion owner.
+        if (type === 'attributes' && !scanned.has(element)) {
+          scanned.add(element);
+          forget(element);
+          element.querySelectorAll(targets).forEach(forget);
+        }
+        continue;
+      }
       let candidate = element.closest(targets);
       while (candidate && root.contains(candidate)) {
-        if (!hasActiveDisclosure(candidate)) {
-          if (sizes.has(candidate)) {
-            if (candidate instanceof view.HTMLElement) changed.add(candidate);
-          } else {
-            observe(candidate);
-          }
-        }
+        if (!hasActiveDisclosure(candidate)) track(candidate, changed);
         candidate = candidate.parentElement?.closest(targets) ?? null;
       }
       if (
@@ -225,19 +256,14 @@ export function attachLayoutSizeMotion(
         (type === 'attributes' || addedNodes.length > 0 || removedNodes.length > 0)
       ) {
         scanned.add(element);
-        element.querySelectorAll<HTMLElement>(targets).forEach((child) => {
-          if (hasActiveDisclosure(child)) return;
-          if (sizes.has(child)) changed.add(child);
-          else observe(child);
+        element.querySelectorAll(targets).forEach((child) => {
+          if (!hasActiveDisclosure(child)) track(child, changed);
         });
       }
     }
     if (records.some(({ removedNodes }) => removedNodes.length > 0)) {
       for (const element of sizes.keys()) {
-        if (root.contains(element)) continue;
-        cancel(element, false);
-        sizes.delete(element);
-        observer.unobserve(element);
+        if (!root.contains(element) || excluded(element)) forget(element);
       }
     }
     animate(changed);
@@ -247,7 +273,7 @@ export function attachLayoutSizeMotion(
     childList: !rootAttributesOnly,
     characterData: !rootAttributesOnly,
     attributes: true,
-    attributeFilter: [...attributes],
+    attributeFilter: attributes ? [...attributes] : defaultAttributes,
   });
   view.addEventListener('resize', cancelAll);
   reduced.addEventListener('change', cancelAll);

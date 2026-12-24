@@ -117,6 +117,8 @@ export interface DockProps {
   compact?: boolean;
   shape?: 'rounded' | 'pill';
   navigationIndicator?: boolean;
+  /** Change with the labels to animate noncompact inline navigation widths */
+  widthMotionKey?: string | number;
 }
 
 export interface CardProps {

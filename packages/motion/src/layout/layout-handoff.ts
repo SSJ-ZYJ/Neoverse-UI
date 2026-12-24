@@ -53,6 +53,33 @@ export interface LayoutHandoffHandle {
 }
 
 const defaultTolerance = 1;
+const activeHandoffs = new WeakMap<HTMLElement, LayoutHandoffHandle>();
+
+/** Stop the managed handoff for this root on navigation or unmount */
+export function cancelLayoutHandoff(root: HTMLElement | null | undefined): void {
+  if (!root) return;
+  const handoff = activeHandoffs.get(root);
+  if (!handoff) return;
+  activeHandoffs.delete(root);
+  handoff.cancel();
+}
+
+/** Replace any managed handoff on this root and release it automatically on settle */
+export function attachLayoutHandoff(
+  root: HTMLElement,
+  previous: ReadonlyMap<string, LayoutHandoffRect>,
+  options?: LayoutHandoffOptions,
+): LayoutHandoffHandle {
+  cancelLayoutHandoff(root);
+  const handoff = reconcileLayoutHandoff(root, previous, options);
+  if (handoff.animations.length > 0) {
+    activeHandoffs.set(root, handoff);
+    void handoff.finished.then(() => {
+      if (activeHandoffs.get(root) === handoff) activeHandoffs.delete(root);
+    });
+  }
+  return handoff;
+}
 
 function idleHandle(): LayoutHandoffHandle {
   return { animations: [], finished: Promise.resolve(), cancel: () => undefined };

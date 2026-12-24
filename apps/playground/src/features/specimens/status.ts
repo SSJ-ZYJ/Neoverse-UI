@@ -15,9 +15,9 @@ import {
   UiSkeleton,
   UiStatusIndicator,
   UiToast,
-  UiTooltipSurface,
 } from '@neoverse-ui/vue';
 import { h } from 'vue';
+import AnchoredTooltipPreview from '../../catalogue/feedback/AnchoredTooltipPreview.vue';
 import {
   type LocalizedText,
   localize,
@@ -256,11 +256,6 @@ export const toast = defineSpecimen<
     ]),
 });
 
-const tooltipCopy = {
-  neutral: localized('Neutral tooltip surface', '中性工具提示表面'),
-  accent: localized('Accent tooltip surface', '强调工具提示表面'),
-};
-
 /** The editable TooltipSurface specimen */
 export const tooltip = defineSpecimen<TooltipSurfaceProps>()({
   initialProps: { variant: 'neutral' },
@@ -278,7 +273,5 @@ export const tooltip = defineSpecimen<TooltipSurfaceProps>()({
     },
   },
   render: ({ props, locale }) =>
-    h(UiTooltipSurface, { ...props, role: 'tooltip' }, () =>
-      localize(tooltipCopy[props.variant ?? 'neutral'], locale),
-    ),
+    h(AnchoredTooltipPreview, { locale, variant: props.variant ?? 'neutral' }),
 });

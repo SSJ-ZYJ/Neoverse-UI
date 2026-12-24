@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/vue/README.md -->
-<!-- Source-SHA256: c88b62391c77110462a4df1158f59deb84df64c00cc4d02f668168ff5572aa95 -->
+<!-- Source-SHA256: 4628e763b988a2925eafae430f0541120ea1b458cbf74e5357c7af8e93cfda0e -->
 
 Neoverse-UI 设计系统的 Vue 3 组件，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.zh-CN.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -27,6 +27,12 @@ import { UiButton, UiCard, UiDisclosure, UiDock, UiNotice, UiTable, UiTooltipSur
 
 Vue `>=3.5 <4` 是必需的 peer dependency。Field 与选择控件的 ID 使用 [Vue 3.5 引入的 SSR 稳定 `useId` API](https://blog.vuejs.org/posts/vue-3-5#useid)。共享的 Tailwind、Motion、Tokens 与 Overlay Runtime 层通过包依赖图安装。
 
+Nuxt 4.7 配合 Vite 8.4 时，从 `@neoverse-ui/vue/vite` 导入 `neoverseUi`，在 `vite.plugins` 中加入 `neoverseUi()`，将宿主已弃用的 `css.devSourcemap` 设置迁移到新接口。显式指定的 `dev.sourcemap` 优先。Node 可直接加载 ESM 包，无需为 UI 单独转译、排除预构建或禁用 Autoprefixer。
+
+调用 `const { selected, navigate } = useDockSelection(activeRoute)`，传入响应式引用或取值函数。将 `selected` 绑定到选中项，普通点击调用 `navigate(id, () => router.push(path))`。只有最新请求能清除挂起反馈。为 `UiDock` 绑定 `:width-motion-key="locale"` 可在行内标签变化时平滑调整宽度。
+
+仅在始终隐藏原生滚动条时，为客户端挂载的 `UiScrollbar` 在服务端页头内联 `scrollbarCriticalCss`。导航与内容增高会自动刷新滚动条，无需路由键。
+
 ## 公开组件
 
 `UiButton`、`UiIconButton`、`UiAction`、`UiBreadcrumb`、`UiNavigationItem`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiControlSurface`、`UiDock`、`UiSurface`、`UiCard`、`UiProse`、`UiCodeBlock`、`UiInput`、`UiSearchBox`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiField`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiFileUpload`、`UiPopover`、`UiDialog`、`UiDrawer`、`UiToast`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiTable`、`UiDisclosure`、`UiTabs`、`UiAvatar`、`UiPagination`、`UiEmptyState`、`UiBadge`、`UiStatusIndicator`、`UiNotice`、`UiTooltipSurface`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag`、`UiDivider`、`UiDataTable`、`UiTree`、`UiCarousel`、`UiScrollbar`、`UiScrollArea`、`UiPresence`、`UiReveal`、`UiStagger`、`UiCollapse`、`UiGrid`、`UiGridItem`、`UiSplitPane`、`UiStack`、`UiContainer`、`UiAppShell`、`UiTerminalSurface`、`UiTerminalLine`、`UiTerminalTranscript`、`UiTerminalPrompt`、`UiTerminalEcho`、`UiStatCard`、`UiTimeline` 与 `UiStepFlow` 从包根导出。
@@ -35,7 +41,7 @@ Vue `>=3.5 <4` 是必需的 peer dependency。Field 与选择控件的 ID 使用
 
 Vue 与 React 共享 CSS 优先的布局原语 `UiGrid`、`UiGridItem`、`UiStack`、`UiContainer`、`UiSplitPane` 与 `UiAppShell`，以及声明式动效封装 `UiReveal`、`UiStagger` 与 `UiCollapse`。两端同时导出 `useScopedLayoutReflow`、`useSharedElementTransition`（含 `sharedElementAttrs`）与 `useLayoutWidthMotion`；详见[架构](../../docs/architecture/README.md#responsive-layout-primitives)与 [Motion](../motion/README.zh-CN.md)。
 
-`UiTooltipSurface` 立即呈现材质和内容。无障碍关联与可选动效组合见[提示表面](../../docs/zh-CN/architecture/overlay-contract.md#提示表面)。
+使用 `useAnchoredTooltip()` 时，将 `triggerProps` 绑定到触发器，在 `activeTrigger` 有值时显示绑定了 `tooltipProps` 的 `UiTooltipSurface`。定位和无障碍关联见[提示表面](../../docs/zh-CN/architecture/overlay-contract.md#提示表面)。
 
 `UiBadge` 的 `sm` / `md` / `lg` 尺寸共享 `--neoverse-badge-font-family` 与 `--neoverse-badge-font-weight`。字号遵循共享标签尺度（16px 根字号下为 13 / 14 / 16px）；各尺寸的行高与内边距保留既有几何。
 
@@ -130,6 +136,8 @@ import { UiPresence, presence, staggerStyle } from '@neoverse-ui/vue';
 ```
 
 `UiPresence` 在共享出场动画期间保留子节点，随后卸载，并带基于变量的超时兜底。`presence(variant, origin?)` 把共享预设属性绑定到原生 Vue 过渡；`staggerStyle(index, options?)` 为 `TransitionGroup name="nv"` 子节点设置入场延迟。预设、时序与减少动效行为归 `@neoverse-ui/motion` 负责。
+
+离场分支在过渡期间不可交互。通过 `UiPresence` 的 `failsafeMs` 限制退出等待时间。使用 `contentReveal` 或 `presence('fade', undefined, { contentReveal: true })` 只对带 `data-neoverse-content-reveal` 的前景做淡入淡出。`UiEmptyState` 已标记内容，卡片内的前景由使用方标记。
 
 ## 布局宽度动效
 

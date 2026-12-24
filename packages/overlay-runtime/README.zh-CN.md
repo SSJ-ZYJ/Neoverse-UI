@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/overlay-runtime/README.md -->
-<!-- Source-SHA256: f0621bae9bd1f5a5c3119b329ee643fbf242a33817369bc4965dc04c89611f56 -->
+<!-- Source-SHA256: e90ce27a90bdd142151ce8b2450c6d57a2ad4f1a791694ed9ee6c6abbb89f7df -->
 
 与框架无关的 DOM 运行时，为 Neoverse-UI 顶层浮层提供定位能力。
 
@@ -11,6 +11,7 @@
 
 ## API
 
+- 在嵌入式 Chromium 宿主中，挂载控件前调用 `installCssZoomGeometry(window)`。仅在旧版 CSS 缩放模式下将 `Element` 矩形归一到视口坐标。可以重复调用，标准浏览器保留两个原生方法。
 - `resolveAnchoredPosition` 在不访问 DOM 的情况下计算视口位置。
 - `positionAnchoredOverlay` 更新已打开面板的 CSS 自定义属性。
 - `showAnchoredOverlay` 打开面板、完成定位，并安装跟踪与关闭处理器。

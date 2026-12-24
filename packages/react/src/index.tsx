@@ -1,3 +1,4 @@
+export { scrollbarCriticalCss } from '@neoverse-ui/overlay-runtime';
 export {
   type ControlSurfacePreset,
   type GlassTier,
@@ -168,6 +169,7 @@ export {
   type UiBreadcrumbProps,
 } from './components/navigation/breadcrumb.js';
 export { UiDock, type UiDockProps } from './components/navigation/dock.js';
+export { useDockSelection } from './components/navigation/dock-selection.js';
 export {
   type NavigationIndicatorPlacement,
   UiNavigationItem,
@@ -246,6 +248,7 @@ export {
   UiTooltipSurface,
   type UiTooltipSurfaceProps,
 } from './components/overlays/tooltip-surface.js';
+export { useAnchoredTooltip } from './components/overlays/use-anchored-tooltip.js';
 export { UiCard, type UiCardProps } from './components/surfaces/card.js';
 export {
   type ControlSurfaceScale,

@@ -1,6 +1,53 @@
 import { expect, test } from '../../support/e2e';
 
 test.describe('declarative motion', () => {
+  test('outgoing content cannot take focus and fades without dimming its surface @desktop-baseline', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/frame?theme=light&lang=en#motion');
+    const toggle = page.locator('[data-motion-presence-toggle]');
+    const branch = page.locator('[data-contract-presence-content]');
+    const action = branch.getByRole('button', { includeHidden: true });
+    const preset = page.locator('[data-motion-presence-specimen="fade"]');
+    await page.locator('[data-motion-presence-grid]').evaluate((grid) => {
+      grid.style.setProperty('--neoverse-motion-exit-duration', '10s');
+    });
+    await toggle.click();
+    await expect(preset).toHaveAttribute('inert', '');
+    await expect(branch).toHaveAttribute('inert', '');
+    await action.focus();
+    await expect(action).not.toBeFocused();
+    const frame = await branch.evaluate((root) => {
+      const foreground = root.querySelectorAll('[data-neoverse-content-reveal]');
+      const opacity = Array.from(foreground, (node) => {
+        const fade = node
+          .getAnimations()
+          .find((animation) =>
+            (animation.effect as KeyframeEffect).getKeyframes().some((key) => 'opacity' in key),
+          );
+        if (!fade) throw new Error('Expected a foreground fade');
+        fade.pause();
+        fade.currentTime = Number(fade.effect?.getTiming().duration) / 2;
+        return Number(getComputedStyle(node).opacity);
+      });
+      return { surface: getComputedStyle(root).opacity, opacity };
+    });
+    expect(frame.surface).toBe('1');
+    expect(frame.opacity).toHaveLength(3);
+    for (const opacity of frame.opacity) {
+      expect(opacity).toBeGreaterThan(0);
+      expect(opacity).toBeLessThan(1);
+    }
+    await toggle.click();
+    await expect(branch).not.toHaveAttribute('inert');
+    await action.focus();
+    await expect(action).toBeFocused();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await toggle.click();
+    await expect(branch).toHaveCount(0, { timeout: 1000 });
+  });
+
   for (const adapter of ['Vue', 'React'] as const) {
     test(`${adapter}: native disclosure moves through intermediate heights in both directions`, async ({
       page,

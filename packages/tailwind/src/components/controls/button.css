@@ -107,15 +107,6 @@
       align-self: stretch;
     }
 
-    .ui-button:focus-visible:not([data-neoverse-focus-origin='pointer']) {
-      outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-      outline-offset: var(--neoverse-focus-ring-offset);
-    }
-
-    .ui-button[data-neoverse-focus-origin='pointer']:focus-visible {
-      outline: none;
-    }
-
     .ui-button:disabled,
     .ui-button[aria-disabled='true'] {
       cursor: not-allowed;
@@ -353,12 +344,6 @@
     @media (prefers-reduced-motion: reduce) {
       .ui-button {
         transition: none;
-      }
-    }
-
-    @media (forced-colors: active) {
-      .ui-button:focus-visible:not([data-neoverse-focus-origin='pointer']) {
-        outline-color: Highlight;
       }
     }
   }

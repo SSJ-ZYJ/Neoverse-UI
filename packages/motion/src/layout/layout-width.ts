@@ -23,6 +23,7 @@
  * the box height mid-animation.
  */
 
+import { cssTimeToMilliseconds } from '../foundation/css-time.js';
 import { motionRoles } from '../foundation/motion-tokens.js';
 import { prefersReducedMotion } from '../foundation/reduced-motion.js';
 
@@ -48,19 +49,6 @@ export interface LayoutWidthAnimation {
 }
 
 const defaultTolerance = 0.5;
-
-/**
- * Read a CSS time token. Unitless values only count when they are zero, so a
- * missing or malformed token resolves to `0` and the caller skips the motion.
- */
-function readTime(value: string): number {
-  const trimmed = value.trim();
-  const amount = Number.parseFloat(trimmed);
-  if (!Number.isFinite(amount) || amount < 0) return 0;
-  if (trimmed.endsWith('ms')) return amount;
-  if (trimmed.endsWith('s')) return amount * 1000;
-  return 0;
-}
 
 function computedStyleOf(element: Element): CSSStyleDeclaration | undefined {
   return typeof getComputedStyle === 'function' ? getComputedStyle(element) : undefined;
@@ -192,7 +180,7 @@ export function animateLayoutWidths(
       element,
       from: width,
       to: style.width,
-      duration: readTime(style.getPropertyValue(motionRoles.spatial.duration)),
+      duration: cssTimeToMilliseconds(style.getPropertyValue(motionRoles.spatial.duration)),
       easing: style.getPropertyValue(motionRoles.spatial.easing).trim(),
     });
   }
@@ -210,7 +198,7 @@ export function animateLayoutWidths(
     if (typeof element.animate !== 'function') continue;
     const delta = Number.parseFloat(to) - Number.parseFloat(from);
     if (!Number.isFinite(delta) || Math.abs(delta) < tolerance) continue;
-    if (duration <= 0) continue;
+    if (!Number.isFinite(duration) || duration <= 0) continue;
     pending.push({ element, from, to, duration, easing, expanding: delta > 0, restore: undefined });
   }
 

@@ -313,11 +313,6 @@ html[data-startup-persistent] [data-playground-startup] {
   }
 }
 
-.playground-explorer__section-toggle:focus-visible {
-  outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-  outline-offset: var(--neoverse-focus-ring-offset);
-}
-
 .playground-explorer__chevron {
   flex: none;
   transition: rotate var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);

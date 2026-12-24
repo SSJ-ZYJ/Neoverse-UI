@@ -7,6 +7,7 @@
  * preset they need, and this package decides how it moves.
  */
 
+export { cssTimeToMilliseconds } from './foundation/css-time.js';
 export type {
   MotionDistance,
   MotionDuration,
@@ -23,12 +24,18 @@ export { prefersReducedMotion } from './foundation/reduced-motion.js';
 export { syncCaretFlight } from './layout/caret-flight.js';
 export type { ControlSurfaceIndicatorOptions } from './layout/control-surface-indicator.js';
 export { attachControlSurfaceIndicator } from './layout/control-surface-indicator.js';
+export type { DockWidthMotion } from './layout/dock-width-motion.js';
+export { createDockWidthMotion } from './layout/dock-width-motion.js';
+export type { EdgeSpringScrollOptions } from './layout/edge-spring-scroll.js';
+export { attachEdgeSpringScroll } from './layout/edge-spring-scroll.js';
 export type {
   LayoutHandoffHandle,
   LayoutHandoffOptions,
   LayoutHandoffRect,
 } from './layout/layout-handoff.js';
 export {
+  attachLayoutHandoff,
+  cancelLayoutHandoff,
   captureLayoutHandoff,
   layoutHandoffAttribute,
   layoutHandoffResizeAttribute,
@@ -82,11 +89,17 @@ export {
 } from './particles/particle-dissolve.js';
 export type { DisclosureAnimation, DisclosureMotionOptions } from './presence/disclosure.js';
 export { animateDisclosure } from './presence/disclosure.js';
-export type { PresenceFallback, PresenceOrigin, PresenceVariant } from './presence/presence.js';
+export type {
+  PresenceExitOptions,
+  PresenceFallback,
+  PresenceOrigin,
+  PresenceVariant,
+} from './presence/presence.js';
 export {
   observePresenceExit,
   presenceAppearClassName,
   presenceClassNames,
+  presenceContentAttribute,
   presenceDataAttribute,
   presenceFallbackAttribute,
   presenceFallbacks,

@@ -165,9 +165,65 @@ with its original casing; an empty query lists all commands.
 
 ## Tooltip surface
 
-`UiTooltipSurface` paints the tooltip and its pointer. It renders content
-immediately, with no default animation. The caller owns visibility, positioning,
-`role="tooltip"`, and the trigger's `aria-describedby` relationship.
+Use `useAnchoredTooltip()` with `UiTooltipSurface` for a noninteractive hint.
+Bind `triggerProps` to one or more focusable elements and `tooltipProps` to one
+surface in the same document. The hook adds `role="tooltip"` and associates the
+surface with the active trigger without replacing existing `aria-describedby`
+IDs. Keep an accessible name on each trigger. For links or other interactive
+content inside the overlay, use `UiHoverCard` instead.
+
+```vue
+<script setup lang="ts">
+import { UiTooltipSurface, useAnchoredTooltip } from '@neoverse-ui/vue';
+
+const { activeTrigger, triggerProps, tooltipProps } = useAnchoredTooltip();
+</script>
+
+<template>
+  <button v-bind="triggerProps" type="button" data-hint="Select a file first" aria-disabled="true">
+    Export
+  </button>
+  <UiTooltipSurface v-bind="tooltipProps">{{ activeTrigger?.dataset.hint }}</UiTooltipSurface>
+</template>
+```
+
+```tsx
+import { UiTooltipSurface, useAnchoredTooltip } from '@neoverse-ui/react';
+
+function ExportAction() {
+  const { triggerProps, tooltipProps } = useAnchoredTooltip();
+  return (
+    <>
+      <button {...triggerProps} type="button" aria-disabled="true">Export</button>
+      <UiTooltipSurface {...tooltipProps}>Select a file first</UiTooltipSurface>
+    </>
+  );
+}
+```
+
+`activeTrigger` is the current element or `null` (a shallow ref in Vue).
+Pointer entry or focus shows the hint. Leaving a focused trigger keeps it
+visible; blur, Escape and `dismiss()` hide it without moving focus. Touch
+entry alone does not open it. An `aria-disabled` control can explain why an
+action is unavailable; a natively disabled button cannot receive keyboard focus.
+
+The surface follows scrolling, layout shifts and size changes. It wraps within
+the viewport and clipping ancestors, preferring the space above the trigger and
+flipping below when needed. A short scrollport with no room on either side
+permits vertical placement outside the scrollport. The hint closes when the
+trigger scrolls out of view or neither side fits the viewport. A manual popover
+escapes clipping in supporting browsers. For the fixed fallback inside a
+transformed or clipped host, put the surface in a body portal (`Teleport` in
+Vue, `createPortal` in React).
+
+`data-neoverse-overlay-side` reports `top` or `bottom`. The hook supplies
+`--neoverse-tooltip-anchor-x`, the trigger center measured from the left of
+the surface in local CSS pixels. `--ui-tooltip-arrow-left` controls the
+pointer center. Near an edge, the corners and pointer base narrow to keep
+the tip aligned with small triggers. No consumer measurements are needed.
+Without the hook, `UiTooltipSurface` paints
+immediately with a centered bottom pointer; the caller owns positioning,
+visibility and accessibility associations.
 
 For an optional entrance, apply the [shared Motion `fade` preset](../../packages/motion/README.md#presence-engine)
 to a child that contains the label, for example with `class="nv-appear"`

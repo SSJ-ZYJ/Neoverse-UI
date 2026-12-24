@@ -1,7 +1,156 @@
 import { expect, expectNoPageOverflow, test } from '../../support/e2e';
 import { switchToChinese } from '../../support/playground';
 
+for (const [adapter, url, selector, language] of [
+  [
+    'Vue',
+    '/frame?theme=light&lang=en&material=solid#dock',
+    '[data-dock-specimen="standard"] nav',
+    null,
+  ],
+  [
+    'React',
+    '/react-fixture?lang=en&material=solid',
+    '[data-parity-dock]',
+    '[data-react-adapter="UiSegmentedControl"]',
+  ],
+] as const) {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`${adapter} Dock follows translated links with motion preference ${reducedMotion}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto(url);
+      const dock = page.locator(selector);
+      const indicator = dock.locator('.ui-control-surface__indicator');
+      await expect(indicator).toHaveAttribute('data-ready', 'true');
+      await page.evaluate(() => document.fonts.ready);
+      const destination = dock.getByRole('link').nth(1);
+      await destination.click();
+      await expect(destination).toHaveAttribute('aria-current', 'page');
+      const width = () =>
+        destination.evaluate((item) => Number.parseFloat(getComputedStyle(item).width));
+      const before = await width();
+      const run = await dock.evaluateHandle((root) => {
+        const widths: Animation[] = [];
+        root.addEventListener(
+          'neoverse-motion-start',
+          () => {
+            for (const link of root.querySelectorAll('a')) {
+              for (const animation of link.getAnimations()) {
+                const effect = animation.effect;
+                if (!(effect instanceof KeyframeEffect) || !effect.getKeyframes()[0]?.width)
+                  continue;
+                animation.pause();
+                animation.currentTime = Number(effect.getTiming().duration) / 2;
+                widths.push(animation);
+              }
+            }
+          },
+          { once: true },
+        );
+        return widths;
+      });
+      await (language ? page.locator(language) : dock).getByRole('radio').last().click();
+      const moving = reducedMotion === 'no-preference';
+      const count = await run.evaluate((animations) => animations.length);
+      expect(count > 0).toBe(moving);
+      await expect(indicator).toHaveCSS('transition-duration', '0s');
+      const mid = await width();
+      expect(mid).toBeLessThan(before);
+      await expect
+        .poll(() =>
+          dock.evaluate((root) => {
+            const item = root.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+            const plate = root.querySelector('.ui-dock__selection')?.getBoundingClientRect();
+            if (!item || !plate) throw new Error('Missing Dock destination or selection');
+            return Math.max(Math.abs(item.left - plate.left), Math.abs(item.right - plate.right));
+          }),
+        )
+        .toBeLessThan(0.5);
+      if (moving) {
+        await run.evaluate((animations) => {
+          for (const animation of animations) animation.finish();
+        });
+        await expect(indicator).not.toHaveCSS('transition-duration', '0s');
+        expect(await width()).toBeLessThan(mid);
+      }
+      await run.dispose();
+    });
+  }
+}
+
 test.describe('layout size motion on cards and surfaces', () => {
+  test('component sizing changes animate outside independently managed motion stages', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/frame?theme=light&lang=en#foundation-motion-playground');
+    const sample = page.locator('[data-motion-size-sample="text"]');
+    await expect(sample).toBeVisible();
+    const attributes = [
+      'data-size',
+      'data-scale',
+      'data-density',
+      'data-compact',
+      'data-variant',
+      'data-surface',
+      'data-empty-state-variant',
+      'data-orientation',
+    ];
+    // Consumer CSS can change a box through a single attribute, without a class update.
+    await page.addStyleTag({
+      content: attributes
+        .map(
+          (name, index) =>
+            `:is([data-motion-size-sample], [data-motion-width-target])[${name}="expanded"] {
+              height: ${80 + index * 16}px;
+            }`,
+        )
+        .join('\n'),
+    });
+    const frames = await sample.evaluate(async (button, names) => {
+      if (!(button instanceof HTMLElement)) throw new Error('Missing sample button');
+      const card = document.querySelector<HTMLElement>('[data-motion-width-target]');
+      if (!card) throw new Error('Missing independent width group');
+      const measured = Promise.withResolvers<void>();
+      const observer = new ResizeObserver(() => measured.resolve());
+      observer.observe(button);
+      await measured.promise;
+      observer.disconnect();
+
+      const samples = [];
+      for (const name of names) {
+        const before = button.offsetHeight;
+        button.setAttribute(name, 'expanded');
+        card.setAttribute(name, 'expanded');
+        await Promise.resolve();
+        const animation = button
+          .getAnimations()
+          .find(
+            (entry) =>
+              entry.effect instanceof KeyframeEffect &&
+              entry.effect.getKeyframes().some((frame) => 'height' in frame),
+          );
+        if (!animation?.effect) throw new Error(`No height transition for ${name}`);
+        animation.pause();
+        animation.currentTime = Number(animation.effect.getComputedTiming().endTime) / 4;
+        const during = button.offsetHeight;
+        const independent = card.offsetHeight;
+        const finished = animation.finished;
+        animation.finish();
+        await finished;
+        samples.push({ before, during, after: button.offsetHeight, independent });
+      }
+      return samples;
+    }, attributes);
+    for (const { before, during, after, independent } of frames) {
+      expect(during).toBeGreaterThan(before);
+      expect(during).toBeLessThan(after);
+      expect(independent).toBe(after);
+    }
+  });
+
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     test(`the overview sample shrinks on language change with motion preference ${reducedMotion}`, async ({
       page,

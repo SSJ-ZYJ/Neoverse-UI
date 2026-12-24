@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261224-FA826121",
+  "kind": "enhancement",
+  "target": "UiPresence",
+  "summary": "presence 过渡自动 inert 退出分支并提供内容淡入契约",
+  "expected": "UiPresence / presence() 在过渡期间自动为离开分支设置 inert、为进入分支清除 inert，并提供统一的内容淡入标记或 CSS 变量（如 data-neoverse-content-reveal），避免消费端通过 :deep(.ui-empty-state__*) 触及 UI 内部子元素；同时提供隐藏标签页动画事件丢失时的 failsafe 选项。",
+  "acceptanceCriteria": [
+    "离开元素在过渡期间 inert，不接收指针与键盘交互；进入元素恢复可交互；过渡取消或中断时状态可恢复",
+    "消费端可通过公开属性或 CSS 变量为 UiEmptyState、UiCard 等子内容编排淡入，无需 :deep(.ui-*) 选择器",
+    "隐藏标签页或 prefers-reduced-motion 下不会卡住过渡状态",
+    "消费端可删除 5 处 @before-leave / @before-enter 的 inert 补丁及 :deep(.ui-empty-state__*) 规则"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "app/components/pulse/PulseSection.vue",
+      "framework": "vue",
+      "scenario": "加载态与数据态切换时离开分支必须 inert；当前 PulseSection 还需 deep 选中 UiEmptyState 内部节点以实现内容淡入"
+    }
+  ],
+  "createdAt": "2026-12-24T09:33:49.380Z",
+  "updatedAt": "2026-12-24T10:04:19.482Z",
+  "resolution": "UiPresence、Vue presence() 和共享内容标记支持离场 inert、取消恢复、内容揭示与超时清理。presence-runtime、declarative-motion 及 motion 浏览器用例通过。Neoverse 隔离副本去掉五处 inert 钩子及 EmptyState 内部选择器，实测项目预览骨架和贡献空态离场 inert，活动链接进入后可聚焦。"
+}

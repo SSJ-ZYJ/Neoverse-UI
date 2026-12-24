@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: e424fa85c9f7860437ff3bda47726670f4b469b3b9664e93077312d722cf6eca -->
+<!-- Source-SHA256: c74fca7f6d42a45c96868d4cabb904e9e65c0186305e173a284230518f139ef8 -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -30,6 +30,12 @@ bun add @neoverse-ui/motion
 ## 锚点滚动
 
 将 `.nv-scroll-smooth` 加到实际滚动的元素上；如果滚动的是文档视口，则加到 `html` 上。滚动区域嵌套时，为每个需要移动的区域添加该类。浏览器负责锚点滚动动画，保留原生对齐位置、键盘行为和历史记录。启用减少动态效果时，锚点立即跳转。
+
+## 横向滚动与边缘回弹
+
+`attachEdgeSpringScroll(scroller, content, options?)` 返回清理函数。在原生滚动容器与 `content` 之间放置固定的包裹层，设置 `width: max-content; min-width: 100%; overflow: clip`。滚动容器使用 `scroll-behavior: auto; user-select: none`。只有内层内容移动，拉伸不扩大滚动范围。减少动效模式下保留直接拖动，取消滑行和回弹。
+
+可调整 `dragThreshold`（6 px）、`edgeResistance`（0.28）、`edgeMax`（52 px）、`inertiaFriction`（每 16 ms 保留 0.92）和 `springFrequency`（每毫秒 0.012）。通过 `onPress` 停止自动对齐，通过 `onDragStart` 关闭悬停提示。
 
 ## Presence 引擎
 
@@ -114,6 +120,8 @@ const handle = reconcileLayoutHandoff(root, snapshot);
 - 其余残余位置偏移以叠加 `translate3d` 做 FLIP 滑行，并在结束后释放填充，不在极光玻璃表面外引入透明度层。
 - 未发生明显变化的盒子（在 `tolerance` 内，默认 1px）、减少动效或视口缩放时，自动跳过或干净取消。
 
+`attachLayoutHandoff(root, snapshot, options?)` 取消同一根节点上一次托管的交接，并在结束时释放句柄。调用 `cancelLayoutHandoff(root)` 可中断交接。`cssTimeToMilliseconds(value)` 解析以 `ms` 或 `s` 为单位的非负时长，包括 `.68s`，无效输入返回 `NaN`。
+
 ## 选中与导航指示器
 
 Motion 拥有选中底板与导航标记的框架无关几何计算：
@@ -187,7 +195,7 @@ const detach = attachLayoutSizeMotion(controlGroup);
   每次切换传入 `theme.current` 和 `theme.next`，使用解析后的配色标识。切回被快照覆盖的配色时，动画从当前进度原地反向，不重拍快照。控件可立即显示最新选择；反向收尾时，等快照重新盖住实时页面，再由回调应用目标配色。回调只负责应用配色。
   主题配色由快照统一过渡。回调新触发的颜色和阴影过渡会在实时页面露出前到达终点；已在运行的效果和布局动效不受影响。
 - `locale` 让旧界面淡出，露出更新后的界面。在同一渲染批次更新文案和 `document.documentElement.lang`；Vue 回调返回 `nextTick()`，React 在回调内通过 `flushSync` 提交状态。减少动效时直接更新；不支持 View Transition 时，主题回退到令牌颜色过渡，语言直接更新。
-- `attachLayoutSizeMotion` 对同一个元素的实际宽度和高度做动画。默认只观察带 `data-neoverse-size-motion` 的后代，可用 `targets` 指定范围，或用 `attributes` 指定触发尺寸变化的属性。默认观察 `class`、`style`、`hidden` 和内容更新。设置 `rootAttributesOnly: true` 仅观察根元素的指定属性，例如终端展开动画与流式输出相互独立时。卸载时解除观察；初次挂载、视口变化和原生拖拽缩放不播放动画。显式 `zoom` 档位可按 `spatial` 角色过渡。
+- `attachLayoutSizeMotion` 对同一个元素的实际宽度和高度做动画。默认只观察带 `data-neoverse-size-motion` 的后代，可用 `targets` 指定范围，用 `exclude` 排除匹配的子树。默认观察内容更新及 `class`、`style`、`hidden`、`data-size`、`data-scale`、`data-density`、`data-compact`、`data-variant`、`data-surface`、`data-empty-state-variant` 和 `data-orientation`。`attributes` 替换默认属性列表。设置 `rootAttributesOnly: true` 仅观察根元素的指定属性，例如终端展开动画与流式输出相互独立时。卸载时解除观察；初次挂载、视口变化和原生拖拽缩放不播放动画。显式 `zoom` 档位可按 `spatial` 角色过渡。
   紧凑标签可标记 `data-neoverse-size-motion-label`，也可用 `singleLineLabels` 指定选择器。控件尺寸或语言变化时，标签保持单行，只暂时裁切尚未容纳的文字。标签锁定只作用域各自最近的目标元素（`label.closest(targets) === element`），外层卡片或表面高度变化不会锁定未改尺寸的子控件标签；动画结束后按正常字号完整显示，不为其他译文占位。描述等本应换行的内容不要标记。没有紧凑标签的容器可设置 `singleLineLabels: false`。动画期间暂停尺寸观察，释放动画填充后恢复。折叠动画重复请求当前目标时复用正在运行的动画，直接更新状态时跳过布局测量。
 
 ### 避免双语控件换行

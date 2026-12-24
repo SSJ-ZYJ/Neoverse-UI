@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { attachControlSurfaceIndicator } from '@neoverse-ui/motion';
+import { attachControlSurfaceIndicator, createDockWidthMotion } from '@neoverse-ui/motion';
 import { focusElement } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass, type SurfaceRole } from '@neoverse-ui/tokens';
-import { computed, ref, useAttrs, useSlots, watchPostEffect } from 'vue';
+import { computed, onBeforeUnmount, ref, useAttrs, useSlots, watch, watchPostEffect } from 'vue';
 import type { ControlSurfaceProps } from '../../types';
 
 defineOptions({ inheritAttrs: false });
@@ -12,6 +12,7 @@ type ControlSurfaceCompositionProps = ControlSurfaceProps & {
   surfaceRole?: SurfaceRole;
   /** Move the active item background with the shared indicator in Dock. */
   navigationSelection?: boolean;
+  navigationWidthKey?: string | number | undefined;
 };
 
 const props = withDefaults(defineProps<ControlSurfaceCompositionProps>(), {
@@ -27,6 +28,16 @@ const slots = useSlots();
 const primary = ref<HTMLElement>();
 const indicator = ref<HTMLElement>();
 const indicatorReady = ref(false);
+if (props.navigationSelection) {
+  const widths = createDockWidthMotion();
+  const key = () => props.navigationWidthKey;
+  watch(key, (next, previous) => {
+    if (next === undefined || previous === undefined || !primary.value) widths.cancel();
+    else widths.capture(primary.value);
+  });
+  watch(key, widths.animate, { flush: 'post' });
+  onBeforeUnmount(widths.cancel);
+}
 watchPostEffect((onCleanup) => {
   indicatorReady.value = false;
   const group = primary.value;

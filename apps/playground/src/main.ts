@@ -1,9 +1,9 @@
 import {
+  attachLayoutHandoff,
   captureLayoutHandoff,
   prefersReducedMotion,
-  reconcileLayoutHandoff,
 } from '@neoverse-ui/motion';
-import { installFocusModality } from '@neoverse-ui/overlay-runtime';
+import { installCssZoomGeometry, installFocusModality } from '@neoverse-ui/overlay-runtime';
 import { createApp } from 'vue';
 import App from './app/App.vue';
 import { LabBoard, LabWorkspace } from './app/app-views';
@@ -13,6 +13,7 @@ import siteIconUrl from './assets/neoverse-site-icon.png';
 import { preloadLabRoute } from './features/catalogue/lab-modules';
 import { mountPlaygroundEffects } from './runtime/playground-effects';
 
+installCssZoomGeometry();
 installFocusModality(document);
 
 const favicon =
@@ -49,7 +50,7 @@ if (frameView) {
     root.after(startup);
   }
   app.mount(root);
-  reconcileLayoutHandoff(root, snapshot);
+  attachLayoutHandoff(root, snapshot);
 
   const finishStartup = () => {
     startup?.remove();

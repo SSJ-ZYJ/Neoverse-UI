@@ -24,6 +24,12 @@ For bottom navigation, set `layout="stacked"` on `UiDock` and pass the icon thro
 
 Vue `>=3.5 <4` is required as a peer dependency. Field and choice-control IDs use the [SSR-stable `useId` API introduced in Vue 3.5](https://blog.vuejs.org/posts/vue-3-5#useid). The shared Tailwind, Motion, Tokens, and Overlay Runtime layers are installed through the package dependency graph.
 
+For Nuxt 4.7 with Vite 8.4, import `neoverseUi` from `@neoverse-ui/vue/vite` and add `neoverseUi()` to `vite.plugins` to migrate the host's deprecated `css.devSourcemap` setting. Explicit `dev.sourcemap` choices win. Node can load the ESM packages directly; no UI transpilation, prebundle exclusion or Autoprefixer opt-out is required.
+
+Use `const { selected, navigate } = useDockSelection(activeRoute)` with a ref or getter. Bind `selected` to item state and call `navigate(id, () => router.push(path))` for ordinary clicks. Only the latest request can clear pending feedback. Bind `:width-motion-key="locale"` on `UiDock` for inline label changes.
+
+For a client-only `UiScrollbar`, inline `scrollbarCriticalCss` in the server head only when native rails are always hidden. Navigation and content growth refresh the rail without a route key.
+
 ## Public components
 
 `UiButton`, `UiIconButton`, `UiAction`, `UiBreadcrumb`, `UiNavigationItem`, `UiSegmentedControl`, `UiTableOfContents`, `UiSidebar`, `UiControlSurface`, `UiDock`, `UiSurface`, `UiCard`, `UiProse`, `UiCodeBlock`, `UiInput`, `UiSearchBox`, `UiTextarea`, `UiSelect`, `UiCheckbox`, `UiRadioGroup`, `UiSwitch`, `UiField`, `UiNumberInput`, `UiSlider`, `UiInputGroup`, `UiOTPInput`, `UiCombobox`, `UiMultiSelect`, `UiDatePicker`, `UiFileUpload`, `UiPopover`, `UiDialog`, `UiDrawer`, `UiToast`, `UiDropdownMenu`, `UiContextMenu`, `UiHoverCard`, `UiImagePreview`, `UiCommand`, `UiTable`, `UiDisclosure`, `UiTabs`, `UiAvatar`, `UiPagination`, `UiEmptyState`, `UiBadge`, `UiStatusIndicator`, `UiNotice`, `UiTooltipSurface`, `UiSkeleton`, `UiProgress`, `UiSpinner`, `UiTag`, `UiDivider`, `UiDataTable`, `UiTree`, `UiCarousel`, `UiScrollbar`, `UiScrollArea`, `UiPresence`, `UiReveal`, `UiStagger`, `UiCollapse`, `UiGrid`, `UiGridItem`, `UiSplitPane`, `UiStack`, `UiContainer`, `UiAppShell`, `UiTerminalSurface`, `UiTerminalLine`, `UiTerminalTranscript`, `UiTerminalPrompt`, `UiTerminalEcho`, `UiStatCard`, `UiTimeline` and `UiStepFlow` are exported from the package root.
@@ -32,7 +38,7 @@ Vue `>=3.5 <4` is required as a peer dependency. Field and choice-control IDs us
 
 Vue and React share the CSS-first layout primitives `UiGrid`, `UiGridItem`, `UiStack`, `UiContainer`, `UiSplitPane` and `UiAppShell`, plus the declarative motion wrappers `UiReveal`, `UiStagger` and `UiCollapse`. Both adapters also export `useScopedLayoutReflow`, `useSharedElementTransition` (with `sharedElementAttrs`) and `useLayoutWidthMotion`; see [architecture](../../docs/architecture/README.md#responsive-layout-primitives) and [Motion](../motion/README.md).
 
-`UiTooltipSurface` shows its material and content immediately. See [tooltip surface](../../docs/architecture/overlay-contract.md#tooltip-surface) for accessibility and optional motion composition.
+`useAnchoredTooltip()` binds `triggerProps` to the trigger and `tooltipProps` to a `UiTooltipSurface` shown while `activeTrigger` is set. See [tooltip surface](../../docs/architecture/overlay-contract.md#tooltip-surface) for placement and accessibility.
 
 `UiBadge` sizes `sm` / `md` / `lg` share `--neoverse-badge-font-family` and `--neoverse-badge-font-weight`. Their font sizes follow the shared label scale (13 / 14 / 16px at a 16px root); size-specific line heights and padding retain the existing geometry.
 
@@ -128,6 +134,8 @@ import { UiPresence, presence, staggerStyle } from '@neoverse-ui/vue';
 ```
 
 `UiPresence` retains its children through the shared exit animation, then unmounts, with a token-based timeout fallback. `presence(variant, origin?)` binds the shared preset attributes to native Vue transitions; `staggerStyle(index, options?)` sets entry delays for `TransitionGroup name="nv"` children. Presets, timing, and reduced-motion behavior belong to `@neoverse-ui/motion`.
+
+Leaving branches become inert. Set `failsafeMs` on `UiPresence` to bound the exit wait. Use `contentReveal` or `presence('fade', undefined, { contentReveal: true })` to fade only foreground nodes marked `data-neoverse-content-reveal`. `UiEmptyState` marks its content; mark the foreground inside a card yourself.
 
 ## Layout width motion
 

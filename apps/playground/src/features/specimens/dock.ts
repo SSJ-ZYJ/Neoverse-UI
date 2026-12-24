@@ -94,7 +94,13 @@ export const dock = defineSpecimen<DockProps, { destination: Destination }>()({
       h('div', { class: 'grid w-max min-w-full justify-items-center gap-3 text-center' }, [
         h(
           UiDock,
-          { ...props, class: 'shrink-0', 'aria-label': localize(copy.ariaLabel, locale) },
+          {
+            ...props,
+            widthMotionKey: locale,
+            'data-motion-width-stage': '',
+            class: 'shrink-0',
+            'aria-label': localize(copy.ariaLabel, locale),
+          },
           {
             default: () =>
               destinations.map(({ value, label, icon }) => {

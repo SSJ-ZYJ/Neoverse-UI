@@ -1,4 +1,4 @@
-import { acquireNativeScrollbarHiding } from '@neoverse-ui/overlay-runtime';
+import { acquireNativeScrollbarHiding, observeScrollbarLayout } from '@neoverse-ui/overlay-runtime';
 import { type HTMLAttributes, useEffect, useRef, useState } from 'react';
 
 export interface UiScrollbarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -19,7 +19,8 @@ export function UiScrollbar({
 }: UiScrollbarProps) {
   const track = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
-  const refresh = useRef<() => void>(() => undefined);
+  const refresh = useRef<(() => void) | null>(null);
+  const previousRefreshKey = useRef(refreshKey);
   const [state, setState] = useState({ visible: false, dragging: false, ratio: 1, progress: 0 });
   useEffect(() => {
     const trackNode = track.current;
@@ -37,8 +38,6 @@ export function UiScrollbar({
     let previousBehavior: string | undefined;
     let behaviorPriority = '';
     let hideTimer: ReturnType<typeof setTimeout> | undefined;
-    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
-    let frame = 0;
     let visible = false;
     const releaseNative = hideNative ? acquireNativeScrollbarHiding() : () => undefined;
     const metrics = () => {
@@ -165,16 +164,9 @@ export function UiScrollbar({
       );
       show();
     };
-    const queueUpdate = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(update);
-    };
-    refresh.current = () => {
-      clearTimeout(refreshTimer);
-      show();
-      refreshTimer = setTimeout(show, 1200);
-    };
+    refresh.current = show;
     show();
+    const stopObservingLayout = observeScrollbarLayout(show);
     window.addEventListener('scroll', show, { passive: true });
     window.addEventListener('resize', show);
     window.addEventListener('keydown', show);
@@ -186,18 +178,9 @@ export function UiScrollbar({
     thumbNode.addEventListener('pointerup', finish);
     thumbNode.addEventListener('pointercancel', finish);
     thumbNode.addEventListener('lostpointercapture', finish);
-    const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
-    resize?.observe(document.documentElement);
-    if (document.body) resize?.observe(document.body);
-    const mutation =
-      typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(queueUpdate);
-    if (document.body) mutation?.observe(document.body, { childList: true, subtree: true });
     return () => {
       clearTimeout(hideTimer);
-      clearTimeout(refreshTimer);
-      cancelAnimationFrame(frame);
-      resize?.disconnect();
-      mutation?.disconnect();
+      stopObservingLayout();
       restoreBehavior();
       releaseNative();
       window.removeEventListener('scroll', show);
@@ -213,12 +196,13 @@ export function UiScrollbar({
       thumbNode.removeEventListener('lostpointercapture', finish);
       if (activePointer !== undefined && thumbNode.hasPointerCapture?.(activePointer))
         thumbNode.releasePointerCapture(activePointer);
-      refresh.current = () => undefined;
+      refresh.current = null;
     };
   }, [autoHideMs, minThumbRatio, hideNative]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey is the consumer's explicit request to remeasure document layout.
   useEffect(() => {
-    refresh.current();
+    if (previousRefreshKey.current === refreshKey) return;
+    previousRefreshKey.current = refreshKey;
+    refresh.current?.();
   }, [refreshKey]);
   return (
     <div

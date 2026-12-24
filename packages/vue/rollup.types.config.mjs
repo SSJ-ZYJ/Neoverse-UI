@@ -1,9 +1,10 @@
 import { dts } from 'rollup-plugin-dts';
 
 export default {
-  input: 'dist/types/index.d.ts',
+  input: { index: 'dist/types/index.d.ts', vite: 'dist/types/vite.d.ts' },
   output: {
-    file: 'dist/index.d.ts',
+    dir: 'dist',
+    entryFileNames: '[name].d.ts',
     format: 'es',
     sourcemap: true,
   },

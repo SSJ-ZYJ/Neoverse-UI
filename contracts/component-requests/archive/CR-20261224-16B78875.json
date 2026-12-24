@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261224-16B78875",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/build",
+  "summary": "规范发布产物以消除消费端构建配置 workaround",
+  "expected": "发布包使用带显式扩展名的 ESM 相对导入、可被 Tailwind 4 / Autoprefixer 管线接受的 CSS 特性查询，以及一致的 dev sourcemap 语义，使消费端无需 build.transpile、vite.optimizeDeps.exclude、autoprefixer:false 与自定义 Vite CSS sourcemap 兼容插件。",
+  "acceptanceCriteria": [
+    "开发 SSR 下不转译 @neoverse-ui/* 包即可解析全部相对导入",
+    "Vite 预打包不会因 ui:sync 或版本更新而固定旧版 @neoverse-ui/vue 副本",
+    "Disclosure 的 @supports (interpolate-size: ...) 与 selector(::details-content) 在开启 Autoprefixer 的生产 PostCSS 管线中不被破坏",
+    "消费端 nuxt.config.ts 可移除 neoverse:css-dev-sourcemap 兼容插件及 4 项 UI 专属构建例外"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "nuxt.config.ts",
+      "framework": "vue",
+      "scenario": "Nuxt 4.7 / Vite 8.4 / Tailwind 4 组合下需要 4 处配置规避 UI 产物的 extensionless ESM 导入、预打包缓存、CSS 特性查询与 devSourcemap 兼容问题"
+    }
+  ],
+  "createdAt": "2026-12-24T09:33:51.612Z",
+  "updatedAt": "2026-12-24T10:04:18.597Z",
+  "resolution": "保留显式 ESM 路径与 ui:sync 失效机制，修正 Tailwind Disclosure 特性查询，提供 @neoverse-ui/vue/vite 的 neoverseUi() 接管 Nuxt 旧设置。vite.test.ts、sync-consumer.test.ts 与八包校验通过。Neoverse 隔离副本移除四项例外，Node 导入、Nuxt 四路由 SSR 和生产 CSS 校验通过，file: 同步实际清除了陈旧 Vite client/deps 并加载新定位代码。"
+}

@@ -315,6 +315,54 @@ describe('attachLayoutSizeMotion', () => {
     detach();
   });
 
+  test('an ignored subtree neither resizes its parent nor locks labels on an outer resize', () => {
+    const { view, root, card, button, label } = setupTree();
+    button.setAttribute('data-size-motion-ignore', '');
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement, {
+      exclude: '[data-size-motion-ignore]',
+    });
+    view.emitResize([card, button]);
+
+    card.offsetHeight = 260;
+    button.offsetWidth = 140;
+    view.emitMutation(label);
+    expect(card.animations).toHaveLength(0);
+    view.emitMutation(root);
+    expect(card.animations).toHaveLength(1);
+    expect(button.animations).toHaveLength(0);
+    expect(label.animations).toHaveLength(0);
+    detach();
+  });
+
+  test('an opt-out during a resize releases the whole subtree and its labels', () => {
+    const { view, root, card, button, label } = setupTree();
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement, {
+      exclude: '[data-compact]',
+    });
+    view.emitResize([card, button]);
+    button.offsetWidth = 140;
+    view.emitMutation(button);
+    card.setAttribute('data-compact', '');
+    view.emitMutation(card);
+    expect(button.animations[0]?.canceled).toBe(1);
+    expect(label.animations[0]?.canceled).toBe(1);
+    detach();
+  });
+
+  test('root-only changes resize controls but leave excluded labels alone', () => {
+    const { view, root, button, label } = setupTree();
+    label.setAttribute('data-size-motion-ignore', '');
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement, {
+      rootAttributesOnly: true,
+      exclude: '[data-size-motion-ignore]',
+    });
+    button.offsetWidth = 140;
+    view.emitMutation(root);
+    expect(button.animations).toHaveLength(1);
+    expect(label.animations).toHaveLength(0);
+    detach();
+  });
+
   test('skips size animations under prefers-reduced-motion', () => {
     const { view, root, card } = setupTree();
     view.reducedMotion = true;

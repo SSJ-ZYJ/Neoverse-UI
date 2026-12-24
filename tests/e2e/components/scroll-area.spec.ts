@@ -1,3 +1,4 @@
+import { scrollbarCriticalCss } from '../../../packages/overlay-runtime/src/index';
 import { expect, test } from '../../support/e2e';
 import { chooseOption, showInspector } from '../../support/playground';
 
@@ -122,6 +123,98 @@ for (const adapter of ['Vue', 'React'] as const) {
     await expect(viewport).toHaveCSS('mask-image', 'none');
   });
 }
+
+test('A client-only document rail preserves the usable width of the first paint', async ({
+  page,
+}) => {
+  await page.route('**/frame?*', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text())
+      .replace(
+        '</head>',
+        `<style>${scrollbarCriticalCss} body { min-height: 200vh; }</style></head>`,
+      )
+      .replace(
+        '</body>',
+        `<script>
+          const root = document.documentElement;
+          document.body.dataset.initialWidth = root.clientWidth;
+          document.body.dataset.initialRail = getComputedStyle(root).scrollbarWidth;
+        </script></body>`,
+      );
+    await route.fulfill({ response, body });
+  });
+  await page.goto('/frame?theme=light&lang=en#scrollbar');
+  await expect(page.locator('[data-ui-scrollbar-fixture]')).toBeAttached();
+  await expect(page.locator('body')).toHaveAttribute('data-initial-rail', 'none');
+  const width = await page.evaluate(() => document.documentElement.clientWidth);
+  await expect(page.locator('body')).toHaveAttribute('data-initial-width', String(width));
+});
+
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(javaScriptEnabled ? 'Without hydration' : 'Without scripting', () => {
+    test.use({ javaScriptEnabled });
+    test('Readers can still scroll past the first screen with the keyboard', async ({ page }) => {
+      // Headless Firefox can hide native scrollbars even on an unstyled page.
+      const root = page.locator('html');
+      const nativeWidth = await root.evaluate((node) => getComputedStyle(node).scrollbarWidth);
+      await page.setContent(
+        `<!doctype html><style>${scrollbarCriticalCss}</style><main style="height:300vh"></main>`,
+      );
+      expect(await page.evaluate(() => matchMedia('(scripting: enabled)').matches)).toBe(
+        javaScriptEnabled,
+      );
+      await expect(root).toHaveCSS('scrollbar-width', javaScriptEnabled ? 'none' : nativeWidth);
+      await page.keyboard.press('PageDown');
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    });
+  });
+}
+
+for (const adapter of ['Vue', 'React'] as const) {
+  test(`${adapter}: the document rail returns at the correct position after content grows`, async ({
+    page,
+  }) => {
+    await page.goto(
+      adapter === 'Vue'
+        ? '/frame?theme=light&lang=en#scrollbar'
+        : '/react-fixture?theme=light&lang=en&contract-fixtures=1',
+    );
+    const track = page.locator('[data-ui-scrollbar-fixture], [data-react-adapter="UiScrollbar"]');
+    const thumb = track.locator('.ui-scrollbar__thumb');
+    await expect(thumb).toBeAttached();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      window.scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' });
+    });
+    await expect(track).toHaveAttribute('data-visible', 'true');
+    await expect(track).toHaveAttribute('data-visible', 'false');
+    const before = await thumb.evaluate((element) => element.getBoundingClientRect().top);
+    await page.evaluate(() => {
+      document.body.style.paddingBlockEnd = '200vh';
+    });
+    await expect(track).toHaveAttribute('data-visible', 'true');
+    await expect
+      .poll(() => thumb.evaluate((element) => element.getBoundingClientRect().top))
+      .toBeLessThan(before);
+  });
+}
+
+test('Readers navigating to a page of the same height see the document rail again', async ({
+  page,
+}) => {
+  await page.goto('/frame?theme=light&lang=en#scrollbar');
+  const track = page.locator('[data-ui-scrollbar-fixture]');
+  await expect(track).toHaveAttribute('data-visible', 'false');
+  await page.locator('[data-scrollbar-fixture-surface] ol').evaluate((list) => {
+    const url = new URL(location.href);
+    url.searchParams.set('page', '2');
+    history.pushState(null, '', url);
+    if (!list.firstElementChild) throw new Error('The page has no rows');
+    list.append(list.firstElementChild);
+  });
+  await expect(track).toHaveAttribute('data-visible', 'true');
+});
 
 for (const direction of ['ltr', 'rtl'] as const) {
   test(`Scroll area softens both axes as content scrolls in ${direction.toUpperCase()}`, async ({

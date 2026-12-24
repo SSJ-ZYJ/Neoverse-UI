@@ -9,6 +9,12 @@
  * before the first owner mounted keeps it.
  */
 
+/** Inline in the SSR head for shells that always hide native rails, even with a client-only UiScrollbar */
+export const scrollbarCriticalCss = `@media (scripting: enabled) {
+  html, body { scrollbar-width: none; }
+  html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+}`;
+
 const owners = new Map<HTMLElement, { count: number; original: boolean }>();
 
 function resolveTargets(): HTMLElement[] {

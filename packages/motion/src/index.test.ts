@@ -96,7 +96,8 @@ test('exposes the shared presence contract', () => {
   expect(presenceLayerClassName).toBe('nv-presence');
 });
 
-test('presence exits finish only after all current vanish animations settle', () => {
+test('presence exits finish only after all current vanish animations settle', async () => {
+  const browser = new Window();
   const short = Object.assign(new EventTarget(), {
     animationName: presenceVanishClassName,
     playState: 'running',
@@ -106,15 +107,48 @@ test('presence exits finish only after all current vanish animations settle', ()
     playState: 'running',
   });
   const finished = { animationName: presenceVanishClassName, playState: 'finished' };
-  const element = { getAnimations: () => [short, long, finished] } as unknown as Element;
+  const element = browser.document.createElement('div') as unknown as Element;
+  Object.defineProperty(element, 'getAnimations', { value: () => [short, long, finished] });
   let exits = 0;
   observePresenceExit(element, () => exits++);
 
   short.dispatchEvent(new Event('finish'));
   short.dispatchEvent(new Event('cancel'));
   expect(exits).toBe(0);
+  expect(element.hasAttribute('inert')).toBe(true);
   long.dispatchEvent(new Event('cancel'));
   expect(exits).toBe(1);
+  expect(element.hasAttribute('inert')).toBe(false);
+  await browser.happyDOM.close();
+});
+
+test('presence skips hidden and reduced-motion exits without touching existing inert', async () => {
+  const browser = new Window();
+  const element = browser.document.createElement('div') as unknown as Element;
+  element.setAttribute('inert', '');
+  const exit = Object.assign(new EventTarget(), {
+    animationName: presenceVanishClassName,
+    playState: 'running',
+  });
+  Object.defineProperty(element, 'getAnimations', { value: () => [exit] });
+  let exits = 0;
+  try {
+    const dispose = observePresenceExit(element, () => exits++);
+    dispose?.();
+    expect(element.hasAttribute('inert')).toBe(true);
+    let reduced = true;
+    Object.defineProperty(browser, 'matchMedia', { value: () => ({ matches: reduced }) });
+    observePresenceExit(element, () => exits++);
+    expect(exits).toBe(1);
+    reduced = false;
+    Object.defineProperty(browser.document, 'hidden', { value: true });
+    observePresenceExit(element, () => exits++);
+    expect(exits).toBe(2);
+    exit.dispatchEvent(new Event('finish'));
+    expect(exits).toBe(2);
+  } finally {
+    await browser.happyDOM.close();
+  }
 });
 
 test('exposes the travel distance tokens', () => {

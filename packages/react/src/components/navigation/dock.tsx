@@ -21,6 +21,8 @@ export interface UiDockProps extends Omit<HTMLAttributes<HTMLElement>, 'children
   edgeMode?: SurfaceEdgeMode;
   shape?: 'rounded' | 'pill';
   navigationIndicator?: boolean;
+  /** Change with the labels to animate noncompact inline navigation widths */
+  widthMotionKey?: string | number;
   trailing?: ReactNode;
   children?: ReactNode;
 }
@@ -36,6 +38,7 @@ export function UiDock({
   edgeMode = 'auto',
   shape = 'rounded',
   navigationIndicator = true,
+  widthMotionKey,
   trailing,
   children,
   className,
@@ -52,6 +55,7 @@ export function UiDock({
       edgeMode={edgeMode}
       data-shape={shape}
       navigationIndicator={navigationIndicator}
+      navigationWidthKey={compact || layout === 'stacked' ? undefined : widthMotionKey}
       navigationSelection
       trailing={trailing}
       className={mergeClassNames(

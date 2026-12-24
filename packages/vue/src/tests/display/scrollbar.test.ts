@@ -57,6 +57,34 @@ describe('UiScrollbar', () => {
     expect(root.classList).not.toContain('ui-scrollbar-target');
   });
 
+  it('reveals and resizes a hidden rail when asynchronous page content grows', async () => {
+    const root = document.documentElement;
+    const originalHeight = Object.getOwnPropertyDescriptor(root, 'scrollHeight');
+    let height = window.innerHeight;
+    Object.defineProperty(root, 'scrollHeight', { configurable: true, get: () => height });
+    const wrapper = mount(UiScrollbar, {
+      attachTo: document.body,
+      props: { autoHideMs: 0 },
+    });
+    try {
+      await nextTick();
+      expect(wrapper.attributes('data-visible')).toBe('false');
+      const page = document.createElement('main');
+      height = window.innerHeight * 4;
+      document.body.append(page);
+      await vi.waitFor(() => expect(wrapper.attributes('data-visible')).toBe('true'));
+      expect(wrapper.get('.ui-scrollbar__thumb').attributes('style')).toContain('height: 25%');
+
+      height = window.innerHeight;
+      page.remove();
+      await vi.waitFor(() => expect(wrapper.attributes('data-visible')).toBe('false'));
+    } finally {
+      wrapper.unmount();
+      if (originalHeight) Object.defineProperty(root, 'scrollHeight', originalHeight);
+      else Reflect.deleteProperty(root, 'scrollHeight');
+    }
+  });
+
   it('maps thumb dragging and track jumps to document scrolling', async () => {
     const root = document.documentElement;
     Object.defineProperty(root, 'scrollHeight', { configurable: true, value: 1600 });

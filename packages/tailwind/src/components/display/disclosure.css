@@ -154,7 +154,7 @@
     }
   }
 
-  @supports (interpolate-size: allow-keywords) and (selector(::details-content)) {
+  @supports selector(::details-content) and (interpolate-size: allow-keywords) {
     :where(.ui-disclosure, .neoverse-prose details, details.nv-disclosure)::details-content {
       interpolate-size: allow-keywords;
       block-size: 0;

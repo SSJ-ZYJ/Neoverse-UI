@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { acquireNativeScrollbarHiding } from '@neoverse-ui/overlay-runtime';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
+import { acquireNativeScrollbarHiding, observeScrollbarLayout } from '@neoverse-ui/overlay-runtime';
+import { computed, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
 import type { ScrollbarProps } from '../../types';
 
 defineOptions({ inheritAttrs: false });
@@ -23,11 +23,7 @@ const dragOffset = ref(0);
 
 let scrollElement: HTMLElement | null = null;
 let hideTimer: number | undefined;
-let refreshTimer: number | undefined;
-let mutationFrame: number | undefined;
-let layoutObserver: ResizeObserver | undefined;
-let contentObserver: MutationObserver | undefined;
-let refreshNeedsReveal = false;
+let stopObservingLayout: (() => void) | undefined;
 let hovering = false;
 let activePointer: number | undefined;
 let previousScrollBehavior: string | undefined;
@@ -252,50 +248,12 @@ function onTrackPointerDown(event: PointerEvent) {
   show();
 }
 
-function syncLayout() {
-  update();
-  if (refreshNeedsReveal && hasScrollableContent.value) {
-    refreshNeedsReveal = false;
-    show();
-  }
-}
-
-function refreshAfterChange() {
-  refreshNeedsReveal = true;
-  if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
-  void nextTick(() => {
-    syncLayout();
-    refreshTimer = window.setTimeout(() => {
-      refreshTimer = undefined;
-      syncLayout();
-      show();
-    }, 1200);
-  });
-}
-
-function queueLayoutSync() {
-  if (mutationFrame !== undefined) return;
-  mutationFrame = window.requestAnimationFrame(() => {
-    mutationFrame = undefined;
-    syncLayout();
-  });
-}
-
-function onScroll() {
+function refresh() {
   update();
   show();
 }
 
-function onResize() {
-  syncLayout();
-  show();
-}
-
-function onKeydown() {
-  show();
-}
-
-watch(() => props.refreshKey, refreshAfterChange);
+watch(() => props.refreshKey, refresh, { flush: 'post' });
 watch(
   () => props.hideNative,
   (hideNative) => {
@@ -306,34 +264,20 @@ watch(
 onMounted(() => {
   scrollElement = resolveScrollElement();
   setNativeScrollbarHidden(props.hideNative);
-  syncLayout();
-  show();
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onResize);
-  window.addEventListener('keydown', onKeydown);
-
-  if (typeof ResizeObserver !== 'undefined') {
-    layoutObserver = new ResizeObserver(syncLayout);
-    layoutObserver.observe(document.documentElement);
-    if (document.body) layoutObserver.observe(document.body);
-  }
-  if (typeof MutationObserver !== 'undefined' && document.body) {
-    contentObserver = new MutationObserver(queueLayoutSync);
-    contentObserver.observe(document.body, { childList: true, subtree: true });
-  }
+  refresh();
+  stopObservingLayout = observeScrollbarLayout(refresh);
+  window.addEventListener('scroll', refresh, { passive: true });
+  window.addEventListener('resize', refresh);
+  window.addEventListener('keydown', show);
 });
 
 onBeforeUnmount(() => {
   if (dragging.value) setInstantScroll(false);
   if (hideTimer !== undefined) window.clearTimeout(hideTimer);
-  if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
-  if (mutationFrame !== undefined) window.cancelAnimationFrame(mutationFrame);
-  layoutObserver?.disconnect();
-  contentObserver?.disconnect();
-  window.removeEventListener('scroll', onScroll);
-  window.removeEventListener('resize', onResize);
-  window.removeEventListener('keydown', onKeydown);
+  stopObservingLayout?.();
+  window.removeEventListener('scroll', refresh);
+  window.removeEventListener('resize', refresh);
+  window.removeEventListener('keydown', show);
   setNativeScrollbarHidden(false);
   scrollElement = null;
 });

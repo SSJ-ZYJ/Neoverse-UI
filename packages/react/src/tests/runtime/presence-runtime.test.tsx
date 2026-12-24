@@ -78,6 +78,7 @@ test('UiPresence stays visible until its registered exit finishes', async () => 
     const leaving = presence(container);
     expect(leaving).toBe(mounted);
     expect(leaving?.className).toContain('nv-vanish');
+    expect(leaving?.hasAttribute('inert')).toBe(true);
 
     await act(async () => {
       const BrowserEvent = browser.Event as unknown as typeof Event;
@@ -107,9 +108,12 @@ test('a re-open during the exit cancels the departure without remounting', async
     });
     const mounted = presence(container);
     if (!mounted) throw new Error('The fixture must render the presence region');
-    const firstExit = cssAnimation(presenceVanishClassName);
+    const interrupted = Promise.withResolvers<void>();
+    const firstExit = Object.assign(cssAnimation(presenceVanishClassName), {
+      finished: interrupted.promise,
+    });
     const secondExit = cssAnimation(presenceVanishClassName);
-    let exit = firstExit;
+    let exit: EventTarget = firstExit;
     registerAnimations(mounted, () => [exit]);
 
     await act(async () => root?.render(<Fixture show={false} />));
@@ -118,17 +122,44 @@ test('a re-open during the exit cancels the departure without remounting', async
     await act(async () => root?.render(<Fixture show />));
     expect(presence(container)).toBe(mounted);
     expect(presence(container)?.className).not.toContain('nv-vanish');
+    expect(mounted.hasAttribute('inert')).toBe(false);
     expect(presence(container)?.className).toContain('nv-appear');
 
     exit = secondExit;
     await act(async () => root?.render(<Fixture show={false} />));
     await act(async () => {
       firstExit.dispatchEvent(new Event('cancel'));
+      interrupted.reject(new Error('Interrupted exit'));
     });
     expect(presence(container)).toBe(mounted);
+    expect(mounted.hasAttribute('inert')).toBe(true);
 
     await act(async () => {
       secondExit.dispatchEvent(new Event('cancel'));
+    });
+    expect(presence(container)).toBeNull();
+  } finally {
+    await restore(root);
+  }
+});
+
+test('a hidden document retires the inert branch even without an animation event', async () => {
+  const { browser, container, restore } = installBrowser();
+  let root: Root | undefined;
+  try {
+    await act(async () => {
+      root = createRoot(container as unknown as Element);
+      root.render(<Fixture show />);
+    });
+    const mounted = presence(container);
+    if (!mounted) throw new Error('The fixture must render the presence region');
+    registerAnimations(mounted, () => [cssAnimation(presenceVanishClassName)]);
+
+    await act(async () => root?.render(<Fixture show={false} />));
+    expect(mounted.hasAttribute('inert')).toBe(true);
+    await act(async () => {
+      Object.defineProperty(browser.document, 'hidden', { value: true });
+      browser.document.dispatchEvent(new browser.Event('visibilitychange'));
     });
     expect(presence(container)).toBeNull();
   } finally {

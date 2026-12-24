@@ -49,6 +49,12 @@ needs to move. The browser animates native fragment navigation without changing
 anchor alignment, keyboard behavior, or history. Reduced motion keeps the jump
 immediate.
 
+## Horizontal edge scrolling
+
+`attachEdgeSpringScroll(scroller, content, options?)` returns a cleanup function. Put `content` inside a stationary `width: max-content; min-width: 100%; overflow: clip` wrapper inside the native scroller. Set `scroll-behavior: auto; user-select: none` on the scroller. Only the inner content translates; stretching does not extend the scroll range. Reduced motion retains direct dragging without coasting or spring travel.
+
+Tune `dragThreshold` (6 px), `edgeResistance` (0.28), `edgeMax` (52 px), `inertiaFriction` (0.92 per 16 ms) and `springFrequency` (0.012 per ms). Use `onPress` to stop automatic alignment and `onDragStart` to dismiss hover feedback.
+
 ## Presence engine
 
 Pick a preset, and elements arrive and leave along the same path — an exit is
@@ -190,6 +196,8 @@ const handle = reconcileLayoutHandoff(root, snapshot);
 - Unchanged boxes (within `tolerance`, 1px by default), reduced motion, or
   viewport resize skip or cancel the run cleanly.
 
+`attachLayoutHandoff(root, snapshot, options?)` cancels the previous managed run on that root and releases the handle when it settles. Call `cancelLayoutHandoff(root)` to interrupt it. `cssTimeToMilliseconds(value)` parses nonnegative CSS durations in `ms` or `s`, including `.68s`, and returns `NaN` for invalid input.
+
 ## Selection and navigation indicators
 
 Motion owns the framework-neutral geometry for moving selection plates and
@@ -324,9 +332,11 @@ const detach = attachLayoutSizeMotion(controlGroup);
   without View Transitions, the theme falls back to a token color transition
   and the language updates directly.
 - `attachLayoutSizeMotion` animates the actual `width` and `height` of the same
-  elements. Pass `targets` to select a scoped group, and `attributes` when
-  data attributes drive its sizes. The default watches `class`, `style`, and
-  `hidden`, plus content changes. Use `rootAttributesOnly: true` to observe only
+  elements. Use `targets` for a scoped group and `exclude` to omit matching
+  subtrees. The default watches content, `class`, `style`, `hidden`, `data-size`,
+  `data-scale`, `data-density`, `data-compact`, `data-variant`, `data-surface`,
+  `data-empty-state-variant` and `data-orientation`. `attributes` replaces the
+  attribute list. Use `rootAttributesOnly: true` to observe only
   the root attributes, for example when a terminal expands independently of
   streaming output. Keep the group small, use stable DOM nodes,
   and detach on unmount. New elements, viewport resizes, and native resize

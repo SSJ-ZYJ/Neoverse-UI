@@ -1,3 +1,4 @@
+export { scrollbarCriticalCss } from '@neoverse-ui/overlay-runtime';
 export {
   type GlassTier,
   getSurfaceClass,
@@ -81,6 +82,7 @@ export { default as UiCollapse } from './components/motion/UiCollapse.vue';
 export { default as UiPresence } from './components/motion/UiPresence.vue';
 export { default as UiReveal } from './components/motion/UiReveal.vue';
 export { default as UiStagger } from './components/motion/UiStagger.vue';
+export { useDockSelection } from './components/navigation/dock-selection';
 export { default as UiBreadcrumb } from './components/navigation/UiBreadcrumb.vue';
 export { default as UiDock } from './components/navigation/UiDock.vue';
 export { default as UiNavigationItem } from './components/navigation/UiNavigationItem.vue';
@@ -101,6 +103,7 @@ export { default as UiImagePreview } from './components/overlays/UiImagePreview.
 export { default as UiPopover } from './components/overlays/UiPopover.vue';
 export { default as UiToast } from './components/overlays/UiToast.vue';
 export { default as UiTooltipSurface } from './components/overlays/UiTooltipSurface.vue';
+export { useAnchoredTooltip } from './components/overlays/useAnchoredTooltip';
 export { default as UiCard } from './components/surfaces/UiCard.vue';
 export { default as UiControlSurface } from './components/surfaces/UiControlSurface.vue';
 export { default as UiScrollArea } from './components/surfaces/UiScrollArea.vue';

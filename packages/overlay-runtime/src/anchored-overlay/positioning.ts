@@ -1,4 +1,5 @@
 import { isOverlayOpen, supportsPopover } from './popover-state.js';
+import { fitTooltip, readTooltipBoundary } from './tooltip-layout.js';
 import type {
   AnchoredOverlayOptions,
   AnchoredPosition,
@@ -9,15 +10,20 @@ export function resolveAnchoredPosition({
   trigger,
   overlayWidth,
   overlayHeight,
+  boundary,
   viewport,
   gap,
   placement = 'auto',
 }: ResolveAnchoredPositionOptions): AnchoredPosition {
   const normalizedGap = Math.max(0, gap);
-  const maxLeft = Math.max(normalizedGap, viewport.width - overlayWidth - normalizedGap);
-  const maxTop = Math.max(normalizedGap, viewport.height - overlayHeight - normalizedGap);
-  const clampLeft = (value: number) => Math.min(Math.max(value, normalizedGap), maxLeft);
-  const clampTop = (value: number) => Math.min(Math.max(value, normalizedGap), maxTop);
+  const minLeft = (boundary?.left ?? 0) + normalizedGap;
+  const minTop = (boundary?.top ?? 0) + normalizedGap;
+  const right = boundary?.right ?? viewport.width;
+  const bottom = boundary?.bottom ?? viewport.height;
+  const maxLeft = Math.max(minLeft, right - overlayWidth - normalizedGap);
+  const maxTop = Math.max(minTop, bottom - overlayHeight - normalizedGap);
+  const clampLeft = (value: number) => Math.min(Math.max(value, minLeft), maxLeft);
+  const clampTop = (value: number) => Math.min(Math.max(value, minTop), maxTop);
 
   if (placement === 'left-start' || placement === 'left-end') {
     const left = clampLeft(trigger.left - overlayWidth - normalizedGap);
@@ -39,8 +45,8 @@ export function resolveAnchoredPosition({
         : trigger.left;
   const left = clampLeft(preferredLeft);
 
-  const spaceBelow = viewport.height - trigger.bottom - normalizedGap;
-  const spaceAbove = trigger.top - normalizedGap;
+  const spaceBelow = bottom - trigger.bottom - normalizedGap;
+  const spaceAbove = trigger.top - minTop;
   const opensAbove =
     placement === 'top-start' ||
     placement === 'top' ||
@@ -120,7 +126,7 @@ export function resolveEffectiveScale(
 // clamp it (mobile emulation, or any layout viewport that is allowed to
 // expand). The root element's client box is the nominal layout viewport and
 // keeps fixed-position coordinates and their clamps in the same space.
-function resolveLayoutViewportSize(view: Window): { width: number; height: number } {
+export function resolveLayoutViewportSize(view: Window): { width: number; height: number } {
   const root = view.document.documentElement;
   return {
     width: Math.min(view.innerWidth, root.clientWidth || view.innerWidth),
@@ -198,6 +204,7 @@ export function positionAnchoredOverlay({
   inlineSizeVariable,
   matchTriggerWidth = false,
   placement = 'auto',
+  tooltip,
   fallbackOpenClass,
 }: AnchoredOverlayOptions): void {
   if (!isOverlayOpen(overlay, fallbackOpenClass)) return;
@@ -227,17 +234,40 @@ export function positionAnchoredOverlay({
     overlay.style.setProperty(inlineSizeVariable, `${triggerRect.width / effectiveZoom}px`);
   }
 
-  // Layout dimensions do not include CSS zoom, unlike the viewport and trigger rect.
-  const overlayWidth = overlay.offsetWidth * effectiveZoom;
-  const overlayHeight = overlay.offsetHeight * effectiveZoom;
+  const viewport = resolveLayoutViewportSize(view);
+  const boundary = tooltip && trigger && readTooltipBoundary(trigger, view, viewport);
+  if (boundary && tooltip) {
+    const side = fitTooltip(overlay, triggerRect, boundary, viewport, gap, effectiveZoom);
+    if (!side) {
+      tooltip.onHidden();
+      return;
+    }
+    placement = side;
+  }
+  // A tooltip has no entrance transform. Keep its fractional width so a
+  // pointer on a tiny edge trigger uses the same coordinates as the plate.
+  const overlayWidth = tooltip
+    ? overlay.getBoundingClientRect().width
+    : overlay.offsetWidth * effectiveZoom;
   const position = resolveAnchoredPosition({
     trigger: triggerRect,
     overlayWidth,
-    overlayHeight,
-    viewport: resolveLayoutViewportSize(view),
+    overlayHeight: overlay.offsetHeight * effectiveZoom,
+    boundary,
+    viewport,
     gap,
     placement,
   });
+  if (tooltip && boundary) {
+    const center = triggerRect.left + triggerRect.width / 2;
+    // Give up the horizontal gutter before moving the arrow off its target.
+    if (center - boundary.left < 2 * gap) position.left = boundary.left;
+    else if (boundary.right - center < 2 * gap) position.left = boundary.right - overlayWidth;
+    const anchor = (center - position.left) / effectiveZoom;
+    const room = Math.max(0, Math.min(anchor, overlayWidth / effectiveZoom - anchor));
+    overlay.style.setProperty('--neoverse-tooltip-anchor-x', `${anchor}px`);
+    overlay.style.setProperty('--neoverse-tooltip-anchor-room', `${room}px`);
+  }
 
   overlay.style.setProperty(leftVariable, `${position.left / effectiveZoom}px`);
   overlay.style.setProperty(topVariable, `${position.top / effectiveZoom}px`);

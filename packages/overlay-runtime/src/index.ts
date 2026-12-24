@@ -15,6 +15,7 @@ export {
   resolveOverlayViewportLayoutBounds,
 } from './anchored-overlay/positioning.js';
 export { openOverlayWithMotion, refreshOverlayExit } from './anchored-overlay/shared-motion.js';
+export { createAnchoredTooltip } from './anchored-overlay/tooltip.js';
 export { stopOverlayTracking } from './anchored-overlay/tracking.js';
 export type {
   AnchoredOverlayOptions,
@@ -40,6 +41,7 @@ export {
   parseCalendarDate,
 } from './calendar-selection.js';
 export { resolveCalendarWeekStart } from './calendar-week.js';
+export { installCssZoomGeometry } from './css-zoom-geometry.js';
 export {
   closeModalWithMotion,
   openModalWithFocusOrigin,
@@ -53,4 +55,5 @@ export {
   bridgePortalMaterialScope,
 } from './material-scope.js';
 export { filterComboboxOptions, filterCommandItems } from './option-matching.js';
-export { acquireNativeScrollbarHiding } from './scrollbar/scrollbar-owner.js';
+export { observeScrollbarLayout } from './scrollbar/scrollbar-layout.js';
+export { acquireNativeScrollbarHiding, scrollbarCriticalCss } from './scrollbar/scrollbar-owner.js';

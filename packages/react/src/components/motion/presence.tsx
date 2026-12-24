@@ -1,8 +1,10 @@
 import {
   observePresenceExit,
+  type PresenceExitOptions,
   type PresenceOrigin,
   type PresenceVariant,
   presenceAppearClassName,
+  presenceContentAttribute,
   presenceDataAttribute,
   presenceOriginAttribute,
   presenceVanishClassName,
@@ -30,7 +32,10 @@ export interface UiPresenceState {
  * Animation-driven presence for React. Mounting plays the shared `nv-appear`
  * entrance; toggling off keeps the element mounted while `nv-vanish` plays.
  */
-export function useUiPresence(open: boolean): UiPresenceState {
+export function useUiPresence(
+  open: boolean,
+  { failsafeMs }: PresenceExitOptions = {},
+): UiPresenceState {
   const [retained, setRetained] = useState(open);
   const leaving = retained && !open;
   const nodeRef = useRef<HTMLElement | null>(null);
@@ -39,9 +44,9 @@ export function useUiPresence(open: boolean): UiPresenceState {
     if (open) {
       setRetained(true);
     } else if (leaving) {
-      return observePresenceExit(nodeRef.current, () => setRetained(false));
+      return observePresenceExit(nodeRef.current, () => setRetained(false), { failsafeMs });
     }
-  }, [open, leaving]);
+  }, [open, leaving, failsafeMs]);
 
   const ref = useCallback((node: HTMLElement | null) => {
     nodeRef.current = node;
@@ -55,6 +60,10 @@ export interface UiPresenceProps extends Omit<HTMLAttributes<HTMLElement>, 'chil
   variant?: PresenceVariant;
   origin?: PresenceOrigin;
   as?: string;
+  /** Fade marked foreground nodes without fading the surface. */
+  contentReveal?: boolean;
+  /** Maximum exit wait in milliseconds, including any delay. */
+  failsafeMs?: number;
   children: ReactNode;
 }
 
@@ -64,11 +73,13 @@ export function UiPresence({
   variant = 'fade',
   origin,
   as = 'div',
+  contentReveal,
+  failsafeMs,
   className,
   children,
   ...rest
 }: UiPresenceProps) {
-  const { mounted, leaving, ref } = useUiPresence(show);
+  const { mounted, leaving, ref } = useUiPresence(show, { failsafeMs });
 
   if (!mounted) return null;
 
@@ -78,6 +89,7 @@ export function UiPresence({
       ...rest,
       ref,
       [presenceDataAttribute]: variant,
+      [presenceContentAttribute]: contentReveal ? '' : undefined,
       ...(origin === undefined ? {} : { [presenceOriginAttribute]: origin }),
       className: [presenceAppearClassName, leaving ? presenceVanishClassName : '', className]
         .filter(Boolean)

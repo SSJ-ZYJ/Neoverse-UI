@@ -47,9 +47,9 @@ const tokenRows = [
 
 <template>
   <div class="grid gap-grid">
-    <UiScrollbar data-ui-scrollbar-fixture :refresh-key="props.locale" />
+    <UiScrollbar data-ui-scrollbar-fixture />
     <div v-if="contractMode" data-scrollbar-owners class="grid gap-2">
-      <UiScrollbar v-for="owner in owners" :key="owner" data-scrollbar-owner :refresh-key="owner" />
+      <UiScrollbar v-for="owner in owners" :key="owner" data-scrollbar-owner />
       <button type="button" data-scrollbar-unmount @click="owners = owners.slice(1)">
         Unmount one scrollbar
       </button>

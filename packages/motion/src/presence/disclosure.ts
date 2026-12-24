@@ -1,3 +1,4 @@
+import { cssTimeToMilliseconds } from '../foundation/css-time.js';
 import { motionDurations, motionEasings, motionRoles } from '../foundation/motion-tokens.js';
 import { prefersReducedMotion } from '../foundation/reduced-motion.js';
 
@@ -110,15 +111,6 @@ function rememberInline(element: HTMLElement): void {
   });
 }
 
-function readTime(value: string): number {
-  const trimmed = value.trim();
-  const amount = Number.parseFloat(trimmed);
-  if (!Number.isFinite(amount) || amount < 0) return 0;
-  if (trimmed.endsWith('ms')) return amount;
-  if (trimmed.endsWith('s')) return amount * 1000;
-  return 0;
-}
-
 function resolveTiming(
   element: HTMLElement,
   options: DisclosureMotionOptions,
@@ -134,7 +126,7 @@ function resolveTiming(
     motionDurations.standard;
   const easingValue =
     options.easing ?? style?.getPropertyValue(motionRoles.state.easing) ?? motionEasings.standard;
-  return { duration: readTime(durationValue), easing: easingValue.trim() };
+  return { duration: cssTimeToMilliseconds(durationValue), easing: easingValue.trim() };
 }
 
 function visibleHeight(element: HTMLElement): number {
@@ -195,7 +187,7 @@ export function animateDisclosure(
     }
 
     const { duration, easing } = resolveTiming(element, options);
-    if (duration <= 0) {
+    if (!Number.isFinite(duration) || duration <= 0) {
       settle(element, expanded);
       return idle;
     }

@@ -6,6 +6,10 @@
 
 @import './materials/glass-surfaces.css';
 
+@custom-variant ui-focus-visible (
+  &:focus-visible:not(:where([data-neoverse-focus-origin='pointer']))
+);
+
 @layer base {
   body {
     background-color: var(--neoverse-color-surface-canvas);

@@ -4,7 +4,7 @@ import { act, type ComponentPropsWithoutRef } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { UiControlSurface } from '../../components/surfaces/control-surface';
-import { UiButton, UiCard, UiDock, UiNavigationItem } from '../../index';
+import { UiButton, UiCard, UiDock, UiNavigationItem, useDockSelection } from '../../index';
 
 const fixture = (
   <UiControlSurface navigationIndicator aria-label="Navigation">
@@ -112,6 +112,7 @@ function installBrowser() {
   const globals: Record<string, unknown> = {
     window: browser,
     document: browser.document,
+    Event: browser.Event,
     HTMLElement: browser.HTMLElement,
     Node: browser.Node,
     MutationObserver: browser.MutationObserver,
@@ -144,6 +145,97 @@ function installBrowser() {
   };
   return { browser, container, restore };
 }
+
+function Links({ label, stacked = false }: { label: string; stacked?: boolean }) {
+  return (
+    <UiDock
+      widthMotionKey={label}
+      layout={stacked ? 'stacked' : 'inline'}
+      navigationIndicator={false}
+    >
+      <UiNavigationItem href="/docs" label={label} style={{ width: label.length * 10 }} />
+    </UiDock>
+  );
+}
+
+test('hydrated Dock links resize from the previous width until stacked', async () => {
+  const { container, restore } = installBrowser();
+  let root: Root | undefined;
+  try {
+    container.innerHTML = renderToString(<Links label="Docs" />);
+    await act(async () => {
+      root = hydrateRoot(container as unknown as Element, <Links label="Docs" />);
+    });
+    const item = container.querySelector('a');
+    if (!item) throw new Error('The Dock link was not rendered');
+    item.style.setProperty('--neoverse-motion-spatial-duration', '420ms');
+    const frames: Keyframe[][] = [];
+    const finished = Promise.withResolvers<void>();
+    Object.assign(item, {
+      getClientRects: () => [item.getBoundingClientRect()],
+      animate: (keyframes: Keyframe[]) => {
+        frames.push(keyframes);
+        return { finished: finished.promise, cancel: finished.resolve };
+      },
+    });
+    await act(async () => root?.render(<Links label="Documentation" />));
+    expect(frames).toEqual([[{ width: '40px' }, { width: '130px' }]]);
+    expect(item.style.overflow).toBe('clip');
+    await act(async () => root?.render(<Links label="Menu" stacked />));
+    expect(item.style.overflow).toBe('');
+    expect(frames).toHaveLength(1);
+  } finally {
+    await restore(root);
+  }
+});
+
+function Navigation({ push }: { push: (id: string) => Promise<void> }) {
+  const { selected, navigate } = useDockSelection<string>('home');
+  return (
+    <UiDock navigationIndicator={false}>
+      {['home', 'docs', 'posts'].map((id) => (
+        <UiNavigationItem
+          key={id}
+          as="button"
+          label={id}
+          active={id === selected}
+          aria-current={id === 'home' ? 'page' : false}
+          onClick={() => {
+            void navigate(id, () => push(id));
+          }}
+        />
+      ))}
+    </UiDock>
+  );
+}
+
+test('an older cancellation cannot clear a newer Dock selection', async () => {
+  const { container, restore } = installBrowser();
+  let root: Root | undefined;
+  const older = Promise.withResolvers<void>();
+  const latest = Promise.withResolvers<void>();
+  const links = <Navigation push={(id) => (id === 'docs' ? older : latest).promise} />;
+  try {
+    container.innerHTML = renderToString(links);
+    await act(async () => {
+      root = hydrateRoot(container as unknown as Element, links);
+    });
+    const buttons = container.querySelectorAll('button');
+    const selected = () => container.querySelector('.ui-navigation-item--active')?.textContent;
+    await act(async () => {
+      buttons[1]?.click();
+      buttons[2]?.click();
+    });
+    expect(selected()).toBe('posts');
+    await act(async () => older.resolve());
+    expect(selected()).toBe('posts');
+    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('home');
+    await act(async () => latest.resolve());
+    expect(selected()).toBe('home');
+  } finally {
+    await restore(root);
+  }
+});
 
 function queryFixture(container: HappyHTMLElement) {
   const group = container.querySelector('.ui-control-surface__group--primary');

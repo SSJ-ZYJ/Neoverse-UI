@@ -1,15 +1,67 @@
 @layer components {
   .ui-tooltip-surface {
     --ui-tooltip-arrow-left: 50%;
+    --ui-tooltip-radius: var(--neoverse-tooltip-radius);
+    --ui-tooltip-base: var(--neoverse-tooltip-arrow-size);
     position: relative;
-    border-radius: var(--neoverse-tooltip-radius);
+    border-radius: var(--ui-tooltip-radius);
     padding: var(--neoverse-tooltip-padding-block) var(--neoverse-tooltip-padding-inline);
     color: var(--neoverse-tooltip-foreground);
     font-size: var(--neoverse-tooltip-font-size);
     font-weight: var(--neoverse-tooltip-font-weight);
     line-height: var(--neoverse-tooltip-line-height);
   }
+}
 
+@layer utilities {
+  .ui-tooltip-surface[data-neoverse-anchored-tooltip] {
+    /* Keep the tip centered even when the trigger is a tiny cell at the
+       clipping edge. The plate, mask and contour share the same dimensions. */
+    --ui-tooltip-radius: min(
+      var(--neoverse-tooltip-radius),
+      var(--neoverse-tooltip-anchor-room) *
+      0.6
+    );
+    --ui-tooltip-base: min(
+      var(--neoverse-tooltip-arrow-size),
+      var(--neoverse-tooltip-anchor-room) -
+      var(--ui-tooltip-radius)
+    );
+    --ui-tooltip-arrow-left: var(--neoverse-tooltip-anchor-x, 50%);
+    position: fixed;
+    inset: auto;
+    top: var(--neoverse-overlay-top, 0);
+    left: var(--neoverse-overlay-left, 0);
+    z-index: var(--neoverse-overlay-layer);
+    display: none;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: var(--neoverse-tooltip-max-width, 100vw);
+    margin: 0;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    pointer-events: none;
+  }
+
+  .ui-tooltip-surface[data-neoverse-anchored-tooltip]:popover-open {
+    display: block;
+  }
+
+  .ui-tooltip-surface[data-neoverse-anchored-tooltip].ui-tooltip-surface--open {
+    display: block;
+  }
+
+  .ui-tooltip-surface[data-neoverse-overlay-side='bottom']::after {
+    top: calc(
+      var(--neoverse-tooltip-arrow-offset) -
+      var(--neoverse-material-border-width, var(--neoverse-border-width-none))
+    );
+    transform: translateX(-50%) scaleY(-1);
+  }
+}
+
+@layer components {
   /* Keep one material treatment for the surface and its pointer. The pointer's
      base meets the surface's outer bottom edge; only its tip extends outward. */
   .ui-tooltip-surface::after {
@@ -20,7 +72,7 @@
       var(--neoverse-material-border-width, var(--neoverse-border-width-none))
     );
     left: var(--ui-tooltip-arrow-left);
-    width: calc(var(--neoverse-tooltip-arrow-size) * 2);
+    width: calc(var(--ui-tooltip-base) * 2);
     height: calc(var(--neoverse-border-width-none) - var(--neoverse-tooltip-arrow-offset));
     border: 0;
     background: inherit;
@@ -79,7 +131,7 @@
           var(--neoverse-tooltip-arrow-offset)
         );
         --ui-tooltip-arrow-half-angle: atan2(
-          var(--neoverse-tooltip-arrow-size),
+          var(--ui-tooltip-base),
           var(--ui-tooltip-arrow-height)
         );
         display: block;
@@ -94,22 +146,22 @@
           linear-gradient(var(--neoverse-color-white), var(--neoverse-color-white)),
           linear-gradient(var(--neoverse-color-white), var(--neoverse-color-white)),
           radial-gradient(
-            circle var(--neoverse-tooltip-radius) at right bottom,
+            circle var(--ui-tooltip-radius) at right bottom,
             var(--neoverse-color-white) var(--neoverse-material-transparency-opaque),
             transparent 0
           ),
           radial-gradient(
-            circle var(--neoverse-tooltip-radius) at left bottom,
+            circle var(--ui-tooltip-radius) at left bottom,
             var(--neoverse-color-white) var(--neoverse-material-transparency-opaque),
             transparent 0
           ),
           radial-gradient(
-            circle var(--neoverse-tooltip-radius) at right top,
+            circle var(--ui-tooltip-radius) at right top,
             var(--neoverse-color-white) var(--neoverse-material-transparency-opaque),
             transparent 0
           ),
           radial-gradient(
-            circle var(--neoverse-tooltip-radius) at left top,
+            circle var(--ui-tooltip-radius) at left top,
             var(--neoverse-color-white) var(--neoverse-material-transparency-opaque),
             transparent 0
           ),
@@ -120,18 +172,17 @@
             transparent 0deg
           );
         mask-size:
-          calc(100% - var(--neoverse-tooltip-radius) * 2)
+          calc(100% - var(--ui-tooltip-radius) * 2)
           calc(100% + var(--neoverse-tooltip-arrow-offset)),
-          100%
-          calc(100% + var(--neoverse-tooltip-arrow-offset) - var(--neoverse-tooltip-radius) * 2),
-          var(--neoverse-tooltip-radius) var(--neoverse-tooltip-radius),
-          var(--neoverse-tooltip-radius) var(--neoverse-tooltip-radius),
-          var(--neoverse-tooltip-radius) var(--neoverse-tooltip-radius),
-          var(--neoverse-tooltip-radius) var(--neoverse-tooltip-radius),
+          100% calc(100% + var(--neoverse-tooltip-arrow-offset) - var(--ui-tooltip-radius) * 2),
+          var(--ui-tooltip-radius) var(--ui-tooltip-radius),
+          var(--ui-tooltip-radius) var(--ui-tooltip-radius),
+          var(--ui-tooltip-radius) var(--ui-tooltip-radius),
+          var(--ui-tooltip-radius) var(--ui-tooltip-radius),
           100% var(--ui-tooltip-arrow-height);
         mask-position:
           50% 0,
-          0 var(--neoverse-tooltip-radius),
+          0 var(--ui-tooltip-radius),
           0 0,
           100% 0,
           0 calc(100% - var(--ui-tooltip-arrow-height)),
@@ -145,25 +196,29 @@
         -webkit-backdrop-filter: var(--neoverse-material-filter);
         backdrop-filter: var(--neoverse-material-filter);
         clip-path: shape(
-          from var(--neoverse-tooltip-radius) 0,
-          hline to calc(100% - var(--neoverse-tooltip-radius)),
-          arc to 100% var(--neoverse-tooltip-radius) of var(--neoverse-tooltip-radius) cw,
-          vline to
-            calc(100% + var(--neoverse-tooltip-arrow-offset) - var(--neoverse-tooltip-radius)),
-          arc to calc(100% - var(--neoverse-tooltip-radius))
-            calc(100% + var(--neoverse-tooltip-arrow-offset)) of var(--neoverse-tooltip-radius) cw,
-          hline to calc(var(--ui-tooltip-arrow-left) + var(--neoverse-tooltip-arrow-size)),
+          from var(--ui-tooltip-radius) 0,
+          hline to calc(100% - var(--ui-tooltip-radius)),
+          arc to 100% var(--ui-tooltip-radius) of var(--ui-tooltip-radius) cw,
+          vline to calc(100% + var(--neoverse-tooltip-arrow-offset) - var(--ui-tooltip-radius)),
+          arc to calc(100% - var(--ui-tooltip-radius))
+            calc(100% + var(--neoverse-tooltip-arrow-offset)) of var(--ui-tooltip-radius) cw,
+          hline to calc(var(--ui-tooltip-arrow-left) + var(--ui-tooltip-base)),
           line to var(--ui-tooltip-arrow-left) 100%,
-          line to calc(var(--ui-tooltip-arrow-left) - var(--neoverse-tooltip-arrow-size))
+          line to calc(var(--ui-tooltip-arrow-left) - var(--ui-tooltip-base))
             calc(100% + var(--neoverse-tooltip-arrow-offset)),
-          hline to var(--neoverse-tooltip-radius),
-          arc to 0
-            calc(100% + var(--neoverse-tooltip-arrow-offset) - var(--neoverse-tooltip-radius)) of
-            var(--neoverse-tooltip-radius) cw,
-          vline to var(--neoverse-tooltip-radius),
-          arc to var(--neoverse-tooltip-radius) 0 of var(--neoverse-tooltip-radius) cw,
+          hline to var(--ui-tooltip-radius),
+          arc to 0 calc(100% + var(--neoverse-tooltip-arrow-offset) - var(--ui-tooltip-radius)) of
+            var(--ui-tooltip-radius) cw,
+          vline to var(--ui-tooltip-radius),
+          arc to var(--ui-tooltip-radius) 0 of var(--ui-tooltip-radius) cw,
           close
         );
+      }
+
+      /* Flip only the sampled silhouette, leaving label content upright. */
+      .ui-tooltip-surface.material-recipe-glass-subtle[data-neoverse-overlay-side='bottom'][data-surface]::before {
+        inset: var(--neoverse-tooltip-arrow-offset) 0 0;
+        transform: scaleY(-1);
       }
 
       .ui-tooltip-surface.material-recipe-glass-subtle[data-neoverse-tooltip-surface][data-surface]::after {

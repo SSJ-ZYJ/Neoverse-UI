@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261224-1E8E4FF9",
+  "kind": "enhancement",
+  "target": "UiTooltipSurface",
+  "summary": "提供带锚定定位、视口避让与箭头对齐的 Tooltip 组件或组合式 API",
+  "expected": "在 UiTooltipSurface 与 overlay-runtime 的 positionAnchoredOverlay 之上提供公开的 Vue/React 组合（如 UiTooltip 或 useAnchoredTooltip），输入 trigger 与内容即可完成视口及裁剪容器边界夹紧、箭头位置对齐、焦点与滚动跟随、指针与键盘隐藏语义，并公开箭头偏移等样式契约；消费端不再手写坐标 clamp。",
+  "acceptanceCriteria": [
+    "触发元素靠近视口或滚动容器边缘时浮层自动夹紧，箭头仍指向触发中心且不遮挡触发元素",
+    "键盘聚焦时显示，失焦、Escape 与指针离开时隐藏；鼠标离开但元素仍为 activeElement 时不误隐藏",
+    "滚动或布局变化时重新定位，离开可视区域自动隐藏，不产生页面横向溢出",
+    "消费端 ContributionLandscape 与 ProjectSection 可用公开 API 替换手写的 --contribution-tooltip-anchor、--ui-tooltip-arrow-left 计算与 --neoverse-tooltip-* 内部 token 依赖"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "app/components/pulse/ContributionLandscape.vue",
+      "framework": "vue",
+      "scenario": "贡献热力图日期格 tooltip 已使用 UiTooltipSurface，但视口夹紧、箭头避让、焦点与滚动跟随全部手写；ProjectSection 的实践链接 tooltip 同样需手写箭头偏移"
+    }
+  ],
+  "createdAt": "2026-12-24T09:33:48.280Z",
+  "updatedAt": "2026-12-24T10:04:18.333Z",
+  "resolution": "原申请 new-component UiTooltip 明确允许组合式 API，按 UiTooltipSurface 增强交付。Vue/React useAnchoredTooltip 复用 overlay-runtime 定位、焦点、裁剪和箭头。overlay-layering.spec.ts 在 Chromium、Firefox、WebKit 通过。Neoverse 隔离副本中 ProjectSection 和 ContributionLandscape 移除手算并通过 Nuxt 类型检查；接入公开 Pulse 接口 365 个真实日期格，390px 末格箭头误差低于 0.01px，Escape 关闭，无横向溢出。当前项目数据未启用禁用演示链接。"
+}

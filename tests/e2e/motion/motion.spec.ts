@@ -1,6 +1,7 @@
 import { canHover, colorPixels, expect, expectNoPageOverflow, test } from '../../support/e2e';
 import {
   capturePagePreset,
+  expectEdgeSpringScroll,
   expectPageDissolveSwap,
   expectSharedDocumentTransition,
   observeStageResize,
@@ -9,6 +10,13 @@ import {
 import { chooseOption, compactToolbar, showInspector } from '../../support/playground';
 
 test.describe('motion', () => {
+  test('horizontal dragging coasts and rebounds without changing the scroll range', async ({
+    page,
+    hasTouch,
+  }) => {
+    await expectEdgeSpringScroll(page, Boolean(hasTouch));
+  });
+
   test('presence presets enter together, respect the selected fallback and replay independently', async ({
     page,
   }) => {
@@ -673,8 +681,10 @@ test('React presence removes a canceled exit and returns the region on show', as
     node.style.setProperty('--neoverse-motion-exit-duration', '10s'),
   );
   await toggle.click();
+  await expect(presence).toHaveAttribute('inert', '');
   await presence.evaluate((node) => node.getAnimations()[0]?.cancel());
   await expect(presence).toHaveCount(0, { timeout: 1000 });
   await toggle.click();
   await expect(presence).toBeVisible();
+  await expect(presence).not.toHaveAttribute('inert');
 });

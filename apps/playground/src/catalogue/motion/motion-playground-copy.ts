@@ -3,8 +3,8 @@ import { localized } from '../../content/playground-content';
 export const motionPlaygroundCopy = {
   label: localized('Transitions', '切换动效'),
   description: localized(
-    'Try the same theme, language, and control size transitions used throughout the Design Lab.',
-    '体验设计实验室实际使用的主题、语言与控件尺寸动效。',
+    'Try theme, language, and control size transitions, then drag a horizontal strip.',
+    '体验主题、语言与控件尺寸动效，再拖动横向滚动条带。',
   ),
   theme: {
     label: localized('Soft theme reveal', '柔边主题扩散'),
@@ -32,6 +32,13 @@ export const motionPlaygroundCopy = {
     hint: localized(
       'Only the box widths move: the selected background keeps its own slide, and a rapid second switch continues from the visible edge instead of snapping back to an endpoint.',
       '只有盒子宽度在变化：选中背景保留自身滑动，快速再次切换会从可见边沿接续，而不是弹回端点。',
+    ),
+  },
+  scroll: {
+    label: localized('Horizontal edge spring', '横向滚动回弹'),
+    description: localized(
+      'Drag sideways and release to coast. Pull past either end to feel the resistance, or use the arrow keys to scroll.',
+      '横向拖动后松手即可惯性滑行。拉过任一端可体验阻尼回弹，也可用方向键滚动。',
     ),
   },
   size: {

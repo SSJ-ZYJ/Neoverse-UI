@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import {
   animateMotionTrack,
+  cssTimeToMilliseconds,
   resolveMotionDistance,
   resolveMotionDuration,
   resolveMotionEasing,
@@ -28,6 +29,22 @@ function installComputedStyles(tokens: Record<string, string>, fontSize = '16px'
   return host;
 }
 
+describe('CSS durations', () => {
+  it('keeps optimized seconds and milliseconds on the same timeline', () => {
+    expect(cssTimeToMilliseconds('680ms')).toBe(680);
+    expect(cssTimeToMilliseconds(' .68s ')).toBe(680);
+    expect(cssTimeToMilliseconds('1.25s')).toBe(1250);
+    expect(cssTimeToMilliseconds('2.5ms')).toBe(2.5);
+    expect(cssTimeToMilliseconds('0ms')).toBe(0);
+  });
+
+  it('distinguishes invalid timings from a deliberate zero duration', () => {
+    for (const invalid of ['', '680', '-1ms', '1.2.3s', '2 ms', '1px', '2ms, 3s', '1e309ms']) {
+      expect(cssTimeToMilliseconds(invalid)).toBeNaN();
+    }
+  });
+});
+
 describe('motion-track helpers', () => {
   it('resolves numeric, literal, and custom-property durations', () => {
     const host = installComputedStyles({
@@ -36,6 +53,8 @@ describe('motion-track helpers', () => {
     });
 
     expect(resolveMotionDuration(180)).toBe(180);
+    expect(resolveMotionDuration('180')).toBe(180);
+    expect(resolveMotionDuration('1.2.3s')).toBe(0);
     expect(resolveMotionDuration('140ms')).toBe(140);
     expect(resolveMotionDuration('0.42s')).toBe(420);
     expect(resolveMotionDuration('--neoverse-motion-duration-standard', host)).toBe(240);
