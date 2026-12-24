@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { expectNoPageOverflow } from '../../support/e2e';
-import { chooseOption, showInspector, switchToChinese } from '../../support/playground';
+import {
+  chooseOption,
+  showInspector,
+  switchToChinese,
+  usesDrawers,
+} from '../../support/playground';
 
 test('Control Cluster applies workspace presets and resets the live controls in place', async ({
   page,
@@ -198,11 +203,8 @@ test('Docs Toolbar shares the editing mode with its Inspector and resets without
 
 test('a configuration change that hides the focused control falls back inside the scene', async ({
   page,
-}, testInfo) => {
-  test.skip(
-    testInfo.project.name === 'mobile',
-    'The persistent Inspector owns focus on the touch layout.',
-  );
+}) => {
+  test.skip(usesDrawers(page), 'The modal Inspector traps focus outside the scene.');
   const inspector = page.locator('#design-lab-inspector');
   const reset = inspector.getByRole('button', { name: 'Reset specimen' });
 
@@ -263,11 +265,8 @@ test('a configuration change that hides the focused control falls back inside th
   });
 });
 
-test('a reset keeps focus on a scene control that remains visible', async ({ page }, testInfo) => {
-  test.skip(
-    testInfo.project.name === 'mobile',
-    'The persistent Inspector owns focus on the touch layout.',
-  );
+test('a reset keeps focus on a scene control that remains visible', async ({ page }) => {
+  test.skip(usesDrawers(page), 'The modal Inspector traps focus outside the scene.');
   await page.goto('/?lang=en#composition-control-cluster');
   const cluster = page.locator('#composition-control-cluster');
   const inspector = page.locator('#design-lab-inspector');
@@ -295,10 +294,8 @@ test('an Inspector preset change keeps focus in the Inspector', async ({ page },
   await expect(toolbar.locator('[data-composition-surface]')).toHaveCSS('padding', '8px');
 });
 
-test('the mobile composition Inspector drawer returns focus to its trigger', async ({
-  page,
-}, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobile', 'The drawer only exists below the xl breakpoint.');
+test('the composition Inspector drawer returns focus to its trigger', async ({ page }) => {
+  test.skip(!usesDrawers(page), 'The drawer only exists below the xl breakpoint.');
   await page.goto('/?lang=en#composition-docs-toolbar');
   const toolbar = page.locator('#composition-docs-toolbar');
   const trigger = page.locator('[data-playground-inspector-trigger]');

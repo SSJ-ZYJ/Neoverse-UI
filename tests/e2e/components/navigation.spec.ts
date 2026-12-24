@@ -1,13 +1,12 @@
 import { measureContrast } from '../../support/contrast';
-import { expect, sampleControlMotion, test } from '../../support/e2e';
-import { chooseOption, showInspector } from '../../support/playground';
+import { canHover, expect, sampleControlMotion, test } from '../../support/e2e';
+import { chooseOption, showInspector, usesDrawers } from '../../support/playground';
 
 test.describe('navigation', () => {
   test('dark Glass selections visibly brighten on hover and keep text readable', async ({
     page,
-    hasTouch,
   }) => {
-    test.skip(hasTouch, 'Hover feedback requires a pointer that can hover.');
+    test.skip(!(await canHover(page)), 'Hover feedback requires a pointer that can hover.');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/frame?theme=dark&material=glass&lang=en#materials-core');
     const glass = '[data-core-material="glass"]';
@@ -420,25 +419,21 @@ test.describe('navigation', () => {
       waitUntil: 'domcontentloaded',
     });
     const item = page.locator('[data-design-lab-region="specimen"] .ui-navigation-item');
-    const iconWidth = () =>
-      item.evaluate((element) => {
-        const svg = element.querySelector('svg');
-        if (!(svg instanceof SVGElement)) throw new Error('The navigation icon is missing');
-        return svg.getBoundingClientRect().width;
-      });
-    const itemHeight = () => item.evaluate((element) => element.getBoundingClientRect().height);
-    expect(await iconWidth()).toBe(16);
-    expect(await itemHeight()).toBe(32);
+    const dimensions = () =>
+      item.evaluate((element) => ({
+        icon: element.querySelector('svg')?.getBoundingClientRect().width,
+        height: element.getBoundingClientRect().height,
+        font: getComputedStyle(element).fontSize,
+      }));
+    await expect.poll(dimensions).toEqual({ icon: 16, height: 32, font: '14px' });
 
     const inspector = await showInspector(page, testInfo.project.name === 'mobile');
     await chooseOption(inspector, 'size', 'Small');
-    await expect.poll(iconWidth).toBe(14);
-    await expect.poll(itemHeight).toBe(28);
+    await expect.poll(dimensions).toEqual({ icon: 14, height: 28, font: '13px' });
     await chooseOption(inspector, 'size', 'Large');
-    await expect.poll(iconWidth).toBe(20);
+    await expect.poll(dimensions).toEqual({ icon: 20, height: 40, font: '16px' });
     await inspector.getByRole('switch', { name: 'Compact' }).press('Space');
-    await expect.poll(iconWidth).toBe(20);
-    await expect.poll(itemHeight).toBe(40);
+    await expect.poll(dimensions).toMatchObject({ icon: 20, height: 40 });
   });
 
   test('start and bottom navigation indicators follow the length of their own edge', async ({
@@ -628,8 +623,8 @@ test.describe('navigation', () => {
     await expect(page).toHaveURL(/#controls-button$/);
   });
 
-  test('the Explorer sidebar selection plate follows route changes', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'mobile', 'The Explorer is a drawer on touch layouts.');
+  test('the Explorer sidebar selection plate follows route changes', async ({ page }) => {
+    test.skip(usesDrawers(page), 'The Explorer closes on navigation below the xl breakpoint.');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/?theme=light&lang=en#controls-button');
     const explorer = page.locator('#design-lab-navigation .playground-explorer');

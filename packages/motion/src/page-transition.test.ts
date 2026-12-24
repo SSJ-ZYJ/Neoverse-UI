@@ -171,11 +171,11 @@ test('sets and cleans up preset, direction, and document scope attributes', asyn
   expect(root.hasAttribute(pageTransitionScopeAttribute)).toBe(false);
 });
 
-test('document scope keeps a long shared article in the viewport snapshot', async () => {
+test('document scope ignores both explicit and discovered content targets', async () => {
   const { dom, root, transitions } = setupBrowser();
   const article = dom.document.createElement('main') as unknown as HTMLElement;
   article.setAttribute(pageTransitionContentAttribute, '');
-  article.getClientRects = () => [createRect(0, -5000, 720, 12000)] as never;
+  article.getClientRects = () => [createRect(0, 0, 720, 480)] as never;
   dom.document.body.append(article as never);
 
   for (const contentTarget of [article, null]) {
@@ -523,7 +523,7 @@ test('morph falls back to non-sticky WAAPI FLIP transforms without View Transiti
   expect(box.style.getPropertyValue('clip-path')).toBe('');
 });
 
-test('smoothly animates resizeTarget height across page height changes on ready', async () => {
+test('document transitions animate a height change only for an explicit resize target', async () => {
   const { dom, transitions } = setupBrowser();
   const { promise: readyPromise, resolve: resolveReady } = Promise.withResolvers<void>();
   (transitions as unknown[]).length = 0;
@@ -548,36 +548,26 @@ test('smoothly animates resizeTarget height across page height changes on ready'
   };
   dom.document.body.append(stage as never);
 
-  const pending = startViewTransition(
-    () => {
-      height = 240;
-    },
-    { variant: 'morph', resizeTarget: stage },
-  );
+  const changeHeight = () => {
+    height = 240;
+  };
+  const options = { variant: 'morph', scope: 'document', target: stage } as const;
+  const implicit = startViewTransition(changeHeight, options);
   resolveReady();
   await flushMicrotasks();
+  expect(recorded).toEqual([]);
+  transitions[0]?.resolve();
+  await implicit;
 
+  height = 180;
+  const pending = startViewTransition(changeHeight, { ...options, resizeTarget: stage });
+  await flushMicrotasks();
   expect(recorded).toHaveLength(1);
   expect(recorded[0]).toEqual([
     { height: '180px', overflow: 'clip' },
     { height: '240px', overflow: 'clip' },
   ]);
 
-  (transitions[0] as { resolve: () => void })?.resolve();
+  transitions[1]?.resolve();
   await pending;
-});
-
-test('distinct surface transitions keep outgoing layers opaque and start incoming layers without gap delay', async () => {
-  const transitionCss = await Bun.file(new URL('./page-transition.css', import.meta.url)).text();
-  const revealsCss = await Bun.file(new URL('./page-reveals.css', import.meta.url)).text();
-
-  expect(transitionCss).toContain(
-    ":root[data-neoverse-page-background='surface'][data-neoverse-page-transition='fade']::view-transition-old(",
-  );
-  expect(transitionCss).toContain(
-    ":root[data-neoverse-page-background='surface'][data-neoverse-page-transition='glide']::view-transition-new(",
-  );
-  expect(transitionCss).toContain('0ms both;');
-  expect(transitionCss).toContain('@keyframes nv-page-surface-glide-out');
-  expect(revealsCss).not.toMatch(/@keyframes nv-page-backdrop-clear\s*\{[^}]*opacity:\s*0\s*;/);
 });

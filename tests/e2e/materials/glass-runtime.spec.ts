@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { disablePopoverApi, expectNoPageOverflow } from '../../support/e2e';
+import { disablePopoverApi, disableWebGL, expectNoPageOverflow } from '../../support/e2e';
 
 const glassPage = '/frame?theme=light&lang=en#materials';
 const canvasSelector = '[data-neoverse-glass-renderer-canvas]';
@@ -55,19 +55,7 @@ test.describe('Aurora Glass runtime', () => {
   });
 
   test('the CSS edge and backdrop blur remain when WebGL is unavailable', async ({ page }) => {
-    await page.addInitScript(() => {
-      const getContext = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (
-        this: HTMLCanvasElement,
-        kind,
-        ...arguments_
-      ) {
-        if (kind === 'webgl' || kind === 'webgl2' || kind === 'experimental-webgl') {
-          return null;
-        }
-        return Reflect.apply(getContext, this, [kind, ...arguments_]);
-      } as typeof HTMLCanvasElement.prototype.getContext;
-    });
+    await disableWebGL(page);
     await page.goto(glassPage, { waitUntil: 'domcontentloaded' });
     const surface = page.locator('[data-surface="glass-elevated"]').first();
     await expect(surface).toBeVisible();

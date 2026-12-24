@@ -1,7 +1,18 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+
+/** Require only the platform features the asserted transition actually uses. */
+export async function requireViewTransition(page: Page, effect: 'snapshot' | 'mask') {
+  const supported = await page.evaluate((mode) => {
+    if (typeof document.startViewTransition !== 'function') return false;
+    return mode === 'snapshot' || typeof CSS.registerProperty === 'function';
+  }, effect);
+  test.skip(!supported, `The engine cannot animate a view-transition ${effect}.`);
+}
 
 /** Captures computed view-transition state while switching a page transition preset. */
 export async function capturePagePreset(page: Page, specimen: Locator, variant: string) {
+  // Consecutive runs of the same preset otherwise match the previous snapshot.
+  await expect(page.locator('html')).not.toHaveAttribute('data-neoverse-view-transitioning');
   const [frame] = await Promise.all([
     page.waitForFunction((expected) => {
       const root = document.documentElement;

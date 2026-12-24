@@ -1,80 +1,93 @@
-import { colorPixels, expect, expectNoPageOverflow, test } from '../../support/e2e';
+import { canHover, colorPixels, expect, expectNoPageOverflow, test } from '../../support/e2e';
 import {
   capturePagePreset,
   expectPageDissolveSwap,
   expectSharedDocumentTransition,
   observeStageResize,
+  requireViewTransition,
 } from '../../support/motion';
-import { chooseOption, showInspector } from '../../support/playground';
+import { chooseOption, compactToolbar, showInspector } from '../../support/playground';
 
 test.describe('motion', () => {
-  test('presence fallback profiles rewrite the frames the engine applies', async ({ page }) => {
-    // The cross-browser config runs the suite under reduced motion; these
-    // assertions read the full-motion arrival tokens, so opt back in first.
+  test('presence presets enter together, respect the selected fallback and replay independently', async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/frame?theme=light&lang=en#motion');
-    const grid = page.locator('[data-motion-presence-grid]');
-    const control = page.locator('[data-motion-presence-fallback]');
-    const specimen = grid.locator('[data-motion-presence-specimen="veil"]');
-    const frame = (property: string) =>
-      specimen.evaluate(
-        (node, name) => getComputedStyle(node).getPropertyValue(name).trim(),
-        property,
-      );
-    // Chromium serializes a custom-property number without the leading zero.
-    const frameScale = async () => Number.parseFloat(await frame('--neoverse-motion-from-scale'));
-
-    // Full motion keeps the preset's own geometry: veil is a pure blur arrival.
-    await expect(grid).not.toHaveAttribute('data-neoverse-motion-fallback');
-    expect(await frameScale()).toBe(1);
-    expect(await frame('--neoverse-motion-from-filter')).toBe('blur(8px)');
-
-    await control.getByRole('radio', { name: 'No filter' }).click();
-    await expect(grid).toHaveAttribute('data-neoverse-motion-fallback', 'no-filter');
-    // The blur pass is dropped and the arrival moves to a near scale instead.
-    await expect.poll(() => frame('--neoverse-motion-from-filter')).toBe('blur(0px)');
-    await expect.poll(frameScale).toBeCloseTo(0.97, 2);
-
-    await control.getByRole('radio', { name: 'Fade only' }).click();
-    await expect(grid).toHaveAttribute('data-neoverse-motion-fallback', 'fade-only');
-    // An engine without individual transform properties only changes opacity.
-    await expect.poll(() => frame('--neoverse-motion-from-translate')).toBe('none');
-    await expect.poll(frameScale).toBe(1);
-
-    await control.getByRole('radio', { name: 'Full motion' }).click();
-    await expect(grid).not.toHaveAttribute('data-neoverse-motion-fallback');
-    await expect.poll(() => frame('--neoverse-motion-from-filter')).toBe('blur(8px)');
-  });
-
-  test('every preset enters at once and replays on its own', async ({ page }) => {
-    await page.goto('/frame?theme=light&lang=en#motion');
+    const profiles = page.locator('[data-motion-presence-fallback]').getByRole('radio');
     const specimens = page.locator('[data-motion-presence-specimen]');
-
-    // No stagger: every cell carries the same zero enter delay, so all eleven
-    // presets arrive together instead of waiting their turn.
-    const delays = await specimens.evaluateAll((nodes) =>
-      nodes.map((node) =>
-        getComputedStyle(node).getPropertyValue('--neoverse-motion-enter-delay').trim(),
-      ),
+    await expect(specimens.first()).toBeVisible();
+    const names = await specimens.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute('data-motion-presence-specimen')).sort(),
     );
-    expect(delays.length).toBeGreaterThan(0);
-    expect(new Set(delays).size).toBe(1);
-    expect(['0ms', '0s']).toContain(delays[0]);
 
-    const veil = page.locator('[data-motion-presence-specimen="veil"]');
-    const rise = page.locator('[data-motion-presence-specimen="rise"]');
-    await veil.evaluate((node) => {
-      node.dataset.replayProbe = 'veil';
-    });
-    await rise.evaluate((node) => {
-      node.dataset.replayProbe = 'rise';
+    // WebKit may deliver transitionrun after a short transition has finished.
+    // Read the browser's effects when Vue commits the new badges' classes.
+    const starts = await page.locator('[data-motion-presence-grid]').evaluateHandle((initial) => {
+      const frames: {
+        name: string;
+        delay: number | undefined;
+        from: Record<string, string>;
+        end: string;
+      }[] = [];
+      const seen = new WeakSet<Element>();
+      const observer = new MutationObserver((records) => {
+        for (const { target } of records) {
+          if (!(target instanceof HTMLElement) || seen.has(target) || initial.contains(target))
+            continue;
+          const name = target.dataset.motionPresenceSpecimen;
+          if (!name) continue;
+          const effects = target.getAnimations().filter((a) => a instanceof CSSTransition);
+          const fade = effects.find((a) => a.transitionProperty === 'opacity')?.effect;
+          if (!(fade instanceof KeyframeEffect)) continue;
+          seen.add(target);
+          const from: Record<string, string> = {};
+          for (const { effect, transitionProperty: key } of effects) {
+            if (effect instanceof KeyframeEffect)
+              from[key] = String(effect.getKeyframes()[0]?.[key]);
+          }
+          frames.push({
+            name,
+            delay: fade.getTiming().delay,
+            from,
+            end: String(fade.getKeyframes().at(-1)?.opacity),
+          });
+        }
+      });
+      observer.observe(document.body, { subtree: true, attributeFilter: ['class'] });
+      return frames;
     });
 
+    const buttons = {
+      'no-filter': profiles.nth(1),
+      'fade-only': profiles.last(),
+      full: profiles.first(),
+    };
+    for (const [profile, button] of Object.entries(buttons)) {
+      await button.click();
+      await expect.poll(() => starts.evaluate((frames) => frames.length)).toBe(names.length);
+      const batch = await starts.evaluate((frames) => frames.splice(0));
+      expect(batch.map((frame) => frame.name).sort()).toEqual(names);
+      for (const frame of batch) {
+        expect(frame.delay, frame.name).toBe(0);
+        expect([frame.from.opacity, frame.end], frame.name).toEqual(['0', '1']);
+        if (profile !== 'full')
+          expect(frame.from.filter ?? 'none', frame.name).toMatch(/^(none|blur\(0px\))$/);
+        if (profile === 'fade-only') {
+          expect(frame.from.scale ?? '1', frame.name).toBe('1');
+          expect(frame.from.translate ?? 'none', frame.name).toBe('none');
+          expect(frame.from.rotate ?? '0deg', frame.name).toBe('0deg');
+        }
+      }
+      const veil = batch.find((frame) => frame.name === 'veil')?.from;
+      expect(veil?.scale).toBe(profile === 'no-filter' ? '0.97' : '1');
+      if (profile === 'full') expect(veil?.filter).toBe('blur(8px)');
+    }
     await page.locator('[data-motion-presence-replay-specimen="veil"]').click();
-
-    // The replayed cell mounts a fresh node; its neighbour is untouched.
-    await expect(veil).not.toHaveAttribute('data-replay-probe', 'veil');
-    await expect(rise).toHaveAttribute('data-replay-probe', 'rise');
+    await expect
+      .poll(() => starts.evaluate((frames) => frames.map((frame) => frame.name)))
+      .toEqual(['veil']);
+    await expect(page.locator('[data-motion-presence-specimen="veil"]')).toHaveCSS('opacity', '1');
   });
 
   test('replaying a hidden preset shows it again', async ({ page }) => {
@@ -89,43 +102,26 @@ test.describe('motion', () => {
     await expect(specimen).toBeVisible();
   });
 
-  test('list reorder moves every item to its new position', async ({ page }) => {
-    await page.goto('/frame?theme=light&lang=en#motion');
-    const group = page.locator('[data-motion-presence-group]');
-    const items = group.locator('[data-motion-presence-group-item]');
-
-    await expect(group).toBeVisible();
-    const original = await items.allTextContents();
-    expect(original.length).toBeGreaterThan(1);
-
-    await page.locator('[data-motion-presence-shuffle]').click();
-    await expect(items).toHaveText([...original.slice(1), original[0] ?? '']);
-
-    await page.locator('[data-motion-presence-shuffle]').click();
-    await expect(items).toHaveText([...original.slice(2), ...original.slice(0, 2)]);
-  });
-
-  test('reduced motion keeps the reorder complete and immediate', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/frame?theme=light&lang=en#motion');
-    const group = page.locator('[data-motion-presence-group]');
-    const items = group.locator('[data-motion-presence-group-item]');
-    const original = await items.allTextContents();
-
-    await page.locator('[data-motion-presence-shuffle]').click();
-    await expect(items).toHaveText([...original.slice(1), original[0] ?? '']);
-  });
-
-  test('replaying the entrance keeps the list content intact', async ({ page }) => {
-    await page.goto('/frame?theme=light&lang=en#motion');
-    const group = page.locator('[data-motion-presence-group]');
-    const items = group.locator('[data-motion-presence-group-item]');
-    const original = await items.allTextContents();
-
-    await page.locator('[data-motion-presence-replay]').click();
-    await expect(items).toHaveText(original);
-    for (const item of await items.all()) await expect(item).toBeVisible();
-  });
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`entrance replay and list reorder preserve every item with motion preference ${reducedMotion}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto('/frame?theme=light&lang=en#motion');
+      const group = page.locator('[data-motion-presence-group]');
+      const items = group.locator('[data-motion-presence-group-item]');
+      await expect(items.first()).toBeVisible();
+      const original = await items.allTextContents();
+      expect(original.length).toBeGreaterThan(1);
+      await page.locator('[data-motion-presence-replay]').click();
+      await expect(items).toHaveText(original);
+      for (const item of await items.all()) await expect(item).toBeVisible();
+      for (const offset of [1, 2]) {
+        await page.locator('[data-motion-presence-shuffle]').click();
+        await expect(items).toHaveText([...original.slice(offset), ...original.slice(0, offset)]);
+      }
+    });
+  }
 
   test('disclosure motion expands and collapses the mounted leaf list', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -230,10 +226,7 @@ for (const path of ['/', '/frame'] as const) {
 test('translated actions resize and move without wrapping their labels', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?theme=light&lang=zh&fps=0#foundation-motion-playground');
-  test.skip(
-    !(await page.evaluate(() => typeof document.startViewTransition === 'function')),
-    'The engine has no view-transition snapshots',
-  );
+  await requireViewTransition(page, 'snapshot');
   const specimen = page.locator('#foundation-motion-playground');
   await expect(specimen.getByRole('heading', { name: '切换动效', exact: true })).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -372,14 +365,7 @@ test('theme reveal stays clickable and reverses from its current edge', async ({
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?theme=light&lang=en&fps=0#foundation-motion-playground');
-  test.skip(
-    !(await page.evaluate(
-      () =>
-        typeof document.startViewTransition === 'function' &&
-        typeof CSS.registerProperty === 'function',
-    )),
-    'The engine has no animated snapshot mask',
-  );
+  await requireViewTransition(page, 'mask');
   const reveal = page.locator('[data-motion-theme-reveal]');
   const large = page.locator('[data-motion-size-control]').getByRole('radio', { name: 'Large' });
   const clickReveal = () => (hasTouch ? reveal.tap() : reveal.click());
@@ -447,14 +433,7 @@ test('reversing from the toolbar does not replay Glass colors outside the reveal
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1474, height: 916 });
   await page.goto('/?theme=light&lang=zh&fps=0#foundation-motion-playground');
-  test.skip(
-    !(await page.evaluate(
-      () =>
-        typeof document.startViewTransition === 'function' &&
-        typeof CSS.registerProperty === 'function',
-    )),
-    'The engine has no animated snapshot mask',
-  );
+  await requireViewTransition(page, 'mask');
   await page.getByRole('radio', { name: '光学', exact: true }).click();
   const theme = page.locator('[data-playground-theme-control="segments"]');
   const panel = page.locator('#design-lab-inspector');
@@ -483,16 +462,14 @@ test('reversing from the toolbar does not replay Glass colors outside the reveal
   await expect(page.locator('html')).not.toHaveAttribute('data-neoverse-appearance-live');
 });
 
-test('the theme thumb blends into its pressed tint when reversing a reveal', async ({
-  page,
-}, testInfo) => {
-  test.skip(testInfo.project.use.hasTouch === true, 'The compact toolbar has no theme thumb');
+test('the theme thumb blends into its pressed tint when reversing a reveal', async ({ page }) => {
+  test.skip(
+    compactToolbar(page) || !(await canHover(page)),
+    'The thumb needs a wide toolbar and hover.',
+  );
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?theme=light&lang=en&fps=0');
-  test.skip(
-    !(await page.evaluate(() => typeof document.startViewTransition === 'function')),
-    'The engine has no view-transition snapshots',
-  );
+  await requireViewTransition(page, 'mask');
   const theme = page.locator('[data-playground-theme-control="segments"]');
   const light = theme.getByRole('radio', { name: 'Light', exact: true });
   const thumb = theme.locator('.ui-segmented-control__slider');
@@ -587,15 +564,24 @@ test('page transitions switch presets, directions, and pages without overflowing
   await expectNoPageOverflow(page);
 });
 
+test('a curtain reveals the new page with a mask over the entire surface', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/frame?theme=light&lang=en#foundation-motion-page');
+  await requireViewTransition(page, 'mask');
+  const specimen = page.locator('#foundation-motion-page');
+  const curtain = await capturePagePreset(page, specimen, 'curtain');
+  expect(curtain?.backgroundMode).toBe('surface');
+  expect(curtain?.stageTargeted).toBe(true);
+  expect(curtain?.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  expect(curtain?.maskImage).toContain('linear-gradient');
+});
+
 test('scoped transitions, shared backdrops, and morph choreography preserve contracts and clean up', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/frame?theme=light&lang=en#foundation-motion-page');
-  test.skip(
-    !(await page.evaluate(() => typeof document.startViewTransition === 'function')),
-    'The engine has no view-transition snapshots',
-  );
+  await requireViewTransition(page, 'snapshot');
 
   const specimen = page.locator('#foundation-motion-page');
   const stage = specimen.locator('[data-motion-page-stage]');
@@ -620,12 +606,6 @@ test('scoped transitions, shared backdrops, and morph choreography preserve cont
     stageTargeted: false,
   });
   expect(glide?.delay).toBeGreaterThan(0);
-
-  const curtain = await capturePreset('curtain');
-  expect(curtain?.backgroundMode).toBe('surface');
-  expect(curtain?.stageTargeted).toBe(true);
-  expect(curtain?.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
-  expect(curtain?.maskImage).toContain('linear-gradient');
 
   await specimen
     .locator('[data-motion-page-background]')

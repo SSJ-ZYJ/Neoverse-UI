@@ -48,7 +48,7 @@ test('Tag keeps neutral ink and moves semantic variants to the outer frame', asy
     await chooseOption(inspector, 'variant', label);
     await expect
       .poll(async () => (await read()).border)
-      .toBe(await statusColor(`--neoverse-tag-${variant}-border`));
+      .toBe(await statusColor(`--neoverse-effect-label-${variant}-foreground`));
     expect((await read()).ink).toBe(neutral.ink);
 
     await selected.press('Space');

@@ -2,32 +2,57 @@ import { expect, expectNoPageOverflow, test } from '../../support/e2e';
 import { switchToChinese } from '../../support/playground';
 
 test.describe('layout size motion on cards and surfaces', () => {
-  test('overview hero surface participates in size motion across locale switches', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/?theme=light&lang=en&fps=0');
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`the overview sample shrinks on language change with motion preference ${reducedMotion}`, async ({
+      page,
+    }, testInfo) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto('/?theme=light&lang=en&fps=0');
+      const sample = page.locator('[data-overview-hero] .playground-overview-hero__sample');
+      await expect(sample).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const height = () => sample.evaluate((node) => node.getBoundingClientRect().height);
+      const before = await height();
+      const observation = await sample.evaluateHandle((node) => {
+        const state = { shrinking: false, animated: false };
+        document.addEventListener('neoverse-motion-start', () => {
+          for (const animation of node.getAnimations()) {
+            if (!(animation.effect instanceof KeyframeEffect)) continue;
+            const frames = animation.effect.getKeyframes();
+            const from = frames.at(0)?.height;
+            const to = frames.at(-1)?.height;
+            if (from === undefined || to === undefined) continue;
+            state.animated = true;
+            if (Number.parseFloat(String(from)) > Number.parseFloat(String(to)))
+              state.shrinking = true;
+          }
+        });
+        return state;
+      });
 
-    const sample = page.locator('[data-overview-hero] .playground-overview-hero__sample');
-    await expect(sample).toBeVisible();
-    await expect(sample).toHaveAttribute('data-neoverse-size-motion', '');
-
-    await switchToChinese(page, mobile);
-    await expect.poll(() => sample.evaluate((node) => node.getAnimations().length)).toBe(0);
-    await expectNoPageOverflow(page);
-  });
+      await switchToChinese(page, testInfo.project.name === 'mobile');
+      await expect.poll(height).toBeLessThan(before);
+      await expect.poll(() => sample.evaluate((node) => node.getAnimations().length)).toBe(0);
+      const animate = reducedMotion === 'no-preference';
+      expect(await observation.jsonValue()).toEqual({ animated: animate, shrinking: animate });
+      expect(await height()).toBeLessThan(before);
+      await expectNoPageOverflow(page);
+    });
+  }
 
   test('text segmented controls keep option labels on one line during locale width transitions', async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name === 'mobile', 'Toolbar text segments are desktop-only');
+    const mobile = testInfo.project.name === 'mobile';
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/?theme=light&lang=zh&fps=0');
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-    const material = page.locator('[data-playground-material-control="segments"]');
+    // The narrow toolbar only has icon buttons. Its overview still exposes
+    // localized material tiers as a visible text segmented control.
+    const material = mobile
+      ? page.locator('[data-overview-hero]').getByRole('radiogroup')
+      : page.locator('[data-playground-material-control="segments"]');
     await expect(material).toBeVisible();
     const beforeHeight = await material.evaluate((node) => node.getBoundingClientRect().height);
 
@@ -101,10 +126,12 @@ test.describe('layout size motion on cards and surfaces', () => {
       });
     });
 
-    await page
-      .locator('.playground-shell__toolbar [data-variant="language"]')
-      .getByRole('radio', { name: '英文' })
-      .click();
+    const language = mobile
+      ? page.getByRole('button', { name: /^切换语言/ })
+      : page
+          .locator('.playground-shell__toolbar [data-variant="language"]')
+          .getByRole('radio', { name: '英文' });
+    await language.click();
 
     const sample = await capturePromise;
     expect(sample.animatedOptions).toBeGreaterThan(0);

@@ -319,38 +319,16 @@ test('keeps the pre-paint route layout caches equal to the catalogue', () => {
   }
 });
 
-test('keeps public Vue components discoverable from the specimen catalogue', async () => {
-  const source = await Bun.file(
-    new URL('../../../../packages/vue/src/index.ts', import.meta.url),
-  ).text();
-  const publicComponents = [...source.matchAll(/export \{ default as (Ui[A-Za-z]+) \}/g)]
-    .map((match) => match[1])
-    .filter((value): value is string => value !== undefined)
-    .sort();
-  const coveredComponents: string[] = [
-    ...new Set<string>(labSpecimens.flatMap((specimen) => [...specimen.apiNames])),
-  ].sort();
-
-  expect(coveredComponents).toEqual(publicComponents);
-});
-
-test('maps every component contract to at least one stable catalogue specimen', () => {
-  for (const component of componentContracts) {
-    const specimens = labSpecimens.filter((specimen) =>
-      specimen.apiNames.some((apiName) => apiName === component.name),
-    );
-    expect(specimens.length, component.name).toBeGreaterThan(0);
+test('the catalogue covers the public Vue component set without stale API names', () => {
+  const published = componentContracts.filter((component) => component.vue !== 'none');
+  const covered = new Set<string>();
+  for (const specimen of labSpecimens) {
+    for (const name of specimen.apiNames) covered.add(name);
   }
+  expect(covered).toEqual(new Set(published.map((component) => component.name)));
 });
 
-test('keeps release visual and Canonical Shared coverage derived from the component contracts', () => {
-  const releaseVisual = componentContracts.filter((component) => component.visual === 'release');
-  const canonicalShared = componentContracts.filter(
-    (component) => component.track === 'canonical-shared',
-  );
-
-  expect(releaseVisual).toHaveLength(contractLabSummary.releaseVisual);
-  expect(canonicalShared).toHaveLength(contractLabSummary.canonicalShared);
+test('framework parity contracts have unique component names', () => {
   expect(frameworkParityNames.size).toBe(contractLabSummary.frameworkParity);
 });
 

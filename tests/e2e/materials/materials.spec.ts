@@ -1,8 +1,26 @@
 import { expect, test } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
-import { expectNoPageOverflow, themes } from '../../support/e2e';
+import { canHover, expectNoPageOverflow, test as interactionTest, themes } from '../../support/e2e';
 
-test.describe('materials', { tag: '@chromium-materials' }, () => {
+function toneOverCanvas(element: Element): number {
+  const style = getComputedStyle(element);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('A 2D canvas context is required');
+  const compositeTone = (color: string) => {
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const canvasTone = compositeTone(
+    style.getPropertyValue('--neoverse-color-surface-canvas').trim(),
+  );
+  return compositeTone(style.backgroundColor) - canvasTone;
+}
+
+test.describe('materials', () => {
   for (const theme of themes) {
     test(`Aurora Glass previews render in the ${theme} theme`, async ({ page }) => {
       await page.goto(`/frame?theme=${theme}&lang=en#materials`, { waitUntil: 'domcontentloaded' });
@@ -28,21 +46,7 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
       const inset = page.locator('[data-surface-preset="inset"]');
       await expect(inset).toBeVisible();
       await expect.soft(inset).toHaveCSS('border-width', '0px', { timeout: 500 });
-      const toneDifference = await inset.evaluate((element) => {
-        const style = getComputedStyle(element);
-        const context = new OffscreenCanvas(1, 1).getContext('2d');
-        if (!context) throw new Error('Cannot resolve the preset colors without a canvas');
-        const luminance = () => {
-          const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
-          return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-        };
-        context.fillStyle = style.getPropertyValue('--neoverse-color-surface-canvas').trim();
-        context.fillRect(0, 0, 1, 1);
-        const canvasTone = luminance();
-        context.fillStyle = style.backgroundColor;
-        context.fillRect(0, 0, 1, 1);
-        return luminance() - canvasTone;
-      });
+      const toneDifference = await inset.evaluate(toneOverCanvas);
       const separation = theme === 'light' ? -toneDifference : toneDifference;
       expect(separation).toBeGreaterThanOrEqual(9);
       expect(separation).toBeLessThanOrEqual(17);
@@ -72,19 +76,7 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
       });
       const notice = page.locator('[data-design-lab-region="specimen"] .ui-notice');
       await expect(notice).toBeVisible();
-      const difference = await notice.evaluate((element) => {
-        const style = getComputedStyle(element);
-        const context = new OffscreenCanvas(1, 1).getContext('2d');
-        if (!context) throw new Error('A 2D canvas context is required');
-        const compositeTone = (color: string) => {
-          context.fillStyle = color;
-          context.fillRect(0, 0, 1, 1);
-          const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
-          return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-        };
-        const canvasTone = compositeTone(style.getPropertyValue('--neoverse-color-surface-canvas'));
-        return compositeTone(style.backgroundColor) - canvasTone;
-      });
+      const difference = await notice.evaluate(toneOverCanvas);
       expect(theme === 'light' ? -difference : difference).toBeGreaterThanOrEqual(8);
       await expect(notice).toHaveCSS('backdrop-filter', /blur\(12px\)/);
       await expect(notice).toHaveCSS('border-top-width', '0px');
@@ -107,53 +99,56 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
       for (const shadow of shadows) expect(shadow).toMatch(/\binset\b/);
     });
 
-    test(`a glass button deepens its tint without changing depth in ${theme}`, async ({
-      page,
-    }, testInfo) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(`/frame?theme=${theme}&lang=en#controls`, {
-        waitUntil: 'domcontentloaded',
-      });
-      const primary = page
-        .locator('[data-qa-stage="neutral"]')
-        .locator('[data-contract-button="primary"]');
-      await expect(primary).toBeVisible();
-      await primary.scrollIntoViewIfNeeded();
-      const readPaint = () =>
-        primary.evaluate((element) => {
-          const style = getComputedStyle(element);
-          return {
-            feedback: style.backgroundImage,
-            fill: style.backgroundColor,
-            clip: style.backgroundClip,
-            blur: style.backdropFilter,
-            shadow: style.boxShadow,
-          };
-        });
-      const { feedback: rest, blur, shadow, fill, clip } = await readPaint();
-      expect(blur).toContain('blur(');
-      expect(rest).toMatch(/^linear-gradient\(/);
-      expect(clip).toBe('border-box');
+    interactionTest(
+      `a glass button deepens its tint without changing depth in ${theme}`,
+      async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(`/frame?theme=${theme}&lang=en#controls`);
+        const hover = await canHover(page);
+        const primary = page
+          .locator('[data-qa-stage="neutral"]')
+          .locator('[data-contract-button="primary"]');
+        await expect(primary).toBeVisible();
+        await primary.scrollIntoViewIfNeeded();
+        const readPaint = () =>
+          primary.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return {
+              feedback: style.backgroundImage,
+              fill: style.backgroundColor,
+              clip: style.backgroundClip,
+              blur: style.backdropFilter,
+              shadow: style.boxShadow,
+            };
+          });
+        const { feedback: rest, blur, shadow, fill, clip } = await readPaint();
+        expect(blur).toContain('blur(');
+        expect(rest).toMatch(/^linear-gradient\(/);
+        expect(clip).toBe('border-box');
 
-      if (!testInfo.project.use.hasTouch) await primary.hover();
-      const { feedback: ready } = await readPaint();
-      if (!testInfo.project.use.hasTouch) expect(ready).not.toBe(rest);
-      await expect(primary).toHaveCSS('box-shadow', shadow);
-
-      await primary.focus();
-      await page.keyboard.down('Space');
-      try {
-        await expect(primary).not.toHaveCSS('background-image', ready);
-        await expect(primary).toHaveCSS('background-color', fill);
-        await expect(primary).toHaveCSS('background-clip', clip);
-        await expect(primary).toHaveCSS('backdrop-filter', blur);
+        if (hover) await primary.hover();
+        else await primary.focus();
+        const { feedback: ready } = await readPaint();
+        if (hover) expect(ready).not.toBe(rest);
         await expect(primary).toHaveCSS('box-shadow', shadow);
-        await expect(primary).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-      } finally {
-        await page.keyboard.up('Space');
-      }
-      await expect(primary).toHaveCSS('background-image', ready);
-    });
+
+        // Space activates the button in Firefox without matching :active.
+        if (hover) await page.mouse.down();
+        else await page.keyboard.down('Space');
+        try {
+          await expect(primary).not.toHaveCSS('background-image', ready);
+          await expect(primary).toHaveCSS('background-color', fill);
+          await expect(primary).toHaveCSS('background-clip', clip);
+          await expect(primary).toHaveCSS('backdrop-filter', blur);
+          await expect(primary).toHaveCSS('box-shadow', shadow);
+          await expect(primary).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+        } finally {
+          if (hover) await page.mouse.up();
+          else await page.keyboard.up('Space');
+        }
+        await expect(primary).toHaveCSS('background-image', ready);
+      },
+    );
 
     test(`primary button keyboard focus keeps the primary ring in ${theme}`, async ({ page }) => {
       await page.goto(`/frame?theme=${theme}&lang=en#controls`, {
@@ -176,40 +171,45 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
       expect(outlineColor).toBe(expected);
     });
 
-    test(`quiet buttons reveal a deeper tint while held without acquiring a glass plate in ${theme}`, async ({
-      page,
-    }, testInfo) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(`/frame?theme=${theme}&lang=en#controls`, {
-        waitUntil: 'domcontentloaded',
-      });
-      for (const button of [
-        page.locator('[data-qa-stage="neutral"] [data-contract-button="ghost"]'),
-        page.locator('[data-qa-stage="reduced"] [data-contract-button="ghost"]'),
-        page.locator('[data-contract-button="unplated"]'),
-      ]) {
-        await page.mouse.move(0, 0);
-        await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-        if (!testInfo.project.use.hasTouch) {
-          await button.hover();
-          await expect(button).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    interactionTest(
+      `quiet buttons reveal a deeper tint while held without acquiring a glass plate in ${theme}`,
+      async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(`/frame?theme=${theme}&lang=en#controls`);
+        const hover = await canHover(page);
+        for (const button of [
+          page.locator('[data-qa-stage="neutral"] [data-contract-button="ghost"]'),
+          page.locator('[data-qa-stage="reduced"] [data-contract-button="ghost"]'),
+          page.locator('[data-contract-button="unplated"]'),
+        ]) {
+          await page.mouse.move(0, 0);
+          await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          if (hover) {
+            await button.hover();
+            await expect(button).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          } else await button.focus();
+          const ready = await button.evaluate(
+            (element) => getComputedStyle(element).backgroundColor,
+          );
+          if (hover) await page.mouse.down();
+          else await page.keyboard.down('Space');
+          try {
+            await expect(button).not.toHaveCSS('background-color', ready);
+            await expect(button).toHaveCSS('backdrop-filter', 'none');
+            await expect(button).toHaveCSS('box-shadow', 'none');
+          } finally {
+            if (hover) await page.mouse.up();
+            else await page.keyboard.up('Space');
+          }
+          await expect(button).toHaveCSS('background-color', ready);
         }
-        const ready = await button.evaluate((element) => getComputedStyle(element).backgroundColor);
-        await button.focus();
-        await page.keyboard.down('Space');
-        try {
-          await expect(button).not.toHaveCSS('background-color', ready);
-          await expect(button).toHaveCSS('backdrop-filter', 'none');
-          await expect(button).toHaveCSS('box-shadow', 'none');
-        } finally {
-          await page.keyboard.up('Space');
-        }
-        await expect(button).toHaveCSS('background-color', ready);
-      }
-    });
+      },
+    );
   }
 
-  test('Aurora Glass tiers wire their own blur, saturation and tint', async ({ page }) => {
+  test('Aurora Glass tiers wire their own blur, saturation and tint', {
+    tag: '@chromium-materials',
+  }, async ({ page }) => {
     const expected = [
       { surface: 'glass-subtle', blur: 12, saturation: 1.32 },
       { surface: 'glass-elevated', blur: 18, saturation: 1.45 },

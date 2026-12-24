@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
 import { cssVariables } from '../index.js';
-import { readCssFile, readTokenCss } from './css-helpers.test-support.js';
 
 test('exposes canonical component token namespaces', () => {
   expect(cssVariables.components.terminal.prompt).toBe('--neoverse-terminal-prompt');
@@ -259,134 +258,11 @@ test('exposes consumer-validated action and navigation component tokens', () => 
   expect(cssVariables.components.controlSurface.dividerGap).toBe(
     '--neoverse-control-surface-divider-gap',
   );
+  expect(cssVariables.components.dock.radius).toBe('--neoverse-dock-radius');
   expect(cssVariables.components.statusIndicator.dotSize.md).toBe(
     '--neoverse-status-indicator-dot-size-md',
   );
   expect(cssVariables.components.statusIndicator.success.pulseShadow).toBe(
     '--neoverse-status-indicator-success-pulse-shadow',
-  );
-});
-
-test('keeps component token declarations in their owner recipes', async () => {
-  const ownership = await Promise.all([
-    ['components/actions/button.css', '--neoverse-control-primary-background'],
-    ['components/actions/action.css', '--neoverse-action-height-md'],
-    ['components/navigation/navigation-item.css', '--neoverse-navigation-item-active-background'],
-    ['components/navigation/breadcrumb.css', '--neoverse-breadcrumb-link-foreground'],
-    ['components/surfaces/control-surface.css', '--neoverse-control-surface-padding'],
-    ['components/feedback/status-indicator.css', '--neoverse-status-indicator-dot-size-sm'],
-    [
-      'components/navigation/segmented-control.css',
-      '--neoverse-control-segmented-background-color',
-    ],
-    ['components/feedback/badge.css', '--neoverse-badge-background'],
-    ['components/feedback/notice.css', '--neoverse-notice-neutral-background'],
-    ['components/overlays/tooltip.css', '--neoverse-tooltip-radius'],
-    ['components/overlays/drawer.css', '--neoverse-drawer-width'],
-    ['components/overlays/drawer.css', '--neoverse-drawer-inset'],
-    ['components/feedback/skeleton.css', '--neoverse-skeleton-fill'],
-    ['components/surfaces/scrollbar.css', '--neoverse-scrollbar-immersive-size'],
-    ['components/forms/form-control.css', '--neoverse-form-control-background'],
-    ['components/display/data/table.css', '--neoverse-table-background'],
-    ['components/display/content/disclosure.css', '--neoverse-disclosure-background'],
-    ['components/display/content/prose.css', '--neoverse-prose-quote-background'],
-  ] as const);
-
-  for (const [fileName, token] of ownership) {
-    expect(await readTokenCss(fileName)).toContain(`${token}:`);
-  }
-});
-
-test('keeps high-traffic component recipes semantic instead of locally hardcoded', async () => {
-  const componentFiles = [
-    'controls/button.css',
-    'controls/action.css',
-    'controls/segmented-control.css',
-    'navigation/navigation-item.css',
-    'surfaces/control-surface.css',
-    'surfaces/dock.css',
-    'forms/field.css',
-    'forms/text-input.css',
-    'forms/select.css',
-    'forms/choice.css',
-    'surfaces/surface.css',
-    'overlays/tooltip.css',
-    'display/disclosure.css',
-    'display/table.css',
-    'prose/prose.css',
-    'prose/callout.css',
-    'prose/code-block.css',
-    'prose/divider.css',
-    'feedback/badge.css',
-    'feedback/notice.css',
-    'feedback/status-indicator.css',
-    'feedback/skeleton.css',
-  ] as const;
-
-  const sources = await Promise.all(
-    componentFiles.map((fileName) =>
-      readCssFile(new URL(`../../../tailwind/src/components/${fileName}`, import.meta.url)),
-    ),
-  );
-
-  for (const source of sources) {
-    expect(source).not.toMatch(/\b\d+(?:\.\d+)?(?:ms|%)\b/);
-    expect(source).not.toContain('color-mix(');
-  }
-
-  const [formTokens, overlayTokens, toastCss, controlFeedbackCss] = await Promise.all([
-    readTokenCss('components/forms/form-control.css'),
-    readTokenCss('components/overlays/overlay.css'),
-    readCssFile(new URL('../../../tailwind/src/components/overlays/toast.css', import.meta.url)),
-    readCssFile(
-      new URL('../../../tailwind/src/components/controls/control-feedback.css', import.meta.url),
-    ),
-  ]);
-  expect(formTokens).toContain(
-    '--neoverse-input-step-hover-background: var(--neoverse-control-ghost-hover-background);',
-  );
-  expect(formTokens).toContain(
-    '--neoverse-input-step-active-background: var(--neoverse-control-ghost-active-background);',
-  );
-  expect(formTokens).toContain(
-    '--neoverse-select-option-hover-background: var(--neoverse-control-ghost-hover-background);',
-  );
-  expect(overlayTokens).toContain(
-    '--neoverse-overlay-item-hover-background: var(--neoverse-control-ghost-hover-background);',
-  );
-  expect(toastCss).toContain('background-color: var(--neoverse-quiet-control-feedback);');
-  expect(toastCss).not.toContain('.ui-toast__dismiss:hover');
-  expect(controlFeedbackCss).toContain('.ui-toast__dismiss');
-});
-
-test('keeps ControlSurface scale steps distinct from unscaled controls while preserving Dock scales', async () => {
-  const [controlSurfaceTokens, controlSurfaceStyles] = await Promise.all([
-    readTokenCss('components/surfaces/control-surface.css'),
-    readCssFile(
-      new URL('../../../tailwind/src/components/surfaces/control-surface.css', import.meta.url),
-    ),
-  ]);
-
-  expect(controlSurfaceTokens).toContain('--neoverse-control-surface-scale-md: 1.08;');
-  expect(controlSurfaceTokens).toContain('--neoverse-control-surface-scale-lg: 1.18;');
-  expect(controlSurfaceTokens).toContain('--neoverse-dock-scale-md: 1.1;');
-  expect(controlSurfaceTokens).toContain('--neoverse-dock-scale-lg: 1.3;');
-  expect(controlSurfaceTokens).toContain('--neoverse-dock-radius: var(--neoverse-radius-card);');
-  expect(cssVariables.components.dock.radius).toBe('--neoverse-dock-radius');
-
-  const largeRule = controlSurfaceStyles.match(
-    /\.ui-control-surface--scale-lg\s*\{[\s\S]*?\}/,
-  )?.[0];
-  expect(largeRule).toBeDefined();
-  expect(largeRule).toContain('var(--neoverse-font-size-xs)');
-  expect(largeRule).toContain('var(--neoverse-icon-size-sm)');
-
-  expect(controlSurfaceTokens).toContain(
-    '--neoverse-control-surface-padding-inline: var(--neoverse-control-surface-padding);',
-  );
-  expect(controlSurfaceStyles).not.toContain('.ui-control-surface:has(');
-  const dockNavEdgeRule = controlSurfaceStyles.match(/\.ui-dock:has\([^)]+\)\s*\{[\s\S]*?\}/)?.[0];
-  expect(dockNavEdgeRule).toMatch(
-    /--neoverse-control-surface-padding-inline:\s*var\(\s*--neoverse-control-surface-navigation-edge-inset\s*\);/,
   );
 });

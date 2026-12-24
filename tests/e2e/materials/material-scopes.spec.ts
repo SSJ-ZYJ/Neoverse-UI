@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
-import { test as interactionTest, type Theme, themes } from '../../support/e2e';
+import { colorPixels, test as interactionTest, type Theme, themes } from '../../support/e2e';
 
 const expected = { glass: /blur\(18px\)/, solid: 'none', frosted: /blur\(30px\)/ } as const;
 const materials = ['glass', 'solid', 'frosted'] as const;
@@ -446,9 +446,9 @@ test('a Glass surface can borrow an ancestor across a Solid boundary without add
 });
 
 for (const theme of themes) {
-  test(`all seven Surface Roles, Frosted isolation, and contrast hold across three materials in ${theme}`, {
-    tag: '@chromium-materials',
-  }, async ({ page }) => {
+  test(`all seven Surface Roles, Frosted isolation, and contrast hold across three materials in ${theme}`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`/frame?theme=${theme}&lang=en#materials`, {
       waitUntil: 'domcontentloaded',
@@ -519,13 +519,11 @@ for (const theme of themes) {
     ]) {
       await expect(plate).not.toHaveCSS('box-shadow', /inset/);
     }
-    const panelAlpha = await frostedPanel.evaluate((element) => {
-      const context = new OffscreenCanvas(1, 1).getContext('2d');
-      if (!context) throw new Error('2D canvas unavailable');
-      context.fillStyle = getComputedStyle(element).backgroundColor;
-      context.fillRect(0, 0, 1, 1);
-      return (context.getImageData(0, 0, 1, 1).data[3] ?? 0) / 255;
-    });
+    const panelFill = await frostedPanel.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    );
+    const [pixel] = await colorPixels(page, [panelFill]);
+    const panelAlpha = (pixel?.[3] ?? 0) / 255;
     expect(panelAlpha).toBeGreaterThan(0.5);
     expect(panelAlpha).toBeLessThan(0.65);
 
@@ -565,9 +563,9 @@ for (const theme of themes) {
   });
 }
 
-test('same-material nesting avoids Frosted double-blur, steps Solid panels, and isolates all 9 mixed pairs', {
-  tag: '@chromium-materials',
-}, async ({ page }) => {
+test('same-material nesting avoids Frosted double-blur, steps Solid panels, and isolates all 9 mixed pairs', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/frame?theme=light&lang=en#materials', {
     waitUntil: 'domcontentloaded',

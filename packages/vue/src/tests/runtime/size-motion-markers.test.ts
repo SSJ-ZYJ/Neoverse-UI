@@ -84,131 +84,128 @@ describe('size-motion markers (Vue)', () => {
     expect(terminal.attributes('data-neoverse-size-motion')).toBeUndefined();
   });
 
-  it('emits markers across composite surfaces, display, feedback, forms, navigation, and overlay triggers', () => {
-    expect(
-      mountTracked(UiStatCard, { props: { label: 'Stars', value: 42 } }).attributes(
-        'data-neoverse-size-motion',
-      ),
-    ).toBe('');
-    expect(
-      mountTracked(UiEmptyState, {
-        props: { title: 'Empty', variant: 'outlined' },
-      }).attributes('data-neoverse-size-motion'),
-    ).toBe('');
-    expect(
-      mountTracked(UiScrollArea, {
-        props: { ariaLabel: 'Notes' },
-        slots: { default: 'Hi' },
-      }).attributes('data-neoverse-size-motion'),
-    ).toBe('');
-    expect(
-      mountTracked(UiNotice, { slots: { default: 'Notice' } }).attributes(
-        'data-neoverse-size-motion',
-      ),
-    ).toBe('');
-
-    const tag = mountTracked(UiTag, { props: { interactive: true }, slots: { default: 'Tag' } });
-    expect(tag.attributes('data-neoverse-size-motion')).toBe('');
-    expect(tag.get('.ui-tag__label').attributes('data-neoverse-size-motion-label')).toBe('');
-
-    const table = mountTracked(UiTable, {
-      slots: { default: '<tbody><tr><td>A</td></tr></tbody>' },
-    });
-    expect(table.attributes('data-neoverse-size-motion')).toBe('');
-
-    const dataTable = mountTracked(UiDataTable, {
-      props: {
-        columns: [{ key: 'name', header: 'Name' }],
-        rows: [{ id: '1', name: 'A' }],
-        rowKey: 'id',
-      },
-    });
-    expect(dataTable.attributes('data-neoverse-size-motion')).toBe('');
-
-    const timeline = mountTracked(UiTimeline, {
-      props: { items: [{ id: '1', title: 'Step' }] },
-    });
-    expect(timeline.attributes('data-neoverse-size-motion')).toBe('');
-    expect(timeline.get('.ui-timeline__content').attributes('data-neoverse-size-motion')).toBe('');
-
-    expect(
-      mountTracked(UiProgress, { props: { value: 50 } }).attributes('data-neoverse-size-motion'),
-    ).toBe('');
-
-    const spinner = mountTracked(UiSpinner, { props: { label: 'Loading...' } });
-    expect(spinner.attributes('data-neoverse-size-motion')).toBe('');
-    expect(spinner.get('.ui-spinner__label').attributes('data-neoverse-size-motion-label')).toBe(
+  const marker = 'data-neoverse-size-motion';
+  const options = [
+    { value: 'solid', label: 'Solid' },
+    { value: 'frosted', label: 'Frosted' },
+  ];
+  for (const [name, render, target, label] of [
+    ['StatCard', () => mountTracked(UiStatCard, { props: { label: 'Stars', value: 42 } })],
+    [
+      'EmptyState',
+      () => mountTracked(UiEmptyState, { props: { title: 'Empty', variant: 'outlined' } }),
+    ],
+    [
+      'ScrollArea',
+      () => mountTracked(UiScrollArea, { props: { ariaLabel: 'Notes' }, slots: { default: 'Hi' } }),
+    ],
+    ['Notice', () => mountTracked(UiNotice, { slots: { default: 'Notice' } })],
+    [
+      'Tag',
+      () => mountTracked(UiTag, { props: { interactive: true }, slots: { default: 'Tag' } }),
       '',
-    );
-
-    const segmented = mountTracked(UiSegmentedControl, {
-      props: {
-        options: [
-          { value: 'solid', label: 'Solid' },
-          { value: 'frosted', label: 'Frosted' },
-        ],
-      },
+      '.ui-tag__label',
+    ],
+    [
+      'Table',
+      () => mountTracked(UiTable, { slots: { default: '<tbody><tr><td>A</td></tr></tbody>' } }),
+    ],
+    [
+      'DataTable',
+      () =>
+        mountTracked(UiDataTable, {
+          props: {
+            columns: [{ key: 'name', header: 'Name' }],
+            rows: [{ id: '1', name: 'A' }],
+            rowKey: 'id',
+          },
+        }),
+    ],
+    [
+      'Timeline',
+      () => mountTracked(UiTimeline, { props: { items: [{ id: '1', title: 'Step' }] } }),
+      '.ui-timeline__content',
+    ],
+    ['Progress', () => mountTracked(UiProgress, { props: { value: 50 } })],
+    [
+      'Spinner',
+      () => mountTracked(UiSpinner, { props: { label: 'Loading' } }),
+      '',
+      '.ui-spinner__label',
+    ],
+    [
+      'SegmentedControl',
+      () => mountTracked(UiSegmentedControl, { props: { options } }),
+      '[role="radio"]',
+      '.ui-segmented-control__label',
+    ],
+    ['Divider', () => mountTracked(UiDivider)],
+    ['InputGroup', () => mountTracked(UiInputGroup, { slots: { default: '<input />' } })],
+    ['SearchBox', () => mountTracked(UiSearchBox)],
+    [
+      'Breadcrumb',
+      () => mountTracked(UiBreadcrumb, { props: { items: [{ label: 'Home', href: '/' }] } }),
+    ],
+    [
+      'StepFlow',
+      () =>
+        mountTracked(UiStepFlow, {
+          props: { items: [{ id: '1', title: 'Build', status: 'current' }] },
+        }),
+      '.ui-step-flow__content',
+    ],
+    [
+      'TableOfContents',
+      () =>
+        mountTracked(UiTableOfContents, {
+          props: { ariaLabel: 'TOC', items: [{ id: 'intro', label: 'Intro' }] },
+        }),
+    ],
+    ['TooltipSurface', () => mountTracked(UiTooltipSurface, { slots: { default: 'Hint' } })],
+  ] as const) {
+    it(`${name} marks its mounted size owners`, () => {
+      const root = render().element;
+      expect(root.hasAttribute(marker)).toBe(true);
+      for (const [selector, attribute] of [
+        [target, marker],
+        [label, `${marker}-label`],
+      ] as const) {
+        if (!selector) continue;
+        const elements = root.querySelectorAll(selector);
+        expect(elements.length).toBeGreaterThan(0);
+        for (const element of elements) expect(element.hasAttribute(attribute)).toBe(true);
+      }
     });
-    expect(segmented.attributes('data-neoverse-size-motion')).toBe('');
-    expect(
-      segmented.get('.ui-segmented-control__option').attributes('data-neoverse-size-motion'),
-    ).toBe('');
-    expect(
-      segmented.get('.ui-segmented-control__label').attributes('data-neoverse-size-motion-label'),
-    ).toBe('');
+  }
 
-    expect(mountTracked(UiDivider).attributes('data-neoverse-size-motion')).toBe('');
-    expect(
-      mountTracked(UiInputGroup, { slots: { default: '<input />' } }).attributes(
-        'data-neoverse-size-motion',
-      ),
-    ).toBe('');
-    expect(mountTracked(UiSearchBox).attributes('data-neoverse-size-motion')).toBe('');
-    expect(
-      mountTracked(UiBreadcrumb, { props: { items: [{ label: 'Home', href: '/' }] } }).attributes(
-        'data-neoverse-size-motion',
-      ),
-    ).toBe('');
-
-    const stepFlow = mountTracked(UiStepFlow, {
-      props: { items: [{ id: '1', title: 'Build', status: 'current' }] },
+  for (const [selector, render] of [
+    [
+      '.ui-popover__trigger',
+      () =>
+        mountTracked(UiPopover, {
+          props: { ariaLabel: 'Details' },
+          slots: { trigger: 'Open', default: 'Body' },
+        }),
+    ],
+    [
+      '.ui-dropdown-menu__trigger',
+      () =>
+        mountTracked(UiDropdownMenu, {
+          props: { ariaLabel: 'Menu', items: [{ id: 'a', label: 'A' }] },
+          slots: { trigger: 'Menu' },
+        }),
+    ],
+    [
+      '.ui-hover-card__trigger',
+      () =>
+        mountTracked(UiHoverCard, {
+          props: { ariaLabel: 'Preview' },
+          slots: { trigger: 'Preview', default: 'Body' },
+        }),
+    ],
+  ] as const) {
+    it(`${selector} participates in size motion`, () => {
+      expect(render().get(selector).attributes(marker)).toBe('');
     });
-    expect(stepFlow.attributes('data-neoverse-size-motion')).toBe('');
-    expect(stepFlow.get('.ui-step-flow__content').attributes('data-neoverse-size-motion')).toBe('');
-
-    expect(
-      mountTracked(UiTableOfContents, {
-        props: { ariaLabel: 'TOC', items: [{ id: 'intro', label: 'Intro' }] },
-      }).attributes('data-neoverse-size-motion'),
-    ).toBe('');
-    expect(
-      mountTracked(UiTooltipSurface, { slots: { default: 'Hint' } }).attributes(
-        'data-neoverse-size-motion',
-      ),
-    ).toBe('');
-    expect(
-      mountTracked(UiPopover, {
-        props: { ariaLabel: 'Details' },
-        slots: { trigger: 'Open', default: 'Body' },
-      })
-        .get('.ui-popover__trigger')
-        .attributes('data-neoverse-size-motion'),
-    ).toBe('');
-    expect(
-      mountTracked(UiDropdownMenu, {
-        props: { ariaLabel: 'Menu', items: [{ id: 'a', label: 'A' }] },
-        slots: { trigger: 'Menu' },
-      })
-        .get('.ui-dropdown-menu__trigger')
-        .attributes('data-neoverse-size-motion'),
-    ).toBe('');
-    expect(
-      mountTracked(UiHoverCard, {
-        props: { ariaLabel: 'Preview' },
-        slots: { trigger: 'Preview', default: 'Body' },
-      })
-        .get('.ui-hover-card__trigger')
-        .attributes('data-neoverse-size-motion'),
-    ).toBe('');
-  });
+  }
 });

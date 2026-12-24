@@ -1,4 +1,4 @@
-import { expect, test } from '../../support/e2e';
+import { canHover, colorPixels, expect, test, themes } from '../../support/e2e';
 
 test.describe('surfaces', () => {
   for (const adapter of ['Vue', 'React'] as const) {
@@ -455,58 +455,57 @@ test.describe('surfaces', () => {
   }, async ({ page }) => {
     await page.goto('/react-fixture?theme=light&lang=en&contract-fixtures=1');
 
-    const table = page.locator('[data-react-adapter="UiTable"]');
+    const adapter = (name: string) => page.locator(`[data-react-adapter="Ui${name}"]`);
+    const table = adapter('Table');
     await expect(table).toHaveRole('table');
     await expect(table.getByRole('columnheader')).toHaveCount(2);
     await expect(table.getByRole('row')).toHaveCount(2);
-    await expect(page.locator('[data-react-adapter="UiSkeleton"]')).toHaveAttribute(
-      'aria-hidden',
-      'true',
-    );
-    await expect(page.locator('[data-react-adapter="UiTimeline"] time')).toHaveAttribute(
-      'datetime',
-      '2026',
-    );
-    const statCard = page.locator('[data-react-adapter="UiStatCard"]');
+    await expect(adapter('Skeleton')).toHaveAttribute('aria-hidden', 'true');
+    await expect(adapter('Timeline').locator('time')).toHaveAttribute('datetime', '2026');
+    const statCard = adapter('StatCard');
     await expect(statCard).toBeVisible();
     await expect(statCard).not.toBeEmpty();
-    await expect(page.locator('[data-react-adapter="UiStatusIndicator"]').first()).not.toBeEmpty();
+    await expect(adapter('StatusIndicator').first()).not.toBeEmpty();
   });
 
-  for (const theme of ['light', 'dark'] as const) {
-    test(`skeleton specimens keep a clean large-radius surface and a pulse-only effect / ${theme}`, async ({
-      page,
-    }) => {
+  for (const theme of themes) {
+    test(`skeleton geometry, tint and effects / ${theme}`, async ({ page, browserName }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.goto(`/?theme=${theme}&lang=en#status-feedback-skeleton`, {
-        waitUntil: 'domcontentloaded',
-      });
-      const rectangle = page.locator('[data-design-lab-region="specimen"] .ui-skeleton');
-      await expect(rectangle).toBeVisible();
-
-      const geometry = await rectangle.evaluate((element) => {
-        const style = getComputedStyle(element);
-        return {
-          shadow: style.boxShadow,
-          topLeft: style.borderTopLeftRadius,
-          bottomRight: style.borderBottomRightRadius,
-        };
-      });
-      expect(geometry.shadow).toBe('none');
-      expect(geometry.topLeft).toBe('24px');
-      expect(geometry.bottomRight).toBe('24px');
-
-      await page.goto(`/frame?theme=${theme}&lang=en#status-feedback`, {
-        waitUntil: 'domcontentloaded',
-      });
+      await page.goto(`/?theme=${theme}&material=glass&lang=en#status-feedback-skeleton`);
+      const rect = page.locator('[data-design-lab-region="specimen"] .ui-skeleton');
+      await expect(rect).toBeVisible();
+      await expect(rect).toHaveCSS('box-shadow', 'none');
+      await expect(rect).toHaveCSS('border-radius', '24px');
+      await expect(rect).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+      const sheen = await rect.evaluate((el) => getComputedStyle(el, '::after').animationName);
+      expect(sheen).toBe('ui-skeleton-shimmer');
+      await rect.evaluate((el) => el.style.removeProperty('height'));
+      await expect(rect).toHaveCSS('height', '16px');
+      await rect.evaluate((el) => el.style.setProperty('height', '4px'));
+      await expect(rect).toHaveCSS('height', '4px');
+      const fill = await rect.evaluate((el) => getComputedStyle(el).backgroundColor);
+      const [pixel] = await colorPixels(page, [fill]);
+      expect(pixel?.[3]).toBeGreaterThan(0);
+      expect(pixel?.[3]).toBeLessThan(255);
+      if (browserName === 'chromium') {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+        });
+        await expect(rect).toHaveCSS('backdrop-filter', 'none');
+        const opaque = await rect.evaluate((el) => getComputedStyle(el).backgroundColor);
+        expect((await colorPixels(page, [opaque]))[0]?.[3]).toBe(255);
+        await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+        await expect(rect).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+        await page.emulateMedia({ forcedColors: 'active' });
+        await expect(rect).toHaveCSS('backdrop-filter', 'none');
+        await page.emulateMedia({ forcedColors: 'none' });
+      }
+      await page.goto(`/frame?theme=${theme}&lang=en#status-feedback`);
       const pulse = page.locator('.ui-skeleton[data-effect="pulse"]').first();
-      await expect(pulse).toBeVisible();
-      const animations = await pulse.evaluate((element) => ({
-        surface: getComputedStyle(element).animationName,
-        sheen: getComputedStyle(element, '::after').animationName,
-      }));
-      expect(animations.surface).toBe('ui-skeleton-pulse');
-      expect(animations.sheen).toBe('none');
+      await expect(pulse).toHaveCSS('animation-name', 'ui-skeleton-pulse');
+      const after = await pulse.evaluate((el) => getComputedStyle(el, '::after').animationName);
+      expect(after).toBe('none');
     });
   }
 
@@ -647,11 +646,8 @@ test.describe('surfaces', () => {
 
   test('Disclosure press keeps the hover chevron and reveals the open indicator color', async ({
     page,
-  }, testInfo) => {
-    test.skip(
-      testInfo.project.use.hasTouch === true,
-      'Touch input has no hover state to distinguish from press',
-    );
+  }) => {
+    test.skip(!(await canHover(page)), 'Distinguishing hover from press requires a hover pointer.');
     await page.goto('/frame?theme=light&lang=en#data-display-disclosure');
     const details = page.locator('#data-display-disclosure .ui-disclosure').first();
     const summary = details.locator('summary');

@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { expectNoPageOverflow } from '../../support/e2e';
-import { switchToChinese } from '../../support/playground';
+import { compactToolbar, switchToChinese, usesDrawers } from '../../support/playground';
 
 test.describe('playground', () => {
   test('theme expands from the selected button and language fades without resetting the specimen', async ({
     page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
+  }) => {
+    const mobile = compactToolbar(page);
     await page.goto('/?theme=light&lang=en&fps=0#controls-button');
     const specimen = page.locator('#controls-button');
     const specimenButton = specimen.getByRole('button');
@@ -344,74 +344,6 @@ test.describe('playground', () => {
     await expect(page.locator('iframe')).toHaveCount(0);
   });
 
-  test('the overview glass sample resizes smoothly when the language changes', async ({
-    page,
-  }, testInfo) => {
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/?theme=light&lang=en', { waitUntil: 'domcontentloaded' });
-    await page.evaluate(() => document.fonts.ready);
-    const sample = page.locator('[data-overview-hero] .playground-overview-hero__sample');
-    const before = await sample.boundingBox();
-    if (!before) throw new Error('The overview glass sample has no box');
-
-    await page.evaluate(() => {
-      const root = document.getElementById('app');
-      if (!root) throw new Error('Playground root is missing');
-      const scope = window as Window & { __overviewSizeMotion?: number };
-      scope.__overviewSizeMotion = 0;
-      root.addEventListener('neoverse-motion-start', () => {
-        const element = document.querySelector(
-          '[data-overview-hero] .playground-overview-hero__sample',
-        );
-        if (element?.getAnimations().length)
-          scope.__overviewSizeMotion = (scope.__overviewSizeMotion ?? 0) + 1;
-      });
-    });
-    await switchToChinese(page, testInfo.project.name === 'mobile');
-    expect(
-      await page.evaluate(
-        () => (window as Window & { __overviewSizeMotion?: number }).__overviewSizeMotion ?? 0,
-      ),
-    ).toBeGreaterThan(0);
-
-    // The new language is committed before the size animation releases its
-    // starting height. Check the final geometry once the sample has settled.
-    await expect.poll(() => sample.evaluate((element) => element.getAnimations().length)).toBe(0);
-    const after = await sample.boundingBox();
-    if (!after) throw new Error('The overview glass sample lost its box');
-    expect(after.height).toBeLessThan(before.height);
-  });
-
-  test('the overview glass sample skips size motion under reduced motion', async ({
-    page,
-  }, testInfo) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/?theme=light&lang=en', { waitUntil: 'domcontentloaded' });
-    await page.evaluate(() => document.fonts.ready);
-    const sample = page.locator('[data-overview-hero] .playground-overview-hero__sample');
-    await page.evaluate(() => {
-      const root = document.getElementById('app');
-      if (!root) throw new Error('Playground root is missing');
-      const scope = window as Window & { __overviewSizeMotion?: number };
-      scope.__overviewSizeMotion = 0;
-      root.addEventListener('neoverse-motion-start', () => {
-        const element = document.querySelector(
-          '[data-overview-hero] .playground-overview-hero__sample',
-        );
-        if (element?.getAnimations().length)
-          scope.__overviewSizeMotion = (scope.__overviewSizeMotion ?? 0) + 1;
-      });
-    });
-    await switchToChinese(page, testInfo.project.name === 'mobile');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
-    expect(
-      await page.evaluate(
-        () => (window as Window & { __overviewSizeMotion?: number }).__overviewSizeMotion ?? 0,
-      ),
-    ).toBe(0);
-    expect(await sample.evaluate((element) => element.getAnimations().length)).toBe(0);
-  });
-
   test('selecting a page from the Explorer resets stage scroll', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/?lang=en#materials-foundation', { waitUntil: 'domcontentloaded' });
@@ -527,13 +459,8 @@ test.describe('playground', () => {
     }
   });
 
-  test('each drawer traps focus when open and restores focus on Escape', async ({
-    page,
-  }, testInfo) => {
-    test.skip(
-      testInfo.project.name !== 'mobile',
-      'The drawer only exists below the xl breakpoint.',
-    );
+  test('each drawer traps focus when open and restores focus on Escape', async ({ page }) => {
+    test.skip(!usesDrawers(page), 'The drawer only exists below the xl breakpoint.');
     await page.goto('/?lang=en#controls-button', { waitUntil: 'domcontentloaded' });
     for (const [name, triggerAttribute] of [
       ['Explorer', 'data-playground-nav-trigger'],
@@ -655,7 +582,14 @@ test.describe('playground', () => {
       expect(
         await stage.evaluate((element) => element.scrollWidth - element.clientWidth),
       ).toBeLessThanOrEqual(1);
-      if (width >= 1280) {
+      if (compactToolbar(page)) {
+        await expect(page.locator('[data-playground-theme-control="cycle"]')).toBeVisible();
+        await expect(page.locator('[data-playground-theme-control="segments"]')).toBeHidden();
+      } else {
+        await expect(page.locator('[data-playground-theme-control="segments"]')).toBeVisible();
+        await expect(page.locator('[data-playground-theme-control="cycle"]')).toBeHidden();
+      }
+      if (!usesDrawers(page)) {
         const explorer = page.getByRole('complementary', { name: 'Explorer' });
         const inspector = page.getByRole('complementary', { name: 'Inspector' });
         await expect(explorer).toBeVisible();

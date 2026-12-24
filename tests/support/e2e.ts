@@ -37,6 +37,11 @@ export const test = base.extend({
 
 export { expect };
 
+/** Match the primary pointer capability used by hover styles. */
+export function canHover(page: Page): Promise<boolean> {
+  return page.evaluate(() => matchMedia('(hover: hover)').matches);
+}
+
 type PointerPosition = { x: number; y: number };
 
 type PointerDrag = {
@@ -120,6 +125,20 @@ export const adapters: readonly Adapter[] = [
     url: (theme) => `/react-fixture?theme=${theme}&lang=en&contract-fixtures=1`,
   },
 ];
+
+export async function disableWebGL(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      kind,
+      ...arguments_
+    ) {
+      if (kind === 'webgl' || kind === 'webgl2' || kind === 'experimental-webgl') return null;
+      return Reflect.apply(getContext, this, [kind, ...arguments_]);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+}
 
 /** Removes the native popover API so the runtime takes its fallback path. */
 export async function disablePopoverApi(page: Page): Promise<void> {

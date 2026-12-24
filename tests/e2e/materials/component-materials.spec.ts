@@ -1,5 +1,5 @@
 import { measureContrast } from '../../support/contrast';
-import { colorPixels, expect, test, themes } from '../../support/e2e';
+import { canHover, colorPixels, expect, test, themes } from '../../support/e2e';
 
 const materials = ['solid', 'frosted', 'glass'] as const;
 
@@ -421,6 +421,9 @@ test.describe('component material integration', () => {
         await page.goto(`/frame?theme=${theme}&lang=en&material=glass#foundation-prose`);
         await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
         const disclosure = page.locator('[data-foundation-prose] details');
+        for (const surface of [disclosure, page.locator('[data-foundation-prose] table').first()]) {
+          await expect(surface).toHaveCSS('--neoverse-glass-tier', 'subtle');
+        }
         await expect(disclosure).not.toHaveJSProperty('open', true);
         await expect(disclosure).toHaveCSS('backdrop-filter', /blur\(12px\)/);
         const shadow = await disclosure.evaluate((element) => getComputedStyle(element).boxShadow);
@@ -468,40 +471,10 @@ test.describe('component material integration', () => {
       },
     );
 
-    test(`Glass form controls keep body blur without stacking CSS rims (${theme})`, {
-      tag: '@chromium-materials',
-    }, async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(`/react-fixture?theme=${theme}&lang=en&material=glass`);
-      await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
-      for (const selector of [
-        '[data-react-adapter="UiInput"]',
-        '[data-react-adapter="UiTextarea"]',
-        '[data-react-adapter="UiSelect"] .ui-select, .ui-select[data-react-adapter="UiSelect"]',
-        '[data-react-adapter="UiRadioGroup"] .ui-choice__control',
-        '[data-react-adapter="UiCheckbox"] .ui-choice__control',
-        '[data-react-adapter="UiSwitch"] .ui-choice__control',
-      ]) {
-        const plates = page.locator(selector);
-        await expect(plates.first()).toBeVisible();
-        for (const plate of await plates.all()) {
-          await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-          await expect(plate).not.toHaveCSS('box-shadow', /inset/);
-        }
-      }
-
-      const checkbox = page.locator('[data-react-adapter="UiCheckbox"]');
-      const input = checkbox.getByRole('checkbox');
-      const checked = await input.isChecked();
-      await input.press('Space');
-      await expect(input).toBeChecked({ checked: !checked });
-      await expect(checkbox.locator('.ui-choice__control')).not.toHaveCSS('box-shadow', /inset/);
-    });
-
     test(`focused Glass fields keep their hover fill when the pointer leaves (${theme})`, async ({
       page,
-    }, testInfo) => {
-      test.skip(Boolean(testInfo.project.use.hasTouch), 'This scenario uses a mouse and hover');
+    }) => {
+      test.skip(!(await canHover(page)), 'This scenario uses a mouse and hover.');
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(`/react-fixture?theme=${theme}&lang=en&material=glass`);
       for (const adapter of ['UiInput', 'UiTextarea', 'UiSelect']) {
@@ -512,6 +485,7 @@ test.describe('component material integration', () => {
           return { color: style.backgroundColor, image: style.backgroundImage };
         });
         await field.hover();
+        await expect(field).not.toHaveCSS('box-shadow', /inset/);
         await expect(field).toHaveCSS('background-image', rest.image);
         await expect(field).not.toHaveCSS('background-color', rest.color);
         const hoverColor = await field.evaluate(
@@ -533,6 +507,7 @@ test.describe('component material integration', () => {
           await expect(page.getByRole('listbox')).toBeVisible();
         } else {
           await expect(field).toBeFocused();
+          await expect(field).not.toHaveCSS('box-shadow', /inset/);
           await expect(field).toHaveCSS('background-color', hoverColor);
           await field.blur();
           await expect(field).toHaveCSS('background-color', rest.color);
@@ -622,8 +597,8 @@ test.describe('component material integration', () => {
   for (const theme of themes) {
     test(`Solid and Frosted composite fields, input groups, and hoverable tables keep non-transparent hover washes (${theme})`, async ({
       page,
-    }, testInfo) => {
-      test.skip(Boolean(testInfo.project.use.hasTouch), 'This scenario uses a mouse and hover');
+    }) => {
+      test.skip(!(await canHover(page)), 'This scenario uses a mouse and hover.');
       await page.emulateMedia({ reducedMotion: 'reduce' });
 
       const fieldProbes = [

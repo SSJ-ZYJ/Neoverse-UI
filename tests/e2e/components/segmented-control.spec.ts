@@ -1,6 +1,8 @@
 import type { Locator } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
 import { expect, sampleControlMotion, test, withPointerDrag } from '../../support/e2e';
+import { requireViewTransition } from '../../support/motion';
+import { compactToolbar } from '../../support/playground';
 
 test.describe('segmented control', () => {
   test('segmented control supports keyboard selection and skips disabled values', async ({
@@ -464,7 +466,13 @@ test.describe('segmented control', () => {
 
       const activeOption = pill.getByRole('radio', { checked: true });
       const slider = pill.locator('.ui-segmented-control__slider');
-      if (theme === 'dark') {
+      if (theme === 'light') {
+        await expect(slider).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+        await pill.evaluate((el) =>
+          el.style.setProperty('--neoverse-control-segmented-active-border', 'red'),
+        );
+        await expect(slider).toHaveCSS('border-top-color', 'rgb(255, 0, 0)');
+      } else {
         await pill.evaluate((element) => {
           if (!element.parentElement) throw new Error('Missing segmented control backdrop');
           element.parentElement.style.backgroundColor = 'white';
@@ -500,14 +508,11 @@ test.describe('segmented control', () => {
 
   test('theme icons commit the thumb before the appearance reveal uncovers it', async ({
     page,
-  }, testInfo) => {
-    test.skip(testInfo.project.use.hasTouch === true, 'The compact toolbar has no theme thumb');
+  }) => {
+    test.skip(compactToolbar(page), 'The compact toolbar has no theme thumb.');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/?theme=light&lang=en&fps=0');
-    test.skip(
-      !(await page.evaluate(() => typeof document.startViewTransition === 'function')),
-      'The engine has no view-transition snapshots',
-    );
+    await requireViewTransition(page, 'snapshot');
     const theme = page.locator('[data-playground-theme-control="segments"]');
     const thumb = theme.locator('.ui-segmented-control__slider');
     const dark = theme.getByRole('radio', { name: 'Dark', exact: true });
@@ -541,18 +546,11 @@ test.describe('segmented control', () => {
 
   test('desktop theme reveal originates at each newly selected button and cuts out rapid reversals', async ({
     page,
-  }, testInfo) => {
-    test.skip(testInfo.project.use.hasTouch === true, 'The compact toolbar has no theme segments');
+  }) => {
+    test.skip(compactToolbar(page), 'The compact toolbar has no theme segments.');
     await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
     await page.goto('/?theme=light&lang=en&fps=0');
-    test.skip(
-      !(await page.evaluate(
-        () =>
-          typeof document.startViewTransition === 'function' &&
-          typeof CSS.registerProperty === 'function',
-      )),
-      'The engine has no animated view-transition reveal',
-    );
+    await requireViewTransition(page, 'mask');
     const root = page.locator('html');
     const theme = page.locator('[data-playground-theme-control="segments"]');
     const thumb = theme.locator('.ui-segmented-control__slider');
@@ -662,14 +660,11 @@ test.describe('segmented control', () => {
 
   test('the Motion language button slides the toolbar selection during the crossfade', async ({
     page,
-  }, testInfo) => {
-    test.skip(testInfo.project.use.hasTouch === true, 'The compact toolbar has no language thumb');
+  }) => {
+    test.skip(compactToolbar(page), 'The compact toolbar has no language thumb.');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/?theme=light&lang=zh&fps=0#foundation-motion-playground');
-    test.skip(
-      !(await page.evaluate(() => typeof document.startViewTransition === 'function')),
-      'The engine has no view-transition snapshots',
-    );
+    await requireViewTransition(page, 'snapshot');
     const selector = '.playground-shell__toolbar [data-variant="language"]';
     const language = page.locator(selector);
     const thumb = language.locator('.ui-segmented-control__slider');

@@ -1,55 +1,193 @@
-import { expect, test } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { disableWebGL, expect, test, themes } from '../../support/e2e';
 
-test('Aurora Glass form controls drop fallback inset shadows and CSS rims under WebGL', async ({
-  page,
-}) => {
-  for (const theme of ['light', 'dark'] as const) {
-    await page.goto(`/react-fixture?theme=${theme}&lang=en&material=glass&contract-fixtures=1`, {
-      waitUntil: 'domcontentloaded',
-    });
+// Resolve the consumer's shadow tokens through the actual cascade and CSS engine.
+async function readShadows(page: Page) {
+  return page.evaluate(() => {
+    const probe = document.createElement('span');
+    document.body.append(probe);
+    const shadow = (value: string) => {
+      probe.style.boxShadow = value;
+      const result = getComputedStyle(probe).boxShadow;
+      if (result === 'none') throw new Error(`Missing shadow: ${value}`);
+      return result;
+    };
+    const shadows = {
+      field: shadow('var(--neoverse-shadow-float), var(--neoverse-material-glass-subtle-bloom)'),
+      choice: shadow('var(--neoverse-shadow-control)'),
+      inset: shadow('var(--neoverse-shadow-inset)'),
+    };
+    probe.remove();
+    return shadows;
+  });
+}
+
+async function expectEdgeRole(plate: Locator, tier: 'subtle' | 'elevated') {
+  const edge = await plate.evaluate((element, tier) => {
+    const style = getComputedStyle(element);
+    const value = (suffix: string) =>
+      Number.parseFloat(style.getPropertyValue(`--neoverse-material-edge-refraction-${suffix}`));
+    return {
+      actual: [value('opacity'), value('chroma')],
+      expected: [
+        tier === 'elevated'
+          ? Number.parseFloat(
+              style.getPropertyValue('--neoverse-surface-glass-elevated-edge-opacity'),
+            )
+          : value('opacity-subtle'),
+        value(`chroma-${tier}`),
+      ],
+    };
+  }, tier);
+  expect(edge.expected.every(Number.isFinite)).toBe(true);
+  expect(edge.actual).toEqual(edge.expected);
+}
+
+for (const theme of themes) {
+  const url = `/react-fixture?theme=${theme}&lang=en&material=glass&contract-fixtures=1`;
+
+  test(`Glass controls keep elevation and blur without duplicate WebGL rims (${theme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url);
     await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
-    await expect(page.locator('.ui-input').first()).toBeVisible();
+    const shadows = await readShadows(page);
+    const input = page.locator('[data-react-adapter="UiInput"]');
+    const textarea = page.locator('[data-react-adapter="UiTextarea"]');
+    const shell = page.locator('.ui-textarea-shell').filter({ has: textarea });
+    const select = page.locator('[data-react-adapter="UiSelect"]');
+    const checkbox = page.locator('[data-react-adapter="UiCheckbox"]');
+    const choice = checkbox.locator('.ui-choice__control');
+    const toggle = page.locator('[data-react-adapter="UiSwitch"]');
+    const track = toggle.locator('.ui-switch__control');
+    const radios = page.locator('[data-react-adapter="UiRadioGroup"] .ui-choice__control');
+    await expect(radios.first()).toBeVisible();
+    for (const plate of [input, textarea, select, choice, track, ...(await radios.all())]) {
+      await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+      await expect(plate).not.toHaveCSS('box-shadow', /inset/);
+      await expectEdgeRole(plate, 'subtle');
+    }
+    for (const plate of [input, shell, select]) {
+      expect(await plate.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(shadows.field);
+    }
+    await expect(shell).toHaveCSS('overflow', 'hidden');
+    for (const plate of [shell, select, choice]) {
+      expect(await plate.evaluate((el) => getComputedStyle(el, '::before').display)).toBe('none');
+    }
+    for (const adapter of ['UiTable', 'UiDisclosure']) {
+      await expectEdgeRole(page.locator(`[data-react-adapter="${adapter}"]`), 'subtle');
+    }
+    await select.click();
+    const panel = page.locator('.ui-select__popover:visible');
+    await expect(panel).toBeVisible();
+    await expectEdgeRole(panel, 'elevated');
+    await page.keyboard.press('Escape');
 
-    const fallbackInset =
-      theme === 'light'
-        ? 'rgba(14, 34, 44, 0.08) 0px -1px 2px 0px inset'
-        : 'rgba(0, 0, 0, 0.18) 0px -1px 2px 0px inset';
-    const state = await page.evaluate(() => {
-      const read = (selector: string) => {
-        const element = document.querySelector(selector);
-        if (!element) throw new Error(`Missing ${selector}`);
-        return {
-          shadow: getComputedStyle(element).boxShadow,
-          beforeDisplay: getComputedStyle(element, '::before').display,
-        };
-      };
-      return {
-        input: read('.ui-input'),
-        textarea: read('.ui-textarea'),
-        textareaShell: read('.ui-textarea-shell'),
-        select: read('.ui-select'),
-        choice: read('.ui-choice__control'),
-      };
-    });
-    expect(state.input.shadow).not.toContain(fallbackInset);
-    expect(state.textarea.shadow).not.toContain(fallbackInset);
-    expect(state.select.shadow).not.toContain(fallbackInset);
-    expect(state.choice.shadow).not.toContain(fallbackInset);
-    expect(state.textareaShell.beforeDisplay).toBe('none');
-    expect(state.select.beforeDisplay).toBe('none');
-    expect(state.choice.beforeDisplay).toBe('none');
-
-    const toggle = page.locator('[data-react-adapter="UiSwitch"]').getByRole('switch');
-    await toggle.uncheck();
-    const track = page.locator('[data-react-adapter="UiSwitch"] .ui-switch__control');
-    await expect(track).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    const native = checkbox.getByRole('checkbox');
+    for (const checked of [true, false]) {
+      await native.setChecked(checked);
+      await expect(native).toBeChecked({ checked });
+      await expect(choice).not.toHaveCSS('box-shadow', /inset/);
+      expect(await choice.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(
+        shadows.choice,
+      );
+    }
+    await toggle.getByRole('switch').uncheck();
     await expect(track).not.toHaveCSS('box-shadow', /0px 0px 0px [1-9][\d.]*px/);
-    const offFill = await track.evaluate((element) => getComputedStyle(element).backgroundColor);
-    await toggle.check();
+    const offFill = await track.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await toggle.getByRole('switch').check();
     await expect(track).not.toHaveCSS('background-color', offFill);
-    await toggle.uncheck();
-    await track.evaluate((element) => element.setAttribute('data-neoverse-glass-edge-pass', 'css'));
+    await toggle.getByRole('switch').uncheck();
+    await track.evaluate((el) => el.setAttribute('data-neoverse-glass-edge-pass', 'css'));
     await expect(track).toHaveCSS('box-shadow', /inset/);
     await expect(track).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-  }
-});
+  });
+
+  test(`Glass fields restore CSS shadows in the top layer and with reduced transparency (${theme})`, {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url);
+    await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+    const shadows = await readShadows(page);
+    const form = page.locator('[data-text-uncontrolled-form]');
+    const input = form.locator('input[name="nativeText"]');
+    const checkbox = page.locator('[data-react-adapter="UiCheckbox"]');
+    await checkbox.getByRole('checkbox').uncheck();
+    const choice = checkbox.locator('.ui-choice__control');
+    const disabled = page.locator('[data-number-fixtures] input:disabled');
+    await disabled.evaluate((el) => {
+      el.setAttribute('data-validation', 'error');
+      el.style.setProperty('--neoverse-form-control-validation-error-shadow', '0 0 0 2px red');
+    });
+    await expect(disabled).toHaveCSS('opacity', '1');
+    const validation = await disabled.evaluate((el) => getComputedStyle(el).boxShadow);
+    expect(validation).toContain(shadows.field);
+    expect(validation).toContain('rgb(255, 0, 0) 0px 0px 0px 2px');
+
+    for (const [host, plate] of [
+      [form, input],
+      [checkbox, choice],
+    ] as const) {
+      await expect(plate).not.toHaveCSS('box-shadow', /inset/);
+      await host.evaluate((el: HTMLElement) => {
+        el.popover = 'manual';
+        el.showPopover();
+      });
+      await expect(plate).toBeVisible();
+      expect(await plate.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(shadows.inset);
+      await host.evaluate((el: HTMLElement) => {
+        el.hidePopover();
+        el.removeAttribute('popover');
+      });
+      await expect(plate).not.toHaveCSS('box-shadow', /inset/);
+    }
+    await form.evaluate((el) =>
+      el.style.setProperty('--neoverse-form-control-webgl-shadow', '0 0 5px purple'),
+    );
+    await expect(input).toHaveCSS('box-shadow', /rgb\(128, 0, 128\) 0px 0px 5px/);
+    await input.evaluate((el) => el.setAttribute('data-neoverse-glass-edge-pass', 'css'));
+    await expect(input).toHaveCSS('box-shadow', /inset/);
+    await input.evaluate((el) => el.removeAttribute('data-neoverse-glass-edge-pass'));
+    await expect(input).not.toHaveCSS('box-shadow', /inset/);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+    });
+    for (const plate of [input, choice]) {
+      await expect(plate).toHaveCSS('backdrop-filter', 'none');
+      await expect(plate).toHaveCSS('box-shadow', /inset/);
+    }
+  });
+
+  test(`Glass controls retain CSS elevation and consumer overrides without WebGL (${theme})`, {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await disableWebGL(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url);
+    const form = page.locator('[data-text-uncontrolled-form]');
+    const input = form.locator('input[name="nativeText"]');
+    await expect(input).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+    const shadows = await readShadows(page);
+    const shadow = await input.evaluate((el) => getComputedStyle(el).boxShadow);
+    expect(shadow).toContain(shadows.inset);
+    expect(shadow).toContain(shadows.field);
+    await form.evaluate((el) =>
+      el.style.setProperty('--neoverse-form-control-shadow', '0 0 5px purple'),
+    );
+    await expect(input).toHaveCSS('box-shadow', /rgb\(128, 0, 128\) 0px 0px 5px/);
+    await expect(page.locator('[data-react-adapter="UiDisclosure"]')).toHaveCSS(
+      'box-shadow',
+      /inset/,
+    );
+    const slider = page.locator(
+      '[data-react-adapter="UiSegmentedControl"] .ui-segmented-control__slider',
+    );
+    await expect(slider).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await expect(slider).toHaveCSS('background-image', /linear-gradient/);
+    if (theme === 'light') await expect(slider).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  });
+}

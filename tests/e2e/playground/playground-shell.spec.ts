@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseOption, showInspector } from '../../support/playground';
+import { chooseOption, compactToolbar, showInspector } from '../../support/playground';
 
 test.describe('playground shell navigation and links', () => {
   test('the Explorer and Inspector soften their top and bottom as content scrolls', async ({
@@ -296,10 +296,8 @@ test.describe('playground shell navigation and links', () => {
     expect(await stage.boundingBox()).toEqual(original);
   });
 
-  test('the mobile toolbar cycles the theme and switches the language', async ({
-    page,
-  }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile', 'The compact toolbar only renders on mobile.');
+  test('the compact toolbar cycles the theme and switches the language', async ({ page }) => {
+    test.skip(!compactToolbar(page), 'The compact toolbar only appears below the sm breakpoint.');
     await page.goto('/?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
     const themeButton = page.getByRole('button', { name: /Cycle theme/ });
     const languageButton = page.getByRole('button', { name: /Switch language/ });

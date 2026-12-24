@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import {
   adapters,
+  canHover,
   disablePopoverApi,
   expect,
   openContextMenuAtZone,
@@ -304,9 +305,8 @@ test.describe('context menu', () => {
   for (const adapter of adapters) {
     test(`${adapter.name}: hovering a submenu opener keeps the same highlight as other rows`, async ({
       page,
-      hasTouch,
     }) => {
-      test.skip(hasTouch, 'The hover wash only applies to hover-capable pointers');
+      test.skip(!(await canHover(page)), 'The hover wash only applies to hover-capable pointers.');
       await page.goto(adapter.url('light', 'overlays'));
       const panel = await openContextMenuAtZone(page);
       const rowHighlight = (row: Locator) =>

@@ -89,6 +89,72 @@ test.describe('Aurora Glass optical diagnostics', () => {
     }
   }
 
+  for (const [red, green, blue] of [
+    [61, 148, 230],
+    [51, 201, 153],
+  ] as const) {
+    test(`light overlay keeps the long Dock rim as bright as equal-luminance gray for rgb(${red} ${green} ${blue}) @optics-smoke`, async ({
+      page,
+    }, testInfo) => {
+      // Chromium normally chooses color-dodge, which bypasses the overlay transfer.
+      await page.addInitScript(() => {
+        const supports = CSS.supports.bind(CSS);
+        CSS.supports = (property: string, value?: string) => {
+          if (property === 'mix-blend-mode' && value === 'color-dodge') return false;
+          return value === undefined ? supports(property) : supports(property, value);
+        };
+      });
+      const graphics = await installOpticsProbe(page, 'light', 'elevated', 'neutral', 'dock');
+      await expect(page.locator('[data-neoverse-glass-renderer-canvas]')).toHaveCSS(
+        'mix-blend-mode',
+        'overlay',
+      );
+      const capture = async (light: string) => {
+        await page.evaluate((value) => {
+          const root = document.documentElement;
+          root.style.setProperty('--neoverse-color-edge-light', value);
+          root.style.setProperty('--neoverse-material-edge-refraction-gain', '2');
+          const renderer = (
+            window as Window & { __neoverseGlassRenderer?: { refresh(force: boolean): void } }
+          ).__neoverseGlassRenderer;
+          if (!renderer) throw new Error('Glass renderer is not mounted');
+          renderer.refresh(true);
+        }, light);
+        return measureOptics(page, testInfo, 'light', 'elevated', 'neutral', graphics, 'dock');
+      };
+
+      const gray = Math.round(0.2126 * red + 0.7152 * green + 0.0722 * blue);
+      const dim = await capture('rgb(64 64 64)');
+      const reference = await capture(`rgb(${gray} ${gray} ${gray})`);
+      const tinted = await capture(`rgb(${red} ${green} ${blue})`);
+      try {
+        const difference = (side: 'top' | 'bottom' | 'right') => {
+          const expected = reference.metrics.sides[side].color;
+          return Math.max(
+            ...tinted.metrics.sides[side].color.map((value, i) =>
+              Math.abs(value - (expected[i] ?? 0)),
+            ),
+          );
+        };
+        // The short side still responds to the palette. A stale or blank canvas
+        // must not pass just because the two long edges look identical.
+        expect(difference('right')).toBeGreaterThan(1);
+        for (const side of ['top', 'bottom'] as const) {
+          expect(tinted.metrics.sides[side].p10, side).toBeGreaterThanOrEqual(2);
+          expect(
+            tinted.metrics.sides[side].median,
+            `${side} responds to brightness`,
+          ).toBeGreaterThan(dim.metrics.sides[side].median);
+          expect(difference(side), `${side} RGB lift vs gray`).toBeLessThanOrEqual(1);
+        }
+      } catch (error) {
+        await testInfo.attach('gray-reference', { body: reference.lit, contentType: 'image/png' });
+        await attachOpticalFailure(testInfo, tinted);
+        throw error;
+      }
+    });
+  }
+
   test('a shallow dark Glass Dock keeps its fine edge on all sides @optics-smoke', async ({
     page,
   }, testInfo) => {

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoPageOverflow, themes } from '../../support/e2e';
+import { requireViewTransition } from '../../support/motion';
+import { compactToolbar } from '../../support/playground';
 
 test.describe('material switching', () => {
   for (const theme of themes) {
@@ -44,10 +46,8 @@ test.describe('material switching', () => {
     });
   }
 
-  test('material switching preserves the specimen session, zoom and scroll', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
+  test('material switching preserves the specimen session, zoom and scroll', async ({ page }) => {
+    const mobile = compactToolbar(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?theme=light&lang=en&fps=0#forms-textarea');
     // The initial preview schedules route focus after mounting; let it land
@@ -96,8 +96,8 @@ test.describe('material switching', () => {
     expect(await workspace.evaluate((element) => element.scrollTop)).toBe(scrollTop);
   });
 
-  test('rapid material switching settles on the last choice', async ({ page }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
+  test('rapid material switching settles on the last choice', async ({ page }) => {
+    const mobile = compactToolbar(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?theme=light&lang=en&fps=0#forms-textarea');
     const root = page.locator('html');
@@ -156,10 +156,11 @@ test.describe('material switching', () => {
 
   test('a material switch uses one fade snapshot and clears its overlay state', async ({
     page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
+  }) => {
+    const mobile = compactToolbar(page);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/?theme=light&lang=en&fps=0#forms-textarea');
+    await requireViewTransition(page, 'snapshot');
     const root = page.locator('html');
     const control = page.locator(
       `[data-playground-material-control="${mobile ? 'cycle' : 'segments'}"]`,
@@ -226,8 +227,8 @@ test.describe('material switching', () => {
 
   test('toolbar selections and the unchecked Dock switch stay visible across appearances', async ({
     page,
-  }, testInfo) => {
-    test.skip(testInfo.project.name === 'mobile', 'The preference sliders are desktop controls.');
+  }) => {
+    test.skip(compactToolbar(page), 'The compact toolbar uses cycle buttons instead of sliders.');
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await page.goto('/?theme=light&material=glass&lang=en&fps=0#dock-component');
     const theme = page.locator('[data-playground-theme-control="segments"]');
@@ -269,17 +270,16 @@ test.describe('material switching', () => {
 
   test('all six directed material switches preserve the DOM instance and Glass canvas lifecycle', async ({
     page,
-  }, testInfo) => {
-    test.skip(
-      testInfo.project.name === 'mobile',
-      'Directed pairwise selection uses the desktop segmented control.',
-    );
+  }) => {
+    test.skip(compactToolbar(page), 'The cycle button cannot select arbitrary material pairs.');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?theme=light&lang=en&fps=0#forms-input', { waitUntil: 'domcontentloaded' });
     const root = page.locator('html');
     const canvas = page.locator('[data-neoverse-glass-renderer-canvas]');
     const input = page.locator('#forms-input input');
+    await expect(page.locator('[data-design-lab-region="specimen"]')).toBeFocused();
     await input.fill('Persistent value');
+    await expect(input).toHaveValue('Persistent value');
     const handle = await input.elementHandle();
     const control = page.locator('[data-playground-material-control="segments"]');
 
@@ -304,11 +304,9 @@ test.describe('material switching', () => {
 
   test('simultaneous Theme and Material switching settles cleanly and persists across reload', async ({
     page,
-  }, testInfo) => {
-    test.skip(
-      testInfo.project.name === 'mobile',
-      'Simultaneous toolbar selection uses the desktop controls.',
-    );
+  }) => {
+    const compact = compactToolbar(page);
+    const material = compact ? 'solid' : 'frosted';
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/?theme=light&material=glass&lang=en&fps=0#forms-textarea', {
       waitUntil: 'domcontentloaded',
@@ -325,20 +323,29 @@ test.describe('material switching', () => {
     await expect(textarea).toHaveValue(draft);
     const handle = await textarea.elementHandle();
 
-    // Trigger Theme and Material switches back-to-back without waiting for the first snapshot.
-    await page.evaluate(() => {
-      const dark = document
-        .querySelector('[data-playground-theme-control="segments"]')
-        ?.querySelector<HTMLElement>('[role="radio"][aria-label="Dark"]');
-      const frosted = document
-        .querySelector('[data-playground-material-control="segments"]')
-        ?.querySelector<HTMLElement>('[role="radio"][aria-label="Frosted"]');
-      dark?.click();
-      frosted?.click();
-    });
+    const kind = compact ? 'cycle' : 'segments';
+    const themeControl = page.locator(`[data-playground-theme-control="${kind}"]`);
+    const materialControl = page.locator(`[data-playground-material-control="${kind}"]`);
+    const dark = compact ? themeControl : themeControl.getByRole('radio', { name: 'Dark' });
+    const next = compact
+      ? materialControl
+      : materialControl.getByRole('radio', { name: 'Frosted' });
+    await expect(dark).toBeVisible();
+    await expect(next).toBeVisible();
+    // Dispatch both requests in one task, before the theme snapshot can commit.
+    await dark.evaluate(
+      (button, other) => {
+        if (!(button instanceof HTMLElement && other instanceof HTMLElement)) {
+          throw new Error('Both toolbar controls must be interactive');
+        }
+        button.click();
+        other.click();
+      },
+      await next.elementHandle(),
+    );
 
     await expect(root).toHaveAttribute('data-theme', 'dark');
-    await expect(root).toHaveAttribute('data-neoverse-material', 'frosted');
+    await expect(root).toHaveAttribute('data-neoverse-material', material);
     await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
     await expect(page.locator('[data-neoverse-glass-renderer-canvas]')).toHaveCount(0);
     await expect(textarea).toHaveValue(draft);
@@ -346,8 +353,9 @@ test.describe('material switching', () => {
 
     // Reload must preserve the persisted interactive choices rather than reverting to URL query.
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(textarea).toBeVisible();
     await expect(root).toHaveAttribute('data-theme', 'dark');
-    await expect(root).toHaveAttribute('data-neoverse-material', 'frosted');
+    await expect(root).toHaveAttribute('data-neoverse-material', material);
     await expect(page.locator('[data-neoverse-glass-renderer-canvas]')).toHaveCount(0);
   });
 });

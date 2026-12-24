@@ -24,37 +24,41 @@ async function expectCurrentSlide(carousel: Locator, index: number) {
 }
 
 test.describe('Phase C expansion components and composition patterns', () => {
-  test('UiTree supports keyboard expand, collapse, and selection in Design Lab', async ({
-    page,
-  }) => {
-    await page.goto('/?theme=light&lang=en#data-display-tree', { waitUntil: 'domcontentloaded' });
-    const container = page.locator('[data-specimen-tree]');
-    await expect(container).toBeVisible();
-
-    const docsItem = container.locator('[data-tree-id="docs"]');
-    await docsItem.focus();
-    await expect(docsItem).toHaveAttribute('aria-expanded', 'false');
-    await docsItem.press('ArrowRight');
-    await expect(docsItem).toHaveAttribute('aria-expanded', 'true');
-    await expect(container.locator('[data-tree-id="architecture"]')).toBeVisible();
-
-    await container.locator('[data-tree-id="architecture"] .ui-tree__row').click();
-    await expect(container.locator('[data-tree-readout]')).toContainText('architecture');
-
-    await docsItem.focus();
-    await docsItem.press('ArrowLeft');
-    await expect(docsItem).toHaveAttribute('aria-expanded', 'false');
-  });
-
   for (const adapter of adapters) {
+    const vue = adapter.name === 'Vue';
+    const treeSelector = vue ? '[data-specimen-tree]' : '[data-react-adapter="UiTree"]';
+    const specimenUrl = (hash: string) =>
+      vue ? `/?theme=light&lang=en#${hash}` : adapter.url('light');
+
+    test(`${adapter.name}: keyboard users can expand a tree branch, select its first child and collapse it`, async ({
+      page,
+    }) => {
+      await page.goto(specimenUrl('data-display-tree'));
+      const tree = page.locator(treeSelector);
+      const branch = tree.locator('[data-tree-id="docs"]');
+      const child = branch.getByRole('treeitem').first();
+      await expect(branch).toHaveAttribute('aria-expanded', 'false');
+      await branch.press('ArrowRight');
+      await expect(branch).toHaveAttribute('aria-expanded', 'true');
+      await page.keyboard.press('ArrowRight');
+      await expect(child).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(child).toHaveAttribute('aria-selected', 'true');
+      await expect(tree.getByRole('treeitem', { selected: true })).toHaveCount(1);
+      if (vue) await expect(tree.locator('[data-tree-readout]')).toContainText('architecture');
+      await page.keyboard.press('ArrowLeft');
+      await expect(branch).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(branch).toHaveAttribute('aria-expanded', 'false');
+      await expect(child).toBeHidden();
+    });
+
     test(`${adapter.name}: tree branches animate both ways and preserve selection under the pointer`, async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto(adapter.url('light', 'data-display-tree'));
-      const tree = page.locator(
-        adapter.name === 'Vue' ? '[data-specimen-tree]' : '[data-react-adapter="UiTree"]',
-      );
+      const tree = page.locator(treeSelector);
       const branch = tree.locator('[data-tree-id="docs"]');
       const toggle = branch.locator('.ui-tree__toggle').first();
       const child = branch.getByRole('treeitem').first();
@@ -110,13 +114,9 @@ test.describe('Phase C expansion components and composition patterns', () => {
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.goto(
-        adapter.name === 'Vue'
-          ? '/?theme=light&lang=en#data-display-carousel'
-          : adapter.url('light'),
-      );
+      await page.goto(specimenUrl('data-display-carousel'));
       const carousel = page.locator(
-        adapter.name === 'Vue' ? '[data-specimen-carousel]' : '[data-react-adapter="UiCarousel"]',
+        vue ? '[data-specimen-carousel]' : '[data-react-adapter="UiCarousel"]',
       );
       const controls = carousel.locator('.ui-carousel__control');
       const viewport = carousel.locator('.ui-carousel__viewport');
@@ -132,14 +132,15 @@ test.describe('Phase C expansion components and composition patterns', () => {
         });
       await expect(dots.first()).toBeVisible();
       const initial = await targets();
-      await controls.last().click();
+      await carousel.getByRole('button', { name: 'Next slide', exact: true }).click();
       await expectCurrentSlide(carousel, 1);
+      await expect(carousel.locator('[data-active="true"]')).toHaveAccessibleName('Frosted');
       await viewport.press('End');
       await expectCurrentSlide(carousel, 3);
       expect(await targets()).toEqual(initial);
       await controls.last().click();
       await expectCurrentSlide(carousel, 0);
-      if (adapter.name === 'Vue') {
+      if (vue) {
         await expect(carousel.locator('[data-carousel-readout]')).toContainText('1');
       }
 
@@ -155,27 +156,33 @@ test.describe('Phase C expansion components and composition patterns', () => {
       await controls.last().click();
       await expectCurrentSlide(carousel, 2);
     });
+
+    test(`${adapter.name}: file selection reports rejected files and keeps existing uploads after removal @desktop-baseline`, async ({
+      page,
+    }) => {
+      await page.goto(specimenUrl('forms-file-upload'));
+      const upload = page.locator(
+        vue ? '[data-specimen-file-upload]' : '[data-react-adapter="UiFileUpload"]',
+      );
+      const list = upload.getByRole('list');
+      await expect(list).toBeVisible();
+      const existing = await list.getByRole('listitem').allTextContents();
+      const [picker] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        upload.locator('.ui-file-upload__dropzone').click(),
+      ]);
+      await picker.setFiles([
+        { name: 'rejected.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('bad') },
+        { name: 'upload-checks.md', mimeType: 'text/markdown', buffer: Buffer.from('# Hello') },
+      ]);
+      await expect(upload.getByRole('alert')).toContainText('rejected.exe');
+      await expect(list).not.toContainText('rejected.exe');
+      const accepted = list.getByRole('listitem').filter({ hasText: 'upload-checks.md' });
+      await expect(accepted).toBeVisible();
+      await accepted.getByRole('button', { name: 'Remove upload-checks.md' }).click();
+      await expect(list.getByRole('listitem')).toHaveText(existing);
+    });
   }
-
-  test('UiFileUpload validates file types, renders errors, and supports item removal @desktop-baseline', async ({
-    page,
-  }) => {
-    await page.goto('/?theme=light&lang=en#forms-file-upload', { waitUntil: 'domcontentloaded' });
-    const container = page.locator('[data-specimen-file-upload]');
-    await expect(container).toBeVisible();
-
-    const fileInput = container.locator('input[type="file"]');
-    await fileInput.setInputFiles([
-      { name: 'rejected.exe', mimeType: 'application/octet-stream', buffer: Buffer.from('bad') },
-      { name: 'upload-checks.md', mimeType: 'text/markdown', buffer: Buffer.from('# Hello') },
-    ]);
-
-    await expect(container.locator('.ui-file-upload__errors')).toContainText('rejected.exe');
-    await expect(container.locator('.ui-file-upload__list')).toContainText('upload-checks.md');
-
-    await container.getByRole('button', { name: 'Remove upload-checks.md' }).click();
-    await expect(container.locator('.ui-file-upload__list')).not.toContainText('upload-checks.md');
-  });
 
   test('UiSpinner block mode fills and centers its line in the Design Lab', async ({
     page,
@@ -209,25 +216,6 @@ test.describe('Phase C expansion components and composition patterns', () => {
     const block = await read();
     expect(block.width).toBeGreaterThan(inline.parentWidth * 0.8);
     expect(block.justify).toBe('center');
-  });
-
-  test('React runtime fixture renders UiTree, UiCarousel, and UiFileUpload interactively @desktop-baseline', async ({
-    page,
-  }) => {
-    await page.goto('/react-fixture?theme=light&lang=en', { waitUntil: 'domcontentloaded' });
-    const section = page.locator('[data-phase-c-fixture]');
-    await expect(section).toBeVisible();
-    await expect(section.locator('[data-react-adapter="UiTree"]')).toBeVisible();
-    await expect(section.locator('[data-react-adapter="UiCarousel"]')).toBeVisible();
-    await expect(section.locator('[data-react-adapter="UiFileUpload"]')).toBeVisible();
-
-    await section
-      .locator('[data-react-adapter="UiCarousel"]')
-      .getByRole('button', { name: 'Next slide' })
-      .click();
-    await expect(
-      section.locator('[data-react-adapter="UiCarousel"] [data-active="true"]'),
-    ).toHaveAttribute('aria-label', 'Frosted');
   });
 
   test('Phase C composition scenes render without overlap, clipping, or misalignment', async ({

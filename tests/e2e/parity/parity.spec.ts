@@ -1,42 +1,11 @@
 import type { Page } from '@playwright/test';
+import matrix from '../../../contracts/component-matrix.json' with { type: 'json' };
 import { adapters, expect, test } from '../../support/e2e';
 
-const adapterNames = [
-  'UiBadge',
-  'UiControlSurface',
-  'UiNavigationItem',
-  'UiSegmentedControl',
-  'UiSkeleton',
-  'UiStatusIndicator',
-  'UiTooltipSurface',
-  'UiStatCard',
-  'UiTimeline',
-  'UiStepFlow',
-  'UiTable',
-  'UiDisclosure',
-  'UiScrollbar',
-  'UiSlider',
-  'UiNumberInput',
-  'UiInputGroup',
-  'UiSearchBox',
-  'UiOTPInput',
-  'UiProgress',
-  'UiSpinner',
-  'UiDivider',
-  'UiTag',
-  'UiProse',
-  'UiCodeBlock',
-  'UiTableOfContents',
-  'UiHoverCard',
-  'UiImagePreview',
-  'UiCombobox',
-  'UiMultiSelect',
-  'UiCommand',
-  'UiSidebar',
-  'UiScrollArea',
-  'UiDataTable',
-  'UiDatePicker',
-] as const;
+const runtimeAdapters = matrix.components
+  .filter((component) => component.runtime === 'validated')
+  .map((component) => component.name)
+  .sort();
 
 const storedTheme = (page: Page) =>
   page.evaluate(() => {
@@ -58,9 +27,17 @@ test.describe('parity', () => {
       await page.goto(`/react-fixture?theme=${theme}&lang=zh&contract-fixtures=1`);
 
       await expect(page.locator('[data-react-parity-fixture]')).toBeVisible();
-      for (const name of adapterNames) {
-        await expect(page.locator(`[data-react-adapter="${name}"]`)).toHaveCount(1);
-      }
+      // The static gate checks JSX ownership; the rendered list also catches
+      // missing branches, duplicated mounts and dropped consumer attributes.
+      await expect
+        .poll(() =>
+          page
+            .locator('[data-react-adapter]')
+            .evaluateAll((nodes) =>
+              nodes.map((node) => node.getAttribute('data-react-adapter')).sort(),
+            ),
+        )
+        .toEqual(runtimeAdapters);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(
         page.locator('[data-react-adapter="UiStepFlow"] [aria-current="step"]'),
@@ -177,24 +154,18 @@ test.describe('parity', () => {
   test('Vue and React expose the same control names and roles', {
     tag: '@desktop-baseline',
   }, async ({ page }) => {
-    for (const theme of ['light', 'dark'] as const) {
-      for (const adapter of [
-        { name: 'Vue', url: `/frame?theme=${theme}&lang=en&contract-fixtures=1#forms` },
-        { name: 'React', url: `/react-fixture?theme=${theme}&lang=en&contract-fixtures=1` },
-      ]) {
-        await page.goto(adapter.url);
-        const form = page.locator('[data-contract-form]');
-        await expect(
-          form.getByRole('checkbox', { name: 'Notifications', exact: true }),
-        ).toHaveCount(1);
-        await expect(
-          form.getByRole('switch', { name: 'Synchronization', exact: true }),
-        ).toHaveCount(1);
-        await expect(form.getByRole('radiogroup', { name: 'Channel', exact: true })).toHaveCount(1);
-        await expect(
-          form.getByRole('radiogroup', { name: 'Channel', exact: true }).getByRole('radio'),
-        ).toHaveCount(3);
-      }
+    for (const adapter of adapters) {
+      await page.goto(adapter.url('light'));
+      const form = page.locator('[data-contract-form]');
+      await expect(
+        form.getByRole('checkbox', { name: 'Notifications', exact: true }),
+      ).toBeVisible();
+      await expect(
+        form.getByRole('switch', { name: 'Synchronization', exact: true }),
+      ).toBeVisible();
+      const channel = form.getByRole('radiogroup', { name: 'Channel', exact: true });
+      await expect(channel).toBeVisible();
+      await expect(channel.getByRole('radio')).toHaveCount(3);
     }
   });
 });

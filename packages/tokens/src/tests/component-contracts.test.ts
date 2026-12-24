@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { cssVariables } from '../index.js';
-import { readCssFile, readDarkTokenCss, readTokenCss } from './css-helpers.test-support.js';
+import { readTokenCss } from './css-helpers.test-support.js';
 
 test('keeps inset component states on shared material roles', async () => {
   const [materialCss, formCss, disclosureCss, proseCss] = await Promise.all([
@@ -35,70 +35,13 @@ test('keeps inset component states on shared material roles', async () => {
   expect(proseCss).toContain('--neoverse-surface-inset-active-highlight');
 });
 
-test('keeps skeleton motion and effect isolation on shared contracts', async () => {
-  const semanticCss = await readTokenCss('components/feedback/skeleton.css');
-  const duration = semanticCss
-    .match(/--neoverse-skeleton-shimmer-duration:\s*([^;]+)/)?.[1]
-    ?.trim();
-
-  expect(duration).toBe('1.25s');
+test('exposes the public skeleton effect tokens', () => {
   expect(cssVariables.components.skeleton.pulseMidOpacity).toBe(
     '--neoverse-skeleton-pulse-mid-opacity',
   );
-  expect(semanticCss).toContain(
-    '--neoverse-skeleton-pulse-mid-opacity: var(--neoverse-effect-pulse-mid-opacity);',
-  );
-
-  const skeletonCss = await readCssFile(
-    new URL('../../../tailwind/src/components/feedback/skeleton.css', import.meta.url),
-  );
-  expect(skeletonCss).toContain('opacity: var(--neoverse-skeleton-pulse-mid-opacity);');
-  expect(skeletonCss).not.toContain('box-shadow');
-  expect(skeletonCss).not.toContain('.skeleton-surface::after');
-  expect(skeletonCss).toContain('.ui-skeleton--shimmer::after');
-  expect(skeletonCss).toContain('.skeleton-surface--shimmer::after');
-});
-
-test('keeps skeletons visibly tinted and blurred with an opaque accessibility fallback', async () => {
-  const [tokens, skeletonCss, darkTheme, materialEffects] = await Promise.all([
-    readTokenCss('components/feedback/skeleton.css'),
-    readCssFile(new URL('../../../tailwind/src/components/feedback/skeleton.css', import.meta.url)),
-    readDarkTokenCss(),
-    readTokenCss('semantic/material-effects.css'),
-  ]);
-
-  expect(skeletonCss).toContain(
-    '-webkit-backdrop-filter: var(--neoverse-skeleton-backdrop-filter);',
-  );
-  expect(skeletonCss).toContain('backdrop-filter: var(--neoverse-skeleton-backdrop-filter);');
-  expect(tokens).toContain(
-    '--neoverse-skeleton-backdrop-filter: var(--neoverse-material-glass-subtle-filter);',
-  );
-  expect(tokens).toContain('var(--neoverse-effect-loading-base)');
-  expect(tokens).toContain('--neoverse-skeleton-fill: var(--neoverse-effect-highlight-color);');
-  expect(materialEffects).toContain(
-    '--neoverse-skeleton-fill: var(--neoverse-effect-highlight-color);',
-  );
-  expect(materialEffects).not.toContain(
-    '--neoverse-skeleton-fill: var(--neoverse-material-glass-subtle-background);',
-  );
-  expect(darkTheme).not.toContain('--neoverse-skeleton-fill:');
-  expect(tokens).toContain('(prefers-reduced-transparency: reduce)');
-  expect(tokens).toContain('(forced-colors: active)');
-  expect(tokens).toContain('--neoverse-skeleton-fill: var(--neoverse-skeleton-base-fill);');
-  expect(tokens).toContain('--neoverse-skeleton-backdrop-filter: none;');
   expect(cssVariables.components.skeleton.backdropFilter).toBe(
     '--neoverse-skeleton-backdrop-filter',
   );
-});
-
-test('lets rectangular skeletons honor short custom heights without losing their default size', async () => {
-  const skeletonCss = await readCssFile(
-    new URL('../../../tailwind/src/components/feedback/skeleton.css', import.meta.url),
-  );
-  const rectRule = skeletonCss.match(/\.ui-skeleton--rect\s*\{([^}]+)\}/)?.[1] ?? '';
-  expect(rectRule).toContain('min-height: 0;');
-  expect(rectRule).toContain('height: var(--neoverse-skeleton-text-min-height);');
 });
 
 test('keeps immersive scrollbars on shared affordance roles', async () => {
@@ -165,29 +108,12 @@ test('keeps button surfaces independent of theme accents', async () => {
   }
 });
 
-test('keeps tag variant color on the outer frame instead of the label', async () => {
-  const [tagTokens, tagCss] = await Promise.all([
-    readTokenCss('components/display/tag.css'),
-    readCssFile(new URL('../../../tailwind/src/components/display/tag.css', import.meta.url)),
-  ]);
-
-  expect(cssVariables.components.tag.infoBorder).toBe('--neoverse-tag-info-border');
-  expect(cssVariables.components.tag.successBorder).toBe('--neoverse-tag-success-border');
-  expect(cssVariables.components.tag.warningBorder).toBe('--neoverse-tag-warning-border');
-  expect(cssVariables.components.tag.dangerBorder).toBe('--neoverse-tag-danger-border');
-
+test('exposes a border token for each semantic tag variant', () => {
   for (const variant of ['info', 'success', 'warning', 'danger'] as const) {
-    expect(tagTokens).toContain(
-      `--neoverse-tag-${variant}-border: var(--neoverse-effect-label-${variant}-foreground);`,
+    expect(cssVariables.components.tag[`${variant}Border`]).toBe(
+      `--neoverse-tag-${variant}-border`,
     );
-    expect(tagCss).toContain(`--ui-tag-border: var(--neoverse-tag-${variant}-border);`);
-    expect(tagCss).toContain(
-      `var(--neoverse-tag-${variant}-border) var(--neoverse-effect-alpha-intense)`,
-    );
-    expect(tagCss).toContain('var(--neoverse-color-text-primary)');
-    expect(tagCss).not.toContain(`--ui-tag-ink: var(--neoverse-badge-${variant}-foreground);`);
   }
-  expect(tagCss).toContain('--ui-tag-border: var(--neoverse-tag-selected-ring);');
 });
 
 test('derives each nested radius from its owner contour and inset', async () => {

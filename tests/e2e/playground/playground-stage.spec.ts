@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoPageOverflow } from '../../support/e2e';
+import { canHover, expectNoPageOverflow } from '../../support/e2e';
 import { chooseOption, showInspector } from '../../support/playground';
 
 test('Divider captions glide left and right as alignment changes', async ({ page }, testInfo) => {
@@ -230,8 +230,8 @@ test.describe('playground stage', () => {
 
   test('magnified action controls keep their hover feedback on the same outline', async ({
     page,
-  }, testInfo) => {
-    test.skip(testInfo.project.use.hasTouch === true, 'Hover requires a hover-capable pointer');
+  }) => {
+    test.skip(!(await canHover(page)), 'Hover requires a hover-capable pointer.');
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
     for (const [id, role] of [
