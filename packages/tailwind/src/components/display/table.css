@@ -98,7 +98,10 @@
      otherwise collapse to one character per line in a narrow scrollport. */
   :where(.ui-table > tbody > tr > :is(th, td):not([width])) {
     min-inline-size: calc(
-      var(--neoverse-table-font-size) * 5 + var(--neoverse-table-cell-padding-inline) * 2
+      var(--neoverse-table-font-size) *
+      5 +
+      var(--neoverse-table-cell-padding-inline) *
+      2
     );
   }
 
@@ -139,7 +142,8 @@
 
   :where(.ui-table, .neoverse-prose table) > thead + tbody > tr:first-child > :where(th, td),
   :where(.ui-table, .neoverse-prose table) > tfoot > tr:first-child > :where(th, td) {
-    border-block-start: var(--neoverse-border-width-thin) solid var(--neoverse-table-grid-line-strong);
+    border-block-start: var(--neoverse-border-width-thin) solid
+      var(--neoverse-table-grid-line-strong);
   }
 
   :where(.ui-table, .neoverse-prose table) > :nth-child(1 of thead, tbody, tfoot) > tr:first-child {
@@ -152,7 +156,9 @@
     }
   }
 
-  :where(.ui-table, .neoverse-prose table) > :nth-last-child(1 of thead, tbody, tfoot) > tr:last-child {
+  :where(.ui-table, .neoverse-prose table)
+    > :nth-last-child(1 of thead, tbody, tfoot)
+    > tr:last-child {
     & > :first-child {
       border-end-start-radius: var(--neoverse-table-radius);
     }
@@ -222,7 +228,9 @@
       box-shadow: var(--neoverse-material-solid-nested-shadow);
     }
 
-    :where(:scope, :scope *):is(.ui-table-region > .ui-table):not(:has(> caption.ui-table__caption)) {
+    :where(:scope, :scope *):is(.ui-table-region > .ui-table):not(
+      :has(> caption.ui-table__caption)
+    ) {
       box-shadow: none;
     }
 
@@ -244,7 +252,9 @@
       box-shadow: var(--neoverse-material-frosted-panel-nested-shadow);
     }
 
-    :where(:scope, :scope *):is(.ui-table-region > .ui-table):not(:has(> caption.ui-table__caption)) {
+    :where(:scope, :scope *):is(.ui-table-region > .ui-table):not(
+      :has(> caption.ui-table__caption)
+    ) {
       box-shadow: none;
     }
 
@@ -267,7 +277,8 @@
           );
         }
 
-        :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) > :is(thead, tbody, tfoot, tr) {
+        :where(:scope, :scope *):is(.ui-table, .neoverse-prose table)
+          > :is(thead, tbody, tfoot, tr) {
           --neoverse-table-background: var(
             --neoverse-frosted-nested-table-fill,
             var(--neoverse-material-frosted-table-fill)
@@ -282,7 +293,10 @@
     @media (hover: hover) {
       :where(:scope, :scope *):is(.ui-table--hoverable, .neoverse-prose table) > tbody > tr {
         --neoverse-table-hover-background:
-          linear-gradient(var(--neoverse-material-frosted-hover), var(--neoverse-material-frosted-hover)),
+          linear-gradient(
+            var(--neoverse-material-frosted-hover),
+            var(--neoverse-material-frosted-hover)
+          ),
           var(--neoverse-table-background);
       }
     }

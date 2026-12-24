@@ -416,9 +416,17 @@
     /* A single achromatic catch avoids repeating the accent bloom on every cell. */
     --neoverse-effect-table-rim:
       inset 1px 1px 1px
-      color-mix(in srgb, var(--neoverse-color-edge-light) var(--neoverse-effect-alpha-intense), transparent),
+      color-mix(
+        in srgb,
+        var(--neoverse-color-edge-light) var(--neoverse-effect-alpha-intense),
+        transparent
+      ),
       inset -1px -1px 1px
-      color-mix(in srgb, var(--neoverse-color-edge-light) var(--neoverse-effect-alpha-strong), transparent);
+      color-mix(
+        in srgb,
+        var(--neoverse-color-edge-light) var(--neoverse-effect-alpha-strong),
+        transparent
+      );
     --neoverse-effect-table-divider: color-mix(
       in srgb,
       var(--neoverse-color-text-primary) var(--neoverse-effect-strength-8),
