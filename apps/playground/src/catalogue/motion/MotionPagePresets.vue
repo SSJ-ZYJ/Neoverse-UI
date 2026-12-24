@@ -101,17 +101,17 @@ const directional = computed(
 const wholePageEffect = computed(() => isWholePageTransitionVariant(activeVariant.value));
 const behaviorSummary = computed(() => {
   if (wholePageEffect.value) return copy.behaviorWholePage;
-  return activeBackground.value === 'surface' ? copy.behaviorDistinct : copy.behaviorShared;
+  if (activeBackground.value === 'surface') return copy.behaviorDistinct;
+  return activeScope.value === 'document' ? copy.behaviorDocument : copy.behaviorShared;
 });
 
 const activeCallSnippet = computed(() => {
   const parts = [`variant: '${activeVariant.value}'`];
   if (directional.value) parts.push(`direction: '${activeDirection.value}'`);
-  if (activeScope.value === 'region') parts.push('target');
-  if (!wholePageEffect.value && activeBackground.value === 'shared') {
-    parts.push('contentTarget');
-  } else if (!wholePageEffect.value && activeBackground.value === 'surface') {
-    parts.push("background: 'surface'");
+  parts.push(activeScope.value === 'region' ? 'target' : "scope: 'document'");
+  if (!wholePageEffect.value) {
+    if (activeBackground.value === 'surface') parts.push("background: 'surface'");
+    else if (activeScope.value === 'region') parts.push('contentTarget');
   }
   if (activeVariant.value === 'iris') parts.push('origin');
   return `startViewTransition(update, { ${parts.join(', ')} })`;

@@ -97,6 +97,10 @@ export const motionPageCopy = {
       'Shared backdrop locked: background and card plate stay motionless while only content transitions.',
       '当前为同背景内容过渡：卡片底板与页面背景完全静止，仅前景内容切换。',
     ),
+    behaviorDocument: localized(
+      'The outgoing viewport stays visible beneath the incoming page until the transition ends.',
+      '整页切换时，旧视口保留在新页面下方，直到过渡结束。',
+    ),
     behaviorWholePage: localized(
       'Whole-page effect: animates the entire page surface even when adjacent backdrops match.',
       '当前为整体页面切换效果：带动完整页面表面一同运动或揭示。',

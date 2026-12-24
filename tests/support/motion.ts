@@ -35,6 +35,33 @@ export async function capturePagePreset(page: Page, specimen: Locator, variant: 
   return frame.jsonValue();
 }
 
+/** A document transition has no live backdrop behind its two snapshots. */
+export async function expectSharedDocumentTransition(page: Page, specimen: Locator) {
+  await specimen.locator('[data-motion-page-scope] [role="radio"]').last().click();
+  const [capture] = await Promise.all([
+    page.waitForFunction(() => {
+      const root = document.documentElement;
+      if (root.dataset.neoversePageTransition !== 'glide') return;
+      const incoming = getComputedStyle(root, '::view-transition-new(root)');
+      if (incoming.animationName === 'none') return;
+      const outgoing = getComputedStyle(root, '::view-transition-old(root)');
+      return {
+        scope: root.dataset.neoversePageScope,
+        backdrop: outgoing.animationName,
+        opacity: outgoing.opacity,
+        delay: Number.parseFloat(incoming.animationDelay),
+      };
+    }),
+    specimen.locator('[data-motion-page-variant="glide"]').click(),
+  ]);
+  expect(await capture.jsonValue()).toEqual({
+    scope: 'document',
+    backdrop: 'none',
+    opacity: '1',
+    delay: 0,
+  });
+}
+
 /** Records the real size transition without polling for a running animation frame. */
 export function observeStageResize(stage: Locator) {
   return stage.evaluateHandle((element) => {

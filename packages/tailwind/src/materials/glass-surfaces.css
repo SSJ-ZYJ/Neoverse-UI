@@ -323,6 +323,7 @@
           .material-recipe-glass-immersive
         )
         > :not(
+          .sr-only,
           .ui-navigation-item__indicator,
           .ui-tabs__indicator,
           .ui-pagination__indicator,

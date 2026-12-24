@@ -65,7 +65,8 @@
   .ui-popover,
   .ui-dropdown-menu {
     position: relative;
-    display: inline-block;
+    /* Avoid a second text baseline below the trigger in a toolbar. */
+    display: inline-flex;
   }
 
   .ui-popover__trigger,

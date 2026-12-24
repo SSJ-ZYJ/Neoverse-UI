@@ -171,6 +171,26 @@ test('sets and cleans up preset, direction, and document scope attributes', asyn
   expect(root.hasAttribute(pageTransitionScopeAttribute)).toBe(false);
 });
 
+test('document scope keeps a long shared article in the viewport snapshot', async () => {
+  const { dom, root, transitions } = setupBrowser();
+  const article = dom.document.createElement('main') as unknown as HTMLElement;
+  article.setAttribute(pageTransitionContentAttribute, '');
+  article.getClientRects = () => [createRect(0, -5000, 720, 12000)] as never;
+  dom.document.body.append(article as never);
+
+  for (const contentTarget of [article, null]) {
+    const pending = startViewTransition(() => undefined, {
+      variant: 'glide',
+      scope: 'document',
+      contentTarget,
+    });
+    expect(root.getAttribute(pageTransitionScopeAttribute)).toBe('document');
+    expect(article.hasAttribute(pageTransitionTargetAttribute)).toBe(false);
+    transitions.at(-1)?.resolve();
+    await pending;
+  }
+});
+
 test('scopes transitions to a target container with radius and iris origin coordinates', async () => {
   const { dom, root, transitions } = setupBrowser({ registerProperty: true });
   const stage = dom.document.createElement('section') as unknown as HTMLElement;

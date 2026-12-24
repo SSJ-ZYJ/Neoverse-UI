@@ -182,7 +182,7 @@
       height: var(--neoverse-icon-button-icon-size);
     }
 
-    .ui-button > :not(:where(.ui-navigation-item__indicator)) {
+    .ui-button > :not(:where(.ui-navigation-item__indicator, .sr-only)) {
       position: relative;
       z-index: 1;
     }

@@ -2,6 +2,7 @@ import { colorPixels, expect, expectNoPageOverflow, test } from '../../support/e
 import {
   capturePagePreset,
   expectPageDissolveSwap,
+  expectSharedDocumentTransition,
   observeStageResize,
 } from '../../support/motion';
 import { chooseOption, showInspector } from '../../support/playground';
@@ -600,7 +601,6 @@ test('scoped transitions, shared backdrops, and morph choreography preserve cont
   const stage = specimen.locator('[data-motion-page-stage]');
 
   const capturePreset = (variant: string) => capturePagePreset(page, specimen, variant);
-
   const push = await capturePreset('push');
   expect(push).toMatchObject({
     scope: 'region',
@@ -657,6 +657,7 @@ test('scoped transitions, shared backdrops, and morph choreography preserve cont
     'view-transition-name',
     'none',
   );
+  await expectSharedDocumentTransition(page, specimen);
 });
 
 test('page transitions honor reduced motion immediately across every preset', async ({ page }) => {

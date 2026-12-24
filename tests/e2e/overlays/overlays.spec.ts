@@ -360,6 +360,24 @@ async function readPanelFillAlpha(panel: Locator): Promise<number> {
 }
 
 test.describe('overlays', () => {
+  test('a hidden label and surrounding line height do not enlarge toolbar triggers', async ({
+    page,
+  }) => {
+    await page.goto('/frame?theme=light&material=glass&lang=en#overlays-popover');
+    const { trigger } = await popoverParts(page, 'Vue');
+    const sizes = await trigger.evaluate((button) => {
+      const host = button.parentElement as HTMLElement;
+      host.style.lineHeight = '3';
+      const before = button.getBoundingClientRect();
+      const label = document.createElement('span');
+      label.className = 'sr-only';
+      label.textContent = 'Details';
+      button.prepend(label);
+      const after = button.getBoundingClientRect();
+      return [after.width - before.width, host.getBoundingClientRect().height - after.height];
+    });
+    expect(sizes).toEqual([0, 0]);
+  });
   for (const adapter of adapters) {
     for (const mode of ['native', 'fallback'] as const) {
       test(`${adapter.name}: popover returns focus after Escape and yields to a menu / ${mode}`, async ({

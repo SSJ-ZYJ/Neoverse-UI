@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 2b42a104003d6af42f0fe722521a763aa923aec060ddbded19aca558fd8a66c1 -->
+<!-- Source-SHA256: e424fa85c9f7860437ff3bda47726670f4b469b3b9664e93077312d722cf6eca -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -255,7 +255,8 @@ Design Lab 的“页面切换”样例展示作品网格的往返效果。
 - **方向（`direction`）**：支持 `'forward' | 'backward' | 'up' | 'down'`（默认 `'forward'`）。在 `:dir(rtl)` 下，水平位移与 `curtain` 渐变角度会自动镜像翻转。
 - **同背景静止保护（`contentTarget`、`background`、`[data-neoverse-page-content]`）**：在默认 `background: 'auto'` 下，`fade`、`glide`、`depth`、`veil` 与 `morph` 会自动解析 `contentTarget` 或 `[data-neoverse-page-content]`，仅对透明内容插槽施加 `nv-page` 快照，而让卡片底板、页面背景与外围壳层完全保持静止。仅当新页面拥有不同底色时传 `background: 'surface'`，或选用整体切换预设（`slide`、`push`、`curtain`、`iris`）。
 - **平滑元素匹配（`[data-neoverse-page-morph]`）**：在前后两页对应的持久或同类元素上标注相同的 `data-neoverse-page-morph="<key>"` 属性。启用 `variant: 'morph'` 时，运行时会临时分配确定性的 `nv-morph-<key>` 快照名（带重名去重保护并在结束或中断时自动清理）；当 `document.startViewTransition` 不可用时，回退为非粘滞的 WAAPI FLIP 变换。
-- **局部区域快照（`target`、`scope`、`resizeTarget`）**：传入 `target`（`scope` 默认 `'auto'`，也可显式指定 `'region'`）时，仅在该容器范围内分配 `view-transition-name: nv-page` 并停用 `root` 快照。外围导航栏、工具栏与侧栏保持实时可交互，且 `::view-transition-group(nv-page)` 会继承容器圆角（`--neoverse-page-transition-radius`）。使用 `scope: 'document'` 且传入 `background: 'surface'`（或整体预设）时可对整页根视图做快照。相邻页面自然高度不一致时，`resizeTarget`（默认随 `target`）会在切换快照就绪后平滑伸缩容器高度。
+- **局部区域快照（`target`、`scope`、`resizeTarget`）**：传入 `target`（`scope` 默认 `'auto'`，也可显式指定 `'region'`）时，仅在该容器范围内分配 `view-transition-name: nv-page` 并停用 `root` 快照。外围导航栏、工具栏与侧栏保持实时可交互，且 `::view-transition-group(nv-page)` 会继承容器圆角（`--neoverse-page-transition-radius`）。`resizeTarget` 默认使用局部容器，在快照就绪后平滑调整容器高度。
+- **视口快照**：长页面可使用 `scope: 'document'`。此时不使用显式指定或自动发现的内容插槽，仅在传入 `resizeTarget` 时调整容器高度。整页共享背景时，旧视口保留在新页面下方，避免过渡期间露出浏览器底色。
 - **遮罩与模糊回退**：缺少 `CSS.registerProperty` 时，View Transitions 中的 `curtain` 自动回退为 `glide`，`iris` 自动回退为 `depth`。在 `no-filter` 或 `@supports not (filter: blur(1px))` 下，`veil` 与 `depth` 会跳过模糊通道。
 - **实时区域（`nativeSnapshot: false`）**：即使浏览器支持原生 View Transitions，也在 `target` 上使用标准预设的 WAAPI 路径。局部编辑需要保留容器自身的裁剪与层叠顺序时，可以使用此选项。
 - **WAAPI 局部回退**：不支持 `document.startViewTransition` 且传入 `target` 时，通过 Web Animations API（`fill: 'none'`）播放新页面入场，确保结束后不锁定极光玻璃的背景采样。

@@ -32,17 +32,10 @@ export function attachSegmentedControlSlider(
     }
     if (!slider) return;
 
-    // Palette reveals need the destination geometry underneath the snapshot.
-    // A locale crossfade keeps the language thumb live: wait until the old
-    // snapshot capture hands off so the glide plays in full view.
+    // Pointer release ends the preview before a controlled radio commits.
+    // Never paint the old checked value back into the outgoing snapshot.
+    if (target && root.hasAttribute(appearanceSnapshotAttribute)) return;
     const appearanceKind = root.getAttribute(appearanceMotionAttribute);
-    if (
-      appearanceKind === 'locale' &&
-      root.hasAttribute(appearanceSnapshotAttribute) &&
-      target !== null
-    ) {
-      return;
-    }
     const instant = appearanceKind !== null && appearanceKind !== 'locale';
     slider.toggleAttribute('data-instant', instant);
     if (instant && typeof slider.getAnimations === 'function') {
@@ -146,20 +139,9 @@ export function attachSegmentedControlSlider(
     attributes: true,
     attributeFilter: ['aria-checked', 'disabled'],
   });
-  // Release the instant commit as soon as the appearance snapshot is gone so
-  // later selections animate normally again.
-  const appearance = new MutationObserver(() => {
-    const appearanceKind = root.getAttribute(appearanceMotionAttribute);
-    if (appearanceKind !== null && appearanceKind !== 'locale') {
-      if (frame) {
-        view.cancelAnimationFrame(frame);
-        frame = 0;
-      }
-      measure();
-      return;
-    }
-    schedule();
-  });
+  // The snapshot releases before the adapter commits aria-checked. The radio
+  // observer measures that commit immediately; reconcile unchanged values at paint.
+  const appearance = new MutationObserver(schedule);
   appearance.observe(root, {
     attributes: true,
     attributeFilter: [appearanceMotionAttribute, appearanceSnapshotAttribute],
