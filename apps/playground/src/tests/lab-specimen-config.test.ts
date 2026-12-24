@@ -409,6 +409,8 @@ test('specimen sessions own local material scope overrides, reject invalid scope
   expect(core.materialScope).toBe('inherit');
 
   const dock = openSession('dock-component');
+  expect(dock.edit('props', 'layout', 'stacked')).toBe(true);
+  expect(dock.edit('props', 'layout', 'inline')).toBe(true);
   expect(dock.edit('props', 'surface', 'frosted')).toBe(true);
   expect(dock.edit('props', 'surface', 'auto')).toBe(true);
 

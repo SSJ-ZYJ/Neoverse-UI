@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  UiButton,
   UiDock,
   UiNavigationItem,
   UiSegmentedControl,
@@ -15,6 +16,7 @@ import MaterialBackdrop from '../materials/MaterialBackdrop.vue';
 const props = defineProps<LabModuleProps>();
 const copy = moduleCopy.dock;
 const activeNavigationId = ref('home');
+const showProfile = ref(false);
 const language = ref<Locale>(props.locale);
 const dockRoot = ref<HTMLElement | null>(null);
 
@@ -50,6 +52,15 @@ const languageOptions = computed(() => [
     ariaLabel: props.locale === 'zh' ? '简体中文' : 'Simplified Chinese',
   },
 ]);
+
+const stackedItems = computed(() => {
+  const profile = {
+    id: 'profile',
+    label: localize(copy.items.profile, language.value),
+    icon: 'users',
+  } as const;
+  return showProfile.value ? [...navigationItems.value, profile] : navigationItems.value;
+});
 
 function setLanguage(value: string): void {
   if (value === 'en' || value === 'zh') language.value = value;
@@ -125,6 +136,41 @@ function setLanguage(value: string): void {
               </UiDock>
             </div>
           </div>
+        </section>
+        <section class="grid min-w-0 gap-3" data-dock-specimen="stacked">
+          <LabSpecimenHeader
+            :title="localize(copy.states.stacked.label, props.locale)"
+            :description="localize(copy.states.stacked.hint, props.locale)"
+          />
+          <div class="playground-dock-preview justify-items-center" data-dock-preview>
+            <UiDock
+              layout="stacked"
+              shape="pill"
+              :aria-label="localize(copy.states.stacked.label, props.locale)"
+            >
+              <UiNavigationItem
+                v-for="item in stackedItems"
+                :key="item.id"
+                :href="`#dock-${item.id}`"
+                :label="item.label"
+                :active="activeNavigationId === item.id"
+                draggable="false"
+                @click.prevent="activeNavigationId = item.id"
+              >
+                <template #icon><LabIcon :name="item.icon" /></template>
+              </UiNavigationItem>
+            </UiDock>
+          </div>
+          <UiButton
+            class="justify-self-center"
+            size="sm"
+            variant="ghost"
+            data-dock-profile-toggle
+            :aria-pressed="showProfile"
+            @click="showProfile = !showProfile"
+          >
+            {{ localize(copy.items.profile, props.locale) }}
+          </UiButton>
         </section>
       </div>
     </MaterialBackdrop>

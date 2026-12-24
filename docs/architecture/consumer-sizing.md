@@ -30,7 +30,7 @@ Dock 尾部的嵌入式语言切换保持 0.2.0 的独立几何：外层高 30px
 11.2px、左右留白 6px，桌面最小宽度 32px；紧凑模式按内容宽度排布。
 尾部分组背景到首尾选项的左右留白复用独立分段控件的 inset 与边界之和，默认各 5px；
 该间距由 `--neoverse-control-surface-trailing-padding-inline` 统一控制，不改变上下留白。
-`lg` 档保留语言字号的 0.9 补偿。Dock 通过独立的
+`lg` 档保留语言字号的 0.9 补偿。默认 `inline` 布局的 Dock 通过独立的
 `--neoverse-dock-scale-md` / `--neoverse-dock-scale-lg` 将整体缩放设为 1.1 / 1.3；
 外壳、图标、间距及语言控件一起放大，导航文字另用
 `--neoverse-dock-navigation-type-factor: 0.95` 收敛字号，通用 ControlSurface 为 1.08 / 1.18。
@@ -39,11 +39,17 @@ Neoverse 当前显式使用 `scale="md"`，Playground 标准、紧凑及消费�
 组件省略 `scale` 时仍使用 lg。
 嵌入项不随独立分段控件的 32px / 14px 基线放大，背景和交互继续使用共享玻璃材质。
 
+`UiDock` 的 `layout="stacked"` 在两档 `scale` 下均按原始尺寸排版。根字号为 16px 时，
+导航项的首选宽度为 76px，最小高度为 48px，图标为 20px，文字为 13px，图文间距为 2px。
+外壳内边距为 5px，带 1px 边框的单行底栏高 60px。文字换行时各项一起增高。
+给外壳设置宽度即可等分可用空间。入口数量可变时，可用 `--neoverse-dock-stacked-item-width`
+为新增入口预留宽度。底部安全区和正文留白由页面布局管理。
+
 ## 圆角几何
 
-嵌套可见表面使用几何同心半径：内半径等于外半径减去可见边界与实际内缩。默认 12px 控制外壳带 1px 边界和 4px 内缩，内层为 7px；无边界菜单的 4px 内缩给出 8px；16px Disclosure 外壳的 4px 内缩给出 12px。ControlSurface 的横向与纵向内缩统一为 4px，Dock 使用 16px 外半径并保留 6px 的导航边缘内缩。独立紧凑控件没有需要追随的外轮廓，统一使用 8px 的 `--neoverse-radius-control-compact`。
+嵌套可见表面使用几何同心半径：内半径等于外半径减去可见边界与实际内缩。默认 12px 控制外壳带 1px 边界和 4px 内缩，内层为 7px；无边界菜单的 4px 内缩给出 8px；16px Disclosure 外壳的 4px 内缩给出 12px。ControlSurface 的横向与纵向内缩统一为 4px，圆角矩形 Dock 默认使用 16px 外半径。`stacked` 布局的 5px 内缩和 1px 边界对应 10px 内半径。独立紧凑控件没有需要追随的外轮廓，统一使用 8px 的 `--neoverse-radius-control-compact`。
 
-Dock 导航项的可见内缩为 6px，16px 外半径因此给出 9px 内半径。承载分段控件的 Dock 尾部托盘必须采用该分段控件的 `shape`：`pill` 托盘搭配 `pill` 选项与滑块，`rounded` 托盘搭配 `rounded` 内层，禁止圆角矩形托盘包住胶囊分段按钮。非分段的完整高度托盘仍按 Dock 轮廓使用 `9px / 11px`；嵌入式语言托盘是 pill 岛屿，不再使用 `9px / 8px` 的圆角矩形。分段控件自身的 pill 仍按外高与等距内缩自然得到同心内角，选中滑块属于该形状契约。
+`inline` 布局的 Dock 导航项可见内缩为 6px，16px 外半径因此给出 9px 内半径。承载分段控件的 Dock 尾部托盘必须采用该分段控件的 `shape`：`pill` 托盘搭配 `pill` 选项与滑块，`rounded` 托盘搭配 `rounded` 内层，禁止圆角矩形托盘包住胶囊分段按钮。非分段的完整高度托盘仍按 Dock 轮廓使用 `9px / 11px`；嵌入式语言托盘是 pill 岛屿，不再使用 `9px / 8px` 的圆角矩形。分段控件自身的 pill 仍按外高与等距内缩自然得到同心内角，选中滑块属于该形状契约。
 
 SegmentedControl 的 `shape` 同时决定外框、选项与滑块：`pill` 时三层都保持胶囊；`rounded` 时外框保持圆角矩形，内部按钮和滑块由同一外半径减边界与内缩推导。禁止圆角矩形外框搭配胶囊内部按钮/滑块，也禁止只覆写外框或只覆写内层圆角；浏览器测试会比较外壳、边界、内缩与滑块半径。
 

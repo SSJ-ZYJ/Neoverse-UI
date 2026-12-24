@@ -46,6 +46,7 @@ type Destination = (typeof destinations)[number]['value'];
 export const dock = defineSpecimen<DockProps, { destination: Destination }>()({
   initialProps: {
     surface: 'auto',
+    layout: 'inline',
     compact: false,
     scale: 'md',
     shape: 'rounded',
@@ -64,6 +65,14 @@ export const dock = defineSpecimen<DockProps, { destination: Destination }>()({
   controls: {
     props: {
       surface: { kind: 'select', label: surfaceLabel, options: glassOptions },
+      layout: {
+        kind: 'select',
+        label: localized('Item layout', '图文布局'),
+        options: [
+          { value: 'inline', label: localized('Inline', '左右排列') },
+          { value: 'stacked', label: localized('Icon above label', '上图下文') },
+        ],
+      },
       compact: { kind: 'boolean', label: copy.states.compact.label },
       shape: { kind: 'select', label: shapeLabel, options: shapeOptions },
       scale: {

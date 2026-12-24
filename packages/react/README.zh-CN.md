@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/react/README.md -->
-<!-- Source-SHA256: 03ed54e04d961cef7ee09fec4fb9cf3f64ada56d5cd62795aeb71319053ac34e -->
+<!-- Source-SHA256: c10d60dcdbf135cb9a5b90aeadacaa48f326da77dc3ac2a9400f7b1778e6eceb -->
 
 Neoverse-UI 的 React 适配器，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -50,6 +50,8 @@ import { UiAction } from '@neoverse-ui/react';
 ## Dock
 
 `UiDock` 是可复用的浮动导航外壳。通过 `children` 传入导航内容，通过 `trailing` 传入可选的模式/语言控件；路由数据与激活状态仍由消费项目持有。`navigationIndicator` 默认是 `true`，使用与 `UiControlSurface` 相同的实测共享指示器。`shape` 为 `rounded`（默认）或 `pill`，外壳、导航项与移动中的选中底板保持同形；纵向导航使用 `UiSidebar`。用 `UiNavigationItem` 子节点提供激活标记。
+
+底部导航可在 `UiDock` 上设置 `layout="stacked"`，通过 `UiNavigationItem` 的 `icon` 属性传入图标。各项等宽，图标在上、文字在下。可设置导航栏宽度来填满容器，也可让它随入口数量增宽。默认的 `inline` 布局保留图标与文字左右排列的方式。
 
 ```tsx
 <UiDock aria-label="Primary navigation" trailing={<LanguageControl />}>

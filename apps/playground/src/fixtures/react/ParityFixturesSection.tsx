@@ -78,6 +78,11 @@ export default function ParityFixturesSection({
     { label: copy.docs, id: 'react-dock-docs' },
   ] as const;
   const dockActive = dockItems.find(({ id }) => id === dockDestination) ?? dockItems[0];
+  const stackedItems = [
+    { id: 'home', label: copy.home, path: 'm4 10 8-7 8 7v10h-5v-6H9v6H4V10Z' },
+    { id: 'posts', label: text('Posts', '文章'), path: 'M6 3h9l3 3v15H6V3Zm3 6h6M9 13h6M9 17h4' },
+    { id: 'topics', label: text('Topics', '专题'), path: 'M3 6h7l2 2h9v10H3V6Z' },
+  ];
 
   return (
     <section data-react-parity-fixture className="grid min-w-0 gap-4">
@@ -156,6 +161,41 @@ export default function ParityFixturesSection({
               href={href}
               label={label}
               active={dockActive.id === id}
+              onClick={(event) => {
+                if (followPreviewLink(event, href)) setDockDestination(id);
+              }}
+            />
+          );
+        })}
+      </UiDock>
+      <UiDock
+        layout="stacked"
+        shape="pill"
+        style={{ width: 'min(22.5rem, 100vw - 2rem)' }}
+        aria-label={copy.navigation}
+        data-stacked-dock
+      >
+        {stackedItems.map(({ id, label, path }) => {
+          const href = previewDestinationHref('dock', id);
+          return (
+            <UiNavigationItem
+              key={id}
+              label={label}
+              href={href}
+              draggable={false}
+              active={(dockDestination ?? 'home') === id}
+              icon={
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                >
+                  <path d={path} />
+                </svg>
+              }
               onClick={(event) => {
                 if (followPreviewLink(event, href)) setDockDestination(id);
               }}

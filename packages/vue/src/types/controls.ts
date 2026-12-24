@@ -108,6 +108,8 @@ export interface ControlSurfaceProps {
 
 export interface DockProps {
   as?: string | Component;
+  /** Stack each icon above its label while keeping destinations in one row. */
+  layout?: 'inline' | 'stacked';
   surface?: SurfacePreset;
   hoverMode?: SurfaceHoverMode;
   edgeMode?: SurfaceEdgeMode;

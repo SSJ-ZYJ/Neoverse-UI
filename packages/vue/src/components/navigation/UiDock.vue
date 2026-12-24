@@ -7,6 +7,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<DockProps>(), {
   as: 'nav',
+  layout: 'inline',
   surface: 'auto',
   hoverMode: 'static',
   edgeMode: 'auto',
@@ -36,7 +37,11 @@ const forwardedAttrs = computed(() => {
     :data-shape="props.shape"
     :navigation-indicator="props.navigationIndicator"
     navigation-selection
-    :class="['ui-dock', { 'ui-dock--compact': props.compact }, attrs.class]"
+    :class="[
+      'ui-dock',
+      { 'ui-dock--compact': props.compact, 'ui-dock--stacked': props.layout === 'stacked' },
+      attrs.class,
+    ]"
     :style="attrs.style"
   >
     <slot />

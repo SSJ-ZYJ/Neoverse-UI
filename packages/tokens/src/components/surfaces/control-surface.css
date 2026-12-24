@@ -76,6 +76,12 @@
     --neoverse-dock-radius: var(--neoverse-radius-card);
     /* Dense navigation labels need less magnification than the shell and icons. */
     --neoverse-dock-navigation-type-factor: 0.95;
+    --neoverse-dock-stacked-item-width: var(--neoverse-space-19);
+    --neoverse-dock-stacked-min-height: var(--neoverse-space-12);
+    --neoverse-dock-stacked-icon-size: var(--neoverse-icon-size-lg);
+    --neoverse-dock-stacked-font-size: var(--neoverse-font-size-xs);
+    --neoverse-dock-stacked-gap: 0.125rem;
+    --neoverse-dock-stacked-inset: 0.3125rem;
     /* Scaling keeps labels, icons and the shell on the same ratio. */
     --neoverse-control-surface-scale-lg-type-factor: 1;
     --neoverse-control-surface-divider-color: var(--neoverse-color-border-default);

@@ -18,6 +18,17 @@
   box-shadow: var(--neoverse-shadow-inset);
 }
 
+[data-dock-specimen='stacked'] .playground-dock-preview {
+  padding-inline: 0;
+  container-type: inline-size;
+  /* Leave room for the optional fifth destination without resizing its peers. */
+  --neoverse-dock-stacked-item-width: clamp(
+    var(--neoverse-space-11),
+    17cqi,
+    var(--neoverse-space-19)
+  );
+}
+
 .playground-dock-preview__content {
   display: flex;
   width: max-content;

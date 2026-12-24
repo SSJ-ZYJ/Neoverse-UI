@@ -35,8 +35,30 @@ test('a custom Dock host retains named navigation and its trailing action', () =
   );
   expect(html).toStartWith('<section aria-label="Quick actions"');
   expect(html).toContain('data-shape="rounded"');
+  expect(html).not.toContain('ui-dock--stacked');
   expect(html).toContain('<a href="/overview">Overview</a>');
   expect(html).toContain('<button type="button">Save</button>');
+});
+
+test('a stacked Dock renders a named link with its icon and current location before hydration', () => {
+  const html = renderToString(
+    <UiDock layout="stacked" shape="pill" aria-label="Site navigation">
+      <UiNavigationItem
+        href="/posts"
+        label="Posts"
+        icon={<svg aria-hidden="true" />}
+        active
+        aria-current="location"
+      />
+    </UiDock>,
+  );
+  expect(html).toContain('ui-dock--stacked');
+  expect(html).not.toContain(' layout=');
+  expect(html).toContain('href="/posts"');
+  expect(html).toContain('aria-current="location"');
+  expect(html).toContain('<svg');
+  expect(html).toContain('>Posts</span>');
+  expect(html).not.toContain('sr-only');
 });
 
 test('a capsule Dock renders native navigation and trailing controls on the server', () => {

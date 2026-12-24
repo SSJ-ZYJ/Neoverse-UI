@@ -133,6 +133,7 @@ export const expectedSelectors = [
   '.ui-breadcrumb',
   '.ui-control-surface',
   '.ui-dock',
+  '.ui-dock--stacked',
   '.ui-status-indicator',
   '.ui-badge',
   '.self-stretch',

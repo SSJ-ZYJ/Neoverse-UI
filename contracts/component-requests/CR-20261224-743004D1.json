@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261224-743004D1",
+  "kind": "enhancement",
+  "target": "UiDock",
+  "summary": "为 UiDock 补齐移动端底栏的等宽图文布局和无短线选中底板",
+  "expected": "Vue 和 React 的 UiDock 可选用适合底部导航的横向单排布局。各项等宽，图标在上、标签在下，选中底板包住整项，省略短线。复用 UiNavigationItem 的图标和链接、共享材质与横向拖动。消费端决定断点、底部定位、安全区留白、路由和显隐。",
+  "acceptanceCriteria": [
+    "两个适配器通过公开接口展示图文，无需按位置注入图标或覆盖内部选择器。原有横排、紧凑图标、形状和尾部控件保持兼容。",
+    "支持三项等分给定宽度，也支持四项增至五项时维持等宽、外壳居中增宽。320、360、390 CSS px 下均不横向溢出，分别用 Blog 和 Portal 的真实标签验证。",
+    "Blog 三项在 320 CSS px 宽、200% 文字缩放下可随内容增高，标签完整，触控目标至少 44 × 44 CSS px。保留原生链接、独立键盘焦点、aria-current 和无选中项状态。",
+    "不显示短线时选中底板仍随当前项和布局变化对齐。从当前项横拖可预览，释放只激活一次，取消恢复原位。验证初始静态输出、减少动态效果和强制颜色模式。"
+  ],
+  "impact": "normal",
+  "status": "implementing",
+  "consumers": [
+    {
+      "project": "Neoverse-Blog",
+      "location": "src/components/Navigation.tsx",
+      "framework": "react",
+      "scenario": "低于 48rem 时用胶囊形 UiDock 显示首页、文章、专题。src/styles/navigation.css 直接改写内部分组为三列，调整图文间距和高度，并隐藏用于滑块测量的短线。见 docs/design.md 和 tests/e2e/navigation.spec.ts、scale.spec.ts。"
+    },
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/site/SiteHeaderNavigation.vue",
+      "framework": "vue",
+      "scenario": "不大于 38rem 时沿用顶栏 UiTabs，app/components/site/site-navigation.css 通过 nth-of-type 和 SVG 遮罩给四个入口及登录后新增的个人中心配图标，并按五项预算计算单项宽度。切换时需保留首帧导航、动态增宽和拖动反馈。见 tests/e2e/site/mobile-dock.spec.ts。"
+    }
+  ],
+  "createdAt": "2026-12-24T09:16:32.302Z",
+  "updatedAt": "2026-12-24T09:24:17.577Z"
+}

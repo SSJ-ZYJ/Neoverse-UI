@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/vue/README.md -->
-<!-- Source-SHA256: 4ba063e2d77751fae491441b6a67f6dd9124ec148a33eb20daaa49bce005355d -->
+<!-- Source-SHA256: c88b62391c77110462a4df1158f59deb84df64c00cc4d02f668168ff5572aa95 -->
 
 Neoverse-UI 设计系统的 Vue 3 组件，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.zh-CN.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -22,6 +22,8 @@ import { UiButton, UiCard, UiDisclosure, UiDock, UiNotice, UiTable, UiTooltipSur
 ```
 
 `UiDock` 是构建在共享 `UiControlSurface` 行为上的公开浮动导航外壳。消费项目提供自己的 `UiNavigationItem` 子节点、路由状态、图标与可选 `trailing` 控件；Dock 负责外观、缩放、紧凑布局、分隔线几何与共享导航指示器行为。`shape` 为 `rounded`（默认）或 `pill`，外壳、导航项与移动中的选中底板保持同形；纵向导航使用 `UiSidebar`。`UiNavigationItem` 还在标签内提供 `suffix` 插槽，用于需要与主文字共用基线的次要文本；`decoration` 插槽会与内置的选中指示条一同渲染。
+
+底部导航可在 `UiDock` 上设置 `layout="stacked"`，通过 `UiNavigationItem` 的 `icon` 插槽传入图标。各项等宽，图标在上、文字在下。可设置导航栏宽度来填满容器，也可让它随入口数量增宽。默认的 `inline` 布局保留图标与文字左右排列的方式。
 
 Vue `>=3.5 <4` 是必需的 peer dependency。Field 与选择控件的 ID 使用 [Vue 3.5 引入的 SSR 稳定 `useId` API](https://blog.vuejs.org/posts/vue-3-5#useid)。共享的 Tailwind、Motion、Tokens 与 Overlay Runtime 层通过包依赖图安装。
 

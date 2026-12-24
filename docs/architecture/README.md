@@ -197,8 +197,18 @@ announcements to the caller.
 horizontal row. `shape="rounded"` (default) gives the shell, navigation items,
 and moving selection rounded rectangles; `shape="pill"` makes all three
 capsules. Tab navigation follows DOM order. For static output, set
-`navigationIndicator` to `false` to use each navigation item's own active marker.
+`navigationIndicator` to `false` to keep each item's own active styling.
 Use `UiSidebar` for vertical navigation.
+
+With `layout="inline"` (default), the icon sits beside the label.
+Use `layout="stacked"` for bottom navigation. Each `UiNavigationItem` shows
+its icon above its label, and a single plate marks the current item without
+an underline. Keep the label visible by leaving the item's `compact` off.
+Stacked links use the same density at both scales and grow together when text wraps.
+The row fits its container up to the preferred width of all links and gaps.
+Set a width on the Dock to divide the available space equally, or set
+`--neoverse-dock-stacked-item-width` to budget for an extra destination.
+The page owns positioning, breakpoints, safe-area padding and scroll clearance.
 
 ## React components
 
@@ -962,7 +972,7 @@ independently of the Playground. The [Motion package guide](../../packages/motio
 describes consumer setup and the single-line translated-label strategy used by
 the Inspector's isolated preview link.
 
-ControlSurface and Dock also transition their `scale` through shared CSS in
+ControlSurface and inline Dock also transition their `scale` through shared CSS in
 consumer applications. The zoom transition is disabled when reduced motion
 is requested.
 

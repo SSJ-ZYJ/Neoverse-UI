@@ -100,6 +100,7 @@ for (const [adapter, path, selector] of [
     '#dock-component[data-design-lab-region="specimen"] nav',
   ],
   ['React', '/react-fixture?lang=en&material=solid', '[data-parity-dock]'],
+  ['React stacked', '/react-fixture?lang=en&material=solid', '[data-stacked-dock]'],
 ] as const) {
   test(`${adapter} Dock follows a drag and opens the destination on release`, async ({
     page,
@@ -118,6 +119,22 @@ for (const [adapter, path, selector] of [
     });
   });
 }
+
+test('stacked Dock keeps keyboard navigation and a distinct current link when forced colors hide the plate', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/react-fixture?theme=light&material=glass&lang=en');
+  const dock = page.locator('[data-stacked-dock]');
+  const links = dock.getByRole('link');
+  await expect(dock.locator('.ui-dock__selection')).toBeHidden();
+  await expect(links.first()).toHaveCSS('border-top-width', '2px');
+  await links.last().press('Enter');
+  await expect(links.last()).toHaveAttribute('aria-current', 'page');
+  await expect(links.last()).toHaveCSS('outline-style', 'solid');
+  await expect(links.last()).toHaveCSS('border-top-width', '2px');
+  await expect(links.first()).toHaveCSS('border-top-width', '1px');
+});
 
 test('a Dock drag released away from the navigation returns to its current destination', async ({
   page,

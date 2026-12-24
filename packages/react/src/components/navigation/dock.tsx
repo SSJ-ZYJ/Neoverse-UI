@@ -12,6 +12,8 @@ import {
 export interface UiDockProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
   /** Native tag or React component that forwards the Dock's attributes and children */
   as?: NonNullable<UiControlSurfaceProps['as']>;
+  /** Stack each icon above its label while keeping destinations in one row. */
+  layout?: 'inline' | 'stacked';
   surface?: SurfacePreset;
   scale?: ControlSurfaceScale;
   compact?: boolean;
@@ -26,6 +28,7 @@ export interface UiDockProps extends Omit<HTMLAttributes<HTMLElement>, 'children
 /** Reusable Dock shell. Product routing, navigation semantics, and trailing controls stay caller-owned. */
 export function UiDock({
   as = 'nav',
+  layout = 'inline',
   surface = 'auto',
   scale = 'lg',
   compact = false,
@@ -51,7 +54,12 @@ export function UiDock({
       navigationIndicator={navigationIndicator}
       navigationSelection
       trailing={trailing}
-      className={mergeClassNames('ui-dock', compact && 'ui-dock--compact', className)}
+      className={mergeClassNames(
+        'ui-dock',
+        compact && 'ui-dock--compact',
+        layout === 'stacked' && 'ui-dock--stacked',
+        className,
+      )}
     >
       {children}
     </UiControlSurface>

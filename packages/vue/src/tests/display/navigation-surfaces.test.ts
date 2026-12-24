@@ -326,6 +326,30 @@ describe('UiControlSurface', () => {
 });
 
 describe('UiDock', () => {
+  it('switches to stacked labels without replacing the current link', async () => {
+    const wrapper = mount(UiDock, {
+      slots: {
+        default: () =>
+          h(
+            UiNavigationItem,
+            { href: '/posts', label: 'Posts', active: true },
+            { icon: () => h('svg') },
+          ),
+      },
+    });
+    const link = wrapper.get('a').element;
+    expect(wrapper.classes()).not.toContain('ui-dock--stacked');
+    await wrapper.setProps({ layout: 'stacked' });
+    expect(wrapper.classes()).toContain('ui-dock--stacked');
+    expect(wrapper.attributes('layout')).toBeUndefined();
+    expect(wrapper.get('a[aria-current="page"]').element).toBe(link);
+    expect(wrapper.find('a svg').exists()).toBe(true);
+    expect(wrapper.get('a').text()).toBe('Posts');
+    await wrapper.setProps({ layout: 'inline' });
+    expect(wrapper.classes()).not.toContain('ui-dock--stacked');
+    wrapper.unmount();
+  });
+
   it('owns reusable dock composition while keeping product content caller-owned', async () => {
     const wrapper = mount(UiDock, {
       attrs: { 'aria-label': 'Primary navigation' },

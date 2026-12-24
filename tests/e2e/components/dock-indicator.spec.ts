@@ -171,7 +171,7 @@ test('frame Dock keeps soft outer gradients and a dotted stage', async ({ page }
   await expect(backdrop).toHaveCSS('background-repeat', 'no-repeat');
 
   const stages = backdrop.locator('[data-dock-preview]');
-  await expect(stages).toHaveCount(2);
+  await expect(stages).toHaveCount(3);
   for (const stage of await stages.all()) {
     await expect(stage).toHaveCSS('background-size', /^24px 24px,/);
     await expect(stage.locator('.ui-dock')).toBeVisible();
@@ -432,6 +432,76 @@ test.describe('navigation', () => {
       if (hasTouch) await reset.tap();
       else await reset.press('Enter');
       await expect(first).toHaveAttribute('aria-current', 'location');
+    });
+
+    test('stacked Dock fits a fifth destination and clears a removed selection', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/frame?theme=light&material=glass&lang=zh#dock');
+      const dock = page.locator('[data-dock-specimen="stacked"] nav');
+      const toggle = page.locator('[data-dock-profile-toggle]');
+      const links = dock.getByRole('link');
+      await expect(links).toHaveCount(4);
+      const before = await dock.evaluate((el) => el.clientWidth);
+      const itemWidth = await links.first().evaluate((el) => el.clientWidth);
+      await toggle.click();
+      await expect(links).toHaveCount(5);
+      expect(await dock.evaluate((el) => el.clientWidth)).toBeGreaterThan(before);
+      expect(await links.first().evaluate((el) => el.clientWidth)).toBe(itemWidth);
+      await links.last().press('Enter');
+      await expect(links.last()).toHaveAttribute('aria-current', 'page');
+      for (const width of [390, 360, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await expectBackgroundOnActiveItem(dock);
+        const boxes = await links.evaluateAll((nodes) =>
+          nodes.map((el) => el.getBoundingClientRect()),
+        );
+        if (!boxes[0]) throw new Error('Missing stacked destinations');
+        for (const box of boxes) {
+          expect(box.width).toBeCloseTo(boxes[0].width, 0);
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.right).toBeLessThanOrEqual(width);
+          expect(box.left).toBeGreaterThanOrEqual(0);
+        }
+      }
+      await toggle.click();
+      await expect(dock.locator('[aria-current]')).toHaveCount(0);
+      await expect(dock.locator('.ui-dock__selection')).toBeHidden();
+      await links.first().click();
+      await expectBackgroundOnActiveItem(dock);
+    });
+
+    test('stacked Dock keeps icons above readable labels when text doubles', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto('/react-fixture?theme=dark&lang=zh&material=frosted');
+      const dock = page.locator('[data-stacked-dock]');
+      await expectBackgroundOnActiveItem(dock);
+      const marker = dock.locator('.ui-control-surface__indicator');
+      expect(await marker.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
+      for (const scale of [100, 200]) {
+        await page.evaluate((size) => {
+          document.documentElement.style.fontSize = `${size}%`;
+        }, scale);
+        const links = dock.getByRole('link');
+        await expect(links).toHaveCount(3);
+        for (const link of await links.all()) {
+          const icon = await link.locator('svg').boundingBox();
+          const text = link.locator('.ui-navigation-item__label');
+          const label = await text.boundingBox();
+          if (!icon || !label) throw new Error('Missing navigation icon or label');
+          expect(icon.y + icon.height).toBeLessThan(label.y);
+          expect(icon.x + icon.width / 2).toBeCloseTo(label.x + label.width / 2, 0);
+          expect(await link.evaluate((el) => el.clientHeight)).toBeGreaterThanOrEqual(
+            (48 * scale) / 100,
+          );
+          expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+          expect(await link.evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(
+            320,
+          );
+        }
+        await expectBackgroundOnActiveItem(dock);
+      }
     });
 
     test('the React Dock selection background and indicator glide together', async ({ page }) => {

@@ -69,6 +69,58 @@
     flex: 0 0 auto;
   }
 
+  /* The stacked layout uses its own density at both scales. Let the container
+     constrain the row and let larger text increase the height of every item. */
+  .ui-dock.ui-dock--stacked {
+    --neoverse-control-surface-navigation-edge-inset: var(--neoverse-dock-stacked-inset);
+    --neoverse-control-surface-padding-block: var(--neoverse-dock-stacked-inset);
+    width: fit-content;
+    zoom: 1;
+    align-items: center;
+
+    & > .ui-control-surface__group--primary {
+      height: auto;
+      flex: 1 1 auto;
+      align-items: stretch;
+    }
+
+    & > .ui-control-surface__group--primary > .ui-navigation-item {
+      --ui-action-icon-size: var(--neoverse-dock-stacked-icon-size);
+      flex: 1 1 auto;
+      flex-direction: column;
+      width: var(--neoverse-dock-stacked-item-width);
+      height: auto;
+      min-height: var(--neoverse-dock-stacked-min-height);
+      padding: 0;
+      gap: var(--neoverse-dock-stacked-gap);
+      font-size: var(--neoverse-dock-stacked-font-size);
+      line-height: var(--neoverse-line-height-snug);
+      text-align: center;
+
+      & > .ui-action__content {
+        max-width: 100%;
+      }
+
+      & .ui-navigation-item__label:not(.sr-only) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      /* Keep the marker measurable as the shared plate's motion anchor. */
+      & > .ui-navigation-item__indicator {
+        visibility: hidden;
+      }
+
+      /* Forced colors hide the moving plate. Keep selection distinct from focus. */
+      @media (forced-colors: active) {
+        &.ui-navigation-item--active {
+          border-width: var(--neoverse-border-width-strong);
+          border-color: Highlight;
+        }
+      }
+    }
+  }
+
   .ui-dock
     > .ui-control-surface__group--primary:has(> .ui-control-surface__indicator--selection)
     .ui-navigation-item {
@@ -90,6 +142,12 @@
       background: var(--neoverse-navigation-item-indicator-color);
       content: '';
     }
+  }
+
+  .ui-dock--stacked
+    > .ui-control-surface__group--primary
+    > .ui-control-surface__indicator--selection::after {
+    content: none;
   }
 
   .ui-control-surface__indicator--selection > .ui-dock__selection {

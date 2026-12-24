@@ -48,6 +48,8 @@ For framework routing components, use `asChild` so the router keeps ownership of
 
 `UiDock` is a reusable floating-navigation shell. Pass navigation content through `children` and optional mode/language controls through `trailing`; route data and active state remain consumer-owned. `navigationIndicator` defaults to `true`, using the same measured shared indicator as `UiControlSurface`. `shape` is `rounded` (default) or `pill`, matching the shell, navigation items and moving selection; use `UiSidebar` for vertical navigation. Use `UiNavigationItem` children to supply the active marker.
 
+For bottom navigation, set `layout="stacked"` on `UiDock` and pass the icon through the `UiNavigationItem` `icon` prop. Each link shows its icon above the label. Set the Dock width to fill a container or let it grow with the number of links. The default `inline` layout keeps the icon beside the label.
+
 ```tsx
 <UiDock aria-label="Primary navigation" trailing={<LanguageControl />}>
   {navigationItems}
