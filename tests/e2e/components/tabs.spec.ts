@@ -2,7 +2,7 @@ import { expect, test, withPointerDrag } from '../../support/e2e';
 
 test.describe('tabs', () => {
   for (const adapter of ['Vue', 'React'] as const) {
-    test(`${adapter}: dark Glass pill tabs keep a clean selection with a visible keyboard focus`, async ({
+    test(`${adapter}: dark Glass pill tabs share the segmented selection plate and keep keyboard focus visible`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
@@ -21,13 +21,29 @@ test.describe('tabs', () => {
           .locator('html')
           .evaluate((root, value) => root.setAttribute('data-theme', value), theme);
         await expect(list).toHaveCSS('color-scheme', 'dark');
-        await expect(indicator).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-        await expect(indicator).toHaveCSS('box-shadow', 'none');
-        await expect(list).toHaveCSS('backdrop-filter', /blur\(/);
-        const trackFilter = await list.evaluate(
-          (element) => getComputedStyle(element).backdropFilter,
-        );
-        await expect(indicator).toHaveCSS('backdrop-filter', trackFilter);
+        await expect(indicator).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+        await expect(indicator).toHaveCSS('box-shadow', /inset/);
+        await expect(indicator).toHaveCSS('background-image', /gradient/);
+        await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\).*brightness\(0\.34\)/);
+        if (adapter === 'React') {
+          const segmentedSlider = page.locator('.ui-segmented-control__slider').first();
+          const platePaint = await segmentedSlider.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return {
+              backgroundColor: style.backgroundColor,
+              backgroundImage: style.backgroundImage,
+              backdropFilter: style.backdropFilter,
+              boxShadow: style.boxShadow,
+              borderTopColor: style.borderTopColor,
+            };
+          });
+          for (const [property, value] of Object.entries(platePaint)) {
+            await expect(indicator).toHaveCSS(
+              property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+              value,
+            );
+          }
+        }
       }
 
       await selected.focus();
@@ -35,6 +51,69 @@ test.describe('tabs', () => {
 
       await page.emulateMedia({ forcedColors: 'active' });
       await expect(indicator).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    });
+
+    test(`${adapter}: panels update immediately and keyboard focus stays in view`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(
+        adapter === 'Vue'
+          ? '/frame?theme=dark&lang=en#data-display'
+          : '/react-fixture?theme=dark&lang=en',
+      );
+      const root = page.locator('[data-tabs-sample="standard"]').first();
+      const list = root.getByRole('tablist');
+      const tabs = list.getByRole('tab');
+      const last = tabs.last();
+      await expect(list.locator('.ui-tabs__indicator')).toHaveAttribute('data-ready', 'true');
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+      await page.addStyleTag({
+        content:
+          '[data-tabs-sample="standard"]:has([role="tab"]:last-child[aria-selected="true"]) [role="tabpanel"] { min-height: 15rem; }',
+      });
+      await last.click();
+      await expect(last).toHaveAttribute('aria-selected', 'true');
+      const panelPaint = await root.getByRole('tabpanel').evaluate((node) => {
+        const child = node.firstElementChild;
+        return {
+          childAnimation: child ? getComputedStyle(child).animationName : 'none',
+          panelOpacity: getComputedStyle(node).opacity,
+        };
+      });
+      expect(panelPaint).toEqual({ childAnimation: 'none', panelOpacity: '1' });
+      const gap = await root.evaluate((element) => {
+        const panel = element.querySelector('[role="tabpanel"]');
+        if (!panel) throw new Error('Missing panel');
+        return element.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom;
+      });
+      expect(Math.abs(gap)).toBeLessThan(1);
+      await list.evaluate((element) => {
+        element.style.width = '12rem';
+      });
+      await tabs.first().click();
+      await list.evaluate((element) => {
+        element.scrollLeft = 0;
+      });
+      await tabs.first().focus();
+      await list.evaluate(async (element) => {
+        // Finish the fixture's preceding layout transitions before sampling scroll.
+        const pending = document.getAnimations().filter((animation) => {
+          const effect = animation.effect;
+          return (
+            effect instanceof KeyframeEffect && effect.getKeyframes().some((key) => key.height)
+          );
+        });
+        await Promise.allSettled(pending.map((animation) => animation.finished));
+        element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      });
+      const scrollY = await page.evaluate(() => window.scrollY);
+      await page.keyboard.press('ArrowLeft');
+      await expect(last).toBeFocused();
+      await expect(last).toHaveAttribute('aria-selected', 'true');
+      await expect(last).toBeInViewport({ ratio: 0.95 });
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
     });
 
     test(`${adapter}: underline presses thicken only the marker and respect disabled edges`, async ({

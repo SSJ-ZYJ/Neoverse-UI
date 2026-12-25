@@ -82,6 +82,7 @@ export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: Tab
         },
         options: localizedTabs[locale],
         ariaLabel: localize(tabsLabel, locale),
+        class: 'flex w-full max-w-96 flex-col items-center text-center',
         'data-tabs-sample': '',
       },
       {
@@ -95,7 +96,11 @@ export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: Tab
               { class: 'text-body-sm font-semibold text-primary' },
               localize(panel.title, locale),
             ),
-            h('p', { class: 'text-body-sm text-secondary' }, localize(panel.detail, locale)),
+            h(
+              'p',
+              { class: 'min-h-[2lh] text-body-sm text-secondary' },
+              localize(panel.detail, locale),
+            ),
           ]);
         },
       },

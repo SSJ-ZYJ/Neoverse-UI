@@ -601,12 +601,11 @@ list/date semantics and consumer-owned state remain unchanged.
 
 In Aurora Glass, SegmentedControl, Tabs, Pagination, and NavigationItem use a
 28% resting selection tint in both themes. Light uses the ice-azure plate and
-Primary-matched feedback. In Dark, Pagination and SegmentedControl share the
-Dock selection's deep blue tint, directional gradient, pale blue text, and
-backdrop tone so the selection stays visible even on a near-black canvas.
-Dark Tabs keep the shared Glass blur and use the blue-gray tint without an
-additional brightness filter on the indicator. Dark navigation items retain
-their azure indicator and soft shadow without a border.
+Primary-matched feedback. In Dark, Tabs, Pagination, and SegmentedControl
+share the Dock selection's deep blue tint, directional gradient, pale blue
+text, and backdrop tone so the selection stays visible even on a near-black
+canvas. Dark navigation items retain their azure indicator and soft shadow
+without a border.
 Hover visibly brightens the selected tint without replacing the Dark
 gradient; press or drag deepens it. Reduced transparency preserves the state
 distinction with opaque fills. Solid and Frosted share a neutral wash for

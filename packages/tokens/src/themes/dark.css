@@ -8,8 +8,6 @@
 @neoverse-dark-tokens {
   color-scheme: dark;
 
-  --neoverse-tabs-selected-shadow: var(--neoverse-shadow-none);
-
   --neoverse-material-solid-canvas: #0a1321;
   --neoverse-material-solid-control: #2d4056;
   --neoverse-material-solid-control-in-group: #33485f;
@@ -405,8 +403,8 @@
       var(--neoverse-glass-selection-opacity, 100%),
     transparent
   );
-  /* Standalone page numbers have no tinted track to lift a dark sample.
-     Share the Dock palette and tone, keeping each plate's own geometry and depth. */
+  /* Standalone page numbers, tabs and segments share the Dock palette and tone
+     so dark samples stay lifted, keeping each plate's own geometry and depth. */
   --neoverse-pagination-current-background-image: var(--neoverse-navigation-item-active-background);
   --neoverse-pagination-current-background-color: var(--neoverse-navigation-item-active-fill);
   --neoverse-pagination-current-hover-background-image: var(
@@ -433,6 +431,22 @@
   );
   --neoverse-control-segmented-active-press-fill: var(--neoverse-navigation-item-active-press-fill);
   --neoverse-control-segmented-active-filter: var(--neoverse-navigation-item-filter);
+  --neoverse-tabs-selected-background-image: var(--neoverse-navigation-item-active-background);
+  --neoverse-tabs-selected-background-color: var(--neoverse-navigation-item-active-fill);
+  --neoverse-tabs-selected-hover-background-image: var(
+    --neoverse-navigation-item-active-hover-background
+  );
+  --neoverse-tabs-selected-hover-background-color: var(
+    --neoverse-navigation-item-active-hover-fill
+  );
+  --neoverse-tabs-selected-press-background-image: var(
+    --neoverse-navigation-item-active-press-background
+  );
+  --neoverse-tabs-selected-press-background-color: var(
+    --neoverse-navigation-item-active-press-fill
+  );
+  --neoverse-tabs-selected-border: var(--neoverse-effect-choice-selected-border);
+  --neoverse-tabs-selected-filter: var(--neoverse-navigation-item-filter);
   --navigation-item-glass-foreground: color-mix(
     in srgb,
     var(--neoverse-color-text-muted),

@@ -87,7 +87,7 @@ test.describe('surfaces', () => {
         await expect(indicator).toHaveCSS('opacity', '1');
         await expect(indicator).not.toHaveCSS('background-image', 'none');
         await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-        if (theme === 'dark') await expect(indicator).toHaveCSS('box-shadow', 'none');
+        if (theme === 'dark') await expect(indicator).toHaveCSS('box-shadow', /inset/);
         const activeTab = tabs.locator('[role="tab"][aria-selected="true"]');
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
         // Compare the final plate with the tab after any resize from font loading.

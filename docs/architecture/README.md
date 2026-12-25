@@ -294,7 +294,9 @@ and material hairline instead of a flat component border, so the track stays
 visible without replacing the surface's optical rim.
 
 Changing the variant or the local material preserves the selected value,
-keyboard navigation, and tab-to-panel associations.
+keyboard navigation, and tab-to-panel associations. Switching a tab replaces
+the panel content in place without replaying an entrance fade or animating the
+Tabs root box size. Arrow keys reveal off-screen tabs within the track.
 
 ### Tree, carousel, file upload, and content folding
 

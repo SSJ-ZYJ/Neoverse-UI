@@ -303,6 +303,7 @@ test.describe('playground', () => {
     const panel = live.getByRole('tabpanel');
     await expect(disabled).toBeDisabled();
     await overview.focus();
+    const trackBox = await tablist.boundingBox();
     for (const [key, selected, heading] of [
       ['ArrowRight', activity, 'Recent activity'],
       ['ArrowLeft', overview, 'Member profile'],
@@ -314,6 +315,7 @@ test.describe('playground', () => {
       await expect(selected).toHaveAttribute('tabindex', '0');
       await expect(selected).toHaveAttribute('aria-selected', 'true');
       await expect(panel.getByRole('heading', { name: heading })).toBeVisible();
+      expect(await tablist.boundingBox()).toEqual(trackBox);
     }
     await expect(disabled).toHaveAttribute('aria-selected', 'false');
     await activity.click();
@@ -327,7 +329,6 @@ test.describe('playground', () => {
       return plate && target ? Math.abs(plate.x - target.x) : Infinity;
     };
     await expect.poll(() => indicatorDistance(activity)).toBeLessThanOrEqual(1);
-
     const inspector = await showInspector(page, mobile);
     const editor = inspector.locator('[data-specimen-control="modelValue"]');
     const selected = editor.getByRole('combobox');

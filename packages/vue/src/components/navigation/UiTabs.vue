@@ -3,7 +3,7 @@ import { attachSelectionIndicator } from '@neoverse-ui/motion';
 import { focusElement } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import type { ComponentPublicInstance } from 'vue';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import type { TabsProps } from '../../types';
 
 const props = withDefaults(defineProps<TabsProps>(), {
@@ -63,7 +63,17 @@ function select(index: number, shouldFocus = false): void {
   if (changed) {
     emit('update:modelValue', option.value);
   }
-  if (shouldFocus) void nextTick().then(() => tabRefs.value[index]?.focus());
+  if (shouldFocus) {
+    const target = tabRefs.value[index];
+    focusElement(target, { modality: 'keyboard' });
+    const list = track.value;
+    if (target && list && list.scrollWidth > list.clientWidth) {
+      const left = target.offsetLeft - list.scrollLeft;
+      const right = left + target.offsetWidth - list.clientWidth;
+      if (left < 0) list.scrollLeft += left;
+      else if (right > 0) list.scrollLeft += right;
+    }
+  }
 }
 function handleKeydown(event: KeyboardEvent, index: number): void {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -85,7 +95,7 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
 </script>
 
 <template>
-  <div class="ui-tabs" :data-variant="variant" data-neoverse-size-motion>
+  <div class="ui-tabs" :data-variant="variant">
     <div
       ref="track"
       class="ui-tabs__list"
@@ -124,7 +134,7 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
       role="tabpanel"
       :aria-labelledby="tabId(selectedIndex)"
     >
-      <div :key="selected" class="nv-appear" data-neoverse-motion="fade">
+      <div :key="selected">
         <slot :value="selected" />
       </div>
     </div>

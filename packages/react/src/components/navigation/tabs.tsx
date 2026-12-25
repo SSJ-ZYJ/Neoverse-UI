@@ -75,7 +75,17 @@ export function UiTabs({
     setFocusedIndex(index);
     if (value === undefined) setInternal(item.value);
     if (item.value !== selected) onValueChange?.(item.value);
-    if (focus) tabRefs.current[index]?.focus();
+    if (focus) {
+      const target = tabRefs.current[index];
+      focusElement(target, { modality: 'keyboard' });
+      const list = trackRef.current;
+      if (target && list && list.scrollWidth > list.clientWidth) {
+        const left = target.offsetLeft - list.scrollLeft;
+        const right = left + target.offsetWidth - list.clientWidth;
+        if (left < 0) list.scrollLeft += left;
+        else if (right > 0) list.scrollLeft += right;
+      }
+    }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -94,7 +104,6 @@ export function UiTabs({
   return (
     <div
       {...rest}
-      data-neoverse-size-motion=""
       className={['ui-tabs', className].filter(Boolean).join(' ')}
       data-variant={variant}
     >
@@ -144,9 +153,7 @@ export function UiTabs({
           role="tabpanel"
           aria-labelledby={`${id}-tab-${selectedIndex}`}
         >
-          <div key={selected} className="nv-appear" data-neoverse-motion="fade">
-            {typeof children === 'function' ? children(selected) : children}
-          </div>
+          <div key={selected}>{typeof children === 'function' ? children(selected) : children}</div>
         </div>
       )}
     </div>
