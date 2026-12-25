@@ -341,6 +341,20 @@ enumeration and occlusion probes until one full refresh on resume;
 see the [glass-runtime README](../../packages/glass-runtime/README.md#pausing-edge-repaints-for-page-transitions)
 for the safety boundary.
 
+Native View Transitions launched through `@neoverse-ui/motion` mark `<html>`
+with `data-neoverse-view-transitioning` and exclude the viewport WebGL and chroma
+canvases from snapshot capture, as theme transitions already do; tier-owned CSS
+body blur is unchanged. The runtime observes that attribute so occlusion caches
+invalidate and a forced pass paints on transition start and completion. Live
+WAAPI fallback transitions without a native snapshot keep tracking geometry per
+frame, including `transform`/`translate` motion on fixed or sticky chrome and
+explicit `data-neoverse-glass-occluder` elements over stationary surfaces.
+Elements carrying `data-neoverse-glass-occluder` (any value) also join
+rectangle-based overlap tracking between the five hit-test sample points and
+invalidate cached occlusion when their boxes move. Ancestor `clip-path: inset(...)`
+intersects the canvas scissor, and `[data-neoverse-particle-capture]` clones paint
+local CSS glass rims because the fixed canvas cannot enter a capture texture.
+
 ### Painted stroke for window-anchored chrome
 
 The runtime rim cannot add light where the backdrop provides no color signal.
@@ -499,7 +513,15 @@ overriding `backdrop-filter`. `cssVariables.material.glass` exposes the public n
   change the Aurora Glass base alpha or filter.
   Filled Button, Action, IconButton, and overlay triggers paint feedback on the
   same border box as the tier tint. The CSS-only rim clips its own blur without
-  clipping the control's focus ring or expanded touch target.
+  clipping the control's focus ring or expanded touch target. Under WebGL, sampled
+  Glass surfaces keep their resting shadow geometry on hover and `--neoverse-material-hover-shadow`
+  remains honored. On sampled Aurora Glass surfaces (excluding Button and Tooltip),
+  `inset` hairlines stay in the element's `box-shadow` while outer drop shadows
+  (`--neoverse-material-tier-shadow`, `--neoverse-material-bloom`, and outer hover
+  shadows) paint on an `inset: 0` `::after` (`z-index: -1`, same `border-radius`),
+  outside the element's `backdrop-filter` pass; painting outer blur shadows in the
+  same pass caused shifted horizontal or vertical partial-damage strips in Chromium.
+  Reduced transparency paints its fallback shadow directly on the frame.
 - Press takes precedence over hover and restores hover or rest on release.
   It does not select an option until native activation.
 - Selected, checked, and expanded states persist independently of transient press.

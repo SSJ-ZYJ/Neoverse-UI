@@ -76,6 +76,8 @@
       [data-neoverse-glass-renderer='webgl'] *
     ):not(
       [data-neoverse-glass-edge-pass='css'],
+      [data-neoverse-particle-capture],
+      [data-neoverse-particle-capture] *,
       :is([data-neoverse-glass-edge-pass='css'], :popover-open, :modal) *
     ) {
       --neoverse-table-rendered-shadow: var(--neoverse-table-elevated-shadow);

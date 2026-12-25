@@ -134,6 +134,25 @@ export function isStaticTransition(event: Event): boolean {
   return typeof property === 'string' && isStaticPropertyName(property);
 }
 
+const isTransformProperty = (property: string | undefined): boolean =>
+  property === 'transform' ||
+  property === 'translate' ||
+  property === 'rotate' ||
+  property === 'scale';
+
+const movesFloatingOccluder = (
+  target: Element,
+  getStyle?: (element: Element) => CSSStyleDeclaration | undefined,
+): boolean => {
+  const style = getStyle?.(target) ?? target.ownerDocument.defaultView?.getComputedStyle(target);
+  const position = style?.position;
+  return (
+    position === 'fixed' ||
+    position === 'sticky' ||
+    target.hasAttribute('data-neoverse-glass-occluder')
+  );
+};
+
 export function isInHiddenTree(
   element: Element,
   getStyle?: (target: Element) => CSSStyleDeclaration | undefined,
@@ -193,8 +212,11 @@ export function shouldTrackMotionEvent(
     event.type === 'animationcancel'
   ) {
     if (nearSurface) return true;
+    const property = (event as TransitionEvent).propertyName;
+    if (isTransformProperty(property) && movesFloatingOccluder(target)) {
+      return true;
+    }
     if (event.type.startsWith('transition')) {
-      const property = (event as TransitionEvent).propertyName;
       // Layout-affecting transitions on non-glass siblings can shift adjacent Glass.
       if (
         typeof property === 'string' &&
@@ -249,6 +271,14 @@ export function needsEdgeFrame(animation: Animation, context: MotionTrackingCont
 
   if (properties.length > 0 && properties.every((property) => visualOnlyProperties.has(property))) {
     if (!target) return true;
+    // Fixed/sticky chrome and explicit occluders sliding over Glass change its
+    // visible rim even though neither surface rect nor DOM attributes mutate.
+    if (
+      properties.some((property) => isTransformProperty(property)) &&
+      movesFloatingOccluder(target, context.getStyle)
+    ) {
+      return true;
+    }
     const affectsSurface =
       target.matches(context.glassSelector) ||
       target.matches(context.occluderSelector) ||
@@ -261,6 +291,23 @@ export function needsEdgeFrame(animation: Animation, context: MotionTrackingCont
     // uncapped per-frame repaints during visual-only transitions.
     if (context.isInTopLayer(target)) return false;
     return true;
+  }
+
+  // Pure transforms on non-surface, non-occluding descendants never move a
+  // surface's border box or change candidate occlusion rects (candidates are
+  // glass surfaces, explicit occluders, and tracked top layers). Excluding them
+  // avoids per-frame full-canvas edge redraws for inline content motion such as
+  // track pucks or inner icon lifts inside glass cards.
+  if (
+    properties.length > 0 &&
+    properties.every((property) => isTransformProperty(property)) &&
+    target &&
+    !target.matches(context.glassSelector) &&
+    target.querySelector(context.glassSelector) === null &&
+    !movesFloatingOccluder(target, context.getStyle) &&
+    !context.isInTopLayer(target)
+  ) {
+    return false;
   }
 
   // Layout-affecting animations (including WAAPI width/height and details::details-content).

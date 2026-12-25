@@ -121,8 +121,9 @@ test('opted-in Glass strokes precede highlights without changing button edges', 
     /:not\(\s*\.ui-button\s*\)\[data-neoverse-glass-edge-stroke\]\s*\{\s*box-shadow:\s*var\(--neoverse-material-edge-stroke\),\s*var\(--neoverse-material-edge-highlight\)/,
   );
   expect(css).toMatch(
-    /\[data-neoverse-glass-edge-stroke\]\s*\{\s*box-shadow:\s*var\(--neoverse-material-edge-stroke\),\s*var\(--neoverse-material-shadow\)/,
+    /\[data-neoverse-glass-edge-stroke\]\s*\{\s*box-shadow:\s*var\(--neoverse-material-edge-stroke\);\s*--neoverse-material-outer-shadow:\s*var\(--neoverse-material-tier-shadow\)/,
   );
+  expect(css).toContain('box-shadow: var(--neoverse-material-outer-shadow, none);');
 });
 
 test('disclosure boundaries use the shared directional inset edge in both themes', async () => {

@@ -12,10 +12,16 @@
   }
 }
 
-/* Keep viewport-sized edge overlays out of the snapshots; the tier-owned blur
-   and CSS material are unchanged. */
+/* Keep viewport-sized edge overlays out of theme and page snapshots; the
+   tier-owned blur and CSS material are unchanged. A fixed WebGL canvas with
+   blend-mode otherwise bakes old rims into crossfading page images and draws
+   them again live over the snapshots. */
 :root[data-neoverse-theme-view-transitioning] [data-neoverse-glass-renderer-canvas],
-:root[data-neoverse-theme-view-transitioning] [data-neoverse-glass-chroma-canvas] {
+:root[data-neoverse-theme-view-transitioning] [data-neoverse-glass-chroma-canvas],
+:root[data-neoverse-view-transitioning] [data-neoverse-glass-renderer-canvas],
+:root[data-neoverse-view-transitioning] [data-neoverse-glass-chroma-canvas],
+:root[data-neoverse-view-transitioning-item] [data-neoverse-glass-renderer-canvas],
+:root[data-neoverse-view-transitioning-item] [data-neoverse-glass-chroma-canvas] {
   display: none !important;
 }
 

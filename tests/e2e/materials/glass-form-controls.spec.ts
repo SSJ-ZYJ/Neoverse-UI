@@ -191,3 +191,77 @@ for (const theme of themes) {
     if (theme === 'light') await expect(slider).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
   });
 }
+
+test('Glass keeps particle-capture CSS rims and steady hover shadows under WebGL', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/frame?theme=dark&lang=en&material=glass#forms-input');
+  await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+
+  await page.evaluate(() => {
+    const capture = document.createElement('div');
+    capture.setAttribute('data-neoverse-particle-capture', '');
+    const captured = document.createElement('div');
+    captured.id = 'probe-captured-card';
+    captured.className = 'ui-card material-role-panel';
+    captured.style.cssText = 'width:200px;height:64px';
+    capture.append(captured);
+    document.body.append(capture);
+
+    const group = document.createElement('div');
+    group.id = 'probe-group';
+    group.className = 'material-role-group';
+    group.dataset.surface = 'auto';
+    group.style.cssText = 'width:200px;height:48px;margin-top:16px';
+    document.body.append(group);
+  });
+
+  await expect(page.locator('#probe-captured-card')).toHaveCSS('backdrop-filter', /blur\(/);
+  const capturedEdge = await page
+    .locator('#probe-captured-card')
+    .evaluate((el) => getComputedStyle(el, '::before'));
+  expect(capturedEdge.display).toBe('block');
+  expect(capturedEdge.backdropFilter).not.toBe('none');
+
+  const group = page.locator('#probe-group');
+  await group.scrollIntoViewIfNeeded();
+  const restShadow = await group.evaluate((el) => getComputedStyle(el).boxShadow);
+  await group.hover();
+  await expect(group).toHaveCSS('box-shadow', restShadow);
+});
+
+test('Glass outer shadows paint on ::after outside the backdrop-filter pass', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/frame?theme=dark&lang=en&material=glass#foundation-motion');
+  await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+
+  const card = page.locator('[data-motion-token="easings-linear"]').first();
+  await expect(card).toBeVisible();
+  await expect(card).toHaveCSS('backdrop-filter', /blur\(/);
+
+  const read = () =>
+    card.evaluate((el) => ({
+      frameShadow: getComputedStyle(el).boxShadow,
+      outerShadow: getComputedStyle(el, '::after').boxShadow,
+      afterContent: getComputedStyle(el, '::after').content,
+    }));
+  const rest = await read();
+  // The backdrop-filtered box keeps only inset hairlines; outer drop shadows live on ::after.
+  for (const layer of rest.frameShadow.split(/,(?![^(]*\))/)) {
+    if (layer.trim() !== 'none') expect(layer).toContain('inset');
+  }
+  expect(rest.outerShadow).not.toBe('none');
+  expect(rest.outerShadow).not.toContain('inset');
+  expect(rest.afterContent).not.toBe('none');
+
+  // CSS-edge opt-in keeps outer shadows separated from backdrop-filter as well.
+  await card.evaluate((el) => el.setAttribute('data-neoverse-glass-edge-pass', 'css'));
+  const cssEdge = await read();
+  expect(cssEdge.outerShadow).not.toBe('none');
+  for (const layer of cssEdge.frameShadow.split(/,(?![^(]*\))/)) {
+    if (layer.trim() !== 'none') expect(layer).toContain('inset');
+  }
+});

@@ -104,11 +104,20 @@ surfaces can opt into edge occlusion with
 `data-neoverse-glass-occluder="topmost"`. Do not use this marker on an overlay
 that can be underneath those surfaces. The renderer limits each edge pass to six
 occluding rectangles; this marker controls visibility and does not sample or
-refract background pixels.
+refract background pixels. Plain `data-neoverse-glass-occluder` elements join
+rectangle tracking alongside Glass surfaces, so narrow occluders between the
+five sample points are found and moving their boxes invalidates cached occlusion.
+
+Native View Transitions launched through `@neoverse-ui/motion` (marked by
+`data-neoverse-view-transitioning` on `<html>`) hide the viewport edge and chroma
+canvases during snapshot capture and crossfade, keeping CSS tier blur unchanged.
+The runtime observes that attribute and repaints with fresh occlusion when the
+transition starts and finishes.
 
 During a repaint, edges in the same scrolling region share ancestor clipping
-measurements. The renderer remeasures clipping on the next paint so nested
-scrolling neither exposes edges outside a scrollport nor leaves stale edges behind.
+measurements. Ancestor `clip-path: inset(...)` bounds also intersect the canvas
+scissor. The renderer remeasures clipping on the next paint so nested scrolling
+or reveal transitions neither expose edges outside a clip nor leave stale edges behind.
 
 Browser zoom and viewport resizing share the normal edge repaint limit. The
 last resize stays queued, and its paint uses the latest geometry and pixel

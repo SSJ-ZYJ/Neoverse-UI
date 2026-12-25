@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/material-standards.md)
 
 <!-- Source: docs/architecture/material-standards.md -->
-<!-- Source-SHA256: 9ab03a54362799f5a4ac4318364437a9390250035f3996e8f7d05e0620aa4edb -->
+<!-- Source-SHA256: 6de26a220a1ca7e03dbfe5fd5665ae48e68fc90ab5fb15e6a7fab799ad3cb897 -->
 
 本文是[英文材质标准](../../architecture/material-standards.md)的中文摘要，覆盖消费项目最常用的材质、层级、嵌套与修复边界。具体光学数值、逐组件审计与历史验收记录以英文原文为准。
 
@@ -142,7 +142,7 @@ Playground、Frame 路由与 React 测试页面共用一个框架无关的材质
 
 ## 嵌套
 
-- 独立极光玻璃表面必须在 hover 之前就渲染自己的着色、边框、背景滤镜与阴影，包括嵌套在极光玻璃布局内部时。
+- 独立极光玻璃表面必须在 hover 之前就渲染自己的着色、边框、背景滤镜与阴影，包括嵌套在极光玻璃布局内部时。在 WebGL 路径下，已采样玻璃面悬停时保持与静止态一致的阴影几何，显式设置的 `--neoverse-material-hover-shadow` 仍然生效。在采样极光玻璃面（不含 Button 与 Tooltip）上，`inset` 内描边高光保留在元素自身的 `box-shadow` 中，外投影（`--neoverse-material-tier-shadow`、`--neoverse-material-bloom` 及外阴影悬停态）改由 `inset: 0`、`z-index: -1`、同圆角的 `::after` 伪元素绘制，与元素自身的 `backdrop-filter` 通道分离；同一 filter pass 中叠加外阴影模糊与背景模糊会在 Chromium 局部损伤重绘时产生横向或纵向的错位条带。降低透明度回退态直接在框体上绘制回退阴影。
 - Vue 与 React 的 `UiSurface` 默认 `glassNesting="local"`；`UiCard` 也保留自己的材质，不需要嵌套覆盖。
 - 只有确实借用父级极光玻璃平面的布局分组才设置 `glassNesting="inherit"`（Vue：`glass-nesting="inherit"`）。
 - 有意不使用材质的组件设置 `surface="none"`，不要依赖全局规则压平所有未标记的嵌套表面。
@@ -152,7 +152,7 @@ Playground、Frame 路由与 React 测试页面共用一个框架无关的材质
 
 透明度效果不可用或用户偏好减少透明度时，表面必须保持可读。CSS 回退使用仅含 alpha 的渐变遮罩与背景亮度；减少透明度会禁用可选渲染器。强制颜色模式下，原生控件与系统颜色语义优先，材质不得覆盖可见焦点或文本对比。
 
-渲染器仅在存在可绘制的合格光学表面时激活。纯实体与纯磨砂页面不创建画布、WebGL 上下文、Shader Program 或 Buffer。最后一个合格表面消失后会释放上下文、原生 SVG 滤镜与缓存映射，整页过渡先暂停时除外。当 `document.hidden` 为真时，已调度的边缘重绘与激活探测会暂停，页面重新可见后通过 `visibilitychange` 刷新一次。极光玻璃表面内部的滚动容器若自身不含玻璃表面或遮挡层，不会移动该表面的外缘，因此不重绘固定画布；侧栏内容滚动不会刷新其上方的静态边缘。
+渲染器仅在存在可绘制的合格光学表面时激活。纯实体与纯磨砂页面不创建画布、WebGL 上下文、Shader Program 或 Buffer。最后一个合格表面消失后会释放上下文、原生 SVG 滤镜与缓存映射，整页过渡先暂停时除外。当 `document.hidden` 为真时，已调度的边缘重绘与激活探测会暂停，页面重新可见后通过 `visibilitychange` 刷新一次。极光玻璃表面内部的滚动容器若自身不含玻璃表面或遮挡层，不会移动该表面的外缘，因此不重绘固定画布；侧栏内容滚动不会刷新其上方的静态边缘。通过 `@neoverse-ui/motion` 启动的原生 View Transition 会在 `<html>` 上设置 `data-neoverse-view-transitioning` 并隐藏固定 WebGL 与色度画布（不改变层级模糊），渲染器在过渡属性变化时使遮挡缓存失效并在过渡开始与结束时强制重绘。无快照的 WAAPI 回退过渡仍逐帧跟踪几何，包括固定/粘性栏与显式 `data-neoverse-glass-occluder` 元素的位移；任何值的 `data-neoverse-glass-occluder` 元素都会参与固定采样点之间的矩形重叠追踪。祖先的 `clip-path: inset(...)` 会与画布裁剪区域求交，`[data-neoverse-particle-capture]` 克隆绘制本地 CSS 玻璃边缘，因为固定画布无法进入离屏捕获纹理。
 
 ## Glass 修复守则
 

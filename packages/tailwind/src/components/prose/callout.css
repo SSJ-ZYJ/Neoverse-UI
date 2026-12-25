@@ -176,8 +176,19 @@
         [data-neoverse-glass-renderer='native'] *
       ):not(
         :where(
-          :is(:popover-open, :modal, [data-neoverse-glass-edge-pass='css']),
-          :is(:popover-open, :modal, [data-neoverse-glass-edge-pass='css']) *
+          :is(
+            :popover-open,
+            :modal,
+            [data-neoverse-glass-edge-pass='css'],
+            [data-neoverse-particle-capture]
+          ),
+          :is(
+              :popover-open,
+              :modal,
+              [data-neoverse-glass-edge-pass='css'],
+              [data-neoverse-particle-capture]
+            )
+            *
         )
       ) {
         box-shadow: var(--neoverse-surface-inset-ambient-shadow);

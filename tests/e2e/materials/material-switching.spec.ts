@@ -358,4 +358,67 @@ test.describe('material switching', () => {
     await expect(root).toHaveAttribute('data-neoverse-material', material);
     await expect(page.locator('[data-neoverse-glass-renderer-canvas]')).toHaveCount(0);
   });
+
+  test('page view transitions isolate blended WebGL rims without dropping tier blur', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?theme=dark&lang=en&material=glass#forms-textarea', {
+      waitUntil: 'domcontentloaded',
+    });
+    const canvas = page.locator('[data-neoverse-glass-renderer-canvas]');
+    await expect(canvas).toBeVisible();
+    await requireViewTransition(page, 'snapshot');
+
+    const observed = await page.evaluate(
+      () =>
+        new Promise<{ during: Array<[string, string]>; after: string }>((resolve) => {
+          const root = document.documentElement;
+          const glass = document.querySelector<HTMLElement>('.ui-card, .material-role-panel');
+          if (!glass) throw new Error('Expected a Glass panel on the page');
+          const samples: Array<[string, string]> = [];
+          const transition = document.startViewTransition(() => {
+            root.setAttribute('data-neoverse-view-transitioning', '');
+          });
+          const record = () => {
+            if (!root.hasAttribute('data-neoverse-view-transitioning')) return;
+            const canvasEl = document.querySelector<HTMLElement>(
+              '[data-neoverse-glass-renderer-canvas]',
+            );
+            if (canvasEl) {
+              samples.push([
+                getComputedStyle(canvasEl).display,
+                getComputedStyle(glass).backdropFilter,
+              ]);
+            }
+          };
+          const observer = new MutationObserver(record);
+          observer.observe(root, {
+            attributes: true,
+            attributeFilter: ['data-neoverse-view-transitioning'],
+          });
+          record();
+          void transition.finished.then(() => {
+            observer.disconnect();
+            root.removeAttribute('data-neoverse-view-transitioning');
+            requestAnimationFrame(() => {
+              const canvasEl = document.querySelector<HTMLElement>(
+                '[data-neoverse-glass-renderer-canvas]',
+              );
+              resolve({
+                during: samples,
+                after: canvasEl ? getComputedStyle(canvasEl).display : 'missing',
+              });
+            });
+          });
+        }),
+    );
+
+    expect(observed.during.length).toBeGreaterThan(0);
+    for (const [canvasDisplay, filter] of observed.during) {
+      expect(canvasDisplay).toBe('none');
+      expect(filter).toContain('blur(');
+    }
+    expect(observed.after).toBe('block');
+  });
 });

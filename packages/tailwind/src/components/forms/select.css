@@ -109,9 +109,15 @@
 
       :where(.ui-select, .ui-choice__control, .ui-textarea-shell):is(
         [data-neoverse-glass-renderer='webgl']
-          :is(:popover-open, :modal, [data-neoverse-glass-edge-pass='css'])
+          :is(
+            :popover-open,
+            :modal,
+            [data-neoverse-glass-edge-pass='css'],
+            [data-neoverse-particle-capture]
+          )
           *,
-        [data-neoverse-glass-renderer='webgl'] [data-neoverse-glass-edge-pass='css']
+        [data-neoverse-glass-renderer='webgl']
+          :is([data-neoverse-glass-edge-pass='css'], [data-neoverse-particle-capture])
       )::before,
       .ui-textarea-shell:is([data-neoverse-glass-renderer='webgl'] *):has(
         > .ui-textarea[data-neoverse-glass-edge-pass='css']
@@ -124,6 +130,11 @@
       :where(.ui-select, .ui-choice__control, .ui-textarea-shell)::before,
       :where(.ui-select, .ui-choice__control, .ui-textarea-shell):is(
         [data-neoverse-glass-renderer='webgl'] *
+      )::before,
+      :where(.ui-select, .ui-choice__control, .ui-textarea-shell):is(
+        [data-neoverse-glass-renderer='webgl']
+          :is(:popover-open, :modal, [data-neoverse-glass-edge-pass='css'])
+          *
       )::before,
       :where(.ui-select, .ui-choice__control, .ui-textarea-shell):is(
         [data-neoverse-glass-renderer='webgl']

@@ -173,4 +173,41 @@ test.describe('motion hierarchy and distinct surfaces', () => {
       await expect(stage).toHaveCSS('transform', 'none');
     }
   });
+
+  test('motion token track animations move the curve cursor via WAAPI transform without SVG geometry repaints', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?theme=dark&material=glass&lang=en&fps=0#foundation-motion', {
+      waitUntil: 'domcontentloaded',
+    });
+    const card = page.locator('[data-motion-token="easings-accelerate"]');
+    await card.waitFor({ state: 'visible' });
+    await page.waitForTimeout(900);
+    await card.click();
+
+    const cursor = card.locator('.motion-token-card__cursor');
+    const puck = card.locator('.motion-token-card__puck');
+    await expect(cursor).toBeVisible();
+    // Geometry attributes stay fixed at the origin; only transform animates.
+    await expect(cursor).toHaveAttribute('cx', '8');
+    await expect(cursor).toHaveAttribute('cy', '56');
+
+    await expect
+      .poll(async () =>
+        cursor.evaluate((el) => {
+          const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+          return [Number(matrix.e.toFixed(1)), Number(matrix.f.toFixed(1))];
+        }),
+      )
+      .toEqual([64, -48]);
+    await expect
+      .poll(() =>
+        puck.evaluate((el) => {
+          const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+          return Math.round(matrix.e);
+        }),
+      )
+      .toBeGreaterThan(50);
+  });
 });

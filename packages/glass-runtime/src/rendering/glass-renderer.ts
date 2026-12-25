@@ -416,7 +416,7 @@ class GlassRendererImpl implements GlassRenderer {
       const viewport = getCanvasViewport(this.resources.canvas, this.ownerDocument, view);
       const candidates = querySurfaceCandidates(
         this.ownerDocument,
-        `${glassSelector}, [data-neoverse-glass-occluder='topmost']`,
+        `${glassSelector}, [data-neoverse-glass-occluder]`,
         excluded,
       );
       const elements = this.tracker.collectElements(

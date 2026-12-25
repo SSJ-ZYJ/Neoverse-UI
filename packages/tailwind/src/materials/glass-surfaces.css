@@ -256,7 +256,11 @@
          defined by the surface transition and ambient bloom, not by a second
          geometric ring painted outside the card. */
         border-color: var(--neoverse-material-border);
-        box-shadow: var(--neoverse-material-bloom), var(--neoverse-material-shadow);
+        /* Outer drop shadows paint on ::after, outside the backdrop-filter pass;
+           partial damage rects in Chromium never mix shadow blur with body blur. */
+        box-shadow: var(--neoverse-material-inset-shadow, none);
+        --neoverse-material-outer-shadow:
+          var(--neoverse-material-bloom), var(--neoverse-material-tier-shadow);
         -webkit-backdrop-filter: var(--neoverse-material-filter);
         backdrop-filter: var(--neoverse-material-filter);
       }
@@ -276,6 +280,8 @@
             inset 0 0 var(--neoverse-material-border-width) var(--neoverse-material-border-width)
             var(--neoverse-material-border),
             var(--neoverse-material-tier-shadow);
+          --neoverse-material-inset-shadow: inset 0 0 var(--neoverse-material-border-width)
+            var(--neoverse-material-border-width) var(--neoverse-material-border);
 
           /* Some engines do not expose the preference. Keep the ordinary
              sampled plane active there and opt out only on a positive match. */
@@ -296,9 +302,9 @@
         ):not(.ui-overlay-panel, .ui-select__popover):not(
           [data-neoverse-surface-hover='static']
         ):hover {
-          box-shadow:
+          --neoverse-material-outer-shadow:
             var(--neoverse-material-bloom),
-            var(--neoverse-material-hover-shadow, var(--neoverse-material-shadow));
+            var(--neoverse-material-hover-shadow, var(--neoverse-material-tier-shadow));
         }
       }
 
@@ -356,6 +362,25 @@
         -webkit-backdrop-filter: var(--neoverse-material-edge-filter);
         backdrop-filter: var(--neoverse-material-edge-filter);
       }
+
+      /* ::after carries only outer shadows behind the frame content so its blur
+         filter renders independently from the surface's backdrop-filter. */
+      :is(
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(.ui-button, .ui-tooltip-surface)::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        display: block;
+        border-radius: inherit;
+        pointer-events: none;
+        box-shadow: var(--neoverse-material-outer-shadow, none);
+        transition: box-shadow var(--neoverse-motion-duration-standard)
+          var(--neoverse-motion-easing-emphasized);
+      }
     }
 
     :is(.ui-card, .ui-surface).material-recipe-glass-subtle {
@@ -407,7 +432,9 @@
         .material-recipe-glass-immersive
       ):not(.ui-button):is(
         [data-neoverse-glass-edge-pass='css'],
-        [data-neoverse-glass-edge-pass='css'] *
+        [data-neoverse-glass-edge-pass='css'] *,
+        [data-neoverse-particle-capture],
+        [data-neoverse-particle-capture] *
       )::before {
       display: block;
     }
@@ -424,23 +451,6 @@
       display: block;
     }
 
-    @media (hover: hover) {
-      :is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(
-        .ui-segmented-control
-      ):not(.ui-overlay-panel, .ui-select__popover):not(
-        [data-neoverse-surface-hover='static']
-      ):hover {
-        box-shadow:
-          var(--neoverse-material-edge-highlight), var(--neoverse-material-inner-glow),
-          var(--neoverse-material-seam-glow), var(--neoverse-material-bloom),
-          var(--neoverse-material-hover-shadow, var(--neoverse-material-shadow));
-      }
-    }
-
     :is([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])
       :is(
         .material-recipe-glass-subtle,
@@ -449,7 +459,7 @@
       ):not(:focus-visible) {
       /* The rim follows the DOM border box; keep the tint there in every state.
        Focus rings stay outside this selector so the keyboard affordance remains visible. */
-      box-shadow: var(--neoverse-material-shadow);
+      --neoverse-material-outer-shadow: var(--neoverse-material-tier-shadow);
       -webkit-backdrop-filter: var(--neoverse-material-filter);
       backdrop-filter: var(--neoverse-material-filter);
     }
@@ -461,7 +471,9 @@
         .material-recipe-glass-immersive
       ):not(.ui-button):is(
         [data-neoverse-glass-edge-pass='css'],
-        [data-neoverse-glass-edge-pass='css'] *
+        [data-neoverse-glass-edge-pass='css'] *,
+        [data-neoverse-particle-capture],
+        [data-neoverse-particle-capture] *
       ):not(:focus-visible),
     :is(
       .material-recipe-glass-subtle,
@@ -471,20 +483,22 @@
       [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal),
       [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
     ):not(:focus-visible) {
-      box-shadow: var(--neoverse-material-bloom), var(--neoverse-material-shadow);
+      --neoverse-material-outer-shadow:
+        var(--neoverse-material-bloom), var(--neoverse-material-tier-shadow);
       -webkit-backdrop-filter: var(--neoverse-material-filter);
       backdrop-filter: var(--neoverse-material-filter);
     }
 
-    /* The runtime owns refraction, so an opted-in surface adds its painted stroke to
-     the runtime shadow instead of the highlights the renderer replaces. */
+    /* The runtime owns refraction, so an opted-in surface keeps its inset stroke
+     on the frame and paints the outer shadow on ::after. */
     :is([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])
       :is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
       ):not(.ui-button)[data-neoverse-glass-edge-stroke] {
-      box-shadow: var(--neoverse-material-edge-stroke), var(--neoverse-material-shadow);
+      box-shadow: var(--neoverse-material-edge-stroke);
+      --neoverse-material-outer-shadow: var(--neoverse-material-tier-shadow);
     }
 
     @media (hover: hover) {
@@ -498,9 +512,11 @@
         ):not(.ui-overlay-panel, .ui-select__popover):not(
           [data-neoverse-surface-hover='static']
         ):not(:focus-visible):hover {
-        box-shadow:
-          var(--neoverse-material-bloom),
-          var(--neoverse-material-hover-shadow, var(--neoverse-material-shadow));
+        /* Outer hover shadow paints on ::after, outside the backdrop-filter pass. */
+        --neoverse-material-outer-shadow: var(
+          --neoverse-material-hover-shadow,
+          var(--neoverse-material-tier-shadow)
+        );
         -webkit-backdrop-filter: var(--neoverse-material-filter);
         backdrop-filter: var(--neoverse-material-filter);
       }
@@ -523,6 +539,7 @@
         box-shadow:
           var(--neoverse-material-edge-highlight), var(--neoverse-material-inner-glow),
           var(--neoverse-material-shadow);
+        --neoverse-material-outer-shadow: none;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
       }
