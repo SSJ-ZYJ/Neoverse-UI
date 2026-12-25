@@ -162,7 +162,7 @@ const copy = {
         <UiAvatar :name="avatarName" :fallback="avatarFallback" size="sm" data-avatar-rounded />
         <UiAvatar :name="avatarName" :fallback="avatarFallback" size="md" />
         <UiAvatar :name="avatarName" :fallback="avatarFallback" size="lg" />
-        <UiAvatar :name="avatarName" :fallback="avatarFallback" size="sm" shape="circle" />
+        <UiAvatar name="林晓月" size="sm" shape="circle" data-avatar-cjk />
         <UiAvatar
           :name="avatarName"
           :fallback="avatarFallback"

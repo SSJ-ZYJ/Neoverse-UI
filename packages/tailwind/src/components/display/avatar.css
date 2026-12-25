@@ -48,6 +48,11 @@
     line-height: 1;
     user-select: none;
   }
+  .ui-avatar--sm > .ui-avatar__fallback {
+    /* Leave room for the outer corners of two full-width initials. */
+    font-size: min(var(--neoverse-avatar-font-size), var(--neoverse-font-size-2xs));
+    letter-spacing: var(--neoverse-letter-spacing-normal);
+  }
   /* The default placeholder avatar: a neutral person glyph on the same plate. */
   .ui-avatar__icon {
     position: relative;

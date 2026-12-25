@@ -286,28 +286,31 @@ test.describe('surfaces', () => {
           ? '/frame?theme=light&lang=en#data-display'
           : '/react-fixture?theme=light&lang=en',
       );
-      const avatar = page
-        .locator(adapter === 'Vue' ? '#data-display .ui-avatar' : '[data-react-adapter="UiAvatar"]')
-        .first();
-      await expect(avatar).toHaveRole('img');
-      await expect(avatar).toHaveAttribute('aria-label', 'Shenshijun');
-      await expect(avatar.locator('.ui-avatar__fallback')).toHaveText('SSJ');
-      const circle =
-        adapter === 'Vue'
-          ? page.locator('#data-display [data-avatar-sample]')
-          : page.locator('[data-avatar-sample]');
-      const rounded =
-        adapter === 'Vue'
-          ? page.locator('#data-display [data-avatar-rounded]')
-          : page.locator('[data-react-adapter="UiAvatar"]');
+      const gallery = adapter === 'Vue' ? page.locator('#data-display') : page;
+      const rounded = gallery.locator('[data-avatar-rounded]');
+      const circle = gallery.locator('[data-avatar-sample]');
+      await expect(rounded).toHaveRole('img');
+      await expect(rounded).toHaveAttribute('aria-label', 'Shenshijun');
+      await expect(rounded.locator('.ui-avatar__fallback')).toHaveText('SSJ');
       await expect(circle).toHaveClass(/ui-avatar--circle/);
       await expect(circle).toHaveCSS('border-radius', '9999px');
       await expect(rounded).toHaveClass(/ui-avatar--rounded/);
       await expect(rounded).toHaveCSS('border-radius', '8px');
+      const small = gallery.locator('[data-avatar-cjk]');
+      await expect(small).toHaveAccessibleName('林晓月');
+      await expect(small.locator('.ui-avatar__fallback')).toHaveText('林晓');
+      const clearance = await small.evaluate((element) => {
+        const text = element.querySelector('.ui-avatar__fallback');
+        if (!text) throw new Error('Missing initials');
+        const circle = element.getBoundingClientRect();
+        const line = text.getBoundingClientRect();
+        // Reserve two full em squares even on runners without a CJK font.
+        const width = Math.max(line.width, 2 * Number.parseFloat(getComputedStyle(text).fontSize));
+        return (circle.width - Math.hypot(width, line.height)) / 2;
+      });
+      expect(clearance).toBeGreaterThanOrEqual(2);
       // The placeholder icon is a centered neutral glyph, not initials.
-      const iconAvatar = page
-        .locator(adapter === 'Vue' ? '#data-display [data-avatar-icon]' : '[data-avatar-icon]')
-        .first();
+      const iconAvatar = gallery.locator('[data-avatar-icon]').first();
       await expect(iconAvatar.locator('.ui-avatar__icon svg')).toBeVisible();
       await expect(iconAvatar.locator('.ui-avatar__fallback')).toHaveCount(0);
       await expect(iconAvatar).toHaveAttribute('aria-label', 'Anonymous');

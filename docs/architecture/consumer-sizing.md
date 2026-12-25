@@ -17,6 +17,7 @@ Status: adopted
 | Input / Select | 最小 40px | 14px |
 | Breadcrumb | 24px（20px 行高 + 2px 链接底板内距） | 16px（Body md，常规字重） |
 | Badge sm / md / lg | 随原有行高和内边距计算 | 13 / 14 / 16px |
+| Avatar sm / md / lg | 32 / 40 / 48px | 文字占位 12 / 14 / 14px |
 
 同一档位的文字按钮与链接按钮在相同文案下等宽等高，切换材质不改变尺寸。图标按钮保持正方形。显式 `stretch`、`scale` 和导航项的紧凑布局仍按各自的约定生效。
 

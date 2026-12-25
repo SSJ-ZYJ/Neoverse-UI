@@ -378,12 +378,13 @@ export default function SurfaceAndOverlaySection({
         <UiAvatar name={avatarName} fallback={avatarFallback} size="sm" />
         <UiAvatar
           data-react-adapter="UiAvatar"
+          data-avatar-rounded
           name={avatarName}
           fallback={avatarFallback}
           size="md"
         />
         <UiAvatar name={avatarName} fallback={avatarFallback} size="lg" />
-        <UiAvatar name={avatarName} fallback={avatarFallback} size="sm" shape="circle" />
+        <UiAvatar name="林晓月" size="sm" shape="circle" data-avatar-cjk />
         <UiAvatar
           name={avatarName}
           fallback={avatarFallback}

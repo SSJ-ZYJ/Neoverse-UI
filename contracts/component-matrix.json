@@ -422,8 +422,8 @@
       "consumer": "pending",
       "runtime": "validated",
       "evidence": [
-        "packages/vue/src/tests/portal-components.test.ts",
-        "packages/react/src/tests/portal-components.test.tsx",
+        "packages/vue/src/tests/overlays/portal-components.test.ts",
+        "packages/react/src/tests/overlays/portal-components.test.tsx",
         "tests/e2e/components/surfaces.spec.ts"
       ],
       "reactValidation": {
