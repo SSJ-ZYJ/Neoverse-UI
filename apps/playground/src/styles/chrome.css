@@ -140,23 +140,12 @@ html[data-startup-persistent] [data-playground-startup] {
 
 .playground-explorer__domains {
   inline-size: 100%;
-  min-inline-size: 0;
   --neoverse-control-segmented-inset: 0.18rem;
   --neoverse-control-segmented-gap: 0.125rem;
   --neoverse-control-segmented-option-min-width: 0;
   --neoverse-control-segmented-option-height-sm: 1.75rem;
   --neoverse-control-segmented-option-padding-inline-sm: var(--neoverse-space-1);
   --neoverse-control-segmented-option-font-size-sm: var(--neoverse-font-size-2xs);
-}
-
-.playground-explorer__domains .ui-segmented-control__options {
-  display: flex;
-  inline-size: 100%;
-}
-
-.playground-explorer__domains .ui-segmented-control__option {
-  flex: 1 0 auto;
-  min-inline-size: 0;
 }
 
 .playground-explorer__domain-group {
@@ -326,41 +315,6 @@ html[data-startup-persistent] [data-playground-startup] {
   inline-size: 100%;
   max-inline-size: 100%;
   min-inline-size: 0;
-}
-
-/* Both the moving plate and links need the Explorer palette. */
-.playground-explorer,
-.playground-explorer__link {
-  --neoverse-navigation-item-indicator-color: var(--neoverse-color-accent-primary);
-  --neoverse-navigation-item-active-foreground: var(--neoverse-color-text-primary);
-  --neoverse-effect-choice-selected-hover-foreground: var(--neoverse-color-text-primary);
-  --neoverse-navigation-item-active-background: none;
-  --neoverse-navigation-item-active-fill: var(--neoverse-color-accent-soft);
-  --neoverse-navigation-item-active-hover-background: linear-gradient(
-    var(--neoverse-control-ghost-hover-background),
-    var(--neoverse-control-ghost-hover-background)
-  );
-  --neoverse-navigation-item-active-hover-fill: var(--neoverse-color-accent-soft);
-  --neoverse-navigation-item-active-hover-fill-opaque: var(
-    --neoverse-navigation-item-active-fill-opaque
-  );
-  --neoverse-navigation-item-active-press-background: linear-gradient(
-    var(--neoverse-control-ghost-active-background),
-    var(--neoverse-control-ghost-active-background)
-  );
-  --neoverse-navigation-item-active-press-fill: var(--neoverse-color-accent-soft);
-  --neoverse-navigation-item-active-press-fill-opaque: var(
-    --neoverse-navigation-item-active-fill-opaque
-  );
-  --neoverse-navigation-item-active-shadow: var(--neoverse-shadow-none);
-  --neoverse-navigation-item-filter: none;
-}
-
-/* Let page labels expand for both languages and English names wrap. */
-html[lang='en'] .playground-explorer__link .ui-navigation-item__label {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
 }
 
 .playground-explorer__leaf {

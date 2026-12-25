@@ -20,6 +20,7 @@ const props = withDefaults(defineProps<LabSpecimenSectionProps>(), {
     as="section"
     :surface="frameView ? 'auto' : 'none'"
     content-overflow="visible"
+    :data-neoverse-size-motion="undefined"
     :id="props.id"
     class="playground-specimen-section playground-floating-interaction-surface scroll-mt-24 rounded-panel p-4 md:p-5"
     :aria-labelledby="`${props.id}-title`"

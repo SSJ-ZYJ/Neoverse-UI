@@ -1,4 +1,4 @@
-import { expect, expectNoPageOverflow, test } from '../../support/e2e';
+import { adapters, expect, expectNoPageOverflow, test } from '../../support/e2e';
 import { switchToChinese } from '../../support/playground';
 
 for (const [adapter, url, selector, language] of [
@@ -78,6 +78,29 @@ for (const [adapter, url, selector, language] of [
       await run.dispose();
     });
   }
+}
+
+for (const adapter of adapters) {
+  test(`${adapter.name} grouped sidebar links immediately fit a narrower navigation row`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(adapter.url('light', 'navigation-sidebar'));
+    const scope =
+      adapter.name === 'Vue' ? '#navigation-sidebar' : '[data-react-adapter="UiSidebar"]';
+    const link = page.locator(scope).getByRole('listitem').first().getByRole('link');
+    await expect(link).toBeVisible();
+    const sizes = await link.evaluate(async (item) => {
+      const row = item.parentElement;
+      if (!(item instanceof HTMLElement) || !row) throw new Error('Missing navigation row');
+      const before = item.offsetWidth;
+      row.style.inlineSize = `${before - 16}px`;
+      await Promise.resolve();
+      return { before, row: row.offsetWidth, item: item.offsetWidth };
+    });
+    expect(sizes.row).toBeLessThan(sizes.before);
+    expect(sizes.item).toBe(sizes.row);
+  });
 }
 
 test.describe('layout size motion on cards and surfaces', () => {

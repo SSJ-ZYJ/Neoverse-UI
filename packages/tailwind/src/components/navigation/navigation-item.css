@@ -98,6 +98,17 @@
     white-space: nowrap;
   }
 
+  .ui-navigation-item.ui-navigation-item--wrap {
+    height: auto;
+  }
+
+  .ui-navigation-item--wrap .ui-navigation-item__label {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .ui-navigation-item__indicator {
     position: absolute;
     z-index: 2;

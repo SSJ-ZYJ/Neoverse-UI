@@ -813,9 +813,13 @@
       "consumer": "validated",
       "runtime": "validated",
       "evidence": [
-        "packages/react/src/tests/parity.test.tsx",
+        "packages/vue/src/tests/display/navigation-surfaces.test.ts",
+        "packages/react/src/tests/display/navigation.test.tsx",
+        "packages/react/src/tests/runtime/parity.test.tsx",
         "tests/e2e/components/navigation.spec.ts",
         "tests/e2e/components/zoom-geometry.spec.ts",
+        "tests/e2e/playground/playground.spec.ts",
+        "tests/e2e/playground/playground-shell.spec.ts",
         "docs/architecture/framework-parity.md"
       ],
       "reactValidation": {
@@ -838,9 +842,12 @@
       "consumer": "validated",
       "runtime": "validated",
       "evidence": [
-        "packages/react/src/tests/parity.test.tsx",
+        "packages/vue/src/tests/forms/segmented-control.test.ts",
+        "packages/react/src/tests/runtime/parity.test.tsx",
         "tests/e2e/components/navigation-drag.spec.ts",
         "tests/e2e/components/segmented-control.spec.ts",
+        "tests/e2e/parity/parity.spec.ts",
+        "tests/e2e/playground/playground-colors.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
         "docs/architecture/framework-parity.md",
         "contracts/component-requests/archive/CR-20261030-41A82EFD.json"
@@ -1529,6 +1536,7 @@
       "consumer": "pending",
       "runtime": "validated",
       "evidence": [
+        "packages/overlay-runtime/src/image-preview-handoff.test.ts",
         "packages/vue/src/tests/reading.test.ts",
         "packages/react/src/tests/display/reading.test.tsx",
         "tests/e2e/overlays/image-preview.spec.ts"

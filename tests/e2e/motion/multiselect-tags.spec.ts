@@ -104,6 +104,28 @@ for (const adapter of adapters) {
   const selector =
     adapter.name === 'Vue' ? '#forms-multiselect' : '[data-react-adapter="UiMultiSelect"]';
 
+  test(`${adapter.name}: multiselect immediately gives extra field space to the input`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(adapter.url('light', 'forms-multiselect'));
+    const input = page.locator(selector).getByRole('combobox');
+    await expect(input).toBeVisible();
+    const sizes = await input.evaluate(async (node) => {
+      const field = node.parentElement;
+      const host = field?.parentElement;
+      if (!(node instanceof HTMLInputElement) || !field || !host) {
+        throw new Error('Missing multiselect field');
+      }
+      const before = node.offsetWidth;
+      host.style.inlineSize = `${host.offsetWidth + 16}px`;
+      await Promise.resolve();
+      return { before, after: node.offsetWidth, field: field.offsetWidth, host: host.offsetWidth };
+    });
+    expect(sizes.field).toBe(sizes.host);
+    expect(sizes.after).not.toBe(sizes.before);
+  });
+
   test(`${adapter.name}: a new multiselect chip fades in and can be removed by keyboard`, async ({
     page,
   }) => {

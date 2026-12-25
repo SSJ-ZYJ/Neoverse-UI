@@ -332,8 +332,10 @@ const detach = attachLayoutSizeMotion(controlGroup);
   without View Transitions, the theme falls back to a token color transition
   and the language updates directly.
 - `attachLayoutSizeMotion` animates the actual `width` and `height` of the same
-  elements. Use `targets` for a scoped group and `exclude` to omit matching
-  subtrees. The default watches content, `class`, `style`, `hidden`, `data-size`,
+  elements. By default it skips Sidebar navigation items and wrapping navigation
+  rows: their container or text owns the size. Use `targets` to replace the
+  default selection and `exclude` to omit matching subtrees. The default
+  watches content, `class`, `style`, `hidden`, `data-size`,
   `data-scale`, `data-density`, `data-compact`, `data-variant`, `data-surface`,
   `data-empty-state-variant` and `data-orientation`. `attributes` replaces the
   attribute list. Use `rootAttributesOnly: true` to observe only

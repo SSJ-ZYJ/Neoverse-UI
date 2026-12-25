@@ -4,7 +4,7 @@ import { hasActiveDisclosure, isDisclosureManaged } from '../presence/disclosure
 
 /** Choose the persistent boxes and attributes that participate in layout size motion */
 export interface LayoutSizeMotionOptions {
-  /** Selector relative to the root. Defaults to `[data-neoverse-size-motion]`. */
+  /** Defaults to marked controls except wrapping and Sidebar-owned navigation items. */
   readonly targets?: string;
   /** Skip matching elements and their entire subtrees, including compact labels */
   readonly exclude?: string;
@@ -21,6 +21,7 @@ interface Size {
   readonly blockSize: number;
 }
 
+const defaultTargets = '[data-neoverse-size-motion]';
 const defaultAttributes = [
   'class',
   'style',
@@ -73,7 +74,7 @@ function readBorderBox(element: HTMLElement, css: CSSStyleDeclaration): Size {
 export function attachLayoutSizeMotion(
   root: HTMLElement,
   {
-    targets = '[data-neoverse-size-motion]',
+    targets = defaultTargets,
     exclude,
     attributes,
     rootAttributesOnly = false,
@@ -105,7 +106,14 @@ export function attachLayoutSizeMotion(
   }
 
   function track(element: Element, changed?: Set<HTMLElement>): void {
-    if (excluded(element)) {
+    // Keep these items as label owners so an outer resize cannot lock their text.
+    // Sidebar rows follow the rail's native width, including inside grouped lists.
+    if (
+      excluded(element) ||
+      (targets === defaultTargets &&
+        element.matches('.ui-navigation-item') &&
+        (element.matches('.ui-navigation-item--wrap') || element.closest('.ui-sidebar__nav')))
+    ) {
       forget(element);
       return;
     }

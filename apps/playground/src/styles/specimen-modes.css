@@ -104,9 +104,25 @@
   backdrop-filter: none;
 }
 
+/* Let the component select its own hover, press and drag states. */
+.playground-reduced-transparency-preview .ui-segmented-control__slider {
+  --neoverse-control-segmented-active-filter: none;
+  --neoverse-control-segmented-active-fill: var(
+    --neoverse-control-segmented-active-opaque-fill,
+    var(--neoverse-effect-choice-selected-fill-opaque)
+  );
+  --neoverse-control-segmented-active-hover-fill: var(
+    --neoverse-control-segmented-active-opaque-fill,
+    var(--neoverse-effect-choice-selected-hover-fill-opaque)
+  );
+  --neoverse-control-segmented-active-press-fill: var(
+    --neoverse-control-segmented-active-opaque-fill,
+    var(--neoverse-effect-choice-selected-press-fill-opaque)
+  );
+}
+
 .playground-reduced-transparency-preview
   :is(
-    .ui-segmented-control__slider,
     .ui-tabs__indicator,
     .ui-tabs__tab--active,
     .ui-pagination__indicator,
@@ -119,11 +135,6 @@
 }
 
 @media (hover: hover) {
-  .playground-reduced-transparency-preview
-    .ui-segmented-control__options:has(
-      .ui-segmented-control__option--active:hover:not(:active, :disabled)
-    )
-    .ui-segmented-control__slider:not([data-pressed], [data-dragging]),
   .playground-reduced-transparency-preview .ui-tabs__tab--active:hover:not(:active, :disabled),
   .playground-reduced-transparency-preview
     .ui-tabs__list:has(.ui-tabs__tab--active:hover:not(:active, :disabled))
@@ -145,10 +156,6 @@
 
 .playground-reduced-transparency-preview
   :is(
-    .ui-segmented-control__options:has(.ui-segmented-control__option--active:active:not(:disabled))
-      .ui-segmented-control__slider,
-    .ui-segmented-control__options
-      .ui-segmented-control__slider:is([data-pressed], [data-dragging]),
     .ui-tabs__tab--active:active:not(:disabled),
     .ui-tabs__list:has(.ui-tabs__tab--active:active:not(:disabled))
       .ui-tabs__indicator[data-ready='true'],

@@ -31,6 +31,28 @@ describe('UiSegmentedControl', () => {
     expect(html).not.toContain('--segment-active-column');
   });
 
+  it('keeps the selection and keyboard focus when switching to equal-width options', async () => {
+    const wrapper = mount(UiSegmentedControl, {
+      attachTo: document.body,
+      props: { options, defaultValue: 'activity' },
+    });
+    const selected = wrapper.get<HTMLButtonElement>('[aria-checked="true"]');
+    selected.element.focus();
+    expect(wrapper.classes()).not.toContain('ui-segmented-control--stretch');
+
+    await wrapper.setProps({ stretch: true });
+    expect(wrapper.classes()).toContain('ui-segmented-control--stretch');
+    expect(wrapper.attributes('stretch')).toBeUndefined();
+    expect(document.activeElement).toBe(selected.element);
+    expect(selected.attributes('aria-checked')).toBe('true');
+    await selected.trigger('keydown', { key: 'ArrowLeft' });
+    await wrapper.setProps({ stretch: false });
+    expect(wrapper.classes()).not.toContain('ui-segmented-control--stretch');
+    expect(wrapper.get('[aria-checked="true"]').text()).toBe('Overview');
+    expect(wrapper.emitted('update:modelValue')).toEqual([['overview']]);
+    wrapper.unmount();
+  });
+
   it('uses an automatic group surface and can opt out of outer chrome', () => {
     const automatic = mount(UiSegmentedControl, { props: { options } });
     expect(automatic.classes()).toContain('material-role-group');

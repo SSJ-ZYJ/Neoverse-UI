@@ -46,11 +46,6 @@
   scroll-padding-block-end: var(--ui-scroll-top-fade-size);
 }
 
-/* A hidden selection plate must not keep its old row in the scroll extent. */
-.playground-explorer > .ui-navigation-selection[data-ready='false'] {
-  display: none;
-}
-
 /* Give horizontal scroll strips breathing room so outer component shadows
    (such as UiSegmentedControl wells) are never sliced flat vertically. */
 .playground-scroll-strip {

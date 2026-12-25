@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { expectNoPageOverflow } from '../../support/e2e';
-import { compactToolbar, switchToChinese, usesDrawers } from '../../support/playground';
+import {
+  compactToolbar,
+  showInspector,
+  switchToChinese,
+  usesDrawers,
+} from '../../support/playground';
 
 test.describe('playground', () => {
   test('theme expands from the selected button and language fades without resetting the specimen', async ({
@@ -536,6 +541,74 @@ test.describe('playground', () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(list).toBeHidden();
+  });
+
+  test('Explorer domain names fit on one line in both languages', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const lang of ['en', 'zh']) {
+      await page.goto(`/?lang=${lang}#controls-button`);
+      if (usesDrawers(page)) await page.locator('[data-playground-nav-trigger]').click();
+      const filter = page.locator('[data-explorer-domain-filter]');
+      await expect(filter).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const labels = await filter.getByRole('radio').evaluateAll((items) =>
+        items.map((item) => {
+          const label = document.createTreeWalker(item, NodeFilter.SHOW_TEXT).nextNode();
+          if (!label) throw new Error('Missing domain label');
+          const text = document.createRange();
+          text.selectNodeContents(label);
+          return { lines: text.getClientRects().length, width: item.getBoundingClientRect().width };
+        }),
+      );
+      expect(labels.map((label) => label.lines)).toEqual([1, 1, 1, 1, 1]);
+      if (lang === 'zh') {
+        const widths = labels.map((label) => label.width);
+        expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(0.1);
+      }
+    }
+  });
+
+  test('a narrow navigation row grows for wrapped text and stays square when compact', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?lang=en#controls-navigation-item');
+    const item = page.locator('#controls-navigation-item .ui-navigation-item');
+    await item.evaluate((link) => {
+      link.style.maxInlineSize = '60px';
+    });
+    const label = item.locator('.ui-navigation-item__label');
+    const height = await item.evaluate((link) => link.clientHeight);
+    expect(await label.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+    const inspector = await showInspector(page, usesDrawers(page));
+    await inspector.locator('[data-specimen-control="wrapLabel"]').getByRole('switch').click();
+    await expect.poll(() => item.evaluate((link) => link.clientHeight)).toBeGreaterThan(height);
+    expect(await label.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await inspector.locator('[data-specimen-control="compact"]').getByRole('switch').click();
+    await expect.poll(() => item.evaluate((link) => link.clientHeight)).toBe(height);
+    expect(await item.evaluate((link) => link.clientWidth)).toBe(height);
+  });
+
+  test('filtering out the current page removes its scroll range and restores it on clear', async ({
+    page,
+  }, testInfo) => {
+    const mobile = testInfo.project.name === 'mobile';
+    await page.setViewportSize({ width: mobile ? 390 : 1440, height: 440 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?lang=en#data-display-disclosure');
+    if (mobile) await page.locator('[data-playground-nav-trigger]').click();
+    const pane = page.locator('#design-lab-navigation');
+    const track = pane.locator('.playground-explorer');
+    const plate = track.locator('.ui-navigation-selection');
+    const overflow = () => track.evaluate((node) => node.scrollHeight - node.clientHeight);
+    await expect(plate).toBeVisible();
+    await expect.poll(overflow).toBeGreaterThan(0);
+    const search = pane.getByRole('searchbox');
+    await search.fill('no-matching-page');
+    await expect.poll(overflow).toBe(0);
+    await search.clear();
+    await expect(plate).toBeVisible();
+    await expect.poll(overflow).toBeGreaterThan(0);
   });
 
   test('the Explorer finds specimens by API and browser history restores focus and selection', async ({

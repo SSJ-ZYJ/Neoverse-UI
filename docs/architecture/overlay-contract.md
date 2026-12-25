@@ -62,8 +62,10 @@ panels within their stacking context; it cannot promote them above a sibling of
 a lower ancestor context. This applies to every document-layer anchored panel.
 Keep overlay-bearing ancestors out of lower stacking contexts where possible.
 If a composition intentionally isolates its layers, keep the overlay-bearing
-host unclipped and order it above the siblings it must cover. Raising individual panel layer values does not resolve an ancestor
-conflict.
+host unclipped and order it above the siblings it must cover. For inline
+fallback panels, the host can use `:has(.ui-overlay-panel--fallback-open)`
+to raise only the containing section while its panel is open. The runtime
+does not reorder ancestor stacking contexts.
 
 HoverCard deliberately uses the document overlay layer in every browser. It
 teleports to the body and never calls `showPopover`, so a floating toolbar,
@@ -149,6 +151,10 @@ In light Glass mode, opening a modal pauses backdrop sampling on dimmed page sur
 Use `UiButton variant="danger"` for destructive confirmations such as Delete. Ordinary confirmations retain `primary`; a dialog's `alertdialog` role does not set action colors.
 
 ## Image preview
+
+When a pointer opens the preview from a thumbnail button, closing the preview
+returns focus to that button even in browsers that do not focus it on click.
+Keyboard activation retains the original focus return target.
 
 The photo scales uniformly in both directions. When the thumbnail and preview have different proportions, the thumbnail bounds crop the photo rather than stretching it.
 

@@ -1,5 +1,6 @@
 const installedDocuments = new WeakSet<Document>();
 const modalityByDocument = new WeakMap<Document, 'pointer' | 'keyboard'>();
+const pointerTargets = new WeakMap<Document, WeakRef<EventTarget>>();
 const managedPointerOrigin = new WeakSet<HTMLElement>();
 
 const modifierKeys = new Set(['Shift', 'Control', 'Alt', 'Meta']);
@@ -48,6 +49,7 @@ export function installFocusModality(ownerDocument: Document | null | undefined)
     (event) => {
       if (event.button !== 0) return;
       modalityByDocument.set(ownerDocument, 'pointer');
+      if (event.target) pointerTargets.set(ownerDocument, new WeakRef(event.target));
       // A primary pointer press can leave the same control focused, including
       // a press on non-focusable content inside a modal. No focusout will fire.
       const active = ownerDocument.activeElement;
@@ -56,12 +58,15 @@ export function installFocusModality(ownerDocument: Document | null | undefined)
     true,
   );
 
+  ownerDocument.addEventListener('pointercancel', () => pointerTargets.delete(ownerDocument), true);
+
   ownerDocument.addEventListener(
     'keydown',
     (event) => {
       // Escape can dismiss a pointer-opened surface without starting keyboard navigation.
       if (event.key === 'Escape' || modifierKeys.has(event.key)) return;
       modalityByDocument.set(ownerDocument, 'keyboard');
+      pointerTargets.delete(ownerDocument);
       const active = ownerDocument.activeElement as HTMLElement | null;
       if (active !== null && managedPointerOrigin.has(active)) {
         if (typeof active.removeAttribute === 'function') {
@@ -86,6 +91,15 @@ export function installFocusModality(ownerDocument: Document | null | undefined)
     },
     true,
   );
+}
+
+/** Consume the latest primary press so a later programmatic open cannot reuse it */
+export function takePointerTarget(document: Document): Node | undefined {
+  const target = pointerTargets.get(document)?.deref();
+  if (!target) return;
+  pointerTargets.delete(document);
+  const view = document.defaultView;
+  if (view && target instanceof view.Node) return target;
 }
 
 /** Records a pointer interaction synchronously before a synthetic click or toggle fires. */

@@ -167,6 +167,11 @@ The adapters compose Tailwind classes and preserve native interaction.
 state; its default `surface="none"` lets the surrounding chrome own the plane.
 Its marker follows the bottom and start edges around the corner, keeping its
 stroke thin when placement changes.
+Set `wrapLabel` to let a long label wrap and grow the row beyond its minimum
+height. The default truncates the label; compact items keep their accessible
+text without displaying it. Add `ui-navigation-selection-track--accent` to a
+`ui-navigation-selection-track` for a soft accent fill shared by its links
+and moving plate. A hidden plate does not extend the scroll range.
 `UiSurface` is the generic material primitive; `UiCard` adds standard card
 radius and padding. Button, Card, ControlSurface, SegmentedControl, and Dock
 default to `surface="auto"`; see their [shared recipes](material-standards.md#solid-material).
@@ -177,7 +182,8 @@ directly in a cell to keep its label on one line.
 
 SegmentedControl keeps its roving tab stop on the checked option while focus
 is outside the group. Text options share the available width and can wrap
-long labels. The thumb glides to each label's width without overshooting it.
+long labels. Set `stretch` to fill the container with equal-width options.
+The thumb glides to each option's width without overshooting it.
 On press, all thumb shapes scale uniformly around their center. The pill
 press token controls both axes. Selection and keyboard interaction remain
 available with `surface="none"`. ControlSurface owns grouped chrome and trailing separation.
@@ -966,8 +972,9 @@ so resizing an outer card or surface never clips descendant control labels.
 Layout-only `UiSurface surface="none"` containers omit the marker unless
 opted in, and scoped owners such as `UiTerminalSurface` explicitly opt out of
 root surface tracking. The shell group excludes marked elements owned by
-narrower observers and still excludes the multiline Explorer rows, width-motion
-specimen, and page-transition stages.
+narrower observers, Explorer rows, width-motion and page-transition stages,
+and layout preset panels. The preset animation alone sizes the live cards,
+including when the visitor reverses a transition.
 
 `@neoverse-ui/motion` exposes the appearance transition and size observer
 independently of the Playground. The [Motion package guide](../../packages/motion/README.md#appearance-and-control-size-transitions)

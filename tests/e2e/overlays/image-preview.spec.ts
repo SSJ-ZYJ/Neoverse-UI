@@ -331,10 +331,14 @@ for (const adapter of adapters) {
     await expect(trigger).not.toHaveCSS('outline-style', 'none');
   });
 
-  test(`${adapter.name}: Escape restores preview focus without turning a pointer open into keyboard focus`, async ({
+  test(`${adapter.name}: Escape restores preview focus even when a click does not focus the thumbnail button`, async ({
     page,
   }) => {
     const { trigger, dialog } = await imagePreview(page, url, 'reduce');
+    // Exercise WebKit's lack of native mouse focus on the other engines too.
+    await trigger.evaluate((button) => {
+      button.addEventListener('mousedown', (event) => event.preventDefault(), { once: true });
+    });
     await trigger.click();
     await expect(dialog).toBeVisible();
     await page.keyboard.press('Escape');

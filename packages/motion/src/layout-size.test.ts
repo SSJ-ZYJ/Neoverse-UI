@@ -91,6 +91,9 @@ class FakeElement {
   }
 
   matches(selector: string): boolean {
+    if (selector.startsWith('.')) {
+      return this.attributes.get('class')?.split(' ').includes(selector.slice(1)) ?? false;
+    }
     const match = /^\[([^\]]+)\]$/.exec(selector);
     return Boolean(match?.[1] && this.hasAttribute(match[1]));
   }
@@ -312,6 +315,49 @@ describe('attachLayoutSizeMotion', () => {
     expect(card.animations).toHaveLength(2);
     expect(button.animations).toHaveLength(1);
     expect(label.animations).toHaveLength(1);
+    detach();
+  });
+
+  test('grouped sidebar links follow their rail while a nested card can still resize', () => {
+    const { view, root, card, button, label } = setupTree();
+    root.setAttribute('class', 'ui-sidebar__nav');
+    button.setAttribute('class', 'ui-navigation-item');
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement, {
+      exclude: '[data-size-motion-ignore]',
+    });
+    view.emitResize([card, button]);
+    card.offsetHeight = 240;
+    button.offsetWidth = 32;
+    view.emitMutation(root);
+    expect(card.animations).toHaveLength(1);
+    expect(button.animations).toHaveLength(0);
+    expect(label.animations).toHaveLength(0);
+    detach();
+  });
+
+  test('switching a link to wrapping releases its width and label until it is compact again', () => {
+    const { view, root, card, button, label } = setupTree();
+    button.setAttribute('class', 'ui-navigation-item');
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement);
+    view.emitResize([card, button]);
+    button.offsetWidth = 140;
+    view.emitMutation(button);
+
+    button.setAttribute('class', 'ui-navigation-item ui-navigation-item--wrap');
+    card.offsetHeight = 240;
+    view.emitMutation(button);
+    expect(button.animations[0]?.canceled).toBe(1);
+    expect(label.animations[0]?.canceled).toBe(1);
+    expect(label.animations).toHaveLength(1);
+    expect(card.animations).toHaveLength(1);
+
+    button.setAttribute('class', 'ui-navigation-item');
+    view.emitMutation(button);
+    view.emitResize([button]);
+    button.offsetWidth = 180;
+    view.emitMutation(button);
+    expect(button.animations[1]?.keyframes.map(({ width }) => width)).toEqual(['140px', '180px']);
+    expect(label.animations).toHaveLength(2);
     detach();
   });
 

@@ -10,7 +10,7 @@ Vue 与 React 提供相同的公开组件。两套适配复用 Tokens、Tailwind
 | --- | --- | --- |
 | 文本、选择值 | `v-model` / `update:modelValue` | `value` / `onChange`，Select、RadioGroup 使用 `onValueChange` |
 | SearchBox 查询值 | `v-model` / `update:modelValue` | `value` / `onValueChange` |
-| SegmentedControl | `v-model` / `defaultValue` | `value` / `defaultValue` / `onValueChange` |
+| SegmentedControl | `v-model` / `defaultValue` / `stretch` | `value` / `defaultValue` / `onValueChange` / `stretch` |
 | Checkbox、Switch | `v-model` | `checked` / `defaultChecked` / `onCheckedChange` |
 | TerminalPrompt | `v-model` | `value` / `defaultValue` / `onValueChange`，同时保留原生 `onChange` |
 | 只读 | `readonly` | `readOnly` |
@@ -41,7 +41,7 @@ React 的原生事件名称、`className`、`htmlFor` 和 ref 遵循 React 约�
 - `UiScrollbar` 自动跟踪导航与内容高度。两端均导出 `scrollbarCriticalCss`，供始终隐藏原生滚动条的外壳在服务端内联。
 
 - `UiSearchBox`：Vue 的 `#filters` 对应 React 的 `filters`，两端均使用 `filterLabel`。查询输入、筛选下拉层、清除与表单行为见[表单控件行为规范](form-control-contract.md#search-composition)。
-- `UiNavigationItem`：Vue 的 `#suffix`、`#decoration` 对应 React 的 `suffix`、`decoration`。后缀位于标签内部，装饰内容位于内置指示器之前；`trailing` 仍是独立位置。
+- `UiNavigationItem`：Vue 的 `#suffix`、`#decoration` 对应 React 的 `suffix`、`decoration`。后缀位于标签内部，装饰内容位于内置指示器之前；`trailing` 仍是独立位置。两端的 `wrapLabel` 允许标签换行，紧凑模式仍只向辅助技术提供标签。
 - `UiBreadcrumb`：Vue 的 `#separator="{ index }"` 对应 React 的 `renderSeparator({ index })`。索引是分隔符后方条目的从零开始的索引。未提供渲染函数时使用 `separator`；函数返回 `null` 时保留位置，不渲染分隔符内容。
 - `UiTableOfContents`：两端共用 `appearance`，提供 `rail`（默认，简约无竖线目录，保留既有取值）、`bulleted`（用实心和空心圆点区分层级）、`numbered`（显示条目序号）。三种样式均保留层级缩进、原生锚点和 `aria-current="location"`。当前项随滚动更新，Vue 使用 `update:activeId`，React 使用 `onActiveChange`。
 - `UiPresence` 和 `UiNotice` 的 `as` 接受标签名。`UiDock` 和 `UiControlSurface` 也可使用自定义组件；组件须把收到的属性和内容转交给根元素。

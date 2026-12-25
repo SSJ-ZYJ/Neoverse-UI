@@ -1,3 +1,4 @@
+import { focusElement, takePointerTarget } from './anchored-overlay/focus-modality.js';
 import { closeModalWithMotion, openModalWithFocusOrigin } from './document-modal.js';
 import {
   animateOccludedOrigin,
@@ -238,6 +239,20 @@ export function createImagePreviewHandoff() {
         source = origin;
         currentDialog = dialog;
         dialog.setAttribute(sharedAttribute, '');
+      }
+      // WebKit can leave the previous element focused on click. Give showModal()
+      // the actual opener even when reduced motion skips the thumbnail flight.
+      const document = dialog.ownerDocument;
+      const pressed = takePointerTarget(document);
+      if (pressed && origin?.ownerDocument === document) {
+        const trigger = origin.closest<HTMLElement>('button, a[href], [role="button"][tabindex]');
+        if (
+          trigger?.contains(pressed) &&
+          trigger !== document.activeElement &&
+          !trigger.closest(':disabled, [inert], [aria-disabled="true"]')
+        ) {
+          focusElement(trigger);
+        }
       }
       openModalWithFocusOrigin(dialog);
     }

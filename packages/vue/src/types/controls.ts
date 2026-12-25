@@ -51,6 +51,7 @@ export interface NavigationItemProps {
   size?: ActionSize;
   active?: boolean;
   compact?: boolean;
+  wrapLabel?: boolean;
   disabled?: boolean;
   stretch?: boolean;
   surface?: ControlSurfacePreset;
@@ -146,6 +147,8 @@ export interface SegmentedControlProps {
   size?: SegmentedControlSize;
   shape?: SegmentedControlShape;
   variant?: SegmentedControlVariant;
+  /** Fill the available width with equal-width options */
+  stretch?: boolean;
   disabled?: boolean;
   ariaLabel?: string;
   surface?: ControlSurfacePreset;

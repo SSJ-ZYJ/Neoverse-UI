@@ -10,6 +10,7 @@ const props = withDefaults(defineProps<NavigationItemProps>(), {
   size: 'md',
   active: false,
   compact: false,
+  wrapLabel: false,
   disabled: false,
   stretch: false,
   surface: 'none',
@@ -42,6 +43,7 @@ const ariaCurrent = computed(() => attrs['aria-current'] ?? (props.active ? 'pag
       {
         'ui-navigation-item--active': props.active,
         'ui-navigation-item--compact': props.compact,
+        'ui-navigation-item--wrap': props.wrapLabel && !props.compact,
         'ui-navigation-item--stretch': props.stretch,
         'ui-navigation-item--indicator-start': props.indicatorPlacement === 'start',
       },

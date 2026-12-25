@@ -63,6 +63,10 @@ const surfaceCopy = {
     'surface="none" 允许分组父级负责 Chrome，避免重复叠加材质层。',
   ),
 } as const;
+const stretchHint = localized(
+  'Stretch divides the row equally between options.',
+  '等宽选项占满整行。',
+);
 const focusCopy = {
   label: localized('Focus', '焦点'),
   hint: localized(
@@ -126,10 +130,12 @@ const qaCopy = {
       :options="languageOptions"
     />
   </StateRow>
-  <StateRow :label="copy.states.sizes" :locale="props.locale">
+  <StateRow :label="copy.states.sizes" :hint="stretchHint" :locale="props.locale">
     <UiSegmentedControl
       :aria-label="localize(copy.controls.small, props.locale)"
+      data-segmented-example="stretch"
       size="sm"
+      stretch
       :options="segmentedOptions"
     />
   </StateRow>

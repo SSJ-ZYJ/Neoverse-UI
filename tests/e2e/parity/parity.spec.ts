@@ -171,6 +171,58 @@ test.describe('parity', () => {
 });
 
 for (const adapter of adapters) {
+  test(`${adapter.name}: stretched segments fill the row equally without changing default sizing`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(adapter.url('light', 'controls'));
+    const group = page.locator('[data-segmented-example="stretch"]');
+    const natural = page.locator(
+      adapter.name === 'Vue'
+        ? '#controls-segmented-control [data-contract-state="default"] [role="radiogroup"]'
+        : '[data-react-adapter="UiSegmentedControl"]',
+    );
+    await expect(group).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const widthSpread = (control: typeof group) =>
+      control.getByRole('radio').evaluateAll((radios) => {
+        const widths = radios.map((radio) => radio.getBoundingClientRect().width);
+        return Math.max(...widths) - Math.min(...widths);
+      });
+    expect(await widthSpread(natural)).toBeGreaterThan(1);
+    expect(await widthSpread(group)).toBeLessThan(0.1);
+    const insets = await group.evaluate((root) => {
+      const parent = root.parentElement;
+      const options = root.querySelectorAll('[role="radio"]');
+      const first = options[0];
+      const last = options[options.length - 1];
+      if (!parent || !first || !last) throw new Error('Missing segmented control layout');
+      const style = getComputedStyle(root);
+      const bounds = root.getBoundingClientRect();
+      const left = Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.paddingLeft);
+      const right =
+        Number.parseFloat(style.borderRightWidth) + Number.parseFloat(style.paddingRight);
+      return [
+        parent.clientWidth - bounds.width,
+        first.getBoundingClientRect().left - bounds.left - left,
+        bounds.right - last.getBoundingClientRect().right - right,
+      ];
+    });
+    for (const inset of insets) expect(Math.abs(inset)).toBeLessThan(1);
+    const last = group.getByRole('radio').last();
+    await last.click();
+    await expect(last).toBeChecked();
+    const thumb = group.locator('.ui-segmented-control__slider');
+    await expect
+      .poll(async () => {
+        const active = await last.boundingBox();
+        const plate = await thumb.boundingBox();
+        if (!active || !plate) throw new Error('Missing segmented control selection');
+        return Math.max(Math.abs(plate.x - active.x), Math.abs(plate.width - active.width));
+      })
+      .toBeLessThan(1);
+  });
+
   test(`${adapter.name}: browse years and months in one calendar, then commit the clicked day`, async ({
     page,
     hasTouch,

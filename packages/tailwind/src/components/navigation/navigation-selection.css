@@ -39,6 +39,37 @@
     pointer-events: none;
   }
 
+  /* An invisible transformed box would still extend its scroll port. */
+  .ui-navigation-selection[data-ready='false'] {
+    display: none;
+  }
+
+  @scope (.ui-navigation-selection-track--accent) to (.ui-navigation-selection-track, .ui-dock) {
+    :is(.ui-navigation-selection, .ui-navigation-item) {
+      --neoverse-navigation-item-active-foreground: var(--neoverse-color-text-primary);
+      --neoverse-navigation-item-active-background: none;
+      --neoverse-navigation-item-active-fill: var(--neoverse-color-accent-soft);
+      --neoverse-navigation-item-active-hover-background: linear-gradient(
+        var(--neoverse-control-ghost-hover-background),
+        var(--neoverse-control-ghost-hover-background)
+      );
+      --neoverse-navigation-item-active-press-background: linear-gradient(
+        var(--neoverse-control-ghost-active-background),
+        var(--neoverse-control-ghost-active-background)
+      );
+      --neoverse-navigation-item-active-hover-fill: var(--neoverse-navigation-item-active-fill);
+      --neoverse-navigation-item-active-press-fill: var(--neoverse-navigation-item-active-fill);
+      --neoverse-navigation-item-active-hover-fill-opaque: var(
+        --neoverse-navigation-item-active-fill-opaque
+      );
+      --neoverse-navigation-item-active-press-fill-opaque: var(
+        --neoverse-navigation-item-active-fill-opaque
+      );
+      --neoverse-navigation-item-active-shadow: var(--neoverse-shadow-none);
+      --neoverse-navigation-item-filter: none;
+    }
+  }
+
   .ui-navigation-selection--flat {
     background-image: none;
     background-color: var(--neoverse-navigation-item-active-fill);

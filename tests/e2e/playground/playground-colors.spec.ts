@@ -62,3 +62,34 @@ test('the primitive palette reports the color painted by an overridden token', {
   await expect(swatch).toHaveCSS('background-color', 'rgb(18, 52, 86)');
   await expect(swatch.locator('..')).toContainText('#123456');
 });
+
+test('the reduced transparency preview prefers a custom segment color through hover and press', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?lang=en&material=glass#composition-accessibility-mode');
+  const group = page.locator('[data-composition-mode="accessibility"]').getByRole('radiogroup');
+  const thumb = group.locator('.ui-segmented-control__slider');
+  const selected = group.getByRole('radio', { checked: true });
+  await group.evaluate((root) => {
+    root.style.setProperty('--neoverse-effect-choice-selected-fill-opaque', '#112233');
+    root.style.setProperty('--neoverse-effect-choice-selected-hover-fill-opaque', '#223344');
+    root.style.setProperty('--neoverse-effect-choice-selected-press-fill-opaque', '#334455');
+  });
+  await expect(thumb).toHaveCSS('backdrop-filter', 'none');
+  await expect(thumb).toHaveCSS('background-color', 'rgb(17, 34, 51)');
+  await selected.hover();
+  await expect(thumb).toHaveCSS('background-color', 'rgb(34, 51, 68)');
+  await page.mouse.down();
+  await expect(thumb).toHaveCSS('background-color', 'rgb(51, 68, 85)');
+
+  await group.evaluate((root) => {
+    root.style.setProperty('--neoverse-control-segmented-active-opaque-fill', '#123456');
+  });
+  const custom = 'rgb(18, 52, 86)';
+  await expect(thumb).toHaveCSS('background-color', custom);
+  await page.mouse.up();
+  await expect(thumb).toHaveCSS('background-color', custom);
+  await page.mouse.move(0, 0);
+  await expect(thumb).toHaveCSS('background-color', custom);
+});

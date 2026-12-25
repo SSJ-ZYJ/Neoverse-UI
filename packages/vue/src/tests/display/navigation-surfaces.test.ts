@@ -56,6 +56,7 @@ describe('UiNavigationItem', () => {
         label: 'Projects',
         active: true,
         compact: true,
+        wrapLabel: true,
       },
       slots: { icon: '<svg data-icon="projects" />' },
     });
@@ -74,7 +75,7 @@ describe('UiNavigationItem', () => {
 
   it('renders a suffix inside the label and keeps the selection indicator', () => {
     const wrapper = mount(UiNavigationItem, {
-      props: { label: 'Colors' },
+      props: { label: 'Colors', wrapLabel: true },
       slots: {
         suffix: '<span class="catalogue-suffix" aria-hidden="true">色彩</span>',
         decoration: '<span class="catalogue-decoration" />',

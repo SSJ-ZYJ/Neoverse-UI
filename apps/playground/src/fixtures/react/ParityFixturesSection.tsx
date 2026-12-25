@@ -78,6 +78,11 @@ export default function ParityFixturesSection({
   const [mounted, setMounted] = useState(true);
   const text = (en: string, zh: string) => (locale === 'zh' ? zh : en);
   const labels = segment === locale ? copy : getFixtureCopy(segment);
+  const languageOptions = [
+    { value: 'en', label: 'EN' },
+    { value: 'blocked', label: text('Unavailable', '不可用'), disabled: true },
+    { value: 'zh', label: '中文' },
+  ];
   const dockItems = [
     { label: labels.home, id: 'react-dock-home' },
     { label: labels.docs, id: 'react-dock-docs' },
@@ -240,11 +245,7 @@ export default function ParityFixturesSection({
       <UiSegmentedControl
         data-react-adapter="UiSegmentedControl"
         ariaLabel={text('Language', '语言')}
-        options={[
-          { value: 'en', label: 'EN' },
-          { value: 'blocked', label: text('Unavailable', '不可用'), disabled: true },
-          { value: 'zh', label: '中文' },
-        ]}
+        options={languageOptions}
         value={segment}
         onValueChange={(value) => {
           if (!reject && (value === 'en' || value === 'zh')) setSegment(value);
@@ -264,6 +265,13 @@ export default function ParityFixturesSection({
             : [{ value: 'c', label: 'C' }]
         }
         defaultValue="b"
+      />
+      <UiSegmentedControl
+        data-segmented-example="stretch"
+        stretch
+        ariaLabel={text('Full-width language selector', '等宽语言选择器')}
+        options={languageOptions}
+        className="justify-self-start"
       />
       <UiSegmentedControl
         data-segmented-example="language"

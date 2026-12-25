@@ -148,19 +148,26 @@ const layoutFiles = [
 
 /** The editable SegmentedControl specimen */
 export const segmented = defineSpecimen<
-  Pick<SegmentedControlProps, 'shape' | 'variant' | 'disabled' | 'surface'>,
+  Pick<SegmentedControlProps, 'shape' | 'variant' | 'disabled' | 'surface' | 'stretch'>,
   {
     modelValue: SegmentValue;
     theme: (typeof themeModes)[number];
     language: (typeof languageCodes)[number];
   }
 >()({
-  initialProps: { shape: 'pill', variant: 'text', surface: 'auto', disabled: false },
+  initialProps: {
+    shape: 'pill',
+    variant: 'text',
+    surface: 'auto',
+    disabled: false,
+    stretch: false,
+  },
   initialState: () => ({ modelValue: 'list', theme: 'light', language: 'en' }),
   controls: {
     props: {
       shape: { kind: 'select', label: shapeLabel, options: shapeOptions },
       variant: { kind: 'select', label: variantLabel, options: segmentVariantOptions },
+      stretch: { kind: 'boolean', label: localized('Equal widths', '等宽填充') },
       disabled,
       surface: { kind: 'select', label: surfaceLabel, options: glassOptions },
     },
@@ -318,6 +325,7 @@ export const navigationItem = defineSpecimen<NavigationItemProps>()({
     active: true,
     size: 'md',
     compact: false,
+    wrapLabel: false,
     disabled: false,
     surface: 'none',
     indicatorPlacement: 'bottom',
@@ -327,6 +335,7 @@ export const navigationItem = defineSpecimen<NavigationItemProps>()({
     props: {
       active: { kind: 'boolean', label: localized('Active', '当前项') },
       compact: { kind: 'boolean', label: localized('Compact', '紧凑') },
+      wrapLabel: { kind: 'boolean', label: localized('Wrap label', '标签换行') },
       size: { kind: 'select', label: sizeLabel, options: sizeOptions },
       indicatorPlacement: {
         kind: 'select',

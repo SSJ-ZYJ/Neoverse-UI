@@ -15,6 +15,7 @@ const props = withDefaults(
     size: 'sm',
     shape: 'pill',
     variant: 'text',
+    stretch: false,
     disabled: false,
     surface: 'auto',
   },
@@ -70,6 +71,7 @@ const rovingIndex = computed(() => {
 const classes = computed(() => [
   'ui-segmented-control',
   `ui-segmented-control--${props.shape}`,
+  { 'ui-segmented-control--stretch': props.stretch },
   getSurfaceClass(props.surface, 'group'),
 ]);
 const forwardedAttrs = computed(() => {

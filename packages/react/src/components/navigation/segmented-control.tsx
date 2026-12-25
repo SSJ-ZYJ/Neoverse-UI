@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { mergeClassNames } from '../../internal.js';
 
 export interface SegmentOption {
   value: string;
@@ -29,6 +30,8 @@ export interface UiSegmentedControlProps
   size?: SegmentedControlSize;
   shape?: SegmentedControlShape;
   variant?: SegmentedControlVariant;
+  /** Fill the available width with equal-width options */
+  stretch?: boolean;
   disabled?: boolean;
   ariaLabel?: string;
   surface?: ControlSurfacePreset;
@@ -42,6 +45,7 @@ export function UiSegmentedControl({
   size: _size = 'sm',
   shape = 'pill',
   variant = 'text',
+  stretch = false,
   disabled = false,
   ariaLabel,
   surface = 'auto',
@@ -101,7 +105,13 @@ export function UiSegmentedControl({
       data-variant={variant}
       data-surface={surface}
       data-neoverse-surface-hover="static"
-      className={`ui-segmented-control ui-segmented-control--${shape} ${getSurfaceClass(surface, 'group')} ${className}`}
+      className={mergeClassNames(
+        'ui-segmented-control',
+        `ui-segmented-control--${shape}`,
+        stretch && 'ui-segmented-control--stretch',
+        getSurfaceClass(surface, 'group'),
+        className,
+      )}
       style={
         {
           ...style,

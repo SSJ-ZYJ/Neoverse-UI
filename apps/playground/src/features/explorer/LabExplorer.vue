@@ -256,6 +256,7 @@ onBeforeUnmount(() => {
     <UiSegmentedControl
       class="playground-explorer__domains"
       data-explorer-domain-filter
+      :stretch="locale === 'zh'"
       size="sm"
       surface="auto"
       :aria-label="localize(filterLabel, locale)"
@@ -269,7 +270,7 @@ onBeforeUnmount(() => {
     v-scroll-edges
     ref="navRef"
     data-neoverse-layout-handoff="explorer-body"
-    class="playground-shell__panel-body playground-explorer ui-navigation-selection-track scrollbar-immersive ui-scroll-top__viewport"
+    class="playground-shell__panel-body playground-explorer ui-navigation-selection-track ui-navigation-selection-track--accent scrollbar-immersive ui-scroll-top__viewport"
     :aria-label="localize(appCopy.navigation.modulesLabel, locale)"
   >
     <span
@@ -283,6 +284,7 @@ onBeforeUnmount(() => {
       tabindex="0"
       :label="localize(appCopy.navigation.overview, locale)"
       :active="route === null"
+      :wrap-label="locale === 'en'"
       stretch
       indicator-placement="start"
       class="playground-explorer__link playground-explorer__overview"
@@ -359,6 +361,7 @@ onBeforeUnmount(() => {
               tabindex="0"
               :label="localize(page.label, locale)"
               :active="route?.specimenId === page.id"
+              :wrap-label="locale === 'en'"
               :aria-current="route?.specimenId === page.id ? 'location' : undefined"
               stretch
               indicator-placement="start"

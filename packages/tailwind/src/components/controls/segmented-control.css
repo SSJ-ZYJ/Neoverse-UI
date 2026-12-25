@@ -239,6 +239,20 @@
     padding-inline: var(--neoverse-space-1);
   }
 
+  .ui-segmented-control.ui-segmented-control--stretch {
+    box-sizing: border-box;
+    inline-size: 100%;
+
+    .ui-segmented-control__options {
+      flex: 1 1 auto;
+      grid-template-columns: repeat(var(--segment-count), minmax(0, 1fr));
+    }
+
+    .ui-segmented-control__option {
+      min-inline-size: 0;
+    }
+  }
+
   .ui-segmented-control__icon {
     /* Alias the shared action token so a slotted SVG with its own size rule
        still follows the option's icon geometry on scaled surfaces. */

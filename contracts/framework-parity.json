@@ -382,6 +382,7 @@
         "size",
         "active",
         "compact",
+        "wrapLabel",
         "disabled",
         "stretch",
         "surface",
@@ -402,6 +403,7 @@
         "size",
         "shape",
         "variant",
+        "stretch",
         "disabled",
         "ariaLabel",
         "surface"
