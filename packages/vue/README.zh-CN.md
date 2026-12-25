@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/vue/README.md -->
-<!-- Source-SHA256: 4628e763b988a2925eafae430f0541120ea1b458cbf74e5357c7af8e93cfda0e -->
+<!-- Source-SHA256: f984d7ba27c82c3811449ce531c5a7c64dfffd0a19de72f69082ae1d07177d2e -->
 
 Neoverse-UI 设计系统的 Vue 3 组件，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.zh-CN.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -35,7 +35,9 @@ Nuxt 4.7 配合 Vite 8.4 时，从 `@neoverse-ui/vue/vite` 导入 `neoverseUi`�
 
 ## 公开组件
 
-`UiButton`、`UiIconButton`、`UiAction`、`UiBreadcrumb`、`UiNavigationItem`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiControlSurface`、`UiDock`、`UiSurface`、`UiCard`、`UiProse`、`UiCodeBlock`、`UiInput`、`UiSearchBox`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiField`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiFileUpload`、`UiPopover`、`UiDialog`、`UiDrawer`、`UiToast`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiTable`、`UiDisclosure`、`UiTabs`、`UiAvatar`、`UiPagination`、`UiEmptyState`、`UiBadge`、`UiStatusIndicator`、`UiNotice`、`UiTooltipSurface`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag`、`UiDivider`、`UiDataTable`、`UiTree`、`UiCarousel`、`UiScrollbar`、`UiScrollArea`、`UiPresence`、`UiReveal`、`UiStagger`、`UiCollapse`、`UiGrid`、`UiGridItem`、`UiSplitPane`、`UiStack`、`UiContainer`、`UiAppShell`、`UiTerminalSurface`、`UiTerminalLine`、`UiTerminalTranscript`、`UiTerminalPrompt`、`UiTerminalEcho`、`UiStatCard`、`UiTimeline` 与 `UiStepFlow` 从包根导出。
+`UiButton`、`UiIconButton`、`UiAction`、`UiBreadcrumb`、`UiNavigationItem`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiControlSurface`、`UiDock`、`UiSurface`、`UiCard`、`UiProse`、`UiCodeBlock`、`UiInput`、`UiSearchBox`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiField`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiTimePicker`、`UiFileUpload`、`UiPopover`、`UiDialog`、`UiDrawer`、`UiToast`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiTable`、`UiDisclosure`、`UiTabs`、`UiAvatar`、`UiPagination`、`UiEmptyState`、`UiBadge`、`UiStatusIndicator`、`UiNotice`、`UiTooltipSurface`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag`、`UiDivider`、`UiDataTable`、`UiTree`、`UiCarousel`、`UiScrollbar`、`UiScrollArea`、`UiPresence`、`UiReveal`、`UiStagger`、`UiCollapse`、`UiGrid`、`UiGridItem`、`UiSplitPane`、`UiStack`、`UiContainer`、`UiAppShell`、`UiTerminalSurface`、`UiTerminalLine`、`UiTerminalTranscript`、`UiTerminalPrompt`、`UiTerminalEcho`、`UiStatCard`、`UiTimeline` 与 `UiStepFlow` 从包根导出。
+
+`UiTimePicker` 通过 `v-model` 绑定 24 小时制时间字符串。详见[时间输入](../../docs/zh-CN/architecture/form-control-contract.md#时间输入)。
 
 `UiSearchBox` 使用 `v-model` 绑定查询词，通过 `#filters` 插槽接收筛选控件。详见[搜索组合](../../docs/zh-CN/architecture/form-control-contract.md#搜索组合)。
 

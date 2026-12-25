@@ -35,6 +35,7 @@ export default defineConfig({
     '**/components/navigation-drag.spec.ts',
     '**/components/segmented-control.spec.ts',
     '**/components/surfaces.spec.ts',
+    '**/components/time-picker.spec.ts',
     '**/components/scroll-area.spec.ts',
     '**/motion/declarative-motion.spec.ts',
     '**/motion/layout-size.spec.ts',

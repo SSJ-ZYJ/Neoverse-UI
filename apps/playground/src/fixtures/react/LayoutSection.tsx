@@ -11,6 +11,7 @@ import {
   UiSidebar,
   UiSplitPane,
   UiStack,
+  UiTimePicker,
 } from '@neoverse-ui/react';
 import { useState } from 'react';
 import {
@@ -40,6 +41,7 @@ const sidebarGroups = [
 ] as const;
 
 export default function LayoutSection() {
+  const [time, setTime] = useState('09:35');
   const [date, setDate] = useState<string | null>('2026-11-15');
   const [destination, setDestination] = useState(
     () => readPreviewDestination('sidebar') ?? 'overview',
@@ -168,6 +170,14 @@ export default function LayoutSection() {
         />
       </div>
 
+      <div data-react-adapter="UiTimePicker">
+        <UiTimePicker
+          value={time}
+          onValueChange={setTime}
+          name="fixture-time"
+          ariaLabel="Start time"
+        />
+      </div>
       <div data-react-adapter="UiDatePicker">
         <UiDatePicker
           value={date}

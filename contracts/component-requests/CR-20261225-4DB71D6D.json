@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261225-4DB71D6D",
+  "kind": "new-component",
+  "target": "UiTimePicker",
+  "summary": "提供可手输和双滚轮调整的 24 小时时间选择器",
+  "expected": "支持 HH:mm 文本编辑、时分滚轮草稿、确认与取消，保留受控值和无障碍语义",
+  "acceptanceCriteria": [
+    "四位数字自动格式化，支持禁用、只读和错误状态",
+    "可滚动或用键盘选取时分，确认提交，取消和关闭保留原值"
+  ],
+  "impact": "normal",
+  "status": "implementing",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/admin/AuditClock.vue",
+      "framework": "vue",
+      "scenario": "审计时间范围与活动议程的时分输入"
+    }
+  ],
+  "createdAt": "2026-12-25T13:21:57.013Z",
+  "updatedAt": "2026-12-25T13:22:17.578Z"
+}

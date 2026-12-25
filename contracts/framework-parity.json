@@ -853,6 +853,28 @@
       ]
     },
     {
+      "name": "UiTimePicker",
+      "vueType": "TimePickerProps",
+      "reactType": "UiTimePickerProps",
+      "props": [
+        "name",
+        "inputId",
+        "placeholder",
+        "ariaLabel",
+        "adjustLabel",
+        "hourLabel",
+        "minuteLabel",
+        "cancelLabel",
+        "confirmLabel",
+        "disabled",
+        "validation"
+      ],
+      "aliases": {
+        "value": ["modelValue", "value"],
+        "readonly": ["readonly", "readOnly"]
+      }
+    },
+    {
       "name": "UiDatePicker",
       "vueType": "DatePickerProps",
       "reactType": "UiDatePickerProps",

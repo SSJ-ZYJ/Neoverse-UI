@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import UiDataTable from '../components/display/UiDataTable.vue';
 import UiDatePicker from '../components/forms/UiDatePicker.vue';
+import UiTimePicker from '../components/forms/UiTimePicker.vue';
 import UiSidebar from '../components/navigation/UiSidebar.vue';
 import UiScrollArea from '../components/surfaces/UiScrollArea.vue';
 
@@ -120,6 +121,35 @@ describe('data table', () => {
     });
     expect(wrapper.get('.ui-data-table__empty').text()).toBe('Nothing here');
     expect(wrapper.find('.ui-data-table__footer').exists()).toBe(false);
+  });
+});
+
+describe('time picker', () => {
+  it('accepts the first key as soon as a previously hidden wheel has a layout', async () => {
+    const wrapper = mount(UiTimePicker, { props: { modelValue: '09:35' } });
+    await wrapper.get('button').trigger('click');
+    const hours = wrapper.get('[role="listbox"]');
+    Object.defineProperties(hours.element, {
+      clientHeight: { value: 180 },
+      scrollHeight: { value: 180 + (3 * 24 - 1) * 36 },
+    });
+    await hours.trigger('keydown', { key: 'ArrowDown' });
+    expect(hours.get('[aria-selected="true"]').text()).toBe('10');
+    wrapper.unmount();
+  });
+  it('emits normalized text and locks the trigger for read-only and disabled fields', async () => {
+    const wrapper = mount(UiTimePicker, {
+      props: { modelValue: '', ariaLabel: 'Start', adjustLabel: 'Adjust start' },
+    });
+    await wrapper.get('input').setValue('0859');
+    expect(wrapper.emitted('update:modelValue')).toEqual([['08:59']]);
+    await wrapper.setProps({ readonly: true });
+    expect(wrapper.get('input').element.readOnly).toBe(true);
+    expect(wrapper.get('button').element.disabled).toBe(true);
+    await wrapper.setProps({ readonly: false, disabled: true });
+    expect(wrapper.get('input').element.disabled).toBe(true);
+    expect(wrapper.get('button').element.disabled).toBe(true);
+    wrapper.unmount();
   });
 });
 

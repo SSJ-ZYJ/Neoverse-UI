@@ -77,6 +77,20 @@ export interface TextareaProps extends FormControlStateProps {
   modelValue?: string;
 }
 
+/** Controlled 24-hour time entry with a localized wheel dialog. */
+export interface TimePickerProps extends FormControlStateProps {
+  modelValue?: string;
+  name?: string;
+  inputId?: string;
+  placeholder?: string;
+  ariaLabel?: string;
+  adjustLabel?: string;
+  hourLabel?: string;
+  minuteLabel?: string;
+  cancelLabel?: string;
+  confirmLabel?: string;
+}
+
 export interface DatePickerProps extends FormControlStateProps {
   yearLabel?: string;
   monthLabel?: string;

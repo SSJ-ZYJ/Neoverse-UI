@@ -111,6 +111,7 @@ UiOTPInput
 UiCombobox
 UiMultiSelect
 UiDatePicker
+UiTimePicker
 UiFileUpload
 UiPopover
 UiDialog
@@ -323,7 +324,10 @@ Tabs root box size. Arrow keys reveal off-screen tabs within the track.
   with `::details-content` motion, a grid track in browsers without intrinsic
   size interpolation, and native `<details name>` grouping) and `UiCollapse`
   (controlled `animateDisclosure()` region); no duplicate accordion primitive is added.
-- Secondary expansion candidates (`UiCalendar`, `UiTimePicker`, `UiVirtualList`,
+- [`UiTimePicker`](form-control-contract.md#time-entry) combines a grouped text input
+  with a popover for adjusting hours and minutes. Both adapters share the
+  parsing and scroll-snap behavior in Overlay Runtime.
+- Secondary expansion candidates (`UiCalendar`, `UiVirtualList`,
   `UiColorPicker`) remain deferred until real consumer requests establish their
   boundaries; range slider needs are already covered by `UiSlider`'s dual-thumb
   `[number, number]` mode.

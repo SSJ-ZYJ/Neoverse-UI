@@ -9,6 +9,7 @@ Vue 与 React 提供相同的公开组件。两套适配复用 Tokens、Tailwind
 | 用途 | Vue | React |
 | --- | --- | --- |
 | 文本、选择值 | `v-model` / `update:modelValue` | `value` / `onChange`，Select、RadioGroup 使用 `onValueChange` |
+| [TimePicker 时间字符串](form-control-contract.md#time-entry) | `v-model` / `update:modelValue` | `value` / `onValueChange` |
 | SearchBox 查询值 | `v-model` / `update:modelValue` | `value` / `onValueChange` |
 | SegmentedControl | `v-model` / `defaultValue` / `stretch` | `value` / `defaultValue` / `onValueChange` / `stretch` |
 | Checkbox、Switch | `v-model` | `checked` / `defaultChecked` / `onCheckedChange` |

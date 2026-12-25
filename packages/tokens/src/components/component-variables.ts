@@ -24,6 +24,7 @@ import { multiselectCssVariables } from './forms/multiselect.js';
 import { otpInputCssVariables } from './forms/otp-input.js';
 import { searchBoxCssVariables } from './forms/search-box.js';
 import { sliderCssVariables } from './forms/slider.js';
+import { timePickerCssVariables } from './forms/time-picker.js';
 import { splitPaneCssVariables } from './layout/split-pane.js';
 import { breadcrumbCssVariables } from './navigation/breadcrumb.js';
 import { dockCssVariables } from './navigation/dock.js';
@@ -93,6 +94,7 @@ export const componentCssVariables = {
   scrollArea: scrollAreaCssVariables,
   dataTable: dataTableCssVariables,
   datePicker: datePickerCssVariables,
+  timePicker: timePickerCssVariables,
   imagePreview: imagePreviewCssVariables,
   splitPane: splitPaneCssVariables,
   tree: treeCssVariables,

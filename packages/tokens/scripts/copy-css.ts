@@ -49,6 +49,7 @@ const sourceFiles = [
   'components/terminal/terminal.css',
   'components/forms/combobox.css',
   'components/forms/date-picker.css',
+  'components/forms/time-picker.css',
   'components/forms/file-upload.css',
   'components/forms/form-control.css',
   'components/forms/multiselect.css',

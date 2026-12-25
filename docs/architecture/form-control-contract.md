@@ -129,6 +129,31 @@ environment's locale when it is omitted. `firstDayOfWeek` overrides it with a
 number from `0` (Sunday) to `6` (Saturday). Home and End use the same week
 boundary as the displayed calendar.
 
+## Time entry
+
+`UiTimePicker` edits a local 24-hour time. Bind a string with `v-model` in Vue
+or `value` and `onValueChange` in React. Use `name` for form submission and
+`inputId` for a label. The input emits partial edits, formats `0935` as
+`09:35` and pads a single hour before a colon. A nonempty invalid value shows
+an error after blur. The application owns required fields, dates and time zones.
+
+The clock opens two scrollable listboxes at the current time, or `00:00` for
+empty or invalid input. Scroll, tap a row, or use Arrow Up, Arrow Down, Home
+and End to adjust the draft. Each mouse wheel tick moves the column under
+the pointer by one row without moving keyboard focus. Both columns wrap
+independently in either direction. Hours cycle between 23 and 00, and
+minutes cycle between 59 and 00 without changing the hour. Home and End
+still go to the first and last values.
+
+Clicking a row or turning the wheel smoothly centers the target unless
+reduced motion is enabled. Further ticks redirect the active glide without
+restarting it. Enter or Done commits the latest target as `HH:mm` even
+during the glide. Cancel, Escape and outside dismissal discard the draft.
+Disabled and read-only controls cannot open the picker. Localize the input,
+trigger, wheels and actions with
+`ariaLabel`, `adjustLabel`, `hourLabel`, `minuteLabel`, `cancelLabel` and
+`confirmLabel`.
+
 ## Search composition
 
 `UiSearchBox` reuses the grouped field surface for a native `input` with fixed

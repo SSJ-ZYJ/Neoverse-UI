@@ -131,6 +131,7 @@ export {
 } from './components/forms/slider.js';
 export { UiSwitch, type UiSwitchProps } from './components/forms/switch.js';
 export { UiTextarea, type UiTextareaProps } from './components/forms/textarea.js';
+export { UiTimePicker, type UiTimePickerProps } from './components/forms/time-picker.js';
 export { UiAppShell, type UiAppShellProps } from './components/layout/app-shell.js';
 export { UiContainer, type UiContainerProps } from './components/layout/container.js';
 export { UiGrid, type UiGridProps } from './components/layout/grid.js';

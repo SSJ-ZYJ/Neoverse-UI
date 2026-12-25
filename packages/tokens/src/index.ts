@@ -38,6 +38,7 @@ export type { MultiselectToken } from './components/forms/multiselect.js';
 export type { OtpInputToken } from './components/forms/otp-input.js';
 export type { SearchBoxToken } from './components/forms/search-box.js';
 export type { SliderToken } from './components/forms/slider.js';
+export type { TimePickerToken } from './components/forms/time-picker.js';
 export {
   clampSplitPaneSize,
   type SplitPaneOrientation,

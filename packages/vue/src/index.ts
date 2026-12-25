@@ -54,6 +54,7 @@ export { default as UiSelect } from './components/forms/UiSelect.vue';
 export { default as UiSlider } from './components/forms/UiSlider.vue';
 export { default as UiSwitch } from './components/forms/UiSwitch.vue';
 export { default as UiTextarea } from './components/forms/UiTextarea.vue';
+export { default as UiTimePicker } from './components/forms/UiTimePicker.vue';
 export { default as UiAppShell } from './components/layout/UiAppShell.vue';
 export { default as UiContainer } from './components/layout/UiContainer.vue';
 export { default as UiGrid } from './components/layout/UiGrid.vue';
@@ -274,6 +275,7 @@ export type {
   TextareaProps,
   TimelineItem,
   TimelineProps,
+  TimePickerProps,
   ToastProps,
   TooltipSurfaceProps,
   TooltipSurfaceVariant,

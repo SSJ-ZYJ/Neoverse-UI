@@ -17,3 +17,4 @@ export * from './reading';
 export * from './selection';
 export * from './status';
 export * from './terminal';
+export * from './time-picker';

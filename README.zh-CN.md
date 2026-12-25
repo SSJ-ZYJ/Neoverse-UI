@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: db9491bff81caebea3ee524c55bb0cb9b3a526db36e8e271d7fd0c018b27a3d2 -->
+<!-- Source-SHA256: b55aa4dcbf412ac87c0b90b8434a0f54833ff603eb179736708ed71795cc5fd9 -->
 
 ## 设计语言
 
@@ -100,7 +100,7 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 
 ## 组件
 
-当前源码在 Vue 与 React 中都提供相同的 **77 个组件**：
+当前源码在 Vue 与 React 中都提供相同的 **78 个组件**：
 
 | 分组 | 组件 |
 | --- | --- |
@@ -108,7 +108,7 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 | 表面 | `UiSurface`、`UiCard`、`UiControlSurface` |
 | 布局 | `UiAppShell`、`UiContainer`、`UiGrid`、`UiGridItem`、`UiSplitPane`、`UiStack` |
 | 导航 | `UiDock`、`UiNavigationItem`、`UiBreadcrumb`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiTabs` |
-| 表单 | `UiField`、`UiInput`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiSearchBox`、`UiFileUpload` |
+| 表单 | `UiField`、`UiInput`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiTimePicker`、`UiSearchBox`、`UiFileUpload` |
 | 浮层 | `UiPopover`、`UiDialog`、`UiDrawer`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiToast` |
 | 反馈 | `UiBadge`、`UiStatusIndicator`、`UiNotice`、`UiTooltipSurface`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag` |
 | 数据 | `UiTable`、`UiDisclosure`、`UiStatCard`、`UiTimeline`、`UiStepFlow`、`UiDivider`、`UiDataTable`、`UiTree`、`UiCarousel`、`UiEmptyState`、`UiAvatar`、`UiPagination` |

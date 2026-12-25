@@ -1,0 +1,8 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-time-picker-inline-size: calc(var(--neoverse-space-28) * 2);
+    --neoverse-time-picker-row-height: var(--neoverse-button-height-md);
+    --neoverse-time-picker-selected-background: var(--neoverse-select-option-selected-background);
+    --neoverse-time-picker-edge-blur: 0.2em;
+  }
+}

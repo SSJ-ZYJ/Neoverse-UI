@@ -82,6 +82,7 @@ export const stageCanvasHashes = [
   'forms-combobox',
   'forms-multiselect',
   'forms-date-picker',
+  'forms-time-picker',
   'forms-file-upload',
   'controls-segmented-control',
   'forms-field-states',

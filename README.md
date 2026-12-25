@@ -97,7 +97,7 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 
 ## Components
 
-The current source exposes the same **77 components** in both frameworks:
+The current source exposes the same **78 components** in both frameworks:
 
 | Group | Components |
 | --- | --- |
@@ -105,7 +105,7 @@ The current source exposes the same **77 components** in both frameworks:
 | Surfaces | `UiSurface`, `UiCard`, `UiControlSurface` |
 | Layout | `UiAppShell`, `UiContainer`, `UiGrid`, `UiGridItem`, `UiSplitPane`, `UiStack` |
 | Navigation | `UiDock`, `UiNavigationItem`, `UiBreadcrumb`, `UiSegmentedControl`, `UiTableOfContents`, `UiSidebar`, `UiTabs` |
-| Forms | `UiField`, `UiInput`, `UiTextarea`, `UiSelect`, `UiCheckbox`, `UiRadioGroup`, `UiSwitch`, `UiNumberInput`, `UiSlider`, `UiInputGroup`, `UiOTPInput`, `UiCombobox`, `UiMultiSelect`, `UiDatePicker`, `UiSearchBox`, `UiFileUpload` |
+| Forms | `UiField`, `UiInput`, `UiTextarea`, `UiSelect`, `UiCheckbox`, `UiRadioGroup`, `UiSwitch`, `UiNumberInput`, `UiSlider`, `UiInputGroup`, `UiOTPInput`, `UiCombobox`, `UiMultiSelect`, `UiDatePicker`, `UiTimePicker`, `UiSearchBox`, `UiFileUpload` |
 | Overlays | `UiPopover`, `UiDialog`, `UiDrawer`, `UiDropdownMenu`, `UiContextMenu`, `UiHoverCard`, `UiImagePreview`, `UiCommand`, `UiToast` |
 | Feedback | `UiBadge`, `UiStatusIndicator`, `UiNotice`, `UiTooltipSurface`, `UiSkeleton`, `UiProgress`, `UiSpinner`, `UiTag` |
 | Data | `UiTable`, `UiDisclosure`, `UiStatCard`, `UiTimeline`, `UiStepFlow`, `UiDivider`, `UiDataTable`, `UiTree`, `UiCarousel`, `UiEmptyState`, `UiAvatar`, `UiPagination` |

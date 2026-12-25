@@ -11,7 +11,26 @@ import {
   UiSidebar,
   UiSplitPane,
   UiStack,
+  UiTimePicker,
 } from '../../index.js';
+
+test('time picker exposes the named time and locks the wheel trigger when read-only', () => {
+  const html = renderToStaticMarkup(
+    <UiTimePicker
+      value="08:59"
+      name="start"
+      readOnly
+      ariaLabel="Start"
+      adjustLabel="Adjust start"
+    />,
+  );
+  expect(html).toContain('value="08:59"');
+  expect(html).toContain('name="start"');
+  expect(html).toContain('aria-label="Adjust start"');
+  expect(html).toMatch(/<input[^>]*readOnly/i);
+  expect(html).toMatch(/<button[^>]*disabled/);
+  expect(html).not.toContain('role="listbox"');
+});
 
 test('app shell preserves supplied landmarks and omits unused regions in static markup', () => {
   const markup = renderToStaticMarkup(

@@ -28,6 +28,18 @@ export const layoutSpecimens = [
     kind: 'component',
   },
   {
+    id: 'forms-time-picker',
+    preview: interactive.timePicker,
+    label: localized('Time picker', '时间选择'),
+    description: localized(
+      'Type a 24-hour time or adjust the hour and minute wheels before confirming.',
+      '输入 24 小时制时间，或滚动选择小时和分钟后确认。',
+    ),
+    apiNames: ['UiTimePicker'],
+    tags: ['form', 'time', 'wheel', 'keyboard'],
+    kind: 'component',
+  },
+  {
     id: 'navigation-sidebar',
     preview: interactive.sidebar,
     label: localized('Sidebar', '侧边栏'),

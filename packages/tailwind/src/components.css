@@ -52,6 +52,7 @@
 @import './components/forms/choice.css';
 @import './components/forms/combobox.css';
 @import './components/forms/date-picker.css';
+@import './components/forms/time-picker.css';
 @import './components/forms/multiselect.css';
 @import './components/forms/file-upload.css';
 @import './components/forms/form-material.css';

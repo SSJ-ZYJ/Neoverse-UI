@@ -61,6 +61,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `components/zoom-geometry.spec.ts` | Native and legacy Chromium navigation alignment, nested CSS zoom, transforms and viewport hit testing |
 | `components/segmented-control.spec.ts` | Segmented control direction keys and roving tab stop, rejected and disabled reconciliation, uniform thumb proportions during travel and press, held-drag preview and release commit, theme icon and language label geometry, Aurora Glass well, and pill/rounded outer-inner shape pairing |
 | `components/surfaces.spec.ts` | Grouped-control scale motion, tabs, pagination, disclosure, table, skeleton, timeline, stat card, scrollbar, avatar initials and placeholder icon |
+| `components/time-picker.spec.ts` | Time entry, invalid values, wheel alignment, bidirectional wrapping, rapid scrolling, smooth and reduced motion, pointer-based column selection, keyboard navigation, cancellation, confirmation and focus return in both adapters |
 | `components/tabs.spec.ts` | Tabs held horizontal drag follows the pointer, activates the nearest enabled tab on release, and cancels outside the row |
 | `components/scroll-area.spec.ts` | Document rail first paint, navigation and content growth, keyboard fallback, fixed header and frame geometry, corners, materials and fades in LTR and RTL |
 | `components/tag.spec.ts` | Tag semantic frame colors, neutral ink across variants, and selected-border deepening |
