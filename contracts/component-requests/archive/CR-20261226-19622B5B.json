@@ -10,7 +10,7 @@
     "回程完成、取消或卸载后恢复原有滚动状态；不干扰舞台滚轮缩放、其他模态锁或减少动态效果模式。"
   ],
   "impact": "normal",
-  "status": "reported",
+  "status": "delivered",
   "consumers": [
     {
       "project": "XCA-Portal",
@@ -20,5 +20,6 @@
     }
   ],
   "createdAt": "2026-12-26T10:27:51.702Z",
-  "updatedAt": "2026-12-26T10:27:51.702Z"
+  "updatedAt": "2026-12-26T11:22:26.686Z",
+  "resolution": "Tailwind locks scrolling until the native preview closes. tests/e2e/overlays/image-preview.spec.ts passed for Vue and React on Chromium desktop and touch, Firefox and WebKit, including return, interruption and reduced motion. XCA-Portal /about (app/components/about/AboutSection.vue), isolated Nuxt preview with the local CSS and the page workaround removed from the response: scrollY 122 and banner top 7.5px held through paused return and close; the next wheel moved scrollY to 672."
 }

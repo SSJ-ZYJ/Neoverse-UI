@@ -1,9 +1,7 @@
 @layer neoverse.tokens {
   :root {
-    /* CJK glyphs sit optically a little high inside compact pills even when
-       the line box itself is mathematically centered. Keep that correction
-       component-owned instead of nudging each consumer. */
-    --neoverse-badge-label-optical-offset: 0.035em;
+    /* Optional adjustment after centering the font's cap box. */
+    --neoverse-badge-label-optical-offset: 0em;
     --neoverse-badge-font-family: var(--neoverse-typography-label-font-family);
     --neoverse-badge-font-weight: var(--neoverse-typography-label-md-weight);
     --neoverse-badge-font-size-sm: var(--neoverse-typography-label-sm-size);

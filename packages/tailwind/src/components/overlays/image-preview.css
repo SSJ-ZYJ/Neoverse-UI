@@ -1,4 +1,9 @@
 @layer components {
+  /* The thumbnail remains the flight destination until the native dialog closes. */
+  html:has(.ui-image-preview:modal) {
+    overflow: hidden;
+  }
+
   .ui-image-preview {
     --neoverse-image-preview-presence-timing: var(--neoverse-motion-exit-duration)
       var(--neoverse-motion-exit-easing);

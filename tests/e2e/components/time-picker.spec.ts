@@ -59,6 +59,8 @@ for (const adapter of adapters) {
     await picker.locator('button[aria-controls]').click();
     await expectCentered(minutes);
     if (hasTouch) {
+      // The row is centered within the wheel before the popover finishes moving.
+      await minutes.tap({ trial: true });
       const box = await minutes.boundingBox();
       if (!box) throw new Error('Missing minute wheel');
       const x = box.x + box.width / 2;

@@ -872,6 +872,7 @@
       "consumer": "validated",
       "runtime": "validated",
       "evidence": [
+        "tests/e2e/accessibility/layout.spec.ts",
         "tests/e2e/components/surfaces.spec.ts",
         "packages/react/src/tests/parity.test.tsx",
         "docs/architecture/framework-parity.md"

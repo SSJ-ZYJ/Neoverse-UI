@@ -28,6 +28,21 @@
     transform: translateY(var(--neoverse-badge-label-optical-offset));
   }
 
+  @supports (text-box: trim-both cap alphabetic) {
+    /* Keep the original line height even when the label uses only the cap box. */
+    .ui-badge::before {
+      content: '';
+      block-size: 1lh;
+    }
+
+    .ui-badge__label {
+      text-box: trim-both cap alphabetic;
+      /* Size motion clips the label. Leave room for CJK strokes and descenders. */
+      padding-block: var(--neoverse-space-1);
+      margin-block: calc(-1 * var(--neoverse-space-1));
+    }
+  }
+
   .ui-badge--info {
     background: var(--neoverse-badge-info-background);
     color: var(--neoverse-badge-info-foreground);

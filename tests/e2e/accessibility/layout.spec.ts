@@ -91,6 +91,47 @@ test.describe('layout', () => {
     expect(new Set(typography.map((entry) => entry.family)).size).toBe(1);
   });
 
+  test('badge labels stay centered across scripts, sizes and page languages', async ({ page }) => {
+    await page.goto('/frame?theme=light&lang=zh#status-feedback');
+    const badges = page.locator('[data-contract-badge-label]');
+    await page.addStyleTag({
+      content: `:root { --neoverse-badge-font-family: 'Noto Sans SC Variable', 'Noto Sans SC', sans-serif }`,
+    });
+    await expect(badges.first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const measure = () =>
+      badges.evaluateAll((elements) =>
+        elements.map((badge) => {
+          const label = badge.firstElementChild;
+          if (!label) throw new Error('Missing badge label');
+          const cap = document.createElement('span');
+          cap.style.cssText = 'display:inline-block;width:0;height:1cap';
+          label.append(cap);
+          const { top, bottom, height } = badge.getBoundingClientRect();
+          const ink = cap.getBoundingClientRect();
+          cap.remove();
+          const style = getComputedStyle(badge);
+          const inset = parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth);
+          return {
+            height,
+            expected: parseFloat(style.lineHeight) + 2 * inset,
+            offset: (ink.top + ink.bottom - top - bottom) / 2,
+          };
+        }),
+      );
+    const initial = await measure();
+    for (const sample of initial) {
+      expect(Math.abs(sample.height - sample.expected)).toBeLessThan(0.1);
+      expect(Math.abs(sample.offset)).toBeLessThan(0.75);
+    }
+    await page.locator('html').evaluate((root) => root.setAttribute('lang', 'en'));
+    expect(await measure()).toEqual(initial);
+    await badges.first().evaluate((badge) => {
+      badge.style.setProperty('--neoverse-badge-label-optical-offset', '2px');
+    });
+    expect((await measure())[0]?.offset).toBeCloseTo((initial[0]?.offset ?? 0) + 2);
+  });
+
   test('interface title roles stay ordered and distinct at every width', async ({ page }) => {
     for (const width of [390, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });

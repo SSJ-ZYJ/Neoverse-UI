@@ -23,6 +23,8 @@ Status: adopted
 
 徽章三档统一使用 `--neoverse-badge-font-family` 与 `--neoverse-badge-font-weight`，分别映射共享 Label 字体族和字重。字号随尺寸递增，行高与内边距保持原有尺寸；消费项目可通过同一组徽章 Token 调整三档字体和字重。
 
+徽章按字体的大写字母高度和字母基线居中，不按页面语言切换偏移。外框仍由原行高和内边距决定。不支持 `text-box` 的浏览器按行框居中。使用特殊字体时，可通过 `--neoverse-badge-label-optical-offset` 微调文字，正值向下，负值向上。
+
 这些值由 `rem` 计算，会随用户字体设置变化，不需要消费项目设置更大的 `html` 字号或逐个覆盖 `.ui-*`。小型状态标签、辅助说明仍使用较小的语义字号。Playground shell 与 `/frame` 都使用普通根字号。
 
 SegmentedControl 的选项按内容宽度排列。SSR 首帧的选中背景直接占据选中项所在的 Grid 列，不用等宽估算；Vue 与 React 水合测量后使用整行坐标和真实按钮尺寸，保留后续选择切换的滑动过渡。消费项目不需要隐藏控件、固定选项宽度或覆盖私有滑块样式。

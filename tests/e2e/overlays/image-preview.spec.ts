@@ -1,5 +1,11 @@
 import type { Page } from '@playwright/test';
-import { adapters, expect, expectTabAfterModalEscape, test } from '../../support/e2e';
+import {
+  adapters,
+  expect,
+  expectTabAfterModalEscape,
+  test,
+  withPointerDrag,
+} from '../../support/e2e';
 
 async function imagePreview(page: Page, url: string, reducedMotion: 'no-preference' | 'reduce') {
   await page.emulateMedia({ reducedMotion });
@@ -186,10 +192,15 @@ for (const adapter of adapters) {
     await expect(trigger).toBeFocused();
   });
 
-  test(`${adapter.name}: returning to a thumbnail tucked behind sticky chrome clips below the bar`, async ({
+  test(`${adapter.name}: returning to a thumbnail keeps it still below sticky chrome`, async ({
     page,
+    hasTouch,
   }) => {
     const { trigger, dialog, image, close } = await imagePreview(page, url, 'no-preference');
+    const root = page.locator('html');
+    const overflow = await root.evaluate((element) => getComputedStyle(element).overflowY);
+    const position = () =>
+      trigger.evaluate((element) => ({ scrollY, top: element.getBoundingClientRect().top }));
     await trigger.evaluate((element) =>
       element.scrollIntoView({ block: 'center', inline: 'nearest' }),
     );
@@ -222,17 +233,79 @@ for (const adapter of adapters) {
         const sy = rect.height / Math.max(1, element.offsetHeight);
         return rect.top + inset * sy;
       }, point);
+    const before = await position();
     await trigger.click({ position: { x: 24, y: 120 }, force: true });
+    await expect(root).toHaveCSS('overflow-y', 'hidden');
     expect(await visibleTopAt('start')).toBeGreaterThanOrEqual(headerBottom - 1);
     await image.evaluate((element) => {
       for (const motion of element.getAnimations()) motion.finish();
     });
     await close.click();
+    await expect(dialog).toHaveAttribute('data-neoverse-closing', '');
+    await page.mouse.wheel(0, 400);
+    if (hasTouch) {
+      const toolbar = await dialog.locator('.ui-image-preview__toolbar').boundingBox();
+      if (!toolbar) throw new Error('The toolbar must remain in layout during return');
+      const x = toolbar.x + toolbar.width / 2;
+      const y = toolbar.y + toolbar.height / 2;
+      await withPointerDrag(page, true, async (drag) => {
+        await drag.start({ x, y });
+        await drag.move({ x, y: y - 150 });
+        await drag.end();
+      });
+    }
+    await expect(root).toHaveCSS('overflow-y', 'hidden');
     expect(await visibleTopAt('end')).toBeGreaterThanOrEqual(headerBottom - 1);
+    expect(await position()).toEqual(before);
     await image.evaluate((element) => {
       for (const motion of element.getAnimations()) motion.finish();
     });
     await expect(dialog).toBeHidden();
+    await expect(root).toHaveCSS('overflow-y', overflow);
+    expect(await position()).toEqual(before);
+    // The Vue shell already owns a document lock; the React fixture scrolls the document.
+    if (adapter.name === 'React') {
+      await page.mouse.wheel(0, 400);
+      await expect.poll(async () => (await position()).scrollY).toBeGreaterThan(before.scrollY);
+    }
+  });
+
+  test(`${adapter.name}: interrupting a return or removing the preview preserves other scroll locks`, async ({
+    page,
+  }) => {
+    const { trigger, dialog, image, close } = await imagePreview(page, url, 'no-preference');
+    const root = page.locator('html');
+    const overflow = await root.evaluate((element) => getComputedStyle(element).overflowY);
+    await trigger.click();
+    await expect(dialog).not.toHaveAttribute('data-neoverse-image-preview-moving', '');
+    await image.evaluate((element: HTMLElement) => {
+      const animate = element.animate.bind(element);
+      element.animate = (...args) => {
+        const animation = animate(...args);
+        animation.pause();
+        return animation;
+      };
+    });
+    await close.click();
+    await expect(dialog).toHaveAttribute('data-neoverse-closing', '');
+    await page.setViewportSize({ width: 480, height: 720 });
+    await expect(dialog).toBeHidden();
+    await expect(root).toHaveCSS('overflow-y', overflow);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await trigger.click();
+    await expect(root).toHaveCSS('overflow-y', 'hidden');
+    const other = await page.evaluateHandle(() => {
+      const modal = document.createElement('dialog');
+      modal.className = 'ui-dialog';
+      document.body.append(modal);
+      modal.showModal();
+      return modal;
+    });
+    await dialog.evaluate((element) => element.remove());
+    await expect(root).toHaveCSS('overflow-y', 'hidden');
+    await other.evaluate((modal) => modal.close());
+    await expect(root).toHaveCSS('overflow-y', overflow);
   });
 
   test(`${adapter.name}: the toolbar follows a theme change without dropping its Glass blur`, async ({
@@ -376,6 +449,10 @@ for (const adapter of adapters) {
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveCSS('transition-property', 'none');
     await expect(image).toHaveCSS('transition-property', 'none');
+    await image.hover();
+    await page.mouse.wheel(0, -120);
+    await expect(dialog.locator('.ui-image-preview__zoom')).not.toHaveText('100%');
+    await page.keyboard.press('0');
     const hitArea = await zoom.boundingBox();
     if (hitArea === null) throw new Error('The zoom button must be laid out');
     await page.mouse.move(hitArea.x + hitArea.width / 2, hitArea.y + hitArea.height / 2);

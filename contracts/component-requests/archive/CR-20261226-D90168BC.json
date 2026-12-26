@@ -10,7 +10,7 @@
     "切换页面语言但标签仍是 Beta 时基线不跳动；不改变徽章外框尺寸，保留公开偏移量的定制能力。"
   ],
   "impact": "normal",
-  "status": "reported",
+  "status": "delivered",
   "consumers": [
     {
       "project": "XCA-Portal",
@@ -20,5 +20,6 @@
     }
   ],
   "createdAt": "2026-12-26T10:27:51.635Z",
-  "updatedAt": "2026-12-26T10:27:51.635Z"
+  "updatedAt": "2026-12-26T11:22:26.842Z",
+  "resolution": "Tokens and Tailwind center the label cap box, preserve line height and allow a custom offset. tests/e2e/accessibility/layout.spec.ts passed on Chromium desktop and touch; visually checked Noto Sans SC Chinese, digits, Beta and mixed labels in sm/md, with stable language switching. Verified the real rotated Beta label in XCA-Portal app/components/site/SiteHeader.vue on /about using the local CSS with app/assets/css/main.css in the isolated Nuxt preview."
 }
