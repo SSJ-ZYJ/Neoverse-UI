@@ -502,13 +502,15 @@ test.describe('playground', () => {
         const backdrop = el.parentElement?.querySelector('.ui-drawer__backdrop');
         if (!backdrop) throw new Error('Drawer backdrop is missing');
         const scrim = getComputedStyle(backdrop, '::before');
+        const shadow = getComputedStyle(backdrop, '::after');
         return {
           scrimTint: scrim.backgroundColor,
           scrimFilter: scrim.backdropFilter,
           scrimCutout: scrim.clipPath,
           drawerFilter: getComputedStyle(el).backdropFilter,
           drawerEdge: getComputedStyle(el, '::before').display,
-          shadow: getComputedStyle(el, '::after').boxShadow,
+          shadowContent: shadow.content,
+          shadow: shadow.boxShadow,
         };
       });
       expect(material.scrimTint).not.toBe('rgba(0, 0, 0, 0)');
@@ -517,6 +519,7 @@ test.describe('playground', () => {
       expect(material.drawerFilter).toContain('blur(12px)');
       expect(material.drawerEdge).not.toBe('none');
       const toolbar = page.locator('header.playground-shell__toolbar');
+      expect(material.shadowContent).not.toBe('none');
       expect(material.shadow).not.toBe('none');
       expect(material.shadow).toBe(
         await toolbar.evaluate((el) => getComputedStyle(el, '::after').boxShadow),

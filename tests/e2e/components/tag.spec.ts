@@ -118,8 +118,9 @@ for (const adapter of adapters) {
           move.currentTime = time;
         });
       }
-      element.addEventListener('animationstart', (event) => {
-        if (event.target !== element) return;
+      // Sample on the exit commit, before a delayed animationstart can race removal.
+      new MutationObserver(() => {
+        if (!element.hasAttribute('inert')) return;
         const exit = element
           .getAnimations()
           .find((a) => a instanceof CSSAnimation && a.animationName === 'nv-vanish');
@@ -135,7 +136,7 @@ for (const adapter of adapters) {
           width: style.width,
         });
         exit.currentTime = time;
-      });
+      }).observe(element, { attributeFilter: ['inert'] });
       return { width, exits, positions };
     });
     if (hasTouch) await remove.tap();

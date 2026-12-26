@@ -68,16 +68,24 @@ test.describe('Phase C expansion components and composition patterns', () => {
         .locator('[aria-selected="true"] > .ui-tree__row')
         .evaluate((node) => getComputedStyle(node).backgroundColor);
 
-      // Hold each direction halfway, then release it without relying on frame timing.
       await branch.evaluate((node) => {
         node.style.setProperty('--neoverse-motion-state-duration', '3s');
-        node.style.setProperty('--neoverse-motion-state-easing', 'steps(1, jump-both)');
+        node.style.setProperty('--neoverse-motion-state-easing', 'linear');
       });
       const height = () => branch.evaluate((node) => node.getBoundingClientRect().height);
       const sampleAndFinish = () =>
-        branch.evaluate((node) => {
+        branch.evaluate(async (node) => {
+          const group = node.querySelector(':scope > .ui-tree__group');
+          const disclosure = group?.getAnimations().find(({ effect }) => {
+            if (!(effect instanceof KeyframeEffect)) return false;
+            return effect.getKeyframes().some((key) => 'height' in key);
+          });
+          if (!disclosure?.effect) throw new Error('Missing tree branch height animation');
+          // Seek the actual disclosure, then let its cleanup restore natural layout.
+          disclosure.currentTime = Number(disclosure.effect.getTiming().duration) / 2;
           const sample = node.getBoundingClientRect().height;
-          for (const animation of node.getAnimations({ subtree: true })) animation.finish();
+          disclosure.finish();
+          await disclosure.finished;
           return sample;
         });
       const closed = await height();

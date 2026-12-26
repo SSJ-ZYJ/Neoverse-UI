@@ -585,16 +585,13 @@ for (const fixture of [
     await page.keyboard.press('Enter');
     await expect(separator).toHaveAttribute('aria-valuenow', '38');
 
+    // Enter updates the ratio before the grid transition finishes moving the separator.
+    await separator.hover();
     const rootBox = await splitRoot.boundingBox();
-    const sepBox = await separator.boundingBox();
     expect(rootBox).not.toBeNull();
-    expect(sepBox).not.toBeNull();
-    if (rootBox && sepBox) {
-      const startX = sepBox.x + sepBox.width / 2;
-      const startY = sepBox.y + sepBox.height / 2;
-      await page.mouse.move(startX, startY);
+    if (rootBox) {
       await page.mouse.down();
-      await page.mouse.move(rootBox.x + rootBox.width * 0.62, startY);
+      await page.mouse.move(rootBox.x + rootBox.width * 0.62, rootBox.y + rootBox.height / 2);
       await page.mouse.up();
       const afterDrag = Number(await separator.getAttribute('aria-valuenow'));
       expect(afterDrag).toBeGreaterThanOrEqual(55);

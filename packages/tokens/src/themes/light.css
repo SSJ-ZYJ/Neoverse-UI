@@ -89,7 +89,7 @@
   --neoverse-material-frosted-status-danger: var(--neoverse-color-status-danger-foreground);
 
   --neoverse-control-selection-neutral-fill: var(--neoverse-material-solid-raised);
-  --neoverse-control-selection-neutral-hover-wash: rgb(22 44 69 / 9%);
+  --neoverse-control-selection-neutral-hover-wash: rgb(22 44 69 / 8%);
   --neoverse-control-selection-neutral-press-wash: rgb(22 44 69 / 12%);
   --neoverse-control-selection-strong-fill: #38516f;
   --neoverse-control-selection-strong-ink: #fff;

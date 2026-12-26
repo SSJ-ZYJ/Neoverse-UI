@@ -97,6 +97,10 @@
         box-shadow: var(--neoverse-material-glass-subtle-shadow);
       }
 
+      .ui-drawer__backdrop:has(+ .ui-drawer.ui-surface-floating)::after {
+        box-shadow: var(--neoverse-glass-chrome-shadow);
+      }
+
       @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
         .ui-drawer__backdrop::after {
           content: none;
