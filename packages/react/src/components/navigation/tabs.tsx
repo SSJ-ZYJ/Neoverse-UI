@@ -143,7 +143,7 @@ export function UiTabs({
               onClick={() => select(index)}
               onKeyDown={(event) => onKeyDown(event, index)}
             >
-              {item.label}
+              <span data-neoverse-size-motion-label="">{item.label}</span>
             </button>
           ))}
         </div>

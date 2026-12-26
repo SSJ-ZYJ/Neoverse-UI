@@ -37,7 +37,7 @@ const forwardedAttrs = computed(() => {
     :data-shape="props.shape"
     :navigation-indicator="props.navigationIndicator"
     :navigation-width-key="
-      props.compact || props.layout === 'stacked' ? undefined : props.widthMotionKey
+      props.layout === 'stacked' ? undefined : props.compact || (props.widthMotionKey ?? false)
     "
     navigation-selection
     :class="[

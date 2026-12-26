@@ -79,6 +79,8 @@ function onChange(event: Event) {
     <span class="ui-choice__control ui-switch__control" aria-hidden="true">
       <span class="ui-switch__thumb" />
     </span>
-    <span :id="labelId" class="ui-choice__content"><slot /></span>
+    <span :id="labelId" class="ui-choice__content" data-neoverse-size-motion-label="flow">
+      <span><slot /></span>
+    </span>
   </span>
 </template>

@@ -69,9 +69,24 @@
     display: inline-flex;
   }
 
-  .ui-popover__trigger,
-  .ui-dropdown-menu__trigger {
+  .ui-popover__trigger.ui-button,
+  .ui-dropdown-menu__trigger.ui-button {
+    flex-shrink: 1;
+    min-width: 0;
+    height: auto;
     list-style: none;
+  }
+
+  .ui-overlay-trigger__content {
+    min-width: 0;
+    gap: inherit;
+    overflow-wrap: anywhere;
+  }
+
+  .ui-overlay-trigger__content > span {
+    display: flex;
+    align-items: center;
+    gap: inherit;
   }
 
   .ui-popover__trigger::-webkit-details-marker,

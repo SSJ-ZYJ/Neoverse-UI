@@ -9,6 +9,7 @@ import { UiBadge, UiButton, UiCard, UiSurface } from '@neoverse-ui/vue';
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { localize, localized } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
+import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 import LabIcon from '../../features/workspace/LabIcon.vue';
 import { motionBaseGroups } from '../foundations/lab-data';
 
@@ -28,8 +29,8 @@ const props = withDefaults(
 const copy = {
   replayAll: localized('Replay', '重播对比'),
   clickHint: localized(
-    'Click any card or Replay to run the real token timing, curve, or travel distance.',
-    '点击任意卡片或「重播对比」，直接运行真实令牌的时长、缓动曲线与位移行程。',
+    'Select a card to replay one token, or use Replay to compare the whole group.',
+    '选择卡片可单独重播，点击「重播对比」可同时播放整组动效。',
   ),
   groupHints: {
     Durations: localized(
@@ -235,10 +236,10 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="rootEl"
-    class="motion-tokens grid w-full min-w-0 max-w-reading-wide gap-5"
+    class="motion-tokens grid w-full min-w-0 max-w-reading-wide grid-cols-1 gap-5"
     data-motion-tokens
   >
-    <p class="text-caption text-secondary">{{ localize(copy.clickHint, props.locale) }}</p>
+    <p class="px-4 text-caption text-secondary">{{ localize(copy.clickHint, props.locale) }}</p>
 
     <UiSurface
       v-for="group in motionBaseEntries"
@@ -248,14 +249,11 @@ onBeforeUnmount(() => {
       :data-motion-token-group="group.kind.toLowerCase()"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="grid gap-0.5">
-          <h3 class="text-title-sm font-title text-primary">
-            {{ localize(group.label, props.locale) }}
-          </h3>
-          <p class="text-caption text-secondary">
-            {{ localize(copy.groupHints[group.kind], props.locale) }}
-          </p>
-        </div>
+        <LabSpecimenHeader
+          class="flex-[1_1_16rem]"
+          :title="localize(group.label, props.locale)"
+          :description="localize(copy.groupHints[group.kind], props.locale)"
+        />
         <UiButton
           size="sm"
           variant="secondary"
@@ -374,6 +372,17 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: var(--neoverse-space-2);
+}
+
+.motion-tokens__list--curves .motion-token-card {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+
+.motion-tokens__list--curves .motion-token-card__header {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
 }
 
 .motion-token-card__meta {

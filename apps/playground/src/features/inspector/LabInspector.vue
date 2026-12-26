@@ -106,7 +106,6 @@ const frameHref = computed(() => {
 const visualChoices = new Set([
   'appearance',
   'corner',
-  'density',
   'measure',
   'orientation',
   'placeholder',
@@ -119,7 +118,7 @@ function usesPreviewFade(field: SpecimenField): boolean {
   return (
     field.source === 'props' &&
     (field.kind === 'select' || field.kind === 'boolean') &&
-    (field.group === 'appearance' || field.group === 'layout' || visualChoices.has(field.key))
+    (field.group === 'appearance' || visualChoices.has(field.key))
   );
 }
 

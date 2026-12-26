@@ -13,12 +13,7 @@ export const defaultThemeMode: ThemeMode = 'system';
 
 const themeQueryParameter = 'theme';
 const systemThemeQuery = '(prefers-color-scheme: dark)';
-const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
-const themeTransitionAttribute = 'data-neoverse-theme-transitioning';
-const fallbackThemeTransitionDuration = 420;
-const themeTransitionCleanupBuffer = 32;
 
-let themeTransitionTimeout: number | undefined;
 let pendingTheme: { mode: ThemeMode } | undefined;
 
 const themeChangeListeners = new Set<() => void>();
@@ -119,48 +114,6 @@ export function persistThemeMode(value: ThemeMode): void {
   writePreferences({ theme: value });
 }
 
-function clearScheduledThemeTransition(root: HTMLElement): void {
-  if (themeTransitionTimeout !== undefined) {
-    window.clearTimeout(themeTransitionTimeout);
-    themeTransitionTimeout = undefined;
-  }
-
-  root.removeAttribute(themeTransitionAttribute);
-}
-
-function shouldReduceMotion(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia(reducedMotionQuery).matches;
-}
-
-function readThemeTransitionDuration(root: HTMLElement): number {
-  const duration = window
-    .getComputedStyle(root)
-    .getPropertyValue('--neoverse-motion-theme-fallback-duration')
-    .trim();
-  const value = Number.parseFloat(duration);
-
-  if (!Number.isFinite(value)) {
-    return fallbackThemeTransitionDuration;
-  }
-
-  if (duration.endsWith('ms')) {
-    return value;
-  }
-
-  if (duration.endsWith('s')) {
-    return value * 1000;
-  }
-
-  return fallbackThemeTransitionDuration;
-}
-
-function scheduleThemeTransitionCleanup(root: HTMLElement): void {
-  themeTransitionTimeout = window.setTimeout(() => {
-    root.removeAttribute(themeTransitionAttribute);
-    themeTransitionTimeout = undefined;
-  }, readThemeTransitionDuration(root) + themeTransitionCleanupBuffer);
-}
-
 function applyDocumentThemeMode(root: HTMLElement, value: ThemeMode): void {
   if (value === 'system') {
     root.removeAttribute('data-theme');
@@ -173,8 +126,6 @@ function applyDocumentThemeMode(root: HTMLElement, value: ThemeMode): void {
 
 export function applyThemeMode(value: ThemeMode, animate = true, origin?: Element): void {
   const root = document.documentElement;
-  clearScheduledThemeTransition(root);
-
   const apply = () => applyDocumentThemeMode(root, value);
   if (!animate) {
     stopAppearanceTransition(document);
@@ -203,23 +154,21 @@ export function observeSystemTheme(): () => void {
   }
 
   const query = window.matchMedia(systemThemeQuery);
+  const root = document.documentElement;
+  // The new palette is already computed by the time a change listener runs.
+  root.setAttribute('data-neoverse-system-theme-motion', '');
   const handleChange = (): void => {
-    const root = document.documentElement;
     if (pendingTheme?.mode === 'system') stopAppearanceTransition(document);
     if (root.hasAttribute('data-theme')) {
       return;
     }
 
-    stopAppearanceTransition(document);
-
-    clearScheduledThemeTransition(root);
-    if (!shouldReduceMotion()) {
-      root.setAttribute(themeTransitionAttribute, '');
-      scheduleThemeTransitionCleanup(root);
-    }
     notifyThemeChange();
   };
 
   query.addEventListener('change', handleChange);
-  return () => query.removeEventListener('change', handleChange);
+  return () => {
+    query.removeEventListener('change', handleChange);
+    root.removeAttribute('data-neoverse-system-theme-motion');
+  };
 }

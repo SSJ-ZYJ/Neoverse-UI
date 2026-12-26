@@ -48,13 +48,21 @@ export function UiTimeline({
             ) : (
               <>
                 {item.time ? (
-                  <time className="ui-timeline__time" dateTime={item.dateTime || undefined}>
+                  <time
+                    className="ui-timeline__time"
+                    dateTime={item.dateTime || undefined}
+                    data-neoverse-size-motion-label="flow"
+                  >
                     {item.time}
                   </time>
                 ) : null}
-                <p className="ui-timeline__title">{item.title}</p>
+                <p className="ui-timeline__title" data-neoverse-size-motion-label="flow">
+                  {item.title}
+                </p>
                 {item.description ? (
-                  <p className="ui-timeline__description">{item.description}</p>
+                  <p className="ui-timeline__description" data-neoverse-size-motion-label="flow">
+                    {item.description}
+                  </p>
                 ) : null}
               </>
             )}

@@ -138,7 +138,9 @@ onBeforeUnmount(() => {
       @pointerdown="markControlPointerFocus"
       @click="toggleOpen"
     >
-      <slot name="trigger" />
+      <span class="ui-overlay-trigger__content" data-neoverse-size-motion-label>
+        <span><slot name="trigger" /></span>
+      </span>
     </button>
 
     <div

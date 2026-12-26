@@ -27,7 +27,9 @@ const sizeMotion = computed(() =>
     :style="attrs.style"
     :data-neoverse-size-motion="sizeMotion"
   >
-    <div class="ui-notice__content"><slot /></div>
+    <div class="ui-notice__content" data-neoverse-size-motion-label="flow">
+      <div><slot /></div>
+    </div>
     <div v-if="$slots.action" class="ui-notice__action"><slot name="action" /></div>
   </component>
 </template>

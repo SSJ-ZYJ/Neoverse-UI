@@ -19,6 +19,7 @@ import {
 import { type Component, computed, reactive, ref, watch } from 'vue';
 import { formatLocalized, localize, localized, moduleCopy } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
+import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 import LabIcon from '../../features/workspace/LabIcon.vue';
 import { MotionPreviewFrame } from './motion-preview-frame';
 
@@ -48,18 +49,17 @@ const presenceCopy = moduleCopy.motion.presence;
 const presenceOn = ref(props.visible);
 const selectedPreset = ref<PresenceVariant>(props.preset);
 
-/* Copy owned by this preview only: the shared content file is at its scale
-   budget, and no other specimen describes these two execution paths. */
 const pathCopy = {
+  visibility: localized('Enter and exit', '入场与离场'),
   helper: localized('Transition helper', '过渡辅助函数'),
   helperHint: localized(
-    'Inside <Transition name="nv">, presence(variant) applies a preset and blocks interaction with the outgoing branch.',
-    '在 <Transition name="nv"> 中，presence(variant) 应用预设并阻止用户与离场分支交互。',
+    'Use presence(variant) with <Transition name="nv"> to animate a conditional element.',
+    '在 <Transition name="nv"> 中使用 presence(variant)，为按条件显示的元素添加进出场动效。',
   ),
-  adapter: localized('Presence component', 'Presence 组件'),
+  adapter: localized('UiPresence', 'UiPresence 组件'),
   adapterHint: localized(
-    'UiPresence mounts and unmounts its own child, so the same preset runs through the keyframe engine with no Transition wrapper.',
-    'UiPresence 自行控制子元素挂载与卸载，同一预设改由关键帧引擎播放，无需 Transition 包裹。',
+    'Choose a preset for the badge. UiPresence mounts and removes its child for you.',
+    '为徽标选择预设。UiPresence 会自动挂载和移除子元素。',
   ),
   foreground: localized('Foreground only', '仅淡入前景'),
   empty: localized('No results', '暂无结果'),
@@ -142,6 +142,12 @@ function replayLabel(name: string): string {
 <template>
   <component :is="props.frame ?? MotionPreviewFrame">
     <template #action>
+      <LabSpecimenHeader
+        v-if="!props.frame"
+        class="flex-[1_1_16rem]"
+        :title="localize(pathCopy.visibility, props.locale)"
+        :description="localize(presenceCopy.description, props.locale)"
+      />
       <UiButton
         data-motion-presence-toggle
         size="sm"
@@ -156,32 +162,33 @@ function replayLabel(name: string): string {
       </UiButton>
     </template>
 
-    <UiSurface surface="none" class="playground-specimen-panel grid gap-3">
+    <UiSurface surface="none" class="playground-specimen-panel grid min-w-0 grid-cols-1 gap-4">
       <!-- The profile rewrites the engine's frame variables. Remounting the grid
            on every switch replays the entrance, so the fallback is something the
            reader watches happen instead of a caption to trust. -->
       <div
         v-if="props.inlineControls"
-        class="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
+        class="flex min-w-0 flex-wrap items-center justify-between gap-3"
       >
         <p class="min-w-0 text-caption text-secondary">
           {{ localize(presenceCopy.fallbackHint, props.locale) }}
         </p>
-        <UiSegmentedControl
-          class="justify-self-start md:justify-self-end"
-          data-motion-presence-fallback
-          :aria-label="localize(presenceCopy.fallbackLabel, props.locale)"
-          :options="profileOptions"
-          :model-value="profile"
-          size="sm"
-          surface="auto"
-          @update:model-value="setProfile"
-        />
+        <div class="playground-scroll-strip min-w-0">
+          <UiSegmentedControl
+            data-motion-presence-fallback
+            :aria-label="localize(presenceCopy.fallbackLabel, props.locale)"
+            :options="profileOptions"
+            :model-value="profile"
+            size="sm"
+            surface="auto"
+            @update:model-value="setProfile"
+          />
+        </div>
       </div>
 
       <div
         :key="profile"
-        class="grid gap-4"
+        class="grid min-w-0 grid-cols-1 gap-5"
         :data-neoverse-motion-fallback="profileAttribute"
         data-motion-presence-grid
       >
@@ -189,7 +196,7 @@ function replayLabel(name: string): string {
              because a reader compares them by mechanism, not by preset list. -->
         <section
           v-if="props.category !== 'component'"
-          class="grid gap-2"
+          class="grid min-w-0 grid-cols-1 gap-3"
           data-motion-presence-path="helper"
         >
           <div class="grid gap-1">
@@ -200,12 +207,10 @@ function replayLabel(name: string): string {
               {{ localize(pathCopy.helperHint, props.locale) }}
             </p>
           </div>
-          <div class="grid gap-3 md:grid-cols-3 xl:grid-cols-4">
-            <div v-for="variant in presenceVariants" :key="variant" class="grid gap-2">
+          <div class="presence-presets grid min-w-0 gap-3">
+            <div v-for="variant in presenceVariants" :key="variant" class="grid min-w-0 gap-1">
               <div class="flex min-w-0 items-center justify-between gap-2">
-                <code class="min-w-0 truncate text-code text-secondary">
-                  presence('{{ variant }}')
-                </code>
+                <code class="text-code text-secondary">{{ variant }}</code>
                 <UiIconButton
                   :data-motion-presence-replay-specimen="variant"
                   :label="replayLabel(variant)"
@@ -217,7 +222,7 @@ function replayLabel(name: string): string {
                   <LabIcon name="replay" />
                 </UiIconButton>
               </div>
-              <UiCard class="playground-motion-stage">
+              <UiCard class="playground-motion-stage presence-presets__stage">
                 <Transition :key="replayKey(variant)" appear name="nv">
                   <UiBadge
                     v-if="presenceOn"
@@ -236,7 +241,8 @@ function replayLabel(name: string): string {
 
         <section
           v-if="props.category !== 'helper'"
-          class="grid gap-2 border-t border-subtle pt-4"
+          class="grid min-w-0 grid-cols-1 gap-3"
+          :class="props.category === 'all' && 'border-t border-subtle pt-5'"
           data-motion-presence-path="adapter"
         >
           <div class="grid gap-1">
@@ -247,7 +253,7 @@ function replayLabel(name: string): string {
               {{ localize(pathCopy.adapterHint, props.locale) }}
             </p>
           </div>
-          <fieldset class="m-0 flex flex-wrap gap-1.5 border-0 p-0">
+          <fieldset class="presence-picker m-0 grid min-w-0 gap-2 border-0 p-0">
             <legend class="sr-only">{{ localize(pathCopy.presetPicker, props.locale) }}</legend>
             <UiButton
               v-for="variant in presenceVariants"
@@ -260,11 +266,11 @@ function replayLabel(name: string): string {
               {{ variant }}
             </UiButton>
           </fieldset>
-          <div class="grid gap-3 md:grid-cols-3 xl:grid-cols-4">
-            <div class="grid gap-2">
+          <div class="playground-preview-columns">
+            <div class="grid min-w-0 grid-rows-[auto_1fr] gap-2 self-stretch">
               <div class="flex min-w-0 items-center justify-between gap-2">
-                <code class="min-w-0 truncate text-code text-secondary">
-                  &lt;UiPresence show variant="{{ selectedPreset }}"&gt;
+                <code class="min-w-0 text-code text-secondary">
+                  variant="{{ selectedPreset }}"
                 </code>
                 <UiIconButton
                   :data-motion-presence-replay-specimen="ADAPTER_KEY"
@@ -288,10 +294,13 @@ function replayLabel(name: string): string {
                 </UiPresence>
               </UiCard>
             </div>
-            <div class="grid gap-2 md:col-span-2">
-              <code class="text-code text-secondary">
-                {{ localize(pathCopy.foreground, props.locale) }} · contentReveal
-              </code>
+            <div class="grid min-w-0 grid-rows-[auto_1fr] gap-2 self-stretch">
+              <div class="flex min-h-7 flex-wrap items-center gap-2">
+                <span class="text-label-sm font-label">
+                  {{ localize(pathCopy.foreground, props.locale) }}
+                </span>
+                <code class="text-code text-secondary">contentReveal</code>
+              </div>
               <UiPresence :show="presenceOn" content-reveal data-contract-presence-content>
                 <UiEmptyState
                   :title="localize(pathCopy.empty, props.locale)"
@@ -312,3 +321,17 @@ function replayLabel(name: string): string {
     </UiSurface>
   </component>
 </template>
+
+<style scoped>
+.presence-presets {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+
+.presence-presets__stage {
+  min-block-size: var(--neoverse-space-16);
+}
+
+.presence-picker {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+}
+</style>

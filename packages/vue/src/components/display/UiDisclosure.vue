@@ -32,7 +32,9 @@ function handleToggle(event: Event): void {
     @toggle="handleToggle"
   >
     <summary class="ui-disclosure__summary">
-      <slot name="summary">{{ props.summary }}</slot>
+      <span data-neoverse-size-motion-label="flow">
+        <span><slot name="summary">{{ props.summary }}</slot></span>
+      </span>
     </summary>
     <div class="ui-disclosure__content">
       <slot />

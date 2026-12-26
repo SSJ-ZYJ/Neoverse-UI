@@ -22,11 +22,11 @@ export const familyPages = {
   motion: [
     'foundation-motion',
     'foundation-motion-presence',
-    'foundation-motion-playground',
     'foundation-motion-disclosure',
-    'foundation-motion-declarative',
     'layout-reflow',
+    'foundation-motion-playground',
     'foundation-motion-page',
+    'foundation-motion-declarative',
   ],
   actions: ['controls-button', 'controls-icon-button', 'controls-action'],
   forms: [

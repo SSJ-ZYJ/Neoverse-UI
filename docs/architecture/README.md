@@ -182,8 +182,10 @@ Data can wrap in a narrow column. Place a compact `UiButton` or `UiAction`
 directly in a cell to keep its label on one line.
 
 SegmentedControl keeps its roving tab stop on the checked option while focus
-is outside the group. Text options share the available width and can wrap
-long labels. Set `stretch` to fill the container with equal-width options.
+is outside the group. Text options share the available width and stay on one
+line, using the side padding before clipping. Put long groups in a horizontal
+scroll strip to keep every label readable. Set `stretch` to fill the container
+with equal-width options.
 The thumb glides to each option's width without overshooting it.
 On press, all thumb shapes scale uniformly around their center. The pill
 press token controls both axes. Selection and keyboard interaction remain
@@ -208,6 +210,9 @@ capsules. Tab navigation follows DOM order. For static output, set
 Use `UiSidebar` for vertical navigation.
 
 With `layout="inline"` (default), the icon sits beside the label.
+Pass `compact` to both Dock and its navigation items to collapse the row
+around the icons. The active plate follows the links as their widths change.
+Pass `widthMotionKey` for other label changes such as a language switch.
 Use `layout="stacked"` for bottom navigation. Each `UiNavigationItem` shows
 its icon above its label, and a single plate marks the current item without
 an underline. Keep the label visible by leaving the item's `compact` off.
@@ -477,7 +482,9 @@ mobile-first breakpoints before hydration and after resize.
 - UiStack accepts a direction of row or column (defaulting to column) plus
   responsive `align`, `justify`, and `wrap` (`nowrap`, `wrap`, `wrap-reverse`).
   Both UiGrid and UiStack accept gap as a space token from 0 through 32,
-  defaulting to token 4. Responsive objects accept `base`, `sm`, `md`, `lg`,
+  defaulting to token 4. Add `data-density` to opt a group into spatial gap
+  transitions when switching density. Reduced motion keeps the change instant.
+  Responsive objects accept `base`, `sm`, `md`, `lg`,
   `xl`, and `2xl`; missing keys retain the previous value and unknown keys are
   rejected.
 - UiContainer accepts the shared width roles sm through 2xl, reading, wide or
@@ -788,8 +795,8 @@ and Action preview sessions let the Inspector switch corners without adding
 a corner prop to their public API.
 
 Discrete appearance choices in the Inspector use Motion's live region fade; no
-snapshot can cover the shell or Inspector. Live geometry changes, such as
-Divider label alignment, use the component's spatial motion instead. Reduced
+snapshot can cover the shell or Inspector. Compact layout, density and Divider
+label alignment use the component's spatial motion instead of fading the preview. Reduced
 motion applies both kinds of edit without a visible transition.
 
 A focused specimen exposes a move handle in the stage header: drag it, or use the arrow keys with Shift for a larger step, to place the component anywhere inside the stage; Home or a double-click recenters it. Movement translates the preview directly, so it never joins the specimen's tab order, never wraps the component in a shrink-to-fit container, and never creates a backdrop root around nested Aurora Glass. The isolated `/frame` route paints its comparison stages with the same optical field, so a specimen keeps one backdrop language between the shell and its isolated render.
@@ -962,8 +969,8 @@ their configuration changes.
 Modes are controlled by the focused composition session; the isolated scenes
 use their default configuration and own their mode locally without an
 Inspector. Project Card binds one value to its percent label and `UiProgress`.
-Compact layouts use token spacing and the same component sizes. The padding
-transition uses the spatial motion role and is disabled when reduced motion is
+Compact layouts use token spacing and the same component sizes. Padding and
+gap transitions use the spatial motion role and are disabled when reduced motion is
 requested.
 
 Composition scenes compose public components and shared primitives instead of
@@ -994,8 +1001,10 @@ Changing the shell language fades the outgoing snapshot over the live UI with
 the `state` role. The live UI keeps its DOM, focus, route, and specimen session.
 The outgoing capture excludes the viewport Glass canvases, as the theme
 transition does.
-Without the View Transition API or with reduced motion, the copy changes
-immediately.
+A `data-neoverse-locale-group` row joins the same update: retained children
+resize together and reconcile remaining position changes on the `spatial`
+role. Without the View Transition API the copy changes immediately but the row
+still moves. Reduced motion skips both effects.
 
 The shell, isolated frame, and React Runtime Fixture animate the width and
 height of existing controls when DOM updates change their natural size. This
@@ -1006,6 +1015,9 @@ native resize gestures, and viewport resizing are not animated.
 Language changes use the same size motion beneath the outgoing snapshot.
 Compact labels, including StatusIndicator labels during Inspector status changes,
 stay on one line and reveal their full text as space becomes available.
+Language and compact-mode changes use the same clipping behavior: no
+intermediate ellipsis, separate label fade or extra copy. The page crossfade
+is independent of this label treatment.
 Intentional multiline Explorer labels are not constrained. The overview hero's
 glass sample is also a size-motion target: translation changes its copy length,
 so its height animates on the `spatial` role instead of jumping between layouts.
@@ -1020,6 +1032,10 @@ navigation containers, and inline overlay triggers, so observers can watch one
 marker selector instead of an enumerated list of component classes. Compact-label
 locking scopes to each label's owning target (`label.closest(targets) === element`),
 so resizing an outer card or surface never clips descendant control labels.
+Wrapping text uses `data-neoverse-size-motion-label="flow"` to retain its
+destination line breaks while the viewport expands or contracts. A scrollport
+can mark its single inner box with `data-neoverse-size-motion-label="content"`
+to keep the destination layout without animating individual cells.
 Layout-only `UiSurface surface="none"` containers omit the marker unless
 opted in, and scoped owners such as `UiTerminalSurface` explicitly opt out of
 root surface tracking. The shell group excludes marked elements owned by
@@ -1036,14 +1052,11 @@ ControlSurface and inline Dock also transition their `scale` through shared CSS 
 consumer applications. The zoom transition is disabled when reduced motion
 is requested.
 
-The Motion Page transitions page (`foundation-motion-playground`) exposes the live
-theme reveal and crossfade side by side, the language crossfade with the layout
-width motion on the brand, navigation, and preference boxes, and a shared size
-control for a text button and an icon button. The width group stacks its boxes
-below the `md` breakpoint so a width change cannot switch the flex-wrap row
-count mid-animation. It runs in the shell and
-isolated frame. Appearance changes in the isolated frame do not overwrite
-shell preferences.
+The Transitions specimen (`foundation-motion-playground`) compares the theme
+reveal and crossfade, groups the brand, navigation and preference boxes into a
+single language transition, resizes text and icon buttons together and demonstrates
+horizontal edge scrolling. It runs in the shell and isolated frame. Appearance
+changes in the isolated frame do not overwrite shell preferences.
 
 Navigation fades the Stage heading with the `state` role and gives the focused
 specimen a short `spatial` offset. Route changes do not snapshot the Stage
@@ -1086,7 +1099,9 @@ feathered circular mask follows a 640ms symmetric curve. Pointer and keyboard
 activation use the same origin. `?theme-motion=fade` selects the original toolbar
 crossfade, also used for changes without a control origin. If view
 transitions are unavailable, the theme uses the existing token color
-transition. Reduced motion applies the palette immediately. The outgoing
+transition. `data-neoverse-system-theme-motion` enables this transition before
+a system palette change reaches JavaScript. Reduced motion applies the
+palette immediately. The outgoing
 snapshot does not block pointer input. A new appearance request interrupts the
 previous effect without dropping its pending preference update.
 When switching back between the two palettes during a reveal or fade, the

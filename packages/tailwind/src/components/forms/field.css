@@ -382,8 +382,19 @@
 
   .ui-field__label-row {
     display: flex;
+    min-width: 0;
     align-items: baseline;
     gap: var(--neoverse-field-label-gap);
+  }
+
+  .ui-field__label-content {
+    display: block;
+  }
+
+  .ui-field__label,
+  .ui-field__description {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .ui-field__label {

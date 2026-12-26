@@ -616,9 +616,31 @@ test('the docs navigation sidebar owns its width transition without separate ite
     const button = el.querySelector('button');
     if (!button) throw new Error('Missing sidebar toggle');
     button.click();
-    // Observe the first style flush, before a duplicated WAAPI width tween could settle.
-    await new Promise<void>((done) => requestAnimationFrame(() => done()));
+    const frame = Promise.withResolvers<number>();
+    requestAnimationFrame(frame.resolve);
+    await frame.promise;
+    const label = el.querySelector('.ui-navigation-item--active .ui-navigation-item__label');
+    if (!label) throw new Error('Missing active navigation label');
+    const rail = el
+      .getAnimations()
+      .find(
+        (entry) =>
+          entry instanceof CSSTransition && /^(inline-size|width)$/.test(entry.transitionProperty),
+      );
+    if (!rail?.effect) throw new Error('Missing sidebar width transition');
+    rail.pause();
+    rail.currentTime = Number(rail.effect.getTiming().duration) / 4;
+    const style = getComputedStyle(label);
+    const clip = {
+      opacity: style.opacity,
+      textOverflow: style.textOverflow,
+      fading: label
+        .getAnimations()
+        .some((entry) => entry instanceof CSSTransition && entry.transitionProperty === 'opacity'),
+    };
+    rail.play();
     return {
+      clip,
       property: getComputedStyle(el).transitionProperty,
       duplicateItemTweens: el.getAnimations({ subtree: true }).filter((animation) => {
         const effect = animation.effect;
@@ -632,6 +654,7 @@ test('the docs navigation sidebar owns its width transition without separate ite
     };
   });
   expect(motion.property).toBe('inline-size');
+  expect(motion.clip).toEqual({ opacity: '1', textOverflow: 'clip', fading: false });
   expect(motion.duplicateItemTweens).toBe(0);
   await expect(toggle).toHaveCount(0);
   await expect(sidebar.getByRole('button', { name: 'Expand navigation' })).toHaveAttribute(

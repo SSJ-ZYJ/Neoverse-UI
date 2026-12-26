@@ -29,6 +29,7 @@ const descriptionId = `${useId()}-empty-state-description`;
       v-if="$slots.icon"
       class="ui-empty-state__icon"
       aria-hidden="true"
+      data-neoverse-size-motion
       data-neoverse-content-reveal
     >
       <slot name="icon" />

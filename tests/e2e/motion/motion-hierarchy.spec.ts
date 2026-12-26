@@ -1,6 +1,6 @@
 import { expect, test } from '../../support/e2e';
 import { requireViewTransition } from '../../support/motion';
-import { usesDrawers } from '../../support/playground';
+import { compactToolbar, switchToChinese, usesDrawers } from '../../support/playground';
 
 test.describe('motion hierarchy and distinct surfaces', () => {
   test('distinct surface transitions cross-composite without enter delay gaps and run inline on the page stage', async ({
@@ -124,6 +124,227 @@ test.describe('motion hierarchy and distinct surfaces', () => {
     await expect(card).not.toHaveAttribute('data-motion-page-card', previous ?? '');
     await expect(root).not.toHaveAttribute('data-neoverse-view-transitioning');
     await expect(stage).not.toHaveAttribute('data-neoverse-page-target');
+  });
+
+  test('without snapshots a language group moves together and can reverse before settling', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(document, 'startViewTransition', { value: undefined });
+    });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/frame?theme=light&lang=zh#foundation-motion-playground');
+    const stage = page.locator('[data-motion-width-stage]');
+    await expect(stage).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const result = await stage.evaluate(async (group) => {
+      const target = group.querySelector<HTMLElement>('[data-motion-width-target]');
+      const toggle = document.querySelector<HTMLButtonElement>('[data-motion-locale]');
+      if (!target || !toggle) throw new Error('Missing language controls');
+      const width = () => target.getBoundingClientRect().width;
+      const change = async () => {
+        toggle.click();
+        const frame = Promise.withResolvers<number>();
+        requestAnimationFrame(frame.resolve);
+        await frame.promise;
+        const animation = target
+          .getAnimations()
+          .find(
+            (entry) =>
+              entry.effect instanceof KeyframeEffect &&
+              entry.effect.getKeyframes().some((frame) => 'width' in frame),
+          );
+        if (!animation?.effect) throw new Error('Translated box skipped width motion');
+        animation.pause();
+        return animation;
+      };
+      const start = width();
+      const forward = await change();
+      forward.currentTime = Number(forward.effect?.getComputedTiming().endTime) / 3;
+      const middle = width();
+      const labels = Array.from(group.querySelectorAll('.ui-navigation-item__label'), (label) => {
+        const style = getComputedStyle(label);
+        return [style.whiteSpace, style.textOverflow, style.opacity];
+      });
+      const backward = await change();
+      backward.currentTime = 0;
+      const reversed = width();
+      backward.finish();
+      await backward.finished;
+      return { start, middle, reversed, end: width(), labels };
+    });
+    expect(result.labels.length).toBeGreaterThan(0);
+    for (const label of result.labels) expect(label).toEqual(['nowrap', 'clip', '1']);
+    expect(result.middle).toBeGreaterThan(result.start + 1);
+    expect(Math.abs(result.reversed - result.middle)).toBeLessThan(1);
+    expect(Math.abs(result.end - result.start)).toBeLessThan(1);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.locator('[data-motion-locale]').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    expect(
+      await stage.evaluate((group) =>
+        Array.from(group.children).some((element) =>
+          element
+            .getAnimations()
+            .some(
+              (entry) =>
+                entry.effect instanceof KeyframeEffect &&
+                entry.effect.getKeyframes().some((frame) => 'width' in frame),
+            ),
+        ),
+      ),
+    ).toBe(false);
+  });
+
+  test('translated controls stay on one line through the last width change in either direction', async ({
+    page,
+  }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?lang=zh&theme=light&fps=0#foundation-motion-page');
+    const category = page.locator('[data-motion-page-category]');
+    await expect(category).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    for (const locale of ['en', 'zh-CN']) {
+      const trigger =
+        testInfo.project.name === 'mobile'
+          ? page.locator('[data-playground-theme-control="cycle"] + button')
+          : page
+              .locator('[data-neoverse-layout-handoff="toolbar-language"] [role="radio"]')
+              .nth(locale === 'en' ? 0 : 1);
+      const result = await trigger.evaluate(async (button, lang) => {
+        const groups = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            '[data-playground-material-control="segments"], #foundation-motion-page [data-variant="text"]',
+          ),
+        ).filter((group) => group.offsetWidth);
+        const labels = groups.flatMap((group) =>
+          Array.from(group.querySelectorAll<HTMLElement>('.ui-segmented-control__label')),
+        );
+        const range = document.createRange();
+        const wrapped = new Set<string>();
+        const initial = groups.map((group) => group.offsetHeight);
+        let heightChanged = false;
+        if (!(button instanceof HTMLButtonElement)) throw new Error('Missing language toggle');
+        button.click();
+        do {
+          await new Promise(requestAnimationFrame);
+          if (groups.some((group, i) => group.offsetHeight !== initial[i])) heightChanged = true;
+          for (const label of labels) {
+            range.selectNodeContents(label);
+            const rects = range.getClientRects();
+            const first = rects[0];
+            if (first && Array.from(rects).some((rect) => rect.top >= first.bottom)) {
+              wrapped.add(label.textContent);
+            }
+          }
+        } while (
+          document.documentElement.lang !== lang ||
+          groups.some((group) =>
+            group
+              .getAnimations({ subtree: true })
+              .some(
+                ({ effect }) =>
+                  effect instanceof KeyframeEffect &&
+                  effect.getKeyframes().some((key) => 'width' in key),
+              ),
+          )
+        );
+        return {
+          wrapped: [...wrapped],
+          heightChanged,
+          clipped: labels
+            .filter((label) => label.scrollWidth > label.clientWidth + 1)
+            .map((label) => label.textContent),
+        };
+      }, locale);
+      expect(result).toEqual({ wrapped: [], heightChanged: false, clipped: [] });
+    }
+  });
+
+  test('system palette changes use live colors and stop immediately for reduced motion', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+    await page.goto('/?theme=system&fps=0#foundation-motion-playground');
+    await expect(page.locator('[data-motion-theme-reveal]')).toBeVisible();
+    const root = page.locator('html');
+    const color = () =>
+      root.evaluate((node) =>
+        getComputedStyle(node).getPropertyValue('--neoverse-color-surface-canvas'),
+      );
+    const light = await color();
+    await page.emulateMedia({ colorScheme: 'dark' });
+    const intermediate = await root.evaluate((node) => {
+      const transition = node
+        .getAnimations()
+        .find(
+          (entry) =>
+            entry instanceof CSSTransition &&
+            entry.transitionProperty === '--neoverse-color-surface-canvas',
+        );
+      if (!transition?.effect) throw new Error('The canvas palette jumped to its destination');
+      transition.pause();
+      transition.currentTime = Number(transition.effect.getTiming().duration) / 3;
+      return getComputedStyle(node).getPropertyValue('--neoverse-color-surface-canvas');
+    });
+    expect(intermediate).not.toBe(light);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(root).toHaveCSS('transition-duration', '0s');
+    await expect.poll(color).not.toBe(intermediate);
+    expect(await color()).not.toBe(light);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect.poll(color).toBe(light);
+    await expect(root).toHaveCSS('transition-duration', '0s');
+  });
+
+  test('the active marker follows a translated control without a second flight', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?lang=en&material=solid&fps=0#controls-surface');
+    const surface = page.locator('#controls-surface .ui-control-surface');
+    await expect(surface.locator('.ui-control-surface__indicator')).toHaveAttribute(
+      'data-ready',
+      'true',
+    );
+    await page.evaluate(() => document.fonts.ready);
+    const [offset] = await Promise.all([
+      surface.evaluate(async (group) => {
+        const link = group.querySelector('.ui-navigation-item--active');
+        const marker = link?.querySelector('.ui-navigation-item__indicator');
+        const indicator = group.querySelector('.ui-control-surface__indicator');
+        if (!link || !marker || !indicator) throw new Error('Missing active destination');
+        const measured = Promise.withResolvers<number>();
+        const onResize = () => {
+          const width = link
+            .getAnimations()
+            .find(
+              (entry) =>
+                entry.effect instanceof KeyframeEffect &&
+                entry.effect.getKeyframes().some((frame) => 'width' in frame),
+            );
+          if (!width?.effect) return;
+          document.removeEventListener('neoverse-motion-start', onResize);
+          width.pause();
+          width.currentTime = Number(width.effect.getTiming().duration) / 2;
+          const observer = new ResizeObserver(() => {
+            observer.disconnect();
+            measured.resolve(
+              Math.abs(
+                marker.getBoundingClientRect().left - indicator.getBoundingClientRect().left,
+              ),
+            );
+            width.finish();
+          });
+          observer.observe(link);
+        };
+        document.addEventListener('neoverse-motion-start', onResize);
+        return measured.promise;
+      }),
+      switchToChinese(page, compactToolbar(page)),
+    ]);
+    expect(offset).toBeLessThan(1);
   });
 
   test('without snapshots each page preset animates the new surface and releases it', async ({

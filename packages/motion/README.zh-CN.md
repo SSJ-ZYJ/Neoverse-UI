@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 9f69ba62747680f97a2d0a5cca798457938da4afed356ff684f8e77a09f4ae81 -->
+<!-- Source-SHA256: 7d1a72edeb6b11d964d4ab842369cd225913cda441c909f45d0ec44adc49f3f9 -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -86,12 +86,12 @@ animateLayoutWidths(samples);
 - 只采样具有客户端矩形的盒子，因此隐藏断点或已脱离文档的节点不会成为动画目标。
 - 所有自然终点都在第一个动画开始前解析完成。为一个盒子做动画会改变周围网格，否则会歪曲后续盒子的终点读取。
 - 动画写成 `spatial` 角色上的 `width` 关键帧对，并在结束时释放填充，使每个盒子回到自动尺寸。
-- **变宽**的盒子在宽度追赶期间保持其替换文案在一行：内联应用 `white-space: nowrap` 与 `overflow: clip`，在运行结束或取消时移除。缺少这一锁定，新的更长文案会在仍然狭窄的盒子内换行，抬高高度并移动周围布局，直到动画结束。变窄的盒子不做处理。
+- 无论伸缩，带 `data-neoverse-size-motion-label` 的紧凑标签都保持单行，随可用宽度裁切和展开文字，不显示省略号，也不单独淡隐。只裁切标签，不裁切控件焦点环或材质。不含标记标签的普通容器在变宽时临时禁止换行并裁切溢出内容，动画完成或取消时恢复。
 - 宽度未变化（在 `tolerance` 内，默认 0.5px）的盒子保持不变。运行期间再次调用 `animateLayoutWidths` 会从已到达的帧继续，因为捕获宽度是从动画样式读取的。
 - 减少动效、缺少时长变量或没有 Web Animations API 时，解析为无动画并使用自然宽度。
 - 终点从渲染布局测量，因此消费项目必须在测量前等待字体加载完成（`document.fonts.ready`）——更新期间的字体切换会在动画开始后改变自然宽度。
 
-`captureLayoutWidths` 与 `animateLayoutWidths` 与框架无关；Vue 适配为 `@neoverse-ui/vue` 的 `useLayoutWidthMotion`。Design Lab 的「切换动效」样例（`foundation-motion-playground`）展示了语言切换下的结果。
+`captureLayoutWidths` 与 `animateLayoutWidths` 与框架无关；Vue 适配为 `@neoverse-ui/vue` 的 `useLayoutWidthMotion`。切换语言时使用[语言动效组](#外观与控件尺寸动效)，无需另设宽度监听。
 
 ## 局部布局重排
 
@@ -183,7 +183,15 @@ await animateAppearanceChange(
   },
 );
 
-await animateAppearanceChange(() => renderLocale('en'), { kind: 'locale' });
+// 在控件行上一次性设置标记，也可以直接写在模板中。
+toolbar.setAttribute('data-neoverse-locale-group', '');
+await animateAppearanceChange(
+  () => {
+    document.documentElement.lang = 'en';
+    return renderLocale('en');
+  },
+  { kind: 'locale' },
+);
 
 // Mark the descendants to animate with `data-neoverse-size-motion`.
 const detach = attachLayoutSizeMotion(controlGroup);
@@ -191,12 +199,17 @@ const detach = attachLayoutSizeMotion(controlGroup);
 ```
 
 - `theme-reveal` 从触发控件中心开始羽化扩散，键盘触发也使用相同中心。`theme-fade` 保留原来的淡入淡出；缺少有效起点或无法播放遮罩动效时，也回退到淡入淡出。扩散时长与羽化宽度分别由 `--neoverse-motion-theme-reveal-duration`、`--neoverse-motion-theme-reveal-feather` 控制。
+  在 `<html>` 上添加 `data-neoverse-system-theme-motion`，系统配色变化时，CSS 会在媒体查询通知 JavaScript 前开始过渡已注册的颜色。显式设置的 `data-theme` 或正在播放的外观快照优先。不支持 View Transition 时，两种主题预设也使用这些颜色过渡。
 - 外观动效只播放旧界面的快照，下方实时界面仍可点击。新的切换请求会打断当前动效，不排队，也不会丢失之前的 DOM 更新。
   每次切换传入 `theme.current` 和 `theme.next`，使用解析后的配色标识。切回被快照覆盖的配色时，动画从当前进度原地反向，不重拍快照。控件可立即显示最新选择；反向收尾时，等快照重新盖住实时页面，再由回调应用目标配色。回调只负责应用配色。
   主题配色由快照统一过渡。回调新触发的颜色和阴影过渡会在实时页面露出前到达终点；已在运行的效果和布局动效不受影响。
-- `locale` 让旧界面淡出，露出更新后的界面。在同一渲染批次更新文案和 `document.documentElement.lang`；Vue 回调返回 `nextTick()`，React 在回调内通过 `flushSync` 提交状态。减少动效时直接更新；不支持 View Transition 时，主题回退到令牌颜色过渡，语言直接更新。
+- `locale` 按 `state` 角色让旧快照与新界面交叉淡化。在同一渲染批次更新文案和 `document.documentElement.lang`；Vue 回调返回 `nextTick()`，React 在回调内通过 `flushSync` 提交状态。
+  在控件行上标记 `data-neoverse-locale-group`（`localeGroupAttribute`），直接子元素就会按 `spatial` 角色同步调整宽度与位置。保留原节点，用 `data-neoverse-layout-static` 排除单个子元素。宽度变化自然带动相邻元素，只有剩余位移才通过局部布局重排补齐，并沿用玻璃与浮层排除规则。不要标记需要换行的段落，也不要为同一行另设宽度监听。
+  连续切换从当前显示的位置和宽度接续。返回的 Promise 会等待快照和组内布局动效结束。不支持 View Transition 时仍保留布局动效，启用减少动效时则全部立即完成。
 - `attachLayoutSizeMotion` 对同一个元素的实际宽度和高度做动画。默认只观察带 `data-neoverse-size-motion` 的后代，跳过由容器或文本决定尺寸的侧栏导航项和换行导航项。可用 `targets` 替换默认选择范围，用 `exclude` 排除匹配的子树。默认观察内容更新及 `class`、`style`、`hidden`、`data-size`、`data-scale`、`data-density`、`data-compact`、`data-variant`、`data-surface`、`data-empty-state-variant` 和 `data-orientation`。`attributes` 替换默认属性列表。设置 `rootAttributesOnly: true` 仅观察根元素的指定属性，例如终端展开动画与流式输出相互独立时。卸载时解除观察；初次挂载、视口变化和原生拖拽缩放不播放动画。显式 `zoom` 档位可按 `spatial` 角色过渡。
-  紧凑标签可标记 `data-neoverse-size-motion-label`，也可用 `singleLineLabels` 指定选择器。控件尺寸或语言变化时，标签保持单行，只暂时裁切尚未容纳的文字。标签锁定只作用域各自最近的目标元素（`label.closest(targets) === element`），外层卡片或表面高度变化不会锁定未改尺寸的子控件标签；动画结束后按正常字号完整显示，不为其他译文占位。描述等本应换行的内容不要标记。没有紧凑标签的容器可设置 `singleLineLabels: false`。动画期间暂停尺寸观察，释放动画填充后恢复。折叠动画重复请求当前目标时复用正在运行的动画，直接更新状态时跳过布局测量。
+  紧凑标签可标记 `data-neoverse-size-motion-label`，也可用 `singleLineLabels` 指定选择器。控件尺寸或语言变化时，标签保持单行，只暂时裁切尚未容纳的文字。每个标签只由最近的目标元素（`label.closest(targets) === element`）控制，外层卡片或表面高度变化不会锁定未改尺寸的子控件标签；动画结束后按正常字号完整显示，不为其他译文占位。
+  描述等允许换行的内容，在可收缩的块级元素或弹性、网格布局项上标记 `data-neoverse-size-motion-label="flow"`。内部直接放一段文字，或用一个子元素包住富文本。文字按目标宽度排版，只裁切暂时放不下的部分。若外层滚动容器已经负责裁切，则在内部盒子（如表格）上标记 `data-neoverse-size-motion-label="content"`。`animateLayoutWidths` 与 `attachLayoutSizeMotion` 都支持这两种模式，仅在宽度变化时生效，结束或取消时释放。
+  设置 `singleLineLabels: false` 可跳过标签查找。动画期间暂停尺寸观察，释放动画填充后恢复。折叠动画重复请求当前目标时复用正在运行的动画，直接更新状态时跳过布局测量。
 
 ### 避免双语控件换行
 

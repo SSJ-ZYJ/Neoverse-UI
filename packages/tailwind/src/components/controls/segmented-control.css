@@ -51,17 +51,21 @@
     gap: var(--neoverse-control-segmented-gap);
   }
 
-  /* Text tracks share the available width when a toolbar shrinks. Keep the
-     compact height until a translated label actually needs a second line. */
+  /* The track can shrink; its labels never change the row height. */
   .ui-segmented-control[data-variant='text'] .ui-segmented-control__options {
     flex: 1 1 auto;
   }
 
-  .ui-segmented-control[data-variant='text'] .ui-segmented-control__option {
-    height: auto;
-    min-height: var(--neoverse-control-segmented-option-height-sm);
-    white-space: normal;
-    overflow-wrap: anywhere;
+  /* Grid places the unmeasured thumb in its exact SSR column. Once the
+     thumb uses track coordinates, shrink by content width rather than
+     assigning a long translation the same space as a short neighbour. */
+  .ui-segmented-control[data-variant='text']:not(.ui-segmented-control--stretch)
+    .ui-segmented-control__options:not(:has(.ui-segmented-control__slider:not([data-ready]))) {
+    display: flex;
+
+    & > .ui-segmented-control__option {
+      flex: 1 1 auto;
+    }
   }
 
   .ui-segmented-control:is([data-variant='icon'], [data-variant='language'])
@@ -270,6 +274,21 @@
   .ui-segmented-control__label {
     min-width: 0;
     max-width: 100%;
+    overflow: clip;
+  }
+
+  .ui-segmented-control[data-variant='text'] .ui-segmented-control__label {
+    /* Use available padding before clipping a constrained label. */
+    flex: none;
+    max-width: calc(
+      100% +
+      2 *
+      max(
+        var(--neoverse-space-0),
+        var(--neoverse-control-segmented-option-padding-inline-sm) -
+        var(--neoverse-space-1)
+      )
+    );
   }
 
   .ui-segmented-control[data-variant='language'] .ui-segmented-control__option {

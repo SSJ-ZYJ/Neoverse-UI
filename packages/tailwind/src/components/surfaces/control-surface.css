@@ -17,6 +17,15 @@
         var(--neoverse-motion-spatial-easing);
       transition: var(--neoverse-control-surface-scale-transition);
     }
+
+    .ui-control-surface__group--primary:has(> .ui-navigation-item) {
+      transition: gap var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing);
+    }
+
+    .ui-control-surface__group--trailing .ui-segmented-control__label {
+      transition: font-size var(--neoverse-motion-spatial-duration)
+        var(--neoverse-motion-spatial-easing);
+    }
   }
 
   .ui-control-surface[data-surface='none'] {

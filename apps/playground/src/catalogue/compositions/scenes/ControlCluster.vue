@@ -44,7 +44,10 @@ function selectMode(value: string): void {
     :data-compact="configuration.compact || undefined"
     data-composition-surface
   >
-    <UiStack :gap="configuration.compact ? 2 : 3">
+    <UiStack
+      :gap="configuration.compact ? 2 : 3"
+      :data-density="configuration.compact ? 'compact' : 'comfortable'"
+    >
       <UiStack direction="row" :gap="2" class="flex-wrap items-start justify-between">
         <UiStack :gap="1">
           <p class="text-caption text-muted">Neoverse UI</p>

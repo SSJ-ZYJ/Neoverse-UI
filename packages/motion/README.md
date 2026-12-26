@@ -129,12 +129,11 @@ The two phases are required: the natural width only exists after the update.
   read for the boxes that follow.
 - The animation is written as a `width` keyframe pair on the `spatial` role and
   releases its fill when it ends, so each box returns to automatic sizing.
-- Boxes that **grow** keep their replacement copy on one line while the width
-  catches up: `white-space: nowrap` and `overflow: clip` are applied inline,
-  then removed at the end of the run or on cancellation. Without this lock the
-  new, longer copy wraps inside the still-narrow box, raising its height and
-  shifting the surrounding layout until the animation finishes. Shrinking boxes
-  are left untouched.
+- In either direction, compact labels marked `data-neoverse-size-motion-label`
+  reveal only the text that fits. They stay on one line with no ellipsis or
+  independent fade. The label clips, not the control's focus ring or material.
+  For plain boxes without marked labels, expanding copy gets a temporary
+  no-wrap and clip lock on the box itself. Finishing or canceling releases it.
 - A box whose width did not change (within `tolerance`, 0.5px by default) is left
   alone. Calling `animateLayoutWidths` again during a run continues from the frame
   it reached, because the captured width is read from the animated style.
@@ -145,9 +144,9 @@ The two phases are required: the natural width only exists after the update.
   during the update changes the natural width after the animation has started.
 
 `captureLayoutWidths` and `animateLayoutWidths` are framework-agnostic; the Vue
-adapter is `useLayoutWidthMotion` from `@neoverse-ui/vue`. The Design Lab's
-Transitions specimen (`foundation-motion-playground`) shows the result on a
-language switch.
+adapter is `useLayoutWidthMotion` from `@neoverse-ui/vue`. For language changes,
+use the [locale group](#appearance-and-control-size-transitions) instead of
+installing a separate width watcher.
 
 ## Scoped layout reflow
 
@@ -297,8 +296,13 @@ await animateAppearanceChange(
   },
 );
 
+// Mark a compact row once, or put data-neoverse-locale-group in its markup.
+toolbar.setAttribute('data-neoverse-locale-group', '');
 await animateAppearanceChange(
-  () => renderLocale('en'), // Update the UI and documentElement.lang together.
+  () => {
+    document.documentElement.lang = 'en';
+    return renderLocale('en');
+  },
   { kind: 'locale' },
 );
 
@@ -312,6 +316,10 @@ const detach = attachLayoutSizeMotion(controlGroup);
   when a usable origin or animated mask is unavailable. The reveal duration and
   feather width are `--neoverse-motion-theme-reveal-duration` and
   `--neoverse-motion-theme-reveal-feather`.
+  Add `data-neoverse-system-theme-motion` to `<html>` to transition registered
+  colors when the OS palette changes. CSS handles this before the media query
+  notifies JavaScript. An explicit `data-theme` or an active appearance snapshot
+  takes precedence. Both theme presets also use these colors without View Transitions.
 - Appearance motion animates only an outgoing snapshot; the live incoming DOM
   stays clickable beneath it. A new appearance request interrupts the current
   effect rather than queuing, without dropping the earlier DOM update.
@@ -325,12 +333,18 @@ const detach = attachLayoutSizeMotion(controlGroup);
   The snapshot owns the palette interpolation. Color and shadow transitions
   started by the callback commit to their end values before the live page is
   revealed; existing effects and layout motion keep running.
-- `locale` fades the outgoing view over the updated UI. Set the new content and
-  `document.documentElement.lang` in the same render batch. In Vue, return
-  `nextTick()` after the state update. In React, commit the update with
-  `flushSync` inside the callback. With reduced motion, updates apply immediately;
-  without View Transitions, the theme falls back to a token color transition
-  and the language updates directly.
+- `locale` crossfades the outgoing snapshot over the updated UI on the `state`
+  role. Set the content and `document.documentElement.lang` in the same render
+  batch. In Vue return `nextTick()`; in React commit with `flushSync`.
+  `data-neoverse-locale-group` (`localeGroupAttribute`) opts a row's direct
+  children into synchronized width and placement motion on the `spatial` role.
+  Keep these boxes mounted and use `data-neoverse-layout-static` to opt one out.
+  Widths move flow siblings naturally; only residual offsets use
+  [scoped layout reflow](#scoped-layout-reflow), with its Glass and overlay exclusions.
+  Avoid marking wrapping paragraphs or applying a second width watcher to the row.
+  A second language change continues from the displayed geometry. The returned
+  promise waits for the snapshot and grouped layout. Without View Transitions
+  the layout still moves; reduced motion applies the whole change immediately.
 - `attachLayoutSizeMotion` animates the actual `width` and `height` of the same
   elements. By default it skips Sidebar navigation items and wrapping navigation
   rows: their container or text owns the size. Use `targets` to replace the
@@ -351,8 +365,17 @@ const detach = attachLayoutSizeMotion(controlGroup);
   (`label.closest(targets) === element`), so an outer card or surface resize
   never locks labels inside nested child controls that did not resize. The label
   uses its normal typography and full text at rest without reserving space for
-  other translations. Do not mark content intended to wrap, such as a description.
-  Set `singleLineLabels: false` for containers with no compact labels. Size
+  other translations.
+  For descriptions and other wrapping text, use
+  `data-neoverse-size-motion-label="flow"` on a shrinkable block or flex/grid
+  item. Put one text run inside it, or wrap rich inline content in a single
+  child. The viewport clips a column measured at its destination width, so
+  line breaks stay natural even while the parent is narrower.
+  For a scrollport, put `data-neoverse-size-motion-label="content"` on the
+  inner box (for example a table). The scrollport already clips it.
+  Both modes work with `animateLayoutWidths` and `attachLayoutSizeMotion`.
+  They apply only to width changes and release on finish or cancellation.
+  Set `singleLineLabels: false` to skip label discovery. Size
   observation pauses during the animation and resumes after the fill is released.
   Disclosure calls that repeat the active target reuse the current run; direct
   state updates skip layout measurements.

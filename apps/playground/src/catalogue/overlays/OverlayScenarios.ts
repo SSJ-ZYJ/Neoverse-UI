@@ -252,7 +252,7 @@ export const DialogPreview = defineComponent(
             'div',
             {
               class:
-                'mx-auto grid w-fit max-w-full auto-rows-fr grid-cols-1 gap-2 @xs:grid-cols-2 @3xl:grid-cols-4',
+                'mx-auto grid w-fit max-w-full auto-rows-fr grid-cols-1 gap-2 @md:grid-cols-2 @3xl:grid-cols-4',
             },
             [
               h(

@@ -31,7 +31,12 @@ export function UiEmptyState({
       aria-describedby={description ? `${id}-description` : undefined}
     >
       {icon != null && (
-        <div className="ui-empty-state__icon" aria-hidden="true" data-neoverse-content-reveal="">
+        <div
+          className="ui-empty-state__icon"
+          aria-hidden="true"
+          data-neoverse-size-motion=""
+          data-neoverse-content-reveal=""
+        >
           {icon}
         </div>
       )}

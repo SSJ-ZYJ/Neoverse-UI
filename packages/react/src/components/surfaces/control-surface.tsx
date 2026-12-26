@@ -33,12 +33,13 @@ type ControlSurfaceCompositionProps = UiControlSurfaceProps & {
   surfaceRole?: SurfaceRole;
   /** Move the active item background with the shared indicator in Dock. */
   navigationSelection?: boolean;
-  navigationWidthKey?: string | number | undefined;
+  /** Boolean density keys cannot collide with a caller's string or number label key. */
+  navigationWidthKey?: string | number | boolean | undefined;
 };
 
 type DockWidthProps = {
   group: RefObject<HTMLDivElement | null>;
-  motionKey: string | number;
+  motionKey: NonNullable<ControlSurfaceCompositionProps['navigationWidthKey']>;
 };
 
 // Only the snapshot lifecycle can sample the previous committed DOM before React edits labels.

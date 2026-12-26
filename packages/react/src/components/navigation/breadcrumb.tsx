@@ -55,7 +55,7 @@ export function UiBreadcrumb({
               </span>
             ) : item.href !== undefined ? (
               <a className="ui-breadcrumb__link" href={item.href} title={item.label}>
-                {item.label}
+                <span className="ui-breadcrumb__label">{item.label}</span>
               </a>
             ) : (
               <span className="ui-breadcrumb__label" title={item.label}>

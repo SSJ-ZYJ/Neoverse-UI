@@ -24,7 +24,12 @@ const forwardedAttrs = computed(() => {
 
 <template>
   <div class="ui-table-region" data-ui-table-region data-neoverse-size-motion>
-    <table v-bind="forwardedAttrs" :class="[classes, attrs.class]" :style="attrs.style">
+    <table
+      v-bind="forwardedAttrs"
+      :class="[classes, attrs.class]"
+      :style="attrs.style"
+      data-neoverse-size-motion-label="content"
+    >
       <caption v-if="props.caption || $slots.caption" class="ui-table__caption">
         <slot name="caption">{{ props.caption }}</slot>
       </caption>

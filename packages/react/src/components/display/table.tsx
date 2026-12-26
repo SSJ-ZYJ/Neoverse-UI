@@ -22,6 +22,7 @@ export function UiTable({
     <div className="ui-table-region" data-ui-table-region="" data-neoverse-size-motion="">
       <table
         {...rest}
+        data-neoverse-size-motion-label="content"
         className={mergeClassNames(
           'ui-table',
           getSurfaceClass('auto', 'table'),

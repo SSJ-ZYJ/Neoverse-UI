@@ -1,5 +1,6 @@
 import { attachNavigationDrag } from './navigation-drag.js';
 import type { DragFocusOptions } from './selection-drag.js';
+import { selectionPaint } from './selection-paint.js';
 
 export interface SelectionPlateOptions extends DragFocusOptions {
   /** A layout owner whose own transitions resize the selection track. */
@@ -299,10 +300,12 @@ export function attachSelectionPlate(
         },
       })
     : undefined;
+  selectionPaint.add(indicator);
   observeSizes();
   measure();
 
   return () => {
+    selectionPaint.delete(indicator);
     changes.disconnect();
     resize?.disconnect();
     detachDrag?.();

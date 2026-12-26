@@ -7,8 +7,6 @@
   min-inline-size: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--neoverse-space-3);
-  padding: var(--neoverse-space-3);
-  border-radius: var(--neoverse-radius-panel);
 }
 
 .layout-demo-lane {

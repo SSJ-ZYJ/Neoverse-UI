@@ -361,7 +361,7 @@ onBeforeUnmount(() => {
               tabindex="0"
               :label="localize(page.label, locale)"
               :active="route?.specimenId === page.id"
-              :wrap-label="locale === 'en'"
+              wrap-label
               :aria-current="route?.specimenId === page.id ? 'location' : undefined"
               stretch
               indicator-placement="start"

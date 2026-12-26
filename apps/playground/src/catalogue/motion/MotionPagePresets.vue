@@ -17,7 +17,6 @@ import {
   UiSegmentedControl,
   UiStatusIndicator,
   UiSurface,
-  useLayoutWidthMotion,
 } from '@neoverse-ui/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { formatLocalized, localize } from '../../content/playground-content';
@@ -58,13 +57,6 @@ const controlsRoot = ref<HTMLElement | null>(null);
 const directionHintBox = ref<HTMLElement | null>(null);
 const pageStage = ref<HTMLElement | null>(null);
 const pageContent = ref<HTMLElement | null>(null);
-
-// biome-ignore lint/correctness/useHookAtTopLevel: Vue composables belong at <script setup> top level; the playground's React dependency makes Biome apply React hook rules here.
-useLayoutWidthMotion({
-  root: controlsRoot,
-  targets: '[data-motion-page-width]',
-  trigger: () => props.locale,
-});
 
 const activeAxis = computed<'horizontal' | 'vertical'>(() =>
   activeDirection.value === 'up' || activeDirection.value === 'down' ? 'vertical' : 'horizontal',
@@ -264,14 +256,16 @@ onBeforeUnmount(() => {
       :description="localize(copy.description, props.locale)"
     />
 
-    <div ref="controlsRoot" data-motion-page-controls class="grid min-w-0 gap-3">
-      <fieldset v-if="props.inlineControls" class="m-0 flex min-w-0 flex-wrap gap-1.5 border-0 p-0">
+    <div ref="controlsRoot" data-motion-page-controls class="grid min-w-0 grid-cols-1 gap-4">
+      <fieldset
+        v-if="props.inlineControls"
+        class="motion-presets m-0 grid min-w-0 gap-2 border-0 p-0"
+      >
         <legend class="sr-only">{{ localize(copy.label, props.locale) }}</legend>
         <UiButton
           v-for="variant in standardVariants"
           :key="variant"
           :data-motion-page-variant="variant"
-          data-motion-page-width
           size="sm"
           :variant="activeVariant === variant ? 'primary' : 'secondary'"
           :aria-pressed="activeVariant === variant"
@@ -281,15 +275,14 @@ onBeforeUnmount(() => {
         </UiButton>
       </fieldset>
 
-      <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <div
-          v-if="props.inlineControls"
-          class="flex min-w-0 max-w-full flex-wrap items-center gap-2"
-        >
-          <div class="playground-scroll-strip">
+      <div v-if="props.inlineControls" class="motion-settings grid min-w-0 gap-3">
+        <div class="grid min-w-0 gap-1">
+          <span class="text-label-sm font-label text-secondary">
+            {{ localize(copy.directionLabel, props.locale) }}
+          </span>
+          <div class="playground-scroll-strip min-w-0 justify-self-start">
             <UiSegmentedControl
               data-motion-page-direction
-              data-motion-page-width
               :aria-label="localize(copy.directionLabel, props.locale)"
               :model-value="activeAxis"
               :options="axisOptions"
@@ -298,10 +291,14 @@ onBeforeUnmount(() => {
               @update:model-value="setAxis"
             />
           </div>
-          <div class="playground-scroll-strip">
+        </div>
+        <div class="grid min-w-0 gap-1">
+          <span class="text-label-sm font-label text-secondary">
+            {{ localize(copy.scopeLabel, props.locale) }}
+          </span>
+          <div class="playground-scroll-strip min-w-0 justify-self-start">
             <UiSegmentedControl
               data-motion-page-scope
-              data-motion-page-width
               :aria-label="localize(copy.scopeLabel, props.locale)"
               :model-value="activeScope"
               :options="scopeOptions"
@@ -310,10 +307,14 @@ onBeforeUnmount(() => {
               @update:model-value="setScope"
             />
           </div>
-          <div class="playground-scroll-strip">
+        </div>
+        <div class="grid min-w-0 gap-1">
+          <span class="text-label-sm font-label text-secondary">
+            {{ localize(copy.backgroundLabel, props.locale) }}
+          </span>
+          <div class="playground-scroll-strip min-w-0 justify-self-start">
             <UiSegmentedControl
               data-motion-page-background
-              data-motion-page-width
               :aria-label="localize(copy.backgroundLabel, props.locale)"
               :model-value="activeBackground"
               :options="backgroundOptions"
@@ -323,19 +324,40 @@ onBeforeUnmount(() => {
             />
           </div>
         </div>
-        <div v-else class="flex flex-wrap items-center gap-2">
-          <UiBadge size="sm" variant="info">{{
-            localize(copy.variants[activeVariant].label, props.locale)
-          }}</UiBadge>
-          <UiBadge size="sm" variant="neutral">{{
-            localize(copy.backgrounds[activeBackground], props.locale)
-          }}</UiBadge>
-        </div>
+      </div>
+      <div v-else class="flex flex-wrap items-center gap-2">
+        <UiBadge size="sm" variant="info">{{
+          localize(copy.variants[activeVariant].label, props.locale)
+        }}</UiBadge>
+        <UiBadge size="sm" variant="neutral">{{
+          localize(copy.backgrounds[activeBackground], props.locale)
+        }}</UiBadge>
+      </div>
 
-        <div class="flex items-center gap-1.5">
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0 flex-[1_1_18rem]">
+          <div
+            data-motion-page-size
+            :data-variant="activeVariant"
+            :data-background="activeBackground"
+            class="grid gap-1"
+          >
+            <p class="text-caption text-secondary" data-motion-page-summary>
+              {{ localize(copy.variants[activeVariant].summary, props.locale) }}
+            </p>
+            <p class="text-caption text-muted" data-motion-page-behavior>
+              {{ localize(behaviorSummary, props.locale) }}
+            </p>
+          </div>
+          <div ref="directionHintBox" data-motion-page-direction-hint>
+            <p class="pt-1 text-caption text-muted">
+              {{ localize(copy.directionHintNeutral, props.locale) }}
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
           <UiButton
             data-motion-page-prev
-            data-motion-page-width
             size="sm"
             variant="secondary"
             @click="stepPage(-1, $event)"
@@ -344,7 +366,6 @@ onBeforeUnmount(() => {
           </UiButton>
           <UiButton
             data-motion-page-next
-            data-motion-page-width
             size="sm"
             variant="secondary"
             @click="stepPage(1, $event)"
@@ -352,26 +373,6 @@ onBeforeUnmount(() => {
             {{ localize(copy.next, props.locale) }}
           </UiButton>
         </div>
-      </div>
-
-      <div
-        data-motion-page-size
-        :data-variant="activeVariant"
-        :data-background="activeBackground"
-        class="grid gap-1"
-      >
-        <p class="min-h-5 text-caption text-secondary" data-motion-page-summary>
-          {{ localize(copy.variants[activeVariant].summary, props.locale) }}
-        </p>
-        <p class="text-caption text-muted" data-motion-page-behavior>
-          {{ localize(behaviorSummary, props.locale) }}
-        </p>
-      </div>
-
-      <div ref="directionHintBox" data-motion-page-direction-hint>
-        <p class="text-caption text-muted">
-          {{ localize(copy.directionHintNeutral, props.locale) }}
-        </p>
       </div>
     </div>
 
@@ -440,8 +441,8 @@ onBeforeUnmount(() => {
               <UiStatusIndicator size="sm" status="success">
                 {{ localize(currentPage.status, props.locale) }}
               </UiStatusIndicator>
-              <div class="flex items-center gap-2">
-                <span class="text-caption tabular-nums text-muted">
+              <div class="flex min-w-0 flex-wrap items-center gap-2">
+                <span class="text-caption tabular-nums text-muted" aria-live="polite">
                   {{
                     formatLocalized(copy.pageCounter, props.locale, {
                       current: activePageIndex + 1,
@@ -465,8 +466,28 @@ onBeforeUnmount(() => {
       </UiCard>
     </div>
 
-    <code class="truncate text-code text-secondary" :title="activeCallSnippet">
+    <code class="min-w-0 text-code wrap-anywhere text-secondary">
       {{ activeCallSnippet }}
     </code>
   </UiSurface>
 </template>
+
+<style scoped>
+[data-motion-page-controls] {
+  container-type: inline-size;
+}
+
+.motion-presets {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+}
+
+.motion-settings {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+@container (17rem <= width < 50rem) {
+  .motion-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+</style>

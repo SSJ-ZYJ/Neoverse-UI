@@ -102,7 +102,9 @@ export function UiField({
               className: 'ui-field__label',
               ...(controlId ? { htmlFor: controlId } : {}),
             },
-            label,
+            <span className="ui-field__label-content" data-neoverse-size-motion-label="flow">
+              <span>{label}</span>
+            </span>,
           )}
           {required ? (
             <span className="ui-field__required" aria-hidden="true">
@@ -112,8 +114,12 @@ export function UiField({
         </div>
       ) : null}
       {hasDescription ? (
-        <p id={resolvedDescriptionId} className="ui-field__description">
-          {description}
+        <p
+          id={resolvedDescriptionId}
+          className="ui-field__description"
+          data-neoverse-size-motion-label="flow"
+        >
+          <span>{description}</span>
         </p>
       ) : null}
       <div className="ui-field__control">
@@ -125,8 +131,9 @@ export function UiField({
             ref={visible ? watchMessage : undefined}
             id={visible ? resolvedMessageId : undefined}
             className="ui-field__message"
+            data-neoverse-size-motion-label="flow"
           >
-            {copy}
+            <span>{copy}</span>
           </p>
         )}
       </RetainedFeedback>

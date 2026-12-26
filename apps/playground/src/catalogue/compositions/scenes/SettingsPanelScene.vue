@@ -22,6 +22,13 @@ const props = defineProps<{ locale: Locale }>();
 
 const density = ref<'compact' | 'comfortable'>('compact');
 const reducedMotionPreview = ref(false);
+const spacing = computed(
+  () =>
+    ({
+      gap: density.value === 'compact' ? 4 : 6,
+      'data-density': reducedMotionPreview.value ? undefined : density.value,
+    }) as const,
+);
 const autoSave = ref(true);
 const language = ref('en');
 const budgetWindow = ref<[number, number]>([20, 75]);
@@ -90,10 +97,14 @@ function resetSettings(): void {
 </script>
 
 <template>
-  <UiStack :gap="4" data-composition-scene="settings-panel">
-    <UiGrid :columns="{ base: 1, lg: 2 }" :gap="4" align="stretch">
-      <UiCard class="h-full" data-settings-card="appearance">
-        <UiStack :gap="4">
+  <UiStack v-bind="spacing" data-composition-scene="settings-panel">
+    <UiGrid :columns="{ base: 1, lg: 2 }" v-bind="spacing" align="stretch">
+      <UiCard
+        class="h-full"
+        data-settings-card="appearance"
+        :data-neoverse-size-motion="reducedMotionPreview ? undefined : ''"
+      >
+        <UiStack v-bind="spacing">
           <h4 class="text-subtitle font-heading text-primary">{{ copy.appearanceTitle }}</h4>
           <UiField :label="copy.densityLabel">
             <UiSegmentedControl
@@ -112,8 +123,12 @@ function resetSettings(): void {
         </UiStack>
       </UiCard>
 
-      <UiCard class="h-full" data-settings-card="behavior">
-        <UiStack :gap="4">
+      <UiCard
+        class="h-full"
+        data-settings-card="behavior"
+        :data-neoverse-size-motion="reducedMotionPreview ? undefined : ''"
+      >
+        <UiStack v-bind="spacing">
           <h4 class="text-subtitle font-heading text-primary">{{ copy.behaviorTitle }}</h4>
           <UiSwitch v-model="autoSave">{{ copy.autoSave }}</UiSwitch>
           <UiSwitch v-model="reducedMotionPreview">{{ copy.reducedMotion }}</UiSwitch>

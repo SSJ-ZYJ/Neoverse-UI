@@ -402,7 +402,7 @@ describe('UiDock', () => {
     expect(selected.value).toBe('home');
   });
 
-  it('resizes links from their previous width until the Dock becomes compact', async () => {
+  it('retargets the inline Dock width when a translated link becomes compact', async () => {
     const label = ref('Docs');
     const wrapper = mount(
       {
@@ -410,7 +410,14 @@ describe('UiDock', () => {
           h(
             UiDock,
             { widthMotionKey: label.value, compact: label.value === 'Menu' },
-            { default: () => h(UiNavigationItem, { href: '/docs', label: label.value }) },
+            {
+              default: () =>
+                h(UiNavigationItem, {
+                  href: '/docs',
+                  label: label.value,
+                  compact: label.value === 'Menu',
+                }),
+            },
           ),
       },
       { attachTo: document.body },
@@ -425,7 +432,8 @@ describe('UiDock', () => {
       vi.spyOn(window, 'getComputedStyle').mockImplementation((node, pseudo) => {
         if (node !== item) return original(node, pseudo);
         return {
-          width: item.textContent === 'Docs' ? '65px' : '142px',
+          width:
+            item.textContent === 'Docs' ? '65px' : item.textContent === 'Menu' ? '36px' : '142px',
           getPropertyValue: (name: string) => (name.endsWith('duration') ? '420ms' : ''),
         } as CSSStyleDeclaration;
       });
@@ -438,7 +446,10 @@ describe('UiDock', () => {
       label.value = 'Menu';
       await nextTick();
       expect(cancel).toHaveBeenCalledOnce();
-      expect(animate).toHaveBeenCalledOnce();
+      expect(animate).toHaveBeenLastCalledWith(
+        [{ width: '142px' }, { width: '36px' }],
+        expect.anything(),
+      );
       expect(item.style.overflow).toBe('');
     } finally {
       wrapper.unmount();

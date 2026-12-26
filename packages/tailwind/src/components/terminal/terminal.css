@@ -120,6 +120,7 @@
     overscroll-behavior: contain;
     color: var(--neoverse-terminal-foreground);
     font-family: var(--neoverse-font-family-code-maple);
+    line-height: var(--neoverse-line-height-relaxed);
     scrollbar-gutter: stable;
   }
 
@@ -129,8 +130,26 @@
     border-radius: var(--neoverse-radius-control);
   }
 
-  .ui-terminal-transcript[data-density='compact'] .ui-terminal-line {
+  /* A single inherited transition keeps long transcripts off per-line effects. */
+  .ui-terminal-transcript[data-density='compact'] {
     line-height: var(--neoverse-line-height-normal);
+  }
+
+  .ui-terminal-transcript .ui-terminal-line {
+    line-height: inherit;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-terminal-surface__header,
+    .ui-terminal-surface__body {
+      transition: padding var(--neoverse-motion-spatial-duration)
+        var(--neoverse-motion-spatial-easing);
+    }
+
+    .ui-terminal-transcript {
+      transition: line-height var(--neoverse-motion-spatial-duration)
+        var(--neoverse-motion-spatial-easing);
+    }
   }
 
   /* The prompt looks like terminal output. Its editor remains a real, accessible

@@ -2,10 +2,10 @@ import { localized } from '../../content/playground-content';
 
 export const motionPageCopy = {
   presets: {
-    label: localized('Standard choreography', '标准页面切换动效'),
+    label: localized('Page presets', '页面切换预设'),
     description: localized(
-      'Zero-experimental transitions built on baseline View Transitions with a WAAPI fallback for scoped outlets. When pages share a background, content-focused presets leave the background still while whole-page presets animate the full surface.',
-      '基于标准 View Transitions 与局部 WAAPI 回退打造。当相邻页面背景相同时，非整体预设仅过渡前景内容而不移动背景，保持网站一体性；滑动、推入、光幕、光圈则作为整体页面效果带动画布切换。',
+      'Choose a preset to advance one page. Use Previous and Next to compare both directions.',
+      '选择预设即可前进一页。使用「上一页」和「下一页」对比两个方向的动效。',
     ),
     variants: {
       fade: {
@@ -67,8 +67,8 @@ export const motionPageCopy = {
       morph: {
         label: localized('Morph', '平滑切换'),
         summary: localized(
-          'PPT-style Morph: matching elements glide and reshape across pages while matching backdrops stay fixed.',
-          '模仿 PPT 平滑移动：带有共同标识的元素跨页平滑位移并重塑几何尺寸，同背景底板保持静止，其余文案淡隐切换。',
+          'Matching elements move and resize between pages while the remaining content fades.',
+          '相同元素在页面之间移动并调整尺寸，其余内容淡入淡出。',
         ),
       },
     },
@@ -106,15 +106,15 @@ export const motionPageCopy = {
       '当前为整体页面切换效果：带动完整页面表面一同运动或揭示。',
     ),
     behaviorDistinct: localized(
-      'Distinct opaque scene surfaces cross-composite synchronously with zero canvas flash.',
-      '当前为异背景独立场景切换：不透明页面底板与内容同步叠化过渡，无空洞闪烁。',
+      'The backdrop changes with the page content.',
+      '背景随页面内容一起切换。',
     ),
     previous: localized('Previous', '上一页'),
     next: localized('Next', '下一页'),
     pageCounter: localized('Page {current} / {total}', '第 {current} / {total} 页'),
     directionHintNeutral: localized(
-      'This preset resolves directly between layouts; direction applies to Glide, Slide, Push, Depth, Curtain, and Iris.',
-      '当前预设按原位或匹配元素几何坐标过渡；方向控制适用于轻滑、滑动、推入、景深、光幕与光圈。',
+      'This preset does not use the selected axis.',
+      '此预设不受切换方向影响。',
     ),
     pages: [
       {

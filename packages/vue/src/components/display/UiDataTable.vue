@@ -188,7 +188,7 @@ watch(
               :data-direction="resolvedSortKey === column.key ? resolvedSortDirection : undefined"
               @click="toggleSort(column)"
             >
-              {{ column.header }}
+              <span data-neoverse-size-motion-label>{{ column.header }}</span>
               <svg class="ui-data-table__sort-glyph" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="m6 9 6 6 6-6" />
               </svg>

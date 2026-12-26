@@ -1,6 +1,9 @@
 import { cssTimeToMilliseconds } from '../foundation/css-time.js';
 import { motionRoles } from '../foundation/motion-tokens.js';
 import { hasActiveDisclosure, isDisclosureManaged } from '../presence/disclosure.js';
+import { ownsLocaleLayout } from '../transitions/locale-layout.js';
+import { clipLayoutLabels, layoutLabelSelector, measureLayoutLabels } from './layout-label.js';
+import { selectionPaint } from './selection-paint.js';
 
 /** Choose the persistent boxes and attributes that participate in layout size motion */
 export interface LayoutSizeMotionOptions {
@@ -12,7 +15,7 @@ export interface LayoutSizeMotionOptions {
   readonly attributes?: readonly string[];
   /** Observe only the root attribute changes, not streaming content or descendant mutations. */
   readonly rootAttributesOnly?: boolean;
-  /** Label selector; false skips label discovery for targets with no compact labels. */
+  /** Override the inner text viewport selector; false skips all label discovery. */
   readonly singleLineLabels?: string | false;
 }
 
@@ -36,13 +39,6 @@ const defaultAttributes = [
   'data-orientation',
 ];
 const tolerance = 0.5;
-const labelFrame: Keyframe = {
-  whiteSpace: 'nowrap',
-  overflow: 'clip',
-  textOverflow: 'clip',
-  minWidth: '0px',
-};
-const labelFrames = [labelFrame, labelFrame];
 
 function readBorderBox(element: HTMLElement, css: CSSStyleDeclaration): Size {
   const width = Number.parseFloat(css.width);
@@ -78,7 +74,7 @@ export function attachLayoutSizeMotion(
     exclude,
     attributes,
     rootAttributesOnly = false,
-    singleLineLabels = '[data-neoverse-size-motion-label]',
+    singleLineLabels = layoutLabelSelector,
   }: LayoutSizeMotionOptions = {},
 ): () => void {
   const owner = root.ownerDocument.defaultView;
@@ -88,7 +84,7 @@ export function attachLayoutSizeMotion(
 
   const reduced = view.matchMedia('(prefers-reduced-motion: reduce)');
   const sizes = new Map<Element, Size | undefined>();
-  const active = new Map<Element, { size: Animation; labels: Animation[] }>();
+  const active = new Map<Element, { size: Animation; labels: Animation[]; from: Keyframe }>();
   const observer = new view.ResizeObserver((entries) => {
     for (const { target, borderBoxSize } of entries) {
       if (sizes.has(target) && !active.has(target)) sizes.set(target, borderBoxSize[0]);
@@ -150,11 +146,18 @@ export function attachLayoutSizeMotion(
     const previous = new Map<HTMLElement, Size>();
     for (const element of changed) {
       const size = sizes.get(element);
-      if (!size?.inlineSize || !size.blockSize) continue;
-      previous.set(
-        element,
-        active.has(element) ? readBorderBox(element, view.getComputedStyle(element)) : size,
-      );
+      if (!size?.inlineSize || !size.blockSize || ownsLocaleLayout(element)) continue;
+      const running = active.get(element);
+      if (!running) {
+        previous.set(element, size);
+        continue;
+      }
+      // An unlocked axis already reflects the new DOM, not the previous frame.
+      const live = readBorderBox(element, view.getComputedStyle(element));
+      previous.set(element, {
+        inlineSize: running.from.width === undefined ? size.inlineSize : live.inlineSize,
+        blockSize: running.from.height === undefined ? size.blockSize : live.blockSize,
+      });
     }
     if (previous.size === 0) return;
 
@@ -194,34 +197,27 @@ export function attachLayoutSizeMotion(
       }
       if (from.width === undefined && from.height === undefined) continue;
       sizes.set(element, { inlineSize: width, blockSize: height });
-      pending.push({ element, from, to });
+      const viewports = measureLayoutLabels(
+        element,
+        singleLineLabels,
+        from.width !== undefined,
+        (label) => !excluded(label) && label.closest(targets) === element,
+      );
+      pending.push({ element, from, to, viewports });
     }
     if (pending.length === 0) return;
-    const lockedLabels = new Set<Element>();
     const timing: KeyframeAnimationOptions = { duration, easing, fill: 'both' };
-    for (const { element, from, to } of pending) {
-      const labels: Animation[] = [];
-      for (const label of singleLineLabels === false
-        ? []
-        : element.querySelectorAll(singleLineLabels)) {
-        if (lockedLabels.has(label) || excluded(label) || label.closest(targets) !== element)
-          continue;
-        lockedLabels.add(label);
-        // Keep the live copy on one line while the label's viewport changes.
-        // Do not clip the control itself: its focus and material stay visible.
-        labels.push(label.animate(labelFrames, timing));
-      }
+    for (const { element, from, to, viewports } of pending) {
+      const labels = clipLayoutLabels(viewports, timing);
       // WAAPI owns the size while running. Intermediate frames cannot update
       // the natural-size cache, so resume observation only after releasing the fill.
       observer.unobserve(element);
       const animation = element.animate([from, to], timing);
-      active.set(element, { size: animation, labels });
-      void animation.finished.then(
-        () => {
-          if (active.get(element)?.size === animation) cancel(element);
-        },
-        () => undefined,
-      );
+      active.set(element, { size: animation, labels, from });
+      const release = () => {
+        if (active.get(element)?.size === animation) cancel(element);
+      };
+      void animation.finished.then(release, release);
     }
     if (typeof view.Event === 'function' && typeof root.dispatchEvent === 'function') {
       root.dispatchEvent(new view.Event('neoverse-motion-start', { bubbles: true }));
@@ -241,10 +237,13 @@ export function attachLayoutSizeMotion(
       return;
     }
     const scanned = new Set<Element>();
-    for (const { target, type, addedNodes, removedNodes } of records) {
+    for (const { target, type, attributeName, addedNodes, removedNodes } of records) {
       const element = target instanceof view.Element ? target : target.parentElement;
       if (!element || !root.contains(element)) continue;
       if (type === 'attributes' && isDisclosureManaged(element)) continue;
+      // A moving thumb follows the layout. Measuring its parent again here
+      // would restart the parent tween from an intermediate option width.
+      if (attributeName === 'style' && selectionPaint.has(element)) continue;
       if (excluded(element)) {
         // A class change can transfer a running group to another motion owner.
         if (type === 'attributes' && !scanned.has(element)) {

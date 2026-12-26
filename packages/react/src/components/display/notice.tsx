@@ -25,7 +25,9 @@ export function UiNotice({
       ...rest,
       className: mergeClassNames('ui-notice', `ui-notice--${variant}`, className),
     },
-    createElement('div', { className: 'ui-notice__content' }, children),
+    <div className="ui-notice__content" data-neoverse-size-motion-label="flow">
+      <div>{children}</div>
+    </div>,
     action !== undefined && action !== null
       ? createElement('div', { className: 'ui-notice__action' }, action)
       : null,

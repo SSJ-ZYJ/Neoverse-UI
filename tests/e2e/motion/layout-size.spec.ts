@@ -1,5 +1,6 @@
+import type { Locator, Page } from '@playwright/test';
 import { adapters, expect, expectNoPageOverflow, test } from '../../support/e2e';
-import { switchToChinese } from '../../support/playground';
+import { showInspector, switchToChinese, usesDrawers } from '../../support/playground';
 
 for (const material of ['solid', 'frosted', 'glass'] as const) {
   test(`Pages reserve the scaled inline Dock height with ${material} surfaces`, {
@@ -42,6 +43,47 @@ for (const material of ['solid', 'frosted', 'glass'] as const) {
   });
 }
 
+function pauseDockWidths(dock: Locator, progress = 0.5) {
+  return dock.evaluateHandle((root, fraction) => {
+    const widths: Animation[] = [];
+    root.addEventListener(
+      'neoverse-motion-start',
+      () => {
+        for (const link of root.querySelectorAll('a')) {
+          for (const animation of link.getAnimations()) {
+            const effect = animation.effect;
+            if (!(effect instanceof KeyframeEffect) || !effect.getKeyframes()[0]?.width) continue;
+            animation.pause();
+            animation.currentTime = Number(effect.getTiming().duration) * fraction;
+            widths.push(animation);
+          }
+        }
+      },
+      { once: true },
+    );
+    return widths;
+  }, progress);
+}
+
+function englishToggle(page: Page, mobile: boolean) {
+  return mobile
+    ? page.getByRole('button', { name: /^切换语言/ })
+    : page.locator('[data-neoverse-layout-handoff="toolbar-language"] [role="radio"]').first();
+}
+
+async function expectDockAlignment(dock: Locator) {
+  await expect
+    .poll(() =>
+      dock.evaluate((root) => {
+        const link = root.querySelector('a[aria-current]')?.getBoundingClientRect();
+        const plate = root.querySelector('.ui-dock__selection')?.getBoundingClientRect();
+        if (!link || !plate) throw new Error('Missing selected Dock link or plate');
+        return Math.max(Math.abs(link.left - plate.left), Math.abs(link.right - plate.right));
+      }),
+    )
+    .toBeLessThan(0.5);
+}
+
 for (const [adapter, url, selector, language] of [
   [
     'Vue',
@@ -72,26 +114,7 @@ for (const [adapter, url, selector, language] of [
       const width = () =>
         destination.evaluate((item) => Number.parseFloat(getComputedStyle(item).width));
       const before = await width();
-      const run = await dock.evaluateHandle((root) => {
-        const widths: Animation[] = [];
-        root.addEventListener(
-          'neoverse-motion-start',
-          () => {
-            for (const link of root.querySelectorAll('a')) {
-              for (const animation of link.getAnimations()) {
-                const effect = animation.effect;
-                if (!(effect instanceof KeyframeEffect) || !effect.getKeyframes()[0]?.width)
-                  continue;
-                animation.pause();
-                animation.currentTime = Number(effect.getTiming().duration) / 2;
-                widths.push(animation);
-              }
-            }
-          },
-          { once: true },
-        );
-        return widths;
-      });
+      const run = await pauseDockWidths(dock);
       await (language ? page.locator(language) : dock).getByRole('radio').last().click();
       const moving = reducedMotion === 'no-preference';
       const count = await run.evaluate((animations) => animations.length);
@@ -99,16 +122,7 @@ for (const [adapter, url, selector, language] of [
       await expect(indicator).toHaveCSS('transition-duration', '0s');
       const mid = await width();
       expect(mid).toBeLessThan(before);
-      await expect
-        .poll(() =>
-          dock.evaluate((root) => {
-            const item = root.querySelector('[aria-current="page"]')?.getBoundingClientRect();
-            const plate = root.querySelector('.ui-dock__selection')?.getBoundingClientRect();
-            if (!item || !plate) throw new Error('Missing Dock destination or selection');
-            return Math.max(Math.abs(item.left - plate.left), Math.abs(item.right - plate.right));
-          }),
-        )
-        .toBeLessThan(0.5);
+      await expectDockAlignment(dock);
       if (moving) {
         await run.evaluate((animations) => {
           for (const animation of animations) animation.finish();
@@ -121,7 +135,184 @@ for (const [adapter, url, selector, language] of [
   }
 }
 
+test('Dock links shrink around their icons and keep the selection aligned in compact mode', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?theme=light&lang=en&material=solid&fps=0#dock-component');
+  const dock = page.locator('#dock-component nav');
+  const second = dock.getByRole('link').nth(1);
+  await second.press('Enter');
+  await expect(second).toHaveAttribute('aria-current', 'location');
+  await expect(dock.locator('.ui-control-surface__indicator')).toHaveAttribute(
+    'data-ready',
+    'true',
+  );
+  await page.evaluate(() => document.fonts.ready);
+  const label = await second.innerText();
+  const item = dock.locator('a[aria-current]');
+  const width = () => item.evaluate((link) => link.getBoundingClientRect().width);
+  const mobile = usesDrawers(page);
+  const inspector = await showInspector(page, mobile);
+  const toggle = inspector.locator('[data-specimen-control="compact"]').getByRole('switch');
+  const before = await width();
+  // Sample early enough that the shrinking viewport still shows part of the label.
+  const paused = await pauseDockWidths(dock, 0.125);
+  await toggle.press('Space');
+  expect(await paused.evaluate((widths) => widths.length)).toBe(await dock.locator('a').count());
+  const during = await width();
+  expect(during).toBeLessThan(before);
+  await expectDockAlignment(dock);
+  const text = item.locator('.ui-navigation-item__label');
+  await expect(text).toHaveCSS('text-overflow', 'clip');
+  await expect(text).toHaveCSS('opacity', '1');
+  await expect(item.locator('.ui-action__content')).toHaveCSS('opacity', '1');
+  expect(
+    await text.evaluate((node) => node.clientWidth > 0 && node.clientWidth < node.scrollWidth),
+  ).toBe(true);
+  await paused.evaluate((widths) => {
+    for (const animation of widths) animation.finish();
+  });
+  await paused.dispose();
+  expect(await width()).toBeLessThan(during);
+  const compact = await item.evaluate((link) => {
+    const box = link.getBoundingClientRect();
+    const icon = link.querySelector('svg')?.getBoundingClientRect();
+    if (!icon) throw new Error('Missing compact navigation icon');
+    return {
+      square: Math.abs(box.width - box.height),
+      offset: Math.abs(icon.left + icon.width / 2 - box.left - box.width / 2),
+    };
+  });
+  expect(compact.square).toBeLessThan(0.5);
+  expect(compact.offset).toBeLessThan(0.5);
+  if (mobile) await page.keyboard.press('Escape');
+  await expect(second).toHaveAccessibleName(label);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await showInspector(page, mobile);
+  await toggle.press('Space');
+  expect(await width()).toBeCloseTo(before, 0);
+});
+
+test('Settings density changes the spacing between fields and respects the static preview', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?theme=light&lang=en&fps=0#composition-settings-panel');
+  const settings = page.locator('[data-composition-scene="settings-panel"]');
+  const options = settings.locator('[data-settings-card="appearance"]').getByRole('radio');
+  const gap = () => settings.evaluate((root) => Number.parseFloat(getComputedStyle(root).rowGap));
+  const compact = await gap();
+  await settings.evaluate((root) => {
+    root.addEventListener('transitionrun', (event) => {
+      if (event.target !== root) return;
+      for (const animation of root.getAnimations()) {
+        if (!(animation instanceof CSSTransition) || !animation.effect) continue;
+        animation.pause();
+        animation.currentTime = Number(animation.effect.getTiming().duration) / 4;
+      }
+    });
+  });
+  await options.last().click();
+  await expect.poll(gap).toBeGreaterThan(compact);
+  const during = await gap();
+  await settings.evaluate((root) => {
+    for (const animation of root.getAnimations()) animation.finish();
+  });
+  expect(await gap()).toBeGreaterThan(during);
+  await settings
+    .locator('[data-settings-card="behavior"]')
+    .getByRole('switch')
+    .last()
+    .press('Space');
+  await options.first().click();
+  expect(await gap()).toBe(compact);
+});
+
 for (const adapter of adapters) {
+  test(`${adapter.name} terminal spacing changes with density unless motion is reduced`, {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.goto(adapter.url('light', 'terminal'));
+    const terminal = page.locator('.ui-terminal-surface').first();
+    for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+      await page.emulateMedia({ reducedMotion });
+      const moving = reducedMotion === 'no-preference';
+      const values = await terminal.evaluate((root, expand) => {
+        const header = root.querySelector('.ui-terminal-surface__header');
+        const body = root.querySelector('.ui-terminal-surface__body');
+        const transcript = root.querySelector('.ui-terminal-transcript');
+        const line = transcript?.querySelector('.ui-terminal-line');
+        if (!header || !body || !transcript || !line) throw new Error('Missing terminal content');
+        const read = () => ({
+          headerInset: Number.parseFloat(getComputedStyle(header).paddingTop),
+          bodyInset: Number.parseFloat(getComputedStyle(body).paddingLeft),
+          lineHeight: Number.parseFloat(getComputedStyle(line).lineHeight),
+        });
+        const before = read();
+        root.setAttribute('data-density', expand ? 'expanded' : 'compact');
+        transcript.setAttribute('data-density', expand ? 'compact' : 'comfortable');
+        const transitions = [header, body, transcript]
+          .flatMap((node) => node.getAnimations())
+          .filter((motion) => motion instanceof CSSTransition);
+        for (const motion of transitions) {
+          if (!motion.effect) continue;
+          motion.pause();
+          motion.currentTime = Number(motion.effect.getTiming().duration) / 4;
+        }
+        const during = read();
+        for (const motion of transitions) motion.finish();
+        return { before, during, after: read() };
+      }, moving);
+      for (const key of ['headerInset', 'bodyInset', 'lineHeight'] as const) {
+        const start = values.before[key];
+        const mid = values.during[key];
+        const end = values.after[key];
+        expect(start).not.toBe(end);
+        if (moving) {
+          expect(mid).toBeGreaterThan(Math.min(start, end));
+          expect(mid).toBeLessThan(Math.max(start, end));
+        } else expect(mid).toBe(end);
+      }
+    }
+  });
+
+  test(`${adapter.name} empty state icons resize with the compact row`, {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(adapter.url('light', 'data-display-empty-state'));
+    const sample = page.locator('[data-empty-state-sample="onboarding"]');
+    const sizes = await sample.evaluate(async (root) => {
+      const icon = root.querySelector('.ui-empty-state__icon');
+      if (!icon) throw new Error('Missing empty state icon');
+      const measured = Promise.withResolvers<void>();
+      const observer = new ResizeObserver(() => measured.resolve());
+      observer.observe(icon);
+      await measured.promise;
+      observer.disconnect();
+      const before = icon.getBoundingClientRect().width;
+      root.setAttribute('data-empty-state-variant', 'compact');
+      await Promise.resolve();
+      const size = icon
+        .getAnimations()
+        .find(
+          ({ effect }) =>
+            effect instanceof KeyframeEffect &&
+            effect.getKeyframes().some((frame) => 'width' in frame),
+        );
+      if (!size?.effect) throw new Error('Missing icon size motion');
+      size.pause();
+      size.currentTime = Number(size.effect.getTiming().duration) / 4;
+      const during = icon.getBoundingClientRect().width;
+      size.finish();
+      return { before, during, after: icon.getBoundingClientRect().width };
+    });
+    expect(sizes.during).toBeLessThan(sizes.before);
+    expect(sizes.during).toBeGreaterThan(sizes.after);
+  });
+
   test(`${adapter.name} grouped sidebar links immediately fit a narrower navigation row`, async ({
     page,
   }) => {
@@ -339,12 +530,7 @@ test.describe('layout size motion on cards and surfaces', () => {
       });
     });
 
-    const language = mobile
-      ? page.getByRole('button', { name: /^切换语言/ })
-      : page
-          .locator('.playground-shell__toolbar [data-variant="language"]')
-          .getByRole('radio', { name: '英文' });
-    await language.click();
+    await englishToggle(page, mobile).click();
 
     const sample = await capturePromise;
     expect(sample.animatedOptions).toBeGreaterThan(0);
@@ -354,6 +540,44 @@ test.describe('layout size motion on cards and surfaces', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect.poll(() => material.evaluate((node) => node.getAnimations().length)).toBe(0);
   });
+
+  for (const [route, selector] of [
+    ['forms-switch', '.ui-choice__content'],
+    ['overlays-popover', '.ui-popover__trigger'],
+    ['status-feedback-notice', '.ui-notice__content'],
+  ] as const) {
+    test(`${route} reveals the translation without an extra line while expanding`, async ({
+      page,
+    }, testInfo) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(`/?theme=light&lang=zh&fps=0#${route}`);
+      const label = page.locator(`#${route} ${selector}`).first();
+      await expect(label).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const sample = await label.evaluateHandle((element) => {
+        const state = { lines: 0 };
+        const measure = () => {
+          const owner = element.closest('[data-neoverse-size-motion]');
+          const resizing = owner?.getAnimations().some(({ effect }) => {
+            return effect instanceof KeyframeEffect && effect.getKeyframes().some((k) => k.width);
+          });
+          if (!resizing) return;
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+            if (!text.textContent?.trim()) continue;
+            range.selectNodeContents(text);
+            state.lines = Math.max(state.lines, range.getClientRects().length);
+          }
+          document.removeEventListener('neoverse-motion-start', measure);
+        };
+        document.addEventListener('neoverse-motion-start', measure);
+        return state;
+      });
+      await englishToggle(page, testInfo.project.name === 'mobile').click();
+      await expect.poll(async () => (await sample.jsonValue()).lines).toBe(1);
+    });
+  }
 
   test('narrow table actions stay on one line without animating every cell', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });

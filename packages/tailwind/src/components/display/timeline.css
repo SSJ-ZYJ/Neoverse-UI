@@ -101,6 +101,7 @@
 
   .ui-timeline__time {
     width: fit-content;
+    max-width: 100%;
     color: var(--neoverse-color-text-muted);
     font-variant-numeric: tabular-nums;
     font-family: var(--neoverse-typography-label-font-family);

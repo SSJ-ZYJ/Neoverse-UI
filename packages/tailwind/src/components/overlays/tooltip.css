@@ -11,6 +11,12 @@
     font-weight: var(--neoverse-tooltip-font-weight);
     line-height: var(--neoverse-tooltip-line-height);
   }
+
+  .ui-tooltip-surface__content {
+    display: block;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }
 
 @layer utilities {

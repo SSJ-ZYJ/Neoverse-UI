@@ -124,6 +124,7 @@
     position: relative;
     z-index: 1;
     display: inline-flex;
+    flex: none;
     min-height: var(--neoverse-tabs-tab-height);
     align-items: center;
     justify-content: center;

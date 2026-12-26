@@ -221,9 +221,13 @@ test('hydrated Dock links resize from the previous width until stacked', async (
     });
     await act(async () => root?.render(<Links label="Documentation" />));
     expect(frames).toEqual([[{ width: '40px' }, { width: '130px' }]]);
-    expect(item.style.overflow).toBe('clip');
+    const label = item.querySelector('[data-neoverse-size-motion-label]');
+    if (!label) throw new Error('Missing Dock link label');
+    expect(label.getAnimations().some((animation) => animation.playState === 'running')).toBe(true);
     await act(async () => root?.render(<Links label="Menu" stacked />));
-    expect(item.style.overflow).toBe('');
+    expect(label.getAnimations().some((animation) => animation.playState === 'running')).toBe(
+      false,
+    );
     expect(frames).toHaveLength(1);
   } finally {
     await restore(root);

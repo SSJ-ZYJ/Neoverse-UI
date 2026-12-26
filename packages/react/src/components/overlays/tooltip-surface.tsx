@@ -26,6 +26,8 @@ export function UiTooltipSurface({
       'data-neoverse-surface-overflow': 'visible',
       'data-neoverse-tooltip-surface': '',
     },
-    children,
+    <span className="ui-tooltip-surface__content" data-neoverse-size-motion-label="flow">
+      <span>{children}</span>
+    </span>,
   );
 }

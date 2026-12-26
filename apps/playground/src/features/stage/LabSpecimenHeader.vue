@@ -12,12 +12,13 @@ const props = withDefaults(
 </script>
 
 <template>
-  <header class="min-w-0">
+  <header class="min-w-0" data-neoverse-size-motion>
     <div class="grid min-w-0 gap-1">
       <component
         :is="`h${props.headingLevel}`"
         :id="props.titleId"
         class="font-title text-primary"
+        data-neoverse-size-motion-label="flow"
         :class="props.size === 'section' ? 'text-title-lg' : 'text-title-md'"
       >
         {{ props.title }}
@@ -25,6 +26,7 @@ const props = withDefaults(
       <p
         v-if="props.description"
         class="max-w-reading-wide text-secondary"
+        data-neoverse-size-motion-label="flow"
         :class="props.size === 'section' ? 'text-body-md' : 'text-body-sm'"
       >
         {{ props.description }}

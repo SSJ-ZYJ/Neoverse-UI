@@ -179,7 +179,7 @@ export default function SurfaceAndOverlaySection({
       </UiNotice>
 
       <div className="@container" data-react-adapter="UiDialog">
-        <div className="grid w-fit max-w-full auto-rows-fr grid-cols-1 gap-2 @xs:grid-cols-2 @3xl:grid-cols-4">
+        <div className="grid w-fit max-w-full auto-rows-fr grid-cols-1 gap-2 @md:grid-cols-2 @3xl:grid-cols-4">
           <UiButton
             stretch
             data-dialog-open

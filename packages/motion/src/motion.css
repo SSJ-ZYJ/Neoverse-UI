@@ -583,14 +583,3 @@
   inherits: true;
   initial-value: transparent;
 }
-
-:root[data-neoverse-theme-transitioning] {
-  transition-property:
-    --neoverse-color-surface-canvas, --neoverse-color-text-primary, --neoverse-color-text-secondary,
-    --neoverse-color-text-muted, --neoverse-color-text-disabled, --neoverse-color-text-inverse,
-    --neoverse-color-text-on-accent, --neoverse-color-accent-primary,
-    --neoverse-color-accent-tertiary;
-  transition-duration: var(--neoverse-motion-theme-fallback-duration);
-  transition-timing-function: var(--neoverse-motion-theme-easing);
-  transition-delay: 0ms;
-}

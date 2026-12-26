@@ -125,7 +125,7 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
           @click="select(index)"
           @keydown="handleKeydown($event, index)"
         >
-          {{ option.label }}
+          <span data-neoverse-size-motion-label>{{ option.label }}</span>
         </button>
       </div>
     </div>

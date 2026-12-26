@@ -4,6 +4,7 @@ import {
 } from '../transitions/appearance-transition.js';
 import type { Drag, DragFocusOptions } from './selection-drag.js';
 import { activateDragTarget, attachPointerDrag, dragWidth } from './selection-drag.js';
+import { selectionPaint } from './selection-paint.js';
 
 /** Move the segmented thumb independently of the committed radio selection */
 export function attachSegmentedControlSlider(
@@ -16,20 +17,28 @@ export function attachSegmentedControlSlider(
   const root = track.ownerDocument.documentElement;
   const reducedMotion = view.matchMedia('(prefers-reduced-motion: reduce)');
   let slider: HTMLElement | null = null;
+  let sliderTrack: HTMLElement | null = null;
   let target: HTMLButtonElement | null = null;
   let pressed: HTMLButtonElement | null = null;
   let drag: Drag | undefined;
   let frame = 0;
   let readyFrame = 0;
 
+  const setSlider = (next: HTMLElement | null) => {
+    if (next === slider) return;
+    view.cancelAnimationFrame(readyFrame);
+    if (slider) selectionPaint.delete(slider);
+    if (sliderTrack) selectionPaint.delete(sliderTrack);
+    slider = next;
+    sliderTrack = next?.parentElement ?? null;
+    if (slider) selectionPaint.add(slider);
+    if (sliderTrack) selectionPaint.add(sliderTrack);
+    target = null;
+  };
+
   const measure = () => {
     frame = 0;
-    const nextSlider = track.querySelector<HTMLElement>('.ui-segmented-control__slider');
-    if (nextSlider !== slider) {
-      view.cancelAnimationFrame(readyFrame);
-      slider = nextSlider;
-      target = null;
-    }
+    setSlider(track.querySelector<HTMLElement>('.ui-segmented-control__slider'));
     if (!slider) return;
 
     // Pointer release ends the preview before a controlled radio commits.
@@ -65,7 +74,7 @@ export function attachSegmentedControlSlider(
     if (inlineSize !== slider.style.getPropertyValue('--segment-active-width')) {
       slider.style.setProperty('--segment-active-width', inlineSize);
     }
-    if (!target) slider.parentElement?.style.setProperty('--segment-active-column', '1 / -1');
+    if (!target) sliderTrack?.style.setProperty('--segment-active-column', '1 / -1');
     if (height > 0) {
       slider.dataset.circular = width <= Math.max(height + 1, height * 1.05) ? 'true' : 'false';
     } else {
@@ -162,6 +171,6 @@ export function attachSegmentedControlSlider(
     slider?.removeAttribute('data-instant');
     slider?.removeAttribute('data-circular');
     view.cancelAnimationFrame(frame);
-    view.cancelAnimationFrame(readyFrame);
+    setSlider(null);
   };
 }

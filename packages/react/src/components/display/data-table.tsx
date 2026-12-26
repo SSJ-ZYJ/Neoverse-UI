@@ -228,7 +228,7 @@ export function UiDataTable<Row extends Record<string, unknown>>({
                     }
                     onClick={() => toggleSort(column)}
                   >
-                    {column.header}
+                    <span data-neoverse-size-motion-label="">{column.header}</span>
                     <svg
                       className="ui-data-table__sort-glyph"
                       viewBox="0 0 24 24"

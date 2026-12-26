@@ -1,6 +1,7 @@
 import { dockWidthMotionAttribute } from './dock-width-motion.js';
 import { attachNavigationDrag } from './navigation-drag.js';
 import type { DragFocusOptions } from './selection-drag.js';
+import { selectionPaint } from './selection-paint.js';
 
 /** Configure the shared marker and its optional Dock selection plate */
 export interface ControlSurfaceIndicatorOptions extends DragFocusOptions {
@@ -67,7 +68,7 @@ export function attachControlSurfaceIndicator(
     if (style.transform !== transform) style.transform = transform;
   };
 
-  const measure = () => {
+  const measure = (fromResize = false) => {
     frame = 0;
     const wasResizing = resizing;
     resizing = selection && track.hasAttribute(dockWidthMotionAttribute);
@@ -137,6 +138,13 @@ export function attachControlSurfaceIndicator(
     )
       return;
 
+    if (fromResize && !selection && !wasDragging) {
+      // A resizing row already drives the marker on the spatial curve.
+      // Only interrupt a transform once, not on each ResizeObserver update.
+      if (style.transform) commit(target);
+      else place(target);
+      return;
+    }
     if (
       base.width === 0 ||
       base.height === 0 ||
@@ -155,7 +163,7 @@ export function attachControlSurfaceIndicator(
   };
 
   const schedule = () => {
-    if (!frame) frame = view.requestAnimationFrame(measure);
+    if (!frame) frame = view.requestAnimationFrame(() => measure());
   };
   const settle = (event: TransitionEvent) => {
     if (
@@ -170,14 +178,14 @@ export function attachControlSurfaceIndicator(
   };
   indicator.addEventListener('transitionend', settle);
 
-  const refresh = () => {
+  const refresh = (fromResize = false) => {
     view.cancelAnimationFrame(frame);
-    measure();
+    measure(fromResize);
   };
   const resize =
     typeof ResizeObserver === 'undefined'
       ? undefined
-      : new ResizeObserver(() => (resizing ? refresh() : schedule()));
+      : new ResizeObserver(() => (resizing || !selection ? refresh(true) : schedule()));
   const observeItems = () => {
     if (!resize) return;
     resize.disconnect();
@@ -211,9 +219,11 @@ export function attachControlSurfaceIndicator(
         },
       })
     : undefined;
+  selectionPaint.add(indicator);
   measure();
 
   return () => {
+    selectionPaint.delete(indicator);
     indicator.removeEventListener('transitionend', settle);
     if (resizing) style.transition = '';
     delete indicator.dataset.dragging;

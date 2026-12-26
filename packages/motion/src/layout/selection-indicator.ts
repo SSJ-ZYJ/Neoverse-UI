@@ -1,5 +1,6 @@
 import type { Drag, DragFocusOptions } from './selection-drag.js';
 import { activateDragTarget, attachPointerDrag, dragWidth } from './selection-drag.js';
+import { selectionPaint } from './selection-paint.js';
 
 export interface SelectionIndicatorOptions extends DragFocusOptions {
   /** Follow a horizontal drag and activate the nearest option on release. */
@@ -98,9 +99,11 @@ export function attachSelectionIndicator(
         },
       })
     : undefined;
+  selectionPaint.add(indicator);
   observeSizes();
   measure();
   return () => {
+    selectionPaint.delete(indicator);
     changes.disconnect();
     resize?.disconnect();
     detachDrag?.();

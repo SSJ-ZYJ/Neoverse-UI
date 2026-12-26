@@ -1,4 +1,6 @@
+import { cssTimeToMilliseconds } from '../foundation/css-time.js';
 import { createAppearanceCutout } from './appearance-cutout.js';
+import { captureLocaleLayout, stopLocaleLayout } from './locale-layout.js';
 
 /** Select the document transition used for an appearance change */
 export type AppearanceTransitionKind = 'theme-reveal' | 'theme-fade' | 'locale' | 'material-fade';
@@ -88,6 +90,7 @@ const revealRadius = '--neoverse-appearance-reveal-radius';
 /** End the current transition without dropping its pending update */
 export function stopAppearanceTransition(document: Document): void {
   active.get(document)?.stop();
+  stopLocaleLayout(document);
 }
 
 /** Apply an appearance update once, and animate it when the document supports motion */
@@ -101,14 +104,18 @@ export async function animateAppearanceChange(
   const owner = document.defaultView;
   const reduced = owner?.matchMedia('(prefers-reduced-motion: reduce)');
   const previous = active.get(document);
-  const theme = options.kind === 'locale' ? undefined : options.theme;
+  const theme =
+    options.kind === 'theme-reveal' || options.kind === 'theme-fade' ? options.theme : undefined;
   let request: AppearanceRequest = { palette: theme?.next, origin: options.origin, update };
   if (theme && !reduced?.matches) {
     const continued = previous?.retarget?.(request);
     if (continued) return continued;
   }
   previous?.stop();
-  if (!owner || reduced?.matches) return update();
+  if (!owner || !reduced || reduced.matches) {
+    stopLocaleLayout(document);
+    return update();
+  }
   const view = owner;
 
   const outgoingPalette = theme?.current();
@@ -116,13 +123,32 @@ export async function animateAppearanceChange(
 
   const root = document.documentElement;
   let { kind } = options;
+  let layoutFinished: Promise<void> | undefined;
+  if (kind === 'locale') {
+    request = {
+      async update() {
+        const layout = captureLocaleLayout(document, view, reduced);
+        try {
+          await update();
+          // View Transitions must resume painting before the live layout settles.
+          layoutFinished = layout?.play();
+        } catch (error) {
+          layout?.cancel();
+          throw error;
+        }
+      },
+    };
+  }
   if (typeof document.startViewTransition !== 'function') {
-    // Material replaces paint wholesale; without a snapshot the swap is instant.
-    if (kind === 'locale' || kind === 'material-fade') return update();
+    if (kind === 'locale') {
+      await request.update();
+      return layoutFinished;
+    }
+    if (kind === 'material-fade') return update();
 
     root.setAttribute(tokenFadeAttribute, '');
     // Resolve the transition style before changing any of the registered color tokens.
-    const duration = Number.parseFloat(view.getComputedStyle(root).transitionDuration) * 1000;
+    const duration = cssTimeToMilliseconds(view.getComputedStyle(root).transitionDuration);
     let timer: number | undefined;
     const stop = () => {
       if (active.get(document) !== run) return;
@@ -137,7 +163,10 @@ export async function animateAppearanceChange(
     try {
       return await update();
     } finally {
-      if (active.get(document) === run) timer = view.setTimeout(stop, duration + 32);
+      if (active.get(document) === run) {
+        if (duration > 1) timer = view.setTimeout(stop, duration + 32);
+        else stop();
+      }
     }
   }
 
@@ -308,6 +337,10 @@ export async function animateAppearanceChange(
       if (playback) syncControlCutout(request);
       steer();
     }, ignoreCancellation);
+  } else {
+    // A superseded capture rejects ready even when the DOM update succeeds.
+    void transition.ready.catch(ignoreCancellation);
   }
-  return completion;
+  await completion;
+  return layoutFinished;
 }

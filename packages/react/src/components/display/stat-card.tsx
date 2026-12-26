@@ -28,15 +28,23 @@ export function UiStatCard({
       surface={surface}
       className={`ui-stat-card ${className}`}
     >
-      <dl className="ui-stat-card__metric">
+      <dl className="ui-stat-card__metric" data-neoverse-size-motion-label="flow">
         <dt className="ui-stat-card__label">{label}</dt>
         <dd className="ui-stat-card__value">
           {value}
           {unit ? <span className="ui-stat-card__unit">{unit}</span> : null}
         </dd>
       </dl>
-      {trend != null ? <p className="ui-stat-card__trend">{trend}</p> : null}
-      {footnote != null ? <p className="ui-stat-card__footnote">{footnote}</p> : null}
+      {trend != null ? (
+        <p className="ui-stat-card__trend" data-neoverse-size-motion-label="flow">
+          <span>{trend}</span>
+        </p>
+      ) : null}
+      {footnote != null ? (
+        <p className="ui-stat-card__footnote" data-neoverse-size-motion-label="flow">
+          <span>{footnote}</span>
+        </p>
+      ) : null}
     </UiSurface>
   );
 }

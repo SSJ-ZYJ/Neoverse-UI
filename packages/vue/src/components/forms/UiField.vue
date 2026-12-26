@@ -97,13 +97,20 @@ const forwardedAttrs = computed(() => {
         class="ui-field__label"
         :for="props.controlId || undefined"
       >
-        <slot name="label">{{ props.label }}</slot>
+        <span class="ui-field__label-content" data-neoverse-size-motion-label="flow">
+          <span><slot name="label">{{ props.label }}</slot></span>
+        </span>
       </component>
       <span v-if="props.required" class="ui-field__required" aria-hidden="true">*</span>
     </div>
 
-    <p v-if="hasDescription" :id="descriptionId" class="ui-field__description">
-      <slot name="description">{{ props.description }}</slot>
+    <p
+      v-if="hasDescription"
+      :id="descriptionId"
+      class="ui-field__description"
+      data-neoverse-size-motion-label="flow"
+    >
+      <span><slot name="description">{{ props.description }}</slot></span>
     </p>
 
     <div class="ui-field__control">
@@ -116,8 +123,13 @@ const forwardedAttrs = computed(() => {
     >
       <Transition name="nv" @before-leave="releaseMessage">
         <div v-if="props.message || slots.message" v-bind="presence('fade')">
-          <p ref="message" :id="messageId" class="ui-field__message">
-            <slot name="message">{{ props.message }}</slot>
+          <p
+            ref="message"
+            :id="messageId"
+            class="ui-field__message"
+            data-neoverse-size-motion-label="flow"
+          >
+            <span><slot name="message">{{ props.message }}</slot></span>
           </p>
         </div>
       </Transition>

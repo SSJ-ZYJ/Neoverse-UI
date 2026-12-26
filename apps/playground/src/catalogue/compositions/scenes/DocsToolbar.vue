@@ -55,6 +55,7 @@ function selectMode(value: string): void {
     <UiStack
       direction="row"
       :gap="props.configuration.compact ? 2 : 3"
+      :data-density="props.configuration.compact ? 'compact' : 'comfortable'"
       class="flex-wrap items-center justify-between"
     >
       <UiStack :gap="1">

@@ -17,6 +17,7 @@ import {
 } from '@neoverse-ui/vue';
 import { computed, ref } from 'vue';
 import { type Locale, localize, localized } from '../../content/locale';
+import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 
 const props = defineProps<{ locale: Locale }>();
 
@@ -35,24 +36,24 @@ const reflow = useScopedLayoutReflow(reflowStage);
 const sharedTransition = useSharedElementTransition(morphStage);
 
 const copy = {
-  scrollTitle: localized('Scroll-triggered page reveal', '滚动触发的页面揭示'),
+  scrollTitle: localized('Scroll reveal and stagger', '滚动入场与交错播放'),
   scrollHint: localized(
-    'Scroll inside this viewport to trigger UiReveal blocks and UiStagger card grids. Glass cards can disable opacity fade so backdrop sampling stays crisp.',
-    '在下方滚动容器内滚动，体验 UiReveal 区块揭示与 UiStagger 卡片队列；玻璃卡片可关闭透明度淡入以保持背景采样清晰。',
+    'Scroll the preview to reveal sections and cards in sequence. The last card moves without fading.',
+    '滚动预览区，观察区块与卡片依次入场。最后一张卡片只移动，不淡入。',
   ),
   variantLabel: localized('Reveal preset', '揭示预设'),
   modeLabel: localized('Playback', '播放模式'),
   repeat: localized('Repeat', '重复播放'),
   once: localized('Once', '仅播放一次'),
   replay: localized('Replay stagger', '重播队列'),
-  collapseTitle: localized('Declarative collapse region', '声明式内容展开收起'),
+  collapseTitle: localized('Collapse', '展开与收起'),
   collapseShow: localized('Show technical notes', '展开技术说明'),
   collapseHide: localized('Hide technical notes', '收起技术说明'),
   collapseBody: localized(
     'UiCollapse wraps animateDisclosure with SSR hidden/inert guards, natural height measurement, and mid-flight reversal.',
     'UiCollapse 封装了 animateDisclosure，提供 SSR hidden/inert 保护、真实高度测量与快速反向接续。',
   ),
-  reflowTitle: localized('Declarative layout reflow', '声明式布局重排'),
+  reflowTitle: localized('Layout reflow', '布局重排'),
   reflowSwap: localized('Reverse cards', '反转卡片顺序'),
   morphTitle: localized('Shared-element handoff', '共享元素过渡'),
   morphBack: localized('Back to grid', '返回列表'),
@@ -134,12 +135,13 @@ async function closeWork(): Promise<void> {
 
 <template>
   <UiStack :gap="5" class="w-full min-w-0" data-contract-declarative-motion>
-    <UiCard class="grid gap-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="grid gap-1">
-          <h3 class="text-title-sm font-title text-primary">{{ t('scrollTitle') }}</h3>
-          <p class="text-caption text-secondary">{{ t('scrollHint') }}</p>
-        </div>
+    <UiCard class="grid min-w-0 grid-cols-1 gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <LabSpecimenHeader
+          class="flex-[1_1_18rem]"
+          :title="t('scrollTitle')"
+          :description="t('scrollHint')"
+        />
         <UiButton
           size="sm"
           variant="secondary"
@@ -150,25 +152,33 @@ async function closeWork(): Promise<void> {
         </UiButton>
       </div>
 
-      <UiStack direction="row" :gap="2" wrap="wrap" align="center">
-        <UiSegmentedControl
-          v-model="variant"
-          size="sm"
-          :options="variantOptions"
-          :aria-label="t('variantLabel')"
-        />
-        <UiSegmentedControl
-          v-model="modeValue"
-          size="sm"
-          :options="modeOptions"
-          :aria-label="t('modeLabel')"
-        />
+      <UiStack direction="row" :gap="3" wrap="wrap" align="center">
+        <div class="playground-scroll-strip min-w-0">
+          <UiSegmentedControl
+            v-model="variant"
+            size="sm"
+            :options="variantOptions"
+            :aria-label="t('variantLabel')"
+          />
+        </div>
+        <div class="playground-scroll-strip min-w-0">
+          <UiSegmentedControl
+            v-model="modeValue"
+            size="sm"
+            :options="modeOptions"
+            :aria-label="t('modeLabel')"
+          />
+        </div>
       </UiStack>
 
-      <div
+      <UiSurface
+        as="section"
+        surface="none"
         data-neoverse-scroll-root
         data-declarative-scroll-root
-        class="scrollbar-immersive grid max-h-72 gap-4 overflow-y-auto rounded-card border border-subtle p-4"
+        tabindex="0"
+        :aria-label="t('scrollTitle')"
+        class="scrollbar-immersive grid max-h-72 min-w-0 grid-cols-1 gap-4 overflow-y-auto rounded-card border border-subtle p-4"
       >
         <UiReveal :variant="variant" :once="!repeatReveal" data-declarative-reveal-first>
           <UiSurface surface="auto" class="grid gap-1 rounded-card p-4">
@@ -185,7 +195,7 @@ async function closeWork(): Promise<void> {
           :step="45"
           trigger="visible"
           :once="!repeatReveal"
-          class="grid gap-3 sm:grid-cols-3"
+          class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3"
           data-declarative-stagger-grid
         >
           <UiCard v-for="card in cards" :key="card.id" class="grid gap-1">
@@ -210,13 +220,13 @@ async function closeWork(): Promise<void> {
             </p>
           </UiCard>
         </UiReveal>
-      </div>
+      </UiSurface>
     </UiCard>
 
     <UiGrid :columns="{ base: 1, lg: 2 }" :gap="4">
       <UiCard class="grid content-start gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h4 class="text-label font-label text-primary">{{ t('collapseTitle') }}</h4>
+          <LabSpecimenHeader :title="t('collapseTitle')" />
           <UiButton
             size="sm"
             variant="secondary"
@@ -236,7 +246,7 @@ async function closeWork(): Promise<void> {
 
       <UiCard class="grid content-start gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h4 class="text-label font-label text-primary">{{ t('reflowTitle') }}</h4>
+          <LabSpecimenHeader :title="t('reflowTitle')" />
           <UiButton size="sm" variant="secondary" data-declarative-reflow-toggle @click="flipCards">
             {{ t('reflowSwap') }}
           </UiButton>
@@ -246,7 +256,7 @@ async function closeWork(): Promise<void> {
             v-for="card in orderedCards"
             :key="card.id"
             data-neoverse-layout-item
-            class="rounded-control border border-subtle bg-surface-subtle p-3 text-center text-label-sm font-label text-primary"
+            class="grid min-w-0 place-items-center rounded-control border border-subtle bg-surface-subtle p-2 text-center text-label-sm font-label wrap-anywhere text-primary"
           >
             {{ localize(card.title, props.locale) }}
           </div>
@@ -254,8 +264,8 @@ async function closeWork(): Promise<void> {
       </UiCard>
     </UiGrid>
 
-    <UiCard class="grid gap-3">
-      <h4 class="text-label font-label text-primary">{{ t('morphTitle') }}</h4>
+    <UiCard class="grid min-w-0 grid-cols-1 gap-3">
+      <LabSpecimenHeader :title="t('morphTitle')" />
       <div ref="morphStage" class="min-w-0">
         <article v-if="activeWork" class="grid max-w-reading gap-3">
           <UiButton

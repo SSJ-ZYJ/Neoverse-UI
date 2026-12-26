@@ -5,7 +5,8 @@ import type {
 } from '@neoverse-ui/motion';
 import { h } from 'vue';
 import { lazyComponent, withPreload } from '../../app/lazy-component';
-import { localized } from '../../content/playground-content';
+import { motionPlaygroundCopy } from '../../catalogue/motion/motion-playground-copy';
+import { localized, moduleCopy } from '../../content/playground-content';
 import { defineSpecimen } from './lab-specimen-config';
 
 const MotionDisclosureExample = lazyComponent(
@@ -76,18 +77,18 @@ export const motionPresence = withPreload(
           label: localized('Category', '演示分类'),
           options: [
             { value: 'all', label: localized('All categories', '全部分类') },
-            { value: 'helper', label: localized('Transition helper (presets)', '过渡辅助函数') },
-            { value: 'component', label: localized('<UiPresence> component', 'Presence 组件') },
-            { value: 'stagger', label: localized('Staggered list reorder', '交错列表重排') },
+            { value: 'helper', label: localized('Transition helper', '过渡辅助函数') },
+            { value: 'component', label: localized('UiPresence', 'UiPresence 组件') },
+            { value: 'stagger', label: moduleCopy.motion.presence.stagger },
           ],
         },
         fallback: {
           kind: 'select',
-          label: localized('Fallback profile', '回退档位'),
+          label: moduleCopy.motion.presence.fallbackLabel,
           options: [
-            { value: 'full', label: localized('Full motion', '完整动效') },
-            { value: 'no-filter', label: localized('No filter', '无滤镜') },
-            { value: 'fade-only', label: localized('Fade only', '仅淡入') },
+            { value: 'full', label: moduleCopy.motion.presence.fallbackFull },
+            { value: 'no-filter', label: moduleCopy.motion.presence.fallbackNoFilter },
+            { value: 'fade-only', label: moduleCopy.motion.presence.fallbackFadeOnly },
           ],
         },
       },
@@ -96,26 +97,14 @@ export const motionPresence = withPreload(
       const category = props.category ?? 'all';
       const fallback = props.fallback ?? 'full';
 
-      if (category === 'stagger') {
-        return h(MotionStaggerExample, { locale });
-      }
-      if (category === 'all') {
-        return h('div', { class: 'grid w-full min-w-0 gap-4' }, [
-          h(MotionPresenceExample, {
-            locale,
-            category: 'all',
-            fallback,
-            inlineControls: false,
-          }),
-          h(MotionStaggerExample, { locale }),
-        ]);
-      }
-      return h(MotionPresenceExample, {
-        locale,
-        category,
-        fallback,
-        inlineControls: false,
-      });
+      return h('div', { class: 'grid w-full min-w-0 max-w-reading-wide grid-cols-1 gap-5' }, [
+        category !== 'stagger'
+          ? h(MotionPresenceExample, { locale, category, fallback, inlineControls: false })
+          : null,
+        category === 'all' || category === 'stagger'
+          ? h(MotionStaggerExample, { locale, fallback })
+          : null,
+      ]);
     },
   }),
   [MotionPresenceExample, MotionStaggerExample],
@@ -137,10 +126,10 @@ export const motionPlayground = withPreload(
           label: localized('Category', '演示分类'),
           options: [
             { value: 'all', label: localized('All categories', '全部分类') },
-            { value: 'theme', label: localized('Theme transitions', '主题切换光学揭示') },
-            { value: 'width', label: localized('Layout width group', '语言宽度协同缩放') },
-            { value: 'size', label: localized('Control sizing', '控件尺寸过渡') },
-            { value: 'scroll', label: localized('Horizontal edge spring', '横向滚动回弹') },
+            { value: 'theme', label: motionPlaygroundCopy.theme.label },
+            { value: 'width', label: motionPlaygroundCopy.locale.label },
+            { value: 'size', label: motionPlaygroundCopy.size.label },
+            { value: 'scroll', label: motionPlaygroundCopy.scroll.label },
           ],
         },
       },
@@ -187,7 +176,7 @@ export const motionDisclosure = withPreload(
 );
 
 export interface MotionPageSpecimenProps {
-  category: 'all' | 'standard' | 'dissolve';
+  category: 'all' | 'standard' | 'shared' | 'dissolve';
   variant: Exclude<PageTransitionVariant, 'dissolve'>;
   direction: PageTransitionDirection;
   transitionScope: 'region' | 'document';

@@ -59,7 +59,9 @@ export function UiCheckbox({
           <path className="ui-checkbox__check-mark" d="m5 12 4 4L19 6" pathLength={1} />
         </svg>
       </span>
-      <span className="ui-choice__content">{children}</span>
+      <span className="ui-choice__content" data-neoverse-size-motion-label="flow">
+        <span>{children}</span>
+      </span>
     </label>
   );
 }

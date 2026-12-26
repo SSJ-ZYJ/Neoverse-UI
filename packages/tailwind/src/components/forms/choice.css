@@ -85,7 +85,9 @@
 
   .ui-choice__content {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
+    overflow-wrap: anywhere;
     gap: var(--neoverse-field-label-gap);
     padding-block: calc(
       (var(--neoverse-choice-control-size) - var(--neoverse-form-control-line-height)) /

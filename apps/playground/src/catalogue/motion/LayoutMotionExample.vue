@@ -36,8 +36,13 @@ async function moveTicket() {
 <template>
   <section class="layout-demo-panel layout-demo-board" :aria-label="t('board')">
     <header class="layout-demo-toolbar">
-      <h4 class="text-title-sm font-title text-primary">{{ t('board') }}</h4>
-      <UiButton variant="secondary" data-contract-layout-motion-toggle @click="moveTicket">
+      <h3 class="text-title-md font-title text-primary">{{ t('board') }}</h3>
+      <UiButton
+        size="sm"
+        variant="secondary"
+        data-contract-layout-motion-toggle
+        @click="moveTicket"
+      >
         {{ t(inReview ? 'back' : 'forward') }}
       </UiButton>
     </header>

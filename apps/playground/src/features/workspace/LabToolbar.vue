@@ -97,7 +97,7 @@ function selectTheme(value: string): void {
         :aria-label="localize(appCopy.brand, locale)"
         class="playground-shell__brand-wordmark text-primary"
       />
-      <h1 class="playground-shell__name text-label-lg font-label text-secondary">
+      <h1 class="playground-shell__name text-label-sm font-label text-secondary sm:text-label-lg">
         {{ localize(appCopy.designLab, locale) }}
       </h1>
     </div>

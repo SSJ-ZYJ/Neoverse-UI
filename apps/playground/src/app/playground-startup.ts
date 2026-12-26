@@ -199,7 +199,7 @@ export const workspaceStartupMarkup = `<div class="playground-shell" data-playgr
     <div class="playground-shell__identity">
       <span class="playground-startup__menu" aria-hidden="true">${bar}</span>
       <span class="playground-shell__brand-wordmark text-primary" role="img" aria-label="${appCopy.brand.en}"></span>
-      <h1 class="playground-shell__name text-label-lg font-label text-secondary">${label(appCopy.designLab)}</h1>
+      <h1 class="playground-shell__name text-label-sm font-label text-secondary sm:text-label-lg">${label(appCopy.designLab)}</h1>
     </div>
     <div class="playground-shell__toolbar-actions" aria-hidden="true">
       <span class="playground-shell__fps playground-startup__fps text-code text-secondary" ${handoff('toolbar-fps')}><span>FPS</span><span class="playground-shell__fps-value">—</span></span>

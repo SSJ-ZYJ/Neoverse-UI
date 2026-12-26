@@ -73,6 +73,10 @@ class FakeElement {
     }
   }
 
+  getAttribute(name: string): string | null {
+    return this.attributes.get(name) ?? null;
+  }
+
   hasAttribute(name: string): boolean {
     return this.attributes.has(name);
   }
@@ -188,9 +192,15 @@ class FakeWindow {
   }
 
   getComputedStyle(element: FakeElement) {
+    // Until the observer cancels a fill, it reads the displayed frame, not
+    // the new natural size supplied by the next mutation.
+    const animation = element.animations.at(-1);
+    const frame = animation?.canceled === 0 ? animation.keyframes[0] : undefined;
+    const width = frame?.width ?? `${element.offsetWidth}px`;
     return {
-      width: `${element.offsetWidth}px`,
-      height: `${element.offsetHeight}px`,
+      width,
+      inlineSize: width,
+      height: frame?.height ?? `${element.offsetHeight}px`,
       getPropertyValue(name: string) {
         if (name === '--neoverse-motion-spatial-duration') return '420ms';
         if (name === '--neoverse-motion-spatial-easing') return 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -289,6 +299,33 @@ describe('attachLayoutSizeMotion', () => {
     view.emitMutation(root);
 
     expect(card.animations[0]?.keyframes.map(({ height }) => height)).toEqual(['200px', '160px']);
+    detach();
+  });
+
+  test('a wrapping viewport follows each new endpoint and releases on interruption', async () => {
+    const { view, root, button, label } = setupTree();
+    label.setAttribute('data-neoverse-size-motion-label', 'flow');
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement);
+    view.emitResize([button]);
+    button.offsetHeight = 64;
+    view.emitMutation(button);
+    expect(label.animations).toHaveLength(0);
+
+    button.offsetWidth = 240;
+    label.offsetWidth = 220;
+    view.emitMutation(button);
+    expect(label.animations[0]?.keyframes[0]?.gridTemplateColumns).toBe('220px');
+    expect(label.animations[0]?.keyframes[0]?.whiteSpace).toBeUndefined();
+
+    button.offsetWidth = 150;
+    label.offsetWidth = 130;
+    view.emitMutation(button);
+    expect(label.animations[0]?.canceled).toBe(1);
+    expect(label.animations[1]?.keyframes[0]?.gridTemplateColumns).toBe('130px');
+    button.animations.at(-1)?.cancel();
+    await Promise.resolve();
+    expect(label.animations[1]?.canceled).toBe(1);
+    expect(view.observed.has(button as unknown as Element)).toBe(true);
     detach();
   });
 

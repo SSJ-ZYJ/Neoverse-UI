@@ -142,6 +142,7 @@ export {
 } from './transitions/appearance-transition.js';
 export type { DepthTransitionOptions } from './transitions/depth-transition.js';
 export { captureDepthTransition, stopDepthTransition } from './transitions/depth-transition.js';
+export { localeGroupAttribute } from './transitions/locale-layout.js';
 export type {
   PageTransitionBackgroundMode,
   PageTransitionDirection,

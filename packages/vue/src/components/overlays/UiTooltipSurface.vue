@@ -36,6 +36,8 @@ const sizeMotion = computed(() =>
     data-neoverse-tooltip-surface
     :data-neoverse-size-motion="sizeMotion"
   >
-    <slot />
+    <span class="ui-tooltip-surface__content" data-neoverse-size-motion-label="flow">
+      <span><slot /></span>
+    </span>
   </component>
 </template>

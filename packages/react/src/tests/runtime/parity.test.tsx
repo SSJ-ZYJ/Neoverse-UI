@@ -184,7 +184,7 @@ test('skeleton dimensions preserve caller styles and tooltips forward their sema
   );
   expect(tooltip).toContain('<aside');
   expect(tooltip).toContain('role="tooltip"');
-  expect(tooltip).toContain('>Hint</aside>');
+  expect(tooltip.replace(/<[^>]+>/g, '')).toBe('Hint');
   expect(tooltip).toContain('data-neoverse-surface-overflow="visible"');
 });
 

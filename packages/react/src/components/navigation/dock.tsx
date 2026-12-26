@@ -55,7 +55,7 @@ export function UiDock({
       edgeMode={edgeMode}
       data-shape={shape}
       navigationIndicator={navigationIndicator}
-      navigationWidthKey={compact || layout === 'stacked' ? undefined : widthMotionKey}
+      navigationWidthKey={layout === 'stacked' ? undefined : compact || (widthMotionKey ?? false)}
       navigationSelection
       trailing={trailing}
       className={mergeClassNames(

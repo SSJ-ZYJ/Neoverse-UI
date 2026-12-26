@@ -14,7 +14,11 @@ export function UiDisclosure({ summary, className, children, ...rest }: UiDisclo
       data-neoverse-size-motion=""
       className={mergeClassNames('ui-disclosure', className)}
     >
-      <summary className="ui-disclosure__summary">{summary}</summary>
+      <summary className="ui-disclosure__summary">
+        <span data-neoverse-size-motion-label="flow">
+          <span>{summary}</span>
+        </span>
+      </summary>
       <div className="ui-disclosure__content">{children}</div>
     </details>
   );

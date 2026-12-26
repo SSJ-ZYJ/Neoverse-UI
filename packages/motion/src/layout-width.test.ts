@@ -84,6 +84,7 @@ function createElement(
     style: inlineStyle,
     getAttribute: (attribute: string) => (attribute === 'data-name' ? name : null),
     getClientRects: () => (options.rendered === false ? [] : [{ width: 1 }]),
+    querySelectorAll: () => [],
     animate: (keyframes: Keyframe[], timing: KeyframeAnimationOptions) => {
       const settled = Promise.withResolvers<void>();
       const animation: FakeAnimation = {

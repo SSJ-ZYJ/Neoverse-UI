@@ -71,7 +71,9 @@ export function UiPopover({
         onPointerDown={markControlPointerFocus}
         onClick={controller.toggle}
       >
-        {trigger}
+        <span className="ui-overlay-trigger__content" data-neoverse-size-motion-label="">
+          <span>{trigger}</span>
+        </span>
       </button>
       <div
         ref={controller.panelRef}

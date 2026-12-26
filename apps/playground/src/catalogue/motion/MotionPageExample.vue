@@ -6,17 +6,12 @@ import {
   supportsParticleCapture,
   supportsParticleDissolve,
 } from '@neoverse-ui/motion';
-import {
-  UiButton,
-  UiCard,
-  UiSegmentedControl,
-  UiSurface,
-  useLayoutWidthMotion,
-} from '@neoverse-ui/vue';
+import { UiButton, UiCard, UiSegmentedControl, UiSurface } from '@neoverse-ui/vue';
 import { type Component, computed, ref, watch } from 'vue';
 import { frameView } from '../../app/frame-state';
 import { localize, localized, moduleCopy } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
+import type { MotionPageSpecimenProps } from '../../features/specimens/motion';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 import MotionPagePresets from './MotionPagePresets.vue';
 import MotionSharedElementExample from './MotionSharedElementExample.vue';
@@ -25,12 +20,13 @@ import { MotionPreviewFrame } from './motion-preview-frame';
 
 type PipelinePreference = 'auto' | 'capture' | 'synthetic' | 'crossfade';
 type StandardVariant = Exclude<PageTransitionVariant, 'dissolve'>;
+type PageCategory = MotionPageSpecimenProps['category'];
 
 const props = withDefaults(
   defineProps<
     LabModuleProps & {
       frame?: Component;
-      category?: 'all' | 'standard' | 'dissolve';
+      category?: PageCategory;
       variant?: StandardVariant;
       direction?: PageTransitionDirection;
       transitionScope?: 'region' | 'document';
@@ -51,7 +47,7 @@ const props = withDefaults(
 );
 const pageCopy = moduleCopy.motion.page;
 const dissolveCopy = motionPageCopy.dissolve;
-const activeCategory = ref<'all' | 'standard' | 'dissolve'>(props.category);
+const activeCategory = ref<PageCategory>(props.category);
 watch(
   () => props.category,
   (next) => {
@@ -59,18 +55,16 @@ watch(
   },
 );
 const categoryOptions = computed(() => [
-  { value: 'all', label: localize(localized('All transitions', '全部展示'), props.locale) },
-  {
-    value: 'standard',
-    label: localize(localized('Standard choreography', '标准页面切换'), props.locale),
-  },
+  { value: 'all', label: localize(localized('All', '全部'), props.locale) },
+  { value: 'standard', label: localize(localized('Presets', '预设'), props.locale) },
+  { value: 'shared', label: localize(localized('Shared elements', '共享元素'), props.locale) },
   {
     value: 'dissolve',
     label: localize(localized('Particle dissolve', '粒子消散'), props.locale),
   },
 ]);
 function setCategory(value: string): void {
-  if (value === 'all' || value === 'standard' || value === 'dissolve') {
+  if (value === 'all' || value === 'standard' || value === 'shared' || value === 'dissolve') {
     activeCategory.value = value;
   }
 }
@@ -94,14 +88,15 @@ watch(
 );
 const resolvedPipelineLabel = computed(() => {
   const preference = pipelinePreference.value;
-  if (preference === 'crossfade') return localize(pageCopy.pipelineCrossfadeFallback, props.locale);
+  if (!webglAvailable || preference === 'crossfade') {
+    return localize(pageCopy.pipelineCrossfadeFallback, props.locale);
+  }
   if (preference === 'synthetic') return localize(pageCopy.pipelineWebglSynthetic, props.locale);
   if (preference === 'capture') {
     return captureAvailable
       ? localize(pageCopy.pipelineWebgl, props.locale)
       : localize(pageCopy.pipelineCrossfadeFallback, props.locale);
   }
-  if (!webglAvailable) return localize(pageCopy.pipelineCrossfadeFallback, props.locale);
   return captureAvailable
     ? localize(pageCopy.pipelineWebgl, props.locale)
     : localize(pageCopy.pipelineWebglSynthetic, props.locale);
@@ -114,16 +109,8 @@ function setPipeline(value: string): void {
 }
 
 const dissolveDemo = ref<'alpha' | 'beta'>('alpha');
-const dissolvePanel = ref<HTMLElement | null>(null);
 const dissolveStage = ref<HTMLElement | null>(null);
 const dissolveBusy = ref(false);
-
-// biome-ignore lint/correctness/useHookAtTopLevel: Vue composables belong at <script setup> top level; the playground's React dependency makes Biome apply React hook rules here.
-useLayoutWidthMotion({
-  root: dissolvePanel,
-  targets: '[data-motion-page-width]',
-  trigger: () => props.locale,
-});
 
 async function replayDissolve(): Promise<void> {
   if (dissolveBusy.value) return;
@@ -147,21 +134,23 @@ async function replayDissolve(): Promise<void> {
 
 <template>
   <component :is="props.frame ?? MotionPreviewFrame">
-    <div class="grid min-w-0 gap-4">
-      <div v-if="props.inlineControls && !frameView" class="playground-scroll-strip">
-        <UiSegmentedControl
-          data-motion-page-category
-          size="sm"
-          surface="auto"
-          :aria-label="localize(localized('Transition category', '页面切换分类'), props.locale)"
-          :model-value="activeCategory"
-          :options="categoryOptions"
-          @update:model-value="setCategory"
-        />
+    <div class="grid min-w-0 grid-cols-1 gap-5">
+      <div v-if="props.inlineControls && !frameView" class="min-w-0 px-3">
+        <div class="playground-scroll-strip">
+          <UiSegmentedControl
+            data-motion-page-category
+            size="sm"
+            surface="auto"
+            :aria-label="localize(localized('Transition category', '页面切换分类'), props.locale)"
+            :model-value="activeCategory"
+            :options="categoryOptions"
+            @update:model-value="setCategory"
+          />
+        </div>
       </div>
 
       <MotionPagePresets
-        v-if="activeCategory !== 'dissolve'"
+        v-if="activeCategory === 'all' || activeCategory === 'standard'"
         :locale="props.locale"
         :variant="props.variant"
         :direction="props.direction"
@@ -170,22 +159,25 @@ async function replayDissolve(): Promise<void> {
         :inline-controls="props.inlineControls"
       />
 
-      <MotionSharedElementExample v-if="activeCategory !== 'dissolve'" :locale="props.locale" />
+      <MotionSharedElementExample
+        v-if="activeCategory === 'all' || activeCategory === 'shared'"
+        :locale="props.locale"
+      />
 
       <UiSurface
-        v-if="activeCategory !== 'standard'"
+        v-if="activeCategory === 'all' || activeCategory === 'dissolve'"
         surface="none"
         class="playground-specimen-panel grid min-w-0 gap-3"
       >
-        <div ref="dissolvePanel" class="grid min-w-0 gap-3">
-          <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="grid min-w-0 gap-3">
+          <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
             <LabSpecimenHeader
+              class="flex-[1_1_18rem]"
               :title="localize(dissolveCopy.label, props.locale)"
               :description="localize(dissolveCopy.description, props.locale)"
             />
             <UiButton
               data-motion-page-dissolve
-              data-motion-page-width
               size="sm"
               variant="secondary"
               :disabled="dissolveBusy"
@@ -195,19 +187,9 @@ async function replayDissolve(): Promise<void> {
             </UiButton>
           </div>
 
-          <div class="grid min-w-0 gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-            <p
-              class="min-h-5 min-w-0 self-center truncate text-caption text-secondary"
-              :title="resolvedPipelineLabel"
-            >
-              {{ localize(pageCopy.pipeline, props.locale) }}: {{ resolvedPipelineLabel }}
-            </p>
-            <div
-              v-if="props.inlineControls"
-              class="playground-scroll-strip justify-self-start md:justify-self-end"
-            >
+          <div class="flex min-w-0 flex-wrap items-center gap-3">
+            <div v-if="props.inlineControls" class="playground-scroll-strip min-w-0">
               <UiSegmentedControl
-                data-motion-page-width
                 :aria-label="localize(pageCopy.pipeline, props.locale)"
                 :options="pipelineOptions"
                 :model-value="pipelinePreference"
@@ -216,6 +198,9 @@ async function replayDissolve(): Promise<void> {
                 @update:model-value="setPipeline"
               />
             </div>
+            <p class="min-w-0 text-caption text-secondary" role="status">
+              {{ localize(pageCopy.pipeline, props.locale) }}: {{ resolvedPipelineLabel }}
+            </p>
           </div>
         </div>
 

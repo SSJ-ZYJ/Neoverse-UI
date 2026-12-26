@@ -12,6 +12,27 @@
   }
 }
 
+/* A zero duration alone leaves an already running palette transition alive. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-neoverse-system-theme-motion]:not([data-theme]) {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-neoverse-theme-transitioning],
+  :root[data-neoverse-system-theme-motion]:not([data-theme], [data-neoverse-appearance-motion]) {
+    transition-property:
+      --neoverse-color-surface-canvas, --neoverse-color-text-primary,
+      --neoverse-color-text-secondary, --neoverse-color-text-muted, --neoverse-color-text-disabled,
+      --neoverse-color-text-inverse, --neoverse-color-text-on-accent,
+      --neoverse-color-accent-primary, --neoverse-color-accent-tertiary;
+    transition-duration: var(--neoverse-motion-theme-fallback-duration);
+    transition-timing-function: var(--neoverse-motion-theme-easing);
+    transition-delay: 0ms;
+  }
+}
+
 /* Keep viewport-sized edge overlays out of theme and page snapshots; the
    tier-owned blur and CSS material are unchanged. A fixed WebGL canvas with
    blend-mode otherwise bakes old rims into crossfading page images and draws

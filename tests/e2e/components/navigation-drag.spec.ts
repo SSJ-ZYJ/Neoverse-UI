@@ -222,7 +222,7 @@ test('a narrow segmented track keeps translated labels inside their own buttons'
   await page.evaluate(() => document.fonts.ready);
   const fits = await group.evaluate(async (node) => {
     // During size motion, Range includes the clipped part of single-line labels.
-    // Measure wrapping once the track and its options reach their natural sizes.
+    // Check that all text fits once the track and its options reach their natural sizes.
     const buttons = Array.from(node.querySelectorAll('[role="radio"]'));
     const layout = [node, ...buttons].flatMap((element) =>
       element
@@ -239,9 +239,12 @@ test('a narrow segmented track keeps translated labels inside their own buttons'
     const range = document.createRange();
     return buttons.every((option) => {
       const box = option.getBoundingClientRect();
-      range.selectNodeContents(option);
+      const text = option.querySelector('.ui-segmented-control__label');
+      if (!text) throw new Error('Missing segmented option label');
+      range.selectNodeContents(text);
       const label = range.getBoundingClientRect();
       return (
+        range.getClientRects().length === 1 &&
         box.left >= track.left &&
         box.right <= track.right &&
         label.left >= box.left &&
