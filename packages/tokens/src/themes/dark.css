@@ -165,7 +165,8 @@
   --neoverse-effect-choice-selected-inset-shadow: var(
     --neoverse-effect-choice-selected-inset-shadow-dark
   );
-  --neoverse-effect-choice-selected-foreground: var(--neoverse-color-blue-300);
+  /* Keep the shared selection ink readable when the Glass plate brightens on hover. */
+  --neoverse-effect-choice-selected-foreground: var(--neoverse-color-blue-200);
   --neoverse-effect-choice-filled-field: var(--neoverse-effect-choice-filled-field-dark);
   --neoverse-effect-choice-filled-field-opaque: var(
     --neoverse-effect-choice-filled-field-dark-opaque
