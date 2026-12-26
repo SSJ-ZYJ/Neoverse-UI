@@ -182,9 +182,7 @@ onBeforeUnmount(() => {
         </span>
         <span class="layout-role-card__meta">
           <span class="layout-role-card__head">
-            <span class="text-label-sm font-label">{{
-              localize(token.label, props.locale)
-            }}</span>
+            <span class="text-label-sm font-label">{{ localize(token.label, props.locale) }}</span>
             <code class="layout-role-card__value text-code">{{
               measured[token.layoutRole] ?? '—'
             }}</code>

@@ -242,7 +242,9 @@ const segOptions = computed(() => [
           :key="backdrop"
           :class="[
             'playground-foundation-stage grid gap-3',
-            backdrop === 'solid' ? 'ui-bg-solid-canvas' : `playground-foundation-stage--${backdrop}`,
+            backdrop === 'solid'
+              ? 'ui-bg-solid-canvas'
+              : `playground-foundation-stage--${backdrop}`,
           ]"
           :data-foundation-backdrop="backdrop"
         >

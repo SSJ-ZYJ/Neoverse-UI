@@ -13,8 +13,7 @@ let lastRefresh = 0;
 const minRefreshInterval = 200;
 // Overlay positioning writes these inline styles on every tracked frame. They
 // do not change any material value, so they must not restart a full style scan.
-const locationOnlySelector =
-  '[data-overlay-panel], .ui-overlay-panel, .ui-select__popover, canvas';
+const locationOnlySelector = '[data-overlay-panel], .ui-overlay-panel, .ui-select__popover, canvas';
 const glassTierProperty = '--neoverse-glass-tier';
 const surfaceSelector = '[class*="material-role-"], [class*="material-glass-"]';
 const tiers = {

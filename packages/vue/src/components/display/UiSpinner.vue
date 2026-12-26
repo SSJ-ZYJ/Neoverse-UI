@@ -20,7 +20,8 @@ const classes = computed(() => [
     :class="classes"
     :style="{
       color: props.color,
-      '--neoverse-spinner-duration': props.duration && props.duration > 0 ? `${props.duration}ms` : undefined,
+      '--neoverse-spinner-duration':
+        props.duration && props.duration > 0 ? `${props.duration}ms` : undefined,
     }"
     data-neoverse-size-motion
     role="status"
@@ -55,7 +56,10 @@ const classes = computed(() => [
       class="ui-spinner__label"
       :style="{ color: props.labelColor }"
       data-neoverse-size-motion-label
-    >{{ props.label }}</span>
+      >{{
+        props.label
+      }}</span
+    >
     <span v-else class="ui-spinner__label--hidden">{{ accessibleLabel }}</span>
   </span>
 </template>
