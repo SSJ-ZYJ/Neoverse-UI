@@ -117,6 +117,7 @@
 
 .playground-foundation-scroll-box {
   position: relative;
+  grid-auto-rows: max-content;
   max-height: 9rem;
   overflow-y: auto;
   border-radius: var(--neoverse-radius-card);

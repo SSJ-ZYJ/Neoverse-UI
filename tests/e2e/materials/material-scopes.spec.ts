@@ -614,15 +614,18 @@ test('same-material nesting avoids Frosted double-blur, steps Solid panels, and 
     }
   }
 
-  // Clipped scroll container stays stable on scroll across all three materials.
+  // Changing material must not shrink the rows inside the scrollport.
+  const rowHeights = new Set<number>();
   for (const material of materials) {
     const scroller = page.locator(`[data-scroll-stage="${material}"]`);
-    const moved = await scroller.evaluate((el) => {
+    const [offset, ...heights] = await scroller.evaluate((el) => {
       el.scrollTop = 64;
-      return el.scrollTop;
+      return [el.scrollTop, ...Array.from(el.children, (row) => row.clientHeight)];
     });
-    expect(moved).toBeGreaterThan(0);
+    expect(offset).toBeGreaterThan(0);
+    for (const height of heights) rowHeights.add(height);
   }
+  expect(rowHeights.size).toBe(1);
 });
 
 test('automatic Glass roles match explicit subtle controls and restore top-layer WebGL optics', {
