@@ -58,7 +58,7 @@
       var(--neoverse-color-text-primary) 10%,
       var(--neoverse-material-frosted-group-nested-fill)
     );
-    --neoverse-material-frosted-control-fallback: var(--neoverse-material-frosted-base-elevated);
+    --neoverse-material-frosted-control-fallback: var(--neoverse-material-solid-control);
     --neoverse-material-frosted-control-fill: color-mix(
       in srgb,
       var(--neoverse-material-frosted-control-fallback)

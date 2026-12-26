@@ -164,6 +164,10 @@ The photo scales uniformly in both directions. When the thumbnail and preview ha
 
 `UiCommand` focuses its search field on open. The panel fades and slides down a short distance, then returns along the same path. The scrim fades separately. Selection, Escape, the close button, and the scrim request dismissal. Enabled options and the close button change their background on press without resizing their text, icons, or hit areas. Reduced motion skips the transitions but keeps the pressed color.
 
+Filtering transitions the results inside the open panel. Typing and keyboard
+navigation use the current results immediately, including when a search
+returns no matches. Reduced motion skips the results transition.
+
 The default search matches the command's label, description, group, and
 keywords by case-insensitive substring. Pass `filterItem(item, query)` to
 replace that predicate. The callback receives the nonempty, trimmed query

@@ -90,6 +90,31 @@ test.describe('search form contrast', () => {
 
 for (const theme of ['light', 'dark'] as const) {
   for (const material of ['solid', 'frosted', 'glass'] as const) {
+    test(`${theme} ${material}: empty fields and code cells remain visible without strokes`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      for (const [id, target, count] of [
+        ['forms-textarea', 'textarea:placeholder-shown', 1],
+        ['forms-otp-input', '.ui-otp__input', 6],
+      ] as const) {
+        await page.goto(`/?theme=${theme}&material=${material}&lang=zh#${id}`);
+        const selector = `#${id} ${target}`;
+        const control = page.locator(selector).first();
+        await expect(control).toBeVisible();
+        await expect(control).toHaveCSS('border-width', '0px');
+        await expect(control).toHaveCSS('outline-style', 'none');
+        if (id === 'forms-textarea') {
+          const [hint] = await page.evaluate(measureContrast, [{ placeholder: selector }]);
+          expect(hint?.ratio).toBeGreaterThanOrEqual(4.5);
+        }
+        const plates = await page.evaluate(measureContrast, [{ fill: selector }]);
+        expect(plates).toHaveLength(count);
+        // This guards tonal separation on the canvas, not a WCAG boundary rating.
+        for (const plate of plates) expect(plate.ratio, selector).toBeGreaterThanOrEqual(1.2);
+      }
+    });
+
     test(`${theme} ${material}: grouped and standalone inputs paint the same field surface`, {
       tag: '@desktop-baseline',
     }, async ({ page }) => {

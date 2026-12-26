@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Material } from '@neoverse-ui/tokens';
+import { getSurfaceClass, type Material } from '@neoverse-ui/tokens';
 import {
   UiBadge,
   UiButton,
@@ -26,6 +26,7 @@ type FoundationScene = 'roles' | 'backdrops' | 'nesting' | 'states';
 
 const props = defineProps<{ locale: Locale }>();
 const orderedMaterials = comparisonMaterials;
+const overlaySurface = getSurfaceClass('auto', 'overlay');
 const backdropKinds = ['solid', 'texture', 'image', 'text', 'animated'] as const;
 const activeScene = ref<FoundationScene>('roles');
 
@@ -211,15 +212,15 @@ const segOptions = computed(() => [
               <UiTooltipSurface data-foundation-role="compact-overlay" placement="top">
                 {{ localize(copy.tooltip, props.locale) }}
               </UiTooltipSurface>
-              <UiSurface
-                surface="auto"
+              <div
+                :class="overlaySurface"
                 role="dialog"
                 aria-label="Overlay role"
-                class="material-role-overlay rounded-panel px-3 py-2 text-caption text-primary"
+                class="rounded-panel px-3 py-2 text-caption text-primary"
                 data-foundation-role="overlay"
               >
                 overlay
-              </UiSurface>
+              </div>
             </div>
           </div>
         </div>
@@ -241,7 +242,7 @@ const segOptions = computed(() => [
           :key="backdrop"
           :class="[
             'playground-foundation-stage grid gap-3',
-            `playground-foundation-stage--${backdrop}`,
+            backdrop === 'solid' ? 'ui-bg-solid-canvas' : `playground-foundation-stage--${backdrop}`,
           ]"
           :data-foundation-backdrop="backdrop"
         >
@@ -401,13 +402,13 @@ const segOptions = computed(() => [
               >
                 {{ localize(copy.borrowed, props.locale) }}
               </UiSurface>
-              <UiSurface
-                surface="auto"
-                class="material-role-overlay rounded-control p-2 text-caption text-primary"
+              <div
+                :class="overlaySurface"
+                class="rounded-control p-2 text-caption text-primary"
                 data-nesting-level="floating-overlay"
               >
                 {{ localize(copy.floatingOverlay, props.locale) }}
-              </UiSurface>
+              </div>
             </UiCard>
           </UiCard>
         </div>

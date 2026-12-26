@@ -5,6 +5,8 @@
   }
 
   .ui-multiselect__field.ui-input {
+    --neoverse-motion-exit-duration: var(--neoverse-motion-state-duration);
+    --neoverse-motion-exit-easing: var(--neoverse-motion-easing-symmetric);
     display: flex;
     flex-wrap: wrap;
     align-items: center;

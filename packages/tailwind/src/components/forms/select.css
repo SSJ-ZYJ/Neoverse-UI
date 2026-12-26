@@ -44,6 +44,32 @@
     color: var(--neoverse-select-check-color);
   }
 
+  /* Keep a fixed slot for each check so interrupted changes retrace the stroke
+     without rewrapping labels or displacing the other listbox rows. */
+  .ui-select__check,
+  .ui-combobox__check {
+    pointer-events: none;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+        stroke-dashoffset var(--neoverse-motion-state-duration) var(--neoverse-motion-shape-easing);
+    }
+  }
+
+  [aria-selected='true'] > :is(.ui-select__check, .ui-combobox__check) {
+    stroke-dashoffset: 0;
+    opacity: 1;
+
+    @starting-style {
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+  }
+
   .ui-select[aria-disabled='true'] .ui-select__indicator {
     color: inherit;
   }
@@ -171,7 +197,9 @@
     line-height: var(--neoverse-overlay-item-line-height);
     text-align: left;
     cursor: pointer;
-    transition: color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+    transition:
+      color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      background-color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
   }
 
   .ui-select__option[aria-selected='true'] {

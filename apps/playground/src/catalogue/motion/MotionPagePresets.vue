@@ -375,7 +375,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div ref="pageStage" data-motion-page-stage class="playground-page-transition-stage">
+    <div ref="pageStage" data-motion-page-stage class="playground-page-transition-stage ui-shadow-panel">
       <UiCard
         :data-motion-page-card="currentPage.id"
         :data-page-background="activeBackground"

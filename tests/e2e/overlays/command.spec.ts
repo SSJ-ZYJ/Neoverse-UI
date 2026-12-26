@@ -70,6 +70,12 @@ for (const adapter of adapters) {
           height: option.height,
         };
       });
+    // Isolate pointer feedback from the preceding filter's row and height motion.
+    await dialog
+      .getByRole('listbox')
+      .evaluate((list) =>
+        Promise.all(list.getAnimations({ subtree: true }).map((effect) => effect.finished)),
+      );
     await option.click({ trial: true });
     const unpressed = await optionInPanel();
     await holdButton(page, option);
@@ -98,6 +104,61 @@ for (const adapter of adapters) {
     await page.mouse.up();
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
+  });
+
+  test(`${adapter.name}: clearing an unfinished empty search reverses the palette resize and restores keyboard selection`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(url);
+    const trigger = page.locator('[data-contract-command-trigger]');
+    await trigger.press('Enter');
+    const dialog = page.locator('dialog.ui-command');
+    const input = dialog.getByRole('combobox');
+    const list = dialog.getByRole('listbox');
+    const lastLabel = await list
+      .getByRole('option')
+      .last()
+      .locator('.ui-command__option-label')
+      .innerText();
+    await expect(dialog.locator('.ui-command__panel')).toHaveCSS('opacity', '1');
+    const samples = await list.evaluateHandle((element) => {
+      const panel = element.parentElement;
+      if (!panel) throw new Error('Missing command panel');
+      const sizes: Array<{ start: number; intermediate: number }> = [];
+      const observer = new MutationObserver(() => {
+        const [motion] = element.getAnimations();
+        if (!motion?.effect) return;
+        motion.pause();
+        motion.currentTime = 0;
+        const start = panel.getBoundingClientRect().height;
+        motion.currentTime = Number(motion.effect.getComputedTiming().duration) / 10;
+        sizes.push({ start, intermediate: panel.getBoundingClientRect().height });
+        if (sizes.length === 2) {
+          observer.disconnect();
+          motion.play();
+        }
+      });
+      observer.observe(element, { childList: true });
+      return sizes;
+    });
+
+    await input.fill('no-such-command');
+    await expect(dialog.locator('.ui-command__empty')).toBeVisible();
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    await input.fill('');
+    await expect(dialog.getByRole('option', { selected: true })).toBeVisible();
+    const [shrink, grow] = await samples.jsonValue();
+    if (!shrink || !grow) throw new Error('Expected both filter size changes');
+    expect(shrink.intermediate).toBeLessThan(shrink.start - 1);
+    expect(Math.abs(grow.start - shrink.intermediate)).toBeLessThanOrEqual(1);
+    expect(grow.intermediate).toBeGreaterThan(grow.start + 1);
+    await expect(input).toBeFocused();
+    await input.press('ArrowUp');
+    await input.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('[data-contract-command-selection]')).toContainText(lastLabel);
   });
 
   test(`${adapter.name}: the dark command palette keeps the keyboard target visible as it moves`, async ({
@@ -152,7 +213,13 @@ for (const adapter of adapters) {
       /opacity|translate|scale|all/,
     );
     const selected = dialog.getByRole('option', { selected: true });
+    const list = dialog.getByRole('listbox');
+    await input.fill('no-such-command');
+    await expect(dialog.locator('.ui-command__empty')).toBeVisible();
+    expect(await list.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0);
+    await input.fill('');
     await expect(selected).toContainText('Open settings');
+    expect(await list.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0);
     await input.press('ArrowDown');
     await expect(selected).toContainText('Toggle theme');
     await input.press('Enter');

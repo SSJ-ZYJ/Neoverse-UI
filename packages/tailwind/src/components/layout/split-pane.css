@@ -26,6 +26,19 @@
     user-select: none;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    /* Ratio changes keep the same track list. Stacking changes its length
+       and snaps into place; pointer capture bypasses easing entirely. */
+    .ui-split-pane:not([data-dragging]) {
+      transition: grid-template-columns var(--neoverse-motion-state-duration)
+        var(--neoverse-motion-state-easing);
+    }
+
+    .ui-split-pane--vertical:not([data-dragging]) {
+      transition-property: grid-template-rows;
+    }
+  }
+
   .ui-split-pane__pane {
     min-inline-size: 0;
     min-block-size: 0;

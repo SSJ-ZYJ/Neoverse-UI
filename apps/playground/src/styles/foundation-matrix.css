@@ -27,10 +27,6 @@
   box-shadow: var(--neoverse-shadow-inset);
 }
 
-.playground-foundation-stage--solid {
-  background: var(--neoverse-material-solid-canvas);
-}
-
 .playground-foundation-stage--texture {
   background:
     repeating-linear-gradient(

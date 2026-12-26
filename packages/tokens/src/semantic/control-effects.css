@@ -6,17 +6,14 @@
     --neoverse-effect-strength-17: 17%;
     /* Command fields tint the already sampled plate without another filter.
        Each state carries one translucent color; selection uses separate roles. */
-    --neoverse-effect-command-rest-field-light: rgb(
-      255 255 255 /
-      var(--neoverse-effect-strength-12)
-    );
+    --neoverse-effect-command-rest-field-light: rgb(57 94 133 / var(--neoverse-effect-strength-12));
     --neoverse-effect-command-hover-field-light: rgb(
-      159 179 209 /
+      57 94 133 /
       var(--neoverse-effect-strength-18)
     );
     --neoverse-effect-command-press-field-light: rgb(
-      115 140 180 /
-      var(--neoverse-effect-strength-18)
+      57 94 133 /
+      var(--neoverse-effect-strength-24)
     );
     --neoverse-effect-command-rest-field-dark: rgb(
       101 125 163 /
@@ -231,7 +228,7 @@
     );
     --neoverse-effect-choice-selected-fill-light: color-mix(
       in srgb,
-      var(--neoverse-color-blue-300) var(--neoverse-effect-strength-28),
+      var(--neoverse-color-blue-500) var(--neoverse-effect-strength-28),
       transparent
     );
     /* Dark uses the same translucent selection weight and tones the live backdrop instead. */

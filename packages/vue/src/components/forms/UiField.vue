@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, useAttrs, useId, type VNodeChild } from 'vue';
+import { motionRoles, resolveMotionDuration, resolveMotionEasing } from '@neoverse-ui/motion';
+import { computed, ref, useAttrs, useId, type VNodeChild, watchPostEffect } from 'vue';
 import type { FieldControlAttrs, FieldProps } from '../../types';
+import { presence } from '../motion/presence';
 
 defineOptions({ inheritAttrs: false });
 
@@ -23,11 +25,44 @@ const descriptionId = computed(
 const messageId = computed(() => props.messageId ?? `${props.controlId ?? generatedId}-message`);
 const hasLabel = computed(() => Boolean(props.label || slots.label || props.required));
 const hasDescription = computed(() => Boolean(props.description || slots.description));
-const hasMessage = computed(() => Boolean(props.message || slots.message));
-const controlAttrs = computed<FieldControlAttrs>(() => {
+const message = ref<HTMLParagraphElement | null>(null);
+
+// Watch the rendered copy, including scoped slot updates, without remounting
+// any interactive content or changing the control's description target.
+watchPostEffect((onCleanup) => {
+  const element = message.value;
+  const view = element?.ownerDocument.defaultView;
+  if (!element || !view?.MutationObserver || !element.animate) return;
+  let text = element.textContent;
+  let change: Animation | undefined;
+  const observer = new view.MutationObserver(() => {
+    if (text === element.textContent) return;
+    text = element.textContent;
+    if (view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const duration = resolveMotionDuration(motionRoles.enter.duration, element);
+    if (duration <= 1 || change?.playState === 'running') return;
+    change = element.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration,
+      easing: resolveMotionEasing(motionRoles.enter.easing, element),
+    });
+  });
+  observer.observe(element, { subtree: true, childList: true, characterData: true });
+  onCleanup(() => {
+    observer.disconnect();
+    change?.cancel();
+  });
+});
+
+function releaseMessage(element: Element) {
+  element.setAttribute('inert', '');
+  element.setAttribute('aria-hidden', 'true');
+  element.firstElementChild?.removeAttribute('id');
+}
+
+function controlAttrs(): FieldControlAttrs {
   const describedBy = [
     hasDescription.value ? descriptionId.value : undefined,
-    hasMessage.value ? messageId.value : undefined,
+    props.message || slots.message ? messageId.value : undefined,
   ]
     .filter(Boolean)
     .join(' ');
@@ -37,7 +72,8 @@ const controlAttrs = computed<FieldControlAttrs>(() => {
     ...(props.required ? { required: true } : {}),
     ...(props.disabled ? { disabled: true } : {}),
   };
-});
+}
+
 const forwardedAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs;
   return rest;
@@ -71,11 +107,20 @@ const forwardedAttrs = computed(() => {
     </p>
 
     <div class="ui-field__control">
-      <slot :control-attrs="controlAttrs" />
+      <slot :control-attrs="controlAttrs()" />
     </div>
 
-    <p v-if="hasMessage" :id="messageId" class="ui-field__message">
-      <slot name="message">{{ props.message }}</slot>
-    </p>
+    <div
+      class="ui-field__feedback"
+      :data-open="Boolean(props.message || slots.message) || undefined"
+    >
+      <Transition name="nv" @before-leave="releaseMessage">
+        <div v-if="props.message || slots.message" v-bind="presence('fade')">
+          <p ref="message" :id="messageId" class="ui-field__message">
+            <slot name="message">{{ props.message }}</slot>
+          </p>
+        </div>
+      </Transition>
+    </div>
   </div>
 </template>

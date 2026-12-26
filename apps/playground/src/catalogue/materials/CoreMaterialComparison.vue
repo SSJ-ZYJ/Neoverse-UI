@@ -64,7 +64,11 @@ const visibleModes = computed(() =>
       </div>
     </div>
 
-    <div class="playground-core-stage rounded-card p-3 sm:p-4" :data-core-backdrop="backdrop">
+    <div
+      class="playground-core-stage rounded-card p-3 sm:p-4"
+      :class="{ 'ui-bg-solid-canvas': backdrop === 'solid' }"
+      :data-core-backdrop="backdrop"
+    >
       <div
         class="grid w-full min-w-0 gap-3"
         :class="props.mode === 'all' && 'playground-core-material-grid'"
@@ -82,7 +86,6 @@ const visibleModes = computed(() =>
 
 <style scoped>
 .playground-core-stage {
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
   transition: background-color var(--neoverse-motion-state-duration)
     var(--neoverse-motion-state-easing);
 }
@@ -92,10 +95,6 @@ const visibleModes = computed(() =>
     var(--neoverse-playground-stage-optical-field), var(--neoverse-playground-stage-underlay),
     var(--neoverse-color-surface-canvas);
   background-size: var(--neoverse-playground-stage-optical-size);
-}
-
-.playground-core-stage[data-core-backdrop='solid'] {
-  background: var(--neoverse-material-solid-canvas);
 }
 
 .playground-core-stage[data-core-backdrop='texture'] {

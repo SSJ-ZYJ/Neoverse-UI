@@ -243,7 +243,10 @@ export function UiDatePicker({
 
   function setView(parts: CalendarDateParts, focus = true) {
     parts = clampCalendarDate(parts, min, max);
-    setViewState({ year: parts.year, month: parts.month });
+    if (view.year !== parts.year || view.month !== parts.month) {
+      if (part === null) stopDepthTransition(depthLayer.current);
+      setViewState({ year: parts.year, month: parts.month });
+    }
     setActiveIso(toIso(parts));
     if (focus) pendingDayFocus.current = toIso(parts);
   }
@@ -293,8 +296,9 @@ export function UiDatePicker({
   }
 
   function changeMonth(delta: number) {
-    setPart(null);
+    if (part) journey.current = captureDepthTransition(viewRef.current, depthLayer.current);
     setView(partsFromDate(new Date(view.year, view.month + delta, 1)));
+    setPart(null);
   }
 
   const choice = {
@@ -422,6 +426,8 @@ export function UiDatePicker({
                 <DatePickerGrid
                   dialogId={dialogId}
                   activeIso={activeIso}
+                  open={open}
+                  monthIndex={view.year * 12 + view.month}
                   weekdayLabels={weekdayLabels}
                   cells={cells}
                   onGridKeyDown={onGridKeyDown}

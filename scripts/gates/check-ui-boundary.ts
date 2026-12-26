@@ -10,7 +10,11 @@ const rules: readonly [string, RegExp, string][] = [
     'Use UiSkeleton; the application owns placeholder geometry only.',
   ],
   ['removed-glass-wrapper', /\bUiGlassSurface\b/g, 'Use UiCard or UiSurface.'],
-  ['material-class-leak', /\bmaterial-glass-[\w-]+\b/g, 'Use a public surface preset.'],
+  [
+    'material-class-leak',
+    /(?<![\w-])material-(?:glass|role)-[\w-]+\b/g,
+    'Use a public surface preset or getSurfaceClass.',
+  ],
   ['material-token-leak', /--neoverse-material-[\w-]+/g, 'Use public semantic tokens.'],
   ['glass-runtime-attribute-leak', /data-neoverse-glass-[\w-]+/g, 'Use semantic surface props.'],
   ['removed-glass-card-surface', /\bsurface\s*=\s*["']glass-card["']/g, 'Use glass-elevated.'],

@@ -136,19 +136,42 @@
     /* The library owns slot geometry: icons follow the button's size token
      instead of keeping an unrelated fixed size. Consumer SVGs that read
      --ui-action-icon-size agree with this rule. */
-    :is(.ui-button__leading, .ui-button__trailing) > svg {
+    :is(.ui-button__leading-placeholder, .ui-button__trailing) > svg {
       width: var(--ui-action-icon-size, var(--neoverse-icon-size-md));
       height: var(--ui-action-icon-size, var(--neoverse-icon-size-md));
     }
 
-    .ui-button__leading-placeholder {
+    /* Keep the glyph in flow so swapping to the spinner never resizes a slot. */
+    .ui-button__leading-placeholder,
+    .ui-icon-button__glyph {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      visibility: hidden;
     }
 
-    .ui-button__spinner {
+    :is(.ui-button__leading-placeholder, .ui-icon-button__glyph)[aria-hidden='true'] {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .ui-button__leading-placeholder,
+      .ui-icon-button__glyph {
+        transition:
+          opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+          scale var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+      }
+
+      :is(.ui-button__leading-placeholder, .ui-icon-button__glyph)[aria-hidden='true'] {
+        scale: var(--neoverse-motion-scale-far);
+      }
+    }
+
+    .ui-button__spinner,
+    .ui-icon-button__spinner {
+      /* Crossfade with the glyph rather than holding the outgoing mark over it. */
+      --neoverse-motion-enter-duration: var(--neoverse-motion-feedback-duration);
+      --neoverse-motion-exit-easing: var(--neoverse-motion-feedback-easing);
       position: absolute;
       inset: 0;
       display: inline-flex;
@@ -168,7 +191,7 @@
       justify-content: center;
     }
 
-    .ui-icon-button__content > svg {
+    :is(.ui-icon-button__glyph, .ui-icon-button__spinner) > svg {
       width: var(--neoverse-icon-button-icon-size);
       height: var(--neoverse-icon-button-icon-size);
     }
@@ -416,6 +439,8 @@
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
       ):not(.ui-button--ghost) {
+        --neoverse-material-filter: none;
+        --neoverse-material-edge-refraction-opacity: 0;
         border-color: var(--neoverse-button-fallback-border);
       }
     }

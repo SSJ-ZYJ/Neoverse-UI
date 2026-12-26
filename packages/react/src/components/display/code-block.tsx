@@ -5,6 +5,7 @@ import {
   type ReactNode,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -78,7 +79,7 @@ export function UiCodeBlock({
   const [expanded, setExpanded] = useState(!collapsible);
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const copyVersion = useRef(0);
+  const copyRequest = useRef<{ language: string | undefined; code: string } | null>(null);
   const activeVariant =
     variants?.find((variant) => variant.language === selectedLanguage) ?? variants?.[0];
   const activeLanguage = activeVariant?.language ?? language;
@@ -122,20 +123,22 @@ export function UiCodeBlock({
     return attachSelectionIndicator(track, indicator, '[role="tab"][aria-selected="true"]');
   }, [hasVariants]);
 
+  useLayoutEffect(() => {
+    const request = copyRequest.current;
+    if (request && (request.language !== activeLanguage || request.code !== activeCode)) {
+      copyRequest.current = null;
+      clearTimeout(copiedTimer.current);
+      setCopied(false);
+    }
+  }, [activeLanguage, activeCode]);
+
   useEffect(
     () => () => {
-      copyVersion.current += 1;
+      copyRequest.current = null;
       clearTimeout(copiedTimer.current);
     },
     [],
   );
-
-  function selectLanguage(value: string) {
-    copyVersion.current += 1;
-    clearTimeout(copiedTimer.current);
-    setCopied(false);
-    setSelectedLanguage(value);
-  }
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (variants === undefined || variants.length < 2) return;
@@ -159,7 +162,7 @@ export function UiCodeBlock({
     event.preventDefault();
     const nextVariant = variants[next];
     if (nextVariant === undefined) return;
-    selectLanguage(nextVariant.language);
+    setSelectedLanguage(nextVariant.language);
     const tabs = event.currentTarget
       .closest('[role="tablist"]')
       ?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
@@ -167,13 +170,14 @@ export function UiCodeBlock({
   }
 
   async function copy() {
-    const version = ++copyVersion.current;
+    const request = { language: activeLanguage, code: activeCode };
+    copyRequest.current = request;
     const text =
       activeVariant || children == null ? activeCode : code || pre.current?.textContent || '';
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      if (version !== copyVersion.current) return;
+      if (request !== copyRequest.current) return;
       const helper = document.createElement('textarea');
       helper.value = text;
       helper.setAttribute('readonly', '');
@@ -184,7 +188,7 @@ export function UiCodeBlock({
       document.execCommand('copy');
       helper.remove();
     }
-    if (version !== copyVersion.current) return;
+    if (request !== copyRequest.current) return;
     setCopied(true);
     clearTimeout(copiedTimer.current);
     copiedTimer.current = setTimeout(() => setCopied(false), 1600);
@@ -227,7 +231,7 @@ export function UiCodeBlock({
                     aria-selected={activeVariant?.language === variant.language}
                     aria-controls={codeId}
                     tabIndex={activeVariant?.language === variant.language ? 0 : -1}
-                    onClick={() => selectLanguage(variant.language)}
+                    onClick={() => setSelectedLanguage(variant.language)}
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
                   >
                     <span className="ui-code-block__language-mark" aria-hidden="true">
@@ -269,16 +273,13 @@ export function UiCodeBlock({
                 <span className="ui-code-block__copy-status" role="status">
                   {copied ? copiedLabel : ''}
                 </span>
-                {copied ? (
-                  <svg className="ui-code-block__copy-glyph" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m5 12 4 4L19 6" />
-                  </svg>
-                ) : (
-                  <svg className="ui-code-block__copy-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <svg className="ui-code-block__copy-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                  <g>
                     <rect x="9" y="9" width="11" height="11" rx="2" />
-                    <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-                  </svg>
-                )}
+                    <polyline points="5 15 5 5 5.6 3.6 7 3 17 3" />
+                  </g>
+                  <path d="m5 12 4 4L19 6" pathLength={1} />
+                </svg>
               </button>
             ) : null}
           </div>

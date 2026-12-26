@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { adapters, expect, test } from '../../support/e2e';
+import { adapters, controlledPanel, expect, test } from '../../support/e2e';
 
 const tagSelector = '.ui-multiselect__tag';
 
@@ -47,7 +47,7 @@ function observeChipFade(scope: Locator, index: number, phase: 'enter' | 'exit')
 
           // Sample the real effect before it is discarded, not a wall-clock frame.
           const time = fade.currentTime;
-          fade.currentTime = delay + duration * (phase === 'enter' ? 0.5 : 0.75);
+          fade.currentTime = delay + duration / 2;
           const { opacity, scale } = getComputedStyle(chip);
           const positions = row.map((element) => element.getBoundingClientRect().left);
           fade.currentTime = time;
@@ -89,13 +89,9 @@ function observeChipFade(scope: Locator, index: number, phase: 'enter' | 'exit')
   );
 }
 
-async function selectNextOption(scope: Locator, input: Locator) {
+async function selectNextOption(input: Locator) {
   await input.press('ArrowDown');
-  const panelId = await input.getAttribute('aria-controls');
-  if (panelId === null) throw new Error('The multi-select has no controlled panel');
-  return scope
-    .page()
-    .locator(`[id=${JSON.stringify(panelId)}]`)
+  return (await controlledPanel(input))
     .locator('[role="option"][aria-selected="false"]:not(:disabled)')
     .first();
 }
@@ -126,6 +122,109 @@ for (const adapter of adapters) {
     expect(sizes.after).not.toBe(sizes.before);
   });
 
+  test(`${adapter.name}: a filtered multiselect result glides into place and keeps keyboard focus`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(adapter.url('light', 'forms-multiselect'));
+    const input = page.locator(selector).getByRole('combobox');
+    await input.press('ArrowDown');
+    const panel = await controlledPanel(input);
+    await expect(panel).toHaveCSS('opacity', '1');
+    const last = panel.getByRole('option').last();
+    const label = await last.locator('.ui-combobox__option-copy > span').first().innerText();
+    await panel.evaluate((element) =>
+      element.style.setProperty('--neoverse-motion-spatial-duration', '10s'),
+    );
+    await input.fill(label);
+    await expect(panel.getByRole('option')).toHaveCount(1);
+    const travel = await last.evaluate((option) => {
+      const movement = option
+        .getAnimations()
+        .find(
+          (animation) =>
+            animation.effect instanceof KeyframeEffect &&
+            animation.effect.getKeyframes().some((frame) => 'transform' in frame),
+        );
+      if (!movement?.effect) throw new Error('Missing result movement');
+      const { duration } = movement.effect.getTiming();
+      if (typeof duration !== 'number') throw new Error('Missing result duration');
+      movement.currentTime = duration / 4;
+      const moving = option.getBoundingClientRect().top;
+      movement.finish();
+      return moving - option.getBoundingClientRect().top;
+    });
+    expect(travel).toBeGreaterThan(1);
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAttribute(
+      'aria-activedescendant',
+      (await last.getAttribute('id')) ?? '',
+    );
+    await input.fill('___');
+    await expect(panel.getByRole('option')).toHaveCount(0);
+    await expect(input).not.toHaveAttribute('aria-activedescendant');
+    await expect(panel.locator('.ui-combobox__empty')).toHaveCSS('opacity', '1');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await input.fill(label);
+    await expect(last).toHaveCSS('transform', 'none');
+    await expect(input).toBeFocused();
+  });
+
+  test(`${adapter.name}: rapidly reselecting a multiselect choice reverses its check without losing a chip`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(adapter.url('light', 'forms-multiselect'));
+    const scope = page.locator(selector);
+    const input = scope.getByRole('combobox');
+    await input.press('ArrowDown');
+    const chips = scope.locator(tagSelector);
+    const count = await chips.count();
+    const option = (await controlledPanel(input)).getByRole('option', { selected: true }).first();
+    await expect(option.locator('svg')).toHaveCSS('opacity', '1');
+    const frames = await option.evaluate(async (button) => {
+      if (!(button instanceof HTMLButtonElement)) throw new Error('Missing option button');
+      const check = button.querySelector('svg');
+      const copy = button.querySelector<HTMLElement>('.ui-combobox__option-copy');
+      if (!check || !copy) throw new Error('Missing selected option content');
+      const width = copy.offsetWidth;
+
+      // Toggle in consecutive commits so the chip is still leaving when reselected.
+      const toggle = async () => {
+        const committed = Promise.withResolvers<void>();
+        const observer = new MutationObserver(() => {
+          observer.disconnect();
+          committed.resolve();
+        });
+        observer.observe(button, { attributeFilter: ['aria-selected'] });
+        button.click();
+        await committed.promise;
+        const fade = check
+          .getAnimations()
+          .find(
+            (animation) =>
+              animation instanceof CSSTransition && animation.transitionProperty === 'opacity',
+          );
+        const duration = fade?.effect?.getTiming().duration;
+        if (!fade || typeof duration !== 'number') throw new Error('Missing check fade');
+        fade.currentTime = duration / 2;
+        const opacity = Number(getComputedStyle(check).opacity);
+        fade.finish();
+        return { opacity, width: copy.offsetWidth };
+      };
+      return { width, exit: await toggle(), enter: await toggle() };
+    });
+    for (const frame of [frames.exit, frames.enter]) {
+      expect(frame.opacity).toBeGreaterThan(0);
+      expect(frame.opacity).toBeLessThan(1);
+      expect(frame.width).toBe(frames.width);
+    }
+    await expect(input).toBeFocused();
+    await expect(chips).toHaveCount(count);
+    await expect(chips.getByRole('button')).toHaveCount(count);
+    await expect(chips.last()).toHaveCSS('opacity', '1');
+  });
+
   test(`${adapter.name}: a new multiselect chip fades in and can be removed by keyboard`, async ({
     page,
   }) => {
@@ -136,7 +235,7 @@ for (const adapter of adapters) {
     const chips = scope.locator(tagSelector);
     await expect(input).toBeVisible({ timeout: 12_000 });
     const initialCount = await chips.count();
-    const option = await selectNextOption(scope, input);
+    const option = await selectNextOption(input);
     await expect(option).toBeVisible();
 
     const entrance = await observeChipFade(scope, initialCount, 'enter');
@@ -173,7 +272,7 @@ for (const adapter of adapters) {
     await expect(input).toBeVisible({ timeout: 12_000 });
     const initialCount = await chips.count();
     for (let count = initialCount; count < 3; count++) {
-      const option = await selectNextOption(scope, input);
+      const option = await selectNextOption(input);
       await option.click();
       await expect(chips).toHaveCount(count + 1);
       await expect(chips.nth(count)).toHaveCSS('opacity', '1');
@@ -193,7 +292,7 @@ for (const adapter of adapters) {
       expect(frame.keepsMiddleSlot).toBe(true);
       expect(frame.holdsTrailingSlot).toBe(true);
       expect(frame.opacity).toBeGreaterThan(0);
-      expect(frame.opacity).toBeLessThanOrEqual(0.9);
+      expect(frame.opacity).toBeLessThan(0.75);
     } finally {
       await exit.dispose();
     }
@@ -211,3 +310,29 @@ for (const adapter of adapters) {
       .toBeLessThan(2);
   });
 }
+
+test('React: resetting a controlled multiselect fades the removed value without stealing focus', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/react-fixture?theme=dark&lang=en');
+  const scope = page.locator('[data-react-adapter="UiMultiSelect"]');
+  const input = scope.getByRole('combobox');
+  await (await selectNextOption(input)).click();
+  await expect(scope.locator(tagSelector).nth(1)).toHaveCSS('opacity', '1');
+  await input.press('Escape');
+  const reset = scope.getByRole('button', { name: 'Reset disciplines' });
+  const exit = await observeChipFade(scope, 1, 'exit');
+  try {
+    await reset.press('Enter');
+    const frame = await exit.evaluate(({ result }) => result);
+    expect(frame.keepsMiddleSlot).toBe(true);
+    expect(frame.opacity).toBeGreaterThan(0);
+    expect(frame.opacity).toBeLessThan(0.75);
+    await expect(scope.locator('input[name="disciplines"]')).toHaveValue('design');
+    await expect(scope.locator(tagSelector)).toHaveText(['Design']);
+    await expect(reset).toBeFocused();
+  } finally {
+    await exit.dispose();
+  }
+});

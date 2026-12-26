@@ -311,6 +311,7 @@
     cursor: pointer;
     transition:
       color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+      box-shadow var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
   }
@@ -343,23 +344,37 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     pointer-events: none;
+    /* Only the normalized check uses this dash offset. Both marks stay
+       at their final size and can reverse mid-draw on a language change. */
+    stroke-dashoffset: 1;
+  }
+
+  .ui-code-block__copy-glyph > path {
+    stroke-dasharray: 1;
+    opacity: 0;
+  }
+
+  .ui-code-block__copy[data-copied] .ui-code-block__copy-glyph {
+    stroke-dashoffset: 0;
+  }
+
+  .ui-code-block__copy[data-copied] .ui-code-block__copy-glyph > path {
+    opacity: 1;
+  }
+
+  .ui-code-block__copy[data-copied] .ui-code-block__copy-glyph > g {
+    opacity: 0;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .ui-code-block__copy[data-copied] .ui-code-block__copy-glyph {
-      stroke-dasharray: 100%;
-      animation: ui-code-block-copy-check var(--neoverse-motion-enter-duration)
-        var(--neoverse-motion-enter-easing);
-    }
-  }
-
-  @keyframes ui-code-block-copy-check {
-    from {
-      stroke-dashoffset: 100%;
+    .ui-code-block__copy-glyph {
+      transition: stroke-dashoffset var(--neoverse-motion-state-duration)
+        var(--neoverse-motion-state-easing);
     }
 
-    to {
-      stroke-dashoffset: 0;
+    .ui-code-block__copy-glyph > :is(path, g) {
+      transition: opacity var(--neoverse-motion-feedback-duration)
+        var(--neoverse-motion-feedback-easing);
     }
   }
 

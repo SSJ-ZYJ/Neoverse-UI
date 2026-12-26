@@ -365,7 +365,27 @@
     );
   }
 
+  /* Step automatic panels away from the canvas without changing the tier,
+     floating overlays, or the explicit Glass presets. */
+  :where(.material-role-panel) {
+    --neoverse-material-glass-elevated-background: color-mix(
+      in srgb,
+      color-mix(
+          in srgb,
+          var(--neoverse-material-glass-elevated-tint),
+          var(--neoverse-color-neutral-500)
+        )
+        var(--neoverse-material-glass-elevated-transparency),
+      transparent
+    );
+  }
+
   :root {
+    --neoverse-effect-field-hint: color-mix(
+      in srgb,
+      var(--neoverse-color-text-secondary) var(--neoverse-effect-strength-72),
+      var(--neoverse-color-text-primary)
+    );
     --navigation-item-selection-tint: var(--neoverse-effect-choice-selected-fill-dark-opaque);
     --navigation-item-selection-hover-tint: var(
       --neoverse-effect-choice-selected-hover-fill-dark-opaque
@@ -375,11 +395,15 @@
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     :root {
       --neoverse-glass-selection-opacity: var(--neoverse-effect-strength-28);
-      --navigation-item-selection-tint: var(--neoverse-color-blue-600);
+      --navigation-item-selection-tint: color-mix(
+        in srgb,
+        var(--neoverse-color-blue-600),
+        var(--neoverse-color-blue-400) 36%
+      );
       --navigation-item-selection-hover-tint: color-mix(
         in srgb,
         var(--navigation-item-selection-tint),
-        var(--neoverse-color-blue-400) 58%
+        var(--neoverse-color-blue-400) 84%
       );
     }
   }

@@ -3,7 +3,7 @@
     --neoverse-input-group-radius: var(--neoverse-form-control-radius);
     --neoverse-input-group-min-height: var(--neoverse-form-control-min-height);
     --neoverse-input-group-addon-padding-inline: var(--neoverse-space-3);
-    --neoverse-input-group-addon-foreground: var(--neoverse-color-text-secondary);
+    --neoverse-input-group-addon-foreground: var(--neoverse-effect-field-hint);
     --neoverse-input-group-addon-hover-background: var(--neoverse-surface-inset-hover-background);
     --neoverse-input-group-addon-disabled-foreground: var(
       --neoverse-form-control-disabled-foreground

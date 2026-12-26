@@ -6,6 +6,7 @@ test('reports removed APIs and private styling at their original source lines', 
     ['duplicate-skeleton-material', '@keyframes loading-skeleton {}'],
     ['removed-glass-wrapper', '<UiGlassSurface />'],
     ['material-class-leak', 'class="material-glass-immersive"'],
+    ['material-class-leak', 'class="material-role-overlay rounded-panel"'],
     ['material-token-leak', 'color: var(--neoverse-material-solid-focus)'],
     ['glass-runtime-attribute-leak', 'data-neoverse-glass-renderer'],
     ['removed-glass-card-surface', 'surface = "glass-card"'],
@@ -27,6 +28,16 @@ test('reports removed APIs and private styling at their original source lines', 
     );
   }
   expect(uiBoundaryIssues('src/Header.tsx', '<UiDock surface="glass-elevated" />')).toEqual([]);
+});
+
+test('reports a glass variable once and still catches a private class on the same line', () => {
+  const issues = uiBoundaryIssues(
+    'theme.css',
+    '.material-glass-subtle { box-shadow: var(--neoverse-material-glass-subtle-shadow); }',
+  );
+  expect(issues).toHaveLength(2);
+  expect(issues).toContainEqual(expect.stringContaining('[material-class-leak]'));
+  expect(issues).toContainEqual(expect.stringContaining('[material-token-leak]'));
 });
 
 test('a surviving negative Disclosure fallback cannot mask a lost positive query', () => {

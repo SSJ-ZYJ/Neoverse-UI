@@ -25,6 +25,8 @@ For extra keyboard-only decoration, use `ui-focus-visible:underline` or `@varian
 
 Surface recipes resolve automatically from the nearest `data-neoverse-material` scope (`solid`, `frosted`, or `glass`) across all seven `SurfaceRole`s (`control`, `panel`, `group`, `field`, `overlay`, `compactOverlay`, `table`) via symmetrical CSS `@scope` boundaries, with opaque fallbacks, nested blur suppression in Frosted, and reduced-transparency/forced-colors support. Use `.ui-surface-well` for recessed tracks or embedded preview frames that need clear contrast across all three materials.
 
+Use `.ui-surface-rim` on a preview frame for a soft Glass edge without a second blurred surface. `.ui-shadow-panel` applies only the current material's panel shadow. `.ui-bg-solid-canvas` paints a Solid comparison background without changing the material of its children.
+
 Set `data-neoverse-glass-edge-pass="css"` on a scrolling container to keep its nested surfaces on CSS Glass edges while other sections continue to use `@neoverse-ui/glass-runtime`; use matching Tailwind and Glass Runtime versions.
 
 Apply `.scrollbar-immersive` on `<html>` or a scroll container for the shared immersive scrollbar rail. Tracks automatically inset along the scroll axis via `--neoverse-scrollbar-immersive-track-margin` so thumbs never protrude past rounded corners (override on large `rounded-panel` scroll containers when needed). Keep any `scrollbar-width` / `scrollbar-color` fallbacks inside `@supports not selector(::-webkit-scrollbar)` so Chromium retains the custom rail.

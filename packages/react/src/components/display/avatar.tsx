@@ -1,5 +1,6 @@
 import { getSurfaceClass } from '@neoverse-ui/tokens';
-import { type HTMLAttributes, type ReactNode, useState } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
+import { AvatarImage } from './avatar-image.js';
 
 export type UiAvatarShape = 'circle' | 'rounded';
 /** What a source-less avatar paints: derived initials or the neutral person glyph. */
@@ -33,7 +34,6 @@ export function UiAvatar({
   className,
   ...rest
 }: UiAvatarProps) {
-  const [failedSource, setFailedSource] = useState<string | undefined>();
   const words = name.trim().split(/\s+/u).filter(Boolean);
   const initials =
     fallback ??
@@ -61,16 +61,8 @@ export function UiAvatar({
       aria-label={name}
       data-surface="auto"
     >
-      {src && failedSource !== src ? (
-        <img
-          className="ui-avatar__image"
-          src={src}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailedSource(src)}
-        />
-      ) : placeholder === 'icon' ? (
+      {src ? <AvatarImage key={src} src={src} /> : null}
+      {placeholder === 'icon' ? (
         <span className="ui-avatar__icon" aria-hidden="true">
           {icon ?? defaultIcon}
         </span>

@@ -10,7 +10,6 @@ import {
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue';
 import type { FormControlValue, SelectOption, SelectProps } from '../../types';
-import { presence } from '../motion/presence';
 import { resolveAriaInvalid } from './form-control';
 import { useFormOverlayPortal } from './form-overlay-portal';
 
@@ -304,17 +303,9 @@ onBeforeUnmount(() => {
             @keydown="onOptionKeydown"
           >
             <span>{{ option.label }}</span>
-            <Transition name="nv">
-              <svg
-                v-if="String(option.value) === String(props.modelValue ?? '')"
-                v-bind="presence('pop')"
-                class="ui-select__check"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path d="m5 12 4 4L19 6" />
-              </svg>
-            </Transition>
+            <svg class="ui-select__check" viewBox="0 0 24 24" aria-hidden="true">
+              <path pathLength="1" d="m5 12 4 4L19 6" />
+            </svg>
           </button>
         </div>
       </div>

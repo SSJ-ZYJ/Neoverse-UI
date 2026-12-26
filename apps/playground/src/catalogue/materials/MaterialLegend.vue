@@ -14,7 +14,7 @@ const minRefreshInterval = 200;
 // Overlay positioning writes these inline styles on every tracked frame. They
 // do not change any material value, so they must not restart a full style scan.
 const locationOnlySelector =
-  '[data-overlay-panel], .ui-overlay-panel, .ui-select__popover, [data-neoverse-glass-renderer], canvas';
+  '[data-overlay-panel], .ui-overlay-panel, .ui-select__popover, canvas';
 const glassTierProperty = '--neoverse-glass-tier';
 const surfaceSelector = '[class*="material-role-"], [class*="material-glass-"]';
 const tiers = {
@@ -123,7 +123,8 @@ function refresh() {
     } else if (tier) {
       const preset = tiers[tier];
       const filter = style.backdropFilter;
-      const nativeId = plane.getAttribute('data-neoverse-glass-native-filter');
+      // Read the filter the browser actually applies, including absolute CSSOM URLs.
+      const nativeId = filter.match(/url\(["']?[^#)]*#([^"')]+)["']?\)/)?.[1];
       const nativeBlur = nativeId
         ? document
             .getElementById(nativeId)

@@ -3,25 +3,25 @@
     min-inline-size: 0;
   }
 
-  .ui-search-box__input {
-    --neoverse-form-control-placeholder: var(--neoverse-color-text-secondary);
-  }
-
-  @scope (.material-glass-scope) {
-    .ui-search-box__input {
-      --neoverse-form-control-placeholder: var(
-        --neoverse-glass-readable-secondary,
-        var(--neoverse-color-text-secondary)
-      );
-    }
-  }
-
   .ui-search-box__query > .ui-input-group__addon--prefix {
     padding-inline-end: 0;
   }
 
   .ui-search-box__query > .ui-input-group__addon--suffix {
     padding-inline: 0 var(--neoverse-search-box-clear-inset);
+  }
+
+  .ui-search-box__query > .ui-input-group__addon--suffix:not(:has(button)) {
+    display: none;
+  }
+
+  .ui-search-box__clear {
+    display: inline-flex;
+  }
+
+  .ui-search-box__query .nv-vanish {
+    --neoverse-motion-exit-duration: var(--neoverse-motion-state-duration);
+    --neoverse-motion-exit-easing: var(--neoverse-motion-easing-symmetric);
   }
 
   .ui-search-box__icon {

@@ -3,6 +3,7 @@ import {
   type FileUploadItem,
   UiButton,
   UiCard,
+  UiCollapse,
   UiDisclosure,
   UiField,
   UiFileUpload,
@@ -140,11 +141,16 @@ function resetSettings(): void {
       />
     </UiDisclosure>
 
-    <UiNotice v-if="saved" variant="success">{{ copy.savedNotice }}</UiNotice>
-
-    <UiStack direction="row" :gap="2" justify="end">
-      <UiButton variant="ghost" @click="resetSettings">{{ copy.reset }}</UiButton>
-      <UiButton variant="primary" @click="saved = true">{{ copy.save }}</UiButton>
-    </UiStack>
+    <div>
+      <UiCollapse :open="saved" :animate="!reducedMotionPreview">
+        <div class="pb-4">
+          <UiNotice variant="success" role="status">{{ copy.savedNotice }}</UiNotice>
+        </div>
+      </UiCollapse>
+      <UiStack direction="row" :gap="2" justify="end">
+        <UiButton variant="ghost" @click="resetSettings">{{ copy.reset }}</UiButton>
+        <UiButton variant="primary" @click="saved = true">{{ copy.save }}</UiButton>
+      </UiStack>
+    </div>
   </UiStack>
 </template>

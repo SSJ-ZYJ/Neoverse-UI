@@ -43,7 +43,9 @@ const emit = defineEmits<{
         :aria-controls="props.controls"
         @click="emit('edit', 'year')"
       >
-        {{ props.year }}
+        <span :key="props.year" class="nv-appear" data-neoverse-motion="fade">{{
+          props.year
+        }}</span>
       </UiButton>
       <UiButton
         size="sm"
@@ -53,7 +55,9 @@ const emit = defineEmits<{
         :aria-controls="props.controls"
         @click="emit('edit', 'month')"
       >
-        {{ props.month }}
+        <span :key="props.month" class="nv-appear" data-neoverse-motion="fade">{{
+          props.month
+        }}</span>
       </UiButton>
     </div>
     <button

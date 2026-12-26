@@ -18,15 +18,11 @@
       --neoverse-material-blur: var(--neoverse-material-glass-subtle-blur);
       --neoverse-material-saturation: var(--neoverse-material-glass-subtle-saturation);
       --neoverse-material-filter: var(--neoverse-material-glass-subtle-filter);
-      --neoverse-material-edge-filter: var(--neoverse-material-glass-subtle-edge-filter);
       --neoverse-material-tint: var(--neoverse-material-glass-subtle-tint);
       --neoverse-material-border: var(--neoverse-material-glass-subtle-border);
       --neoverse-material-border-width: var(--neoverse-material-glass-subtle-border-width);
       --neoverse-material-edge-refraction-width: var(
         --neoverse-material-glass-subtle-edge-refraction-width
-      );
-      --neoverse-material-edge-refraction-softness: var(
-        --neoverse-material-glass-subtle-edge-refraction-softness
       );
       --neoverse-material-edge-highlight: var(--neoverse-material-glass-subtle-edge-highlight);
       --neoverse-material-inner-glow: var(--neoverse-material-glass-subtle-inner-glow);
@@ -38,17 +34,26 @@
       );
       --neoverse-material-hover-border: var(--neoverse-material-glass-subtle-hover-border);
       --neoverse-material-hover-shadow: var(--neoverse-material-glass-subtle-hover-shadow);
+      --neoverse-material-edge-refraction-carrier: var(
+        --neoverse-material-glass-subtle-edge-refraction-carrier
+      );
+      --neoverse-material-edge-refraction-chroma: var(
+        --neoverse-material-edge-refraction-chroma-subtle
+      );
+    }
+
+    /* Edge-only frames must not become glass ancestors or blur their contents. */
+    .material-recipe-glass-subtle,
+    .ui-surface-rim::before {
+      --neoverse-material-edge-filter: var(--neoverse-material-glass-subtle-edge-filter);
       --neoverse-material-refraction-gradient: var(
         --neoverse-material-glass-subtle-refraction-gradient
       );
       --neoverse-material-edge-refraction-opacity: var(
         --neoverse-material-glass-subtle-edge-refraction-opacity
       );
-      --neoverse-material-edge-refraction-carrier: var(
-        --neoverse-material-glass-subtle-edge-refraction-carrier
-      );
-      --neoverse-material-edge-refraction-chroma: var(
-        --neoverse-material-edge-refraction-chroma-subtle
+      --neoverse-material-edge-refraction-softness: var(
+        --neoverse-material-glass-subtle-edge-refraction-softness
       );
     }
   }
@@ -317,6 +322,11 @@
         z-index: 1;
       }
 
+      .ui-surface-rim::before {
+        clip-path: inset(0 round var(--neoverse-radius-card));
+      }
+
+      .ui-surface-rim::before,
       :is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
@@ -507,7 +517,10 @@
         box-shadow:
           var(--neoverse-material-edge-highlight), var(--neoverse-material-inner-glow),
           var(--neoverse-material-shadow);
+        /* A local fallback may coexist with the renderer on the same page. */
         --neoverse-material-outer-shadow: none;
+        --neoverse-material-filter: none;
+        --neoverse-material-edge-refraction-opacity: 0;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
       }
@@ -543,6 +556,7 @@
         backdrop-filter: none;
       }
 
+      .ui-surface-rim::before,
       :is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,

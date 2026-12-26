@@ -8,6 +8,7 @@ import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { ref, shallowRef, useAttrs, useId, watchEffect } from 'vue';
 import type { SearchBoxProps } from '../../types';
 import UiIconButton from '../actions/UiIconButton.vue';
+import UiPresence from '../motion/UiPresence.vue';
 import { resolveAriaInvalid } from './form-control';
 import UiInput from './UiInput.vue';
 import UiInputGroup from './UiInputGroup.vue';
@@ -136,22 +137,24 @@ function handleKeyDown(event: KeyboardEvent) {
         @update:model-value="emit('update:modelValue', $event)"
         @keydown="handleKeyDown"
       />
-      <template
-        #suffix
-        v-if="$slots.filters || (props.modelValue && !props.disabled && !props.readonly)"
-      >
-        <UiIconButton
-          v-if="props.modelValue && !props.disabled && !props.readonly"
-          :label="props.clearLabel"
-          size="sm"
-          variant="ghost"
-          surface="none"
-          @click="clearQuery"
+      <template #suffix>
+        <UiPresence
+          as="span"
+          class="ui-search-box__clear"
+          :show="Boolean(props.modelValue && !props.disabled && !props.readonly)"
         >
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="m6 6 12 12M18 6 6 18" />
-          </svg>
-        </UiIconButton>
+          <UiIconButton
+            :label="props.clearLabel"
+            size="sm"
+            variant="ghost"
+            surface="none"
+            @click="clearQuery"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </UiIconButton>
+        </UiPresence>
         <UiIconButton
           v-if="$slots.filters"
           :label="props.filterLabel"

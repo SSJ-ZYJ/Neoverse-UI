@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getSurfaceClass } from '@neoverse-ui/tokens';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { AvatarProps } from '../../types';
 
 const props = withDefaults(defineProps<AvatarProps>(), {
@@ -8,8 +8,24 @@ const props = withDefaults(defineProps<AvatarProps>(), {
   shape: 'rounded',
   placeholder: 'initials',
 });
-const failedSource = ref<string | undefined>();
-const hasImage = computed(() => Boolean(props.src) && props.src !== failedSource.value);
+const image = ref<HTMLImageElement | null>(null);
+const status = ref<'pending' | 'ready' | 'failed'>('pending');
+watch(
+  () => props.src,
+  () => {
+    status.value = 'pending';
+  },
+);
+watch(image, (element) => {
+  // A cached image can finish before hydration attaches the load listener.
+  if (element?.complete && element.naturalWidth > 0) status.value = 'ready';
+});
+
+function settleImage(event: Event) {
+  if (event.currentTarget !== image.value) return;
+  status.value = event.type === 'load' ? 'ready' : 'failed';
+}
+
 const initials = computed(() => {
   if (props.fallback) return props.fallback;
   const words = props.name.trim().split(/\s+/u).filter(Boolean);
@@ -33,15 +49,19 @@ const initials = computed(() => {
     data-surface="auto"
   >
     <img
-      v-if="hasImage"
+      v-if="src && status !== 'failed'"
+      :key="src"
+      ref="image"
       class="ui-avatar__image"
+      :data-ready="status === 'ready' ? '' : undefined"
       :src="src"
       alt=""
       loading="lazy"
       decoding="async"
-      @error="failedSource = src"
+      @load="settleImage"
+      @error="settleImage"
     >
-    <span v-else-if="placeholder === 'icon'" class="ui-avatar__icon" aria-hidden="true">
+    <span v-if="placeholder === 'icon'" class="ui-avatar__icon" aria-hidden="true">
       <slot name="icon">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path

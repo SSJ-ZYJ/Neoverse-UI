@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { attachLayoutReflow } from '@neoverse-ui/motion';
 import { markPointerModality } from '@neoverse-ui/overlay-runtime';
 import { formatFileSize, validateUploadFiles } from '@neoverse-ui/tokens';
-import { computed, ref, useAttrs, useId } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useId } from 'vue';
 import type { FileUploadItem, FileUploadProps, FileUploadRejection } from '../../types/expansion';
 import UiProgress from '../display/UiProgress.vue';
+import { presence } from '../motion/presence';
 import { resolveAriaInvalid } from './form-control';
 
 defineOptions({ inheritAttrs: false });
@@ -31,6 +33,16 @@ const emit = defineEmits<{
 const attrs = useAttrs();
 const inputId = `${useId()}-file-input`;
 const inputRef = ref<HTMLInputElement | null>(null);
+const dropzone = ref<HTMLButtonElement | null>(null);
+const list = ref<HTMLUListElement | null>(null);
+let stopReflow: (() => void) | undefined;
+
+onMounted(() => {
+  const group = list.value;
+  if (group) stopReflow = attachLayoutReflow(group, group, '.ui-file-upload__item');
+});
+onBeforeUnmount(() => stopReflow?.());
+
 const dragDepth = ref(0);
 const rejections = ref<FileUploadRejection[]>([]);
 let itemSequence = 0;
@@ -125,6 +137,19 @@ function removeItem(id: string): void {
   );
 }
 
+function retireRow(element: Element) {
+  if (element.contains(element.ownerDocument.activeElement)) {
+    dropzone.value?.focus({ preventScroll: true });
+  }
+  element.setAttribute('inert', '');
+  element.setAttribute('aria-hidden', 'true');
+}
+
+function retireAlert(element: Element) {
+  element.setAttribute('aria-hidden', 'true');
+  element.firstElementChild?.removeAttribute('role');
+}
+
 function retryItem(id: string): void {
   if (blocked.value) return;
   emit('retry', id);
@@ -165,6 +190,7 @@ function clearPointerFocus(event: FocusEvent): void {
     >
 
     <button
+      ref="dropzone"
       type="button"
       class="ui-file-upload__dropzone"
       :disabled="props.disabled"
@@ -192,71 +218,88 @@ function clearPointerFocus(event: FocusEvent): void {
       </slot>
     </button>
 
-    <ul v-if="rejections.length > 0" class="ui-file-upload__errors" role="alert">
-      <li v-for="(entry, index) in rejections" :key="`${entry.file.name}-${entry.reason}-${index}`">
-        {{ entry.message }}
-      </li>
-    </ul>
+    <div class="ui-file-upload__feedback" :data-open="rejections.length > 0 || undefined">
+      <Transition name="nv" @before-leave="retireAlert">
+        <div v-if="rejections.length" v-bind="presence('fade')">
+          <ul class="ui-file-upload__errors" role="alert">
+            <li v-for="(entry, index) in rejections" :key="`${entry.message}-${index}`">
+              {{ entry.message }}
+            </li>
+          </ul>
+        </div>
+      </Transition>
+    </div>
 
-    <ul v-if="items.length > 0" class="ui-file-upload__list">
-      <li
-        v-for="item in items"
-        :key="item.id"
-        class="ui-file-upload__item"
-        :data-status="item.status ?? 'idle'"
-      >
-        <slot
-          name="item"
-          :item="item"
-          :remove="() => removeItem(item.id)"
-          :retry="() => retryItem(item.id)"
+    <ul ref="list" class="ui-file-upload__list" :aria-hidden="!items.length || undefined">
+      <TransitionGroup name="nv" move-class="ui-file-upload__reflow" @before-leave="retireRow">
+        <li
+          v-for="item in items"
+          :key="item.id"
+          data-neoverse-motion-content
+          class="ui-file-upload__item"
+          :data-status="item.status ?? 'idle'"
         >
-          <div class="ui-file-upload__item-header">
-            <div class="ui-file-upload__meta">
-              <span class="ui-file-upload__name">{{ item.name }}</span>
-              <span class="ui-file-upload__details">
-                <span>{{ formatFileSize(item.size) }}</span>
-                <span v-if="item.status">{{ item.status }}</span>
-              </span>
+          <slot
+            name="item"
+            :item="item"
+            :remove="() => removeItem(item.id)"
+            :retry="() => retryItem(item.id)"
+          >
+            <div class="ui-file-upload__item-header" data-neoverse-content-reveal>
+              <div class="ui-file-upload__meta">
+                <span class="ui-file-upload__name">{{ item.name }}</span>
+                <span class="ui-file-upload__details">
+                  <span>{{ formatFileSize(item.size) }}</span>
+                  <span v-if="item.status">{{ item.status }}</span>
+                </span>
+              </div>
+
+              <div class="ui-file-upload__actions">
+                <button
+                  v-if="item.status === 'error'"
+                  type="button"
+                  class="ui-file-upload__action"
+                  :disabled="blocked"
+                  :aria-label="`${props.retryLabel} ${item.name}`"
+                  @pointerdown="markPointerFocus"
+                  @blur="clearPointerFocus"
+                  @click="retryItem(item.id)"
+                >
+                  {{ props.retryLabel }}
+                </button>
+                <button
+                  type="button"
+                  class="ui-file-upload__action"
+                  :disabled="blocked"
+                  :aria-label="`${props.removeLabel} ${item.name}`"
+                  @pointerdown="markPointerFocus"
+                  @blur="clearPointerFocus"
+                  @click="removeItem(item.id)"
+                >
+                  {{ props.removeLabel }}
+                </button>
+              </div>
             </div>
 
-            <div class="ui-file-upload__actions">
-              <button
-                v-if="item.status === 'error'"
-                type="button"
-                class="ui-file-upload__action"
-                :disabled="blocked"
-                :aria-label="`${props.retryLabel} ${item.name}`"
-                @pointerdown="markPointerFocus"
-                @blur="clearPointerFocus"
-                @click="retryItem(item.id)"
-              >
-                {{ props.retryLabel }}
-              </button>
-              <button
-                type="button"
-                class="ui-file-upload__action"
-                :disabled="blocked"
-                :aria-label="`${props.removeLabel} ${item.name}`"
-                @pointerdown="markPointerFocus"
-                @blur="clearPointerFocus"
-                @click="removeItem(item.id)"
-              >
-                {{ props.removeLabel }}
-              </button>
+            <UiProgress
+              v-if="item.status === 'uploading'"
+              size="sm"
+              :value="item.progress ?? 0"
+              :aria-label="`Uploading ${item.name}`"
+            />
+
+            <div class="ui-file-upload__feedback" :data-open="item.error ? true : undefined">
+              <Transition name="nv" @before-leave="retireAlert">
+                <div v-if="item.error" v-bind="presence('fade')">
+                  <p :key="item.error" class="ui-file-upload__item-error" role="alert">
+                    {{ item.error }}
+                  </p>
+                </div>
+              </Transition>
             </div>
-          </div>
-
-          <UiProgress
-            v-if="item.status === 'uploading'"
-            size="sm"
-            :value="item.progress ?? 0"
-            :aria-label="`Uploading ${item.name}`"
-          />
-
-          <p v-if="item.error" class="ui-file-upload__item-error" role="alert">{{ item.error }}</p>
-        </slot>
-      </li>
+          </slot>
+        </li>
+      </TransitionGroup>
     </ul>
   </div>
 </template>

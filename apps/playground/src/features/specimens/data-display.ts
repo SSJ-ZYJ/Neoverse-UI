@@ -118,12 +118,13 @@ const avatarPlaceholderOptions = [
 
 /** The editable Avatar specimen */
 export const avatar = defineSpecimen<AvatarProps>()({
-  initialProps: { size: 'md', shape: 'circle', placeholder: 'initials' },
+  initialProps: { size: 'md', shape: 'circle', placeholder: 'initials', src: '' },
   initialState: () => ({}),
   controls: {
     props: {
       size: { kind: 'select', label: sizeLabel, options: sizeOptions },
       shape: { kind: 'select', label: shapeLabel, options: avatarShapeOptions },
+      src: { kind: 'text', label: localized('Image URL', '图片地址') },
       placeholder: {
         kind: 'select',
         label: localized('Placeholder', '占位样式'),

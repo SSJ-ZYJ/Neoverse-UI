@@ -64,12 +64,13 @@ Keep distinct engine, input, or rendering paths explicit.
 | `components/time-picker.spec.ts` | Time entry, invalid values, wheel alignment, bidirectional wrapping, rapid scrolling, smooth and reduced motion, pointer-based column selection, keyboard navigation, cancellation, confirmation and focus return in both adapters |
 | `components/tabs.spec.ts` | Tabs held horizontal drag follows the pointer, activates the nearest enabled tab on release, and cancels outside the row |
 | `components/scroll-area.spec.ts` | Document rail first paint, navigation and content growth, keyboard fallback, fixed header and frame geometry, corners, materials and fades in LTR and RTL |
-| `components/tag.spec.ts` | Tag semantic frame colors, neutral ink across variants, and selected-border deepening |
+| `components/tag.spec.ts` | Semantic tag contrast, selection motion, in-place closing and sibling reflow, gallery filtering and preview dismissal |
 | `components/expansion-components.spec.ts` | Tree branch motion, keyboard focus and pointer selection, Carousel controls, indicators, keyboard, loop and mid-scroll resize alignment, FileUpload validation/removal, Spinner block layout, React fixture parity, and Phase C composition scenes |
 | `components/terminal.spec.ts` | Transcript composition, suggestions, IME guard, tail following, reader intent |
 | `motion/motion.spec.ts` | Horizontal drag, inertia and edge return, list reorder, entrance replay, page transitions, page dissolve, disclosure expansion and collapse, React presence exit, reduced motion, layout width on a language switch, theme reveal reversal and thumb color continuity |
 | `motion/declarative-motion.spec.ts` | Inert exits and foreground reveals, declarative scroll reveal, stagger waves, native disclosure interpolation, mounted collapse guards, and shared-element transitions in Vue and React |
-| `motion/multiselect-tags.spec.ts` | MultiSelect tag entry, in-place exit, and keyboard removal in both adapters |
+| `motion/multiselect-tags.spec.ts` | MultiSelect tag entry, in-place exit, keyboard removal, filtering and selection feedback in both adapters |
+| `motion/content-feedback.spec.ts` | Loading reversals, avatar source changes, and retained material and layout during foreground changes |
 | `motion/layout-size.spec.ts` | Dock label and indicator alignment, component state attributes and subtree exclusions, card and visible surface size motion, nested label isolation and terminal root opt-out |
 | `motion/motion-hierarchy.spec.ts` | Promoted Motion section, right-hand Inspector category switching, distinct-scene zero-flash transitions, WAAPI transform-driven motion token curve cursor without SVG geometry repaints |
 | `materials/materials.spec.ts` | Solid opacity and contrast, Glass tier paint and reduced transparency, adapter/portal paint, Prose and focus |

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import {
   type FileUploadItem,
+  presence,
   type TabOption,
   UiBadge,
   UiButton,
   UiCard,
   UiCheckbox,
+  UiCollapse,
   UiField,
   UiFileUpload,
   UiGrid,
@@ -21,6 +23,7 @@ import type { Locale } from '../../../content/playground-content';
 const props = defineProps<{ locale: Locale }>();
 
 const mode = ref<'sign-in' | 'verify' | 'profile'>('sign-in');
+const steps = ref<HTMLElement | null>(null);
 const email = ref('alex@neoverse.dev');
 const password = ref('');
 const remember = ref(true);
@@ -103,6 +106,11 @@ const passwordValidation = computed(() =>
   feedback.value?.variant === 'danger' && mode.value === 'sign-in' ? 'error' : 'none',
 );
 
+function clearFeedback(): void {
+  steps.value?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+  feedback.value = null;
+}
+
 function submitSignIn(): void {
   if (!passwordReady.value) {
     feedback.value = { variant: 'danger', message: copy.value.invalidPassword };
@@ -129,64 +137,77 @@ function submitOtp(): void {
   >
     <UiCard class="h-full" data-forms-panel="primary">
       <UiStack :gap="4">
-        <UiTabs v-model="mode" :options="copy.tabs" :ariaLabel="copy.tabsLabel" variant="pill" />
+        <div ref="steps">
+          <UiTabs v-model="mode" :options="copy.tabs" :ariaLabel="copy.tabsLabel" variant="pill" />
+        </div>
 
-        <form v-if="mode === 'sign-in'" class="grid gap-4" @submit.prevent="submitSignIn">
-          <UiField :label="copy.emailLabel" required>
-            <template #default="{ controlAttrs }">
-              <UiInput v-model="email" v-bind="controlAttrs" type="email" autocomplete="email" />
-            </template>
-          </UiField>
+        <div class="min-w-0">
+          <UiCollapse :open="mode === 'sign-in'">
+            <form class="grid gap-4" @submit.prevent="submitSignIn">
+              <UiField :label="copy.emailLabel" required>
+                <template #default="{ controlAttrs }">
+                  <UiInput
+                    v-model="email"
+                    v-bind="controlAttrs"
+                    type="email"
+                    autocomplete="email"
+                  />
+                </template>
+              </UiField>
 
-          <UiField
-            :label="copy.passwordLabel"
-            :description="copy.passwordHint"
-            :validation="passwordValidation"
-            required
-          >
-            <template #default="{ controlAttrs }">
-              <UiInput
-                v-model="password"
-                v-bind="controlAttrs"
-                type="password"
-                autocomplete="current-password"
+              <UiField
+                :label="copy.passwordLabel"
+                :description="copy.passwordHint"
                 :validation="passwordValidation"
-              />
-            </template>
-          </UiField>
+                required
+              >
+                <template #default="{ controlAttrs }">
+                  <UiInput
+                    v-model="password"
+                    v-bind="controlAttrs"
+                    type="password"
+                    autocomplete="current-password"
+                    :validation="passwordValidation"
+                  />
+                </template>
+              </UiField>
 
-          <UiCheckbox v-model="remember">{{ copy.remember }}</UiCheckbox>
+              <UiCheckbox v-model="remember">{{ copy.remember }}</UiCheckbox>
+              <UiStack direction="row" :gap="2" justify="end">
+                <UiButton type="submit" variant="primary">{{ copy.signInSubmit }}</UiButton>
+              </UiStack>
+            </form>
+          </UiCollapse>
 
-          <UiStack direction="row" :gap="2" justify="end">
-            <UiButton type="submit" variant="primary">{{ copy.signInSubmit }}</UiButton>
-          </UiStack>
-        </form>
+          <UiCollapse :open="mode === 'verify'">
+            <form class="grid gap-4" @submit.prevent="submitOtp">
+              <UiField :label="copy.otpLabel" :description="copy.otpHint" required>
+                <UiOTPInput
+                  v-model="otpCode"
+                  :length="6"
+                  :group-size="3"
+                  separator="-"
+                  :aria-label="copy.otpLabel"
+                />
+              </UiField>
+              <UiStack direction="row" :gap="2" justify="end">
+                <UiButton type="submit" variant="primary">{{ copy.verifySubmit }}</UiButton>
+              </UiStack>
+            </form>
+          </UiCollapse>
 
-        <form v-else-if="mode === 'verify'" class="grid gap-4" @submit.prevent="submitOtp">
-          <UiField :label="copy.otpLabel" :description="copy.otpHint" required>
-            <UiOTPInput
-              v-model="otpCode"
-              :length="6"
-              :group-size="3"
-              separator="-"
-              :aria-label="copy.otpLabel"
+          <UiCollapse :open="mode === 'profile'">
+            <UiFileUpload
+              v-model="attachments"
+              accept="image/*,.pdf"
+              :max-size="2 * 1024 * 1024"
+              :max-files="2"
+              multiple
+              :label="copy.uploadLabel"
+              :description="copy.uploadDesc"
             />
-          </UiField>
-          <UiStack direction="row" :gap="2" justify="end">
-            <UiButton type="submit" variant="primary">{{ copy.verifySubmit }}</UiButton>
-          </UiStack>
-        </form>
-
-        <UiFileUpload
-          v-else
-          v-model="attachments"
-          accept="image/*,.pdf"
-          :max-size="2 * 1024 * 1024"
-          :max-files="2"
-          multiple
-          :label="copy.uploadLabel"
-          :description="copy.uploadDesc"
-        />
+          </UiCollapse>
+        </div>
       </UiStack>
     </UiCard>
 
@@ -220,17 +241,28 @@ function submitOtp(): void {
           </div>
         </UiStack>
 
-        <UiNotice v-if="feedback" :variant="feedback.variant">
-          {{ feedback.message }}
-        </UiNotice>
-        <UiNotice v-else variant="info">
-          {{ copy.statusIdle }}
-        </UiNotice>
-
-        <div v-if="feedback" class="mt-auto flex justify-end">
-          <UiButton variant="ghost" size="sm" @click="feedback = null">
-            {{ copy.reset }}
-          </UiButton>
+        <div class="flex grow flex-col">
+          <UiNotice :variant="feedback?.variant ?? 'info'" role="status">
+            <div class="grid">
+              <Transition name="nv">
+                <span
+                  :key="feedback?.message ?? copy.statusIdle"
+                  v-bind="presence('fade')"
+                  class="col-start-1 row-start-1"
+                  style="--neoverse-motion-enter-delay: var(--neoverse-motion-exit-duration);"
+                >
+                  {{ feedback?.message ?? copy.statusIdle }}
+                </span>
+              </Transition>
+            </div>
+          </UiNotice>
+          <UiCollapse :open="feedback !== null" class="mt-auto">
+            <div class="flex justify-end pt-4">
+              <UiButton variant="ghost" size="sm" @click="clearFeedback">
+                {{ copy.reset }}
+              </UiButton>
+            </div>
+          </UiCollapse>
         </div>
       </UiStack>
     </UiCard>

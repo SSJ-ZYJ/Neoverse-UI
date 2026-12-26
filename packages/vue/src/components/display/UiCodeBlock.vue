@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { attachLayoutSizeMotion, attachSelectionIndicator } from '@neoverse-ui/motion';
-import { computed, nextTick, onBeforeUnmount, ref, useId, type VNode, watchPostEffect } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  useId,
+  type VNode,
+  watch,
+  watchPostEffect,
+} from 'vue';
 import type { CodeBlockProps } from '../../types';
 
 const props = withDefaults(defineProps<CodeBlockProps>(), {
@@ -92,21 +101,17 @@ async function onTabKeydown(event: KeyboardEvent, index: number) {
   event.preventDefault();
   const nextVariant = variants[next];
   if (nextVariant === undefined) return;
-  selection.value = nextVariant.language;
+  selectedLanguage.value = nextVariant.language;
   const tablist = (event.currentTarget as HTMLElement).closest('[role="tablist"]');
   await nextTick();
   const tabs = tablist?.querySelectorAll<HTMLElement>('[role="tab"]');
   tabs?.[next]?.focus();
 }
 
-const selection = computed({
-  get: () => activeLanguage.value,
-  set: (language: string) => {
-    copyVersion += 1;
-    clearTimeout(copiedTimer);
-    copied.value = false;
-    selectedLanguage.value = language;
-  },
+watch([activeLanguage, activeCode], () => {
+  copyVersion += 1;
+  clearTimeout(copiedTimer);
+  copied.value = false;
 });
 
 // biome-ignore lint/correctness/noUnusedVariables: consumed by the template v-for.
@@ -191,7 +196,7 @@ onBeforeUnmount(() => {
             :aria-selected="activeVariant?.language === variant.language"
             :aria-controls="codeId"
             :tabindex="activeVariant?.language === variant.language ? 0 : -1"
-            @click="selection = variant.language"
+            @click="selectedLanguage = variant.language"
             @keydown="onTabKeydown($event, index)"
           >
             <span class="ui-code-block__language-mark" aria-hidden="true">
@@ -230,17 +235,12 @@ onBeforeUnmount(() => {
           <span class="ui-code-block__copy-status" role="status">{{
             copied ? props.copiedLabel : ''
           }}</span>
-          <svg
-            v-if="copied"
-            class="ui-code-block__copy-glyph"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path d="m5 12 4 4L19 6" />
-          </svg>
-          <svg v-else class="ui-code-block__copy-glyph" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="9" y="9" width="11" height="11" rx="2" />
-            <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+          <svg class="ui-code-block__copy-glyph" viewBox="0 0 24 24" aria-hidden="true">
+            <g>
+              <rect x="9" y="9" width="11" height="11" rx="2" />
+              <polyline points="5 15 5 5 5.6 3.6 7 3 17 3" />
+            </g>
+            <path d="m5 12 4 4L19 6" pathLength="1" />
           </svg>
         </button>
       </div>

@@ -47,8 +47,13 @@
     stroke-width: var(--neoverse-border-width-strong);
     stroke-linecap: round;
     stroke-linejoin: round;
-    transition: transform var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
+    transition:
+      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-data-table__sort:not([data-direction]) .ui-data-table__sort-glyph {
+    opacity: var(--neoverse-effect-disabled-content-opacity);
   }
 
   .ui-data-table__sort[data-direction='desc'] .ui-data-table__sort-glyph {
@@ -87,7 +92,15 @@
     text-align: center;
   }
 
+  .ui-data-table__empty > span,
+  .ui-data-table__page-info {
+    display: inline-block;
+    --neoverse-motion-distance-mid: var(--neoverse-motion-distance-near);
+  }
+
   .ui-data-table__footer {
+    /* Paint after the positioned caption scrollport's transparent shadow gutter. */
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -119,6 +132,10 @@
     color: inherit;
     background: transparent;
     cursor: pointer;
+    transition:
+      color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+      background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
   }
 
   .ui-data-table__page:hover:not(:disabled) {
@@ -133,6 +150,17 @@
   .ui-data-table__page:disabled {
     color: var(--neoverse-color-text-disabled);
     cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-data-table__page-glyph {
+      transition: scale var(--neoverse-motion-feedback-duration)
+        var(--neoverse-motion-feedback-easing);
+    }
+
+    .ui-data-table__page:active:not(:disabled) .ui-data-table__page-glyph {
+      scale: var(--neoverse-effect-press-scale);
+    }
   }
 
   .ui-data-table__page-glyph {

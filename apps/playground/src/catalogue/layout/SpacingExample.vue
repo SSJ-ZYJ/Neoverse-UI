@@ -105,7 +105,7 @@ onBeforeUnmount(() => {
         v-for="token in semanticSpacingTokens"
         :key="token.variable"
         type="button"
-        class="spacing-chip"
+        class="playground-token-choice spacing-chip"
         :aria-pressed="focus === token.placement"
         :data-spacing-placement="token.placement"
         @click="focusToken(token.placement)"
@@ -205,34 +205,10 @@ onBeforeUnmount(() => {
   align-items: baseline;
   column-gap: var(--neoverse-space-2);
   row-gap: var(--neoverse-space-1);
-  padding: var(--neoverse-space-2) var(--neoverse-space-3);
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
-  border-radius: var(--neoverse-radius-control);
-  background: var(--neoverse-color-surface-subtle);
-  text-align: start;
-  cursor: pointer;
-  transition:
-    border-color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-    background-color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
-}
-
-.spacing-chip:hover {
-  border-color: var(--neoverse-color-border-default);
-}
-
-.spacing-chip:focus-visible {
-  outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-  outline-offset: var(--neoverse-focus-ring-offset);
-}
-
-.spacing-chip[aria-pressed='true'] {
-  border-color: var(--neoverse-color-accent-primary);
-  background: var(--neoverse-color-accent-soft);
 }
 
 .spacing-chip__label {
   overflow: hidden;
-  color: var(--neoverse-color-text-primary);
   font-size: var(--neoverse-typography-label-sm-size);
   font-weight: var(--neoverse-font-weight-medium);
   text-overflow: ellipsis;
@@ -240,7 +216,7 @@ onBeforeUnmount(() => {
 }
 
 .spacing-chip__value {
-  color: var(--neoverse-color-accent-primary);
+  color: var(--neoverse-effect-accent-foreground);
   font-family: var(--neoverse-typography-code-font-family);
   font-size: var(--neoverse-typography-code-size);
   font-variant-numeric: tabular-nums;
@@ -255,13 +231,8 @@ onBeforeUnmount(() => {
   white-space: normal;
 }
 
-.spacing-chip__variable {
-  color: var(--neoverse-color-text-muted);
-}
-
 .spacing-demo {
   overflow: hidden;
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
   border-radius: var(--neoverse-radius-panel);
   background: var(--neoverse-color-surface-subtle);
 }
@@ -315,7 +286,6 @@ onBeforeUnmount(() => {
   display: grid;
   gap: var(--neoverse-space-4);
   padding: var(--neoverse-space-4);
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
   border-radius: var(--neoverse-radius-control);
   background: var(--neoverse-color-surface-raised);
   box-shadow: var(--neoverse-shadow-raised);
@@ -376,13 +346,11 @@ onBeforeUnmount(() => {
   display: grid;
   gap: var(--neoverse-space-1);
   padding: var(--neoverse-space-3);
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
   border-radius: var(--neoverse-radius-control);
-  background: var(--neoverse-color-surface-subtle);
+  background: var(--neoverse-control-ghost-hover-background);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spacing-chip,
   .spacing-demo__gutter-layer,
   .spacing-demo__grid,
   .spacing-demo__gutter-layer::before {

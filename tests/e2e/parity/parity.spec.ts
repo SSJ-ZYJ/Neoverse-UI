@@ -223,6 +223,96 @@ for (const adapter of adapters) {
       .toBeLessThan(1);
   });
 
+  test(`${adapter.name}: sorting keeps a row in motion and leaves the page controls clickable`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const vue = adapter.name === 'Vue';
+    await page.goto(vue ? '/?theme=light&lang=en#data-display-data-table' : adapter.url('light'));
+    const table = page.locator(
+      vue ? '#data-display-data-table' : '[data-react-adapter="UiDataTable"]',
+    );
+    const row = table.locator('tbody tr').filter({ hasText: 'Grace Hopper' });
+    const moved = await row.evaluateHandle((element) => {
+      const positions: number[] = [];
+      element.parentElement?.addEventListener('neoverse-motion-start', () => {
+        const move = element.getAnimations().find((effect) => effect.playState === 'running');
+        if (!move?.effect) return;
+        const time = move.currentTime;
+        for (const fraction of [0, 0.5, 1]) {
+          move.currentTime = Number(move.effect.getTiming().duration) * fraction;
+          positions.push(element.getBoundingClientRect().top);
+        }
+        move.currentTime = time;
+      });
+      return positions;
+    });
+    await table.getByRole('button', { name: 'Role' }).click();
+    await expect(row).toBeVisible();
+    const positions = await moved.jsonValue();
+    expect(positions).toHaveLength(3);
+    expect(new Set(positions).size).toBe(3);
+    const next = table.getByRole('button', { name: 'Next page' });
+    await next.click();
+    await expect(next).toBeDisabled();
+    await expect(row).toHaveCount(0);
+    await table.getByRole('button', { name: 'Previous page' }).click();
+    await expect(row).toBeVisible();
+  });
+
+  test(`${adapter.name}: reversing a month step keeps one focused day without committing the date`, {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(adapter.name === 'Vue' ? '/?lang=en#forms-date-picker' : adapter.url('light'));
+    const picker = page.locator(
+      adapter.name === 'Vue' ? '#forms-date-picker' : '[data-react-adapter="UiDatePicker"]',
+    );
+    const field = picker.locator('.ui-date-picker__field');
+    await field.press('ArrowDown');
+    const calendar = page.getByRole('dialog').filter({ has: page.getByRole('columnheader') });
+    await expect(calendar.getByRole('button', { pressed: true })).toBeFocused();
+    const grid = calendar.getByRole('table');
+    // Read the incoming day positions as each change commits, before rapid reversals cancel them.
+    const steps = await grid.evaluateHandle((table) => {
+      const directions: number[] = [];
+      const changes = new MutationObserver(() => {
+        const days = table.querySelector('tbody');
+        if (!days) return;
+        const left = days.getBoundingClientRect().left - table.getBoundingClientRect().left;
+        directions.push(Math.abs(left) < 1 ? 0 : Math.sign(left));
+      });
+      changes.observe(table, { childList: true });
+      return directions;
+    });
+    const active = grid.locator('button[tabindex="0"]');
+    await page.keyboard.press('PageDown');
+    await expect(active).toBeFocused();
+    await expect(active).toHaveAttribute('id', /-2026-12-01$/);
+    await page.keyboard.press('ArrowLeft');
+    await expect(active).toBeFocused();
+    await expect(active).toHaveAttribute('id', /-2026-11-30$/);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('PageUp');
+    await expect(active).toBeFocused();
+    await expect(active).toHaveAttribute('id', /-2026-11-01$/);
+    const navigation = calendar.locator('.ui-date-picker__nav');
+    await navigation.last().press('Enter');
+    await expect(active).toBeFocused();
+    await navigation.first().press('Enter');
+    await expect(active).toBeFocused();
+    expect(await steps.jsonValue()).toEqual([1, -1, 1, -1, 1, -1]);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.keyboard.press('ArrowLeft');
+    await expect(active).toBeFocused();
+    await expect(active).toHaveAttribute('id', /-2026-10-31$/);
+    expect(await steps.jsonValue()).toEqual([1, -1, 1, -1, 1, -1, 0]);
+    await expect(picker.locator('input[type="hidden"]')).toHaveValue('2026-11-15');
+    await page.keyboard.press('Escape');
+    await expect(field).toBeFocused();
+  });
+
   test(`${adapter.name}: browse years and months in one calendar, then commit the clicked day`, async ({
     page,
     hasTouch,

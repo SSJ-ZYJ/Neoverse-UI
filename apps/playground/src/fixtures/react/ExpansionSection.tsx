@@ -1,3 +1,4 @@
+import { attachLayoutReflow } from '@neoverse-ui/motion';
 import {
   UiCollapse,
   UiDivider,
@@ -12,7 +13,7 @@ import {
   UiStagger,
   UiTag,
 } from '@neoverse-ui/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export default function ExpansionSection() {
   const [range, setRange] = useState<[number, number]>([24, 72]);
@@ -20,6 +21,12 @@ export default function ExpansionSection() {
   const [code, setCode] = useState('');
   const [tags, setTags] = useState(['Design', 'Motion']);
   const [collapseOpen, setCollapseOpen] = useState(false);
+  const tagList = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const list = tagList.current;
+    if (list) return attachLayoutReflow(list, list, '.ui-tag');
+  }, []);
 
   return (
     <section className="grid gap-4" data-expansion-fixture>
@@ -83,7 +90,12 @@ export default function ExpansionSection() {
         <UiDivider label="Adapter boundary" />
       </div>
 
-      <div data-react-adapter="UiTag" className="flex flex-wrap gap-2">
+      <UiStagger
+        ref={tagList}
+        variant="fade"
+        data-react-adapter="UiTag"
+        className="flex flex-wrap gap-2"
+      >
         {tags.map((tag) => (
           <UiTag
             key={tag}
@@ -95,7 +107,7 @@ export default function ExpansionSection() {
             {tag}
           </UiTag>
         ))}
-      </div>
+      </UiStagger>
 
       <div data-react-adapter="UiReveal" data-contract-declarative-reveal>
         <UiReveal variant="rise" once>

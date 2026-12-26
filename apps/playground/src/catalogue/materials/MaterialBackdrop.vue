@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { frameLocale } from '../../app/frame-state';
+import { frameLocale, frameView } from '../../app/frame-state';
 import MaterialLegend from './MaterialLegend.vue';
 
 interface MaterialBackdropProps {
@@ -14,11 +14,10 @@ const props = withDefaults(defineProps<MaterialBackdropProps>(), {
 <template>
   <div
     class="playground-material-backdrop min-w-0 overflow-visible"
-    :class="
-      props.edge === 'inset'
-        ? 'playground-material-backdrop--inset'
-        : 'playground-material-backdrop--framed'
-    "
+    :class="{
+      'ui-surface-rim': frameView && props.edge === 'inset',
+      'playground-material-backdrop--framed': props.edge === 'framed',
+    }"
   >
     <slot />
     <MaterialLegend :locale="frameLocale" />

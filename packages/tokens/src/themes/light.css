@@ -10,16 +10,16 @@
   color-scheme: light;
 
   --neoverse-material-solid-canvas: var(--neoverse-color-neutral-50);
-  --neoverse-material-solid-control: #eaf1f8;
+  --neoverse-material-solid-control: #cfdfef;
   --neoverse-material-solid-control-in-group: #f9fcff;
-  --neoverse-material-solid-group: #e5edf5;
+  --neoverse-material-solid-group: #ccdaea;
   --neoverse-material-solid-raised: #fbfdff;
   --neoverse-material-solid-raised-nested: #f1f6fb;
   --neoverse-material-solid-inset: #e1ebf4;
   --neoverse-material-solid-overlay: var(--neoverse-material-solid-raised);
   --neoverse-material-solid-compact-overlay: #f6faff;
   --neoverse-material-solid-disabled: #e9f0f6;
-  --neoverse-material-solid-selection: #dbe9f7;
+  --neoverse-material-solid-selection: #bed9f3;
   --neoverse-material-solid-selection-text: var(--neoverse-color-text-primary);
   --neoverse-material-solid-primary: #9fd2ff;
   --neoverse-material-solid-primary-text: var(--neoverse-control-primary-foreground);
@@ -35,13 +35,13 @@
   --neoverse-material-solid-field-edge: #617a92;
   --neoverse-material-solid-focus: var(--neoverse-color-blue-700);
   --neoverse-material-solid-hover: rgb(22 44 69 / 7%);
-  --neoverse-material-solid-press: rgb(22 44 69 / 14%);
+  --neoverse-material-solid-press: rgb(22 44 69 / 11%);
   --neoverse-material-solid-primary-hover: rgb(3 105 161 / 10%);
   --neoverse-material-solid-primary-press: rgb(3 105 161 / 18%);
   --neoverse-material-solid-control-shadow:
     0 2px 5px -2px rgb(0 0 0 / 17%), 0 1px 2px rgb(0 0 0 / 7%);
   --neoverse-material-solid-raised-shadow:
-    0 10px 26px -12px rgb(0 0 0 / 22%), 0 2px 5px -2px rgb(0 0 0 / 8%);
+    0 10px 26px -12px rgb(14 34 44 / 26%), 0 2px 6px -1px rgb(14 34 44 / 14%);
   --neoverse-material-solid-nested-shadow:
     0 3px 9px -4px rgb(0 0 0 / 14%), 0 1px 2px rgb(0 0 0 / 5%);
   --neoverse-material-solid-overlay-shadow:
@@ -53,14 +53,14 @@
   --neoverse-material-frosted-base: var(--neoverse-material-solid-raised);
   --neoverse-material-frosted-base-elevated: var(--neoverse-material-solid-overlay);
   --neoverse-material-frosted-base-recessed: var(--neoverse-material-solid-group);
-  --neoverse-material-frosted-base-inset: var(--neoverse-material-solid-inset);
+  --neoverse-material-frosted-base-inset: #b9cfe4;
   --neoverse-material-frosted-border: rgb(22 44 69 / 10%);
   --neoverse-material-frosted-border-subtle: rgb(22 44 69 / 7%);
   --neoverse-material-frosted-border-strong: rgb(22 44 69 / 13%);
   --neoverse-material-frosted-divider: rgb(22 44 69 / 12%);
   --neoverse-material-frosted-control-shadow: 0 3px 8px -3px rgb(0 0 0 / 16%);
   --neoverse-material-frosted-panel-shadow:
-    0 14px 38px -15px rgb(0 0 0 / 20%), 0 3px 12px -5px rgb(0 0 0 / 10%);
+    0 14px 38px -15px rgb(14 34 44 / 24%), 0 3px 10px -2px rgb(14 34 44 / 14%);
   --neoverse-material-frosted-panel-nested-shadow: 0 3px 10px -5px rgb(0 0 0 / 12%);
   --neoverse-material-frosted-group-shadow: 0 3px 12px -6px rgb(0 0 0 / 14%);
   --neoverse-material-frosted-overlay-shadow:
@@ -69,8 +69,8 @@
     0 10px 28px -9px rgb(0 0 0 / 21%), 0 3px 8px -3px rgb(0 0 0 / 9%);
   --neoverse-material-frosted-panel-nested-fill: rgb(255 255 255 / 38%);
   --neoverse-material-frosted-group-nested-fill: rgb(36 67 101 / 8%);
-  --neoverse-material-frosted-control-nested-fill: rgb(255 255 255 / 64%);
-  --neoverse-material-frosted-field-nested-fill: rgb(214 228 241 / 62%);
+  --neoverse-material-frosted-control-nested-fill: rgb(186 209 231 / 64%);
+  --neoverse-material-frosted-field-nested-fill: rgb(176 201 224 / 62%);
   --neoverse-material-frosted-table-nested-fill: rgb(255 255 255 / 42%);
   --neoverse-material-frosted-hover: rgb(22 44 69 / 6%);
   --neoverse-material-frosted-press: rgb(22 44 69 / 12%);
@@ -78,7 +78,7 @@
   --neoverse-material-frosted-primary-text: var(--neoverse-control-primary-foreground);
   --neoverse-material-frosted-primary-hover: rgb(3 105 161 / 10%);
   --neoverse-material-frosted-primary-press: rgb(3 105 161 / 18%);
-  --neoverse-material-frosted-selection: rgb(203 222 240 / 78%);
+  --neoverse-material-frosted-selection: rgb(178 207 236 / 78%);
   --neoverse-material-frosted-selection-fallback: var(--neoverse-material-solid-selection);
   --neoverse-material-frosted-selection-text: var(--neoverse-color-text-primary);
   --neoverse-material-frosted-focus: var(--neoverse-color-blue-600);
@@ -89,8 +89,8 @@
   --neoverse-material-frosted-status-danger: var(--neoverse-color-status-danger-foreground);
 
   --neoverse-control-selection-neutral-fill: var(--neoverse-material-solid-raised);
-  --neoverse-control-selection-neutral-hover-wash: rgb(22 44 69 / 16%);
-  --neoverse-control-selection-neutral-press-wash: rgb(22 44 69 / 22%);
+  --neoverse-control-selection-neutral-hover-wash: rgb(22 44 69 / 9%);
+  --neoverse-control-selection-neutral-press-wash: rgb(22 44 69 / 12%);
   --neoverse-control-selection-strong-fill: #38516f;
   --neoverse-control-selection-strong-ink: #fff;
   --neoverse-control-selection-rest-ink: #22364a;
@@ -99,8 +99,8 @@
     var(--neoverse-material-frosted-base-recessed) 88%,
     transparent
   );
-  --neoverse-navigation-solid-selection-fill: #e4f0fc;
-  --neoverse-navigation-frosted-selection-fill: rgb(196 223 248 / 52%);
+  --neoverse-navigation-solid-selection-fill: #cde3f8;
+  --neoverse-navigation-frosted-selection-fill: rgb(163 201 240 / 52%);
   --neoverse-navigation-frosted-selection-fallback: var(--neoverse-navigation-solid-selection-fill);
   --neoverse-navigation-rest-foreground: var(--neoverse-control-ghost-foreground);
 
@@ -173,9 +173,7 @@
   --neoverse-color-text-primary: var(--neoverse-color-neutral-900);
   --neoverse-color-text-secondary: var(--neoverse-color-neutral-700);
   --neoverse-glass-readable-secondary: var(--neoverse-color-text-secondary);
-  /* 4.89:1 on the canvas. neutral-500 measured 3.90:1, which is only AA for
-     large text; placeholders and field descriptions need body-text contrast. */
-  --neoverse-color-text-muted: #5d6f80;
+  --neoverse-color-text-muted: #506478;
   --neoverse-color-text-disabled: var(--neoverse-color-neutral-400);
   --neoverse-color-text-inverse: var(--neoverse-color-neutral-100);
   --neoverse-color-text-on-accent: var(--neoverse-color-white);
@@ -295,8 +293,8 @@
      override this locally so a blue button never receives a mint outline. */
   --neoverse-color-focus-ring: color-mix(
     in srgb,
-    var(--neoverse-color-accent-primary) 56%,
-    transparent
+    var(--neoverse-color-accent-primary) 30%,
+    var(--neoverse-color-blue-700)
   );
   --neoverse-color-overlay-scrim: rgb(15 27 38 / 20%);
   --neoverse-dialog-scrim: rgb(15 27 38 / 32%);
@@ -368,7 +366,7 @@
   --neoverse-shadow-sm:
     0 0.75rem 2rem -1.25rem rgb(14 34 44 / 18%), 0 3px 8px -1px rgb(14 34 44 / 8%);
   --neoverse-shadow-md:
-    0 1rem 2.8rem -1.6rem rgb(14 34 44 / 24%), 0 4px 10px -1px rgb(14 34 44 / 10%);
+    0 1rem 2.8rem -1.6rem rgb(14 34 44 / 27%), 0 4px 10px -1px rgb(14 34 44 / 15%);
   --neoverse-shadow-lg:
     0 1.5rem 4rem -1.75rem rgb(14 34 44 / 30%), 0 6px 14px -1px rgb(14 34 44 / 12%);
   --neoverse-shadow-xl:
@@ -398,6 +396,14 @@
   /* The segmented shell stays visually still on hover in both themes. */
   --neoverse-control-segmented-shell-hover-border: transparent;
   --neoverse-control-segmented-shell-hover-shadow: var(--neoverse-control-segmented-shadow);
+
+  /* A cool tint keeps empty fields visible on a pale canvas at the Light tier's alpha. */
+  --neoverse-form-control-rest-tint: var(--neoverse-color-blue-800);
+  --neoverse-form-control-rest-fill: color-mix(
+    in srgb,
+    var(--neoverse-form-control-rest-tint) var(--neoverse-material-glass-subtle-transparency),
+    transparent
+  );
 
   /* Button tint is independent of the selected Aurora Glass tier. */
   --neoverse-control-button-filled-background: var(--neoverse-effect-command-rest-field-light);

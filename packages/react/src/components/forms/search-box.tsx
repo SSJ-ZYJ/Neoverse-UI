@@ -7,6 +7,7 @@ import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import { UiIconButton } from '../actions/icon-button.js';
+import { useUiPresence } from '../motion/presence.js';
 import { resolveAriaInvalid } from './form-control.js';
 import { UiInput, type UiInputProps } from './input.js';
 import { UiInputGroup } from './input-group.js';
@@ -52,6 +53,7 @@ export function UiSearchBox({
 }: UiSearchBoxProps) {
   const root = useRef<HTMLDivElement>(null);
   const canClear = Boolean(value && !disabled && !readOnly);
+  const clear = useUiPresence(canClear);
   const panel = useRef<HTMLFieldSetElement>(null);
   const panelId = `${useId()}-filters`;
   const [opener, setOpener] = useState<HTMLElement | null>(null);
@@ -107,10 +109,13 @@ export function UiSearchBox({
           </svg>
         }
         suffix={
-          canClear || hasFilters ? (
+          clear.mounted || hasFilters ? (
             <>
-              {canClear && (
+              {clear.mounted && (
                 <UiIconButton
+                  ref={clear.ref}
+                  className={clear.leaving ? 'nv-vanish' : 'nv-appear'}
+                  data-neoverse-motion="fade"
                   label={clearLabel}
                   size="sm"
                   variant="ghost"

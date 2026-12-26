@@ -4,6 +4,7 @@ import {
   UiBadge,
   UiButton,
   UiCard,
+  UiCollapse,
   UiDataTable,
   UiEmptyState,
   UiGrid,
@@ -79,6 +80,7 @@ const records: readonly ReleaseRecord[] = [
   },
 ];
 
+const search = ref<HTMLElement | null>(null);
 const query = ref('');
 const statusFilter = ref<'all' | 'ready' | 'review' | 'draft'>('all');
 const categoryFilter = ref<string>('all');
@@ -160,6 +162,16 @@ const filtered = computed(() => {
   });
 });
 
+// The outgoing table keeps its last rows while the empty state unfolds.
+const tableRows = computed<ReleaseRecord[]>((previous) =>
+  filtered.value.length ? filtered.value : (previous ?? filtered.value),
+);
+
+function resetFromEmpty(): void {
+  search.value?.querySelector('input')?.focus({ preventScroll: true });
+  resetFilters();
+}
+
 function resetFilters(): void {
   query.value = '';
   statusFilter.value = 'all';
@@ -181,7 +193,7 @@ function resetFilters(): void {
     <UiCard>
       <UiStack :gap="4">
         <div class="flex flex-wrap items-center gap-3" data-filter-primary>
-          <div class="min-w-48 flex-1">
+          <div ref="search" class="min-w-48 flex-1">
             <UiSearchBox v-model="query" :placeholder="copy.searchPlaceholder" />
           </div>
           <div class="w-full shrink-0 sm:w-44">
@@ -224,30 +236,33 @@ function resetFilters(): void {
           </div>
         </div>
 
-        <UiDataTable
-          v-if="filtered.length > 0"
-          :columns="columns"
-          :rows="filtered"
-          row-key="id"
-          selectable
-          :selected-keys="selectedKeys"
-          :page-size="4"
-          :caption="copy.tableCaption"
-          @update:selected-keys="(keys) => (selectedKeys = [...keys])"
-        />
-
-        <UiEmptyState
-          v-else
-          variant="subtle"
-          :title="copy.emptyTitle"
-          :description="copy.emptyDescription"
-        >
-          <template #actions>
-            <UiButton variant="secondary" size="sm" @click="resetFilters">
-              {{ copy.reset }}
-            </UiButton>
-          </template>
-        </UiEmptyState>
+        <div class="min-w-0">
+          <UiCollapse :open="filtered.length > 0">
+            <UiDataTable
+              :columns="columns"
+              :rows="tableRows"
+              row-key="id"
+              selectable
+              :selected-keys="selectedKeys"
+              :page-size="4"
+              :caption="copy.tableCaption"
+              @update:selected-keys="(keys) => (selectedKeys = [...keys])"
+            />
+          </UiCollapse>
+          <UiCollapse :open="filtered.length === 0">
+            <UiEmptyState
+              variant="subtle"
+              :title="copy.emptyTitle"
+              :description="copy.emptyDescription"
+            >
+              <template #action>
+                <UiButton variant="secondary" size="sm" @click="resetFromEmpty">
+                  {{ copy.reset }}
+                </UiButton>
+              </template>
+            </UiEmptyState>
+          </UiCollapse>
+        </div>
       </UiStack>
     </UiCard>
   </UiStack>

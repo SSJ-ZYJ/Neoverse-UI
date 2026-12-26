@@ -111,7 +111,7 @@
     border: 0;
     border-radius: var(--neoverse-radius-pill);
     color: var(--neoverse-color-text-primary);
-    background-color: var(--neoverse-surface-inset-rest-background);
+    background-color: var(--neoverse-surface-inset-plane-background);
     box-shadow: var(--neoverse-shadow-inset), var(--neoverse-shadow-control);
     cursor: pointer;
     transition:
@@ -132,7 +132,7 @@
 
   @media (hover: hover) {
     .ui-carousel__control:not(:disabled):hover {
-      background-color: var(--neoverse-surface-inset-hover-background);
+      background-color: var(--neoverse-control-ghost-hover-background);
     }
   }
 
@@ -244,20 +244,28 @@
 
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *).ui-carousel__control {
-      background-color: var(--neoverse-material-frosted-field-fallback);
+      background-color: var(--neoverse-material-frosted-control-fallback);
       box-shadow: var(--neoverse-material-frosted-control-shadow);
       --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
 
-      @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
-        background-color: var(--neoverse-material-frosted-field-fill);
-        -webkit-backdrop-filter: var(--neoverse-material-frosted-field-filter);
-        backdrop-filter: var(--neoverse-material-frosted-field-filter);
+      @supports ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) and
+        (color: color-mix(in srgb, Canvas, CanvasText)) {
+        --neoverse-frosted-plate-filter: var(
+          --neoverse-frosted-nested-filter,
+          var(--neoverse-material-frosted-control-filter)
+        );
+        background-color: var(
+          --neoverse-frosted-nested-control-fill,
+          var(--neoverse-material-frosted-control-fill)
+        );
+        -webkit-backdrop-filter: var(--neoverse-frosted-plate-filter);
+        backdrop-filter: var(--neoverse-frosted-plate-filter);
       }
     }
 
-    @media (prefers-reduced-transparency: reduce) {
+    @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
       :where(:scope, :scope *).ui-carousel__control {
-        background-color: var(--neoverse-material-frosted-field-fallback);
+        background-color: var(--neoverse-material-frosted-control-fallback);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
       }

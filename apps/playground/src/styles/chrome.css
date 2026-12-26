@@ -183,7 +183,6 @@ html[data-startup-persistent] [data-playground-startup] {
   font-weight: var(--neoverse-font-weight-semibold);
   letter-spacing: var(--neoverse-letter-spacing-wide);
   text-transform: uppercase;
-  opacity: 0.78;
 }
 
 .playground-explorer__overview {

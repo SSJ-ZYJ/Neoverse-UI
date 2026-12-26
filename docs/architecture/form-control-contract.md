@@ -110,14 +110,17 @@ and trailing whitespace removed. Empty queries show all options. With
 `allowCustom`, an exact existing label is not offered as a custom value,
 even if the custom predicate excludes that option.
 
-Filtering an open Combobox animates the listbox height and moves retained options
-to their new positions. New options fade in place. Reduced motion applies
-filter changes immediately.
+Filtering an open Combobox or MultiSelect animates the listbox height and
+moves retained options to their new positions. New options fade in place.
+Selection marks in both controls and Select transition independently of the
+option label. Reduced motion applies these changes immediately.
 
 The calendar header offers direct year and month selection in the same dialog.
 Choosing a year opens the month grid; choosing a month opens the day grid. Each
 transition zooms the outgoing grid away and brings the next grid into focus
-inside the stationary panel. Text fades before the panel collapses.
+inside the stationary panel. Moving to another month also transitions the day
+grid, including when keyboard navigation crosses a month boundary. Text fades
+before the panel collapses.
 Both view changes and dismissal are immediate when reduced motion is requested.
 The supported range is January 1, 1970 through December 31 of next year; `min`
 and `max` can narrow it. Browsing or dismissing the calendar does
@@ -202,6 +205,11 @@ not create a form, own search data, run matching, or fetch results.
 5. the required and disabled presentation state.
 
 Consumers remain responsible for validation rules, message content, form submission, and server errors.
+
+Field transitions help and validation text without delaying changes to
+`aria-describedby`. FileUpload transitions file rows and rejection feedback
+without delaying file selection or removal events. Reduced motion skips both
+transitions.
 
 ### Accessible control bindings
 

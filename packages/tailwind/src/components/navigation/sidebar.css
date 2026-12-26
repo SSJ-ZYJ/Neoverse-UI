@@ -1,5 +1,13 @@
 @layer components {
   .ui-sidebar {
+    --nv-sidebar-rail-inner: calc(
+      var(--neoverse-sidebar-collapsed-inline-size) -
+      2 *
+      var(--neoverse-sidebar-padding-inline) -
+      var(--neoverse-border-width-thin)
+    );
+    --nv-sidebar-motion: var(--neoverse-motion-spatial-duration)
+      var(--neoverse-motion-spatial-easing);
     display: flex;
     flex-direction: column;
     inline-size: var(--neoverse-sidebar-inline-size);
@@ -13,39 +21,46 @@
       var(--neoverse-sidebar-border-color);
     border-radius: var(--neoverse-sidebar-radius);
     background: var(--neoverse-sidebar-background);
-    transition: inline-size var(--neoverse-motion-state-duration)
-      var(--neoverse-motion-state-easing);
+    transition: inline-size var(--nv-sidebar-motion);
   }
 
   .ui-sidebar[data-collapsed] {
     inline-size: var(--neoverse-sidebar-collapsed-inline-size);
   }
 
+  /* The toggle spans both rows. Growing the second track moves it below
+     the brand without a discrete flex-direction change. */
   .ui-sidebar__header {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 0;
     flex-shrink: 0;
     align-items: center;
-    gap: var(--neoverse-sidebar-header-gap);
     min-block-size: var(--neoverse-sidebar-toggle-size);
+    transition: grid-template-rows var(--nv-sidebar-motion);
   }
 
   .ui-sidebar[data-collapsed] .ui-sidebar__header {
-    flex-direction: column;
+    grid-template-rows:
+      auto
+      calc(var(--neoverse-sidebar-toggle-size) + var(--neoverse-sidebar-header-gap));
   }
 
   .ui-sidebar__brand {
-    flex: 1 1 auto;
+    grid-area: 1 / 1;
     min-inline-size: 0;
     /* Let avatar shadows and focus rings paint into the existing gap without
        allowing a long brand to cover the collapse button. */
     margin: calc(-1 * var(--neoverse-sidebar-header-gap));
+    margin-inline-end: var(--neoverse-sidebar-toggle-size);
     padding: var(--neoverse-sidebar-header-gap);
     overflow: hidden;
+    transition: margin-inline-end var(--nv-sidebar-motion);
   }
 
   .ui-sidebar[data-collapsed] .ui-sidebar__brand {
     display: grid;
-    justify-items: center;
+    margin-inline-end: calc(-1 * var(--neoverse-sidebar-header-gap));
   }
 
   .ui-sidebar__nav {
@@ -63,8 +78,27 @@
     justify-content: flex-start;
   }
 
+  /* Keep each compact plate attached to the changing track. Its leading
+     icon centers against the final rail, not the still-wide moving track. */
   .ui-sidebar[data-collapsed] .ui-sidebar__nav .ui-navigation-item--compact {
+    --nv-sidebar-item-size: var(--neoverse-navigation-item-height-md);
     justify-self: center;
+  }
+
+  .ui-sidebar[data-collapsed]
+    .ui-sidebar__nav
+    .ui-navigation-item--compact:not(.ui-navigation-item--stretch) {
+    min-inline-size: calc(100% - var(--nv-sidebar-rail-inner) + var(--nv-sidebar-item-size));
+    justify-content: flex-start;
+    padding-inline-start: calc((var(--nv-sidebar-item-size) - var(--ui-action-icon-size)) / 2);
+  }
+
+  .ui-sidebar[data-collapsed] .ui-sidebar__nav .ui-navigation-item--compact.ui-action--sm {
+    --nv-sidebar-item-size: var(--neoverse-navigation-item-height-sm);
+  }
+
+  .ui-sidebar[data-collapsed] .ui-sidebar__nav .ui-navigation-item--compact.ui-action--lg {
+    --nv-sidebar-item-size: var(--neoverse-navigation-item-height-lg);
   }
 
   .ui-sidebar__nav
@@ -78,17 +112,30 @@
     margin-block-start: auto;
   }
 
-  .ui-sidebar[data-collapsed] .ui-sidebar__footer {
+  .ui-sidebar[data-collapsed] :is(.ui-sidebar__brand, .ui-sidebar__footer) {
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
 
+  .ui-sidebar[data-collapsed]
+    :is(.ui-sidebar__brand, .ui-sidebar__footer):not(
+      :has(.ui-sidebar__label, .ui-sidebar__brand-text)
+    ) {
+    grid-template-columns: minmax(0, var(--nv-sidebar-rail-inner));
+  }
+
   .ui-sidebar__toggle {
+    position: relative;
+    grid-area: 1 / 1 / -1;
+    place-self: end;
     display: inline-grid;
     place-items: center;
     inline-size: var(--neoverse-sidebar-toggle-size);
     block-size: var(--neoverse-sidebar-toggle-size);
-    flex: 0 0 auto;
-    margin-inline-start: auto;
+    transition:
+      margin-inline-end var(--nv-sidebar-motion),
+      background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
     padding: 0;
     border: 0;
     border-radius: var(--neoverse-sidebar-toggle-radius);
@@ -98,11 +145,16 @@
   }
 
   .ui-sidebar[data-collapsed] .ui-sidebar__toggle {
-    margin-inline-start: 0;
+    margin-inline-end: calc(
+      (var(--nv-sidebar-rail-inner) - var(--neoverse-sidebar-toggle-size)) /
+      2
+    );
   }
 
-  .ui-sidebar__toggle:hover {
-    background: var(--neoverse-sidebar-toggle-hover-background);
+  @media (hover: hover) {
+    .ui-sidebar__toggle:hover {
+      background: var(--neoverse-sidebar-toggle-hover-background);
+    }
   }
 
   .ui-sidebar__toggle:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
@@ -125,15 +177,60 @@
     transform: rotate(180deg);
   }
 
-  .ui-sidebar[data-collapsed] .ui-sidebar__label,
-  .ui-sidebar[data-collapsed] .ui-sidebar__brand-text {
+  .ui-sidebar[data-collapsed] :is(.ui-sidebar__label, .ui-sidebar__brand-text) {
     display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-sidebar :is(.ui-sidebar__label, .ui-sidebar__brand-text),
+    .ui-sidebar__nav .ui-navigation-item__label {
+      transition:
+        opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+        translate var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+        display var(--neoverse-motion-feedback-duration) allow-discrete;
+    }
+
+    .ui-sidebar[data-collapsed] :is(.ui-sidebar__label, .ui-sidebar__brand-text),
+    .ui-sidebar__nav .ui-navigation-item--compact .ui-navigation-item__label {
+      opacity: 0;
+      translate: 0 calc(-0.5 * var(--neoverse-motion-distance-near));
+      transition-duration: var(--neoverse-motion-feedback-duration);
+      pointer-events: none;
+    }
+
+    @starting-style {
+      .ui-sidebar:not([data-collapsed]) :is(.ui-sidebar__label, .ui-sidebar__brand-text) {
+        opacity: 0;
+        translate: 0 calc(-0.5 * var(--neoverse-motion-distance-near));
+      }
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .ui-sidebar,
+    .ui-sidebar__header,
+    .ui-sidebar__brand,
+    .ui-sidebar__toggle,
     .ui-sidebar__toggle-glyph {
       transition: none;
+    }
+  }
+}
+
+@layer utilities {
+  @media (prefers-reduced-motion: no-preference) {
+    /* The compact label is still the link's accessible name. Let its opacity
+       hide it inside the shrinking row instead of clipping it on frame one. */
+    .ui-sidebar[data-collapsed]
+      .ui-sidebar__nav
+      .ui-navigation-item--compact:not(.ui-navigation-item--stretch)
+      .ui-navigation-item__label.sr-only {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      margin-inline-start: var(--neoverse-navigation-item-gap);
+      clip-path: none;
     }
   }
 }

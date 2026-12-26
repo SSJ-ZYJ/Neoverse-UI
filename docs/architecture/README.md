@@ -395,8 +395,9 @@ React `children`. The plain `code` prop renders one unstyled line per source
 line, while a slot or `children` value bypasses line generation entirely.
 
 The language badge, title, variant tabs and copy control belong to the
-non-scrolling header. A successful copy draws a check at its final size. With
-reduced motion, the check appears immediately. Structured blocks scroll their `pre` content; bare
+non-scrolling header. A successful copy draws a check at its final size and
+eases back to the copy icon when confirmation ends. Reduced motion switches
+both icons immediately. Structured blocks scroll their `pre` content; bare
 Markdown `pre[data-language]` fences keep the generated language row outside
 the horizontal scrollport by scrolling the direct `code` child instead.
 
@@ -473,7 +474,8 @@ mobile-first breakpoints before hydration and after resize.
   `PageUp`/`PageDown`, `Home`/`End` bounds, and `Enter` or double-click layout
   restore to `defaultSize`). Minimum percentages (`minPrimary`, `minSecondary`)
   clamp both pointer and keyboard input using complementary `fr` tracks so the
-  handle never causes overflow. Setting `stackBelow` (with viewport or
+  handle never causes overflow. Jumps to a bound and restores ease into place;
+  dragging follows the pointer directly. Setting `stackBelow` (with viewport or
   `responsiveTo="container"` queries) stacks horizontal panes on narrow widths
   and restores the saved split ratio when space returns. Vertical panes need a
   definite block size from their parent (for example `block-size: 22rem` or a
@@ -538,6 +540,9 @@ regions reserve no column. `gap` is a shared space token (default 4)
 between the body regions. Desktop side columns use the existing sidebar
 width token. Size the shell for the page rather than embedding it in a
 narrow preview inside a wide window.
+
+When a `UiSidebar` collapses in a side column, the adjacent content follows
+the changing column width. Reduced motion places both regions immediately.
 
 The shell does not set page height, start a scroll container, add
 containment, choose a material, animate window resizing, or operate an
@@ -671,6 +676,12 @@ historical 0.2.0 color reference matching, dynamic background response and
 real-device performance remain subject to manual acceptance.
 
 ## Motion
+
+`UiDataTable` moves retained rows when sorting and transitions page and empty
+state changes without moving the table header. `UiAvatar` transitions between
+the image and its fallback when the source changes, loads or fails. These
+effects run on the content rather than the material surface. Reduced motion
+shows the final state directly.
 
 `@neoverse-ui/motion` is framework-agnostic. It owns the base duration/easing scale plus `feedback`, `state`, and `spatial` semantic roles. Shared component CSS consumes those roles directly, and the same stylesheet ships the presence engine: the `data-neoverse-motion` presets, the `.nv-*` enter/exit classes and top-layer `.nv-presence`. Every preset resolves to the same frame variables, so an exit returns along the path the entrance took. Declared fallback profiles (`data-neoverse-motion-fallback`) cover engines without the filter pass or individual transform properties, and `@supports not (filter: blur(1px))` applies the filter fallback automatically. It also owns the DOM behavior that CSS cannot express: page-change choreography in `startViewTransition` (eight standard View Transition presets with scoped `nv-page` region snapshots and WAAPI fallbacks, plus the optional WebGL particle `dissolve`), and the layout width primitives `captureLayoutWidths` / `animateLayoutWidths`, which reconcile a group of boxes whose content changes size. The width primitives sample every rendered box before the update, resolve all natural endpoints before the first animation starts, animate on the `spatial` role, and let an interrupted run continue from the frame it reached because the sample reads the animated style. Boxes that grow temporarily lock their copy to one line (`white-space: nowrap`, `overflow: clip`, restored on finish or cancellation); otherwise the longer replacement text wraps inside the still-narrow box and its height jumps mid-animation. Endpoint measurement assumes fonts have finished loading. Framework adapters stay in the component packages: Vue exposes `useLayoutWidthMotion`, which owns the pre/post update phases, viewport-resize and reduced-motion termination, and unmount cleanup. Reduced motion removes spatial distance and collapses durations so component state remains predictable.
 

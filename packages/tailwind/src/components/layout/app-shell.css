@@ -20,6 +20,7 @@
   .ui-app-shell__body {
     --nv-layout-shell-side-track: minmax(0, var(--neoverse-layout-sidebar-width));
     --nv-layout-shell-sidebar-track: var(--nv-layout-shell-side-track);
+    --nv-layout-shell-sidebar-min: var(--neoverse-space-0);
     --nv-layout-shell-leading-track: initial;
     --nv-layout-shell-trailing-track: initial;
     display: grid;
@@ -36,10 +37,25 @@
     --nv-layout-shell-sidebar-track: minmax(0, var(--neoverse-sidebar-collapsed-inline-size));
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    /* Only compatible track lists interpolate. Adding or dropping a side
+       column at a viewport or container breakpoint remains immediate. */
+    .ui-app-shell__body:has(> .ui-app-shell__sidebar > .ui-sidebar) {
+      transition: grid-template-columns var(--neoverse-motion-spatial-duration)
+        var(--neoverse-motion-spatial-easing);
+    }
+  }
+
   .ui-app-shell__body > :is(.ui-app-shell__sidebar, .ui-app-shell__aside) {
     grid-column: 1 / -1;
   }
 
+  /* The track owns the rail's width in parallel layouts. A stacked sidebar
+     can still collapse independently without moving the content column. */
+  .ui-app-shell__sidebar > .ui-sidebar {
+    min-inline-size: var(--nv-layout-shell-sidebar-min);
+    max-inline-size: 100%;
+  }
   .ui-app-shell__sidebar > .ui-sidebar:not([data-collapsed]) {
     inline-size: 100%;
   }
@@ -50,6 +66,7 @@
         > .ui-app-shell__sidebar:not([data-nv-shell-placement-lg='stack'])
       ) {
       --nv-layout-shell-leading-track: var(--nv-layout-shell-sidebar-track);
+      --nv-layout-shell-sidebar-min: 100%;
     }
 
     .ui-app-shell:where(:not([data-nv-layout-responsive='container']))
@@ -82,6 +99,7 @@
         > .ui-app-shell__sidebar:not([data-nv-shell-placement-xl='stack'])
       ) {
       --nv-layout-shell-leading-track: var(--nv-layout-shell-sidebar-track);
+      --nv-layout-shell-sidebar-min: 100%;
     }
 
     .ui-app-shell:where(:not([data-nv-layout-responsive='container']))
@@ -105,6 +123,7 @@
         > .ui-app-shell__sidebar:not([data-nv-shell-placement-lg='stack'])
       ) {
       --nv-layout-shell-leading-track: var(--nv-layout-shell-sidebar-track);
+      --nv-layout-shell-sidebar-min: 100%;
     }
 
     .ui-app-shell:where([data-nv-layout-responsive='container'])
@@ -137,6 +156,7 @@
         > .ui-app-shell__sidebar:not([data-nv-shell-placement-xl='stack'])
       ) {
       --nv-layout-shell-leading-track: var(--nv-layout-shell-sidebar-track);
+      --nv-layout-shell-sidebar-min: 100%;
     }
 
     .ui-app-shell:where([data-nv-layout-responsive='container'])

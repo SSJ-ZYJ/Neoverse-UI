@@ -125,6 +125,25 @@
     cursor: pointer;
   }
 
+  .ui-date-picker__nav,
+  .ui-date-picker__action {
+    transition:
+      color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+      background-color var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-date-picker__nav-glyph {
+      transition: scale var(--neoverse-motion-feedback-duration)
+        var(--neoverse-motion-feedback-easing);
+    }
+
+    .ui-date-picker__nav:active:not(:disabled) .ui-date-picker__nav-glyph {
+      scale: var(--neoverse-effect-press-scale);
+    }
+  }
+
   .ui-date-picker__nav:disabled {
     color: var(--neoverse-date-picker-day-disabled-foreground);
     cursor: not-allowed;
@@ -153,6 +172,32 @@
     inline-size: 100%;
     border-collapse: collapse;
     table-layout: fixed;
+  }
+
+  /* Keep the weekday headings and the material plate stationary. */
+  .ui-date-picker__grid > tbody.nv-appear {
+    --neoverse-motion-enter-delay: calc(var(--neoverse-motion-exit-duration) * 0.3);
+  }
+
+  .ui-date-picker__departure {
+    position: absolute;
+    inset-inline: 0;
+    inset-block: var(--neoverse-date-picker-day-size) 0;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+    align-items: center;
+    pointer-events: none;
+    --neoverse-motion-exit-easing: var(--neoverse-motion-feedback-easing);
+  }
+
+  /* A chooser can interrupt a slide; its depth snapshot needs just the live month. */
+  .ui-date-picker__depth-layer .ui-date-picker__departure {
+    display: none;
+  }
+
+  .ui-date-picker__depth-layer .ui-date-picker__grid > tbody {
+    animation: none;
   }
 
   .ui-date-picker__grid th,
@@ -209,7 +254,8 @@
     background: var(--neoverse-date-picker-day-selected-background);
   }
 
-  .ui-date-picker__day:disabled {
+  .ui-date-picker__day:disabled,
+  .ui-date-picker__day[data-disabled] {
     color: var(--neoverse-date-picker-day-disabled-foreground);
     cursor: not-allowed;
   }

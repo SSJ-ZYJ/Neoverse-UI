@@ -9,7 +9,7 @@ Status: adopted
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: e472fed0e93672a7f4b987b2184f760f9c856b173bad235a0c5173f984ded76d -->
+<!-- Source-SHA256: dbc881aeb8b2fbb4b5e632d972565723ffb1082f6964e26e6f41bd850cbcc286 -->
 
 Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、DropdownMenu 与锚定的表单面板共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 
@@ -105,6 +105,8 @@ Dialog 在遮罩上使用专用的半透明底色 `--neoverse-dialog-background`
 ## 命令面板
 
 `UiCommand` 打开时聚焦搜索框。面板向下短距离滑入并淡显，关闭时沿原路返回，遮罩独立淡入淡出。选择命令、按 Escape、激活关闭按钮或遮罩都会请求关闭。按下可用的命令项或关闭按钮时，底色变化，文字、图标和点击区域保持原尺寸。启用减少动态效果偏好时，取消过渡，保留按压底色。
+
+筛选时只在已打开的面板内切换结果。输入和键盘导航立即使用最新结果，即使没有匹配项也不等待动画结束。启用减少动态效果时跳过结果过渡。
 
 默认搜索对命令的标签、说明、分组和关键词执行不区分大小写的子串匹配。`filterItem(item, query)` 可替换匹配规则。回调收到去掉首尾空白、保留大小写的非空查询；空查询显示全部命令。
 

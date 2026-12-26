@@ -41,6 +41,7 @@
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
+    "postcss": "8.5.35",
     "tailwindcss": "4.3.5"
   },
   "publishConfig": {

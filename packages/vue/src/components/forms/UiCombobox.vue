@@ -335,13 +335,8 @@ onBeforeUnmount(() => {
                 option.description
               }}</span>
             </span>
-            <svg
-              v-if="String(option.value) === String(props.modelValue ?? '')"
-              class="ui-combobox__check"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path d="m5 12 4 4L19 6" />
+            <svg class="ui-combobox__check" viewBox="0 0 24 24" aria-hidden="true">
+              <path pathLength="1" d="m5 12 4 4L19 6" />
             </svg>
           </button>
           <p v-if="filtered.length === 0" class="ui-combobox__empty nv-appear">

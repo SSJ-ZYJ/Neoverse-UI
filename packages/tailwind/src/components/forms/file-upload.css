@@ -1,7 +1,7 @@
 @layer components {
   .ui-file-upload {
     display: grid;
-    gap: var(--neoverse-file-upload-gap);
+    align-content: start;
     min-inline-size: 0;
   }
 
@@ -26,7 +26,7 @@
     padding-inline: var(--neoverse-file-upload-padding-inline);
     border: var(--neoverse-border-width-thin) dashed var(--neoverse-file-upload-border-color);
     border-radius: var(--neoverse-file-upload-radius);
-    background-color: var(--neoverse-surface-inset-rest-background);
+    background-color: var(--neoverse-form-control-background);
     box-shadow: var(--neoverse-shadow-inset);
     cursor: pointer;
     transition:
@@ -42,7 +42,7 @@
 
   @media (hover: hover) {
     .ui-file-upload:not([data-disabled], [data-readonly]) .ui-file-upload__dropzone:hover {
-      background-color: var(--neoverse-surface-inset-hover-background);
+      background-color: var(--neoverse-glass-field-interaction-fill);
     }
   }
 
@@ -95,15 +95,32 @@
 
   .ui-file-upload__description {
     margin: 0;
-    color: var(--neoverse-color-text-muted);
+    color: var(--neoverse-color-text-secondary);
     font-size: var(--neoverse-typography-caption-size);
+  }
+
+  /* Fold the gap with the alert, not with the input, live progress or row. */
+  .ui-file-upload__feedback {
+    display: grid;
+    grid-template-rows: minmax(0, 0fr);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ui-file-upload__feedback[data-open] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .ui-file-upload__feedback > div {
+    min-block-size: 0;
+    overflow: clip;
   }
 
   .ui-file-upload__errors {
     display: grid;
     gap: var(--neoverse-space-1);
     margin: 0;
-    padding: 0;
+    padding: var(--neoverse-file-upload-gap) 0 0;
     list-style: none;
     color: var(--neoverse-color-status-danger);
     font-size: var(--neoverse-typography-caption-size);
@@ -111,11 +128,19 @@
 
   .ui-file-upload__list {
     display: grid;
+    align-content: start;
+    min-block-size: 0;
+    overflow: clip;
+    overflow-clip-margin: var(--neoverse-space-1);
     gap: var(--neoverse-space-2);
     margin: 0;
     padding: 0;
     list-style: none;
     min-inline-size: 0;
+  }
+
+  .ui-file-upload__list:focus-within {
+    overflow: visible;
   }
 
   .ui-file-upload__item {
@@ -124,9 +149,23 @@
     padding-block: var(--neoverse-file-upload-item-padding-block);
     padding-inline: var(--neoverse-file-upload-item-padding-inline);
     border-radius: var(--neoverse-file-upload-item-radius);
-    background-color: var(--neoverse-surface-inset-rest-background);
+    background-color: var(--neoverse-form-control-background);
     box-shadow: var(--neoverse-shadow-inset);
     min-inline-size: 0;
+  }
+
+  /* The persistent list measures zero after the final row retires. */
+  .ui-file-upload__item:first-child {
+    margin-block-start: var(--neoverse-file-upload-gap);
+  }
+
+  .ui-file-upload__item:has(> .ui-file-upload__feedback) {
+    gap: 0;
+  }
+
+  .ui-file-upload__item-header + :not(.ui-file-upload__feedback),
+  .ui-file-upload__item-error {
+    margin-block-start: var(--neoverse-space-2);
   }
 
   .ui-file-upload__item-header {
@@ -158,12 +197,12 @@
     align-items: center;
     flex-wrap: wrap;
     gap: var(--neoverse-space-2);
-    color: var(--neoverse-color-text-muted);
+    color: var(--neoverse-color-text-secondary);
     font-size: var(--neoverse-typography-caption-size);
   }
 
   .ui-file-upload__item-error {
-    margin: 0;
+    margin-block-end: 0;
     color: var(--neoverse-color-status-danger);
     font-size: var(--neoverse-typography-caption-size);
   }
@@ -221,6 +260,41 @@
     }
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-file-upload__feedback {
+      transition: grid-template-rows var(--neoverse-motion-exit-duration)
+        var(--neoverse-motion-exit-easing);
+    }
+
+    .ui-file-upload__feedback[data-open] {
+      transition: grid-template-rows var(--neoverse-motion-state-duration)
+        var(--neoverse-motion-state-easing);
+    }
+
+    .ui-file-upload__errors > li,
+    .ui-file-upload__item-error {
+      animation: nv-content-in var(--neoverse-motion-enter-duration)
+        var(--neoverse-motion-enter-easing);
+    }
+
+    .ui-file-upload__item {
+      transition: background-color var(--neoverse-motion-enter-duration)
+        var(--neoverse-motion-enter-easing);
+    }
+
+    @starting-style {
+      .ui-file-upload__item {
+        background-color: transparent;
+      }
+    }
+
+    .ui-file-upload__item:is(.nv-vanish, .nv-leave-to) {
+      background-color: transparent;
+      transition-duration: var(--neoverse-motion-exit-duration);
+      transition-timing-function: var(--neoverse-motion-exit-easing);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .ui-file-upload__dropzone,
     .ui-file-upload__action {
@@ -238,10 +312,6 @@
       --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
     }
 
-    :where(:scope, :scope *).ui-file-upload__item {
-      border: var(--neoverse-border-width-thin) solid var(--neoverse-material-solid-field-edge);
-    }
-
     :where(:scope, :scope *).ui-file-upload__dropzone[data-dragging='true'] {
       background-color: var(--neoverse-material-solid-hover);
     }
@@ -254,18 +324,22 @@
       box-shadow: none;
       --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
 
-      @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
-        background-color: var(--neoverse-material-frosted-field-fill);
-        -webkit-backdrop-filter: var(--neoverse-material-frosted-field-filter);
-        backdrop-filter: var(--neoverse-material-frosted-field-filter);
+      @supports ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) and
+        (color: color-mix(in srgb, Canvas, CanvasText)) {
+        --neoverse-frosted-plate-filter: var(
+          --neoverse-frosted-nested-filter,
+          var(--neoverse-material-frosted-field-filter)
+        );
+        background-color: var(
+          --neoverse-frosted-nested-field-fill,
+          var(--neoverse-material-frosted-field-fill)
+        );
+        -webkit-backdrop-filter: var(--neoverse-frosted-plate-filter);
+        backdrop-filter: var(--neoverse-frosted-plate-filter);
       }
     }
 
-    :where(:scope, :scope *).ui-file-upload__item {
-      border: var(--neoverse-border-width-thin) solid var(--neoverse-material-frosted-border);
-    }
-
-    @media (prefers-reduced-transparency: reduce) {
+    @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
       :where(:scope, :scope *).ui-file-upload__dropzone,
       :where(:scope, :scope *).ui-file-upload__item {
         background-color: var(--neoverse-material-frosted-field-fallback);

@@ -2,6 +2,7 @@
 import { attachLayoutReflow } from '@neoverse-ui/motion';
 import {
   type AnchoredOverlayOptions,
+  filterComboboxOptions,
   focusElement,
   hideAnchoredOverlay,
   markPointerModality,
@@ -11,6 +12,7 @@ import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue';
 import type { ComboboxOption, FormControlValue, MultiSelectProps } from '../../types';
 import UiTag from '../display/UiTag.vue';
+import UiPresence from '../motion/UiPresence.vue';
 import { resolveAriaInvalid } from './form-control';
 import { useFormOverlayPortal } from './form-overlay-portal';
 
@@ -46,6 +48,7 @@ const query = ref('');
 const activeIndex = ref(-1);
 let restoringInputFocus = false;
 let stopTagReflow: (() => void) | undefined;
+let stopOptionReflow: (() => void) | undefined;
 const listboxId = `${useId()}-listbox`;
 const popoverSurfaceClass = getSurfaceClass('auto', 'overlay');
 
@@ -58,16 +61,7 @@ const selectedOptions = computed(() =>
 const atLimit = computed(
   () => props.maxSelected > 0 && props.modelValue.length >= props.maxSelected,
 );
-const filtered = computed(() => {
-  const term = query.value.trim().toLocaleLowerCase();
-  if (term === '') return [...props.options];
-  return props.options.filter((option) =>
-    [option.label, option.description ?? '', ...(option.keywords ?? [])]
-      .join(' ')
-      .toLocaleLowerCase()
-      .includes(term),
-  );
-});
+const filtered = computed(() => filterComboboxOptions(props.options, query.value, false).matches);
 const activeId = computed(() =>
   activeIndex.value >= 0 ? `${listboxId}-option-${activeIndex.value}` : undefined,
 );
@@ -121,7 +115,10 @@ async function syncOverlay(value: boolean) {
   if (value && !blocked.value) {
     showAnchoredOverlay(options);
     bind(options.trigger);
+    stopOptionReflow = attachLayoutReflow(options.overlay, options.overlay, '*');
   } else {
+    stopOptionReflow?.();
+    stopOptionReflow = undefined;
     release();
     hideAnchoredOverlay(options);
   }
@@ -279,16 +276,9 @@ watch(blocked, (value) => {
   if (value) close();
 });
 
-watch(
-  () => props.modelValue,
-  () => {
-    if (open.value) void syncOverlay(true);
-  },
-  { deep: true },
-);
-
 onBeforeUnmount(() => {
   stopTagReflow?.();
+  stopOptionReflow?.();
   release();
   const options = overlayOptions();
   if (options !== undefined) hideAnchoredOverlay(options);
@@ -319,6 +309,7 @@ onMounted(() => {
           v-for="option in selectedOptions"
           :key="String(option.value)"
           class="ui-multiselect__tag"
+          data-neoverse-managed-exit=""
           data-neoverse-motion="fade"
           size="sm"
           variant="neutral"
@@ -353,8 +344,9 @@ onMounted(() => {
         @input="onInput"
         @keydown="onKeydown"
       >
-      <button
-        v-if="props.modelValue.length > 0 && !blocked"
+      <UiPresence
+        as="button"
+        :show="props.modelValue.length > 0 && !blocked"
         class="ui-multiselect__clear"
         type="button"
         :aria-label="props.clearLabel"
@@ -364,7 +356,7 @@ onMounted(() => {
         <svg class="ui-multiselect__clear-glyph" viewBox="0 0 24 24" aria-hidden="true">
           <path d="m6 6 12 12M18 6 6 18" />
         </svg>
-      </button>
+      </UiPresence>
       <button
         class="ui-combobox__toggle"
         type="button"
@@ -395,8 +387,8 @@ onMounted(() => {
           <button
             v-for="(option, index) in filtered"
             :id="`${listboxId}-option-${index}`"
-            :key="`${String(option.value)}-${index}`"
-            class="ui-combobox__option"
+            :key="String(option.value)"
+            class="ui-combobox__option nv-appear"
             type="button"
             tabindex="-1"
             role="option"
@@ -412,16 +404,13 @@ onMounted(() => {
                 option.description
               }}</span>
             </span>
-            <svg
-              v-if="isSelected(option.value)"
-              class="ui-combobox__check"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path d="m5 12 4 4L19 6" />
+            <svg class="ui-combobox__check" viewBox="0 0 24 24" aria-hidden="true">
+              <path pathLength="1" d="m5 12 4 4L19 6" />
             </svg>
           </button>
-          <p v-if="filtered.length === 0" class="ui-combobox__empty">{{ props.emptyLabel }}</p>
+          <p v-if="filtered.length === 0" class="ui-combobox__empty nv-appear">
+            {{ props.emptyLabel }}
+          </p>
         </div>
       </div>
     </Teleport>

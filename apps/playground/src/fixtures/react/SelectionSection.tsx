@@ -36,9 +36,13 @@ export default function SelectionSection() {
         <UiMultiSelect
           options={options}
           value={disciplines}
+          name="disciplines"
           ariaLabel="Disciplines"
           onValueChange={setDisciplines}
         />
+        <UiButton type="button" variant="ghost" onClick={() => setDisciplines(['design'])}>
+          Reset disciplines
+        </UiButton>
       </div>
 
       <div data-react-adapter="UiCommand" className="grid justify-items-start gap-3">

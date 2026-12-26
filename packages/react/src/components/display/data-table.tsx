@@ -1,4 +1,5 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { attachLayoutReflow } from '@neoverse-ui/motion';
+import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import { UiCheckbox } from '../forms/checkbox.js';
 import { UiTable } from './table.js';
@@ -81,6 +82,12 @@ export function UiDataTable<Row extends Record<string, unknown>>({
   onPageChange,
   onSortChange,
 }: UiDataTableProps<Row>) {
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (body) return attachLayoutReflow(body, body, 'tr');
+  }, []);
+
   const [internalSelected, setInternalSelected] = useState<string[]>([...defaultSelectedKeys]);
   const [internalPage, setInternalPage] = useState(defaultPage);
   const [internalSortKey, setInternalSortKey] = useState(defaultSortKey);
@@ -237,11 +244,15 @@ export function UiDataTable<Row extends Record<string, unknown>>({
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={bodyRef}>
           {pageRows.map((row, index) => {
             const key = rowKeyOf(row, index);
             return (
-              <tr key={key}>
+              <tr
+                key={`${currentPage}:${key}`}
+                className="nv-appear"
+                data-neoverse-motion-content=""
+              >
                 {selectable ? (
                   <td className="ui-data-table__selection">
                     <UiCheckbox
@@ -254,7 +265,12 @@ export function UiDataTable<Row extends Record<string, unknown>>({
                   </td>
                 ) : null}
                 {columns.map((column) => (
-                  <td key={column.key} className="ui-data-table__cell" data-align={column.align}>
+                  <td
+                    key={column.key}
+                    className="ui-data-table__cell"
+                    data-neoverse-content-reveal=""
+                    data-align={column.align}
+                  >
                     {formatCell(row, column)}
                   </td>
                 ))}
@@ -264,7 +280,9 @@ export function UiDataTable<Row extends Record<string, unknown>>({
           {pageRows.length === 0 ? (
             <tr>
               <td className="ui-data-table__empty" colSpan={columns.length + (selectable ? 1 : 0)}>
-                {emptyLabel}
+                <span className="nv-appear" data-neoverse-motion="rise">
+                  {emptyLabel}
+                </span>
               </td>
             </tr>
           ) : null}
@@ -273,7 +291,11 @@ export function UiDataTable<Row extends Record<string, unknown>>({
 
       {totalPages > 1 ? (
         <div className="ui-data-table__footer">
-          <span className="ui-data-table__page-info">
+          <span
+            key={currentPage}
+            className="ui-data-table__page-info nv-appear"
+            data-neoverse-motion="rise"
+          >
             {formatPageLabel?.(currentPage, totalPages) ??
               `${pageLabel} ${currentPage} / ${totalPages}`}
           </span>

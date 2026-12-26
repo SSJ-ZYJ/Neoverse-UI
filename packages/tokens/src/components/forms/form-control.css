@@ -8,7 +8,7 @@
     --neoverse-form-control-font-size: var(--neoverse-typography-body-sm-size);
     --neoverse-form-control-line-height: var(--neoverse-typography-body-sm-line-height);
     --neoverse-form-control-foreground: var(--neoverse-color-text-primary);
-    --neoverse-form-control-placeholder: var(--neoverse-color-text-muted);
+    --neoverse-form-control-placeholder: var(--neoverse-effect-field-hint);
     --neoverse-form-control-disabled-foreground: var(--neoverse-effect-disabled-foreground);
     --neoverse-form-control-readonly-foreground: var(--neoverse-color-text-secondary);
     --neoverse-form-control-background: var(--neoverse-surface-inset-rest-background);

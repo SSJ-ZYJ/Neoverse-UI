@@ -1,5 +1,5 @@
 @import 'tailwindcss' source('../../../apps/playground/src');
-@import '../dist/theme.css';
+@import '../dist/preview-theme.css';
 
 @source '../../vue/src';
 @source '../../react/src';

@@ -1,4 +1,5 @@
 import { mkdir } from 'node:fs/promises';
+import postcss from 'postcss';
 import { materialRecipes } from './material-recipes.js';
 
 const packageDirectory = new URL('../', import.meta.url);
@@ -41,9 +42,48 @@ const componentCss = (
   )
 ).join('\n\n');
 
+const theme = materialRecipes(themeCss);
+const components = materialRecipes(componentCss);
+
+// Only the lab needs a local equivalent of the browser preference. Keep the
+// rules in their original layers, scopes, feature queries and cascade order.
+const preview = postcss.parse(theme.replace("@import './components.css';", () => components));
+const reduced = '(prefers-reduced-transparency: reduce)';
+const container = { name: 'container', params: 'nv-reduced (min-width: 0px)' };
+preview.walkAtRules('media', (rule) => {
+  if (!rule.params.includes('prefers-reduced-transparency')) return;
+  if (rule.params.split(',').some((condition) => condition.trim() === reduced)) {
+    const local = rule.cloneAfter(container);
+    // The lab simulates opacity, not system-only fallback strokes.
+    local.walkDecls('border-color', (decl) => {
+      decl.remove();
+    });
+  } else if (rule.params.includes('no-preference') || rule.params === `not ${reduced}`) {
+    // Inverse media queries enable translucent effects such as table filters.
+    rule.walkRules((style) => {
+      style.selectors = style.selectors.map((selector) =>
+        selector.replace(/(?=::|$)/, ':where(:not(.playground-reduced-transparency-preview *))'),
+      );
+    });
+  } else {
+    throw new Error(`Unsupported transparency query: ${rule.params}`);
+  }
+});
+
+// Tokens are imported through Motion, not through the component facade.
+const tokens = postcss.parse(
+  await Bun.file(Bun.resolveSync('@neoverse-ui/tokens/css', import.meta.dir)).text(),
+);
+const fallbacks = postcss.atRule({ name: 'layer', params: 'neoverse.tokens' });
+tokens.walkAtRules('media', (rule) => {
+  if (rule.params.includes(reduced)) fallbacks.append(rule.clone(container));
+});
+preview.append(fallbacks);
+
 await Promise.all([
-  Bun.write(output, materialRecipes(themeCss)),
-  Bun.write(componentsOutput, `${materialRecipes(componentCss)}\n`),
+  Bun.write(output, theme),
+  Bun.write(componentsOutput, `${components}\n`),
+  Bun.write(new URL('preview-theme.css', outputDirectory), preview.toString()),
   Bun.write(
     proseOutput,
     materialRecipes(

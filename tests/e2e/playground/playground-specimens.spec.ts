@@ -555,6 +555,12 @@ test('Code Block switches languages beside the existing fenced examples in the s
   expect(copied.background).not.toBe('rgba(0, 0, 0, 0)');
   expect(copied.color).not.toBe(copied.background);
   expect(copied.animation).toBeGreaterThan(0);
+  const sheets = copy.locator('svg > g');
+  await expect(sheets).toHaveCSS('opacity', '0');
+  await tabs.first().click();
+  expect(await sheets.evaluate((mark) => mark.getAnimations().length)).toBeGreaterThan(0);
+  await expect(copy).not.toHaveAttribute('data-copied');
+  await expect(sheets).toHaveCSS('opacity', '1');
 
   await expect(interactive).toHaveAttribute('data-appearance', 'stacked');
   const stacked = await interactive.evaluate((figure) => {

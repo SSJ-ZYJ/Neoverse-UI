@@ -18,7 +18,9 @@ import {
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import { UiProgress } from '../display/progress.js';
+import { RetainedFeedback } from '../motion/retained-feedback.js';
 import { type FormControlValidation, resolveAriaInvalid } from './form-control.js';
+import { UploadList } from './upload-list.js';
 
 export type { FileUploadRejectionReason, FileUploadStatus };
 
@@ -76,6 +78,19 @@ function clearPointerFocus(event: FocusEvent<HTMLElement>): void {
   delete event.currentTarget.dataset.neoverseFocusOrigin;
 }
 
+function trackRowFocus(row: HTMLLIElement | null) {
+  if (!row) return;
+  return () => {
+    if (!row.contains(row.ownerDocument.activeElement)) return;
+    row
+      .closest('.ui-file-upload')
+      ?.querySelector<HTMLButtonElement>(':scope > .ui-file-upload__dropzone')
+      ?.focus({ preventScroll: true });
+  };
+}
+
+type RejectionMessage = { id: number; message: string };
+
 export function UiFileUpload({
   value = [],
   accept,
@@ -104,9 +119,10 @@ export function UiFileUpload({
 }: UiFileUploadProps) {
   const inputId = `${useId()}-file-input`;
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const rejectionSequence = useRef(0);
   const sequenceRef = useRef(0);
   const [dragDepth, setDragDepth] = useState(0);
-  const [rejections, setRejections] = useState<FileUploadRejection[]>([]);
+  const [rejections, setRejections] = useState<RejectionMessage[]>([]);
 
   const blocked = disabled || readOnly;
   const dragging = dragDepth > 0 && !blocked;
@@ -135,7 +151,13 @@ export function UiFileUpload({
       existingCount: multiple ? value.length : 0,
     });
 
-    setRejections(result.rejections);
+    // The same rejected file can occur more than once in a drop.
+    setRejections(
+      result.rejections.map(({ message }) => {
+        rejectionSequence.current += 1;
+        return { id: rejectionSequence.current, message };
+      }),
+    );
     if (result.rejections.length > 0) {
       onReject?.(result.rejections);
     }
@@ -239,81 +261,101 @@ export function UiFileUpload({
         <span className="ui-button ui-button--secondary ui-button--sm">{buttonLabel}</span>
       </button>
 
-      {rejections.length > 0 ? (
-        <ul className="ui-file-upload__errors" role="alert">
-          {rejections.map((entry) => (
-            <li key={`${entry.file.name}-${entry.file.size}-${entry.reason}`}>{entry.message}</li>
-          ))}
-        </ul>
-      ) : null}
+      <RetainedFeedback
+        className="ui-file-upload__feedback"
+        show={rejections.length > 0}
+        value={rejections}
+      >
+        {(errors, visible) => (
+          <ul className="ui-file-upload__errors" role={visible ? 'alert' : undefined}>
+            {errors.map((entry) => (
+              <li key={entry.id}>{entry.message}</li>
+            ))}
+          </ul>
+        )}
+      </RetainedFeedback>
 
-      {value.length > 0 ? (
-        <ul className="ui-file-upload__list">
-          {value.map((item) => (
-            <li key={item.id} className="ui-file-upload__item" data-status={item.status ?? 'idle'}>
-              {renderItem ? (
-                renderItem(item, {
-                  remove: () => removeItem(item.id),
-                  retry: () => retryItem(item.id),
-                })
-              ) : (
-                <>
-                  <div className="ui-file-upload__item-header">
-                    <div className="ui-file-upload__meta">
-                      <span className="ui-file-upload__name">{item.name}</span>
-                      <span className="ui-file-upload__details">
-                        <span>{formatFileSize(item.size)}</span>
-                        {item.status ? <span>{item.status}</span> : null}
-                      </span>
-                    </div>
+      <UploadList>
+        {value.map((item) => (
+          <li
+            key={item.id}
+            ref={trackRowFocus}
+            className="ui-file-upload__item nv-appear"
+            data-neoverse-motion-content=""
+            data-status={item.status ?? 'idle'}
+          >
+            {renderItem ? (
+              renderItem(item, {
+                remove: () => removeItem(item.id),
+                retry: () => retryItem(item.id),
+              })
+            ) : (
+              <>
+                <div className="ui-file-upload__item-header" data-neoverse-content-reveal="">
+                  <div className="ui-file-upload__meta">
+                    <span className="ui-file-upload__name">{item.name}</span>
+                    <span className="ui-file-upload__details">
+                      <span>{formatFileSize(item.size)}</span>
+                      {item.status ? <span>{item.status}</span> : null}
+                    </span>
+                  </div>
 
-                    <div className="ui-file-upload__actions">
-                      {item.status === 'error' ? (
-                        <button
-                          type="button"
-                          className="ui-file-upload__action"
-                          disabled={blocked}
-                          aria-label={`${retryLabel} ${item.name}`}
-                          onPointerDown={markPointerFocus}
-                          onBlur={clearPointerFocus}
-                          onClick={() => retryItem(item.id)}
-                        >
-                          {retryLabel}
-                        </button>
-                      ) : null}
+                  <div className="ui-file-upload__actions">
+                    {item.status === 'error' ? (
                       <button
                         type="button"
                         className="ui-file-upload__action"
                         disabled={blocked}
-                        aria-label={`${removeLabel} ${item.name}`}
+                        aria-label={`${retryLabel} ${item.name}`}
                         onPointerDown={markPointerFocus}
                         onBlur={clearPointerFocus}
-                        onClick={() => removeItem(item.id)}
+                        onClick={() => retryItem(item.id)}
                       >
-                        {removeLabel}
+                        {retryLabel}
                       </button>
-                    </div>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="ui-file-upload__action"
+                      disabled={blocked}
+                      aria-label={`${removeLabel} ${item.name}`}
+                      onPointerDown={markPointerFocus}
+                      onBlur={clearPointerFocus}
+                      onClick={() => removeItem(item.id)}
+                    >
+                      {removeLabel}
+                    </button>
                   </div>
+                </div>
 
-                  {item.status === 'uploading' ? (
-                    <UiProgress
-                      size="sm"
-                      value={item.progress ?? 0}
-                      ariaLabel={`Uploading ${item.name}`}
-                    />
-                  ) : null}
+                {item.status === 'uploading' ? (
+                  <UiProgress
+                    size="sm"
+                    value={item.progress ?? 0}
+                    ariaLabel={`Uploading ${item.name}`}
+                  />
+                ) : null}
 
-                  {item.error ? (
-                    <p className="ui-file-upload__item-error" role="alert">
-                      {item.error}
+                <RetainedFeedback
+                  className="ui-file-upload__feedback"
+                  show={Boolean(item.error)}
+                  value={item.error}
+                >
+                  {(error, visible) => (
+                    <p
+                      key={error}
+                      className="ui-file-upload__item-error"
+                      role={visible ? 'alert' : undefined}
+                    >
+                      {error}
                     </p>
-                  ) : null}
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+                  )}
+                </RetainedFeedback>
+              </>
+            )}
+          </li>
+        ))}
+      </UploadList>
     </div>
   );
 }

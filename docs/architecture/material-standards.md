@@ -565,11 +565,22 @@ through the per-variant `--neoverse-badge-*-foreground` tokens. The shared
 Reduced transparency, forced colors, and browsers without backdrop-filter use
 an opaque semantic field with no background filter.
 
-Tag reuses the quiet status fields but not Badge's semantic ink: every variant
-keeps secondary text, and info, success, warning and danger move their hue to
-the 1px outer frame through the `--neoverse-tag-*-border` roles. Selecting a
-semantic tag deepens that same frame instead of replacing it with the accent;
-the neutral variant keeps the accent selection ring.
+Tag uses a single rounded fill and medium-weight text. The `--neoverse-tag-*-border`
+colors tint both the fill and the text rather than drawing a frame. Each
+variant mixes its hue with the theme's primary text color for legibility.
+Selection strengthens the fill and moves the text closer to the theme's
+primary text color. Neutral tags use
+`--neoverse-tag-selected-ring` as their selection accent. Interactive tags
+slide the label aside as the dot grows into view, without changing width.
+Reduced motion switches states immediately. Keyboard focus and forced-color
+boundaries remain independent of the fill.
+
+Standalone tags keep their layout slot while lifting, shrinking and fading
+before `remove` / `onRemove` fires. A staggered entrance does not skip this exit.
+A list that handles its own exit, such as MultiSelect, sets `data-neoverse-managed-exit`
+on the tag to receive the removal request immediately and animate only once.
+SearchBox and MultiSelect clear values and return focus immediately while
+the clear control fades out. Reduced motion skips the exit wait.
 
 Light semantic status colors are pale blue, mint, yellow and pink across the
 library, not Badge-only overrides. Their `*-foreground` roles provide contrasting
@@ -700,6 +711,8 @@ The tint sits over the sampled plate without adding another filter, layout geome
 or hit testing. Disabled and loading controls keep the resting tint and dim only
 their content. Ghost and `surface="none"` do not own a material plate; they
 paint only a local neutral wash on hover or press.
+Button and IconButton switch between the icon and the loading indicator
+without fading the plate. The disabled state takes effect immediately.
 
 Button, Action, IconButton and overlay triggers share one foreground per variant
 and theme across materials. Hover, press and loading keep the resting label and

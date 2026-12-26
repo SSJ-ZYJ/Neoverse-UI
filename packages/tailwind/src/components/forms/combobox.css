@@ -87,6 +87,12 @@
     font: inherit;
     text-align: start;
     cursor: pointer;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+        background-color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+    }
   }
 
   @media (hover: hover) {

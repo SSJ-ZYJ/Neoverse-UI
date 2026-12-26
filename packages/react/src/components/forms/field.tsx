@@ -1,5 +1,7 @@
+import { motionRoles, resolveMotionDuration, resolveMotionEasing } from '@neoverse-ui/motion';
 import { createElement, type HTMLAttributes, type ReactNode, useId } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { RetainedFeedback } from '../motion/retained-feedback.js';
 import type { FormControlValidation } from './form-control.js';
 
 export interface UiFieldControlAttrs {
@@ -20,6 +22,31 @@ export interface UiFieldProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chil
   required?: boolean;
   disabled?: boolean;
   children?: ReactNode | ((controlAttrs: UiFieldControlAttrs) => ReactNode);
+}
+
+// Observe the copy rather than keying the live region: nested controls in rich
+// messages keep their identity and focus when the surrounding text changes.
+function watchMessage(element: HTMLParagraphElement | null) {
+  const view = element?.ownerDocument.defaultView;
+  if (!element || !view?.MutationObserver || !element.animate) return;
+  let text = element.textContent;
+  let change: Animation | undefined;
+  const observer = new view.MutationObserver(() => {
+    if (text === element.textContent) return;
+    text = element.textContent;
+    if (view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const duration = resolveMotionDuration(motionRoles.enter.duration, element);
+    if (duration <= 1 || change?.playState === 'running') return;
+    change = element.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration,
+      easing: resolveMotionEasing(motionRoles.enter.easing, element),
+    });
+  });
+  observer.observe(element, { subtree: true, childList: true, characterData: true });
+  return () => {
+    observer.disconnect();
+    change?.cancel();
+  };
 }
 
 export function UiField({
@@ -92,11 +119,17 @@ export function UiField({
       <div className="ui-field__control">
         {typeof children === 'function' ? children(controlAttrs) : children}
       </div>
-      {hasMessage ? (
-        <p id={resolvedMessageId} className="ui-field__message">
-          {message}
-        </p>
-      ) : null}
+      <RetainedFeedback className="ui-field__feedback" show={hasMessage} value={message}>
+        {(copy, visible) => (
+          <p
+            ref={visible ? watchMessage : undefined}
+            id={visible ? resolvedMessageId : undefined}
+            className="ui-field__message"
+          >
+            {copy}
+          </p>
+        )}
+      </RetainedFeedback>
     </div>
   );
 }

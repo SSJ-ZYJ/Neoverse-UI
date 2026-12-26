@@ -31,6 +31,7 @@
     :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group) {
       --neoverse-field-recipe-filter: var(--neoverse-form-control-filter);
       --neoverse-field-interaction-fill: var(--neoverse-glass-field-interaction-fill);
+      --neoverse-form-control-placeholder: var(--neoverse-glass-readable-secondary);
     }
 
     .ui-input-group {
@@ -324,8 +325,55 @@
 
   .ui-field {
     display: grid;
-    gap: var(--neoverse-field-gap);
     min-width: 0;
+  }
+
+  .ui-field__label-row,
+  .ui-field__description {
+    margin-block-end: var(--neoverse-field-gap);
+  }
+
+  /* Keep the gap inside the folding track; the live control never clips or fades. */
+  .ui-field__feedback {
+    display: grid;
+    grid-template-rows: minmax(0, 0fr);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ui-field__feedback[data-open] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .ui-field__feedback > div {
+    min-block-size: 0;
+    overflow: clip;
+  }
+
+  .ui-field__feedback > div:focus-within {
+    overflow: visible;
+  }
+
+  .ui-field__message {
+    margin: 0;
+    padding-block-start: var(--neoverse-field-gap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-field__feedback {
+      transition: grid-template-rows var(--neoverse-motion-exit-duration)
+        var(--neoverse-motion-exit-easing);
+    }
+
+    .ui-field__feedback[data-open] {
+      transition: grid-template-rows var(--neoverse-motion-state-duration)
+        var(--neoverse-motion-state-easing);
+    }
+
+    .ui-field__required,
+    .ui-field__message {
+      transition: color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+    }
   }
 
   .ui-field__control {

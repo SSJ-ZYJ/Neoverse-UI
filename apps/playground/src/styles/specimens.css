@@ -3,12 +3,6 @@
   gap: var(--neoverse-space-5);
 }
 
-/* Keep section boundaries without putting another material between the
-   stage and the specimens. The isolated frame owns its diagnostic surfaces. */
-[data-playground-view='shell'] .playground-specimen-section {
-  outline: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
-}
-
 [data-playground-view='frame'] .playground-specimen-section {
   box-shadow: var(--neoverse-shadow-sm);
 }
@@ -160,32 +154,6 @@
 [data-material-legend] {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-[data-playground-view='frame'] .playground-material-backdrop--inset {
-  position: relative;
-  box-shadow: var(--neoverse-material-glass-subtle-shadow);
-}
-
-[data-playground-view='frame'] .playground-material-backdrop--inset::before {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  border-radius: inherit;
-  background-color: transparent;
-  background-image: var(--neoverse-material-glass-subtle-refraction-gradient);
-  content: '';
-  opacity: var(--neoverse-material-glass-subtle-edge-refraction-opacity);
-  pointer-events: none;
-  filter: var(--neoverse-material-glass-subtle-edge-refraction-softness);
-  clip-path: inset(0 round var(--neoverse-radius-card));
-  -webkit-backdrop-filter: var(--neoverse-material-glass-subtle-edge-filter);
-  backdrop-filter: var(--neoverse-material-glass-subtle-edge-filter);
-}
-
-/* Paint the rim behind the content without trapping inline fallback panels. */
-[data-playground-view='frame'] .playground-material-backdrop--inset > * {
-  position: relative;
 }
 
 /* The reading composition sits inside prose, which owns vertical margins for

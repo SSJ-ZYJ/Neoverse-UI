@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { attachLayoutReflow } from '@neoverse-ui/motion';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { DataTableColumn, DataTableProps, DataTableSortDirection } from '../../types';
 import UiTable from '../display/UiTable.vue';
 import UiCheckbox from '../forms/UiCheckbox.vue';
@@ -35,6 +36,13 @@ const emit = defineEmits<{
   'update:sortDirection': [value: DataTableSortDirection];
   sortChange: [value: { key: string; direction: DataTableSortDirection }];
 }>();
+
+const body = ref<HTMLTableSectionElement | null>(null);
+let stopReflow: (() => void) | undefined;
+onMounted(() => {
+  if (body.value) stopReflow = attachLayoutReflow(body.value, body.value, 'tr');
+});
+onBeforeUnmount(() => stopReflow?.());
 
 const internalSelected = ref<string[]>([...props.defaultSelectedKeys]);
 const internalPage = ref(props.defaultPage);
@@ -189,8 +197,13 @@ watch(
           </th>
         </tr>
       </thead>
-      <tbody>
-        <tr v-for="(row, index) in pageRows" :key="rowKeyOf(row, index)">
+      <tbody ref="body">
+        <tr
+          v-for="(row, index) in pageRows"
+          :key="`${currentPage}:${pageKeys[index]}`"
+          class="nv-appear"
+          data-neoverse-motion-content
+        >
           <td v-if="props.selectable" class="ui-data-table__selection">
             <UiCheckbox
               :model-value="selectedSet.has(rowKeyOf(row, index))"
@@ -205,6 +218,7 @@ watch(
             v-for="column in props.columns"
             :key="column.key"
             class="ui-data-table__cell"
+            data-neoverse-content-reveal
             :data-align="column.align"
           >
             {{ formatCell(row, column) }}
@@ -215,14 +229,18 @@ watch(
             class="ui-data-table__empty"
             :colspan="props.columns.length + (props.selectable ? 1 : 0)"
           >
-            {{ props.emptyLabel }}
+            <span class="nv-appear" data-neoverse-motion="rise">{{ props.emptyLabel }}</span>
           </td>
         </tr>
       </tbody>
     </UiTable>
 
     <div v-if="totalPages > 1" class="ui-data-table__footer">
-      <span class="ui-data-table__page-info">
+      <span
+        :key="currentPage"
+        class="ui-data-table__page-info nv-appear"
+        data-neoverse-motion="rise"
+      >
         {{
           props.formatPageLabel?.(currentPage, totalPages) ??
           `${props.pageLabel} ${currentPage} / ${totalPages}`

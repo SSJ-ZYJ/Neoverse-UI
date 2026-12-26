@@ -7,6 +7,7 @@ import {
   UiBreadcrumb,
   UiButton,
   UiCard,
+  UiCollapse,
   UiScrollArea,
   UiSidebar,
   UiSplitPane,
@@ -111,14 +112,17 @@ const breadcrumbs = computed<readonly BreadcrumbItem[]>(() => [
               {{ copy.sidebarTitle }}
             </span>
           </template>
-          <UiTree
-            v-if="!collapsed"
-            v-model:expanded-ids="expandedIds"
-            v-model:selected-ids="selectedIds"
-            :items="treeItems"
-            show-lines
-            :aria-label="copy.treeLabel"
-          />
+          <UiCollapse :open="!collapsed">
+            <div class="workspace-tree" :class="{ 'workspace-tree--closing': collapsed }">
+              <UiTree
+                v-model:expanded-ids="expandedIds"
+                v-model:selected-ids="selectedIds"
+                :items="treeItems"
+                show-lines
+                :aria-label="copy.treeLabel"
+              />
+            </div>
+          </UiCollapse>
         </UiSidebar>
       </template>
 
@@ -162,3 +166,30 @@ const breadcrumbs = computed<readonly BreadcrumbItem[]>(() => [
     </UiAppShell>
   </div>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-tree {
+    /* Keep a reading width while the rail narrows; measuring a tree with
+       one character per line would stretch the disclosure on expansion. */
+    min-inline-size: calc(
+      var(--neoverse-layout-sidebar-width) -
+      2 *
+      var(--neoverse-sidebar-padding-inline) -
+      var(--neoverse-border-width-thin)
+    );
+    transition: opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+  }
+
+  .workspace-tree--closing {
+    opacity: 0;
+    transition-duration: var(--neoverse-motion-exit-duration);
+  }
+
+  @starting-style {
+    .workspace-tree {
+      opacity: 0;
+    }
+  }
+}
+</style>

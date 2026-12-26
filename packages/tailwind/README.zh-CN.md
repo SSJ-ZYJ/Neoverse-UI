@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/tailwind/README.md -->
-<!-- Source-SHA256: 6be587dbcc095010523be190e70b6eb2862d499c42308534ad6b2492addea648 -->
+<!-- Source-SHA256: 4818e27248cd26f9f626fd028b87a3b52b225aff3c9d24d860195331898c0fdf -->
 
 Neoverse-UI 的 Tailwind CSS v4 语义主题与组件样式。
 
@@ -27,6 +27,8 @@ bun add @neoverse-ui/tailwind
 如需仅在键盘聚焦时增加装饰，可在 Tailwind 主题下使用 `ui-focus-visible:underline` 或 `@variant ui-focus-visible`。在作用域样式表中添加 `@reference "@neoverse-ui/tailwind/theme.css";` 即可使用该变体，不会重复输出主题。
 
 表面配方通过对称的 CSS `@scope` 边界，从最近的 `data-neoverse-material` 作用域（`solid`、`frosted` 或 `glass`）自动解析全部七种 `SurfaceRole`（`control`、`panel`、`group`、`field`、`overlay`、`compactOverlay`、`table`），提供不透明回退、磨砂嵌套去重模糊以及减少透明度与强制颜色支持。需要清晰对比度的嵌入式滑道、曲线框或预览底槽可使用 `.ui-surface-well`，在三种材质下保持一致层次。
+
+预览框可用 `.ui-surface-rim` 绘制柔和的玻璃边缘，不叠加第二层背景模糊。`.ui-shadow-panel` 只应用当前材质的面板阴影。`.ui-bg-solid-canvas` 提供实体对照背景，不改变子元素的材质。
 
 在滚动容器上设置 `data-neoverse-glass-edge-pass="css"`，可让其内部表面改用 CSS 玻璃边缘，同时其他区域继续使用 `@neoverse-ui/glass-runtime`；Tailwind 与 Glass Runtime 版本需配套。
 

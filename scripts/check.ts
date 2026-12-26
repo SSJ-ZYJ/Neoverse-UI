@@ -11,8 +11,8 @@ const checks = [
   { name: 'Stylelint', args: ['lint:style'] },
   { name: 'Tailwind usage', args: ['lint:tailwind'] },
   {
-    name: 'Consumer fixture boundaries',
-    args: ['check:ui-boundary', '--source', 'apps/playground/src/fixtures', '--source-only'],
+    name: 'Playground consumer boundaries',
+    args: ['check:ui-boundary', '--consumer', 'apps/playground', '--source-only'],
   },
   { name: 'Material standards', args: ['check:materials'] },
   { name: 'Component contracts', args: ['scripts/gates/check-component-contracts.ts'] },

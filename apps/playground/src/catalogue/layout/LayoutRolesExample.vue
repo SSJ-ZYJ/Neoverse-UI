@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
         v-for="token in layoutRoleTokens"
         :key="token.variable"
         type="button"
-        class="layout-role-card"
+        class="playground-token-choice layout-role-card"
         data-token-preview="layout"
         :aria-pressed="activeRole === token.layoutRole"
         @click="selectRole(token.layoutRole)"
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
         </span>
         <span class="layout-role-card__meta">
           <span class="layout-role-card__head">
-            <span class="text-label-sm font-label text-primary">{{
+            <span class="text-label-sm font-label">{{
               localize(token.label, props.locale)
             }}</span>
             <code class="layout-role-card__value text-code">{{
@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
             }}</code>
           </span>
           <code class="text-code text-secondary">{{ token.className }}</code>
-          <code class="text-code text-muted">{{ token.variable }}</code>
+          <code class="text-code text-secondary">{{ token.variable }}</code>
         </span>
       </button>
     </fieldset>

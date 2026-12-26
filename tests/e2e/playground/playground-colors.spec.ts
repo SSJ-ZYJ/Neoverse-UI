@@ -1,4 +1,33 @@
 import { expect, test } from '@playwright/test';
+import { measureContrast } from '../../support/contrast';
+import { themes } from '../../support/e2e';
+
+for (const theme of themes) {
+  test(`spacing and layout selections change tone without framing the label (${theme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`/frame?theme=${theme}&lang=en#layout-shape-spacing`);
+    for (const selector of ['[data-spacing-placement]', '[data-token-preview="layout"]']) {
+      const choice = page.locator(selector).nth(1);
+      await expect(choice).toHaveAttribute('aria-pressed', 'false');
+      const rest = await choice.evaluate((node) => getComputedStyle(node).backgroundColor);
+      await choice.press('Enter');
+      await expect(choice).toHaveAttribute('aria-pressed', 'true');
+      await expect(choice).not.toHaveCSS('background-color', rest);
+      await expect(choice).toHaveCSS('border-top-width', '0px');
+      await expect(choice).toHaveCSS('box-shadow', 'none');
+      await expect(choice).toHaveCSS('outline-style', 'solid');
+      const samples = await page.evaluate(measureContrast, [
+        `${selector}[aria-pressed="true"] code`,
+      ]);
+      expect(samples.length).toBeGreaterThanOrEqual(2);
+      for (const sample of samples) {
+        expect(sample.ratio, sample.text).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+}
 
 test('Colors offers separate palette and semantic previews without sideways scrolling', async ({
   page,
@@ -61,6 +90,52 @@ test('the primitive palette reports the color painted by an overridden token', {
   const swatch = page.locator('[data-primitive-color="--neoverse-color-neutral-50"]');
   await expect(swatch).toHaveCSS('background-color', 'rgb(18, 52, 86)');
   await expect(swatch.locator('..')).toContainText('#123456');
+});
+
+test('the accessibility preview removes blur locally without changing other surfaces', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  for (const theme of ['light', 'dark']) {
+    await page.goto(`/?theme=${theme}&material=glass&fps=0#composition-accessibility-mode`);
+    const preview = page.locator('[data-composition-mode="accessibility"]');
+    for (const material of ['solid', 'frosted', 'glass', 'glass-immersive']) {
+      const surface = preview.locator(`[data-accessibility-surface="${material}"]`);
+      await expect(surface).toBeVisible();
+      await expect(surface).toHaveCSS('backdrop-filter', 'none');
+      await expect(surface).toHaveCSS('background-color', /^rgb\(/);
+    }
+    const glass = preview.locator('[data-accessibility-surface="glass"]');
+    await expect(glass.locator('.ui-badge')).toHaveCSS('backdrop-filter', 'none');
+    const action = glass.getByRole('button');
+    await expect(action).toHaveCSS('backdrop-filter', 'none');
+    await expect(action).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    const toolbar = page.locator('header:has([data-playground-material-control])');
+    await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(/);
+  }
+});
+
+test('frame edges stay soft without adding a second backdrop or clipping the content', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  for (const theme of ['light', 'dark']) {
+    for (const material of ['solid', 'frosted', 'glass']) {
+      await page.goto(`/frame?theme=${theme}&material=${material}&fps=0#forms`);
+      const stage = page.locator('.playground-material-backdrop:has(#forms-notes)').first();
+      await expect(stage).toBeVisible();
+      await expect(stage).toHaveCSS('border-top-width', '0px');
+      await expect(stage).toHaveCSS('backdrop-filter', 'none');
+      await expect(stage).toHaveCSS('overflow', 'visible');
+      const rim = await stage.evaluate((node) => {
+        const style = getComputedStyle(node, '::before');
+        return [style.backdropFilter, style.maskImage, style.pointerEvents];
+      });
+      expect(rim).toEqual([
+        expect.stringContaining('brightness('),
+        expect.stringContaining('gradient('),
+        'none',
+      ]);
+    }
+  }
 });
 
 test('the reduced transparency preview prefers a custom segment color through hover and press', {

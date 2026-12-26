@@ -234,6 +234,8 @@ export const tag = defineSpecimen<
                 size: 'sm',
                 variant: 'ghost',
                 type: 'button',
+                class: 'nv-appear',
+                'data-neoverse-motion': 'fade',
                 onClick: () => setState('removed', false),
               },
               () => localize(localized('Restore tag', '恢复标签'), locale),
@@ -242,6 +244,8 @@ export const tag = defineSpecimen<
               UiTag,
               {
                 ...props,
+                class: 'nv-appear',
+                'data-neoverse-motion': 'fade',
                 selected: state.selected,
                 removeLabel: localize(localized('Remove tag', '移除标签'), locale),
                 'onUpdate:selected': (value: boolean) => setState('selected', value),

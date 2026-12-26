@@ -1,29 +1,44 @@
 @layer components {
   .ui-tag {
     --ui-tag-height: var(--neoverse-space-6);
-    --ui-tag-padding: var(--neoverse-space-2);
+    --ui-tag-padding: calc(var(--ui-tag-height) / 2);
     --ui-tag-ink: var(--neoverse-color-text-secondary);
+    --ui-tag-tone: var(--neoverse-tag-selected-ring);
     --ui-tag-fill: var(--neoverse-control-ghost-hover-background);
-    --ui-tag-border: transparent;
-    --ui-tag-feedback: transparent;
+    --ui-tag-plate: var(--ui-tag-fill);
     display: inline-flex;
     align-items: center;
     max-inline-size: 100%;
     min-block-size: var(--ui-tag-height);
-    border: var(--neoverse-border-width-thin) solid var(--ui-tag-border);
-    border-radius: var(--neoverse-radius-control-compact);
-    background-color: var(--ui-tag-fill);
-    box-shadow: inset 0 0 0 var(--ui-tag-height) var(--ui-tag-feedback);
+    border-radius: var(--neoverse-radius-pill);
+    background-color: var(--ui-tag-feedback, var(--ui-tag-plate));
     color: var(--ui-tag-ink);
     font-family: var(--neoverse-badge-font-family);
     font-size: var(--neoverse-badge-font-size-md);
-    font-weight: var(--neoverse-badge-font-weight);
+    font-weight: var(--neoverse-font-weight-medium);
     line-height: var(--neoverse-badge-line-height-md);
     transition:
-      background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing),
-      box-shadow var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+      background-color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       transform var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
+  }
+
+  /* Start moving while the label is still readable. The row keeps its slot until exit. */
+  .ui-tag.nv-vanish:not([data-neoverse-managed-exit]) {
+    --neoverse-motion-exit-duration: var(--neoverse-motion-state-duration);
+    --neoverse-motion-exit-easing: var(--neoverse-motion-easing-symmetric);
+    --neoverse-motion-from-translate: 0 calc(-1 * var(--neoverse-space-1));
+    --neoverse-motion-from-scale: calc(
+      var(--neoverse-motion-scale-far) *
+      var(--neoverse-motion-scale-far)
+    );
+    --neoverse-motion-from-rotate: 0deg;
+    --neoverse-motion-from-filter: none;
+  }
+
+  [data-neoverse-motion-fallback='fade-only'] .ui-tag.nv-vanish {
+    --neoverse-motion-from-translate: none;
+    --neoverse-motion-from-scale: 1;
   }
 
   .ui-tag[data-size='sm'] {
@@ -34,77 +49,61 @@
 
   .ui-tag[data-size='lg'] {
     --ui-tag-height: var(--neoverse-space-7);
-    --ui-tag-padding: var(--neoverse-space-3);
     font-size: var(--neoverse-badge-font-size-lg);
     line-height: var(--neoverse-badge-line-height-lg);
   }
 
+  /* Use the status pigment in the fill, not as a second antialiased contour. */
   .ui-tag[data-variant='info'] {
-    --ui-tag-fill: var(--neoverse-effect-status-info-background);
-    --ui-tag-border: var(--neoverse-tag-info-border);
+    --ui-tag-tone: var(--neoverse-tag-info-border);
   }
 
   .ui-tag[data-variant='success'] {
-    --ui-tag-fill: var(--neoverse-effect-status-success-background);
-    --ui-tag-border: var(--neoverse-tag-success-border);
+    --ui-tag-tone: var(--neoverse-tag-success-border);
   }
 
   .ui-tag[data-variant='warning'] {
-    --ui-tag-fill: var(--neoverse-effect-status-warning-background);
-    --ui-tag-border: var(--neoverse-tag-warning-border);
+    --ui-tag-tone: var(--neoverse-tag-warning-border);
   }
 
   .ui-tag[data-variant='danger'] {
-    --ui-tag-fill: var(--neoverse-effect-status-danger-background);
-    --ui-tag-border: var(--neoverse-tag-danger-border);
+    --ui-tag-tone: var(--neoverse-tag-danger-border);
+  }
+
+  .ui-tag:not([data-variant='neutral'], [data-disabled]) {
+    --ui-tag-ink: color-mix(
+      in srgb,
+      var(--ui-tag-tone) var(--neoverse-effect-alpha-intense),
+      var(--neoverse-color-text-primary)
+    );
+    --ui-tag-fill: color-mix(
+      in srgb,
+      var(--ui-tag-tone) var(--neoverse-effect-strength-12),
+      transparent
+    );
   }
 
   .ui-tag[data-selected='true'][data-variant='neutral'] {
     --ui-tag-fill: var(--neoverse-tag-selected-background);
-    --ui-tag-border: var(--neoverse-tag-selected-ring);
   }
 
-  .ui-tag[data-selected='true'][data-variant='info'] {
-    --ui-tag-border: color-mix(
+  .ui-tag[data-selected='true']:not([data-disabled]) {
+    --ui-tag-plate: color-mix(
       in srgb,
-      var(--neoverse-tag-info-border) var(--neoverse-effect-alpha-intense),
-      var(--neoverse-color-text-primary)
+      var(--ui-tag-tone) var(--neoverse-effect-strength-22),
+      var(--ui-tag-fill)
     );
-  }
-
-  .ui-tag[data-selected='true'][data-variant='success'] {
-    --ui-tag-border: color-mix(
+    --ui-tag-ink: color-mix(
       in srgb,
-      var(--neoverse-tag-success-border) var(--neoverse-effect-alpha-intense),
-      var(--neoverse-color-text-primary)
-    );
-  }
-
-  .ui-tag[data-selected='true'][data-variant='warning'] {
-    --ui-tag-border: color-mix(
-      in srgb,
-      var(--neoverse-tag-warning-border) var(--neoverse-effect-alpha-intense),
-      var(--neoverse-color-text-primary)
-    );
-  }
-
-  .ui-tag[data-selected='true'][data-variant='danger'] {
-    --ui-tag-border: color-mix(
-      in srgb,
-      var(--neoverse-tag-danger-border) var(--neoverse-effect-alpha-intense),
-      var(--neoverse-color-text-primary)
+      var(--neoverse-color-text-primary),
+      var(--ui-tag-tone) var(--neoverse-effect-alpha-strong)
     );
   }
 
   .ui-tag[data-disabled] {
-    --ui-tag-fill: var(--neoverse-form-control-disabled-background);
+    --ui-tag-plate: var(--neoverse-form-control-disabled-background);
     --ui-tag-ink: var(--neoverse-form-control-disabled-foreground);
-    --ui-tag-border: transparent;
     cursor: not-allowed;
-  }
-
-  .ui-tag[data-disabled][data-selected='true'] {
-    border-color: currentColor;
   }
 
   .ui-tag__label {
@@ -119,7 +118,11 @@
     padding-inline: var(--ui-tag-padding);
   }
 
-  .ui-tag > :is(.ui-tag__label, .ui-tag__action):not(:last-child) {
+  .ui-tag__action > .ui-tag__label {
+    transition: translate var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+  }
+
+  .ui-tag > .ui-tag__label:not(:last-child) {
     padding-inline-end: var(--neoverse-space-1);
   }
 
@@ -141,6 +144,39 @@
     border-radius: inherit;
   }
 
+  .ui-tag > .ui-tag__action:not(:last-child) {
+    padding-inline-end: var(--neoverse-space-2);
+  }
+
+  /* Keep the dot mounted so interrupted selections reverse without reflow. */
+  .ui-tag__action::after {
+    position: absolute;
+    inset-inline-start: calc(var(--ui-tag-padding) - var(--neoverse-space-1));
+    inline-size: var(--neoverse-space-1);
+    block-size: var(--neoverse-space-1);
+    border-radius: var(--neoverse-radius-pill);
+    background-color: currentColor;
+    content: '';
+    opacity: 0;
+    transform: scale(0);
+    transition:
+      opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-easing-spring-soft);
+  }
+
+  .ui-tag__action[aria-pressed='true']::after {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .ui-tag__action[aria-pressed='true'] > .ui-tag__label {
+    translate: var(--neoverse-space-1);
+
+    &:dir(rtl) {
+      translate: calc(-1 * var(--neoverse-space-1));
+    }
+  }
+
   .ui-tag__remove {
     display: inline-grid;
     place-items: center;
@@ -157,7 +193,11 @@
 
   @media (hover: hover) {
     .ui-tag:not([data-disabled]):has(> .ui-tag__action:hover:not(:active, :disabled)) {
-      --ui-tag-feedback: var(--neoverse-tag-hover-background);
+      --ui-tag-feedback: color-mix(
+        in srgb,
+        var(--ui-tag-plate),
+        var(--ui-tag-ink) var(--neoverse-effect-alpha-faint)
+      );
     }
 
     .ui-tag__remove:hover:not(:active, :disabled) {
@@ -166,7 +206,11 @@
   }
 
   .ui-tag:not([data-disabled]):has(> .ui-tag__action:active:not(:disabled)) {
-    --ui-tag-feedback: var(--neoverse-tag-active-background);
+    --ui-tag-feedback: color-mix(
+      in srgb,
+      var(--ui-tag-plate),
+      var(--ui-tag-ink) var(--neoverse-effect-alpha-quiet)
+    );
     transform: scale(var(--neoverse-tag-press-scale));
   }
 
@@ -186,6 +230,8 @@
   }
 
   .ui-tag__remove-glyph {
+    transition: transform var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
     inline-size: var(--neoverse-icon-size-sm);
     block-size: var(--neoverse-icon-size-sm);
     fill: none;
@@ -193,6 +239,12 @@
     stroke-width: var(--neoverse-border-width-strong);
     stroke-linecap: round;
     pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-tag__remove:active:not(:disabled) .ui-tag__remove-glyph {
+      transform: scale(var(--neoverse-motion-scale-far));
+    }
   }
 
   @media (pointer: coarse) {
@@ -205,6 +257,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     .ui-tag,
+    .ui-tag__action::after,
+    .ui-tag__action > .ui-tag__label,
     .ui-tag__remove {
       transition: none;
     }
@@ -218,7 +272,7 @@
     .ui-tag {
       forced-color-adjust: none;
       background: Canvas;
-      border-color: CanvasText;
+      border: var(--neoverse-border-width-thin) solid CanvasText;
       color: CanvasText;
     }
 

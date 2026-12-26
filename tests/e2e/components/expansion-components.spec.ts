@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
-import { adapters, expect, test } from '../../support/e2e';
+import { measureContrast } from '../../support/contrast';
+import { adapters, colorPixels, expect, test, themes } from '../../support/e2e';
 import { showInspector } from '../../support/playground';
 
 async function expectCurrentSlide(carousel: Locator, index: number) {
@@ -190,6 +191,52 @@ test.describe('Phase C expansion components and composition patterns', () => {
       await expectCurrentSlide(carousel, 2);
     });
 
+    test(`${adapter.name}: removing uploads moves the next row, returns focus and folds the final gap`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(specimenUrl('forms-file-upload'));
+      const upload = page.locator(
+        vue ? '[data-specimen-file-upload]' : '[data-react-adapter="UiFileUpload"]',
+      );
+      const trigger = upload.locator('.ui-file-upload__dropzone');
+      const list = upload.locator('.ui-file-upload__list');
+      const rows = list.getByRole('listitem');
+      await expect(rows).toHaveCount(2);
+      await list.evaluate((element) => {
+        element.style.setProperty('--neoverse-motion-spatial-duration', '3s');
+        element.style.setProperty('--neoverse-motion-spatial-easing', 'steps(1, jump-both)');
+      });
+      const height = () => list.evaluate((element) => element.getBoundingClientRect().height);
+      const offset = () =>
+        rows.last().evaluate((row) => {
+          const list = row.parentElement;
+          if (!list) throw new Error('Missing file list');
+          return row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+        });
+      const full = await height();
+      const start = await offset();
+      await rows.first().getByRole('button').press('Enter');
+      await expect(trigger).toBeFocused();
+      await expect(rows).toHaveCount(1);
+      await expect.poll(height).toBeLessThan(full);
+      const moving = await offset();
+      await list.evaluate((element) => {
+        for (const animation of element.getAnimations({ subtree: true })) animation.finish();
+      });
+      expect(moving).toBeLessThan(start);
+      expect(moving).toBeGreaterThan(await offset());
+
+      const single = await height();
+      await rows.getByRole('button').press('Enter');
+      await expect(trigger).toBeFocused();
+      await expect(upload.getByRole('list')).toHaveCount(0);
+      await expect.poll(height).toBeLessThan(single);
+      expect(await height()).toBeGreaterThan(0);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expect.poll(height).toBe(0);
+    });
+
     test(`${adapter.name}: file selection reports rejected files and keeps existing uploads after removal @desktop-baseline`, async ({
       page,
     }) => {
@@ -250,6 +297,79 @@ test.describe('Phase C expansion components and composition patterns', () => {
     expect(block.width).toBeGreaterThan(inline.parentWidth * 0.8);
     expect(block.justify).toBe('center');
   });
+
+  for (const theme of themes) {
+    test(`uploads and carousel controls borrow Frosted panels without losing their fill (${theme}) @desktop-baseline @chromium-materials`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`/react-fixture?theme=${theme}&material=frosted&lang=en`);
+      const section = page.locator('[data-phase-c-fixture]');
+      const drop = section.locator('.ui-file-upload__dropzone');
+      const row = section.locator('.ui-file-upload__item').first();
+      const arrow = section.locator('.ui-carousel__control').last();
+      const parts = [drop, row, arrow];
+      for (const material of ['solid', 'glass', 'frosted']) {
+        await section.evaluate((node, value) => {
+          node.setAttribute('data-neoverse-material', value);
+        }, material);
+        await expect(row).toHaveCSS('border-top-width', '0px');
+        await expect(drop).toHaveCSS('border-top-style', 'dashed');
+        for (const part of parts) {
+          const standalone = part === arrow ? /blur\(18px\)/ : /blur\(16px\)/;
+          await expect(part).toHaveCSS(
+            'backdrop-filter',
+            material === 'frosted' ? standalone : 'none',
+          );
+        }
+        if (material === 'glass') {
+          const fills = await page.evaluate(measureContrast, [
+            { fill: '.ui-file-upload__item' },
+            { fill: '.ui-carousel__control' },
+          ]);
+          expect(fills.length).toBeGreaterThanOrEqual(3);
+          for (const sample of fills) {
+            expect(sample.ratio, sample.selector).toBeGreaterThan(1.05);
+          }
+        }
+        const samples = await page.evaluate(measureContrast, [
+          '.ui-file-upload__name',
+          '.ui-file-upload__details',
+          '.ui-file-upload__action',
+        ]);
+        expect(samples.length).toBeGreaterThanOrEqual(3);
+        for (const sample of samples) {
+          expect(sample.ratio, `${material} ${sample.selector}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+
+      await section.evaluate((node) => {
+        node.removeAttribute('data-neoverse-material');
+        node.classList.add('material-role-panel');
+      });
+      await expect(section).toHaveCSS('backdrop-filter', /blur\(30px\)/);
+      for (const part of parts) {
+        await expect(part).toHaveCSS('backdrop-filter', 'none');
+        await expect(part).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      }
+
+      await section.evaluate((node) => node.classList.remove('material-role-panel'));
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+      });
+      for (const part of parts) {
+        await expect(part).toHaveCSS('backdrop-filter', 'none');
+        const fill = await part.evaluate((node) => getComputedStyle(node).backgroundColor);
+        const [pixel] = await colorPixels(page, [fill]);
+        expect(pixel?.[3]).toBe(255);
+      }
+      await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+      await expect(arrow).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+      await page.emulateMedia({ forcedColors: 'active' });
+      for (const part of parts) await expect(part).toHaveCSS('backdrop-filter', 'none');
+    });
+  }
 
   test('Phase C composition scenes render without overlap, clipping, or misalignment', async ({
     page,
