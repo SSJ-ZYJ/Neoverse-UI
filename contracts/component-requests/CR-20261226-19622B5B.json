@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261226-19622B5B",
+  "kind": "enhancement",
+  "target": "UiImagePreview",
+  "summary": "图片预览在收回动画结束前保持背景滚动位置",
+  "expected": "从模态预览打开到原生对话框实际关闭，滚轮和触摸不应滚动背景文档，避免缩略图在回程中离开测量位置。",
+  "acceptanceCriteria": [
+    "将缩略图部分滚到粘性页头下，关闭预览并暂停回程动画，在工具栏处滚轮滚动，scrollY 与缩略图位置保持不变。",
+    "回程完成、取消或卸载后恢复原有滚动状态；不干扰舞台滚轮缩放、其他模态锁或减少动态效果模式。"
+  ],
+  "impact": "normal",
+  "status": "reported",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/about/AboutSection.vue",
+      "framework": "vue",
+      "scenario": "关于页横幅预览关闭时 open 已为 false，原生 dialog 仍在回程。舞台以外的滚轮不受舞台 wheel.prevent 约束。见 tests/e2e/site/about-layout-reveal.spec.ts。"
+    }
+  ],
+  "createdAt": "2026-12-26T10:27:51.702Z",
+  "updatedAt": "2026-12-26T10:27:51.702Z"
+}

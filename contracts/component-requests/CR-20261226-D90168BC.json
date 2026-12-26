@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261226-D90168BC",
+  "kind": "enhancement",
+  "target": "UiBadge",
+  "summary": "统一中文、拉丁字母与数字徽章的视觉居中",
+  "expected": "徽章默认排版应兼顾中文和拉丁字形的视觉中心，不需要消费端按语言和页面反复校正标签基线。",
+  "acceptanceCriteria": [
+    "使用 Noto Sans SC 检查中文状态、纯数字、Beta 和中英混排，常规和小号标签上下留白均衡、不裁字。",
+    "切换页面语言但标签仍是 Beta 时基线不跳动；不改变徽章外框尺寸，保留公开偏移量的定制能力。"
+  ],
+  "impact": "normal",
+  "status": "reported",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/assets/css/main.css",
+      "framework": "vue",
+      "scenario": "页头 Beta 与创意大厅状态和计数徽章曾分别设置 -0.12em、0，中文全站另设 -0.015em。共享默认偏移为 0.035em。"
+    }
+  ],
+  "createdAt": "2026-12-26T10:27:51.635Z",
+  "updatedAt": "2026-12-26T10:27:51.635Z"
+}
