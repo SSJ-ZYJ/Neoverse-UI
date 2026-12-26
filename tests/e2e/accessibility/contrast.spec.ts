@@ -92,6 +92,56 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
+test('dark Glass code and quotes transmit shadow detail and stay legible over white', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [id, selectors] of [
+    ['content-code-block', ['[data-specimen-code-block]', '[data-content-code-block] figure']],
+    ['foundation-prose', ['[data-foundation-prose] > blockquote', '[data-foundation-prose] pre']],
+  ] as const) {
+    await page.goto(`/frame?theme=dark&material=glass&lang=en#${id}`);
+    const plates = page.locator(selectors.join(', '));
+    await expect(plates.first()).toBeVisible();
+    const sample = async (gray: number) => {
+      await plates.evaluateAll((elements, value) => {
+        for (const element of elements) {
+          if (!element.parentElement) throw new Error('Missing reading surface backdrop');
+          element.parentElement.style.backgroundColor = `rgb(${value} ${value} ${value})`;
+        }
+      }, gray);
+      const readings = await page.evaluate(measureContrast, selectors);
+      for (const selector of selectors) {
+        expect(
+          readings.some((reading) => reading.selector === selector),
+          selector,
+        ).toBe(true);
+      }
+      for (const reading of readings) {
+        expect(reading.ratio, reading.selector).toBeGreaterThanOrEqual(4.5);
+      }
+      return readings.map(({ background }) => Number(background.match(/\d+/)?.[0]));
+    };
+    const dark = await sample(16);
+    const lighter = await sample(64);
+    for (const [index, base] of dark.entries()) {
+      expect(Number(lighter[index]) - base).toBeGreaterThan((64 - 16) * 0.7);
+    }
+    await sample(255);
+    if (id === 'content-code-block') {
+      for (const selector of [
+        '[data-content-code-block] [data-token]',
+        '[data-content-code-block] .neoverse-code-block__language',
+        '[data-specimen-code-block] [role="tab"]',
+      ]) {
+        const ink = await page.evaluate(measureContrast, [selector]);
+        expect(ink.length, selector).toBeGreaterThan(0);
+        for (const text of ink) expect(text.ratio, text.text).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  }
+});
+
 test('link and icon actions keep the button palette under application link styles', async ({
   page,
 }) => {

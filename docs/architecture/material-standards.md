@@ -639,7 +639,8 @@ In Aurora Glass, SegmentedControl, Tabs, Pagination, and NavigationItem use a
 Primary-matched feedback. In Dark, Tabs, Pagination, and SegmentedControl
 share the Dock selection's deep blue tint, directional gradient, pale blue
 text, and backdrop tone so the selection stays visible even on a near-black
-canvas. Dark navigation items retain their azure indicator and soft shadow
+canvas. Dark selection plates preserve more shadow detail while limiting
+bright backdrops for label contrast. Dark navigation items retain their azure indicator and soft shadow
 without a border.
 Hover visibly brightens the selected tint without replacing the Dark
 gradient; press or drag deepens it. Reduced transparency preserves the state
@@ -672,7 +673,7 @@ Current-page, checked, open and selected indicators remain visible, and
 activation rather than press commits selection.
 
 Checkbox, RadioGroup and Switch paint an azure selected field in both themes.
-Light keeps 46% transparency with a deep azure mark; Dark keeps 28% with a white
+Light keeps 46% transparency with a deep azure mark; Dark keeps 36% with a white
 mark. The field carries its own colour over any backdrop while the plate still
 shows through, and every mark keeps at least 3:1 non-text contrast on the fill.
 Dark uses a deeper azure and keeps the fine illuminated edge. Reduced
@@ -680,7 +681,10 @@ transparency restores the fully opaque field. A quiet top catch adds depth.
 The Switch keeps the same outer footprint, with a smaller thumb and even inset.
 Dark input and select plates use a shared blue-gray tint at the Light-tier fill
 opacity to separate them from passive inset surfaces. Inputs and reading plates
-retain their tier blur and dim the sampled backdrop without adding a gray veil.
+retain their tier blur and limit bright backdrops without adding a gray veil.
+Dark Glass code blocks and quotes preserve changes in dark backgrounds at the
+same strength as Light. Syntax, comments and language labels stay readable
+over the brightest permitted background.
 Unchecked checkboxes and radios use the same field tint and a 1px functional
 outline, including when WebGL draws the edge. Opaque fallbacks remain available.
 The unchecked Switch thumb keeps its porcelain white fill in Light Aurora Glass

@@ -38,15 +38,15 @@
     );
     --neoverse-effect-primary-rest-field-dark: rgb(
       101 186 242 /
-      var(--neoverse-effect-strength-86)
+      var(--neoverse-effect-strength-76)
     );
     --neoverse-effect-primary-hover-field-dark: rgb(
       126 202 253 /
-      var(--neoverse-effect-strength-88)
+      var(--neoverse-effect-strength-82)
     );
     --neoverse-effect-primary-press-field-dark: rgb(
       85 172 232 /
-      var(--neoverse-effect-strength-86)
+      var(--neoverse-effect-strength-76)
     );
     --neoverse-effect-strength-3: 3%;
     --neoverse-effect-strength-6: 6%;
@@ -341,7 +341,7 @@
       color-mix(in srgb, var(--neoverse-color-blue-200) 14%, transparent);
     /* Filled selection for compact checkboxes, radios and switch tracks. A
        selected control carries its own azure field over any backdrop. Light
-       keeps 46% transparency and a deep azure mark; Dark keeps 28% and a white
+       keeps 46% transparency and a deep azure mark; Dark keeps 36% and a white
        mark. Reduced transparency swaps in the fully opaque field below. */
     --neoverse-effect-choice-filled-accent: color-mix(
       in srgb,
@@ -371,12 +371,12 @@
       160deg,
       color-mix(
         in srgb,
-        var(--neoverse-effect-choice-filled-top) var(--neoverse-effect-strength-72),
+        var(--neoverse-effect-choice-filled-top) var(--neoverse-effect-strength-64),
         transparent
       ),
       color-mix(
         in srgb,
-        var(--neoverse-effect-choice-filled-tint) var(--neoverse-effect-strength-72),
+        var(--neoverse-effect-choice-filled-tint) var(--neoverse-effect-strength-64),
         transparent
       )
     );

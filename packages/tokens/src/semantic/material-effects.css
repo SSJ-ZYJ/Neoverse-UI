@@ -115,7 +115,8 @@
       --neoverse-reading-plate-glass-fill,
       var(--neoverse-surface-inset-fill)
     );
-    /* Interactive insets preserve dark backdrop detail instead of dimming it like prose. */
+    --neoverse-reading-plate-filter: var(--neoverse-surface-inset-filter)
+      var(--neoverse-reading-plate-tone,);
     --neoverse-disclosure-fill: var(
       --neoverse-glass-field-fill,
       var(--neoverse-surface-inset-fill)
@@ -136,9 +137,9 @@
     --neoverse-select-popover-background: var(--neoverse-material-glass-elevated-background);
     --neoverse-select-popover-filter: var(--neoverse-material-glass-elevated-filter);
     --neoverse-prose-quote-background: var(--neoverse-reading-plate-fill);
-    --neoverse-prose-quote-filter: var(--neoverse-glass-readable-filter);
+    --neoverse-prose-quote-filter: var(--neoverse-reading-plate-filter);
     --neoverse-prose-code-block-background: var(--neoverse-reading-plate-fill);
-    --neoverse-prose-code-block-filter: var(--neoverse-glass-readable-filter);
+    --neoverse-prose-code-block-filter: var(--neoverse-reading-plate-filter);
     --neoverse-effect-label-neutral-background: color-mix(
       in srgb,
       var(--neoverse-color-text-secondary) var(--neoverse-effect-label-fill-strength),

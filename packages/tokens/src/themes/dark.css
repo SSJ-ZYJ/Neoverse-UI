@@ -110,6 +110,11 @@
   --neoverse-material-edge-filter-immersive: brightness(145%);
   --neoverse-glass-readable-limit: 0.35;
   --neoverse-glass-readable-tone: brightness(var(--neoverse-glass-readable-limit));
+  /* Pass dark channels through at unit gain. The first pass clips highlights
+     so the second leaves enough contrast for syntax on highlighted lines. */
+  --neoverse-reading-plate-limit: 0.28;
+  --neoverse-reading-plate-tone: brightness(calc(1 / var(--neoverse-reading-plate-limit)))
+    brightness(var(--neoverse-reading-plate-limit));
   /* Lift shadow detail without adding a veil over black. The second pass
      keeps the same luminance ceiling over bright backdrops. */
   --neoverse-glass-field-tone: brightness(calc(1.4 / var(--neoverse-glass-readable-limit)))
@@ -167,6 +172,8 @@
   );
   /* Keep the shared selection ink readable when the Glass plate brightens on hover. */
   --neoverse-effect-choice-selected-foreground: var(--neoverse-color-blue-200);
+  /* Keep white marks distinct even when the translucent track sits over white. */
+  --neoverse-effect-choice-filled-tint: var(--neoverse-color-blue-700);
   --neoverse-effect-choice-filled-field: var(--neoverse-effect-choice-filled-field-dark);
   --neoverse-effect-choice-filled-field-opaque: var(
     --neoverse-effect-choice-filled-field-dark-opaque
@@ -254,6 +261,17 @@
   --neoverse-color-border-interactive: rgb(56 189 248 / 50%);
   --neoverse-color-accent-primary: var(--neoverse-color-blue-400);
   --neoverse-prose-link-foreground: var(--neoverse-color-blue-400);
+  --neoverse-prose-code-block-meta-foreground: var(--neoverse-color-text-secondary);
+  --neoverse-prose-code-block-line-number-foreground: var(--neoverse-color-text-secondary);
+  --neoverse-prose-code-token-comment: var(--neoverse-color-text-secondary);
+  --neoverse-prose-code-token-punctuation: var(--neoverse-color-text-secondary);
+  --neoverse-prose-code-token-keyword: var(--neoverse-color-violet-200);
+  --neoverse-prose-code-token-function: var(--neoverse-color-blue-300);
+  --neoverse-prose-code-token-type: var(--neoverse-color-blue-300);
+  --neoverse-prose-code-token-property: var(--neoverse-color-blue-300);
+  --neoverse-prose-code-block-diff-add-foreground: var(--neoverse-color-green-300);
+  --neoverse-prose-code-block-diff-remove-foreground: var(--neoverse-color-red-200);
+  --neoverse-code-block-tab-active-foreground: var(--neoverse-color-blue-300);
   --neoverse-color-accent-primary-foreground: var(--neoverse-color-neutral-950);
   --neoverse-color-accent-secondary: var(--neoverse-color-mint-400);
   --neoverse-color-accent-tertiary: var(--neoverse-color-violet-400);
@@ -296,11 +314,11 @@
   /* Default controls keep the primary azure ring in both themes. Mint
      selection controls override this locally instead of retuning the theme. */
   --neoverse-color-focus-ring: var(--neoverse-color-accent-primary);
-  --neoverse-color-overlay-scrim: rgb(4 10 16 / 52%);
-  --neoverse-dialog-scrim: rgb(4 10 16 / 64%);
+  --neoverse-color-overlay-scrim: rgb(4 10 16 / 36%);
+  --neoverse-dialog-scrim: rgb(4 10 16 / 44%);
   --neoverse-dialog-background: color-mix(
     in srgb,
-    var(--neoverse-material-glass-base-tint) 76%,
+    var(--neoverse-material-glass-base-tint) 68%,
     transparent
   );
   --neoverse-color-ambient-ice: rgb(56 189 248 / 13%);
@@ -363,8 +381,9 @@
   --neoverse-control-primary-foreground: var(--neoverse-color-neutral-950);
   --neoverse-control-secondary-foreground: var(--neoverse-color-neutral-200);
   --neoverse-control-danger-foreground: var(--neoverse-color-status-danger-foreground);
-  /* Leave room for pale blue text over bright samples without flattening the dark canvas. */
-  --neoverse-navigation-item-tone: contrast(0.32) brightness(0.34);
+  /* Expand shadow detail before the contrast pass so black and white keep
+     their existing limits under the pale selection label. */
+  --neoverse-navigation-item-tone: brightness(3) contrast(0.32) brightness(0.34);
   --neoverse-navigation-item-active-background: linear-gradient(
     145deg,
     color-mix(in srgb, var(--neoverse-color-blue-400) 20%, transparent),
