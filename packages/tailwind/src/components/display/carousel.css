@@ -15,6 +15,7 @@
 
   .ui-carousel__viewport {
     display: flex;
+    border-radius: inherit;
     gap: var(--neoverse-carousel-gap);
     overflow-x: auto;
     overflow-y: hidden;

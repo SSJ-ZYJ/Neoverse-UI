@@ -9,7 +9,6 @@ const props = withDefaults(defineProps<SurfaceProps>(), {
   as: 'div',
   surface: 'none',
   glassNesting: 'local',
-  contentOverflow: 'clip',
 });
 const attrs = useAttrs();
 

@@ -77,7 +77,7 @@ describe('display components', () => {
     expect(standardSurfaceCard.classes()).not.toContain('material-glass-elevated');
 
     const surface = mount(UiSurface, {
-      props: { as: 'section', surface: 'glass-elevated' },
+      props: { as: 'section', surface: 'glass-elevated', contentOverflow: 'clip' },
       attrs: { 'aria-label': 'Shared surface' },
     });
     expect(surface.element.tagName).toBe('SECTION');

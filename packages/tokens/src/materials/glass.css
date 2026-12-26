@@ -102,7 +102,7 @@
     );
     /* Window chrome needs lateral falloff as well as a shadow below the toolbar. */
     --neoverse-glass-chrome-shadow:
-      0 1px 7px rgb(14 34 44 / 10%), 0 8px 24px -6px rgb(14 34 44 / 18%);
+      0 1px 7px rgb(14 34 44 / 7%), 0 8px 24px -6px rgb(14 34 44 / 12%);
     /* Keep a layered fallback for surfaces without the masked backdrop path;
        supported Aurora Glass utilities replace it with a filtered slice of the
        actual backdrop. Dark restores its lower-contrast fallback in themes/dark.css. */

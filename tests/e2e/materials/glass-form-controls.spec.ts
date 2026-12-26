@@ -101,6 +101,25 @@ test('dark Glass disclosure stands out on the canvas and transmits backdrop chan
 for (const theme of themes) {
   const url = `/react-fixture?theme=${theme}&lang=en&material=glass&contract-fixtures=1`;
 
+  test(`Glass control shadows stay outside clipped content (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const frame = `/frame?theme=${theme}&lang=en&material=glass`;
+    await page.goto(`${frame}#dock`);
+    await expectUnclippedShadow(page.locator('[data-dock-specimen="standard"] .ui-dock'));
+
+    await page.goto(`${frame}#data-display`);
+    await expectUnclippedShadow(page.locator('.ui-avatar').first());
+    const tabs = page.locator('[data-tabs-sample="standard"]').getByRole('tablist');
+    await expect(tabs).toHaveCSS('overflow-x', 'auto');
+    await expect(tabs.locator('..')).not.toHaveCSS('box-shadow', 'none');
+    await expect(tabs.locator('..')).toHaveCSS('backdrop-filter', 'none');
+
+    await page.goto(`${frame}#forms-input-group`);
+    const group = page.locator('.ui-input-group').first();
+    await expectUnclippedShadow(group);
+    await expectBoundedBlur(group);
+  });
+
   test(`Glass shell keeps soft outer shadows without outlines through startup (${theme})`, {
     tag: '@desktop-baseline',
   }, async ({ page }) => {

@@ -14,6 +14,24 @@
       var(--neoverse-form-control-current-shadow), var(--neoverse-form-control-validation-shadow);
   }
 
+  @scope (.material-glass-scope) {
+    /* The single filtered plate has no field shell to carry its shadow. */
+    .ui-input-group:not(:where(.ui-dialog *)) {
+      position: relative;
+      isolation: isolate;
+    }
+
+    .ui-input-group:not(:where(.ui-dialog *))::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow: var(--neoverse-surface-inset-ambient-shadow);
+    }
+  }
+
   .ui-input-group:has(
     .ui-input-group__control :focus-visible:not([data-neoverse-focus-origin='pointer'])
   ) {

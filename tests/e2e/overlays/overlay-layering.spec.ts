@@ -372,6 +372,17 @@ test.describe('overlay layering', () => {
           await drawer.evaluate((panel) => panel.contains(panel.ownerDocument.activeElement)),
         ).toBe(true);
         await expect.poll(() => drawer.evaluate((panel) => panel.getAnimations().length)).toBe(0);
+        if (material === 'glass') {
+          await expect(drawer).toHaveCSS('overflow', 'auto');
+          const shadow = await drawer
+            .locator('..')
+            .locator('.ui-drawer__backdrop')
+            .evaluate((node) => {
+              const layer = getComputedStyle(node, '::after');
+              return layer.content === 'none' ? 'none' : layer.boxShadow;
+            });
+          expect(shadow).not.toBe('none');
+        }
         await page.keyboard.press('Escape');
         await expect.poll(() => transitions.jsonValue()).toEqual(['enter', 'exit']);
         await expect(drawer).toBeHidden();

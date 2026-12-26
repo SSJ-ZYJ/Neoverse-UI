@@ -40,7 +40,7 @@
     }
 
     /* Absolute hit targets start at the padding edge, inside the border. */
-    .ui-tabs:not([data-variant='card']) > .ui-tabs__list,
+    .ui-tabs:not([data-variant='card']) > .ui-tabs__rail > .ui-tabs__list,
     .ui-segmented-control__options {
       --selection-hit-border: var(--neoverse-border-width-thin);
     }

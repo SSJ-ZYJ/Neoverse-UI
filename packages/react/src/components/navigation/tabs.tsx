@@ -107,44 +107,46 @@ export function UiTabs({
       className={['ui-tabs', className].filter(Boolean).join(' ')}
       data-variant={variant}
     >
-      <div
-        ref={trackRef}
-        className={`ui-tabs__list ${getSurfaceClass('auto', 'group')}`}
-        data-neoverse-surface-hover="static"
-        role="tablist"
-        aria-label={ariaLabel}
-        aria-orientation="horizontal"
-      >
-        <span
-          ref={indicatorRef}
-          className="ui-tabs__indicator"
-          aria-hidden="true"
-          data-ready="false"
-        />
-        {options.map((item, index) => (
-          <button
-            key={item.value}
-            id={`${id}-tab-${index}`}
-            ref={(element) => {
-              tabRefs.current[index] = element;
-            }}
-            type="button"
-            role="tab"
-            data-neoverse-size-motion=""
-            className={['ui-tabs__tab', selected === item.value && 'ui-tabs__tab--active']
-              .filter(Boolean)
-              .join(' ')}
-            aria-selected={selected === item.value}
-            aria-controls={`${id}-panel`}
-            tabIndex={tabStop === index ? 0 : -1}
-            disabled={item.disabled}
-            onFocus={() => setFocusedIndex(index)}
-            onClick={() => select(index)}
-            onKeyDown={(event) => onKeyDown(event, index)}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="ui-tabs__rail">
+        <div
+          ref={trackRef}
+          className={`ui-tabs__list ${getSurfaceClass('auto', 'group')}`}
+          data-neoverse-surface-hover="static"
+          role="tablist"
+          aria-label={ariaLabel}
+          aria-orientation="horizontal"
+        >
+          <span
+            ref={indicatorRef}
+            className="ui-tabs__indicator"
+            aria-hidden="true"
+            data-ready="false"
+          />
+          {options.map((item, index) => (
+            <button
+              key={item.value}
+              id={`${id}-tab-${index}`}
+              ref={(element) => {
+                tabRefs.current[index] = element;
+              }}
+              type="button"
+              role="tab"
+              data-neoverse-size-motion=""
+              className={['ui-tabs__tab', selected === item.value && 'ui-tabs__tab--active']
+                .filter(Boolean)
+                .join(' ')}
+              aria-selected={selected === item.value}
+              aria-controls={`${id}-panel`}
+              tabIndex={tabStop === index ? 0 : -1}
+              disabled={item.disabled}
+              onFocus={() => setFocusedIndex(index)}
+              onClick={() => select(index)}
+              onKeyDown={(event) => onKeyDown(event, index)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
       {selected !== undefined && (
         <div

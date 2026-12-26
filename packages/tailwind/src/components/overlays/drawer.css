@@ -86,7 +86,27 @@
     transition: none;
   }
 
+  /* The modal dialog scrolls. Its shadow follows the same slide from the
+     stationary backdrop so neither the scrollport nor its blur clips it. */
+  @scope (.material-glass-scope) {
+    @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
+      .ui-drawer__backdrop::after {
+        content: '';
+        position: absolute;
+        pointer-events: none;
+        box-shadow: var(--neoverse-material-glass-subtle-shadow);
+      }
+
+      @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+        .ui-drawer__backdrop::after {
+          content: none;
+        }
+      }
+    }
+  }
+
   /* The host keeps painting during exit even after dialog.open is cleared. */
+  .ui-drawer__backdrop::after,
   .ui-drawer__host > .ui-drawer {
     display: flex;
     inset: var(--neoverse-drawer-fit-inset) auto var(--neoverse-drawer-fit-inset)
@@ -97,6 +117,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .ui-drawer__backdrop::after,
     .ui-drawer__host > .ui-drawer {
       transition: translate var(--neoverse-motion-spatial-duration)
         var(--neoverse-motion-spatial-easing);
@@ -192,6 +213,7 @@
   }
 
   @starting-style {
+    .ui-drawer__host[data-open='true'] > .ui-drawer__backdrop::after,
     .ui-drawer__host[data-open='true'] > .ui-drawer,
     .ui-drawer__host[data-open='true'] > .ui-drawer__backdrop::before {
       --neoverse-drawer-shift: var(--neoverse-drawer-travel);

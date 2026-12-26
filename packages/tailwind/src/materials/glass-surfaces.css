@@ -223,10 +223,20 @@
       }
     }
 
-    /* Aurora Glass surfaces clip by default so their own content respects the rounded
-     silhouette. Layout surfaces that intentionally host floating controls,
-     focus rings, shadows, or translated children can opt into visible
-     overflow without disabling the material plane itself. */
+    /* These frames cast their shadow from ::after. Clip media and scrollable
+       content inside the frame, not the shadow itself. */
+    :is(
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ):not(.ui-button):is(
+      .ui-card,
+      .ui-surface,
+      .ui-control-surface,
+      .ui-avatar,
+      .ui-carousel__frame,
+      .ui-command__panel
+    ):not([data-neoverse-surface-overflow='clip']),
     :is(
       .material-recipe-glass-subtle,
       .material-recipe-glass-elevated,
@@ -350,13 +360,19 @@
         backdrop-filter: var(--neoverse-material-edge-filter);
       }
 
-      /* The scroll panel reserves ::after for its masked bottom fade. Giving
-         that filter a shadow and inset: 0 would move it behind the header. */
+      /* Scrollports cannot carry outer shadows. Tabs and modal drawers use
+         a non-scrolling host; scroll panels reserve ::after for their fade. */
       :is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
-      ):not(.ui-button, .ui-tooltip-surface, .ui-scroll-top)::after {
+      ):not(
+        .ui-button,
+        .ui-tooltip-surface,
+        .ui-scroll-top,
+        .ui-tabs__list,
+        .ui-drawer:where([data-modal='true'])
+      )::after {
         content: '';
         position: absolute;
         inset: 0;
@@ -367,6 +383,11 @@
         box-shadow: var(--neoverse-material-outer-shadow, none);
         transition: box-shadow var(--neoverse-motion-duration-standard)
           var(--neoverse-motion-easing-emphasized);
+
+        /* A shorter duration cannot cancel a running renderer handoff. */
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
       }
     }
 

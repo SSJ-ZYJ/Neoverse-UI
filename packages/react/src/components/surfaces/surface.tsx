@@ -13,7 +13,7 @@ export function UiSurface({
   as = 'div',
   surface = 'none',
   glassNesting = 'local',
-  contentOverflow = 'clip',
+  contentOverflow,
   className,
   children,
   ...rest

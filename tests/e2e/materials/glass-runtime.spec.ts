@@ -100,6 +100,7 @@ test.describe('Aurora Glass runtime', () => {
 
     await expect(surface).toHaveCSS('backdrop-filter', /blur\(18px\)/);
     await expect(surface).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await expect(surface).toHaveCSS('overflow', 'visible');
     await expect(surface).toHaveCSS('box-shadow', 'none');
     const elevation = await surface.evaluate((el) => getComputedStyle(el, '::after').boxShadow);
     expect(elevation).not.toBe('none');

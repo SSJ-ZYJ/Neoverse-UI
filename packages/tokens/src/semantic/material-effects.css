@@ -365,21 +365,6 @@
     );
   }
 
-  /* Step automatic panels away from the canvas without changing the tier,
-     floating overlays, or the explicit Glass presets. */
-  :where(.material-role-panel) {
-    --neoverse-material-glass-elevated-background: color-mix(
-      in srgb,
-      color-mix(
-          in srgb,
-          var(--neoverse-material-glass-elevated-tint),
-          var(--neoverse-color-neutral-500)
-        )
-        var(--neoverse-material-glass-elevated-transparency),
-      transparent
-    );
-  }
-
   :root {
     --neoverse-effect-field-hint: color-mix(
       in srgb,

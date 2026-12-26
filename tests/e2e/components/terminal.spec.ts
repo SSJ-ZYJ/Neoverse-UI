@@ -2,6 +2,25 @@ import { expect, test } from '@playwright/test';
 import { controlledPanel } from '../../support/e2e';
 
 test.describe('terminal', () => {
+  test('terminal actions fit inside a narrow Glass header', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/react-fixture?theme=light&lang=en&material=glass&contract-fixtures=1');
+    const header = page.locator(
+      '[data-react-adapter="UiTerminalSurface"] .ui-terminal-surface__header',
+    );
+    await expect(header).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const bounds = await header.evaluate((element) => {
+      const frame = element.getBoundingClientRect();
+      return [...element.querySelectorAll('.ui-terminal-surface__actions button')].map((button) => {
+        const rect = button.getBoundingClientRect();
+        return rect.left >= frame.left && rect.right <= frame.right;
+      });
+    });
+    expect(bounds).toContain(true);
+    expect(bounds).not.toContain(false);
+  });
+
   test('Vue: commands append to the transcript and keep the tail in view', async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#terminal', { waitUntil: 'domcontentloaded' });
     const terminal = page.locator('.ui-terminal-surface');

@@ -96,36 +96,38 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
 
 <template>
   <div class="ui-tabs" :data-variant="variant">
-    <div
-      ref="track"
-      class="ui-tabs__list"
-      :class="getSurfaceClass('auto', 'group')"
-      data-neoverse-surface-hover="static"
-      role="tablist"
-      :aria-label="ariaLabel"
-      aria-orientation="horizontal"
-    >
-      <span ref="indicator" class="ui-tabs__indicator" aria-hidden="true" data-ready="false" />
-      <button
-        v-for="(option, index) in options"
-        :id="tabId(index)"
-        :key="option.value"
-        :ref="(element) => setRef(element, index)"
-        type="button"
-        role="tab"
-        class="ui-tabs__tab"
-        data-neoverse-size-motion
-        :class="{ 'ui-tabs__tab--active': selected === option.value }"
-        :aria-selected="selected === option.value"
-        :aria-controls="`${id}-panel`"
-        :tabindex="tabStop === index ? 0 : -1"
-        :disabled="option.disabled"
-        @focus="focusedIndex = index"
-        @click="select(index)"
-        @keydown="handleKeydown($event, index)"
+    <div class="ui-tabs__rail">
+      <div
+        ref="track"
+        class="ui-tabs__list"
+        :class="getSurfaceClass('auto', 'group')"
+        data-neoverse-surface-hover="static"
+        role="tablist"
+        :aria-label="ariaLabel"
+        aria-orientation="horizontal"
       >
-        {{ option.label }}
-      </button>
+        <span ref="indicator" class="ui-tabs__indicator" aria-hidden="true" data-ready="false" />
+        <button
+          v-for="(option, index) in options"
+          :id="tabId(index)"
+          :key="option.value"
+          :ref="(element) => setRef(element, index)"
+          type="button"
+          role="tab"
+          class="ui-tabs__tab"
+          data-neoverse-size-motion
+          :class="{ 'ui-tabs__tab--active': selected === option.value }"
+          :aria-selected="selected === option.value"
+          :aria-controls="`${id}-panel`"
+          :tabindex="tabStop === index ? 0 : -1"
+          :disabled="option.disabled"
+          @focus="focusedIndex = index"
+          @click="select(index)"
+          @keydown="handleKeydown($event, index)"
+        >
+          {{ option.label }}
+        </button>
+      </div>
     </div>
     <div
       v-if="selected !== undefined"
