@@ -10,15 +10,15 @@
   color-scheme: light;
 
   --neoverse-material-solid-canvas: var(--neoverse-color-neutral-50);
-  --neoverse-material-solid-control: #d8e5f2;
-  --neoverse-material-solid-control-in-group: #f9fcff;
+  --neoverse-material-solid-control: #f2f2f2;
+  --neoverse-material-solid-control-in-group: var(--neoverse-color-white);
   --neoverse-material-solid-group: #d4e0ed;
   --neoverse-material-solid-raised: #fbfdff;
   --neoverse-material-solid-raised-nested: #f1f6fb;
   --neoverse-material-solid-inset: #e1ebf4;
   --neoverse-material-solid-overlay: var(--neoverse-material-solid-raised);
   --neoverse-material-solid-compact-overlay: #f6faff;
-  --neoverse-material-solid-disabled: #e9f0f6;
+  --neoverse-material-solid-disabled: #f7f7f7;
   --neoverse-material-solid-selection: #bed9f3;
   --neoverse-material-solid-selection-text: var(--neoverse-color-text-primary);
   --neoverse-material-solid-primary: #9fd2ff;
@@ -69,7 +69,7 @@
     0 10px 28px -9px rgb(0 0 0 / 21%), 0 3px 8px -3px rgb(0 0 0 / 9%);
   --neoverse-material-frosted-panel-nested-fill: rgb(255 255 255 / 38%);
   --neoverse-material-frosted-group-nested-fill: rgb(36 67 101 / 8%);
-  --neoverse-material-frosted-control-nested-fill: rgb(186 209 231 / 64%);
+  --neoverse-material-frosted-control-nested-fill: rgb(242 242 242 / 64%);
   --neoverse-material-frosted-field-nested-fill: rgb(176 201 224 / 62%);
   --neoverse-material-frosted-table-nested-fill: rgb(255 255 255 / 42%);
   --neoverse-material-frosted-hover: rgb(22 44 69 / 6%);
@@ -88,15 +88,21 @@
   --neoverse-material-frosted-status-warning: var(--neoverse-color-status-warning-foreground);
   --neoverse-material-frosted-status-danger: var(--neoverse-color-status-danger-foreground);
 
-  --neoverse-control-selection-neutral-fill: var(--neoverse-material-solid-raised);
-  --neoverse-control-selection-neutral-hover-wash: rgb(22 44 69 / 8%);
-  --neoverse-control-selection-neutral-press-wash: rgb(22 44 69 / 12%);
+  /* Controls stay neutral without retinting table headers, reading plates or panels. */
+  --neoverse-reading-plate-solid-fill: #d8e5f2;
+  --neoverse-control-group-fill: #f0f0f0;
+  --neoverse-control-frosted-group-nested-fill: rgb(0 0 0 / 4%);
+  --neoverse-control-frosted-field-fallback: #ececec;
+  --neoverse-control-frosted-field-nested-fill: rgb(234 234 234 / 62%);
+  --neoverse-control-selection-neutral-fill: var(--neoverse-color-white);
+  --neoverse-control-selection-neutral-hover-wash: rgb(0 0 0 / 10%);
+  --neoverse-control-selection-neutral-press-wash: rgb(0 0 0 / 13%);
   --neoverse-control-selection-strong-fill: #38516f;
   --neoverse-control-selection-strong-ink: #fff;
   --neoverse-control-selection-rest-ink: #22364a;
   --neoverse-control-frosted-selection-track: color-mix(
     in srgb,
-    var(--neoverse-material-frosted-base-recessed) 88%,
+    var(--neoverse-control-group-fill) 88%,
     transparent
   );
   --neoverse-navigation-solid-selection-fill: #cde3f8;
@@ -397,8 +403,8 @@
   --neoverse-control-segmented-shell-hover-border: transparent;
   --neoverse-control-segmented-shell-hover-shadow: var(--neoverse-control-segmented-shadow);
 
-  /* A cool tint keeps empty fields visible on a pale canvas at the Light tier's alpha. */
-  --neoverse-form-control-rest-tint: var(--neoverse-color-blue-800);
+  /* Neutral field tint leaves the Glass tier's alpha and backdrop intact. */
+  --neoverse-form-control-rest-tint: #a8a8a8;
   --neoverse-form-control-rest-fill: color-mix(
     in srgb,
     var(--neoverse-form-control-rest-tint) var(--neoverse-material-glass-subtle-transparency),

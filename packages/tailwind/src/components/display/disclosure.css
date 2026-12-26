@@ -259,7 +259,7 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     :where(:scope, :scope *):is(.ui-disclosure, .neoverse-prose details) {
-      background: var(--neoverse-material-solid-control);
+      background: var(--neoverse-reading-plate-solid-fill);
       box-shadow: none;
     }
 

@@ -470,7 +470,7 @@
       .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)),
       .neoverse-prose pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre))
     ) {
-      background: var(--neoverse-material-solid-control);
+      background: var(--neoverse-reading-plate-solid-fill);
       box-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;

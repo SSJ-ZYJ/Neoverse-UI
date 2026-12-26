@@ -331,7 +331,7 @@
           var(--neoverse-material-frosted-field-filter)
         );
         background-color: var(
-          --neoverse-frosted-nested-field-fill,
+          --neoverse-frosted-nested-input-fill,
           var(--neoverse-material-frosted-field-fill)
         );
         -webkit-backdrop-filter: var(--neoverse-frosted-plate-filter);

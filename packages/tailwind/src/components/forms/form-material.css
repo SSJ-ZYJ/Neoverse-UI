@@ -25,7 +25,7 @@
       [data-readonly],
       [aria-readonly='true']
     ) {
-      --neoverse-solid-plate-fill: var(--neoverse-material-solid-group);
+      --neoverse-solid-plate-fill: var(--neoverse-control-group-fill);
     }
 
     /* Layer the hover wash via background-image so unadapted fields never lose
@@ -82,7 +82,7 @@
 
     :where(:scope, :scope *).ui-choice[data-readonly='true']:not(:has(> :disabled))
       .ui-choice__control {
-      background: var(--neoverse-material-solid-group);
+      background: var(--neoverse-control-group-fill);
       --neoverse-control-silhouette: var(--neoverse-material-solid-divider);
     }
 
@@ -173,7 +173,7 @@
       [data-readonly],
       [aria-readonly='true']
     ) {
-      --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-group-nested-fill);
+      --neoverse-frosted-plate-fill: var(--neoverse-control-frosted-group-nested-fill);
       --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-group-fallback);
     }
 
@@ -225,7 +225,7 @@
 
       @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
         background: var(
-          --neoverse-frosted-nested-field-fill,
+          --neoverse-frosted-nested-input-fill,
           var(--neoverse-material-frosted-field-fill)
         );
       }
@@ -246,7 +246,7 @@
       --neoverse-control-silhouette: var(--neoverse-material-frosted-border);
 
       @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
-        background: var(--neoverse-material-frosted-group-nested-fill);
+        background: var(--neoverse-control-frosted-group-nested-fill);
       }
     }
 

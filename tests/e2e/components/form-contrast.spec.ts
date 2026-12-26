@@ -1,5 +1,5 @@
 import { measureContrast } from '../../support/contrast';
-import { expect, test } from '../../support/e2e';
+import { colorPixels, expect, test } from '../../support/e2e';
 
 test('dark Glass code cells transmit dark backdrop changes without losing digit contrast', {
   tag: '@desktop-baseline',
@@ -108,10 +108,33 @@ for (const theme of ['light', 'dark'] as const) {
           const [hint] = await page.evaluate(measureContrast, [{ placeholder: selector }]);
           expect(hint?.ratio).toBeGreaterThanOrEqual(4.5);
         }
-        const plates = await page.evaluate(measureContrast, [{ fill: selector }]);
+        // The pale blue canvas is closer to the neutral fill than a white backdrop.
+        const measurePlates = () => page.evaluate(measureContrast, [{ fill: selector }]);
+        const plates = await measurePlates();
         expect(plates).toHaveLength(count);
-        // This guards tonal separation on the canvas, not a WCAG boundary rating.
-        for (const plate of plates) expect(plate.ratio, selector).toBeGreaterThanOrEqual(1.2);
+        for (const plate of plates) {
+          expect(plate.ratio, selector).toBeGreaterThanOrEqual(theme === 'light' ? 1.05 : 1.2);
+        }
+        if (theme === 'dark') continue;
+
+        // Isolate the tint from the backdrop that shows through translucent fields.
+        await page.locator(`#${id}`).evaluate((node) => {
+          node.style.backgroundColor = 'white';
+        });
+        const onWhite = await measurePlates();
+        expect(onWhite).toHaveLength(count);
+        for (const plate of onWhite) {
+          expect(plate.ratio, selector).toBeGreaterThanOrEqual(1.1);
+          expect(plate.ratio, selector).toBeLessThanOrEqual(1.15);
+        }
+        const fills = await colorPixels(
+          page,
+          onWhite.map((plate) => plate.foreground),
+        );
+        for (const [red, green, blue] of fills) {
+          expect(red, selector).toBe(green);
+          expect(blue, selector).toBe(green);
+        }
       }
     });
 

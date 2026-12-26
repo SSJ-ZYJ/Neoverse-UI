@@ -58,6 +58,10 @@
 
     :where(.material-recipe-auto.material-role-group) {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-group);
+
+      &:where(.ui-tabs__list, .ui-segmented-control, .ui-control-surface) {
+        --neoverse-solid-plate-fill: var(--neoverse-control-group-fill);
+      }
     }
 
     :where(.material-recipe-auto.material-role-field) {

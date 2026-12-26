@@ -37,6 +37,9 @@
     .material-role-overlay,
     .material-role-compact-overlay,
     .material-role-table,
+    .ui-choice__control,
+    .ui-file-upload__dropzone,
+    .ui-file-upload__item,
     .ui-badge,
     .ui-notice,
     .ui-skeleton,
@@ -233,8 +236,29 @@
     );
     --neoverse-material-frosted-disabled-fill: color-mix(
       in srgb,
-      var(--neoverse-material-frosted-base-recessed) 60%,
+      var(--neoverse-material-frosted-group-fallback) 60%,
       transparent
     );
+  }
+
+  /* Resolve the interactive tints on the same owners as their translucent mixes. */
+  :where(
+    .material-role-control,
+    .material-role-field,
+    .ui-choice__control,
+    .ui-segmented-control,
+    .ui-tabs__list,
+    .ui-control-surface
+  ) {
+    --neoverse-material-frosted-group-fallback: var(--neoverse-control-group-fill);
+  }
+
+  :where(
+    .material-role-field,
+    .ui-choice__control,
+    .ui-file-upload__dropzone,
+    .ui-file-upload__item
+  ) {
+    --neoverse-material-frosted-field-fallback: var(--neoverse-control-frosted-field-fallback);
   }
 }

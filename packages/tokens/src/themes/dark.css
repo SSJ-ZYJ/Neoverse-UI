@@ -86,6 +86,11 @@
   --neoverse-material-frosted-status-warning: var(--neoverse-color-status-warning);
   --neoverse-material-frosted-status-danger: var(--neoverse-color-status-danger);
 
+  --neoverse-reading-plate-solid-fill: var(--neoverse-material-solid-control);
+  --neoverse-control-group-fill: var(--neoverse-material-solid-group);
+  --neoverse-control-frosted-group-nested-fill: var(--neoverse-material-frosted-group-nested-fill);
+  --neoverse-control-frosted-field-fallback: var(--neoverse-material-frosted-base-inset);
+  --neoverse-control-frosted-field-nested-fill: var(--neoverse-material-frosted-field-nested-fill);
   --neoverse-control-selection-neutral-fill: #465d77;
   --neoverse-control-selection-neutral-hover-wash: rgb(255 255 255 / 12%);
   --neoverse-control-selection-neutral-press-wash: rgb(255 255 255 / 18%);
