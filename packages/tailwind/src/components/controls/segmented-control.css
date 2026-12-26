@@ -383,18 +383,15 @@
 
 @layer utilities {
   @scope (.material-scopes) {
-    /* Tier optics sample the backdrop, edge refraction and bloom for the well,
-     while the recessed tint and inset cavity shadow carve the track behind
-     the embedded thumb. */
+    /* Leave outer shadows on the shared carrier, not the sampled well. */
     .ui-segmented-control:is(
       .material-recipe-glass-subtle,
       .material-recipe-glass-elevated,
       .material-recipe-glass-immersive
     )[data-surface] {
-      --neoverse-material-shadow: var(--neoverse-control-segmented-shadow);
+      --neoverse-material-inset-shadow: var(--neoverse-control-segmented-shadow);
       border-color: var(--neoverse-control-segmented-border);
       background-image: var(--neoverse-control-segmented-background-image);
-      box-shadow: var(--neoverse-material-bloom), var(--neoverse-control-segmented-shadow);
       transition: var(--neoverse-material-transition), var(--neoverse-motion-shape-transition);
     }
   }

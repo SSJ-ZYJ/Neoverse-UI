@@ -7,10 +7,6 @@
     --neoverse-field-interaction-fill: initial;
   }
 
-  :where(.ui-textarea-shell) {
-    --neoverse-textarea-recipe-shadow: initial;
-  }
-
   @scope (.material-glass-scope) {
     /* These inset controls own Light optics even inside a different Glass tier. */
     :where(.ui-input, .ui-textarea, .ui-select, .ui-choice__control, .ui-input-group) {
@@ -43,10 +39,21 @@
       backdrop-filter: var(--neoverse-field-recipe-filter, none);
     }
 
-    :where(.ui-textarea-shell) {
-      --neoverse-textarea-recipe-shadow:
-        var(--neoverse-shadow-float), var(--neoverse-material-glass-subtle-bloom);
+    /* Keep the ambient shadow outside the native control's backdrop pass.
+       Grouped controls share one plate and modal fields are inset. */
+    :where(:scope, :scope *):is(
+      .ui-input-shell,
+      .ui-input-number,
+      .ui-textarea-shell,
+      .ui-select-shell,
+      .ui-combobox__control,
+      .ui-date-picker,
+      .ui-multiselect
+    ):not(:where(.ui-input-group__control > *, .ui-dialog *)) {
+      border-radius: var(--neoverse-form-control-radius);
+      box-shadow: var(--neoverse-surface-inset-ambient-shadow);
     }
+
     .ui-select__popover,
     .ui-overlay-panel.ui-select__popover {
       --neoverse-material-edge-refraction-width: var(

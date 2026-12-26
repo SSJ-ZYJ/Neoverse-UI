@@ -515,12 +515,17 @@ overriding `backdrop-filter`. `cssVariables.material.glass` exposes the public n
   same border box as the tier tint. The CSS-only rim clips its own blur without
   clipping the control's focus ring or expanded touch target. Under WebGL, sampled
   Glass surfaces keep their resting shadow geometry on hover and `--neoverse-material-hover-shadow`
-  remains honored. On sampled Aurora Glass surfaces (excluding Button and Tooltip),
+  remains honored. On shared Aurora Glass surface recipes (excluding Button and Tooltip),
   `inset` hairlines stay in the element's `box-shadow` while outer drop shadows
   (`--neoverse-material-tier-shadow`, `--neoverse-material-bloom`, and outer hover
   shadows) paint on an `inset: 0` `::after` (`z-index: -1`, same `border-radius`),
   outside the element's `backdrop-filter` pass; painting outer blur shadows in the
   same pass caused shifted horizontal or vertical partial-damage strips in Chromium.
+  A scroll panel with a fixed header reserves `::after` for its bottom fade. This
+  masked blur stays at the end of the list and must never carry a frame shadow.
+  The Design Lab groups the Glass workspace at the document root. The zero-radius
+  foreground filter keeps Chromium's partial redraw boundary outside the sampled
+  panels without blurring their content or changing any tier's backdrop blur.
   Reduced transparency paints its fallback shadow directly on the frame.
 - Press takes precedence over hover and restores hover or rest on release.
   It does not select an option until native activation.
@@ -730,8 +735,10 @@ Reduced motion commits the target geometry directly without a flight.
 
 SegmentedControl renders a translucent Aurora Glass outer shell with its tier-owned
 backdrop blur and shared WebGL/CSS outer glass edge, framing an embedded
-selection slider with its own Light-tier `12px` backdrop blur. The control
-defaults to the `pill` shape and also supports `rounded` via `shape`, with its
+selection slider with its own Light-tier `12px` backdrop blur. The well keeps
+only inset shading in both themes, so repainting nearby content does not extend
+the sampled area beyond the rounded control. The control defaults to the `pill`
+shape and also supports `rounded` via `shape`, with its
 geometry and selection tokens decoupled from `ControlSurface`, `Tabs`,
 `Pagination`, and `NavigationItem`. `shape` is one geometry contract: the well,
 options and slider switch together. A rounded well must not contain pill
@@ -829,9 +836,10 @@ Checkbox, RadioGroup and Switch leave perimeter shading to the canvas. CSS
 keeps shared floating elevation for text fields and compact elevation for
 choice plates. Unchecked Glass Switch tracks use a neutral tint for visibility. Switch tracks
 do not add a static outer ring over the canvas;
-Checkbox and RadioGroup retain their functional boundary. A resizable Textarea
-carries outer elevation on its clipping
-shell. Glass text fields and Select use the same subtle tint for hover and
+Checkbox and RadioGroup retain their functional boundary. Text fields and Select
+carry outer elevation on their unfiltered shells, not on the sampled controls.
+An InputGroup has one continuous plate without separate shadows around its
+children. Glass text fields and Select use the same subtle tint for hover and
 focus. Moving the pointer away while focused leaves the fill unchanged. The
 fill transitions back to rest only when the control is neither hovered nor focused.
 Pressing adds no tint. The editing caret or open options list provides

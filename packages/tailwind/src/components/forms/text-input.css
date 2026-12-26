@@ -218,7 +218,6 @@
     min-block-size: var(--neoverse-textarea-min-block-size);
     overflow: hidden;
     border-radius: var(--neoverse-form-control-radius);
-    box-shadow: var(--neoverse-textarea-recipe-shadow, none);
     resize: vertical;
   }
 

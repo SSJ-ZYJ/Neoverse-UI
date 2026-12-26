@@ -22,6 +22,21 @@ async function readShadows(page: Page) {
   });
 }
 
+// Chromium includes blurred outer shadows in the bounds of the sampled layer.
+// Inset shadows and zero-blur validation rings do not enlarge that blur pass.
+async function expectBoundedBlur(plate: Locator) {
+  await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+  const shadows = await plate.evaluate((element) =>
+    getComputedStyle(element)
+      .boxShadow.replace(/\([^()]*\)/g, '')
+      .split(','),
+  );
+  for (const shadow of shadows) {
+    if (shadow.includes('inset') || shadow === 'none') continue;
+    expect(shadow.trim().split(/\s+/).at(-2), shadow).toBe('0px');
+  }
+}
+
 async function expectEdgeRole(plate: Locator, tier: 'subtle' | 'elevated') {
   const edge = await plate.evaluate((element, tier) => {
     const style = getComputedStyle(element);
@@ -46,6 +61,43 @@ async function expectEdgeRole(plate: Locator, tier: 'subtle' | 'elevated') {
 for (const theme of themes) {
   const url = `/react-fixture?theme=${theme}&lang=en&material=glass&contract-fixtures=1`;
 
+  test(`Explorer hover and pointer exit keep Glass search and toolbar wells bounded (${theme})`, {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.goto(`/?theme=${theme}&material=glass&lang=zh#controls-button`);
+    const search = page.locator('[data-specimen-search]');
+    const wells = page.locator('.playground-shell__toolbar [role="radiogroup"]');
+    await expect(wells).toHaveCount(3);
+    await expect(page.locator('[data-playground-startup]')).toHaveCount(0);
+    // A screenshot forces a full redraw, hiding the partial-swap seam. Guard
+    // the shared render boundary as well as the blur and elevation below it.
+    await expect(page.locator('html')).toHaveCSS('filter', 'blur(0px)');
+    await expect(page.locator('.playground-shell__toolbar')).toHaveCSS(
+      'backdrop-filter',
+      /blur\(18px\)/,
+    );
+    const explorer = page.locator('#design-lab-navigation .playground-explorer');
+    const active = explorer.locator('[aria-current="location"]');
+    const other = explorer.locator('a[href="#controls-icon-button"]');
+    await active.hover();
+    await other.hover();
+    await active.hover();
+    for (const well of await wells.all()) {
+      await expectBoundedBlur(well);
+      await expect(well).toHaveCSS('box-shadow', /inset/);
+      await expectBoundedBlur(well.locator('.ui-segmented-control__slider'));
+    }
+    await search.hover();
+    await page.mouse.move(await page.evaluate(() => innerWidth - 1), -1);
+    await expect(page.locator(':root:hover')).toHaveCount(0);
+    await expect(search.locator('..')).toHaveCSS('box-shadow', (await readShadows(page)).field);
+    await expectBoundedBlur(search);
+    await expectBoundedBlur(page.locator('[data-explorer-domain-filter]'));
+    await expectBoundedBlur(page.locator('#design-lab-inspector .ui-select').first());
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(page.locator('html')).toHaveCSS('filter', 'none');
+  });
+
   test(`Glass controls keep elevation and blur without duplicate WebGL rims (${theme})`, async ({
     page,
   }) => {
@@ -63,13 +115,20 @@ for (const theme of themes) {
     const track = toggle.locator('.ui-switch__control');
     const radios = page.locator('[data-react-adapter="UiRadioGroup"] .ui-choice__control');
     await expect(radios.first()).toBeVisible();
-    for (const plate of [input, textarea, select, choice, track, ...(await radios.all())]) {
-      await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    const fields = [input, textarea, select];
+    const choices = [choice, track, ...(await radios.all())];
+    for (const plate of [...fields, ...choices]) {
       await expect(plate).not.toHaveCSS('box-shadow', /inset/);
       await expectEdgeRole(plate, 'subtle');
     }
-    for (const plate of [input, shell, select]) {
-      expect(await plate.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(shadows.field);
+    for (const plate of choices) {
+      await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    }
+    for (const plate of fields) {
+      await expectBoundedBlur(plate);
+      const host = plate.locator('..');
+      await expect(host).toHaveCSS('backdrop-filter', 'none');
+      await expect(host).toHaveCSS('box-shadow', shadows.field);
     }
     await expect(shell).toHaveCSS('overflow', 'hidden');
     for (const plate of [shell, select, choice]) {
@@ -123,7 +182,7 @@ for (const theme of themes) {
     });
     await expect(disabled).toHaveCSS('opacity', '1');
     const validation = await disabled.evaluate((el) => getComputedStyle(el).boxShadow);
-    expect(validation).toContain(shadows.field);
+    await expect(disabled.locator('..')).toHaveCSS('box-shadow', shadows.field);
     expect(validation).toContain('rgb(255, 0, 0) 0px 0px 0px 2px');
 
     for (const [host, plate] of [
@@ -174,7 +233,8 @@ for (const theme of themes) {
     const shadows = await readShadows(page);
     const shadow = await input.evaluate((el) => getComputedStyle(el).boxShadow);
     expect(shadow).toContain(shadows.inset);
-    expect(shadow).toContain(shadows.field);
+    await expectBoundedBlur(input);
+    await expect(input.locator('..')).toHaveCSS('box-shadow', shadows.field);
     await form.evaluate((el) =>
       el.style.setProperty('--neoverse-form-control-shadow', '0 0 5px purple'),
     );

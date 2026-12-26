@@ -26,9 +26,22 @@ test.describe('playground shell navigation and links', () => {
       await expect(heading).toBeVisible();
       const initialTop = await heading.evaluate((element) => element.getBoundingClientRect().top);
       await expect(body).toHaveCSS('mask-image', /linear-gradient/);
+      // The Glass frame must not turn the bottom fade into a shadow behind the header.
+      const bottomInset = await body.evaluate(
+        (element) => getComputedStyle(element).marginBlockEnd,
+      );
       await expect
-        .poll(() => pane.evaluate((element) => getComputedStyle(element, '::after').backdropFilter))
-        .toMatch(/blur\(/);
+        .poll(() =>
+          pane.evaluate((element) => {
+            const fade = getComputedStyle(element, '::after');
+            return {
+              blur: fade.backdropFilter,
+              bottom: fade.insetBlockEnd,
+              shadow: fade.boxShadow,
+            };
+          }),
+        )
+        .toEqual({ blur: expect.stringMatching(/blur\(/), bottom: bottomInset, shadow: 'none' });
       await body.evaluate((element) => element.scrollTo(0, 100));
       await expect(body).toHaveCSS('mask-image', /linear-gradient/);
       await expect

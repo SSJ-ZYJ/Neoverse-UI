@@ -203,20 +203,13 @@
         var(--neoverse-color-text-muted) var(--neoverse-effect-strength-28),
         transparent
       );
-    --neoverse-effect-choice-rest-shadow-light:
-      inset 0 1px 0
+    /* The sampled well owns only the inset catch; the tier owns elevation. */
+    --neoverse-effect-choice-rest-shadow-light: inset 0 1px 0
       color-mix(
         in srgb,
         var(--neoverse-color-edge-light) var(--neoverse-effect-strength-46),
         transparent
-      ),
-      0 4px 14px -8px
-      color-mix(
-        in srgb,
-        var(--neoverse-color-text-primary) var(--neoverse-effect-strength-22),
-        transparent
-      ),
-      var(--neoverse-shadow-control);
+      );
     --neoverse-effect-choice-rest-shadow-dark: var(--neoverse-effect-compact-rest-shadow);
     --neoverse-effect-choice-selected-field-light: linear-gradient(
       155deg,

@@ -3,6 +3,16 @@
   font-size: 1rem;
 }
 
+/* Chromium can clip a partial swap through several backdrop filters and sample
+   the previous frame beyond the cut (crbug.com/592699557). A zero-radius
+   foreground blur groups the workspace without softening it. Use the document
+   root so fixed overlays keep their viewport containing block. */
+@media (forced-colors: none) and (not (prefers-reduced-transparency: reduce)) {
+  [data-playground-view='shell'][data-neoverse-material='glass'] {
+    filter: blur(0);
+  }
+}
+
 .playground-shell {
   display: grid;
   block-size: 100dvh;
