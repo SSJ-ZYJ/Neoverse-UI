@@ -56,18 +56,6 @@
     flex: 1 1 auto;
   }
 
-  /* Grid places the unmeasured thumb in its exact SSR column. Once the
-     thumb uses track coordinates, shrink by content width rather than
-     assigning a long translation the same space as a short neighbour. */
-  .ui-segmented-control[data-variant='text']:not(.ui-segmented-control--stretch)
-    .ui-segmented-control__options:not(:has(.ui-segmented-control__slider:not([data-ready]))) {
-    display: flex;
-
-    & > .ui-segmented-control__option {
-      flex: 1 1 auto;
-    }
-  }
-
   .ui-segmented-control:is([data-variant='icon'], [data-variant='language'])
     .ui-segmented-control__options {
     grid-template-columns: repeat(var(--segment-count), 1fr);
@@ -138,13 +126,13 @@
     }
   }
 
+  .ui-segmented-control__options .ui-segmented-control__slider:is([data-pressed], [data-dragging]),
   .ui-segmented-control__options:has(
       .ui-segmented-control__option--active:is(:active, [data-neoverse-selection-pressed]):not(
         :disabled
       )
     )
-    .ui-segmented-control__slider,
-  .ui-segmented-control__options .ui-segmented-control__slider:is([data-pressed], [data-dragging]) {
+    .ui-segmented-control__slider {
     background-image: var(--neoverse-control-segmented-active-press-background);
     background-color: var(--neoverse-control-segmented-active-press-fill);
     --segment-feedback: var(--neoverse-control-segmented-active-press-wash);
@@ -227,15 +215,9 @@
       var(--neoverse-motion-shape-transition);
   }
 
-  /* An active gesture paints one plate, not another full-size wash under the button. */
-  .ui-segmented-control .ui-segmented-control__option--active,
-  .ui-segmented-control__options:has(
-      .ui-segmented-control__option:active:not(:disabled),
-      .ui-segmented-control__slider:is([data-pressed], [data-dragging])
-    )
-    .ui-segmented-control__option {
-    --neoverse-quiet-control-feedback: transparent;
-    transition-property: color;
+  .ui-segmented-control__option:disabled {
+    cursor: not-allowed;
+    opacity: var(--neoverse-control-segmented-disabled-opacity);
   }
 
   .ui-segmented-control[data-variant='icon'] .ui-segmented-control__option {
@@ -304,9 +286,27 @@
     outline-offset: var(--neoverse-focus-ring-offset);
   }
 
-  .ui-segmented-control__option:disabled {
-    cursor: not-allowed;
-    opacity: var(--neoverse-control-segmented-disabled-opacity);
+  /* An active gesture paints one plate, not another full-size wash under the button. */
+  .ui-segmented-control .ui-segmented-control__option--active,
+  .ui-segmented-control__options:has(
+      .ui-segmented-control__option:active:not(:disabled),
+      .ui-segmented-control__slider:is([data-pressed], [data-dragging])
+    )
+    .ui-segmented-control__option {
+    --neoverse-quiet-control-feedback: transparent;
+    transition-property: color;
+  }
+
+  /* Grid places the unmeasured thumb in its exact SSR column. Once the
+     thumb uses track coordinates, shrink by content width rather than
+     assigning a long translation the same space as a short neighbour. */
+  .ui-segmented-control[data-variant='text']:not(.ui-segmented-control--stretch)
+    .ui-segmented-control__options:not(:has(.ui-segmented-control__slider:not([data-ready]))) {
+    display: flex;
+
+    & > .ui-segmented-control__option {
+      flex: 1 1 auto;
+    }
   }
 
   .ui-segmented-control[aria-disabled='true'] {
@@ -384,14 +384,14 @@
       }
     }
 
+    .ui-segmented-control__options
+      .ui-segmented-control__slider:is([data-pressed], [data-dragging]),
     .ui-segmented-control__options:has(
         .ui-segmented-control__option--active:is(:active, [data-neoverse-selection-pressed]):not(
           :disabled
         )
       )
-      .ui-segmented-control__slider,
-    .ui-segmented-control__options
-      .ui-segmented-control__slider:is([data-pressed], [data-dragging]) {
+      .ui-segmented-control__slider {
       background-color: var(
         --neoverse-control-segmented-active-opaque-fill,
         var(--neoverse-effect-choice-selected-press-fill-opaque)
