@@ -20,6 +20,7 @@ test.describe('playground shell navigation and links', () => {
         await page.locator(`[${trigger}]`).click();
       }
       const pane = page.locator(`#design-lab-${name}`);
+      const scroll = pane.locator('.ui-scroll-top');
       const heading = pane.getByRole('heading', { level: 2 }).first();
       const header = pane.locator('.playground-shell__panel-header');
       const body = pane.locator('.playground-shell__panel-body');
@@ -32,7 +33,7 @@ test.describe('playground shell navigation and links', () => {
       );
       await expect
         .poll(() =>
-          pane.evaluate((element) => {
+          scroll.evaluate((element) => {
             const fade = getComputedStyle(element, '::after');
             return {
               blur: fade.backdropFilter,
@@ -78,7 +79,7 @@ test.describe('playground shell navigation and links', () => {
       await expect(body).toHaveCSS('mask-image', /linear-gradient/);
       await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
       await expect
-        .poll(() => pane.evaluate((element) => getComputedStyle(element, '::after').content))
+        .poll(() => scroll.evaluate((element) => getComputedStyle(element, '::after').content))
         .toBe('none');
       await body.evaluate((element) => element.scrollTo(0, 0));
       await expect

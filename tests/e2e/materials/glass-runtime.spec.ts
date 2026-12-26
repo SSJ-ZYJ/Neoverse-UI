@@ -89,7 +89,7 @@ test.describe('Aurora Glass runtime', () => {
     expect(fallback.edgeFilter).toContain('brightness(');
   });
 
-  test('painted strokes affect opted-in dark surfaces without altering the body blur', async ({
+  test('dark Glass panels retain body blur and elevation without a painted ring', async ({
     page,
   }) => {
     await page.goto('/frame?theme=dark&lang=en#materials', {
@@ -98,21 +98,12 @@ test.describe('Aurora Glass runtime', () => {
     const surface = page.locator('[data-surface="glass-elevated"]').first();
     await expect(surface).toBeVisible();
 
-    const original = await surface.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { shadow: style.boxShadow, filter: style.backdropFilter };
-    });
-    await surface.evaluate((element) =>
-      element.setAttribute('data-neoverse-glass-edge-stroke', ''),
-    );
-    const optedIn = await surface.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { shadow: style.boxShadow, filter: style.backdropFilter };
-    });
-    expect(optedIn.shadow).not.toBe(original.shadow);
-    expect(optedIn.shadow).not.toBe('none');
-    expect(optedIn.filter).toBe(original.filter);
-    expect(optedIn.filter).toContain('blur(18px)');
+    await expect(surface).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect(surface).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await expect(surface).toHaveCSS('box-shadow', 'none');
+    const elevation = await surface.evaluate((el) => getComputedStyle(el, '::after').boxShadow);
+    expect(elevation).not.toBe('none');
+    expect(elevation).not.toContain('inset');
   });
 
   test('suspend clears or filters the edge canvas through a page translation and resume realigns it', async ({

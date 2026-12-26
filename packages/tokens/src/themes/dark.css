@@ -101,12 +101,8 @@
   --neoverse-navigation-frosted-selection-fill: rgb(72 110 150 / 36%);
   --neoverse-navigation-frosted-selection-fallback: var(--neoverse-navigation-solid-selection-fill);
   --neoverse-navigation-rest-foreground: var(--navigation-item-glass-foreground);
+  --neoverse-disclosure-active-indicator-foreground: var(--neoverse-color-accent-primary);
 
-  /* Disclosure uses the same directional Aurora Glass catches as every other
-     dark inset surface. The generic inset outline turns its boundary into a
-     uniform luminous ring that does not match those refraction edges. */
-  --neoverse-disclosure-edge-rest: var(--neoverse-surface-inset-edge-rest);
-  --neoverse-disclosure-edge-active: var(--neoverse-surface-inset-edge-active);
   --neoverse-material-edge-refraction-gain: 1;
   --neoverse-material-edge-refraction-blend: overlay;
   --neoverse-material-edge-filter-subtle: brightness(125%);
@@ -165,7 +161,6 @@
   --neoverse-effect-choice-selected-press-wash: var(
     --neoverse-effect-choice-selected-press-wash-dark
   );
-  --neoverse-effect-choice-selected-border: var(--neoverse-effect-choice-selected-border-dark);
   --neoverse-effect-choice-selected-shadow: var(--neoverse-effect-choice-selected-shadow-dark);
   --neoverse-effect-choice-selected-inset-shadow: var(
     --neoverse-effect-choice-selected-inset-shadow-dark
@@ -445,7 +440,6 @@
   --neoverse-tabs-selected-press-background-color: var(
     --neoverse-navigation-item-active-press-fill
   );
-  --neoverse-tabs-selected-border: var(--neoverse-effect-choice-selected-border);
   --neoverse-tabs-selected-filter: var(--neoverse-navigation-item-filter);
   --navigation-item-glass-foreground: color-mix(
     in srgb,

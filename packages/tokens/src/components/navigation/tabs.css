@@ -29,7 +29,7 @@
     --neoverse-tabs-selected-press-background-color: var(
       --neoverse-effect-choice-selected-press-fill
     );
-    --neoverse-tabs-selected-border: var(--neoverse-color-transparent);
+    --neoverse-tabs-selected-border: var(--neoverse-effect-choice-selected-border);
     --neoverse-tabs-selected-foreground: var(--neoverse-effect-choice-selected-foreground);
     --neoverse-tabs-selected-shadow: var(--neoverse-effect-choice-selected-shadow);
     /* The tab track already samples the backdrop; do not darken it again at the plate edge. */

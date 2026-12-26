@@ -38,8 +38,7 @@
     inline-size: min(var(--neoverse-command-inline-size), calc(100vw - var(--neoverse-space-8)));
     max-block-size: var(--neoverse-command-max-block-size);
     overflow: hidden;
-    border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
-      var(--neoverse-color-border-subtle);
+    border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid) transparent;
     border-radius: var(--neoverse-radius-card);
     background: var(--neoverse-overlay-background);
     background-image: var(--neoverse-effect-overlay-sheen);
@@ -256,7 +255,6 @@
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     :where(:scope, :scope *).ui-command__panel.material-recipe-auto {
-      border-color: transparent;
       background-image: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;

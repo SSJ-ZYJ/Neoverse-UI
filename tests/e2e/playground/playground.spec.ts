@@ -508,6 +508,7 @@ test.describe('playground', () => {
           scrimCutout: scrim.clipPath,
           drawerFilter: getComputedStyle(el).backdropFilter,
           drawerEdge: getComputedStyle(el, '::before').display,
+          shadow: getComputedStyle(el, '::after').boxShadow,
         };
       });
       expect(material.scrimTint).not.toBe('rgba(0, 0, 0, 0)');
@@ -515,6 +516,11 @@ test.describe('playground', () => {
       expect(material.scrimCutout).toContain('evenodd');
       expect(material.drawerFilter).toContain('blur(12px)');
       expect(material.drawerEdge).not.toBe('none');
+      const toolbar = page.locator('header.playground-shell__toolbar');
+      expect(material.shadow).not.toBe('none');
+      expect(material.shadow).toBe(
+        await toolbar.evaluate((el) => getComputedStyle(el, '::after').boxShadow),
+      );
       const outsideX = name === 'Explorer' ? 380 : 10;
       await page.mouse.click(outsideX, 400);
       await expect(drawer).toBeHidden();

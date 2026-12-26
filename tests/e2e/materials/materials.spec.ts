@@ -91,6 +91,7 @@ test.describe('materials', () => {
       await replay.click();
 
       await expect(badge).toHaveCSS('backdrop-filter', /^blur\(12px\)/);
+      await expect(badge).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
       const shadows = await badge.evaluate((element) =>
         getComputedStyle(element)
           .boxShadow.replace(/\([^()]*\)/g, '')
@@ -286,7 +287,7 @@ test('the React fixture wires the same three Glass tiers', {
   }
 });
 
-test('the browser transparency preference removes blur but preserves only opted-in edge strokes', {
+test('the browser transparency preference removes blur without adding a frame stroke', {
   tag: ['@chromium-materials', '@desktop-baseline'],
 }, async ({ page }) => {
   await page.goto('/frame?theme=dark&lang=en#materials', { waitUntil: 'domcontentloaded' });
@@ -313,12 +314,8 @@ test('the browser transparency preference removes blur but preserves only opted-
   await expect(surface).toHaveCSS('backdrop-filter', 'none');
   await expect(surface).not.toHaveCSS('background-color', sampledBackground);
 
-  // A continuous 1px inset stroke differs from the directional fallback highlights.
-  const paintedStroke = /\b0px 0px 0px 1px inset\b/;
-  await expect(surface).not.toHaveCSS('box-shadow', paintedStroke);
-  await surface.evaluate((element) => element.setAttribute('data-neoverse-glass-edge-stroke', ''));
-  await expect(surface).toHaveCSS('box-shadow', paintedStroke);
-  await expect(surface).toHaveCSS('backdrop-filter', 'none');
+  await expect(surface).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  await expect(surface).not.toHaveCSS('box-shadow', /\b0px 0px [01]px 1px inset\b/);
   await expectNoPageOverflow(page);
 });
 

@@ -71,10 +71,11 @@ function selectTheme(value: string): void {
 
 <template>
   <header
-    class="playground-shell__toolbar ui-surface"
+    class="playground-shell__toolbar ui-surface ui-surface-floating"
     :class="toolbarMaterialClasses"
     data-surface="auto"
     data-neoverse-surface-hover="static"
+    data-neoverse-surface-overflow="visible"
   >
     <div class="playground-shell__identity">
       <UiIconButton

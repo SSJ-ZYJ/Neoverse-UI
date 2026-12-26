@@ -319,7 +319,7 @@ for (const theme of themes) {
         };
       });
       expect(edge.tier, `${innerScope} Glass tier`).toBe('subtle');
-      expect(edge.border, `${innerScope} track hairline`).toBe(edge.glassBorder);
+      expect(edge.border, `${innerScope} track border`).toBe(edge.glassBorder);
       expect(edge.fieldDisplay, `${innerScope} CSS edge ownership`).toBe('none');
 
       const first = picked.getByRole('tab').first();

@@ -220,7 +220,7 @@ try {
         '.ui-timeline',
         '.ui-step-flow',
         '.ui-terminal-echo',
-        'data-neoverse-glass-edge-stroke',
+        '.ui-surface-floating',
         'data-hide-native',
       ]) {
         assert(

@@ -297,24 +297,28 @@
     (mask-image: linear-gradient(black, transparent)) and
     (mask-composite: intersect) {
     @scope (.material-scopes) {
-      :where(.ui-scroll-area, .ui-scroll-top):is(
+      :is(
         .material-recipe-glass-elevated,
         .material-recipe-glass-subtle,
         .material-recipe-frosted-panel,
         .material-recipe-frosted-compact-overlay
       ) {
-        --ui-scroll-top-backdrop-content: '';
-        --ui-scroll-top-filter: blur(var(--neoverse-material-blur-sm));
-        --ui-scroll-top-fade-size: var(--ui-scroll-top-content-depth);
-        --ui-scroll-edge-mask-depth: var(--ui-scroll-top-fade-size);
-        --ui-scroll-top-edge-color: transparent;
+        /* A separate scroll port leaves the material frame free to cast its shadow. */
+        &:where(.ui-scroll-area, .ui-scroll-top),
+        & > :where(.ui-scroll-top) {
+          --ui-scroll-top-backdrop-content: '';
+          --ui-scroll-top-filter: blur(var(--neoverse-material-blur-sm));
+          --ui-scroll-top-fade-size: var(--ui-scroll-top-content-depth);
+          --ui-scroll-edge-mask-depth: var(--ui-scroll-top-fade-size);
+          --ui-scroll-top-edge-color: transparent;
 
-        @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
-          --ui-scroll-top-backdrop-content: none;
-          --ui-scroll-top-filter: none;
-          --ui-scroll-top-fade-size: var(--neoverse-scroll-area-shadow-size);
-          --ui-scroll-edge-mask-depth: initial;
-          --ui-scroll-top-edge-color: initial;
+          @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+            --ui-scroll-top-backdrop-content: none;
+            --ui-scroll-top-filter: none;
+            --ui-scroll-top-fade-size: var(--neoverse-scroll-area-shadow-size);
+            --ui-scroll-edge-mask-depth: initial;
+            --ui-scroll-top-edge-color: initial;
+          }
         }
       }
     }

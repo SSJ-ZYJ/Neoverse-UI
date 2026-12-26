@@ -2,8 +2,10 @@ import { layoutHandoffAttribute, layoutHandoffResizeAttribute } from '@neoverse-
 import {
   defaultMaterial,
   getSurfaceClass,
+  glassMaterial,
   layoutBreakpoints,
   type Material,
+  materialCatalog,
   materials,
 } from '@neoverse-ui/tokens';
 import {
@@ -12,7 +14,7 @@ import {
   type LocalizedText,
   resolveWorkspaceLocale,
 } from '../content/locale';
-import { appCopy, localized } from '../content/playground-content';
+import { adapterPackageNames, appCopy } from '../content/playground-content';
 import { defaultStageBackground, stageBackgrounds } from '../features/stage/stage-background';
 import { selectInitialMaterialMode } from '../runtime/material-runtime';
 import { playgroundPreferencesKey, readPreferences } from '../runtime/playground-preferences';
@@ -32,13 +34,11 @@ import {
 
 const desktopQuery = `(min-width: ${layoutBreakpoints.xl}px)`;
 const materialRegistry = JSON.stringify(materials);
-const startupToolbarSurface = getSurfaceClass('auto', 'panel');
-const startupDrawerSurface = getSurfaceClass('auto', 'panel');
-
-const inspectorCopy = {
-  information: localized('Information', '信息'),
-  properties: localized('Properties', '属性'),
-} as const;
+const panelSurface = getSurfaceClass('auto', 'panel');
+const startupDrawerSurface = getSurfaceClass('auto', 'compactOverlay');
+const surfaceAttributes =
+  'data-surface="auto" data-neoverse-surface-hover="static" data-neoverse-surface-overflow="visible"';
+const inspectorCopy = appCopy.inspector;
 
 /** Put the mounted workspace's appearance rules on the document before CSS paints. */
 export function renderWorkspaceStartupScript(
@@ -87,11 +87,9 @@ export function renderWorkspaceStartupScript(
       root.dataset.startupStage = compositionHashes.includes(hash) ? 'composition' : 'component';
     }
     const backgrounds = ${JSON.stringify(stageBackgrounds)};
-    root.dataset.startupBackground = docsCanvas
-      ? 'canvas'
-      : backgrounds.includes(preferences.stageBackground)
-        ? preferences.stageBackground
-        : ${JSON.stringify(defaultStageBackground)};
+    root.dataset.startupBackground = backgrounds.includes(preferences.stageBackground)
+      ? preferences.stageBackground
+      : ${JSON.stringify(defaultStageBackground)};
     if (query.get('fps') === '0') {
       root.dataset.startupFps = '0';
     }
@@ -136,9 +134,41 @@ const iconSlot = `<span class="playground-startup__icon-slot">${bar}</span>`;
 const familyRow = (width: string) =>
   `<div class="playground-explorer__section"><span class="playground-startup__family-row"><span class="${barClass} playground-startup__bar" style="inline-size:${width}"></span></span></div>`;
 
-const inspectorField = `<div class="grid min-w-0 gap-1"><span class="text-body-sm">${line('48%')}</span><span class="playground-startup__control">${bar}</span></div>`;
+// Let the same grid and localized labels size the wells before Vue mounts.
+function segments(
+  options: readonly LocalizedText[] | number,
+  {
+    variant = 'text',
+    toolbar,
+    className = '',
+  }: {
+    variant?: 'icon' | 'language' | 'text';
+    toolbar?: string;
+    className?: string;
+  } = {},
+) {
+  const option = (text?: LocalizedText) =>
+    `<span class="ui-segmented-control__option">${text ? `<span class="ui-segmented-control__label invisible">${label(text)}</span>` : ''}${bar}</span>`;
+  const count = typeof options === 'number' ? options : options.length;
+  return `<span class="ui-segmented-control ui-segmented-control--pill ${getSurfaceClass('auto', 'group')} ${toolbar ? 'hidden sm:inline-flex' : className}"
+    aria-hidden="true" data-surface="auto" data-neoverse-surface-hover="static" data-variant="${variant}"
+    style="--segment-count:${count}" ${toolbar ? handoff(toolbar) : ''}>
+    <span class="ui-segmented-control__options">${typeof options === 'number' ? option().repeat(count) : options.map(option).join('')}</span>
+  </span>`;
+}
 
-const docsCard = `<div class="playground-startup__docs-card">
+const backgroundControl = segments(
+  stageBackgrounds.map((id) => appCopy.stageBackground.options[id]),
+);
+const field = `<span class="ui-input-shell" aria-hidden="true"><span class="ui-input ${getSurfaceClass('auto', 'field')}">${bar}</span></span>`;
+const inspectorField = `<div class="grid min-w-0 gap-1"><span class="text-body-sm">${line('48%')}</span>${field}</div>`;
+
+const textBarClass = `${lineBarClass} playground-startup__text`;
+
+const inlineBar = (width: string) =>
+  `<span class="${barClass} playground-startup__bar inline-block align-middle" style="inline-size:${width}"></span>`;
+
+const docsCard = `<div class="playground-startup__docs-card ui-surface ${panelSurface}" ${surfaceAttributes}>
   <span class="text-title-sm font-title">${line('34%')}</span>
   ${lines(2, 'text-body-sm')}
   <div class="playground-startup__docs-grid">
@@ -147,22 +177,25 @@ const docsCard = `<div class="playground-startup__docs-card">
   </div>
 </div>`;
 
-const panelHeading = (text: LocalizedText, explorer = false) =>
-  `<header class="playground-shell__panel-header">
-    <div class="playground-shell__panel-title">
-      <h2 class="text-title-sm font-title text-primary">${label(text)}</h2>
+function panel(side: 'explorer' | 'inspector', body: string) {
+  const explorer = side === 'explorer';
+  const title = explorer ? appCopy.navigation.label : inspectorCopy.label;
+  return `<aside class="playground-shell__panel playground-shell__${side} ui-drawer ui-surface-floating ${startupDrawerSurface}" data-modal="false" ${surfaceAttributes}>
+    <div class="ui-scroll-top">
+      <header class="playground-shell__panel-header ui-scroll-top__header">
+        <div class="playground-shell__panel-title">
+          <h2 class="text-title-sm font-title text-primary">${label(title)}</h2>
+        </div>
+        ${explorer ? field + segments(5, { className: 'playground-explorer__domains ui-segmented-control--stretch' }) : ''}
+      </header>
+      <div class="playground-shell__panel-body playground-${side} scrollbar-immersive ui-scroll-top__viewport" ${explorer ? handoff('explorer-body') : ''} aria-hidden="true">${body}</div>
     </div>
-    ${
-      explorer
-        ? `<div class="playground-startup__search" aria-hidden="true">${bar}</div>
-    <div class="playground-startup__options playground-startup__domains" aria-hidden="true">${bar.repeat(5)}</div>`
-        : ''
-    }
-  </header>`;
+  </aside>`;
+}
 
 /** Noninteractive first-paint shell reusing UI skeleton primitives and matching live layout metrics. */
 export const workspaceStartupMarkup = `<div class="playground-shell" data-playground-startup>
-  <header class="playground-shell__toolbar ui-surface ${startupToolbarSurface}" data-surface="auto" data-neoverse-surface-hover="static">
+  <header class="playground-shell__toolbar ui-surface ui-surface-floating ${panelSurface}" ${surfaceAttributes}>
     <div class="playground-shell__identity">
       <span class="playground-startup__menu" aria-hidden="true">${bar}</span>
       <span class="playground-shell__brand-wordmark text-primary" role="img" aria-label="${appCopy.brand.en}"></span>
@@ -171,15 +204,18 @@ export const workspaceStartupMarkup = `<div class="playground-shell" data-playgr
     <div class="playground-shell__toolbar-actions" aria-hidden="true">
       <span class="playground-shell__fps playground-startup__fps text-code text-secondary" ${handoff('toolbar-fps')}><span>FPS</span><span class="playground-shell__fps-value">—</span></span>
       <span class="playground-startup__compact flex sm:hidden">${iconSlot.repeat(3)}</span>
-      <span class="playground-startup__options playground-startup__options--icon hidden sm:inline-flex" ${handoff('toolbar-theme')}>${bar.repeat(themeModes.length)}</span>
-      <span class="playground-startup__options playground-startup__options--material hidden sm:inline-flex" ${handoff('toolbar-material')}>${bar.repeat(materials.length)}</span>
-      <span class="playground-startup__options playground-startup__options--language hidden sm:inline-flex" ${handoff('toolbar-language')}>${bar.repeat(2)}</span>
+      ${segments(themeModes.length, { variant: 'icon', toolbar: 'toolbar-theme' })}
+      ${segments(
+        materials.map((id) => materialCatalog[id].shortName),
+        { toolbar: 'toolbar-material' },
+      )}
+      ${segments(Object.values(appCopy.language.options), { variant: 'language', toolbar: 'toolbar-language' })}
       <span class="playground-startup__menu playground-startup__inspector-trigger">${bar}</span>
     </div>
   </header>
-  <aside class="playground-shell__panel playground-shell__explorer ${startupDrawerSurface}" data-surface="auto" data-neoverse-glass-edge-stroke data-neoverse-surface-hover="static">
-    ${panelHeading(appCopy.navigation.label, true)}
-    <div class="playground-shell__panel-body playground-explorer" ${handoff('explorer-body')} aria-hidden="true">
+  ${panel(
+    'explorer',
+    `
       <span class="playground-startup__nav-row playground-explorer__overview"><span class="${barClass} playground-startup__bar" style="inline-size:48%"></span></span>
       <div class="playground-explorer__domain-group">
         <span class="playground-explorer__domain-eyebrow">${line('36%')}</span>
@@ -189,14 +225,14 @@ export const workspaceStartupMarkup = `<div class="playground-shell" data-playgr
         <span class="playground-explorer__domain-eyebrow">${line('44%')}</span>
         ${familyRow('64%')}${familyRow('54%')}${familyRow('68%')}${familyRow('52%')}${familyRow('60%')}
       </div>
-    </div>
-  </aside>
+  `,
+  )}
   <main class="playground-shell__workspace scrollbar-immersive">
     <div class="playground-stage" data-startup-view="stage">
       <div class="playground-stage__chrome" ${handoff('stage-chrome')}>
         <div class="playground-stage__identity">
           <p class="playground-stage__label text-label-sm font-label text-secondary"><span aria-hidden="true"></span>${label(appCopy.previewStage)}</p>
-          <span class="playground-startup__grip" aria-hidden="true"></span>
+          <span class="playground-stage__grip" aria-hidden="true"></span>
           <div class="playground-startup__zoom" aria-hidden="true">
             ${iconSlot}
             <span class="playground-startup__zoom-range">${bar}</span>
@@ -204,7 +240,7 @@ export const workspaceStartupMarkup = `<div class="playground-shell" data-playgr
             ${iconSlot}
           </div>
         </div>
-        <span class="playground-startup__options playground-startup__stage-options" aria-hidden="true">${bar.repeat(stageBackgrounds.length)}</span>
+        ${backgroundControl}
       </div>
       <section class="playground-overview-hero" data-startup-body="overview">
         <header class="playground-stage__heading playground-overview-hero__intro" ${handoff('hero-intro', true)}>
@@ -215,7 +251,7 @@ export const workspaceStartupMarkup = `<div class="playground-shell" data-playgr
         </header>
         <div class="playground-overview-hero__stage" ${handoff('hero-stage')} aria-hidden="true">
           <span class="text-label-sm font-label">${line('5.5rem')}</span>
-          <div class="playground-overview-hero__sample playground-startup__card grid gap-4 rounded-card p-5">
+          <div class="playground-overview-hero__sample ui-surface ${panelSurface} grid gap-4 rounded-card p-5" ${surfaceAttributes}>
             <div class="grid gap-1">
               <span class="text-title-sm font-title">${line('8.5rem')}</span>
               ${lines(2, 'text-body-sm')}
@@ -225,7 +261,7 @@ export const workspaceStartupMarkup = `<div class="playground-shell" data-playgr
               <span class="${barClass} playground-startup__button"></span>
             </div>
           </div>
-          <span class="playground-startup__options playground-startup__hero-options">${bar.repeat(2)}</span>
+          ${segments([glassMaterial.tiers.subtle, glassMaterial.tiers.elevated])}
         </div>
       </section>
       <section class="playground-stage__specimen" data-startup-body="specimen">
@@ -235,7 +271,7 @@ export const workspaceStartupMarkup = `<div class="playground-shell" data-playgr
         </header>
         <div class="playground-stage__specimen-content" ${handoff('stage-content')}>
           <p role="status" class="sr-only">${label(appCopy.loadingPreview)}</p>
-          <div class="playground-startup__specimen-box" aria-hidden="true">
+          <div class="playground-startup__specimen-box ui-surface ${panelSurface}" ${surfaceAttributes} aria-hidden="true">
             <span class="text-title-sm">${line('48%')}</span>
             <span class="text-body-sm">${line('74%')}</span>
           </div>
@@ -251,7 +287,7 @@ export const workspaceStartupMarkup = `<div class="playground-shell" data-playgr
               <span class="playground-docs__title font-heading">${line('min(17rem, 70%)')}</span>
             </div>
             <div class="playground-scroll-strip playground-docs__backdrop" aria-hidden="true">
-              <span class="playground-startup__options playground-startup__stage-options">${bar.repeat(stageBackgrounds.length)}</span>
+              ${backgroundControl}
             </div>
           </div>
           <div class="max-w-reading-wide" aria-hidden="true">${lines(2, 'text-body-md')}</div>
@@ -263,19 +299,24 @@ export const workspaceStartupMarkup = `<div class="playground-shell" data-playgr
       </section>
     </div>
   </main>
-  <aside class="playground-shell__panel playground-shell__inspector ${startupDrawerSurface}" data-surface="auto" data-neoverse-glass-edge-stroke data-neoverse-surface-hover="static">
-    ${panelHeading(appCopy.inspector.label)}
-    <div class="playground-shell__panel-body playground-inspector" aria-hidden="true">
+  ${panel(
+    'inspector',
+    `
       <section ${handoff('inspector-info', true)}>
         <h3 class="playground-inspector__label">${label(inspectorCopy.information)}</h3>
         <div data-startup-inspector="overview">${lines(2, 'text-body-sm')}</div>
         <div class="grid gap-3" data-startup-inspector="stage">
           <span class="text-title-sm font-title">${line('56%')}</span>
           <dl class="playground-inspector__details text-body-sm">
-            <dt>${line('3.5rem')}</dt><dd>${line('64%')}</dd>
-            <dt>${line('5.2rem')}</dt><dd>${line('76%')}</dd>
-            <dt>${line('6rem')}</dt><dd>${line('54%')}</dd>
-            <dt>${line('4.5rem')}</dt><dd>${line('78%')}</dd>
+            <dt>${label(inspectorCopy.family)}</dt><dd>${inlineBar('64%')}</dd>
+            <dt>${label(inspectorCopy.selectionId)}</dt><dd><code>${inlineBar('76%')}</code></dd>
+            <dt>${label(inspectorCopy.apis)}</dt><dd class="flex"><code>${inlineBar('7ch')}</code></dd>
+            <dt>${label(inspectorCopy.packages)}</dt>
+            <dd class="flex flex-wrap gap-x-2 gap-y-1">
+              ${Object.values(adapterPackageNames)
+                .map((name) => `<code><span class="${textBarClass}">${name}</span></code>`)
+                .join('')}
+            </dd>
           </dl>
           <span class="playground-startup__action">${bar}</span>
         </div>
@@ -284,11 +325,11 @@ export const workspaceStartupMarkup = `<div class="playground-shell" data-playgr
         <h3 class="playground-inspector__label">${label(inspectorCopy.properties)}</h3>
         <div data-startup-inspector="overview">${lines(2, 'text-body-sm')}</div>
         <div class="grid gap-3" data-startup-inspector="stage">
-          ${lines(2, 'text-body-sm')}
+          <p class="text-body-sm"><span class="${textBarClass}">${label(inspectorCopy.editable)}</span></p>
           ${inspectorField}
           ${inspectorField}
         </div>
       </section>
-    </div>
-  </aside>
+  `,
+  )}
 </div>`;

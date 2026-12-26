@@ -466,8 +466,8 @@ test.describe('segmented control', () => {
 
       const activeOption = pill.getByRole('radio', { checked: true });
       const slider = pill.locator('.ui-segmented-control__slider');
+      await expect(slider).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
       if (theme === 'light') {
-        await expect(slider).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
         await pill.evaluate((el) =>
           el.style.setProperty('--neoverse-control-segmented-active-border', 'red'),
         );

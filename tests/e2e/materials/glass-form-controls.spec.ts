@@ -38,6 +38,19 @@ async function expectBoundedBlur(plate: Locator) {
   }
 }
 
+async function expectUnclippedShadow(frame: Locator) {
+  await expect(frame).toHaveCSS('overflow', 'visible');
+  const shadow = await frame.evaluate((element) => {
+    const layer = getComputedStyle(element, '::after');
+    if (layer.content === 'none' || layer.display === 'none' || layer.maskImage !== 'none') {
+      return 'none';
+    }
+    return layer.boxShadow;
+  });
+  expect(shadow).not.toBe('none');
+  expect(shadow).not.toContain('inset');
+}
+
 async function expectEdgeRole(plate: Locator, tier: 'subtle' | 'elevated') {
   const edge = await plate.evaluate((element, tier) => {
     const style = getComputedStyle(element);
@@ -88,6 +101,110 @@ test('dark Glass disclosure stands out on the canvas and transmits backdrop chan
 for (const theme of themes) {
   const url = `/react-fixture?theme=${theme}&lang=en&material=glass&contract-fixtures=1`;
 
+  test(`Glass shell keeps soft outer shadows without outlines through startup (${theme})`, {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const entry = Promise.withResolvers<void>();
+    await page.route(/\/(?:assets\/playground\.js|src\/main\.ts)(?:\?.*)?$/, async (route) => {
+      await entry.promise;
+      await route.continue();
+    });
+    const measure = () =>
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        const plate = (selector: string) => {
+          const node = document.querySelector(selector);
+          if (!node) throw new Error(`Missing ${selector}`);
+          const style = getComputedStyle(node);
+          const layer = getComputedStyle(node, '::after');
+          const rect = node.getBoundingClientRect();
+          return {
+            box: [rect.left, rect.top, rect.width, rect.height].map(Math.round),
+            blur: style.backdropFilter,
+            background: style.backgroundColor,
+            paintedBorder: ['top', 'right', 'bottom', 'left'].some(
+              (side) =>
+                style.getPropertyValue(`border-${side}-width`) !== '0px' &&
+                style.getPropertyValue(`border-${side}-color`) !== 'rgba(0, 0, 0, 0)',
+            ),
+            outline: style.outlineStyle,
+            shadow: style.boxShadow,
+            outer: layer.content === 'none' || layer.display === 'none' ? 'none' : layer.boxShadow,
+            overflow: style.overflow,
+          };
+        };
+        return {
+          frames: ['toolbar', 'explorer', 'inspector'].map((name) =>
+            plate(`.playground-shell__${name}`),
+          ),
+          wells: [
+            '[data-neoverse-layout-handoff="toolbar-theme"]',
+            '[data-neoverse-layout-handoff="toolbar-material"]',
+            '[data-neoverse-layout-handoff="toolbar-language"]',
+            '.playground-explorer__domains',
+            '.playground-stage__chrome .ui-segmented-control',
+          ].map(plate),
+          search: plate('.playground-shell__explorer .ui-input-shell'),
+          inspector: plate('.playground-inspector :is(.ui-input-shell, .ui-select-shell)'),
+        };
+      });
+
+    const locale = theme === 'light' ? 'zh' : 'en';
+    // This fixture waits for DOMContentLoaded, which needs the paused entry.
+    const navigation = page.goto(
+      `/?theme=${theme}&material=glass&lang=${locale}&fps=0#forms-input`,
+    );
+    try {
+      await expect(page.locator('[data-playground-startup]')).toBeVisible();
+      const before = await measure();
+      for (const frame of before.frames) {
+        expect(frame.paintedBorder).toBe(false);
+        expect(frame.outline).toBe('none');
+        expect(frame.shadow).toBe('none');
+        for (const layer of frame.outer.split(/,(?![^(]*\))/)) {
+          expect(layer).not.toContain('inset');
+          expect(Number.parseFloat(layer.trim().split(/\s+/).at(-2) ?? '0')).toBeGreaterThan(0);
+        }
+      }
+      for (const plate of [...before.frames, ...before.wells]) {
+        expect(plate.overflow).toBe('visible');
+        expect(plate.outer).not.toBe('none');
+      }
+      expect(before.search.shadow).not.toBe('none');
+      expect(before.inspector.shadow).not.toBe('none');
+      entry.resolve();
+      await navigation;
+      await expect(page.locator('[data-playground-startup]')).toHaveCount(0);
+      await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+      await expect(page.locator('#design-lab-inspector .ui-select').first()).toBeVisible();
+      expect(await measure()).toEqual(before);
+
+      const client = await page.context().newCDPSession(page);
+      await client.send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+      });
+      for (const [index, frame] of (await measure()).frames.entries()) {
+        expect(frame.blur).toBe('none');
+        expect(frame.paintedBorder).toBe(false);
+        expect(frame.outline).toBe('none');
+        expect(frame.shadow).toBe(before.frames[index]?.outer);
+        expect(frame.outer).toBe('none');
+      }
+
+      await client.send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-transparency', value: 'no-preference' }],
+      });
+      for (const [index, frame] of (await measure()).frames.entries()) {
+        expect(frame.blur).toBe(before.frames[index]?.blur);
+        expect(frame.shadow).toBe('none');
+        expect(frame.outer).toBe(before.frames[index]?.outer);
+      }
+    } finally {
+      entry.resolve();
+    }
+  });
+
   test(`Explorer hover and pointer exit keep Glass search and toolbar wells bounded (${theme})`, {
     tag: '@desktop-baseline',
   }, async ({ page }) => {
@@ -99,10 +216,13 @@ for (const theme of themes) {
     // A screenshot forces a full redraw, hiding the partial-swap seam. Guard
     // the shared render boundary as well as the blur and elevation below it.
     await expect(page.locator('html')).toHaveCSS('filter', 'blur(0px)');
-    await expect(page.locator('.playground-shell__toolbar')).toHaveCSS(
-      'backdrop-filter',
-      /blur\(18px\)/,
-    );
+    const toolbar = page.locator('.playground-shell__toolbar');
+    await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expectUnclippedShadow(toolbar);
+    for (const panel of ['#design-lab-navigation', '#design-lab-inspector']) {
+      await expectBoundedBlur(page.locator(panel));
+      await expectUnclippedShadow(page.locator(panel));
+    }
     const explorer = page.locator('#design-lab-navigation .playground-explorer');
     const active = explorer.locator('[aria-current="location"]');
     const other = explorer.locator('a[href="#controls-icon-button"]');
@@ -111,6 +231,7 @@ for (const theme of themes) {
     await active.hover();
     for (const well of await wells.all()) {
       await expectBoundedBlur(well);
+      await expectUnclippedShadow(well);
       await expect(well).toHaveCSS('box-shadow', /inset/);
       await expectBoundedBlur(well.locator('.ui-segmented-control__slider'));
     }
@@ -336,10 +457,7 @@ test('Glass outer shadows paint on ::after outside the backdrop-filter pass', {
       afterContent: getComputedStyle(el, '::after').content,
     }));
   const rest = await read();
-  // The backdrop-filtered box keeps only inset hairlines; outer drop shadows live on ::after.
-  for (const layer of rest.frameShadow.split(/,(?![^(]*\))/)) {
-    if (layer.trim() !== 'none') expect(layer).toContain('inset');
-  }
+  expect(rest.frameShadow).toBe('none');
   expect(rest.outerShadow).not.toBe('none');
   expect(rest.outerShadow).not.toContain('inset');
   expect(rest.afterContent).not.toBe('none');
@@ -348,7 +466,5 @@ test('Glass outer shadows paint on ::after outside the backdrop-filter pass', {
   await card.evaluate((el) => el.setAttribute('data-neoverse-glass-edge-pass', 'css'));
   const cssEdge = await read();
   expect(cssEdge.outerShadow).not.toBe('none');
-  for (const layer of cssEdge.frameShadow.split(/,(?![^(]*\))/)) {
-    if (layer.trim() !== 'none') expect(layer).toContain('inset');
-  }
+  expect(cssEdge.frameShadow).toBe('none');
 });

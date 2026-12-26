@@ -661,7 +661,7 @@ refresh. The contract and recommended wiring live in the
 
 Unit tests verify runtime ownership, composition, scheduling and accessibility
 transitions. Chromium integration tests check tier blur, shared canvas placement,
-painted strokes and the CSS fallback when WebGL is absent. A separate Linux
+shadow separation and the CSS fallback when WebGL is absent. A separate Linux
 Chromium + SwiftShader suite measures lit/unlit pixel deltas, edge continuity,
 corner emphasis and interior leakage in fixed diagnostic scenes. This is an
 optical regression signal, not proof of spatial refraction or final appearance:
@@ -710,6 +710,12 @@ Design Lab 2.0 keeps its toolbar fixed above an Explorer and one centre canvas. 
 
 Explorer family rows share a leading label inset and align their counts and chevrons in the same trailing columns. In the Chinese interface, family names display English below Chinese in smaller, muted text, with wrapping instead of truncation. Page names retain a compact inline English suffix. The reading aid is hidden from the accessible name; the English interface shows the English name alone. Family rows expand directly into their component pages; only the active family is open by default, a search expands every match, and an aggregate QA fixture never becomes a third level in the tree.
 
+In Aurora Glass, the toolbar and side panels use soft outer shadows in both
+themes, without decorative outlines. The Explorer and Inspector clip only
+their scrolling content and fades, leaving room for the shadow outside each
+panel. The startup skeleton uses the same surface, field and segmented control
+recipes, with localized labels reserving space.
+
 The shell scroll containers and the isolated frame document keep native
 scrolling without promoting their contents through a scroll-position hint.
 Offscreen rendering containment is confined to passive gallery content;
@@ -720,7 +726,19 @@ stops sampling `backdrop-filter`. The dimmed Inspector and Stage would otherwise
 tiles under the translucent scrim on Chromium. The portaled Dialog keeps its
 own body blur and optical edge.
 
-The ordinary Design Lab shell and its Stage use a flat semantic canvas by default. A persisted stage-background control repaints only the centre column with the existing Playground field tokens — solid, tint, gradient or optical — so a component can be judged against a coloured or textured backdrop without opening the isolated frame; every other shell contract keeps the flat default. Docs entries always paint the flat canvas: the background picker, zoom, move handle and Inspector belong to component inspection and are absent from the reading canvas. The centre column keeps its heading and description and scrolls as one document. The overview's Preview material choice uses the same preference record, so a reload keeps the selected tier. A stage specimen route mounts exactly the preview declared by that catalogue entry. The keyed Stage section owns the deep-link anchor and focus target; leaving the route unmounts the instance. A preview may be a single Vue adapter or a deliberately composed scene. It does not select children from a gallery or use CSS to hide sibling specimens.
+The Design Lab uses a flat semantic canvas by default. The Stage and Docs
+background pickers share one saved choice — solid, tint, gradient or optical.
+Only the centre column changes, starting with the first paint of the skeleton.
+Docs omit zoom, the move handle and the Inspector. The centre column keeps
+its heading and description and scrolls as one document. The overview's
+Preview material choice uses the same preference record, so a reload keeps
+the selected tier.
+
+A stage specimen route mounts exactly the preview declared by that catalogue
+entry. The keyed Stage section owns the deep-link anchor and focus target;
+leaving the route unmounts the instance. A preview may be a single Vue adapter
+or a deliberately composed scene. It does not select children from a gallery
+or use CSS to hide sibling specimens.
 
 The startup skeleton fades over the mounted workspace without dimming the
 canvas. A slow stage or docs preview crossfades its skeleton and content in
@@ -730,8 +748,8 @@ duration and symmetric easing, then release opacity so nested Glass can sample
 the backdrop. Direct and cached previews keep their spatial entrance. Reduced
 motion skips the handoffs and the entrance.
 
-The Stage background picker uses the shared SegmentedControl with
-`surface="glass-elevated"`. The Playground defines the backdrop presets, not
+The background pickers use the shared SegmentedControl with
+`surface="auto"`. The Playground defines the backdrop presets, not
 the selector's casing, selection plate, or interaction styles.
 
 Focus still moves to the stage for deep links and history, but the shell paints the visible ring only after keyboard input; pointer navigation and the initial load stay ring-free, and the page heading receives the same designed ring as a specimen title. Composition specimens frame their scene at a declared measure — the reading width by default, a narrower measure for sidebar scenes — and start below the heading, while single-component specimens remain centered on the stage.

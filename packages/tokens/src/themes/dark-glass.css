@@ -74,22 +74,7 @@
     var(--neoverse-color-edge-light) 32%,
     transparent
   );
-  /* Dark pages leave window-anchored chrome without backdrop light, so its stroke
-     uses the strong border role instead of the 13% edge-light the rim starts from.
-     Keep one uniform ring: a second top catch reads as a thicker top edge. */
-  --neoverse-material-edge-stroke: inset 0 0 0 var(--neoverse-border-width-thin)
-    var(--neoverse-color-border-strong);
-  --neoverse-material-glass-subtle-border: var(--neoverse-color-border-subtle);
-  --neoverse-material-glass-elevated-border: color-mix(
-    in srgb,
-    var(--neoverse-color-border-subtle) 72%,
-    transparent
-  );
-  --neoverse-material-glass-immersive-border: color-mix(
-    in srgb,
-    var(--neoverse-color-border-subtle) 70%,
-    transparent
-  );
+  --neoverse-glass-chrome-shadow: 0 1px 7px rgb(0 0 0 / 42%), 0 8px 24px -6px rgb(0 0 0 / 58%);
   --neoverse-material-inner-glow-subtle-top: inset 0 1px 2px
     color-mix(in srgb, var(--neoverse-color-edge-light) 10%, transparent);
   --neoverse-material-inner-glow-subtle:

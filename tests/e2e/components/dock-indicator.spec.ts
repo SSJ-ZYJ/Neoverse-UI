@@ -574,19 +574,18 @@ test.describe('Dock glass boundary', () => {
       '[data-parity-dock]',
     ],
   ] as const) {
-    test(`${framework}: the dark Glass Dock keeps one soft boundary on hover`, async ({ page }) => {
+    test(`${framework}: the dark Glass Dock stays free of outlines on hover`, async ({ page }) => {
       await page.goto(url);
       const dock = page.locator(selector).first();
       await dock.scrollIntoViewIfNeeded();
       await expect(dock).toHaveCSS('backdrop-filter', /blur\(18px\)/);
       await expect(dock).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-      const boundary = await dock.evaluate((element) => getComputedStyle(element).boxShadow);
-      expect(boundary).toContain('inset');
+      await expect(dock).toHaveCSS('box-shadow', 'none');
 
       const canHover = await page.evaluate(() => matchMedia('(hover: hover)').matches);
       if (canHover) {
         await dock.hover();
-        await expect(dock).toHaveCSS('box-shadow', boundary);
+        await expect(dock).toHaveCSS('box-shadow', 'none');
         await expect(dock).toHaveCSS('backdrop-filter', /blur\(18px\)/);
       }
     });

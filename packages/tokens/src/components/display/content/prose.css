@@ -24,8 +24,8 @@
     --neoverse-prose-quote-foreground: var(--neoverse-color-text-secondary);
     --neoverse-prose-quote-background: var(--neoverse-surface-inset-rest-background);
     --neoverse-prose-quote-shadow:
-      var(--neoverse-surface-inset-outline-rest), var(--neoverse-surface-inset-edge-rest),
-      var(--neoverse-material-inner-glow-subtle), var(--neoverse-surface-inset-ambient-shadow);
+      var(--neoverse-surface-inset-edge-rest), var(--neoverse-material-inner-glow-subtle),
+      var(--neoverse-surface-inset-ambient-shadow);
     --neoverse-prose-quote-filter: var(--neoverse-surface-inset-filter);
     --neoverse-prose-quote-rule: var(--neoverse-effect-prose-quote-rule);
     --neoverse-prose-quote-nested-rule: var(--neoverse-effect-prose-quote-nested-rule);

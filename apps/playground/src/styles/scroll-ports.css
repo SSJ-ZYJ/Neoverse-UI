@@ -31,9 +31,17 @@
   --neoverse-scrollbar-immersive-track-margin: var(--neoverse-space-2);
 }
 
-.playground-shell__panel.ui-scroll-top {
+/* Clip the list and its fades, not the drawer's outer shadow. */
+.playground-shell__panel > .ui-scroll-top {
   --ui-scroll-top-header-overlap: var(--neoverse-space-4);
   --ui-scroll-top-bottom-inset: var(--neoverse-scrollbar-overlay-inset-block);
+  position: relative;
+  display: flex;
+  flex: auto;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow: hidden;
+  border-radius: inherit;
 }
 
 .playground-shell__panel-header.ui-scroll-top__header {

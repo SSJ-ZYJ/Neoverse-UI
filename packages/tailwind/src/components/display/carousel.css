@@ -231,8 +231,7 @@
   @scope (.material-solid-scope) {
     :where(:scope, :scope *).ui-carousel__control {
       background-color: var(--neoverse-material-solid-control);
-      box-shadow: inset 0 0 0 var(--neoverse-border-width-thin)
-        var(--neoverse-material-solid-field-edge);
+      box-shadow: var(--neoverse-material-solid-control-shadow);
       --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
     }
 
@@ -246,8 +245,7 @@
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *).ui-carousel__control {
       background-color: var(--neoverse-material-frosted-field-fallback);
-      box-shadow: inset 0 0 0 var(--neoverse-border-width-thin)
-        var(--neoverse-material-frosted-border);
+      box-shadow: var(--neoverse-material-frosted-control-shadow);
       --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
 
       @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {

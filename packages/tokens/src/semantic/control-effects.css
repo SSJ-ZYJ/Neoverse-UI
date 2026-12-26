@@ -335,12 +335,6 @@
       var(--neoverse-effect-strength-9)
     );
     --neoverse-effect-choice-selected-press-wash-dark: transparent;
-    --neoverse-effect-choice-selected-border-light: var(--neoverse-color-transparent);
-    --neoverse-effect-choice-selected-border-dark: color-mix(
-      in srgb,
-      var(--neoverse-color-blue-200) 5%,
-      transparent
-    );
     --neoverse-effect-choice-selected-shadow-light: var(--neoverse-shadow-control);
     --neoverse-effect-choice-selected-shadow-dark: var(
       --neoverse-effect-choice-selected-inset-shadow-dark
@@ -414,12 +408,6 @@
       );
     --neoverse-effect-choice-filled-shadow-dark:
       var(--neoverse-shadow-control),
-      inset 0 0 0 var(--neoverse-border-width-thin)
-      color-mix(
-        in srgb,
-        var(--neoverse-color-accent-primary) var(--neoverse-effect-strength-24),
-        transparent
-      ),
       inset 0 var(--neoverse-border-width-thin) 0
       color-mix(
         in srgb,
@@ -545,7 +533,7 @@
     --neoverse-effect-choice-selected-press-wash: var(
       --neoverse-effect-choice-selected-press-wash-light
     );
-    --neoverse-effect-choice-selected-border: var(--neoverse-effect-choice-selected-border-light);
+    --neoverse-effect-choice-selected-border: var(--neoverse-color-transparent);
     --neoverse-effect-choice-selected-shadow: var(--neoverse-effect-choice-selected-shadow-light);
     --neoverse-effect-choice-selected-inset-shadow: var(
       --neoverse-effect-choice-selected-inset-shadow-light

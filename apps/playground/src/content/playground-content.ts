@@ -23,6 +23,11 @@ export const tabsVariantOptions = [
   { value: 'card', label: localized('Card', '卡片式') },
 ] as const;
 
+export const adapterPackageNames = {
+  vue: '@neoverse-ui/vue',
+  react: '@neoverse-ui/react',
+} as const;
+
 export const appCopy = {
   pageTitle: localized('Neoverse UI Design Lab', 'Neoverse UI 设计实验室'),
   framePageTitle: localized('{title} — {theme}', '{title} — {theme}'),
@@ -41,6 +46,16 @@ export const appCopy = {
     label: localized('Inspector', '检查器'),
     open: localized('Open Inspector', '打开检查器'),
     close: localized('Close Inspector', '关闭检查器'),
+    information: localized('Information', '信息'),
+    family: localized('Family', '分类'),
+    selectionId: localized('Selection ID', '所选项目 ID'),
+    apis: localized('Component APIs', '组件 API'),
+    packages: localized('Packages', '所属包'),
+    properties: localized('Properties', '属性'),
+    editable: localized(
+      'Only the listed fields can be edited. Other parameters stay as provided by the page or component.',
+      '仅可编辑下列字段。其余参数由页面或组件决定。',
+    ),
   },
   overview: {
     eyebrow: localized('Workspace overview', '工作区总览'),

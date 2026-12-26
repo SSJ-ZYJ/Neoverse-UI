@@ -92,7 +92,7 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-default);
+  border: 0;
   border-radius: var(--neoverse-radius-pill);
   background-color: var(--neoverse-color-surface-raised);
   color: var(--neoverse-color-text-secondary);

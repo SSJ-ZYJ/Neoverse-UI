@@ -145,6 +145,21 @@ test.describe('playground stage', () => {
     await expect(workspace).toHaveAttribute('data-stage-background', 'canvas');
   });
 
+  test('the docs skeleton keeps the saved optical background before mount', async ({ page }) => {
+    await page.goto('/?lang=en&fps=0#foundation-prose');
+    const workspace = page.locator('[data-design-lab-workspace]');
+    await page.getByRole('radio', { name: 'Optical' }).click();
+    await expect(workspace).toHaveAttribute('data-stage-background', 'optical');
+    const background = await workspace.evaluate((node) => getComputedStyle(node).backgroundImage);
+    expect(background).not.toBe('none');
+    await page.route(/\/(?:assets\/playground\.js|src\/main\.ts)(?:\?.*)?$/, (route) =>
+      route.abort(),
+    );
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const startup = page.locator('[data-playground-startup] .playground-shell__workspace');
+    await expect(startup).toHaveCSS('background-image', background);
+  });
+
   test('the stage move handle moves the specimen and Home recenters it', async ({ page }) => {
     // The entrance animation offsets the content for its first frames; reduced
     // motion keeps the measured centre stable for the recenter assertion.

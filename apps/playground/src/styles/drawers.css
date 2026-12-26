@@ -2,7 +2,6 @@
   min-inline-size: 0;
   min-block-size: 0;
   flex-direction: column;
-  overflow: hidden;
   border: 0;
   border-radius: var(--neoverse-radius-panel);
   padding: 0;

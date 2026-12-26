@@ -110,46 +110,12 @@ test('semantic effects share one disabled and loading vocabulary', async () => {
   expect(status).toContain('var(--neoverse-effect-pulse-mid-opacity)');
 });
 
-test('opted-in Glass strokes precede highlights without changing button edges', async () => {
-  const material = await source('materials/glass.css');
-  const dark = (await source('themes/dark.css')) + '\n' + (await source('themes/dark-glass.css'));
-  const css = await glassSurfaces();
-
-  expect(material).toContain('--neoverse-material-edge-stroke: 0 0 transparent;');
-  expect(dark).toMatch(/--neoverse-material-edge-stroke:\s*inset 0 0 0/);
-  expect(css).toMatch(
-    /:not\(\s*\.ui-button\s*\)\[data-neoverse-glass-edge-stroke\]\s*\{\s*box-shadow:\s*var\(--neoverse-material-edge-stroke\),\s*var\(--neoverse-material-edge-highlight\)/,
-  );
-  expect(css).toMatch(
-    /\[data-neoverse-glass-edge-stroke\]\s*\{\s*box-shadow:\s*var\(--neoverse-material-edge-stroke\);\s*--neoverse-material-outer-shadow:\s*var\(--neoverse-material-tier-shadow\)/,
-  );
-  expect(css).toContain('box-shadow: var(--neoverse-material-outer-shadow, none);');
-});
-
-test('disclosure boundaries use the shared directional inset edge in both themes', async () => {
-  for (const theme of ['light', 'dark']) {
-    const css = await source(`themes/${theme}.css`);
-    expect(css).toContain(
-      '--neoverse-disclosure-edge-rest: var(--neoverse-surface-inset-edge-rest);',
-    );
-    expect(css).toContain(
-      '--neoverse-disclosure-edge-active: var(--neoverse-surface-inset-edge-active);',
-    );
-    expect(css).not.toMatch(
-      /--neoverse-disclosure-edge-(?:rest|active):\s*var\(--neoverse-surface-inset-outline/,
-    );
-  }
-});
-
-test('reduced transparency keeps the opted-in stroke ahead of the fallback shadow', async () => {
+test('reduced transparency disables backdrop sampling', async () => {
   const css = await glassSurfaces();
   const reduced = css.slice(css.indexOf('@media (prefers-reduced-transparency: reduce)'));
 
   expect(reduced).toContain('-webkit-backdrop-filter: none;');
   expect(reduced).toContain('backdrop-filter: none;');
-  expect(reduced).toMatch(
-    /:not\(\s*\.ui-button\s*\)\[data-neoverse-glass-edge-stroke\]\s*\{\s*box-shadow:\s*var\(--neoverse-material-edge-stroke\),\s*var\(--neoverse-material-edge-highlight\)/,
-  );
 });
 
 test('exposes complete Solid and Frosted token contracts without Glass optical leakage', async () => {

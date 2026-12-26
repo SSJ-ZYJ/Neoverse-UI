@@ -146,7 +146,6 @@
   --neoverse-effect-choice-selected-press-wash: var(
     --neoverse-effect-choice-selected-press-wash-light
   );
-  --neoverse-effect-choice-selected-border: var(--neoverse-effect-choice-selected-border-light);
   --neoverse-effect-choice-selected-shadow: var(--neoverse-effect-choice-selected-shadow-light);
   --neoverse-effect-choice-selected-inset-shadow: var(
     --neoverse-effect-choice-selected-inset-shadow-light
@@ -361,10 +360,6 @@
     var(--neoverse-surface-inset-edge-active), var(--neoverse-surface-inset-active-highlight),
     var(--neoverse-surface-inset-bloom-rest);
 
-  /* Disclosure uses directional Aurora Glass catches on the pale canvas. Adding
-     the generic inset outline turns its boundary into a dark, uniform ring. */
-  --neoverse-disclosure-edge-rest: var(--neoverse-surface-inset-edge-rest);
-  --neoverse-disclosure-edge-active: var(--neoverse-surface-inset-edge-active);
   --neoverse-disclosure-active-indicator-foreground: var(--neoverse-color-blue-600);
 
   /* Light elevation stays neutral and progressively deeper. Keeping these

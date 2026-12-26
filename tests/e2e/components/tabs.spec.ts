@@ -21,7 +21,7 @@ test.describe('tabs', () => {
           .locator('html')
           .evaluate((root, value) => root.setAttribute('data-theme', value), theme);
         await expect(list).toHaveCSS('color-scheme', 'dark');
-        await expect(indicator).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+        await expect(indicator).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
         await expect(indicator).toHaveCSS('box-shadow', /inset/);
         await expect(indicator).toHaveCSS('background-image', /gradient/);
         await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\).*brightness\(0\.34\)/);

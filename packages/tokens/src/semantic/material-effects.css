@@ -125,7 +125,7 @@
     --neoverse-disclosure-open-hover-fill: var(--neoverse-disclosure-fill);
     --neoverse-disclosure-filter: var(--neoverse-glass-field-filter);
     --neoverse-surface-inset-header-background: var(--neoverse-surface-inset-fill);
-    /* A readable glass tint for compact chrome above a modal scrim. */
+    /* Window chrome stays legible over flat canvases as well as modal scrims. */
     --neoverse-glass-readable-chrome-fill: color-mix(
       in oklab,
       var(--neoverse-material-glass-base-tint) 68%,
@@ -178,11 +178,6 @@
       in srgb,
       var(--neoverse-color-status-danger) var(--neoverse-effect-label-fill-strength),
       var(--neoverse-effect-label-fill-base)
-    );
-    --neoverse-effect-label-status-border: color-mix(
-      in srgb,
-      var(--ui-badge-status) var(--neoverse-effect-alpha-quiet),
-      var(--neoverse-color-border-subtle)
     );
     --neoverse-badge-info-background: var(--neoverse-effect-label-info-background);
     --neoverse-badge-success-background: var(--neoverse-effect-label-success-background);

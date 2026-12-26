@@ -1,9 +1,6 @@
 @layer components {
-  /* Both themes share quiet status tint, a hairline border and Aurora Glass depth. */
   .ui-badge {
-    --ui-badge-status: var(--neoverse-color-text-secondary);
-    border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
-      var(--neoverse-effect-label-status-border);
+    border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid) transparent;
     background: var(--neoverse-badge-background);
     box-shadow: var(--neoverse-badge-shadow);
     -webkit-backdrop-filter: var(--neoverse-badge-backdrop-filter);
@@ -14,10 +11,6 @@
     font-size: var(--neoverse-badge-font-size-sm);
     line-height: var(--neoverse-badge-line-height-sm);
     white-space: nowrap;
-  }
-
-  .ui-badge--neutral {
-    --ui-badge-status: var(--neoverse-color-text-secondary);
   }
 
   .ui-badge--md {
@@ -36,28 +29,24 @@
   }
 
   .ui-badge--info {
-    --ui-badge-status: var(--neoverse-color-status-info);
     background: var(--neoverse-badge-info-background);
     color: var(--neoverse-badge-info-foreground);
     box-shadow: var(--neoverse-badge-info-shadow);
   }
 
   .ui-badge--success {
-    --ui-badge-status: var(--neoverse-color-status-success);
     background: var(--neoverse-badge-success-background);
     color: var(--neoverse-badge-success-foreground);
     box-shadow: var(--neoverse-badge-success-shadow);
   }
 
   .ui-badge--warning {
-    --ui-badge-status: var(--neoverse-color-status-warning);
     background: var(--neoverse-badge-warning-background);
     color: var(--neoverse-badge-warning-foreground);
     box-shadow: var(--neoverse-badge-warning-shadow);
   }
 
   .ui-badge--danger {
-    --ui-badge-status: var(--neoverse-color-status-danger);
     background: var(--neoverse-badge-danger-background);
     color: var(--neoverse-badge-danger-foreground);
     box-shadow: var(--neoverse-badge-danger-shadow);
@@ -68,7 +57,6 @@
   @scope (.material-solid-scope) {
     :where(:scope, :scope *).ui-badge {
       background: var(--neoverse-material-solid-status-plate-neutral);
-      border-color: transparent;
       color: var(--neoverse-color-text-secondary);
       box-shadow: none;
       -webkit-backdrop-filter: none;
@@ -112,7 +100,6 @@
         --neoverse-frosted-status-fallback,
         var(--neoverse-material-frosted-status-plate-neutral-fallback)
       );
-      border-color: transparent;
       color: var(--neoverse-color-text-secondary);
       box-shadow: none;
       -webkit-backdrop-filter: none;

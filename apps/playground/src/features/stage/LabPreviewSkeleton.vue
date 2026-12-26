@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiButton, UiSkeleton } from '@neoverse-ui/vue';
+import { UiButton, UiSkeleton, UiSurface } from '@neoverse-ui/vue';
 import { appCopy, type Locale, localize, localized } from '../../content/playground-content';
 
 defineProps<{ canvas: 'docs' | 'stage'; locale: Locale; failed?: boolean }>();
@@ -11,14 +11,27 @@ function reload() {
 </script>
 
 <template>
-  <div v-if="failed" class="playground-startup__specimen-box">
+  <UiSurface
+    v-if="failed"
+    surface="auto"
+    content-overflow="visible"
+    data-neoverse-surface-hover="static"
+    class="playground-startup__specimen-box"
+  >
     <p role="status" class="text-body-sm text-secondary">{{ localize(unavailable, locale) }}</p>
     <UiButton variant="secondary" @click="reload">{{ localize(retry, locale) }}</UiButton>
-  </div>
+  </UiSurface>
   <template v-else>
     <p role="status" class="sr-only">{{ localize(appCopy.loadingPreview, locale) }}</p>
     <div v-if="canvas === 'docs'" class="playground-startup__docs-stack" aria-hidden="true">
-      <div v-for="card in 2" :key="card" class="playground-startup__docs-card">
+      <UiSurface
+        v-for="card in 2"
+        :key="card"
+        surface="auto"
+        content-overflow="visible"
+        data-neoverse-surface-hover="static"
+        class="playground-startup__docs-card"
+      >
         <UiSkeleton
           variant="title"
           effect="pulse"
@@ -36,11 +49,18 @@ function reload() {
             class="playground-startup__block"
           />
         </div>
-      </div>
+      </UiSurface>
     </div>
-    <div v-else class="playground-startup__specimen-box" aria-hidden="true">
+    <UiSurface
+      v-else
+      surface="auto"
+      content-overflow="visible"
+      data-neoverse-surface-hover="static"
+      class="playground-startup__specimen-box"
+      aria-hidden="true"
+    >
       <UiSkeleton variant="title" effect="pulse" :lines="1" width="48%" class="text-title-sm" />
       <UiSkeleton variant="text" effect="pulse" :lines="1" width="74%" class="text-body-sm" />
-    </div>
+    </UiSurface>
   </template>
 </template>

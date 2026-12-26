@@ -100,10 +100,9 @@
       var(--neoverse-color-edge-light) 23%,
       transparent
     );
-    /* Surfaces anchored to the window edge cannot borrow backdrop light for their
-       silhouette, because refraction only brightens pixels the backdrop carries.
-       Opting in paints this stroke instead of relying on the refracted rim. */
-    --neoverse-material-edge-stroke: 0 0 transparent;
+    /* Window chrome needs lateral falloff as well as a shadow below the toolbar. */
+    --neoverse-glass-chrome-shadow:
+      0 1px 7px rgb(14 34 44 / 10%), 0 8px 24px -6px rgb(14 34 44 / 18%);
     /* Keep a layered fallback for surfaces without the masked backdrop path;
        supported Aurora Glass utilities replace it with a filtered slice of the
        actual backdrop. Dark restores its lower-contrast fallback in themes/dark.css. */
@@ -317,8 +316,7 @@
        and progressive controls so their depth reads consistently. */
     --neoverse-surface-inset-edge-rest: var(--neoverse-material-glass-subtle-edge-highlight);
     --neoverse-surface-inset-edge-active: var(--neoverse-material-glass-elevated-edge-highlight);
-    /* Progressive inset panels need a continuous silhouette as well as their
-       directional light catches. Inset strokes preserve the existing geometry. */
+    /* Explicit state indicators only. Do not layer these over resting surfaces. */
     --neoverse-surface-inset-outline-rest: inset 0 0 0 var(--neoverse-border-width-thin)
       var(--neoverse-color-border-default);
     --neoverse-surface-inset-outline-active: inset 0 0 0 var(--neoverse-border-width-thin)
@@ -355,9 +353,7 @@
     --neoverse-material-glass-subtle-transparency: var(--neoverse-material-transparency-subtle);
     --neoverse-material-glass-subtle-blur: var(--neoverse-material-blur-sm);
     --neoverse-material-glass-subtle-saturation: var(--neoverse-material-saturation-subtle);
-    /* Light Aurora Glass gets its silhouette from refraction and shadow; a dark
-       hairline fights the pale atmospheric canvas. Dark restores the
-       theme-specific border in themes/dark.css. */
+    /* Preserve sampling geometry without painting a perimeter in either theme. */
     --neoverse-material-glass-subtle-border: transparent;
     --neoverse-material-glass-subtle-border-width: var(--neoverse-border-width-thin);
     --neoverse-material-glass-subtle-edge-highlight: var(--neoverse-material-edge-highlight-subtle);
@@ -494,15 +490,12 @@
     --neoverse-material-glass-immersive-refraction-gradient: var(
       --neoverse-material-refraction-gradient-immersive
     );
-    /* Recessed well for tracks, curve plots, and embedded preview stages.
-       Keep the ink tint soft; the rim and inset catch carry the depth. */
+    /* Tint and inset lighting recess the track without outlining it. */
     --neoverse-surface-well-background: color-mix(
       in srgb,
       var(--neoverse-color-text-primary) 4%,
       var(--neoverse-surface-inset-plane-background)
     );
-    --neoverse-surface-well-shadow:
-      var(--neoverse-shadow-inset),
-      inset 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-color-border-strong);
+    --neoverse-surface-well-shadow: var(--neoverse-shadow-inset);
   }
 }

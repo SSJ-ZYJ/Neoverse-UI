@@ -227,6 +227,7 @@ test.describe('surfaces', () => {
         await expect(indicator).not.toHaveCSS('background-image', 'none');
         await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\)/);
         if (theme === 'dark') await expect(indicator).toHaveCSS('box-shadow', /inset/);
+        await expect(indicator).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
         const [paginationBox, parentBox, ellipsisBox, firstPageBox] = await Promise.all([
           pagination.boundingBox(),
           pagination.evaluate((element) => {

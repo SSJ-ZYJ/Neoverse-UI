@@ -355,24 +355,20 @@ invalidate cached occlusion when their boxes move. Ancestor `clip-path: inset(..
 intersects the canvas scissor, and `[data-neoverse-particle-capture]` clones paint
 local CSS glass rims because the fixed canvas cannot enter a capture texture.
 
-### Painted stroke for window-anchored chrome
+### Elevation without decorative outlines
 
-The runtime rim cannot add light where the backdrop provides no color signal.
-Surfaces anchored to the window edge can opt into a painted stroke with
-`data-neoverse-glass-edge-stroke`. The stroke comes from
-`--neoverse-material-edge-stroke`, which is `0 0 transparent` by default and
-therefore inert for every other surface; dark themes resolve it to one uniform
-strong-border ring. The renderer path keeps the stroke ahead of the
-runtime shadow, and the reduced-transparency fallback keeps it ahead of the
-material highlights. The stroke is geometry, not refraction: it does not track
-backdrop color, which is what keeps a nav bar's silhouette readable while it
-scrolls over both empty and content-heavy areas.
+Do not use borders, outlines or uniform inset shadow rings to separate surfaces
+in either theme. This includes Card, Surface, Dock, Drawer, reading plates and
+their loading states. Preserve the backdrop-dependent Glass rim and directional
+lighting. Keyboard focus, validation, state indicators and forced-color
+boundaries are functional cues, not decoration.
 
-Glass Card, Surface, and Dock share a softly painted inset hairline in normal
-transparency, keeping rounded corners smooth at fractional zoom. The hairline
-does not affect layout or replace the backdrop-dependent rim or body blur. The
-Dock keeps the same boundary on hover instead of adding a decorative edge wash.
-Forced colors and reduced transparency retain the native border.
+Use `ui-surface-floating` on window-anchored Glass toolbars and side panels.
+The tint and soft outer shadow separate them from a flat canvas. Allow visible
+overflow on the surface and clip scrolling content inside it. The shadow paints
+on `::after` before and after renderer startup. Reduced transparency moves the
+same shadow onto the opaque surface without adding a stroke. Solid and Frosted
+keep their own recipes.
 
 Token and runtime tests guard tier optics, shader composition, frame scheduling,
 canvas ownership and reduced-transparency transitions. Chromium integration tests
@@ -516,7 +512,7 @@ overriding `backdrop-filter`. `cssVariables.material.glass` exposes the public n
   clipping the control's focus ring or expanded touch target. Under WebGL, sampled
   Glass surfaces keep their resting shadow geometry on hover and `--neoverse-material-hover-shadow`
   remains honored. On shared Aurora Glass surface recipes (excluding Button and Tooltip),
-  `inset` hairlines stay in the element's `box-shadow` while outer drop shadows
+  outer drop shadows
   (`--neoverse-material-tier-shadow`, `--neoverse-material-bloom`, and outer hover
   shadows) paint on an `inset: 0` `::after` (`z-index: -1`, same `border-radius`),
   outside the element's `backdrop-filter` pass; painting outer blur shadows in the
