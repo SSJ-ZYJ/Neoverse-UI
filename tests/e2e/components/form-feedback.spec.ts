@@ -489,11 +489,8 @@ test.describe('form feedback', () => {
         const glyph = control
           .locator('xpath=..')
           .locator(multiline ? '.ui-textarea-caret__glyph' : '.ui-input-caret__glyph');
-        // Compare geometry in one font; swapping from the fallback can move the same insertion slot.
-        await control.evaluate(async (node) => {
-          const { fontStyle, fontWeight, fontSize, fontFamily } = getComputedStyle(node);
-          await document.fonts.load(`${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`, 'a');
-        });
+        // Measure the settled face, including the system font when the CDN is unavailable.
+        await control.evaluate((node) => node.ownerDocument.fonts.ready.then(() => undefined));
         const line = 'a'.repeat(30);
         let text = multiline ? `aaaa\n${line}` : line;
         if (layout === 'wrap') {

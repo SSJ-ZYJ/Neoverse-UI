@@ -61,6 +61,7 @@ for (const adapter of adapters) {
     await expect(image).toHaveCSS('scale', '1');
     expect(await transitions.jsonValue()).toEqual(expect.arrayContaining(['fade in', 'scale in']));
 
+    await page.evaluate(() => document.fonts.ready);
     const hitArea = await zoom.boundingBox();
     if (hitArea === null) throw new Error('The zoom button must be laid out');
     await page.mouse.move(hitArea.x + hitArea.width / 2, hitArea.y + hitArea.height / 2);

@@ -492,7 +492,10 @@ test('the theme thumb blends into its pressed tint when reversing a reveal', asy
     return true;
   });
 
-  await light.hover();
+  // The reveal is paused; aim at the live button without waiting for snapshot frames.
+  const target = await light.boundingBox();
+  if (!target) throw new Error('The light theme button must be visible');
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
   const before = await thumb.evaluate((element) => getComputedStyle(element).backgroundColor);
   await page.mouse.down();
   await expect(thumb).toHaveAttribute('data-pressed', '');

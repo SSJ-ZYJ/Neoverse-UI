@@ -294,6 +294,8 @@ test.describe('overlay layering', () => {
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto(adapter.url('light', 'overlays'));
+      // A font swap can resize the trigger and reflow the rows above it.
+      await page.evaluate(() => document.fonts.ready);
       const vue = adapter.name === 'Vue';
       for (const [owner, action, surface] of [
         [

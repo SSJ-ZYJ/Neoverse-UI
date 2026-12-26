@@ -82,7 +82,11 @@ for (const adapter of ['Vue', 'React'] as const) {
     await expect(header).toHaveCSS('border-block-end-color', 'rgba(0, 0, 0, 0)');
     await expect(fade).toBeHidden();
     await expect(viewport).toHaveCSS('mask-image', /linear-gradient/);
-    await viewport.evaluate((element) => element.scrollTo(0, 32));
+    await viewport.evaluate(async (element) => {
+      // A font swap can move the browser's scroll anchor independently of the material.
+      await document.fonts.ready;
+      element.scrollTo(0, 32);
+    });
     await expect(fade).toBeVisible();
     await expect(fade).toHaveCSS('backdrop-filter', /blur\(/);
     await expect(fade).toHaveCSS('mask-image', /linear-gradient/);

@@ -71,7 +71,7 @@ export default function SurfaceAndOverlaySection({
   return (
     <UiSurface
       surface="glass-subtle"
-      className="grid gap-4 rounded-card p-4"
+      className="grid content-start gap-4 rounded-card p-4"
       data-react-adapter="UiSurface"
     >
       <h2 className="text-subtitle font-heading tracking-heading text-primary">{copy.actions}</h2>

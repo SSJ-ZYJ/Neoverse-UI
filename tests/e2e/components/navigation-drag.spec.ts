@@ -220,10 +220,24 @@ test('a narrow segmented track keeps translated labels inside their own buttons'
   // Touch hit targets deliberately extend outside the painted buttons.
   // Measure the label and button boxes, not scrollWidth (which includes ::before).
   await page.evaluate(() => document.fonts.ready);
-  const fits = await group.evaluate((node) => {
+  const fits = await group.evaluate(async (node) => {
+    // During size motion, Range includes the clipped part of single-line labels.
+    // Measure wrapping once the track and its options reach their natural sizes.
+    const buttons = Array.from(node.querySelectorAll('[role="radio"]'));
+    const layout = [node, ...buttons].flatMap((element) =>
+      element
+        .getAnimations()
+        .filter(
+          ({ effect }) =>
+            effect instanceof KeyframeEffect &&
+            Number.isFinite(effect.getComputedTiming().endTime) &&
+            effect.getKeyframes().some((frame) => 'width' in frame || 'height' in frame),
+        ),
+    );
+    await Promise.allSettled(layout.map((animation) => animation.finished));
     const track = node.getBoundingClientRect();
     const range = document.createRange();
-    return Array.from(node.querySelectorAll('[role="radio"]')).every((option) => {
+    return buttons.every((option) => {
       const box = option.getBoundingClientRect();
       range.selectNodeContents(option);
       const label = range.getBoundingClientRect();

@@ -88,11 +88,13 @@ for (const adapter of adapters) {
     await picker.locator('button[aria-controls]').click();
     const minutes = picker.locator('[data-time-unit="minute"]');
     await minutes.hover();
-    const rows = await minutes.evaluate(async (list) => {
-      const rect = list.getBoundingClientRect();
-      const row = (list.scrollHeight - list.clientHeight) / (list.childElementCount - 1);
-      const start = list.scrollTop;
-      for (let tick = 0; tick < 8; tick++) {
+    // Drive input and glide on the same clock. Real timers can deliver the
+    // whole burst while a busy compositor still shows an earlier position.
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1000);
+    const tick = () =>
+      minutes.evaluate((list) => {
+        const rect = list.getBoundingClientRect();
         list.dispatchEvent(
           new WheelEvent('wheel', {
             bubbles: true,
@@ -102,11 +104,19 @@ for (const adapter of adapters) {
             deltaY: 120,
           }),
         );
-        await new Promise((resolve) => setTimeout(resolve, 16));
-      }
+      });
+    const start = await minutes.evaluate((list) => list.scrollTop);
+    for (let index = 0; index < 7; index++) {
+      await tick();
+      await page.clock.runFor(16);
+    }
+    const rows = await minutes.evaluate((list, start) => {
+      const row = (list.scrollHeight - list.clientHeight) / (list.childElementCount - 1);
       return (list.scrollTop - start) / row;
-    });
+    }, start);
     expect(rows).toBeGreaterThan(4);
+    await tick();
+    await page.clock.resume();
     await expect(minutes.getByRole('option', { selected: true })).toHaveText('43');
     await expectCentered(minutes);
   });
@@ -128,23 +138,24 @@ for (const adapter of adapters) {
           60,
       );
     await expect.poll(position).toBeCloseTo(35, 1);
-    await minutes.evaluate((list) => {
-      list.addEventListener('scroll', () => {
-        const row =
-          (list.scrollTop * (list.childElementCount - 1)) / (list.scrollHeight - list.clientHeight);
-        if (Math.abs(row - Math.round(row)) > 0.05) list.dataset.gliding = 'true';
-      });
-    });
+    // WebKit can coalesce scroll events. Sample the actual row between animation frames.
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1000);
     for (const next of [36, 37, 38]) {
       if (next === 38) await page.emulateMedia({ reducedMotion: 'reduce' });
-      await minutes.evaluate((list) => {
-        delete list.dataset.gliding;
-      });
       if (next === 36) await minutes.getByRole('option', { name: '36' }).click();
       else await page.mouse.wheel(0, 120);
-      await expect.poll(position).toBeCloseTo(next, 1);
       await expect(minutes.getByRole('option', { selected: true })).toHaveText(String(next));
-      expect(await minutes.getAttribute('data-gliding')).toBe(next === 38 ? null : 'true');
+      if (next === 38) {
+        expect(await position()).toBeCloseTo(next, 1);
+      } else {
+        await page.clock.runFor(32);
+        const row = await position();
+        expect(row).toBeGreaterThan(next - 0.95);
+        expect(row).toBeLessThan(next - 0.05);
+      }
+      await page.clock.runFor(200);
+      expect(await position()).toBeCloseTo(next, 1);
     }
   });
 

@@ -348,7 +348,7 @@ test('specimens sit on the stage without a painted card around them', async ({ p
   // selector stays a string under noUncheckedIndexedAccess.
   for (const [hash, selector] of [
     ['materials-surface', '[data-design-lab-region="specimen"] [data-surface="auto"]'],
-    ['forms-input', '[data-design-lab-region="specimen"] .ui-input'],
+    ['forms-input', '[data-design-lab-region="specimen"] .ui-input-shell:has(> .ui-input)'],
     ['controls-button', '[data-design-lab-region="specimen"] .ui-button'],
     ['foundation-motion-page', '[data-neoverse-dissolve]'],
     ['foundation-colors', '[data-color-scale]'],
