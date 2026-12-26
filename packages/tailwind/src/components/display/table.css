@@ -271,24 +271,35 @@
     }
 
     @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
-      @media not (prefers-reduced-transparency: reduce) {
-        :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) {
-          --neoverse-table-recipe-filter: var(
-            --neoverse-frosted-nested-filter,
-            var(--neoverse-material-frosted-table-filter)
-          );
-        }
+      :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) {
+        --neoverse-table-recipe-filter: var(
+          --neoverse-frosted-nested-filter,
+          var(--neoverse-material-frosted-table-filter)
+        );
+      }
 
-        :where(:scope, :scope *):is(.ui-table, .neoverse-prose table)
-          > :is(thead, tbody, tfoot, tr) {
-          --neoverse-table-background: var(
-            --neoverse-frosted-nested-table-fill,
-            var(--neoverse-material-frosted-table-fill)
-          );
-          --neoverse-table-header-background: var(--neoverse-material-frosted-table-header-fill);
-          --neoverse-table-stripe-background: var(--neoverse-material-frosted-table-stripe-fill);
-          --neoverse-table-selection-background: var(--neoverse-material-frosted-selection);
-        }
+      :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) > :is(thead, tbody, tfoot, tr) {
+        --neoverse-table-background: var(
+          --neoverse-frosted-nested-table-fill,
+          var(--neoverse-material-frosted-table-fill)
+        );
+        --neoverse-table-header-background: var(--neoverse-material-frosted-table-header-fill);
+        --neoverse-table-stripe-background: var(--neoverse-material-frosted-table-stripe-fill);
+        --neoverse-table-selection-background: var(--neoverse-material-frosted-selection);
+      }
+    }
+
+    /* An unsupported transparency preference does not match its negation either. */
+    @media (prefers-reduced-transparency: reduce) {
+      :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) {
+        --neoverse-table-recipe-filter: none;
+      }
+
+      :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) > :is(thead, tbody, tfoot, tr) {
+        --neoverse-table-background: var(--neoverse-material-frosted-table-fallback);
+        --neoverse-table-header-background: var(--neoverse-material-frosted-group-fallback);
+        --neoverse-table-stripe-background: var(--neoverse-material-solid-table-stripe);
+        --neoverse-table-selection-background: var(--neoverse-material-frosted-selection-fallback);
       }
     }
 
