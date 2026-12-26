@@ -35,15 +35,27 @@ describe('expansion display controls', () => {
     expect(decorative.attributes('aria-hidden')).toBe('true');
   });
 
-  it('UiSpinner announces its label and hides the visible copy from duplicate reading', () => {
+  it('UiSpinner keeps one status announcement when the glyph and label change', async () => {
     const wrapper = mount(UiSpinner, { props: { size: 'lg', label: 'Loading projects' } });
     expect(wrapper.attributes('role')).toBe('status');
     expect(wrapper.classes()).toContain('ui-spinner--lg');
     expect(wrapper.get('.ui-spinner__label').text()).toBe('Loading projects');
     expect(wrapper.find('.ui-spinner__label--hidden').exists()).toBe(false);
 
-    const unlabeled = mount(UiSpinner, { props: { ariaLabel: 'Loading' } });
-    expect(unlabeled.get('.ui-spinner__label--hidden').text()).toBe('Loading');
+    await wrapper.setProps({ color: 'teal', labelColor: 'navy', duration: 1250 });
+    const { style } = wrapper.get<HTMLSpanElement>('[role="status"]').element;
+    expect(style.color).toBe('teal');
+    expect(wrapper.get('.ui-spinner__label').attributes('style')).toContain('navy');
+    expect(style.getPropertyValue('--neoverse-spinner-duration')).toBe('1250ms');
+    await wrapper.setProps({ duration: 0 });
+    expect(style.getPropertyValue('--neoverse-spinner-duration')).toBe('');
+
+    await wrapper.setProps({ variant: 'bars', label: '', ariaLabel: 'Refreshing' });
+    expect(wrapper.get('svg').attributes('aria-hidden')).toBe('true');
+    expect(wrapper.findAll('rect')).toHaveLength(3);
+    expect(wrapper.find('circle').exists()).toBe(false);
+    expect(wrapper.get('.ui-spinner__label--hidden').text()).toBe('Refreshing');
+    expect(wrapper.text()).toBe('Refreshing');
   });
 
   it('UiProgress clamps values and omits the current value while indeterminate', () => {

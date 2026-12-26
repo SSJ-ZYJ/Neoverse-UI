@@ -264,7 +264,7 @@ test.describe('Phase C expansion components and composition patterns', () => {
     });
   }
 
-  test('UiSpinner block mode fills and centers its line in the Design Lab', async ({
+  test('UiSpinner keeps its glyph and label centered in inline and block previews', async ({
     page,
   }, testInfo) => {
     await page.goto('/?theme=light&lang=en#status-feedback-spinner', {
@@ -273,14 +273,23 @@ test.describe('Phase C expansion components and composition patterns', () => {
     const spinner = page.locator('#status-feedback-spinner .ui-spinner');
     await expect(spinner).toBeVisible();
     const read = () =>
-      spinner.evaluate((element) => ({
-        width: element.getBoundingClientRect().width,
-        parentWidth: element.parentElement?.getBoundingClientRect().width ?? 0,
-        justify: getComputedStyle(element).justifyContent,
-      }));
+      spinner.evaluate((element) => {
+        const preview = element.parentElement?.getBoundingClientRect();
+        const glyph = element.querySelector('svg')?.getBoundingClientRect();
+        const label = element.querySelector('.ui-spinner__label')?.getBoundingClientRect();
+        if (!preview || !glyph || !label) throw new Error('Missing spinner preview content');
+        return {
+          width: element.getBoundingClientRect().width,
+          parentWidth: preview.width,
+          contentWidth: label.right - glyph.left,
+          offset: Math.abs(glyph.left + label.right - preview.left - preview.right) / 2,
+          alignment: Math.abs(glyph.top + glyph.bottom - label.top - label.bottom) / 2,
+        };
+      });
     const inline = await read();
     expect(inline.width).toBeLessThan(inline.parentWidth * 0.75);
-    expect(inline.justify).toBe('normal');
+    expect(inline.offset).toBeLessThan(1);
+    expect(inline.alignment).toBeLessThan(1);
 
     const inspector = await showInspector(page, testInfo.project.name === 'mobile');
     await inspector.locator('[data-specimen-control="block"]').getByRole('switch').press('Space');
@@ -295,7 +304,43 @@ test.describe('Phase C expansion components and composition patterns', () => {
       .toBeLessThan(1);
     const block = await read();
     expect(block.width).toBeGreaterThan(inline.parentWidth * 0.8);
-    expect(block.justify).toBe('center');
+    expect(block.offset).toBeLessThan(1);
+    expect(block.alignment).toBeLessThan(1);
+    await expect(spinner).toHaveCSS('outline-style', 'dashed');
+    await expect(spinner).not.toHaveCSS('outline-style', 'dashed');
+
+    await inspector.locator('[data-specimen-control="block"]').getByRole('switch').press('Space');
+    // The inline layout takes effect while size motion still holds the wider box.
+    await expect(spinner).toHaveCSS('justify-content', 'center');
+    expect((await read()).offset).toBeLessThan(1);
+    await expect
+      .poll(async () => {
+        const current = await read();
+        return Math.abs(current.width - current.contentWidth);
+      })
+      .toBeLessThan(1);
+    expect((await read()).offset).toBeLessThan(1);
+  });
+
+  test('UiSpinner styles stay visible and stop moving under reduced motion', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/react-fixture?theme=dark&contract-fixtures=1');
+    const glyphs = page.locator('[data-react-adapter="UiSpinner"] [role="status"] svg');
+    await expect(glyphs).toHaveCount(5);
+    const movingGlyphs = () =>
+      glyphs.evaluateAll(
+        (nodes) => nodes.filter((node) => node.getAnimations({ subtree: true }).length > 0).length,
+      );
+    await expect.poll(movingGlyphs).toBe(5);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(movingGlyphs).toBe(0);
+    for (const glyph of await glyphs.all()) {
+      await expect(glyph).toBeVisible();
+      const bounds = await glyph.evaluate((node: SVGSVGElement) => node.getBBox().width);
+      expect(bounds).toBeGreaterThan(0);
+    }
   });
 
   for (const theme of themes) {

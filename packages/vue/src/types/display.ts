@@ -193,7 +193,14 @@ export interface ProgressProps {
   disabled?: boolean;
 }
 
+export type SpinnerVariant = 'ring' | 'dots' | 'bars' | 'ripple' | 'orbit';
+
 export interface SpinnerProps {
+  variant?: SpinnerVariant;
+  color?: string;
+  labelColor?: string;
+  /** Animation cycle in milliseconds. */
+  duration?: number;
   size?: 'sm' | 'md' | 'lg';
   label?: string;
   ariaLabel?: string;

@@ -1375,7 +1375,8 @@
       "runtime": "validated",
       "evidence": [
         "packages/vue/src/tests/expansion.test.ts",
-        "packages/react/src/tests/expansion.test.tsx"
+        "packages/react/src/tests/display/expansion.test.tsx",
+        "tests/e2e/components/expansion-components.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",

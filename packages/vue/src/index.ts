@@ -239,6 +239,7 @@ export type {
   SliderProps,
   SliderValue,
   SpinnerProps,
+  SpinnerVariant,
   StatCardProps,
   StatusIndicatorProps,
   StatusIndicatorSize,

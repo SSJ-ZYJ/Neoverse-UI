@@ -638,7 +638,7 @@
       "name": "UiSpinner",
       "vueType": "SpinnerProps",
       "reactType": "UiSpinnerProps",
-      "props": ["size", "label", "ariaLabel", "block"]
+      "props": ["variant", "size", "label", "ariaLabel", "block", "color", "labelColor", "duration"]
     },
     {
       "name": "UiDivider",
@@ -1191,6 +1191,11 @@
       "name": "SkeletonEffect",
       "vueType": "SkeletonEffect",
       "reactType": "SkeletonEffect"
+    },
+    {
+      "name": "SpinnerVariant",
+      "vueType": "SpinnerVariant",
+      "reactType": "SpinnerVariant"
     },
     {
       "name": "StepFlowStatus",

@@ -21,7 +21,7 @@ function markup() {
       <UiDivider variant="strong" label="Section" />
       <UiDivider orientation="vertical" />
       <UiDivider decorative />
-      <UiSpinner label="Loading projects" />
+      <UiSpinner label="Loading projects" color="teal" labelColor="navy" duration={1250} />
       <UiProgress value={64} label="Build" showValue ariaLabel="Build progress" />
       <UiProgress variant="circular" indeterminate ariaLabel="Preparing" />
       <UiTag selected interactive removable removeLabel="Remove Design">
@@ -53,6 +53,9 @@ test('expansion adapters render their shared semantics on the server', () => {
   expect(html).toContain('ui-divider--label');
   expect(html).toContain('role="status"');
   expect(html).toContain('Loading projects');
+  expect(html).toContain('color:teal');
+  expect(html).toContain('color:navy');
+  expect(html).toContain('--neoverse-spinner-duration:1250ms');
   expect(html).toContain('role="progressbar"');
   expect(html).toContain('aria-valuenow="64"');
   expect(html).toContain('aria-valuetext="64%"');
@@ -68,6 +71,14 @@ test('expansion adapters render their shared semantics on the server', () => {
   expect(html).toContain('aria-valuenow="4"');
   expect(html).toMatch(/autocomplete="one-time-code"/i);
   expect(html.match(/ui-otp__separator/g)).toHaveLength(1);
+});
+
+test('UiSpinner announces a text alternative once without exposing the animated glyph', () => {
+  const html = renderToStaticMarkup(<UiSpinner variant="dots" ariaLabel="Refreshing" />);
+  expect(html).toContain('role="status"');
+  expect(html).toMatch(/<svg[^>]* aria-hidden="true"/);
+  expect(html.match(/<circle\b/g)).toHaveLength(3);
+  expect(html.match(/Refreshing/g)).toHaveLength(1);
 });
 
 test('expansion adapters keep indeterminate progress free of a current value', () => {

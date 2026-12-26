@@ -75,7 +75,12 @@ export {
   UiSkeleton,
   type UiSkeletonProps,
 } from './components/display/skeleton.js';
-export { type SpinnerSize, UiSpinner, type UiSpinnerProps } from './components/display/spinner.js';
+export {
+  type SpinnerSize,
+  type SpinnerVariant,
+  UiSpinner,
+  type UiSpinnerProps,
+} from './components/display/spinner.js';
 export { UiStatCard, type UiStatCardProps } from './components/display/stat-card.js';
 export {
   type StatusIndicatorSize,

@@ -82,8 +82,12 @@ export default function ExpansionSection() {
         <UiProgress indeterminate ariaLabel="Preparing" />
       </div>
 
-      <div data-react-adapter="UiSpinner">
+      <div data-react-adapter="UiSpinner" className="flex flex-wrap items-center gap-4">
         <UiSpinner label="Loading adapters" />
+        <UiSpinner variant="dots" ariaLabel="Loading projects" />
+        <UiSpinner variant="bars" ariaLabel="Loading activity" />
+        <UiSpinner variant="ripple" ariaLabel="Loading updates" />
+        <UiSpinner variant="orbit" ariaLabel="Loading members" />
       </div>
 
       <div data-react-adapter="UiDivider">

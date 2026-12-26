@@ -21,7 +21,13 @@ import {
 import { h } from 'vue';
 import { localize, localized } from '../../content/playground-content';
 import { defineSpecimen } from './lab-specimen-config';
-import { disabled, sizeLabel, sizeOptions, validationOptions } from './shared';
+import {
+  disabled,
+  sizeLabel,
+  sizeOptions,
+  statusVariantOptions,
+  validationOptions,
+} from './shared';
 
 const readonly = { kind: 'boolean', label: localized('Read-only', '只读') } as const;
 const orientationLabel = localized('Orientation', '方向');
@@ -169,21 +175,96 @@ export const progress = defineSpecimen<
     ]),
 });
 
+const spinnerColors = [
+  { value: 'default', label: localized('Theme default', '主题默认') },
+  ...statusVariantOptions.filter((option) => option.value !== 'neutral'),
+  { value: 'custom', label: localized('Custom', '自定义') },
+] as const;
+
 /** The editable Spinner specimen */
-export const spinner = defineSpecimen<Pick<SpinnerProps, 'size' | 'block' | 'label'>>()({
-  initialProps: { size: 'md', block: false, label: 'Loading projects' },
-  initialState: () => ({}),
+export const spinner = defineSpecimen<
+  Omit<SpinnerProps, 'ariaLabel' | 'color' | 'labelColor'> & {
+    palette: (typeof spinnerColors)[number]['value'];
+  },
+  { color: string; labelColor: string }
+>()({
+  initialProps: {
+    variant: 'ring',
+    size: 'md',
+    block: false,
+    label: 'Loading projects',
+    palette: 'default',
+    duration: 900,
+  },
+  initialState: () => ({ color: '', labelColor: '' }),
   controls: {
     props: {
+      variant: {
+        kind: 'select',
+        label: localized('Style', '样式'),
+        options: [
+          { value: 'ring', label: localized('Ring', '圆环') },
+          { value: 'dots', label: localized('Dots', '跳点') },
+          { value: 'bars', label: localized('Bars', '波形') },
+          { value: 'ripple', label: localized('Ripple', '涟漪') },
+          { value: 'orbit', label: localized('Orbit', '轨道') },
+        ],
+      },
       size: { kind: 'select', label: sizeLabel, options: sizeOptions },
-      block: { kind: 'boolean', label: localized('Block', '块级') },
+      block: { kind: 'boolean', label: localized('Fill row', '占满整行') },
       label: { kind: 'text', label: localized('Label', '标签') },
+      palette: { kind: 'select', label: localized('Palette', '配色'), options: spinnerColors },
+      duration: {
+        kind: 'number',
+        editor: 'slider',
+        label: localized('Cycle (ms)', '周期（毫秒）'),
+        min: 300,
+        max: 3000,
+        step: 100,
+      },
+    },
+    state: {
+      color: { kind: 'text', label: localized('Glyph color (CSS)', '图形颜色（CSS）') },
+      labelColor: { kind: 'text', label: localized('Label color (CSS)', '文字颜色（CSS）') },
     },
   },
-  render: ({ props }) =>
-    h('div', { class: 'mx-auto w-full max-w-container-sm', 'data-specimen-spinner': '' }, [
-      h(UiSpinner, { ...props }),
-    ]),
+  stateVisible: (props) => props.palette === 'custom',
+  render: ({ props: { palette = 'default', ...props }, state }) => {
+    const ink = palette === 'default' ? '' : `var(--neoverse-effect-status-${palette}-text)`;
+    return h(
+      'div',
+      {
+        class: 'mx-auto grid w-full max-w-container-sm place-items-center',
+        'data-specimen-spinner': '',
+      },
+      [
+        h(UiSpinner, {
+          ...props,
+          color: palette === 'custom' ? state.color : ink,
+          labelColor: palette === 'custom' ? state.labelColor : ink,
+          onVnodeUpdated(current, previous) {
+            if (current.props?.block === previous?.props?.block) return;
+            const element = current.el;
+            if (!(element instanceof HTMLElement)) return;
+            const outline = '1px dashed var(--neoverse-color-accent-primary)';
+            element.animate(
+              [
+                { outline, outlineOffset: '4px' },
+                { outline, outlineOffset: '4px', offset: 0.8 },
+                { outline: '1px dashed transparent', outlineOffset: '4px' },
+              ],
+              {
+                duration: 1500,
+                easing: matchMedia('(prefers-reduced-motion: reduce)').matches
+                  ? 'steps(1, end)'
+                  : 'linear',
+              },
+            );
+          },
+        }),
+      ],
+    );
+  },
 });
 
 /** The editable Tag specimen */

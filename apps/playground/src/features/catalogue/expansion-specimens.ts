@@ -68,8 +68,8 @@ export const expansionSpecimens = [
     preview: interactive.spinner,
     label: localized('Spinner', '加载指示'),
     description: localized(
-      'Inline and block loading indicator with size control and an announced status label.',
-      '内联与块级加载指示，支持尺寸控制与可播报状态标签。',
+      'Five loading styles with inline or block layout, adjustable size and an announced label.',
+      '五种加载样式，支持行内或块级布局、尺寸调整和状态播报。',
     ),
     apiNames: ['UiSpinner'],
     tags: ['feedback', 'loading', 'spinner', 'status'],

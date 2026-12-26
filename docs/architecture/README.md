@@ -276,6 +276,20 @@ motion or forced colors.
 Dragging stays within the current group and its visible rows. Touch scrolling
 can start on inactive rows and other parts of the navigation area.
 
+### Loading indicators
+
+In Vue and React, `UiSpinner` accepts `variant="ring"` (default), `dots`,
+`bars`, `ripple`, or `orbit`. The glyph and optional `label` stay together
+inline. Set `block` to center them across the available width. Without a
+visible label, use `ariaLabel` for the status announcement. Reduced motion
+keeps each glyph visible without animation.
+
+Set `color` and `labelColor` independently with CSS colors, including `var()`
+references. Omit them for theme defaults. `duration` sets one animation cycle
+in milliseconds; omitted or nonpositive values use `--neoverse-spinner-duration`
+(900 ms by default). For example, `<UiSpinner variant="orbit" color="teal" label="Syncing" />`
+works in both adapters.
+
 ### Tabs appearance
 
 In Vue and React, `UiTabs` uses `variant` for geometry and the selection marker:
