@@ -65,7 +65,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `components/tabs.spec.ts` | Tabs held horizontal drag follows the pointer, activates the nearest enabled tab on release, and cancels outside the row |
 | `components/scroll-area.spec.ts` | Document rail first paint, navigation and content growth, keyboard fallback, fixed header and frame geometry, corners, materials and fades in LTR and RTL |
 | `components/tag.spec.ts` | Tag semantic frame colors, neutral ink across variants, and selected-border deepening |
-| `components/expansion-components.spec.ts` | Tree branch motion, keyboard focus and pointer selection, Carousel controls, indicators, keyboard and loop snap positions, FileUpload validation/removal, Spinner block layout, React fixture parity, and Phase C composition scenes |
+| `components/expansion-components.spec.ts` | Tree branch motion, keyboard focus and pointer selection, Carousel controls, indicators, keyboard, loop and mid-scroll resize alignment, FileUpload validation/removal, Spinner block layout, React fixture parity, and Phase C composition scenes |
 | `components/terminal.spec.ts` | Transcript composition, suggestions, IME guard, tail following, reader intent |
 | `motion/motion.spec.ts` | Horizontal drag, inertia and edge return, list reorder, entrance replay, page transitions, page dissolve, disclosure expansion and collapse, React presence exit, reduced motion, layout width on a language switch, theme reveal reversal and thumb color continuity |
 | `motion/declarative-motion.spec.ts` | Inert exits and foreground reveals, declarative scroll reveal, stagger waves, native disclosure interpolation, mounted collapse guards, and shared-element transitions in Vue and React |

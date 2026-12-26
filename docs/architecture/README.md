@@ -315,7 +315,9 @@ Tabs root box size. Arrow keys reveal off-screen tabs within the track.
   hover, focus, hidden documents, and `prefers-reduced-motion: reduce`.
   With `loop`, Next on the last page returns to the first page and Previous
   on the first returns to the last. Intermediate scroll positions do not
-  replace the requested page during navigation.
+  replace the requested page during navigation. If the viewport resizes during
+  a transition, the carousel follows the requested slide to its new position.
+  Swiping or using the wheel takes control back from programmatic navigation.
   Page indicators keep fixed hit areas while the active mark fades between them.
 - `UiFileUpload` handles native file selection, drag-and-drop, client-side
   validation (`accept`, `maxSize`, `maxFiles`), and status/progress rendering

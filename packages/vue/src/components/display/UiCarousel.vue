@@ -41,6 +41,7 @@ const internalIndex = ref(
 const hovered = ref(false);
 const focused = ref(false);
 let autoplayTimer: ReturnType<typeof setInterval> | undefined;
+let viewportResize: ResizeObserver | undefined;
 let targetOffset: number | undefined;
 let scrolledIndex: number | undefined;
 
@@ -84,6 +85,7 @@ function scrollToSlide(index: number, instant = false): void {
   const viewport = viewportRef.value;
   if (!viewport || typeof viewport.scrollTo !== 'function') return;
   const offset = slideOffset(viewport, index);
+  if (offset === targetOffset) return;
   targetOffset = offset;
   const behavior = instant || prefersReducedMotion() ? 'instant' : 'smooth';
   if (props.orientation === 'vertical') {
@@ -225,6 +227,14 @@ watch(
 
 onMounted(() => {
   if (activeIndex.value > 0) scrollToSlide(activeIndex.value, true);
+  // Native smooth scrolling keeps its original pixel target across a reflow.
+  // Once settled or interrupted by direct input, leave snapping to the browser.
+  if (viewportRef.value && typeof ResizeObserver !== 'undefined') {
+    viewportResize = new ResizeObserver(() => {
+      if (targetOffset !== undefined) scrollToSlide(activeIndex.value);
+    });
+    viewportResize.observe(viewportRef.value);
+  }
   syncAutoplay();
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -233,6 +243,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearAutoplay();
+  viewportResize?.disconnect();
   if (typeof document !== 'undefined') {
     document.removeEventListener('visibilitychange', onVisibilityChange);
   }

@@ -110,6 +110,39 @@ test.describe('Phase C expansion components and composition patterns', () => {
       expect(await height()).toBe(closed);
     });
 
+    test(`${adapter.name}: UiCarousel keeps the requested slide aligned when resized mid-scroll`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(specimenUrl('data-display-carousel'));
+      const carousel = page.locator(
+        vue ? '[data-specimen-carousel]' : '[data-react-adapter="UiCarousel"]',
+      );
+      const viewport = carousel.locator('.ui-carousel__viewport');
+      const next = carousel.locator('.ui-carousel__control').last();
+      const width = () => viewport.evaluate((node) => node.clientWidth);
+
+      for (const [index, size] of [
+        [1, 'calc(100% - 32px)'],
+        [2, ''],
+      ] as const) {
+        const before = await width();
+        // Reflow after the browser starts scrolling, independent of font cache timing.
+        await viewport.evaluate((node, inlineSize) => {
+          node.addEventListener(
+            'scroll',
+            () => {
+              node.style.inlineSize = inlineSize;
+            },
+            { once: true },
+          );
+        }, size);
+        await next.click();
+        await expect.poll(width).not.toBe(before);
+        await expectCurrentSlide(carousel, index);
+      }
+    });
+
     test(`${adapter.name}: UiCarousel wraps from the fourth slide and keeps the active slide in view`, async ({
       page,
     }) => {

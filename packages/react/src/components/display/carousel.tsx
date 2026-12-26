@@ -153,14 +153,27 @@ export function UiCarousel({
     if ((initial && activeIndex === 0) || activeIndex === scrolledIndex) return;
     const viewport = viewportRef.current;
     if (!viewport || typeof viewport.scrollTo !== 'function') return;
-    const offset = slideOffset(viewport, activeIndex, orientation);
-    targetOffsetRef.current = offset;
-    const behavior = initial || prefersReducedMotion() ? 'instant' : 'smooth';
-    if (orientation === 'vertical') {
-      viewport.scrollTo({ top: offset, behavior });
-    } else {
-      viewport.scrollTo({ left: offset, behavior });
-    }
+    const align = () => {
+      const offset = slideOffset(viewport, activeIndex, orientation);
+      if (offset === targetOffsetRef.current) return;
+      targetOffsetRef.current = offset;
+      const behavior = initial || prefersReducedMotion() ? 'instant' : 'smooth';
+      if (orientation === 'vertical') {
+        viewport.scrollTo({ top: offset, behavior });
+      } else {
+        viewport.scrollTo({ left: offset, behavior });
+      }
+    };
+    align();
+
+    // Native smooth scrolling keeps its original pixel target across a reflow.
+    // Once settled or interrupted by direct input, leave snapping to the browser.
+    if (typeof ResizeObserver === 'undefined') return;
+    const resize = new ResizeObserver(() => {
+      if (targetOffsetRef.current !== undefined) align();
+    });
+    resize.observe(viewport);
+    return () => resize.disconnect();
   }, [activeIndex, orientation]);
 
   useEffect(() => {
