@@ -136,6 +136,7 @@ export function UiSegmentedControl({
             type="button"
             role="radio"
             data-neoverse-size-motion=""
+            data-neoverse-content-reveal=""
             aria-checked={index === active}
             aria-label={option.ariaLabel ?? (variant === 'icon' ? option.label : undefined)}
             tabIndex={index === roving ? 0 : -1}

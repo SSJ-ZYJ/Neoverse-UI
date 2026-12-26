@@ -30,12 +30,16 @@
       visibility: hidden;
     }
 
-    [data-neoverse-motion-content]:is(.nv-enter-to, .nv-appear) [data-neoverse-content-reveal] {
+    /* Nested foreground (for example an icon inside an option) already
+       participates in the outer marker's fade. */
+    [data-neoverse-motion-content]:is(.nv-enter-to, .nv-appear)
+      [data-neoverse-content-reveal]:not(:where([data-neoverse-content-reveal] *)) {
       animation: nv-content-in var(--neoverse-motion-enter-duration)
         var(--neoverse-motion-enter-easing) var(--neoverse-motion-enter-delay) backwards;
     }
 
-    [data-neoverse-motion-content]:is(.nv-leave-to, .nv-vanish) [data-neoverse-content-reveal] {
+    [data-neoverse-motion-content]:is(.nv-leave-to, .nv-vanish)
+      [data-neoverse-content-reveal]:not(:where([data-neoverse-content-reveal] *)) {
       animation: nv-content-out var(--neoverse-motion-exit-duration)
         var(--neoverse-motion-exit-easing) var(--neoverse-motion-exit-delay) both;
     }

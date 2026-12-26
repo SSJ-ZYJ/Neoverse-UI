@@ -1,6 +1,10 @@
 export const dockCssVariables = {
   radius: '--neoverse-dock-radius',
   navigationTypeFactor: '--neoverse-dock-navigation-type-factor',
+  inlineHeight: {
+    md: '--neoverse-dock-inline-height-md',
+    lg: '--neoverse-dock-inline-height-lg',
+  },
   stacked: {
     itemWidth: '--neoverse-dock-stacked-item-width',
     minHeight: '--neoverse-dock-stacked-min-height',

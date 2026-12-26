@@ -4,7 +4,14 @@ import { act, type ComponentPropsWithoutRef } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { UiControlSurface } from '../../components/surfaces/control-surface';
-import { UiButton, UiCard, UiDock, UiNavigationItem, useDockSelection } from '../../index';
+import {
+  UiButton,
+  UiCard,
+  UiDock,
+  UiNavigationItem,
+  UiSegmentedControl,
+  useDockSelection,
+} from '../../index';
 
 const fixture = (
   <UiControlSurface navigationIndicator aria-label="Navigation">
@@ -145,6 +152,40 @@ function installBrowser() {
   };
   return { browser, container, restore };
 }
+
+test('Dock foreground is addressable before and after hydration without fading the plate', async () => {
+  const { container, restore } = installBrowser();
+  let root: Root | undefined;
+  const dock = (
+    <UiDock
+      trailing={
+        <UiSegmentedControl options={[{ value: 'en', label: 'EN' }]} ariaLabel="Language" />
+      }
+    >
+      <UiNavigationItem href="/docs" label="Docs" active />
+    </UiDock>
+  );
+  try {
+    container.innerHTML = renderToString(dock);
+    const foreground = () =>
+      Array.from(container.querySelectorAll('[data-neoverse-content-reveal]'), (node) => [
+        node.textContent,
+        node.querySelector('.ui-dock__selection') !== null,
+      ]);
+    const expected = [
+      ['Docs', false],
+      ['', false],
+      ['EN', false],
+    ];
+    expect(foreground()).toEqual(expected);
+    await act(async () => {
+      root = hydrateRoot(container as unknown as Element, dock);
+    });
+    expect(foreground()).toEqual(expected);
+  } finally {
+    await restore(root);
+  }
+});
 
 function Links({ label, stacked = false }: { label: string; stacked?: boolean }) {
   return (

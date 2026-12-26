@@ -37,6 +37,7 @@ export function UiNavigationItem({
     <span
       className={`ui-navigation-item__label${compact ? ' sr-only' : ''}`}
       data-neoverse-size-motion-label
+      data-neoverse-content-reveal=""
     >
       {label}
       {suffix}

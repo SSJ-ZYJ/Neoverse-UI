@@ -39,6 +39,7 @@ React 的原生事件名称、`className`、`htmlFor` 和 ref 遵循 React 约�
 - `useDockSelection(active)` 在两端提供 `selected`、`pending` 和 `navigate(destination, action)`。Vue 读入响应式来源并返回计算属性，React 读入当前值。路由仍由应用提供，旧请求完成不会清除新选择。`UiDock` 的 `widthMotionKey` 随标签变化时触发行内宽度过渡。
 - `useAnchoredTooltip()` 在两端返回 `triggerProps`、`tooltipProps`、`activeTrigger` 和 `dismiss`。触发器和 `UiTooltipSurface` 分别接收对应属性，详见[提示表面](overlay-contract.md#tooltip-surface)。
 - `UiPresence` 退出期间禁止交互，可通过 `failsafeMs` 限制退出等待时间。`contentReveal` 只让 `data-neoverse-content-reveal` 标记的前景淡入淡出，保留表面材质。
+- `UiDock` 的共享指示短线、`UiNavigationItem` 的标签和 `UiSegmentedControl` 的选项在 SSR 和水合后都带有 `data-neoverse-content-reveal`。在外层启用 `UiPresence` 的 `contentReveal` 时只淡入淡出最外层标记，不改变选中底板、控件组或外壳。自定义启动时序可用 `.boot [data-neoverse-content-reveal]:not([data-neoverse-content-reveal] *)`，并仅在 `prefers-reduced-motion: no-preference` 时启用动画。图标与页脚由应用自行编排。
 - `UiScrollbar` 自动跟踪导航与内容高度。两端均导出 `scrollbarCriticalCss`，供始终隐藏原生滚动条的外壳在服务端内联。
 
 - `UiSearchBox`：Vue 的 `#filters` 对应 React 的 `filters`，两端均使用 `filterLabel`。查询输入、筛选下拉层、清除与表单行为见[表单控件行为规范](form-control-contract.md#search-composition)。

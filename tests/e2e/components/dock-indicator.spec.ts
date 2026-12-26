@@ -478,7 +478,7 @@ test.describe('navigation', () => {
       const dock = page.locator('[data-stacked-dock]');
       await expectBackgroundOnActiveItem(dock);
       const marker = dock.locator('.ui-control-surface__indicator');
-      expect(await marker.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
+      await expect(marker.locator('[data-neoverse-content-reveal]')).toHaveCSS('display', 'none');
       for (const scale of [100, 200]) {
         await page.evaluate((size) => {
           document.documentElement.style.fontSize = `${size}%`;

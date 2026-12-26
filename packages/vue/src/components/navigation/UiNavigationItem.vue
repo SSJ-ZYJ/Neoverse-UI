@@ -55,6 +55,7 @@ const ariaCurrent = computed(() => attrs['aria-current'] ?? (props.active ? 'pag
     <span
       class="ui-navigation-item__label"
       data-neoverse-size-motion-label
+      data-neoverse-content-reveal
       :class="{ 'sr-only': props.compact }"
       >{{ props.label }}<slot name="suffix" /></span
     >

@@ -94,7 +94,10 @@ const forwardedAttrs = computed(() => {
         :data-ready="indicatorReady"
         aria-hidden="true"
       >
-        <span v-if="props.navigationSelection" class="ui-navigation-selection ui-dock__selection" />
+        <template v-if="props.navigationSelection">
+          <span class="ui-navigation-selection ui-dock__selection" />
+          <span class="ui-dock__indicator-line" data-neoverse-content-reveal />
+        </template>
       </span>
     </div>
     <template v-if="slots.trailing">

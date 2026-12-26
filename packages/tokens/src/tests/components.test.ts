@@ -259,6 +259,10 @@ test('exposes consumer-validated action and navigation component tokens', () => 
     '--neoverse-control-surface-divider-gap',
   );
   expect(cssVariables.components.dock.radius).toBe('--neoverse-dock-radius');
+  expect(cssVariables.components.dock.inlineHeight).toEqual({
+    md: '--neoverse-dock-inline-height-md',
+    lg: '--neoverse-dock-inline-height-lg',
+  });
   expect(cssVariables.components.dock.stacked.itemWidth).toBe('--neoverse-dock-stacked-item-width');
   expect(cssVariables.components.dock.stacked.minHeight).toBe('--neoverse-dock-stacked-min-height');
   expect(cssVariables.components.statusIndicator.dotSize.md).toBe(

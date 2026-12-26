@@ -6,6 +6,7 @@ import { useDockSelection } from '../../components/navigation/dock-selection';
 import UiBreadcrumb from '../../components/navigation/UiBreadcrumb.vue';
 import UiDock from '../../components/navigation/UiDock.vue';
 import UiNavigationItem from '../../components/navigation/UiNavigationItem.vue';
+import UiSegmentedControl from '../../components/navigation/UiSegmentedControl.vue';
 import UiControlSurface from '../../components/surfaces/UiControlSurface.vue';
 
 afterEach(() => {
@@ -328,6 +329,40 @@ describe('UiControlSurface', () => {
 });
 
 describe('UiDock', () => {
+  it('keeps foreground markers separate from the selection plate across hydration', async () => {
+    const app = createSSRApp({
+      render: () =>
+        h(UiDock, null, {
+          default: () => h(UiNavigationItem, { href: '/docs', label: 'Docs', active: true }),
+          trailing: () =>
+            h(UiSegmentedControl, {
+              ariaLabel: 'Language',
+              options: [{ value: 'en', label: 'EN' }],
+            }),
+        }),
+    });
+    const host = document.createElement('div');
+    host.innerHTML = await renderToString(app);
+    const foreground = () =>
+      Array.from(host.querySelectorAll('[data-neoverse-content-reveal]'), (node) => [
+        node.textContent,
+        node.querySelector('.ui-dock__selection') !== null,
+      ]);
+    const expected = [
+      ['Docs', false],
+      ['', false],
+      ['EN', false],
+    ];
+    expect(foreground()).toEqual(expected);
+    app.mount(host);
+    try {
+      await nextTick();
+      expect(foreground()).toEqual(expected);
+    } finally {
+      app.unmount();
+    }
+  });
+
   it('keeps the newest selection when older navigations fail or finish out of order', async () => {
     const active = ref('home');
     const { selected, pending, navigate } = useDockSelection(active);

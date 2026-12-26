@@ -1,6 +1,47 @@
 import { adapters, expect, expectNoPageOverflow, test } from '../../support/e2e';
 import { switchToChinese } from '../../support/playground';
 
+for (const material of ['solid', 'frosted', 'glass'] as const) {
+  test(`Pages reserve the scaled inline Dock height with ${material} surfaces`, {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`/frame?theme=light&lang=en&material=${material}#dock`);
+    for (const specimen of ['standard', 'compact']) {
+      const dock = page.locator(`[data-dock-specimen="${specimen}"] nav`);
+      await expect(dock.getByRole('radio').first()).toBeVisible();
+      const sizes = await dock.evaluate((shell) => {
+        const spacer = document.createElement('div');
+        spacer.style.position = 'absolute';
+        document.body.append(spacer);
+        const sizes = [];
+        for (const scale of ['md', 'lg']) {
+          // Both language specimens start at md. Exercise the same shell at lg.
+          if (scale === 'lg') {
+            shell.classList.replace('ui-control-surface--scale-md', 'ui-control-surface--scale-lg');
+          }
+          spacer.style.height = `var(--neoverse-dock-inline-height-${scale})`;
+          for (const rootSize of [16, 20]) {
+            document.documentElement.style.fontSize = `${rootSize}px`;
+            sizes.push({
+              scale,
+              rootSize,
+              reserved: spacer.getBoundingClientRect().height,
+              actual: shell.getBoundingClientRect().height,
+            });
+          }
+        }
+        spacer.remove();
+        return sizes;
+      });
+      for (const { scale, rootSize, reserved, actual } of sizes) {
+        const context = `${specimen} ${scale} at ${rootSize}px: reserved ${reserved}, got ${actual}`;
+        expect(Math.abs(reserved - actual), context).toBeLessThan(0.1);
+      }
+    }
+  });
+}
+
 for (const [adapter, url, selector, language] of [
   [
     'Vue',

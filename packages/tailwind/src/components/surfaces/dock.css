@@ -134,20 +134,21 @@
     translate: -50% -50%;
     background: none;
 
-    &::after {
+    /* Fade only the line, never the parent of the backdrop-filtered plate. */
+    & > .ui-dock__indicator-line {
       position: absolute;
       inset: 0;
       z-index: 1;
       border-radius: inherit;
       background: var(--neoverse-navigation-item-indicator-color);
-      content: '';
     }
   }
 
   .ui-dock--stacked
     > .ui-control-surface__group--primary
-    > .ui-control-surface__indicator--selection::after {
-    content: none;
+    > .ui-control-surface__indicator--selection
+    > .ui-dock__indicator-line {
+    display: none;
   }
 
   .ui-control-surface__indicator--selection > .ui-dock__selection {

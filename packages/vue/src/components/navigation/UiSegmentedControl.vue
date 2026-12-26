@@ -254,6 +254,7 @@ function optionClasses(option: SegmentOption): string[] {
         type="button"
         role="radio"
         data-neoverse-size-motion
+        data-neoverse-content-reveal
         :aria-checked="isSelected(option)"
         :aria-label="option.ariaLabel ?? (props.variant === 'icon' ? option.label : undefined)"
         :tabindex="index === rovingIndex ? 0 : -1"

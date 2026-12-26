@@ -124,7 +124,10 @@ export function UiControlSurface({
             aria-hidden="true"
           >
             {navigationSelection ? (
-              <span className="ui-navigation-selection ui-dock__selection" />
+              <>
+                <span className="ui-navigation-selection ui-dock__selection" />
+                <span className="ui-dock__indicator-line" data-neoverse-content-reveal="" />
+              </>
             ) : null}
           </span>
         ) : null}

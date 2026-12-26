@@ -76,6 +76,7 @@ Only the `check.ts` entry stays at the root. Every other script belongs to the d
 | File | Responsibility |
 | --- | --- |
 | `sync-consumer.ts` | Rebuild and verify every installed local `file:` consumer copy |
+| `consumer-signal.ts` | Resolve local packages and publish or watch verified sync batches for development servers |
 | `sync-consumer.test.ts` | Covers synchronization against a temporary consumer |
 
 ## Rules
