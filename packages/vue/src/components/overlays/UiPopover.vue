@@ -4,7 +4,7 @@ import {
   hideAnchoredOverlay,
   installFocusModality,
   isOverlayOpen,
-  markPointerModality,
+  markControlPointerFocus,
   showAnchoredOverlay,
   stopOverlayTracking,
 } from '@neoverse-ui/overlay-runtime';
@@ -89,16 +89,6 @@ function toggleOpen() {
   setOpen(!resolvedOpen.value);
 }
 
-function onTriggerPointerDown(event: PointerEvent) {
-  const trigger = event.currentTarget as HTMLElement;
-  trigger.dataset.neoverseFocusOrigin = 'pointer';
-  markPointerModality(trigger.ownerDocument);
-}
-
-function onTriggerBlur(event: FocusEvent) {
-  delete (event.currentTarget as HTMLElement).dataset.neoverseFocusOrigin;
-}
-
 function onPanelToggle(event: Event) {
   const panel = event.currentTarget as HTMLElement;
   const newState = (event as Event & { newState?: 'open' | 'closed' }).newState;
@@ -145,8 +135,7 @@ onBeforeUnmount(() => {
       :disabled="props.disabled"
       :aria-expanded="expandedOpen"
       :aria-controls="panelId"
-      @pointerdown="onTriggerPointerDown"
-      @blur="onTriggerBlur"
+      @pointerdown="markControlPointerFocus"
       @click="toggleOpen"
     >
       <slot name="trigger" />

@@ -1,6 +1,6 @@
 import {
   installFocusModality,
-  markPointerModality,
+  markControlPointerFocus,
   type OverlayPlacement,
 } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
@@ -68,13 +68,7 @@ export function UiPopover({
         disabled={disabled}
         aria-expanded={controller.expandedOpen}
         aria-controls={controller.panelId}
-        onPointerDown={(event) => {
-          event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
-          markPointerModality(event.currentTarget.ownerDocument);
-        }}
-        onBlur={(event) => {
-          delete event.currentTarget.dataset.neoverseFocusOrigin;
-        }}
+        onPointerDown={markControlPointerFocus}
         onClick={controller.toggle}
       >
         {trigger}

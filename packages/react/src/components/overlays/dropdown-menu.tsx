@@ -2,7 +2,7 @@ import {
   focusElement,
   installFocusModality,
   isOverlayOpen,
-  markPointerModality,
+  markControlPointerFocus,
   type OverlayPlacement,
 } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
@@ -157,13 +157,7 @@ export function UiDropdownMenu({
         aria-expanded={controller.expandedOpen}
         aria-controls={controller.panelId}
         disabled={disabled}
-        onPointerDown={(event) => {
-          event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
-          markPointerModality(event.currentTarget.ownerDocument);
-        }}
-        onBlur={(event) => {
-          delete event.currentTarget.dataset.neoverseFocusOrigin;
-        }}
+        onPointerDown={markControlPointerFocus}
         onKeyDown={(event) => {
           if (!controller.expandedOpen || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) {
             return;

@@ -5,7 +5,7 @@ import {
   hideAnchoredOverlay,
   installFocusModality,
   isOverlayOpen,
-  markPointerModality,
+  markControlPointerFocus,
   showAnchoredOverlay,
   stopOverlayTracking,
 } from '@neoverse-ui/overlay-runtime';
@@ -108,16 +108,6 @@ function toggleOpen() {
   setOpen(!resolvedOpen.value);
 }
 
-function onTriggerPointerDown(event: PointerEvent) {
-  const trigger = event.currentTarget as HTMLElement;
-  trigger.dataset.neoverseFocusOrigin = 'pointer';
-  markPointerModality(trigger.ownerDocument);
-}
-
-function onTriggerBlur(event: FocusEvent) {
-  delete (event.currentTarget as HTMLElement).dataset.neoverseFocusOrigin;
-}
-
 function onTriggerKeydown(event: KeyboardEvent) {
   if (!expandedOpen.value || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
   event.preventDefault();
@@ -218,8 +208,7 @@ onBeforeUnmount(() => {
       :aria-expanded="expandedOpen"
       :aria-controls="panelId"
       :disabled="props.disabled"
-      @pointerdown="onTriggerPointerDown"
-      @blur="onTriggerBlur"
+      @pointerdown="markControlPointerFocus"
       @keydown="onTriggerKeydown"
       @click="toggleOpen"
     >
