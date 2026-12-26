@@ -173,6 +173,7 @@
   --neoverse-color-surface-overlay: rgb(255 255 255 / 92%);
   --neoverse-color-text-primary: var(--neoverse-color-neutral-900);
   --neoverse-color-text-secondary: var(--neoverse-color-neutral-700);
+  --neoverse-glass-readable-secondary: var(--neoverse-color-text-secondary);
   /* 4.89:1 on the canvas. neutral-500 measured 3.90:1, which is only AA for
      large text; placeholders and field descriptions need body-text contrast. */
   --neoverse-color-text-muted: #5d6f80;
@@ -364,6 +365,7 @@
      the generic inset outline turns its boundary into a dark, uniform ring. */
   --neoverse-disclosure-edge-rest: var(--neoverse-surface-inset-edge-rest);
   --neoverse-disclosure-edge-active: var(--neoverse-surface-inset-edge-active);
+  --neoverse-disclosure-active-indicator-foreground: var(--neoverse-color-blue-600);
 
   /* Light elevation stays neutral and progressively deeper. Keeping these
        shadows below the refraction layer prevents the surface boundary from

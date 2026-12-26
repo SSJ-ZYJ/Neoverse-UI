@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { measureContrast } from '../../support/contrast';
 import { disableWebGL, expect, test, themes } from '../../support/e2e';
 
 // Resolve the consumer's shadow tokens through the actual cascade and CSS engine.
@@ -57,6 +58,32 @@ async function expectEdgeRole(plate: Locator, tier: 'subtle' | 'elevated') {
   expect(edge.expected.every(Number.isFinite)).toBe(true);
   expect(edge.actual).toEqual(edge.expected);
 }
+
+test('dark Glass disclosure stands out on the canvas and transmits backdrop changes', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?theme=dark&material=glass&lang=zh#data-display-disclosure');
+  const selector = '[data-design-lab-region="specimen"] .ui-disclosure';
+  const disclosure = page.locator(selector);
+  await expect(disclosure).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+  const [plate] = await page.evaluate(measureContrast, [{ fill: selector }]);
+  expect(plate?.ratio).toBeGreaterThanOrEqual(1.2);
+
+  await disclosure.locator('summary').press('Enter');
+  const sample = async (gray: number) => {
+    await disclosure.locator('..').evaluate((parent, value) => {
+      parent.style.backgroundColor = `rgb(${value} ${value} ${value})`;
+    }, gray);
+    const readings = await page.evaluate(measureContrast, [`${selector} summary`, `${selector} p`]);
+    expect(readings).toHaveLength(2);
+    for (const reading of readings) expect(reading.ratio).toBeGreaterThanOrEqual(4.5);
+    return Number(readings[0]?.background.match(/\d+/)?.[0]);
+  };
+  const dark = await sample(16);
+  expect((await sample(64)) - dark).toBeGreaterThan((64 - 16) * 0.7);
+  await sample(255);
+});
 
 for (const theme of themes) {
   const url = `/react-fixture?theme=${theme}&lang=en&material=glass&contract-fixtures=1`;

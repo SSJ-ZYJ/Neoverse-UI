@@ -467,6 +467,11 @@
     var(--neoverse-color-neutral-400) 68%,
     var(--neoverse-color-neutral-500)
   );
+  --neoverse-glass-field-fill: color-mix(
+    in srgb,
+    var(--neoverse-form-control-rest-tint) var(--neoverse-material-glass-subtle-transparency),
+    transparent
+  );
   --neoverse-form-control-rest-fill: color-mix(
     in srgb,
     var(--neoverse-form-control-rest-tint) 13%,

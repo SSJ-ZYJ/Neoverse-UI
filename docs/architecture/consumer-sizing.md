@@ -48,7 +48,9 @@ Neoverse 当前显式使用 `scale="md"`，Playground 标准、紧凑及消费�
 
 ## 圆角几何
 
-嵌套可见表面使用几何同心半径：内半径等于外半径减去可见边界与实际内缩。默认 12px 控制外壳带 1px 边界和 4px 内缩，内层为 7px；无边界菜单的 4px 内缩给出 8px；16px Disclosure 外壳的 4px 内缩给出 12px。ControlSurface 的横向与纵向内缩统一为 4px，圆角矩形 Dock 默认使用 16px 外半径。`stacked` 布局的 5px 内缩和 1px 边界对应 10px 内半径。独立紧凑控件没有需要追随的外轮廓，统一使用 8px 的 `--neoverse-radius-control-compact`。
+嵌套可见表面使用几何同心半径：内半径等于外半径减去可见边界与实际内缩。默认 12px 控制外壳带 1px 边界和 4px 内缩，内层为 7px；无边框的菜单和 Disclosure 使用 12px 外半径和 4px 内缩，内层为 8px。ControlSurface 的横向与纵向内缩统一为 4px，圆角矩形 Dock 默认使用 16px 外半径。`stacked` 布局的 5px 内缩和 1px 边界对应 10px 内半径。独立紧凑控件没有需要追随的外轮廓，统一使用 8px 的 `--neoverse-radius-control-compact`。
+
+根字号为 16px 时，Disclosure 的单行摘要高 32px，收起后整体高 40px。独立摘要使用 14px 标签字号，正文中的摘要使用 16px 标签字号。长摘要可换行，展开内容的首尾不叠加正文段落的外边距。
 
 `inline` 布局的 Dock 导航项可见内缩为 6px，16px 外半径因此给出 9px 内半径。承载分段控件的 Dock 尾部托盘必须采用该分段控件的 `shape`：`pill` 托盘搭配 `pill` 选项与滑块，`rounded` 托盘搭配 `rounded` 内层，禁止圆角矩形托盘包住胶囊分段按钮。非分段的完整高度托盘仍按 Dock 轮廓使用 `9px / 11px`；嵌入式语言托盘是 pill 岛屿，不再使用 `9px / 8px` 的圆角矩形。分段控件自身的 pill 仍按外高与等距内缩自然得到同心内角，选中滑块属于该形状契约。
 

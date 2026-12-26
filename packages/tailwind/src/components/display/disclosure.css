@@ -34,6 +34,11 @@
     :where(.ui-disclosure, .neoverse-prose details) {
       --neoverse-disclosure-recipe-filter: var(--neoverse-disclosure-filter);
       --neoverse-glass-tier: subtle;
+      --neoverse-color-text-secondary: var(--neoverse-glass-readable-secondary);
+    }
+
+    .neoverse-prose details {
+      color: var(--neoverse-color-text-secondary);
     }
 
     /* The canvas paints the rim; CSS contributes ambient depth only. */
@@ -51,16 +56,20 @@
 
   :where(.ui-disclosure__summary, .neoverse-prose summary) {
     display: flex;
+    box-sizing: border-box;
     min-height: var(--neoverse-disclosure-summary-min-height);
     align-items: center;
-    justify-content: space-between;
     gap: var(--neoverse-disclosure-summary-gap);
     border-radius: var(--neoverse-disclosure-summary-radius);
     padding: var(--neoverse-disclosure-summary-padding-block)
       var(--neoverse-disclosure-summary-padding-inline);
     color: var(--neoverse-disclosure-foreground);
     cursor: pointer;
-    font-weight: var(--neoverse-font-weight-semibold);
+    font-family: var(--neoverse-typography-label-font-family);
+    font-size: var(--neoverse-typography-label-md-size);
+    font-weight: var(--neoverse-typography-label-md-weight);
+    line-height: var(--neoverse-typography-label-md-line-height);
+    overflow-wrap: anywhere;
     list-style: none;
     -webkit-user-select: none;
     user-select: none;
@@ -69,21 +78,45 @@
       background-color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
   }
 
+  .neoverse-prose :where(summary) {
+    font-size: var(--neoverse-typography-label-lg-size);
+    line-height: var(--neoverse-typography-label-lg-line-height);
+  }
+
+  @media (pointer: coarse) {
+    :where(.ui-disclosure__summary, .neoverse-prose summary) {
+      position: relative;
+    }
+
+    :where(.ui-disclosure__summary, .neoverse-prose summary)::before {
+      position: absolute;
+      inset: calc(-1 * var(--neoverse-control-touch-hit-area)) 0;
+      content: '';
+    }
+
+    /* Keep the first line of expanded content available for selection and links. */
+    :where(.ui-disclosure, .neoverse-prose details)[open] > summary::before {
+      inset-block-end: calc(-1 * var(--neoverse-disclosure-content-gap));
+    }
+  }
+
   :where(.ui-disclosure__summary, .neoverse-prose summary)::-webkit-details-marker {
     display: none;
   }
 
   :where(.ui-disclosure__summary, .neoverse-prose summary)::after {
+    box-sizing: border-box;
     width: var(--neoverse-disclosure-indicator-size);
     height: var(--neoverse-disclosure-indicator-size);
     flex: 0 0 auto;
-    border-inline-end: var(--neoverse-disclosure-indicator-stroke)
-      var(--neoverse-border-style-solid) currentColor;
-    border-block-end: var(--neoverse-disclosure-indicator-stroke) var(--neoverse-border-style-solid)
-      currentColor;
+    margin-inline-start: auto;
+    margin-inline-end: calc(var(--neoverse-disclosure-indicator-size) / 2);
+    border-right: var(--neoverse-disclosure-indicator-stroke) solid currentColor;
+    border-bottom: var(--neoverse-disclosure-indicator-stroke) solid currentColor;
     color: var(--neoverse-disclosure-indicator-foreground);
     content: '';
-    transform: rotate(45deg);
+    /* Center the two painted sides, not the empty square, on the rotation axis. */
+    transform: rotate(45deg) translate(-25%, -25%);
     transition:
       color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       transform var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing);
@@ -115,13 +148,21 @@
   :is(.ui-disclosure, .neoverse-prose details)[open]
     > :is(.ui-disclosure__summary, summary)::after {
     color: var(--neoverse-disclosure-active-indicator-foreground);
-    transform: rotate(225deg);
+    transform: rotate(225deg) translate(-25%, -25%);
   }
 
   .ui-disclosure__content {
     padding: var(--neoverse-disclosure-content-gap)
       var(--neoverse-disclosure-content-padding-inline)
       var(--neoverse-disclosure-content-padding-block-end);
+  }
+
+  .neoverse-prose .ui-disclosure__content > :first-child {
+    margin-block-start: 0;
+  }
+
+  .neoverse-prose .ui-disclosure__content > :last-child {
+    margin-block-end: 0;
   }
 
   .neoverse-prose details:not(.ui-disclosure) > :not(summary) {
@@ -226,10 +267,6 @@
       --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
     }
 
-    :is(.ui-disclosure, .neoverse-prose details)[open] > summary {
-      background: var(--neoverse-material-solid-group);
-    }
-
     @media (forced-colors: active) {
       :where(:scope, :scope *):is(.ui-disclosure, .neoverse-prose details) {
         background: Canvas;
@@ -264,10 +301,6 @@
 
     :where(:scope, :scope *):is(.ui-disclosure__summary, .neoverse-prose summary) {
       --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
-    }
-
-    :is(.ui-disclosure, .neoverse-prose details)[open] > summary {
-      background: var(--neoverse-material-frosted-group-nested-fill);
     }
 
     @media (prefers-reduced-transparency: reduce) {

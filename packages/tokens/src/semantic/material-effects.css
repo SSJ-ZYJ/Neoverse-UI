@@ -98,8 +98,9 @@
     --neoverse-form-control-focus-background: var(--neoverse-form-control-background);
     --neoverse-form-control-disabled-background: var(--neoverse-surface-inset-fill);
     --neoverse-form-control-readonly-background: var(--neoverse-surface-inset-fill);
-    --neoverse-form-control-filter: var(--neoverse-surface-inset-filter)
+    --neoverse-glass-field-filter: var(--neoverse-surface-inset-filter)
       var(--neoverse-glass-field-tone,);
+    --neoverse-form-control-filter: var(--neoverse-glass-field-filter);
     --neoverse-glass-switch-rest-fill: color-mix(
       in srgb,
       var(--neoverse-surface-inset-rest-background),
@@ -114,11 +115,15 @@
       --neoverse-reading-plate-glass-fill,
       var(--neoverse-surface-inset-fill)
     );
-    --neoverse-disclosure-fill: var(--neoverse-reading-plate-fill);
-    --neoverse-disclosure-hover-fill: var(--neoverse-reading-plate-fill);
-    --neoverse-disclosure-open-fill: var(--neoverse-reading-plate-fill);
-    --neoverse-disclosure-open-hover-fill: var(--neoverse-reading-plate-fill);
-    --neoverse-disclosure-filter: var(--neoverse-glass-readable-filter);
+    /* Interactive insets preserve dark backdrop detail instead of dimming it like prose. */
+    --neoverse-disclosure-fill: var(
+      --neoverse-glass-field-fill,
+      var(--neoverse-surface-inset-fill)
+    );
+    --neoverse-disclosure-hover-fill: var(--neoverse-disclosure-fill);
+    --neoverse-disclosure-open-fill: var(--neoverse-disclosure-fill);
+    --neoverse-disclosure-open-hover-fill: var(--neoverse-disclosure-fill);
+    --neoverse-disclosure-filter: var(--neoverse-glass-field-filter);
     --neoverse-surface-inset-header-background: var(--neoverse-surface-inset-fill);
     /* A readable glass tint for compact chrome above a modal scrim. */
     --neoverse-glass-readable-chrome-fill: color-mix(

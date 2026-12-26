@@ -472,9 +472,9 @@ and their TypeScript exports are removed. Customize the selected Aurora Glass ti
 material and `--neoverse-control-surface-*` for grouping geometry instead.
 The `inset` preset on Surface and Card keeps the Light-tier filter and soft
 inset shadow. A translucent, theme-aware fill separates it from the canvas
-without a border. In Dark Glass, top-level prose quotes, code blocks, and
-disclosures use a blue-gray reading tint at the same Light-tier fill opacity
-as Light. Glass quotes and code blocks keep the Light-tier blur, optional
+without a border. In Dark Glass, top-level prose quotes and code blocks use a
+blue-gray reading tint. Interactive disclosures use the field tint instead,
+retaining the same Light-tier fill opacity and blur. Glass quotes and code blocks keep the Light-tier blur, optional
 optical edge renderer, and CSS fallback. All three materials identify the outer quote with an
 inset rounded vertical rail inside the card and body-sized secondary prose text,
 avoiding curved leading borders on rounded corners. Nested quotes share their
@@ -606,8 +606,9 @@ earlier; `notification` and `duration` zero keep any Toast open.
 Disclosure hover and open state change only the summary chevron color.
 Pressing adds no separate color or shadow. Hover requires a hover-capable
 pointer; hovering expanded content does not affect the chevron. Keyboard focus
-remains visible. Glass panels keep their translucent reading plate and
-Light-tier backdrop blur: WebGL paints the rim and CSS paints the ambient shadow.
+remains visible. Dark Glass disclosures preserve dark backdrop changes and
+limit bright backgrounds like input fields, so the panel stays distinct on a
+plain canvas. WebGL paints the rim and CSS paints the ambient shadow.
 Without WebGL, including in browser top layers and on explicit CSS edge
 passes, the panel retains its directional inset catches. Vue, React and
 prose `details` share this treatment.

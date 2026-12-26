@@ -266,6 +266,10 @@ test.describe('component material integration', () => {
           element.setAttribute('data-neoverse-material', next);
         }, material);
 
+        await expect(disclosure.locator('summary')).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)',
+        );
         await expect(quote).toHaveCSS('font-size', '16px');
         await expect(nestedQuote).toHaveCSS('border-inline-start-width', '0px');
         await expect(nestedQuote).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -340,18 +344,21 @@ test.describe('component material integration', () => {
         } else {
           await expect(quote).toHaveCSS('border-inline-start-width', '0px');
           await expect(nestedQuote).toHaveCSS('--neoverse-glass-tier', '');
-          const fill = await disclosure.evaluate(
-            (element) => getComputedStyle(element).backgroundColor,
-          );
-          for (const surface of [quote, codeBlock]) {
-            await expect(surface).toHaveCSS('background-color', fill);
+          const fill = await quote.evaluate((element) => getComputedStyle(element).backgroundColor);
+          await expect(codeBlock).toHaveCSS('background-color', fill);
+          for (const surface of [quote, codeBlock, disclosure]) {
             await expect(surface).toHaveCSS('backdrop-filter', /blur\(12px\)/);
             await expect(surface).toHaveCSS('--neoverse-glass-tier', 'subtle');
           }
           const tableCell = table.getByRole('cell').first();
           if (theme === 'light') {
             await expect(tableCell).toHaveCSS('background-color', fill);
+            await expect(disclosure).toHaveCSS('background-color', fill);
           } else {
+            const [plate] = await page.evaluate(measureContrast, [
+              { fill: '[data-foundation-prose] details' },
+            ]);
+            expect(plate?.ratio).toBeGreaterThanOrEqual(1.2);
             const cellFill = await tableCell.evaluate(
               (node) => getComputedStyle(node).backgroundColor,
             );

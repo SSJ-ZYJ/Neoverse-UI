@@ -475,20 +475,23 @@ test('the Disclosure specimen uses the reading measure in the Design Lab', async
   await page.goto('/?theme=light&lang=en#data-display-disclosure', {
     waitUntil: 'domcontentloaded',
   });
-  const disclosure = page.locator('[data-design-lab-region="specimen"] .ui-disclosure');
+  const disclosure = page.locator(
+    '[data-design-lab-region="specimen"] .playground-stage__specimen-content .ui-disclosure',
+  );
   await expect(disclosure).toBeVisible();
-  const geometry = await page.evaluate(() => {
-    const stage = document.querySelector('.playground-stage__specimen-content');
-    const specimen = document.querySelector('[data-design-lab-region="specimen"] .ui-disclosure');
-    if (!(stage instanceof HTMLElement) || !(specimen instanceof HTMLElement)) {
-      throw new Error('The specimen stage is missing');
-    }
-    return {
-      stage: stage.getBoundingClientRect().width,
-      specimen: specimen.getBoundingClientRect().width,
-    };
-  });
-  expect(geometry.specimen).toBeGreaterThan(300);
+  expect((await disclosure.boundingBox())?.width).toBeGreaterThan(300);
+  await expect(disclosure).toHaveCSS('height', '40px');
+});
+
+test('article disclosures do not double the paragraph spacing', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?theme=light&lang=en#composition-reading');
+  const disclosure = page.locator('[data-reading-disclosure]');
+  await disclosure.locator('summary').press('Enter');
+  const paragraph = disclosure.locator('p');
+  await expect(paragraph).toBeVisible();
+  await expect(paragraph).toHaveCSS('margin-block-start', '0px');
+  await expect(paragraph).toHaveCSS('margin-block-end', '0px');
 });
 
 test('Code Block switches languages beside the existing fenced examples in the shell and frame', async ({
