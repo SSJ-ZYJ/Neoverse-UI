@@ -15,6 +15,7 @@ const SurfaceAndOverlaySection = lazy(() => import('./SurfaceAndOverlaySection')
 const FormContractSection = lazy(() => import('./FormContractSection'));
 const DataAndNavigationSection = lazy(() => import('./DataAndNavigationSection'));
 const ParityFixturesSection = lazy(() => import('./ParityFixturesSection'));
+const ProjectDataSection = lazy(() => import('./ProjectDataSection'));
 const ContractOnlySection = lazy(() => import('./ContractOnlySection'));
 const ExpansionSection = lazy(() => import('./ExpansionSection'));
 const PhaseCSection = lazy(() => import('./PhaseCSection'));
@@ -91,6 +92,7 @@ export default function ReactFixtureApp({
           onIncrement={incrementCount}
         />
         <ParityFixturesSection locale={locale} contractMode={contractMode} copy={copy} />
+        <ProjectDataSection locale={locale} />
         <ExpansionSection />
         <PhaseCSection />
         <ReadingSection />

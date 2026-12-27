@@ -97,7 +97,7 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 
 ## Components
 
-The current source exposes the same **78 components** in both frameworks:
+The current source exposes the same **81 components** in both frameworks:
 
 | Group | Components |
 | --- | --- |
@@ -108,7 +108,7 @@ The current source exposes the same **78 components** in both frameworks:
 | Forms | `UiField`, `UiInput`, `UiTextarea`, `UiSelect`, `UiCheckbox`, `UiRadioGroup`, `UiSwitch`, `UiNumberInput`, `UiSlider`, `UiInputGroup`, `UiOTPInput`, `UiCombobox`, `UiMultiSelect`, `UiDatePicker`, `UiTimePicker`, `UiSearchBox`, `UiFileUpload` |
 | Overlays | `UiPopover`, `UiDialog`, `UiDrawer`, `UiDropdownMenu`, `UiContextMenu`, `UiHoverCard`, `UiImagePreview`, `UiCommand`, `UiToast` |
 | Feedback | `UiBadge`, `UiStatusIndicator`, `UiNotice`, `UiTooltipSurface`, `UiSkeleton`, `UiProgress`, `UiSpinner`, `UiTag` |
-| Data | `UiTable`, `UiDisclosure`, `UiStatCard`, `UiTimeline`, `UiStepFlow`, `UiDivider`, `UiDataTable`, `UiTree`, `UiCarousel`, `UiEmptyState`, `UiAvatar`, `UiPagination` |
+| Data | `UiTable`, `UiDisclosure`, `UiDistribution`, `UiProfileCard`, `UiDetailList`, `UiStatCard`, `UiTimeline`, `UiStepFlow`, `UiDivider`, `UiDataTable`, `UiTree`, `UiCarousel`, `UiEmptyState`, `UiAvatar`, `UiPagination` |
 | Content | `UiProse`, `UiCodeBlock` |
 | Terminal | `UiTerminalSurface`, `UiTerminalTranscript`, `UiTerminalLine`, `UiTerminalPrompt`, `UiTerminalEcho` |
 | Scroll and presence | `UiScrollbar`, `UiScrollArea`, `UiPresence`, `UiReveal`, `UiStagger`, `UiCollapse` |

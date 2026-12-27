@@ -11,7 +11,24 @@ export {
   stepCarouselIndex,
 } from './components/display/carousel.js';
 export type { CodeBlockToken } from './components/display/content/code-block.js';
+export type {
+  DetailListAlign,
+  DetailListToken,
+  DetailListVariant,
+} from './components/display/data/detail-list.js';
+export {
+  type DistributionItem,
+  type DistributionToken,
+  type DistributionTone,
+  type DistributionVariant,
+  resolveDistribution,
+} from './components/display/data/distribution.js';
 export type { EmptyStateToken } from './components/display/empty-state.js';
+export type {
+  ProfileCardLayout,
+  ProfileCardToken,
+  ProfileCardTone,
+} from './components/display/profile-card.js';
 export type { ProgressToken } from './components/display/progress.js';
 export type { SpinnerToken } from './components/display/spinner.js';
 export type { TagToken } from './components/display/tag.js';

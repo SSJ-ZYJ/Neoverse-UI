@@ -1,0 +1,16 @@
+@layer neoverse.tokens {
+  :root {
+    --neoverse-distribution-ring-size: calc(2 * var(--neoverse-space-24));
+    --neoverse-distribution-marker-size: var(--neoverse-space-2);
+  }
+
+  :root,
+  :where(.ui-distribution) {
+    --neoverse-distribution-track: var(--neoverse-progress-track-background);
+    --neoverse-distribution-accent: var(--neoverse-color-accent-primary);
+    --neoverse-distribution-secondary: var(--neoverse-color-accent-secondary);
+    --neoverse-distribution-tertiary: var(--neoverse-color-accent-tertiary);
+    --neoverse-distribution-warning: var(--neoverse-progress-fill-warning);
+    --neoverse-distribution-neutral: var(--neoverse-color-text-muted);
+  }
+}

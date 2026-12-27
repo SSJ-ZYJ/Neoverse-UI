@@ -467,8 +467,8 @@ test.describe('surfaces', () => {
     await expect(adapter('Skeleton')).toHaveAttribute('aria-hidden', 'true');
     await expect(adapter('Timeline').locator('time')).toHaveAttribute('datetime', '2026');
     const statCard = adapter('StatCard');
-    await expect(statCard).toBeVisible();
-    await expect(statCard).not.toBeEmpty();
+    await expect(statCard.locator('dt svg')).toBeVisible();
+    await expect(statCard.locator('dt .ui-section-title')).toHaveCSS('align-items', 'center');
     await expect(adapter('StatusIndicator').first()).not.toBeEmpty();
   });
 
@@ -565,13 +565,13 @@ test.describe('surfaces', () => {
     await expect(track).toHaveAttribute('data-visible', 'false');
   });
 
-  test('Vue: stat card and notice keep their labels and actions', {
+  test('Vue: the metric label centers its icon alongside the text', {
     tag: '@desktop-baseline',
   }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#data-display-stat-card');
     const statCard = page.locator('#data-display-stat-card .ui-stat-card').first();
-    await expect(statCard).toBeVisible();
-    await expect(statCard).not.toBeEmpty();
+    await expect(statCard.locator('dt svg')).toBeVisible();
+    await expect(statCard.locator('dt .ui-section-title')).toHaveCSS('align-items', 'center');
   });
 
   test('nested control corners stay geometrically concentric with their owner', async ({

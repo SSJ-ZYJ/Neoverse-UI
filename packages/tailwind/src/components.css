@@ -33,11 +33,14 @@
 @import './components/surfaces/scroll-area.css';
 @import './components/display/empty-state.css';
 @import './components/display/avatar.css';
+@import './components/display/profile-card.css';
+@import './components/display/detail-list.css';
 @import './components/display/table.css';
 @import './components/display/disclosure.css';
 @import './components/display/stat-card.css';
 @import './components/display/timeline.css';
 @import './components/display/progress.css';
+@import './components/display/distribution.css';
 @import './components/display/spinner.css';
 @import './components/display/tag.css';
 @import './components/display/code-block.css';

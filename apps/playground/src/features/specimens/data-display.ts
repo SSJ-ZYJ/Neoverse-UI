@@ -20,6 +20,7 @@ import {
   localized,
   tabsVariantOptions,
 } from '../../content/playground-content';
+import LabIcon from '../workspace/LabIcon.vue';
 import { defineSpecimen } from './lab-specimen-config';
 import { shapeLabel, sizeLabel, sizeOptions, surfaceLabel, surfaceOptions } from './shared';
 
@@ -329,12 +330,27 @@ export const statCard = defineSpecimen<StatCardProps>()({
       surface: { kind: 'select', label: surfaceLabel, options: surfaceOptions },
     },
   },
-  render: ({ props, locale }) =>
-    h(UiStatCard, {
-      ...props,
-      label: localize(localized('Latency', '延迟'), locale),
-      value: 0,
-      unit: 'ms',
-      footnote: localize(localized('Native value, including zero', '支持原生数值，包括零'), locale),
-    }),
+  render: ({ props, locale }) => {
+    const label = localize(localized('Latency', '延迟'), locale);
+    return h(
+      UiStatCard,
+      {
+        ...props,
+        label,
+        value: 0,
+        unit: 'ms',
+        footnote: localize(
+          localized('Native value, including zero', '支持原生数值，包括零'),
+          locale,
+        ),
+      },
+      {
+        label: () =>
+          h('span', { class: 'ui-section-title ui-section-title--success' }, [
+            h(LabIcon, { name: 'activity' }),
+            label,
+          ]),
+      },
+    );
+  },
 });

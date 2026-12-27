@@ -1,0 +1,152 @@
+@layer components {
+  :is(.ui-profile-card, .ui-profile-avatar) {
+    --nv-profile-halo: var(--neoverse-profile-card-accent-halo);
+    --nv-profile-ink: var(--neoverse-color-text-primary);
+  }
+
+  :is(.ui-profile-card, .ui-profile-avatar)[data-tone='info'] {
+    --nv-profile-halo: var(--neoverse-profile-card-info-halo);
+    --nv-profile-ink: var(--neoverse-effect-label-info-foreground);
+  }
+
+  :is(.ui-profile-card, .ui-profile-avatar)[data-tone='success'] {
+    --nv-profile-halo: var(--neoverse-profile-card-success-halo);
+    --nv-profile-ink: var(--neoverse-effect-label-success-foreground);
+  }
+
+  :is(.ui-profile-card, .ui-profile-avatar)[data-tone='warning'] {
+    --nv-profile-halo: var(--neoverse-profile-card-warning-halo);
+    --nv-profile-ink: var(--neoverse-effect-label-warning-foreground);
+  }
+
+  :is(.ui-profile-card, .ui-profile-avatar)[data-tone='neutral'] {
+    --nv-profile-halo: var(--neoverse-profile-card-neutral-halo);
+    --nv-profile-ink: var(--neoverse-color-text-secondary);
+  }
+
+  .ui-profile-avatar {
+    --neoverse-avatar-fallback-foreground: var(--nv-profile-ink);
+    display: inline-flex;
+    flex: none;
+    padding: var(--neoverse-profile-card-halo-padding);
+    border-radius: var(--neoverse-radius-pill);
+    vertical-align: middle;
+  }
+
+  .ui-profile-card[data-layout] {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    place-content: center;
+    justify-items: start;
+    gap: var(--neoverse-profile-card-gap);
+    min-inline-size: 0;
+    padding: var(--neoverse-profile-card-padding);
+    overflow-wrap: anywhere;
+  }
+
+  @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+    .ui-profile-avatar {
+      background-color: var(--nv-profile-halo);
+    }
+
+    /* Paint behind the content without clipping the material's outer shadow. */
+    .ui-profile-card:not([data-surface='none'])::after {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background-image:
+        radial-gradient(ellipse at top right, var(--neoverse-profile-card-wash), transparent),
+        radial-gradient(ellipse at top left, var(--nv-profile-halo), transparent);
+    }
+  }
+
+  .ui-profile-card__body {
+    display: grid;
+    flex: 1 1 var(--nv-profile-body-basis, 16ch);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: inherit;
+    min-inline-size: 0;
+    gap: var(--neoverse-profile-card-body-gap);
+  }
+
+  .ui-profile-card__name,
+  .ui-profile-card__subtitle,
+  .ui-profile-card__description {
+    max-inline-size: 100%;
+    margin: 0;
+  }
+
+  .ui-profile-card__name {
+    font-size: var(--nv-profile-name-size, var(--neoverse-typography-title-lg-size));
+    font-weight: var(--neoverse-typography-title-lg-weight);
+    line-height: var(--neoverse-typography-title-lg-line-height);
+  }
+
+  .ui-profile-card__subtitle {
+    color: var(--neoverse-color-text-muted);
+    font-size: var(--neoverse-font-size-sm);
+  }
+
+  .ui-profile-card__description {
+    margin-block-start: var(--nv-profile-description-space, 0);
+    color: var(--neoverse-color-text-secondary);
+    line-height: var(--neoverse-line-height-relaxed);
+    text-wrap: pretty;
+  }
+
+  .ui-profile-card__status,
+  .ui-profile-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--neoverse-profile-card-body-gap);
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  :is(.ui-profile-card__status, .ui-profile-card__actions) > * {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  :is(.ui-profile-card__status, .ui-profile-card__actions):empty {
+    display: none;
+  }
+
+  /* A full-line body puts the avatar and the actions on separate centered lines. */
+  .ui-profile-card[data-layout='column'] {
+    --nv-profile-body-basis: 100%;
+    --nv-profile-name-size: var(--neoverse-profile-card-column-name-size);
+    --nv-profile-description-space: var(--neoverse-profile-card-body-gap);
+    --neoverse-avatar-size-lg: var(--neoverse-profile-card-column-avatar-size);
+    --neoverse-avatar-font-size: var(--neoverse-typography-title-lg-size);
+    justify-items: center;
+    text-align: center;
+  }
+
+  @container nv-layout (min-inline-size: 56rem) {
+    .ui-profile-card[data-layout='responsive'] {
+      --nv-profile-body-basis: 100%;
+      --nv-profile-name-size: var(--neoverse-profile-card-column-name-size);
+      --nv-profile-description-space: var(--neoverse-profile-card-body-gap);
+      --neoverse-avatar-size-lg: var(--neoverse-profile-card-column-avatar-size);
+      --neoverse-avatar-font-size: var(--neoverse-typography-title-lg-size);
+      justify-items: center;
+      text-align: center;
+    }
+  }
+
+  @media (max-width: --theme(--breakpoint-sm)) {
+    .ui-profile-card[data-layout] {
+      gap: var(--neoverse-space-3);
+      padding: var(--neoverse-space-4);
+    }
+  }
+}

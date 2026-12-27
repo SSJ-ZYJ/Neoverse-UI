@@ -13,6 +13,7 @@ export * from './layout';
 export * from './materials';
 export * from './motion';
 export * from './phase-c';
+export * from './project-data';
 export * from './reading';
 export * from './selection';
 export * from './status';

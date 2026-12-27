@@ -532,6 +532,25 @@
       "props": ["label", "value", "unit", "trend", "footnote", "surface"]
     },
     {
+      "name": "UiDistribution",
+      "vueType": "DistributionProps",
+      "reactType": "UiDistributionProps",
+      "props": ["items", "label", "variant"]
+    },
+    {
+      "name": "UiProfileCard",
+      "vueType": "ProfileCardProps",
+      "reactType": "UiProfileCardProps",
+      "props": ["name", "subtitle", "description", "src", "tone", "layout", "surface"],
+      "slots": { "status": "status", "actions": "actions" }
+    },
+    {
+      "name": "UiDetailList",
+      "vueType": "DetailListProps",
+      "reactType": "UiDetailListProps",
+      "props": ["variant", "align", "inset"]
+    },
+    {
       "name": "UiTimeline",
       "vueType": "TimelineProps",
       "reactType": "UiTimelineProps",
@@ -1004,6 +1023,12 @@
   ],
   "dataContracts": [
     {
+      "name": "DistributionItem",
+      "vueType": "DistributionItem",
+      "reactType": "DistributionItem",
+      "props": ["id", "label", "value", "tone"]
+    },
+    {
       "name": "FieldControlAttrs",
       "vueType": "FieldControlAttrs",
       "reactType": "UiFieldControlAttrs",
@@ -1111,6 +1136,42 @@
     }
   ],
   "literalUnions": [
+    {
+      "name": "DistributionTone",
+      "vueType": "DistributionTone",
+      "reactType": "DistributionTone",
+      "tokenType": "DistributionTone"
+    },
+    {
+      "name": "DistributionVariant",
+      "vueType": "DistributionVariant",
+      "reactType": "DistributionVariant",
+      "tokenType": "DistributionVariant"
+    },
+    {
+      "name": "ProfileCardTone",
+      "vueType": "ProfileCardTone",
+      "reactType": "ProfileCardTone",
+      "tokenType": "ProfileCardTone"
+    },
+    {
+      "name": "ProfileCardLayout",
+      "vueType": "ProfileCardLayout",
+      "reactType": "ProfileCardLayout",
+      "tokenType": "ProfileCardLayout"
+    },
+    {
+      "name": "DetailListAlign",
+      "vueType": "DetailListAlign",
+      "reactType": "DetailListAlign",
+      "tokenType": "DetailListAlign"
+    },
+    {
+      "name": "DetailListVariant",
+      "vueType": "DetailListVariant",
+      "reactType": "DetailListVariant",
+      "tokenType": "DetailListVariant"
+    },
     {
       "name": "ButtonVariant",
       "vueType": "ButtonVariant",

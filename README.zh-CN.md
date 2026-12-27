@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: b55aa4dcbf412ac87c0b90b8434a0f54833ff603eb179736708ed71795cc5fd9 -->
+<!-- Source-SHA256: 8d6da19bfc0b4e360dd9064f49cb7d239e55c60126c83dc729f3bb9a9691b2e0 -->
 
 ## 设计语言
 
@@ -100,7 +100,7 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 
 ## 组件
 
-当前源码在 Vue 与 React 中都提供相同的 **78 个组件**：
+当前源码在 Vue 与 React 中都提供相同的 **81 个组件**：
 
 | 分组 | 组件 |
 | --- | --- |
@@ -111,7 +111,7 @@ import { UiButton, UiCard, UiField, UiInput } from '@neoverse-ui/react';
 | 表单 | `UiField`、`UiInput`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiTimePicker`、`UiSearchBox`、`UiFileUpload` |
 | 浮层 | `UiPopover`、`UiDialog`、`UiDrawer`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiToast` |
 | 反馈 | `UiBadge`、`UiStatusIndicator`、`UiNotice`、`UiTooltipSurface`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag` |
-| 数据 | `UiTable`、`UiDisclosure`、`UiStatCard`、`UiTimeline`、`UiStepFlow`、`UiDivider`、`UiDataTable`、`UiTree`、`UiCarousel`、`UiEmptyState`、`UiAvatar`、`UiPagination` |
+| 数据 | `UiTable`、`UiDisclosure`、`UiDistribution`、`UiProfileCard`、`UiDetailList`、`UiStatCard`、`UiTimeline`、`UiStepFlow`、`UiDivider`、`UiDataTable`、`UiTree`、`UiCarousel`、`UiEmptyState`、`UiAvatar`、`UiPagination` |
 | 内容 | `UiProse`、`UiCodeBlock` |
 | 终端 | `UiTerminalSurface`、`UiTerminalTranscript`、`UiTerminalLine`、`UiTerminalPrompt`、`UiTerminalEcho` |
 | 滚动与出入场 | `UiScrollbar`、`UiScrollArea`、`UiPresence`、`UiReveal`、`UiStagger`、`UiCollapse` |

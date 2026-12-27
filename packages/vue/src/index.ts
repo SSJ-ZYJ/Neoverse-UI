@@ -1,9 +1,16 @@
 export { scrollbarCriticalCss } from '@neoverse-ui/overlay-runtime';
 export {
+  type DetailListAlign,
+  type DetailListVariant,
+  type DistributionItem,
+  type DistributionTone,
+  type DistributionVariant,
   type GlassTier,
   getSurfaceClass,
   isGlassSurface,
   type Material,
+  type ProfileCardLayout,
+  type ProfileCardTone,
   type SurfaceRole,
   type TableOfContentsAppearance,
 } from '@neoverse-ui/tokens';
@@ -25,10 +32,13 @@ export { default as UiBadge } from './components/display/UiBadge.vue';
 export { default as UiCarousel } from './components/display/UiCarousel.vue';
 export { default as UiCodeBlock } from './components/display/UiCodeBlock.vue';
 export { default as UiDataTable } from './components/display/UiDataTable.vue';
+export { default as UiDetailList } from './components/display/UiDetailList.vue';
 export { default as UiDisclosure } from './components/display/UiDisclosure.vue';
+export { default as UiDistribution } from './components/display/UiDistribution.vue';
 export { default as UiDivider } from './components/display/UiDivider.vue';
 export { default as UiEmptyState } from './components/display/UiEmptyState.vue';
 export { default as UiNotice } from './components/display/UiNotice.vue';
+export { default as UiProfileCard } from './components/display/UiProfileCard.vue';
 export { default as UiProgress } from './components/display/UiProgress.vue';
 export { default as UiProse } from './components/display/UiProse.vue';
 export { default as UiSkeleton } from './components/display/UiSkeleton.vue';
@@ -171,10 +181,12 @@ export type {
   DataTableProps,
   DataTableSortDirection,
   DatePickerProps,
+  DetailListProps,
   DialogProps,
   DialogRole,
   DialogSize,
   DisclosureProps,
+  DistributionProps,
   DividerAlign,
   DividerOrientation,
   DividerProps,
@@ -213,6 +225,7 @@ export type {
   PaginationProps,
   PopoverProps,
   PresenceProps,
+  ProfileCardProps,
   ProgressProps,
   ProgressTone,
   ProgressVariant,

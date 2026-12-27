@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-08785883",
+  "kind": "new-component",
+  "target": "UiProfileCard",
+  "summary": "可组合的响应式身份卡",
+  "expected": "复用头像与卡片材质，提供名称、副标题、简介、状态与独立操作区域",
+  "acceptanceCriteria": [
+    "可在横排和竖排布局切换，长名称和可选内容不会溢出",
+    "背景使用主题色而不覆盖头像与操作，支持减少透明度"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/account/AccountIdentity.vue",
+      "framework": "vue",
+      "scenario": "概览和移动设置页在不同容器展示身份及进入个人资料的链接"
+    }
+  ],
+  "createdAt": "2026-12-27T09:32:00.057Z",
+  "updatedAt": "2026-12-27T09:46:29.474Z",
+  "resolution": "Vue 与 React 提供 UiProfileCard 及 ui-profile-avatar，状态与操作独立。两端单测与 Design Lab 浏览器用例验证 56rem 切换、键盘和点击范围；在 XCA-Portal 隔离副本验证个人中心、五种头像预览、长名称和简介、减少透明度及强制颜色，Nuxt 构建和类型检查通过。"
+}

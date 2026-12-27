@@ -52,12 +52,15 @@ React 的原生事件名称、`className`、`htmlFor` 和 ref 遵循 React 约�
 - `UiBreadcrumb`：Vue 的 `#separator="{ index }"` 对应 React 的 `renderSeparator({ index })`。索引是分隔符后方条目的从零开始的索引。未提供渲染函数时使用 `separator`；函数返回 `null` 时保留位置，不渲染分隔符内容。
 - `UiTableOfContents`：两端共用 `appearance`，提供 `rail`（默认，简约无竖线目录，保留既有取值）、`bulleted`（用实心和空心圆点区分层级）、`numbered`（显示条目序号）。三种样式均保留层级缩进、原生锚点和 `aria-current="location"`。当前项随滚动更新，Vue 使用 `update:activeId`，React 使用 `onActiveChange`。
 - `UiPresence` 和 `UiNotice` 的 `as` 接受标签名。`UiDock` 和 `UiControlSurface` 也可使用自定义组件；组件须把收到的属性和内容转交给根元素。
+- `UiProfileCard` 的 `#status`、`#actions` 对应 React 的 `status`、`actions`。卡片本身不是链接，操作只由传入的按钮或链接触发。
+- `UiDetailList` 的默认插槽和 React 的 `children` 接受原生 `div` 分组，每组包含 `dt` 与 `dd`，可传入状态、链接或按钮。
+- `UiDistribution` 共用 `DistributionItem`。互斥分类用 `ring` 显示合计和占比；可重叠分类用 `bars` 比较相对最大值，不显示合计。两种图都保留分类名称和原始数值。
 
 ## 本次补齐
 
 - 导航：`UiControlSurface`、`UiNavigationItem`、`UiSegmentedControl`。两种适配器的 `UiDock` 都是横向导航，支持 `shape="rounded"` 和 `shape="pill"`，默认启用 `navigationIndicator`。`layout="inline"` 默认将图标放在文字旁，`layout="stacked"` 让各项等宽，图标在上、文字在下，选中底板省略短线。图标使用 `UiNavigationItem` 的 Vue `icon` 插槽或 React `icon` 属性。纵向导航使用 `UiSidebar`。
 - 反馈：`UiBadge`、`UiStatusIndicator`、`UiTooltipSurface`、`UiSkeleton`。
-- 数据展示：`UiStatCard`、`UiTimeline`、`UiStepFlow`。
+- 数据展示：`UiStatCard`、`UiDistribution`、`UiProfileCard`、`UiDetailList`、`UiTimeline`、`UiStepFlow`。
 - 终端：`UiTerminalSurface`、`UiTerminalTranscript`、`UiTerminalLine`、`UiTerminalPrompt`、`UiTerminalEcho`。Echo 使用共享提示符分段渲染器，历史为可选择的纯文本，不产生输入框或 Tab 停靠点。
 - 页面滚动：`UiScrollbar`，包含拖拽、轨道定位、自动隐藏和卸载清理。
 - Vue 公开导出已有的 `SkeletonVariant` 类型。

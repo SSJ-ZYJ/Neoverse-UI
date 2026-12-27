@@ -1141,6 +1141,66 @@
       }
     },
     {
+      "name": "UiDistribution",
+      "material": ["inherited", "status"],
+      "track": "consumer-driven",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/parity/parity.spec.ts", "docs/architecture/framework-parity.md"],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
+      "name": "UiProfileCard",
+      "material": ["raised", "group"],
+      "track": "consumer-driven",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/parity/parity.spec.ts", "docs/architecture/framework-parity.md"],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
+      "name": "UiDetailList",
+      "material": ["inherited", "inset"],
+      "track": "consumer-driven",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/parity/parity.spec.ts", "docs/architecture/framework-parity.md"],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
       "name": "UiStatCard",
       "material": ["raised"],
       "track": "consumer-driven",

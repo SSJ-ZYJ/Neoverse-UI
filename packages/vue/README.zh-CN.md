@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/vue/README.md -->
-<!-- Source-SHA256: 8f88c30713733f8db42ba2ca3c14942d94e5ae70060de630df2a4c5769613d39 -->
+<!-- Source-SHA256: 7daf429d3797fae2db6a43d9000496190cd123738ee8816d657d2cb5a14aac1b -->
 
 Neoverse-UI 设计系统的 Vue 3 组件，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.zh-CN.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -35,7 +35,7 @@ Nuxt 4.7 配合 Vite 8.4 时，从 `@neoverse-ui/vue/vite` 导入 `neoverseUi`�
 
 ## 公开组件
 
-`UiButton`、`UiIconButton`、`UiAction`、`UiBreadcrumb`、`UiNavigationItem`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiControlSurface`、`UiDock`、`UiSurface`、`UiCard`、`UiProse`、`UiCodeBlock`、`UiInput`、`UiSearchBox`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiField`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiTimePicker`、`UiFileUpload`、`UiPopover`、`UiDialog`、`UiDrawer`、`UiToast`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiTable`、`UiDisclosure`、`UiTabs`、`UiAvatar`、`UiPagination`、`UiEmptyState`、`UiBadge`、`UiStatusIndicator`、`UiNotice`、`UiTooltipSurface`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag`、`UiDivider`、`UiDataTable`、`UiTree`、`UiCarousel`、`UiScrollbar`、`UiScrollArea`、`UiPresence`、`UiReveal`、`UiStagger`、`UiCollapse`、`UiGrid`、`UiGridItem`、`UiSplitPane`、`UiStack`、`UiContainer`、`UiAppShell`、`UiTerminalSurface`、`UiTerminalLine`、`UiTerminalTranscript`、`UiTerminalPrompt`、`UiTerminalEcho`、`UiStatCard`、`UiTimeline` 与 `UiStepFlow` 从包根导出。
+`UiButton`、`UiIconButton`、`UiAction`、`UiBreadcrumb`、`UiNavigationItem`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiControlSurface`、`UiDock`、`UiSurface`、`UiCard`、`UiProse`、`UiCodeBlock`、`UiInput`、`UiSearchBox`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiField`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiTimePicker`、`UiFileUpload`、`UiPopover`、`UiDialog`、`UiDrawer`、`UiToast`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiTable`、`UiDisclosure`、`UiTabs`、`UiAvatar`、`UiPagination`、`UiEmptyState`、`UiBadge`、`UiStatusIndicator`、`UiNotice`、`UiTooltipSurface`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag`、`UiDivider`、`UiDataTable`、`UiTree`、`UiCarousel`、`UiScrollbar`、`UiScrollArea`、`UiPresence`、`UiReveal`、`UiStagger`、`UiCollapse`、`UiGrid`、`UiGridItem`、`UiSplitPane`、`UiStack`、`UiContainer`、`UiAppShell`、`UiTerminalSurface`、`UiTerminalLine`、`UiTerminalTranscript`、`UiTerminalPrompt`、`UiTerminalEcho`、`UiDistribution`、`UiProfileCard`、`UiDetailList`、`UiStatCard`、`UiTimeline` 与 `UiStepFlow` 从包根导出。
 
 `UiTimePicker` 通过 `v-model` 绑定 24 小时制时间字符串。详见[时间输入](../../docs/zh-CN/architecture/form-control-contract.md#时间输入)。
 
@@ -85,6 +85,9 @@ const steps: readonly StepFlowItem[] = [
 ```
 
 - `UiStatCard` 使用 `UiSurface`（默认 `surface="auto"`）与原生定义列表。`value` 是字符串或数字，包含零值。`unit`、`trend` 与 `footnote` 是可选文本；`label`、`value`、`trend` 与 `footnote` 具名插槽可定制内容。趋势含义、格式与本地化归消费项目负责。`.ui-stat-grid` 在可用宽度内适配两到四张卡片，并在狭窄容器中堆叠。
+- `UiDistribution`：传入 `label` 和 `items`，每项有唯一 `id`、`label`、非负 `value` 与可选 `tone`。默认环图显示合计，所有值为零时显示空环。分类可重叠时，用 `variant="bars"` 以最大值为基准比较，不求和。
+- `UiProfileCard`：传入 `name` 和可选的 `src`、`subtitle`、`description`、`tone`。用 `#status` 与 `#actions` 插槽分别放置状态和操作。`layout` 可选 `row`（默认）、`column` 或 `responsive`；后者在 `nv-layout` 容器达到 `lg` 时改为竖排。给头像外层加 `ui-profile-avatar` 和对应的 `data-tone` 可单独预览同款头像。
+- `UiDetailList`：默认插槽内每个 `div` 放一组 `dt` 和 `dd`。行布局可用 `align="center"` 对齐控件，也可用 `variant="grid"` 自动分列。`inset` 添加内嵌底色。将 `ui-section-title` 用于带前置 SVG 的原生标题，按需追加 `ui-section-title--success` 或 `ui-section-title--neutral`。
 - `UiTimeline` 是垂直有序列表；条目要求稳定唯一的 `id` 与 `title`，可选 `description`、`time` 与机器可读的 `dateTime`。`#item="{ item, index }"` 插槽替换主体，但不替换列表或装饰轴。不导出水平变体。
 - `UiStepFlow` 是静态有序列表，不是步骤控制器。条目要求稳定唯一的 `id` 与 `title`，可选 `description`、`status`（`pending`、`current`、`complete`）与本地化 `statusLabel`。推进由消费项目负责，并且最多把一个条目标记为 current。Current 条目暴露 `aria-current="step"`；状态形状彼此不同，并在提供时用 `statusLabel` 作为无障碍名称。`#item="{ item, index }"` 与 `#status="{ item, index }"` 定制主体与本地化状态。低于 48rem 的容器使用垂直步骤；更宽的容器使用等宽水平布局。
 - 字符串 prop 按文本渲染，绝不作为 HTML。三个组件都复用既有主题/排版 Tokens，不引入动效。它们是 Consumer Driven 组件，Vue 与 React 适配器均已提供并有发布级视觉覆盖；详见[组件矩阵](../../docs/architecture/component-contract-matrix.md)。

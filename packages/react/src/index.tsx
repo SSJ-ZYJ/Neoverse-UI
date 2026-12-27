@@ -1,10 +1,17 @@
 export { scrollbarCriticalCss } from '@neoverse-ui/overlay-runtime';
 export {
   type ControlSurfacePreset,
+  type DetailListAlign,
+  type DetailListVariant,
+  type DistributionItem,
+  type DistributionTone,
+  type DistributionVariant,
   type GlassTier,
   getSurfaceClass,
   isGlassSurface,
   type Material,
+  type ProfileCardLayout,
+  type ProfileCardTone,
   type SurfacePreset,
   type SurfaceRole,
   type TableOfContentsAppearance,
@@ -51,7 +58,9 @@ export {
   type UiDataTableColumn,
   type UiDataTableProps,
 } from './components/display/data-table.js';
+export { UiDetailList, type UiDetailListProps } from './components/display/detail-list.js';
 export { UiDisclosure, type UiDisclosureProps } from './components/display/disclosure.js';
+export { UiDistribution, type UiDistributionProps } from './components/display/distribution.js';
 export {
   type DividerAlign,
   type DividerOrientation,
@@ -61,6 +70,7 @@ export {
 } from './components/display/divider.js';
 export { UiEmptyState, type UiEmptyStateProps } from './components/display/empty-state.js';
 export { type NoticeVariant, UiNotice, type UiNoticeProps } from './components/display/notice.js';
+export { UiProfileCard, type UiProfileCardProps } from './components/display/profile-card.js';
 export {
   type ProgressSize,
   type ProgressTone,

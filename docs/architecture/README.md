@@ -169,6 +169,9 @@ UiTerminalTranscript
 UiTerminalPrompt
 UiTerminalEcho
 UiStatCard
+UiDistribution
+UiProfileCard
+UiDetailList
 UiTimeline
 UiStepFlow
 ```
@@ -188,6 +191,14 @@ and moving plate. A hidden plate does not extend the scroll range.
 radius and padding. Button, Card, ControlSurface, SegmentedControl, and Dock
 default to `surface="auto"`; see their [shared recipes](material-standards.md#solid-material).
 
+`UiProfileCard` places custom status and actions beside profile text. In `responsive`
+mode it switches to a portrait layout at the `lg` layout container breakpoint.
+Use `ui-profile-avatar` with `data-tone` for a matching avatar preview.
+`UiDetailList` accepts native term/value groups in rows or a grid. Apply
+`ui-section-title` to the heading itself to give a leading SVG an icon plate;
+`ui-section-title--success` and `ui-section-title--neutral` change its tone
+without changing the heading level. `UiDistribution` renders named counts
+as a ring for parts of one total or bars for overlapping categories.
 `UiTable` updates row highlights immediately when a pointer crosses rows.
 Data can wrap in a narrow column. Place a compact `UiButton` or `UiAction`
 directly in a cell to keep its label on one line.

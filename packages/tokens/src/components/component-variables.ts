@@ -6,8 +6,11 @@ import { codeBlockCssVariables } from './display/content/code-block.js';
 import { disclosureCssVariables } from './display/content/disclosure.js';
 import { proseCssVariables } from './display/content/prose.js';
 import { dataTableCssVariables } from './display/data/data-table.js';
+import { detailListCssVariables } from './display/data/detail-list.js';
+import { distributionCssVariables } from './display/data/distribution.js';
 import { tableCssVariables } from './display/data/table.js';
 import { emptyStateCssVariables } from './display/empty-state.js';
+import { profileCardCssVariables } from './display/profile-card.js';
 import { progressCssVariables } from './display/progress.js';
 import { spinnerCssVariables } from './display/spinner.js';
 import { tagCssVariables } from './display/tag.js';
@@ -65,6 +68,7 @@ export const componentCssVariables = {
   overlay: overlayCssVariables,
   tabs: tabsCssVariables,
   avatar: avatarCssVariables,
+  profileCard: profileCardCssVariables,
   pagination: paginationCssVariables,
   emptyState: emptyStateCssVariables,
   dialog: dialogCssVariables,
@@ -93,6 +97,8 @@ export const componentCssVariables = {
   sidebar: sidebarCssVariables,
   scrollArea: scrollAreaCssVariables,
   dataTable: dataTableCssVariables,
+  detailList: detailListCssVariables,
+  distribution: distributionCssVariables,
   datePicker: datePickerCssVariables,
   timePicker: timePickerCssVariables,
   imagePreview: imagePreviewCssVariables,

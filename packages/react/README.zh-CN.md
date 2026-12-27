@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/react/README.md -->
-<!-- Source-SHA256: bd9127db53c932fec025b117b62a0aafbb2a1cc7bcf2b32316e3768c764dac45 -->
+<!-- Source-SHA256: b848a63cc5415bb8809f960cda1f45812c5b650931f956e1b5c3de8c199ccaf0 -->
 
 Neoverse-UI 的 React 适配器，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -151,6 +151,9 @@ import { UiPresence } from '@neoverse-ui/react';
 - 使用 `useAnchoredTooltip()` 时，将 `triggerProps` 传给触发器，在 `activeTrigger` 有值时显示接收 `tooltipProps` 的 `UiTooltipSurface`。详见[提示表面](../../docs/zh-CN/architecture/overlay-contract.md#提示表面)。
 - `UiSkeleton`：`variant`（text/title/avatar/circle/rect）、`effect`（shimmer/pulse/none）、`width`、`height`、矩形 `radius` 与可选 `lines`（按所在排版 `1lh` 行盒高度生成单行或多行占位）。数值尺寸使用 CSS 像素。
 - `UiStatCard`：`label`、`value`、可选 `unit`、`trend`、`footnote` 与 `surface`；label/value/trend/footnote 接受 ReactNode 内容。
+- `UiDistribution`：传入 `label` 和 `items`，每项有唯一 `id`、`label`、非负 `value` 与可选 `tone`。默认环图显示合计，所有值为零时显示空环。分类可重叠时，用 `variant="bars"` 以最大值为基准比较，不求和。
+- `UiProfileCard`：传入 `name` 和可选的 `src`、`subtitle`、`description`、`tone`。用 `status` 与 `actions` 属性分别放置状态和操作。`layout` 可选 `row`（默认）、`column` 或 `responsive`；后者在 `nv-layout` 容器达到 `lg` 时改为竖排。给头像外层加 `ui-profile-avatar` 和对应的 `data-tone` 可单独预览同款头像。
+- `UiDetailList`：`children`内每个 `div` 放一组 `dt` 和 `dd`。行布局可用 `align="center"` 对齐控件，也可用 `variant="grid"` 自动分列。`inset` 添加内嵌底色。将 `ui-section-title` 用于带前置 SVG 的原生标题，按需追加 `ui-section-title--success` 或 `ui-section-title--neutral`。
 - `UiTimeline`：`items`、`ariaLabel` 与可选 `renderItem({ item, index })`。
 - `UiStepFlow`：`items` 带 pending/current/complete 状态、`ariaLabel`、`renderItem` 与 `renderStatus`。
 

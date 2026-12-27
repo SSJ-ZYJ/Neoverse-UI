@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-324B24C3",
+  "kind": "new-component",
+  "target": "UiDistribution",
+  "summary": "分类统计环图和横向条形比较",
+  "expected": "以一组带名称、数值和主题色的条目绘制占比或并列比较，同时保留可读数值",
+  "acceptanceCriteria": [
+    "环图汇总互斥分类；条形相对于最大值，不把重叠分类求和",
+    "零值、窄容器及两种主题下标签与数值可读"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/admin/OverviewScreen.vue",
+      "framework": "vue",
+      "scenario": "管理概览展示成员状态占比和允许重叠的部门人数"
+    }
+  ],
+  "createdAt": "2026-12-27T09:31:59.870Z",
+  "updatedAt": "2026-12-27T09:46:29.292Z",
+  "resolution": "Vue 与 React 共用 UiDistribution，环图保留按人数计算的分类占比，条形以最大值为基准。Tokens 与两端单测、Design Lab 桌面和移动端浏览器比例与零值用例通过。在 XCA-Portal 隔离副本的管理概览验证 209 账户、全零、10000:1 和可重叠部门计数，成员目录仍只统计有效和暂停成员。"
+}

@@ -33,6 +33,10 @@ Apply `.scrollbar-immersive` on `<html>` or a scroll container for the shared im
 
 `.neoverse-prose` covers semantic headings, nested lists, definition lists, inline code, quotations, tables and captions, disclosures, media, keyboard hints, marks, and abbreviation states. The six heading levels share one weight and line height, then step down through `--neoverse-prose-heading-h1-size` through `--neoverse-prose-heading-h6-size`, so Markdown headings never collide with the interface title roles. Bold, italic, bold italic, inline code, strikethrough and links render from the same layer; bold or deleted text nested in a link keeps the link color. It intentionally does not own line length. Pair it with semantic layout roles such as `max-w-reading` or `max-w-reading-wide` so typography and page composition remain independent.
 
+Use `.ui-section-title` on a native heading or a metric label. Its leading SVG gets an icon plate; `.ui-section-title--success` and `.ui-section-title--neutral` change the plate without turning the heading into a control. Keep a related action in its own button or link.
+
+For a profile preview, wrap `UiAvatar` in `.ui-profile-avatar` with the same `data-tone` as the card. Loading states can reuse `.ui-profile-card[data-layout]`, `.ui-profile-card__body`, `.ui-profile-card__name`, `.ui-profile-card__description` and `.ui-profile-card__actions` with skeletons instead of account data.
+
 ## Hover feedback
 
 Neoverse UI controls already provide feedback. Do not add a second wash to a built-in control. For a custom link or row, use one class on the interactive element itself. The theme, compiled bundle and Vue and React CSS entries already include these styles. Keep the destination, event handlers and accessible name on the original element.

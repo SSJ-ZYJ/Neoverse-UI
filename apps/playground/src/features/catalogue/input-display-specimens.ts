@@ -22,6 +22,30 @@ export const dataDisplayTopSpecimens = [
     kind: 'component',
   },
   {
+    id: 'data-display-profile-card',
+    preview: interactive.profileCard,
+    label: localized('Profile card', '个人资料卡'),
+    description: localized(
+      'Resize the workspace to switch between a row and a portrait. Follow and mute work independently.',
+      '调整工作区宽度，在横排与竖排之间切换。关注和静音可单独操作。',
+    ),
+    apiNames: ['UiProfileCard'],
+    tags: ['profile', 'avatar', 'identity', 'actions', 'responsive'],
+    kind: 'component',
+  },
+  {
+    id: 'data-display-detail-list',
+    preview: interactive.detailList,
+    label: localized('Detail list', '详情列表'),
+    description: localized(
+      'Expand the revision ID and compare how it wraps in rows and in a grid.',
+      '展开修订号，对比逐行布局和网格布局中的换行效果。',
+    ),
+    apiNames: ['UiDetailList'],
+    tags: ['details', 'description list', 'facts', 'grid', 'section title'],
+    kind: 'component',
+  },
+  {
     id: 'data-display-pagination',
     preview: components.pagination,
     label: localized('Pagination', '分页'),
@@ -43,6 +67,18 @@ export const dataDisplayTopSpecimens = [
     label: localized('Stat card', '指标卡'),
     apiNames: ['UiStatCard'],
     tags: ['data', 'metric', 'card', 'glass'],
+    kind: 'component',
+  },
+  {
+    id: 'data-display-distribution',
+    preview: interactive.distribution,
+    label: localized('Distribution', '数据分布'),
+    description: localized(
+      'The ring shows each share of the total. Bars compare counts with the largest group.',
+      '环图显示各组占总数的比例，条形图以数量最多的一组为基准。',
+    ),
+    apiNames: ['UiDistribution'],
+    tags: ['data', 'distribution', 'ring', 'chart', 'bars', 'counts'],
     kind: 'component',
   },
   {

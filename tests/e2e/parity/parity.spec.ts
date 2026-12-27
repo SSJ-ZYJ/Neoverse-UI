@@ -171,6 +171,174 @@ test.describe('parity', () => {
 });
 
 for (const adapter of adapters) {
+  test(`${adapter.name}: review counts keep their proportions and order across chart views`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(adapter.url('light', 'data-display-distribution'));
+    const chart = page.locator('dl[data-contract-reviews]');
+    const total = chart.locator('.ui-distribution__total');
+    const items = chart.locator('.ui-distribution__item');
+    const switchView = page.locator('[data-contract-review-view]');
+    const toggleCounts = page.locator('[data-contract-review-counts]');
+    await expect(total.locator('dd')).toHaveText('12');
+    await expect(chart).toHaveAttribute('aria-label', await total.locator('dt').innerText());
+    const labels = await items.locator('dt').allTextContents();
+    const counts = ['6', '2', '4', '0'];
+    await expect(items.locator('dd')).toHaveText(counts);
+    const portions = await chart.locator('svg circle').evaluateAll((segments) =>
+      segments.map((segment) => {
+        const length = (segment as SVGCircleElement).pathLength.baseVal;
+        const style = getComputedStyle(segment);
+        return [
+          (0 - Number.parseFloat(style.strokeDashoffset)) / length,
+          Number.parseFloat(style.strokeDasharray) / length,
+        ];
+      }),
+    );
+    expect(portions).toEqual([
+      [0, 1 / 2],
+      [1 / 2, 1 / 6],
+      [2 / 3, 1 / 3],
+    ]);
+    const ring = await total.boundingBox();
+    const first = await items.first().boundingBox();
+    if (!ring || !first) throw new Error('Missing review chart geometry');
+    const wide = await chart.evaluate((node) => node.clientWidth >= 24 * 16);
+    if (wide) expect(first.x).toBeGreaterThan(ring.x + ring.width);
+    else expect(first.y).toBeGreaterThan(ring.y + ring.height);
+
+    await switchView.click();
+    await expect(items.locator('dt')).toHaveText(labels);
+    await expect(items.locator('dd')).toHaveText(counts);
+    const fillPercentages = () =>
+      chart.locator('.ui-progress__track').evaluateAll((tracks) =>
+        tracks.map((track) => {
+          const fill = track.querySelector('.ui-progress__fill');
+          if (!fill) throw new Error('A review bar has no fill');
+          return Math.round(
+            (100 * fill.getBoundingClientRect().width) / track.getBoundingClientRect().width,
+          );
+        }),
+      );
+    await expect.poll(fillPercentages).toEqual([100, 33, 67, 0]);
+    await toggleCounts.click();
+    await expect.poll(fillPercentages).toEqual([0, 0, 0, 0]);
+    await switchView.click();
+    await expect(total.locator('dd')).toHaveText('0');
+    await expect(items.locator('dd')).toHaveText(['0', '0', '0', '0']);
+    await expect(chart.locator('svg circle')).toHaveCount(1);
+    await expect(chart.locator('svg circle')).toHaveCSS('stroke-dasharray', 'none');
+    await toggleCounts.click();
+    await expect(total.locator('dd')).toHaveText('12');
+  });
+
+  test(`${adapter.name}: profile actions remain independent as the container switches layout`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(adapter.url('light', 'data-display-profile-card'));
+    const scope = page.locator('[data-contract-profile-scope]');
+    const card = scope.locator('section[data-contract-profile]');
+    const heading = card.getByRole('heading', { level: 2 });
+    const follow = card.locator('[data-contract-profile-action="follow"]');
+    const mute = card.locator('[data-contract-profile-action="mute"]');
+    await expect(heading).toBeVisible();
+    await expect(card).toHaveAccessibleName(await heading.innerText());
+    await expect(card.getByRole('button')).toHaveCount(2);
+    await heading.click();
+    await expect(follow).toHaveAttribute('aria-pressed', 'false');
+    await expect(mute).toHaveAttribute('aria-pressed', 'false');
+    const gutter = await follow.evaluate((button) => {
+      const bounds = button.getBoundingClientRect();
+      const owner = button.closest('section');
+      if (!owner) throw new Error('Missing profile region');
+      return { x: 4, y: bounds.top + bounds.height / 2 - owner.getBoundingClientRect().top };
+    });
+    await card.click({ position: gutter });
+    await expect(follow).toHaveAttribute('aria-pressed', 'false');
+    await expect(mute).toHaveAttribute('aria-pressed', 'false');
+    await follow.click();
+    await expect(follow).toHaveAttribute('aria-pressed', 'true');
+    await expect(mute).toHaveAttribute('aria-pressed', 'false');
+    await follow.focus();
+    await page.keyboard.press('Tab');
+    await expect(mute).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(mute).toHaveAttribute('aria-pressed', 'true');
+    await expect(follow).toHaveAttribute('aria-pressed', 'true');
+
+    const layout = async (width: string) => {
+      await scope.evaluate((node, size) => node.style.setProperty('inline-size', size), width);
+      return card.evaluate((node) => {
+        const avatar = node.querySelector('.ui-profile-avatar')?.getBoundingClientRect();
+        const name = node.querySelector('h2')?.getBoundingClientRect();
+        if (!avatar || !name) throw new Error('Missing profile identity');
+        return {
+          row: name.left > avatar.right,
+          stacked: name.top > avatar.bottom,
+          centerOffset: Math.abs(name.left + name.width / 2 - avatar.left - avatar.width / 2),
+          size: avatar.width,
+          overflow: node.scrollWidth - node.clientWidth,
+        };
+      });
+    };
+    const row = await layout('895px');
+    expect(row.row).toBe(true);
+    const portrait = await layout('896px');
+    expect(portrait.stacked).toBe(true);
+    expect(portrait.centerOffset).toBeLessThan(1);
+    expect(portrait.size).toBeGreaterThan(row.size);
+    expect((await layout('16rem')).overflow).toBeLessThanOrEqual(1);
+    await expect(mute).toBeFocused();
+    await expect(mute).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test(`${adapter.name}: release details wrap a full revision without widening its action`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(adapter.url('light', 'data-display-detail-list'));
+    const list = page.locator('dl[data-contract-release]');
+    const heading = page.locator('section:has(> [data-contract-release]) > h2');
+    await expect(heading).toBeVisible();
+    await expect(list).toHaveAttribute('aria-label', await heading.innerText());
+    const icon = heading.locator('svg');
+    await expect(icon).toBeVisible();
+    const plate = await icon.evaluate((node) => {
+      const style = getComputedStyle(node);
+      const bounds = node.getBoundingClientRect();
+      return {
+        padding: Number.parseFloat(style.paddingLeft),
+        width: bounds.width,
+        height: bounds.height,
+      };
+    });
+    expect(plate.padding).toBeGreaterThan(0);
+    expect(plate.width).toBeCloseTo(plate.height, 0);
+    await expect(list.locator(':scope > div > dt + dd')).toHaveCount(3);
+    const button = list.getByRole('button');
+    const revision = list.locator('code');
+    await list.locator('dt').last().click();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await revision.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    const shortened = await revision.innerText();
+    await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(revision).toHaveText(/^[a-f0-9]{40}$/);
+    expect((await revision.innerText()).slice(0, 7)).toBe(shortened);
+    await list.evaluate((node) => node.style.setProperty('inline-size', '16rem'));
+    expect(await list.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(
+      1,
+    );
+    expect(await revision.evaluate((node) => node.getClientRects().length)).toBeGreaterThan(1);
+    await revision.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await button.press('Enter');
+    await expect(revision).toHaveText(shortened);
+  });
+
   test(`${adapter.name}: strict number drafts survive blur until corrected or reset`, {
     tag: '@desktop-baseline',
   }, async ({ page }) => {

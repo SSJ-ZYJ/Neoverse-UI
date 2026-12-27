@@ -276,6 +276,8 @@ const variantEdits = [
   ['status-feedback-toast', 'presentation', 'action'],
   ['status-feedback-tooltip', 'variant', 'accent'],
   ['data-display-avatar', 'size', 'lg'],
+  ['data-display-profile-card', 'layout', 'column'],
+  ['data-display-detail-list', 'variant', 'grid'],
   ['data-display-table', 'striped', false],
   ['data-display-stat-card', 'surface', 'solid'],
   ['materials-surface', 'surface', 'elevated'],

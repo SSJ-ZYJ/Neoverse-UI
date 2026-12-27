@@ -146,6 +146,9 @@ Set `variant="icon-label"` to show an option's icon beside its text when space p
 - Spread `useAnchoredTooltip()`'s `triggerProps` on the trigger and `tooltipProps` on `UiTooltipSurface` while `activeTrigger` is set. See [tooltip surface](../../docs/architecture/overlay-contract.md#tooltip-surface).
 - `UiSkeleton`: `variant` (text/title/avatar/circle/rect), `effect` (shimmer/pulse/none), `width`, `height`, rectangular `radius`, and optional `lines` for typography-matched `1lh` line-box placeholders. Numeric dimensions use CSS pixels.
 - `UiStatCard`: `label`, `value`, optional `unit`, `trend`, `footnote` and `surface`; label/value/trend/footnote accept ReactNode content.
+- `UiDistribution`: supply `label` and `items` with a unique `id`, a `label`, a nonnegative `value` and an optional `tone` per item. A ring shows the total, or an empty track when all values are zero. For overlapping categories, use `variant="bars"` to compare against the largest value without adding the counts.
+- `UiProfileCard`: supply `name` and optional `src`, `subtitle`, `description` and `tone`. Use the `status` and `actions` props for status and independent controls. Choose `row` (default), `column` or `responsive` for `layout`; the last switches to a column when the `nv-layout` container reaches `lg`. Wrap an avatar in `ui-profile-avatar` with the same `data-tone` for a standalone preview.
+- `UiDetailList`: pass a `div` with a `dt` and a `dd` for each pair. Use `align="center"` for rows with controls or `variant="grid"` for automatic columns. Set `inset` for a recessed background. Add `ui-section-title` to a heading with a leading SVG, optionally with `ui-section-title--success` or `ui-section-title--neutral`.
 - `UiTimeline`: `items`, `ariaLabel`, and optional `renderItem({ item, index })`.
 - `UiStepFlow`: `items` with pending/current/complete state, `ariaLabel`, `renderItem`, and `renderStatus`.
 

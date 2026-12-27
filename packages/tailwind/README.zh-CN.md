@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/tailwind/README.md -->
-<!-- Source-SHA256: f1259188fe13758f1e407cf5c37eb58dc6be75cb0fddf7fcaaab9daa90d2820d -->
+<!-- Source-SHA256: 749b55d4acecdb68b1bcf4e1d535b7d606d961c0eec56f87499219596e55f182 -->
 
 Neoverse-UI 的 Tailwind CSS v4 语义主题与组件样式。
 
@@ -35,6 +35,10 @@ bun add @neoverse-ui/tailwind
 在 `<html>` 或滚动容器上添加 `.scrollbar-immersive` 即可启用共享的沉浸式滚动条。轨道会通过 `--neoverse-scrollbar-immersive-track-margin` 沿滚动轴向内退让，避免滑块两端超出容器圆角（大圆角 `rounded-panel` 容器可按需覆写）。任何 `scrollbar-width` / `scrollbar-color` 回退声明都必须置于 `@supports not selector(::-webkit-scrollbar)` 之内，以免 Chromium 禁掉自定义滚动条伪元素。
 
 `.neoverse-prose` 覆盖语义标题、嵌套列表、定义列表、行内代码、引用、表格与题注、折叠内容、媒体、键盘提示、标记与缩写状态。六个标题层级共用同一字重与行高，字号依次由 `--neoverse-prose-heading-h1-size` 到 `--neoverse-prose-heading-h6-size` 控制，因此 Markdown 标题不会与界面标题角色混用。加粗、倾斜、加粗倾斜、行内代码、删除线与链接共用同一层样式；链接内的加粗或删除文本沿用链接颜色。它有意不负责行宽，应与 `max-w-reading` 或 `max-w-reading-wide` 等语义布局角色配合，使排版与页面构图保持独立。
+
+将 `.ui-section-title` 添加到原生标题或指标标签，前置 SVG 即可获得图标底色。`.ui-section-title--success` 和 `.ui-section-title--neutral` 只调整配色，不会让标题变为控件。相关操作使用独立的按钮或链接。
+
+预览头像时，用 `.ui-profile-avatar` 包裹 `UiAvatar`，并给外层指定与资料卡相同的 `data-tone`。加载时可用 `.ui-profile-card[data-layout]`、`.ui-profile-card__body`、`.ui-profile-card__name`、`.ui-profile-card__description` 和 `.ui-profile-card__actions` 布置骨架，无需传入账号信息。
 
 ## 悬停反馈
 

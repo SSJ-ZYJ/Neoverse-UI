@@ -140,7 +140,20 @@ export default function ParityFixturesSection({
       <UiTooltipSurface {...tooltipProps}>{activeTrigger?.dataset.hint}</UiTooltipSurface>
       <UiStatCard
         data-react-adapter="UiStatCard"
-        label={copy.count}
+        label={
+          <span className="ui-section-title ui-section-title--success">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M4 6h16M4 12h16M4 18h10" />
+            </svg>
+            {copy.count}
+          </span>
+        }
         value={lines.length}
         unit={text('lines', '行')}
         trend={copy.ready}
