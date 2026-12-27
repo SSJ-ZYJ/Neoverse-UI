@@ -1,5 +1,5 @@
 import { scrollbarCriticalCss } from '../../../packages/overlay-runtime/src/index';
-import { expect, test } from '../../support/e2e';
+import { adapters, expect, test, withPointerDrag } from '../../support/e2e';
 import { chooseOption, showInspector } from '../../support/playground';
 
 for (const adapter of ['Vue', 'React'] as const) {
@@ -201,6 +201,85 @@ for (const adapter of ['Vue', 'React'] as const) {
     await expect
       .poll(() => thumb.evaluate((element) => element.getBoundingClientRect().top))
       .toBeLessThan(before);
+  });
+}
+
+for (const adapter of adapters) {
+  test(`${adapter.name}: dialogs stop a document drag until the last dialog closes`, async ({
+    page,
+    hasTouch,
+  }) => {
+    await page.goto(adapter.url('light', 'overlays'));
+    const rail = page.locator('.ui-scrollbar');
+    const thumb = rail.locator('.ui-scrollbar__thumb');
+    const dialog = page.locator('dialog.ui-dialog[open]');
+    const root = page.locator('html');
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    const grip = async () => {
+      await page.keyboard.press('Shift');
+      await expect(rail).toHaveAttribute('data-visible', 'true');
+      const box = await thumb.boundingBox();
+      if (!box) throw new Error('The document thumb is missing');
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+    await expect(thumb).toBeAttached();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      window.scrollTo({ top: 100, behavior: 'instant' });
+    });
+    await expect.poll(scrollY).toBeGreaterThan(0);
+    const nativeHidden = await root.evaluate((el) => el.classList.contains('ui-scrollbar-target'));
+    await root.evaluate((el) => el.style.setProperty('scroll-behavior', 'smooth', 'important'));
+    const before = await scrollY();
+    await withPointerDrag(page, hasTouch, async (drag) => {
+      const start = await grip();
+      await drag.start(start);
+      await expect(rail).toHaveClass(/ui-scrollbar--dragging/);
+      // Open through the real trigger without releasing the captured pointer.
+      await page.locator('[data-dialog-open-details]').dispatchEvent('click');
+      await expect(dialog).toBeVisible();
+      await expect(rail).toBeHidden();
+      await expect(rail).toHaveCSS('pointer-events', 'none');
+      await expect(rail).not.toHaveClass(/ui-scrollbar--dragging/);
+      await expect(root).toHaveCSS('scroll-behavior', 'smooth');
+      expect(await root.evaluate((el) => el.style.getPropertyPriority('scroll-behavior'))).toBe(
+        'important',
+      );
+      expect(
+        await rail.evaluate((el, { x, y }) => el.contains(document.elementFromPoint(x, y)), start),
+      ).toBe(false);
+      await drag.move({ ...start, y: start.y + 100 });
+      await drag.end();
+      expect(await scrollY()).toBe(before);
+    });
+
+    await page.locator('[data-dialog-workspace]').click();
+    await expect(dialog).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(1);
+    await page.keyboard.press('Shift');
+    await expect(rail).toBeHidden();
+    await expect(rail).toHaveAttribute('data-visible', 'false');
+    const body = dialog.locator('.ui-dialog__body');
+    await body.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await scrollY()).toBe(before);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(rail).toHaveAttribute('data-visible', 'true');
+    expect(await scrollY()).toBe(before);
+    expect(await root.evaluate((el) => el.classList.contains('ui-scrollbar-target'))).toBe(
+      nativeHidden,
+    );
+    await withPointerDrag(page, hasTouch, async (drag) => {
+      const start = await grip();
+      await drag.start(start);
+      await drag.move({ ...start, y: start.y + 100 });
+      await expect.poll(scrollY).toBeGreaterThan(before);
+      await drag.end();
+      if (!hasTouch) await page.mouse.move(start.x - 40, start.y);
+    });
+    await expect(rail).toHaveAttribute('data-visible', 'false');
   });
 }
 

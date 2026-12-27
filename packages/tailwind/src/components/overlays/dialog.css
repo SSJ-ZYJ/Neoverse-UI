@@ -1,9 +1,4 @@
 @layer components {
-  /* Modal interaction keeps the background inert visually/by backdrop; block document scrolling too. */
-  html:has(.ui-dialog[open]) {
-    overflow: hidden;
-  }
-
   .ui-dialog__backdrop {
     position: fixed;
     inset: 0;

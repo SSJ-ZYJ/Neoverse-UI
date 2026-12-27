@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
+import UiDialog from '../../components/overlays/UiDialog.vue';
 import UiScrollbar from '../../components/surfaces/UiScrollbar.vue';
 
 afterEach(() => {
@@ -80,6 +81,37 @@ describe('UiScrollbar', () => {
       await vi.waitFor(() => expect(wrapper.attributes('data-visible')).toBe('false'));
     } finally {
       wrapper.unmount();
+      if (originalHeight) Object.defineProperty(root, 'scrollHeight', originalHeight);
+      else Reflect.deleteProperty(root, 'scrollHeight');
+    }
+  });
+
+  it('waits for an already open dialog to unmount before measuring the new page', async () => {
+    const root = document.documentElement;
+    const originalHeight = Object.getOwnPropertyDescriptor(root, 'scrollHeight');
+    let height = window.innerHeight * 2;
+    Object.defineProperty(root, 'scrollHeight', { configurable: true, get: () => height });
+    const dialog = mount(UiDialog, {
+      attachTo: document.body,
+      props: { open: true, title: 'Details' },
+    });
+    await nextTick();
+    const rail = mount(UiScrollbar, {
+      attachTo: document.body,
+      props: { autoHideMs: 0, hideNative: false },
+    });
+    try {
+      height *= 2;
+      await rail.setProps({ refreshKey: 'next' });
+      expect(rail.attributes('data-visible')).toBe('false');
+      expect(rail.attributes('style')).toContain('pointer-events: none');
+      dialog.unmount();
+      await vi.waitFor(() => expect(rail.attributes('data-visible')).toBe('true'));
+      expect(rail.get('.ui-scrollbar__thumb').attributes('style')).toContain('height: 25%');
+      expect(root.classList).not.toContain('ui-scrollbar-target');
+    } finally {
+      if (dialog.exists()) dialog.unmount();
+      rail.unmount();
       if (originalHeight) Object.defineProperty(root, 'scrollHeight', originalHeight);
       else Reflect.deleteProperty(root, 'scrollHeight');
     }

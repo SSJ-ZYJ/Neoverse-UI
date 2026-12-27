@@ -24,9 +24,11 @@ const dragOffset = ref(0);
 let scrollElement: HTMLElement | null = null;
 let hideTimer: number | undefined;
 let stopObservingLayout: (() => void) | undefined;
+let locked = false;
 let hovering = false;
 let activePointer: number | undefined;
 let previousScrollBehavior: string | undefined;
+let previousBehaviorPriority = '';
 let releaseNativeHiding: (() => void) | undefined;
 
 const normalizedAutoHideMs = computed(() => {
@@ -122,7 +124,7 @@ function update() {
 function scheduleHide() {
   if (hideTimer !== undefined) window.clearTimeout(hideTimer);
   hideTimer = undefined;
-  if (normalizedAutoHideMs.value <= 0 || hovering || dragging.value) return;
+  if (locked || normalizedAutoHideMs.value <= 0 || hovering || dragging.value) return;
   hideTimer = window.setTimeout(() => {
     isVisible.value = false;
     hideTimer = undefined;
@@ -130,13 +132,13 @@ function scheduleHide() {
 }
 
 function show() {
-  if (!hasScrollableContent.value) return;
+  if (locked || !hasScrollableContent.value) return;
   isVisible.value = true;
   scheduleHide();
 }
 
 function onTrackPointerEnter(event: PointerEvent) {
-  if (event.pointerType === 'touch') return;
+  if (locked || event.pointerType === 'touch') return;
   hovering = true;
   show();
 }
@@ -161,16 +163,22 @@ function setNativeScrollbarHidden(hidden: boolean) {
 function setInstantScroll(instant: boolean) {
   if (!scrollElement) return;
   if (instant) {
-    if (previousScrollBehavior === undefined)
+    if (previousScrollBehavior === undefined) {
       previousScrollBehavior = scrollElement.style.getPropertyValue('scroll-behavior');
+      previousBehaviorPriority = scrollElement.style.getPropertyPriority('scroll-behavior');
+    }
     scrollElement.style.setProperty('scroll-behavior', 'auto');
     return;
   }
 
   if (previousScrollBehavior === undefined) return;
-  if (previousScrollBehavior)
-    scrollElement.style.setProperty('scroll-behavior', previousScrollBehavior);
-  else scrollElement.style.removeProperty('scroll-behavior');
+  if (previousScrollBehavior) {
+    scrollElement.style.setProperty(
+      'scroll-behavior',
+      previousScrollBehavior,
+      previousBehaviorPriority,
+    );
+  } else scrollElement.style.removeProperty('scroll-behavior');
   previousScrollBehavior = undefined;
 }
 
@@ -189,7 +197,7 @@ function setScrollTop(top: number) {
 
 function onPointerDown(event: PointerEvent) {
   const thumb = thumbElement.value;
-  if (!thumb || event.button !== 0 || dragging.value) return;
+  if (locked || !thumb || event.button !== 0 || dragging.value) return;
   const rect = thumb.getBoundingClientRect();
   if (event.clientY < rect.top || event.clientY > rect.bottom) return;
 
@@ -219,20 +227,25 @@ function onPointerMove(event: PointerEvent) {
   show();
 }
 
-function finishPointer(event: PointerEvent) {
-  if (!dragging.value || event.pointerId !== activePointer) return;
+function releaseDrag() {
+  if (activePointer === undefined) return;
+  const pointer = activePointer;
+  activePointer = undefined;
   dragging.value = false;
   setInstantScroll(false);
-  if (thumbElement.value?.hasPointerCapture?.(event.pointerId)) {
-    thumbElement.value.releasePointerCapture(event.pointerId);
+  if (thumbElement.value?.hasPointerCapture?.(pointer)) {
+    thumbElement.value.releasePointerCapture(pointer);
   }
-  activePointer = undefined;
-  update();
-  show();
+}
+
+function finishPointer(event: PointerEvent) {
+  if (event.pointerId !== activePointer) return;
+  releaseDrag();
+  refresh();
 }
 
 function onTrackPointerDown(event: PointerEvent) {
-  if (event.button !== 0 || !scrollElement) return;
+  if (locked || event.button !== 0 || !scrollElement) return;
   const metrics = readMetrics();
   const trackRect = getTrackRect();
   const maxThumbTop = Math.max(metrics.trackHeight - metrics.thumbHeight, 0);
@@ -249,8 +262,22 @@ function onTrackPointerDown(event: PointerEvent) {
 }
 
 function refresh() {
+  if (locked) return;
   update();
   show();
+}
+
+function onLockChange(next: boolean) {
+  locked = next;
+  if (!locked) {
+    refresh();
+    return;
+  }
+  releaseDrag();
+  hovering = false;
+  isVisible.value = false;
+  if (hideTimer !== undefined) window.clearTimeout(hideTimer);
+  hideTimer = undefined;
 }
 
 watch(() => props.refreshKey, refresh, { flush: 'post' });
@@ -264,15 +291,15 @@ watch(
 onMounted(() => {
   scrollElement = resolveScrollElement();
   setNativeScrollbarHidden(props.hideNative);
+  stopObservingLayout = observeScrollbarLayout(refresh, onLockChange);
   refresh();
-  stopObservingLayout = observeScrollbarLayout(refresh);
   window.addEventListener('scroll', refresh, { passive: true });
   window.addEventListener('resize', refresh);
   window.addEventListener('keydown', show);
 });
 
 onBeforeUnmount(() => {
-  if (dragging.value) setInstantScroll(false);
+  releaseDrag();
   if (hideTimer !== undefined) window.clearTimeout(hideTimer);
   stopObservingLayout?.();
   window.removeEventListener('scroll', refresh);

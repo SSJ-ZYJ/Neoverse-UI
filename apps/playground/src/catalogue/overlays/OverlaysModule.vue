@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UiNavigationItem, UiSurface } from '@neoverse-ui/vue';
+import { UiNavigationItem, UiScrollbar, UiSurface } from '@neoverse-ui/vue';
 import { localize, localized, moduleCopy } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
 import LabSpecimenSection from '../../features/stage/LabSpecimenSection.vue';
@@ -9,6 +9,7 @@ import OverlayModule from './OverlayModule.vue';
 import { DialogPreview, DrawerPreview, OverlayScenarios } from './overlays';
 
 const props = defineProps<LabModuleProps>();
+const contractMode = new URLSearchParams(window.location.search).has('contract-fixtures');
 const copy = moduleCopy.overlays;
 const popoverCopy = {
   label: localized('Popover & dropdown', '弹层与下拉菜单'),
@@ -48,6 +49,9 @@ const sections = [
 
 <template>
   <div class="grid gap-grid">
+    <Teleport v-if="contractMode" to="body">
+      <UiScrollbar data-ui-scrollbar-fixture />
+    </Teleport>
     <UiSurface
       as="nav"
       surface="auto"

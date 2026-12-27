@@ -31,6 +31,7 @@ export function UiScrollbar({
     const minimum = Number.isFinite(minThumbRatio)
       ? Math.min(1, Math.max(0.05, minThumbRatio))
       : 0.1;
+    let locked = false;
     let dragging = false;
     let hovering = false;
     let dragOffset = 0;
@@ -81,6 +82,7 @@ export function UiScrollbar({
       );
     };
     const show = () => {
+      if (locked) return;
       visible = true;
       clearTimeout(hideTimer);
       update();
@@ -91,7 +93,7 @@ export function UiScrollbar({
         }, autoHide);
     };
     const enter = (event: PointerEvent) => {
-      if (event.pointerType === 'touch') return;
+      if (locked || event.pointerType === 'touch') return;
       hovering = true;
       show();
     };
@@ -112,7 +114,7 @@ export function UiScrollbar({
       previousBehavior = undefined;
     };
     const down = (event: PointerEvent) => {
-      if (event.button !== 0 || dragging) return;
+      if (locked || event.button !== 0 || dragging) return;
       event.stopPropagation();
       const rect = thumbNode.getBoundingClientRect();
       if (event.clientY < rect.top || event.clientY > rect.bottom) return;
@@ -138,17 +140,21 @@ export function UiScrollbar({
       );
       show();
     };
-    const finish = (event: PointerEvent) => {
-      if (!dragging || event.pointerId !== activePointer) return;
-      dragging = false;
-      if (thumbNode.hasPointerCapture?.(event.pointerId))
-        thumbNode.releasePointerCapture(event.pointerId);
+    const releaseDrag = () => {
+      if (activePointer === undefined) return;
+      const pointer = activePointer;
       activePointer = undefined;
+      dragging = false;
       restoreBehavior();
+      if (thumbNode.hasPointerCapture?.(pointer)) thumbNode.releasePointerCapture(pointer);
+    };
+    const finish = (event: PointerEvent) => {
+      if (event.pointerId !== activePointer) return;
+      releaseDrag();
       show();
     };
     const trackDown = (event: PointerEvent) => {
-      if (event.button !== 0) return;
+      if (locked || event.button !== 0) return;
       const measurement = metrics();
       if (measurement.travel <= 0) return;
       event.preventDefault();
@@ -165,8 +171,19 @@ export function UiScrollbar({
       show();
     };
     refresh.current = show;
+    const stopObservingLayout = observeScrollbarLayout(show, (next) => {
+      locked = next;
+      if (!locked) {
+        show();
+        return;
+      }
+      releaseDrag();
+      clearTimeout(hideTimer);
+      hovering = false;
+      visible = false;
+      setState((previous) => ({ ...previous, visible: false, dragging: false }));
+    });
     show();
-    const stopObservingLayout = observeScrollbarLayout(show);
     window.addEventListener('scroll', show, { passive: true });
     window.addEventListener('resize', show);
     window.addEventListener('keydown', show);
@@ -181,7 +198,7 @@ export function UiScrollbar({
     return () => {
       clearTimeout(hideTimer);
       stopObservingLayout();
-      restoreBehavior();
+      releaseDrag();
       releaseNative();
       window.removeEventListener('scroll', show);
       window.removeEventListener('resize', show);
@@ -194,8 +211,6 @@ export function UiScrollbar({
       thumbNode.removeEventListener('pointerup', finish);
       thumbNode.removeEventListener('pointercancel', finish);
       thumbNode.removeEventListener('lostpointercapture', finish);
-      if (activePointer !== undefined && thumbNode.hasPointerCapture?.(activePointer))
-        thumbNode.releasePointerCapture(activePointer);
       refresh.current = null;
     };
   }, [autoHideMs, minThumbRatio, hideNative]);

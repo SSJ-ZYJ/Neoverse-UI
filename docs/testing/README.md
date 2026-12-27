@@ -66,7 +66,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `components/table-navigation.spec.ts` | Stacked table rows, localized column labels, optional actions, cursor paging and known totals |
 | `components/time-picker.spec.ts` | Time entry, invalid values, wheel alignment, bidirectional wrapping, rapid scrolling, smooth and reduced motion, pointer-based column selection, keyboard navigation, cancellation, confirmation and focus return in both adapters |
 | `components/tabs.spec.ts` | Tabs horizontal drag and cancellation, external panel naming, narrow layouts, touch targets and keyboard access to overflow |
-| `components/scroll-area.spec.ts` | Document rail first paint, navigation and content growth, keyboard fallback, fixed header and frame geometry, corners, materials and fades in LTR and RTL |
+| `components/scroll-area.spec.ts` | Document rail first paint, navigation, content growth, drag cancellation and recovery across nested dialogs, keyboard fallback, fixed header and frame geometry, corners, materials and fades in LTR and RTL |
 | `components/tag.spec.ts` | Semantic tag contrast, selection motion, in-place closing and sibling reflow, gallery filtering and preview dismissal |
 | `components/expansion-components.spec.ts` | Tree branch motion, keyboard focus and pointer selection, Carousel controls, indicators, keyboard, loop and mid-scroll resize alignment, FileUpload removal, batch rejection and translated feedback, Spinner block layout, React fixture parity, and Phase C composition scenes |
 | `components/terminal.spec.ts` | Transcript composition, busy prompt alignment, suggestions, IME guard, tail following, reader intent |

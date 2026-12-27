@@ -56,7 +56,15 @@
 }
 
 @layer components {
-  /* Generated material scope values */
+  /* Keep the thumbnail fixed through a preview's return. Hide the document
+     rail immediately rather than fading it out above the scrim. */
+  html:has(.ui-dialog[open], .ui-drawer__host[data-open='true'], .ui-image-preview:modal) {
+    overflow: hidden;
+
+    .ui-scrollbar {
+      visibility: hidden;
+    }
+  }
 
   .ui-overlay-portal {
     display: contents;

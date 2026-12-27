@@ -1,6 +1,15 @@
-/** Refresh a document rail on navigation or a change in scrollable height, until disposed */
-export function observeScrollbarLayout(refresh: () => void): () => void {
+// Match the document locks in overlay.css, not inline drawers or anchored popovers.
+const lockSelector =
+  ':is(.ui-dialog[open], .ui-drawer__host[data-open="true"], .ui-image-preview:modal)';
+
+/** Track navigation and document height, reporting modal locks before the next pointer event */
+export function observeScrollbarLayout(
+  refresh: () => void,
+  onLockChange?: (locked: boolean) => void,
+): () => void {
   const { documentElement, body } = document;
+  let lock = onLockChange ? body.querySelector(lockSelector) : null;
+  if (lock) onLockChange?.(true);
   const contentHeight = () => Math.max(documentElement.scrollHeight, body.scrollHeight);
   let height = contentHeight();
   let url = window.location.href;
@@ -31,11 +40,30 @@ export function observeScrollbarLayout(refresh: () => void): () => void {
     typeof window.ResizeObserver === 'undefined' ? undefined : new window.ResizeObserver(schedule);
   resize?.observe(documentElement, { box: 'border-box' });
   resize?.observe(body, { box: 'border-box' });
+  // A portal can arrive already open. While locked, only look for a successor
+  // when the current owner closes or unmounts, regardless of dismissal order.
+  const opensModal = (record: MutationRecord) =>
+    record.type === 'attributes'
+      ? (record.target as Element).matches(lockSelector)
+      : record.target === body && record.addedNodes.length > 0;
+  const onMutation = (records: MutationRecord[]) => {
+    schedule();
+    if (!onLockChange) return;
+    if (lock ? lock.isConnected && lock.matches(lockSelector) : !records.some(opensModal)) return;
+    const previous = lock;
+    lock = body.querySelector(lockSelector);
+    if (Boolean(lock) !== Boolean(previous)) onLockChange(Boolean(lock));
+  };
   const mutation =
     typeof window.MutationObserver === 'undefined'
       ? undefined
-      : new window.MutationObserver(schedule);
-  mutation?.observe(body, { childList: true, subtree: true, characterData: true });
+      : new window.MutationObserver(onMutation);
+  mutation?.observe(body, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    ...(onLockChange && { attributes: true, attributeFilter: ['open', 'data-open'] }),
+  });
   const navigation =
     'navigation' in window && window.navigation instanceof EventTarget ? window.navigation : null;
   navigation?.addEventListener('currententrychange', schedule);

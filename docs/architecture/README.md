@@ -705,6 +705,8 @@ Display-only semantic primitives do not gain a `surface` prop merely for API sym
 
 `UiScrollbar` owns document geometry, auto-hide, thumb dragging, track jumps and native rail visibility through `hideNative`. Layout and navigation changes refresh the rail automatically; `refreshKey` is an optional explicit invalidation. For a client-only rail, shells that always hide the native rail can inline `scrollbarCriticalCss` in the server head. It leaves scrolling native and does not hide the rail with scripting disabled.
 
+When a dialog, modal drawer or image preview locks the document, `UiScrollbar` hides immediately and cancels any thumb drag. Scrollable content inside the overlay remains usable. Closing or unmounting the last lock restores the rail at the current document position and resumes auto-hide without changing `hideNative`.
+
 Scrolling containers use the `scrollbar-immersive` utility instead of a second rail instance. Both layers draw one rail: the utility keeps the `UiScrollbar` lane width, thumb widths, neutral ink ladder, and inset edge highlight from the shared `--neoverse-scrollbar-*` tokens, so a container and the document read the same. Accent enters the grip only while dragging, and neither layer paints an outer shadow: a wide bloom hazes the canvas, and an outer shadow on the native thumb paints a stray arc around its cap. Because Chromium disables `::-webkit-scrollbar` styling as soon as `scrollbar-width` or `scrollbar-color` is set, the standard properties are scoped to `@supports not selector(::-webkit-scrollbar)` and only engines without the pseudo-elements receive the platform "thin" fallback.
 
 ## Material / Aurora Glass policy
