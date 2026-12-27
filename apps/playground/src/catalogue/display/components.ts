@@ -1,11 +1,12 @@
 import { UiBreadcrumb, UiPagination, UiStepFlow, UiTimeline } from '@neoverse-ui/vue';
-import { defineComponent, h, type PropType, ref, type VNode } from 'vue';
+import { defineComponent, h, type PropType, type VNode } from 'vue';
 import { type Locale, localize, localized, moduleCopy } from '../../content/playground-content';
 import {
   checkbox,
   radioGroup as radioGroupSpecimen,
   switchControl as switchSpecimen,
 } from '../../features/specimens/lab-interactive-specimens';
+import { defineSpecimen } from '../../features/specimens/lab-specimen-config';
 
 const previewProps = { locale: { type: String as PropType<Locale>, required: true } } as const;
 
@@ -66,30 +67,33 @@ const paginationCopy = {
   previous: localized('Previous page', '上一页'),
   next: localized('Next page', '下一页'),
 };
-const PaginationPreview = defineComponent({
-  props: previewProps,
-  setup(props) {
-    const page = ref(4);
-    return () =>
-      h(UiPagination, {
-        page: page.value,
-        'onUpdate:page': (value: number) => {
-          page.value = value;
-        },
-        totalPages: 18,
-        ariaLabel: localize(paginationCopy.name, props.locale),
-        previousLabel: localize(paginationCopy.previous, props.locale),
-        nextLabel: localize(paginationCopy.next, props.locale),
-        formatPageLabel: (page) =>
-          localize(localized(`Page ${page}`, `第 ${page} 页`), props.locale),
-        'data-pagination-sample': '',
-      });
-  },
-});
+const totalPages = 18;
 
-export function pagination(locale: Locale): VNode {
-  return h(PaginationPreview, { locale });
-}
+export const pagination = defineSpecimen<{ unknownPageCount: boolean }, { page: number }>()({
+  initialProps: { unknownPageCount: false },
+  initialState: () => ({ page: 4 }),
+  controls: {
+    props: {
+      unknownPageCount: {
+        kind: 'boolean',
+        label: localized('Unknown page count', '总页数未知'),
+      },
+    },
+  },
+  render: ({ locale, props, state, setState }) =>
+    h(UiPagination, {
+      page: state.page,
+      'onUpdate:page': (value: number) => setState('page', value),
+      ...(props.unknownPageCount
+        ? { hasPrevious: state.page > 1, hasNext: state.page < totalPages }
+        : { totalPages }),
+      ariaLabel: localize(paginationCopy.name, locale),
+      previousLabel: localize(paginationCopy.previous, locale),
+      nextLabel: localize(paginationCopy.next, locale),
+      formatPageLabel: (page) => localize(localized(`Page ${page}`, `第 ${page} 页`), locale),
+      'data-pagination-sample': '',
+    }),
+});
 
 const milestones = [
   {
