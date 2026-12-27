@@ -1,5 +1,5 @@
 import { expect, test } from '../../support/e2e';
-import { requireViewTransition } from '../../support/motion';
+import { expectSelectionRebound, requireViewTransition } from '../../support/motion';
 import { compactToolbar, switchToChinese, usesDrawers } from '../../support/playground';
 
 test.describe('motion hierarchy and distinct surfaces', () => {
@@ -297,6 +297,70 @@ test.describe('motion hierarchy and distinct surfaces', () => {
     await expect.poll(color).toBe(light);
     await expect(root).toHaveCSS('transition-duration', '0s');
   });
+
+  for (const [route, role, marker] of [
+    ['controls-segmented-control', 'radiogroup', '.ui-segmented-control__slider'],
+    ['data-display-tabs', 'tablist', '.ui-tabs__indicator'],
+  ] as const) {
+    test(`${role} keeps the selection aligned while labels shrink and grow`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(`/?lang=en&theme=light&fps=0#${route}`);
+      const group = page.locator(`#${route}`).getByRole(role);
+      const indicator = group.locator(marker);
+      await expect(indicator).toHaveAttribute('data-ready', 'true');
+      await page.evaluate(() => document.fonts.ready);
+      const buttons = group.getByRole(role === 'tablist' ? 'tab' : 'radio');
+      await buttons.last().click();
+      const mobile = compactToolbar(page);
+      for (const lang of ['zh-CN', 'en']) {
+        const measurement = await group.evaluateHandle((root, selector) => {
+          const selected = root.querySelector('[aria-checked="true"], [aria-selected="true"]');
+          const plate = root.querySelector(selector);
+          if (!selected || !plate) throw new Error('Missing selection');
+          const result = Promise.withResolvers<number>();
+          const sample = () => {
+            const widths = Array.from(root.querySelectorAll('button')).flatMap((button) =>
+              button.getAnimations().filter(({ effect }) => {
+                return effect instanceof KeyframeEffect && effect.getKeyframes()[0]?.width;
+              }),
+            );
+            if (!widths.length) return;
+            document.removeEventListener('neoverse-motion-start', sample);
+            for (const motion of widths) {
+              motion.pause();
+              motion.currentTime = Number(motion.effect?.getTiming().duration) / 3;
+            }
+            // Read at layout delivery, before a delayed glide can catch up.
+            const observer = new ResizeObserver(() => {
+              observer.disconnect();
+              const item = selected.getBoundingClientRect();
+              const rect = plate.getBoundingClientRect();
+              result.resolve(
+                Math.max(Math.abs(item.left - rect.left), Math.abs(item.right - rect.right)),
+              );
+              for (const motion of widths) motion.finish();
+            });
+            observer.observe(selected);
+          };
+          document.addEventListener('neoverse-motion-start', sample);
+          return () => result.promise;
+        }, marker);
+        if (lang === 'zh-CN') await switchToChinese(page, mobile);
+        else {
+          const toggle = mobile
+            ? page.locator('[data-playground-theme-control="cycle"] + button')
+            : page
+                .locator('[data-neoverse-layout-handoff="toolbar-language"] [role="radio"]')
+                .first();
+          await toggle.click();
+        }
+        expect(await measurement.evaluate((read) => read())).toBeLessThanOrEqual(1);
+        await measurement.dispose();
+        await expect(page.locator('html')).not.toHaveAttribute('data-neoverse-appearance-motion');
+      }
+      await expectSelectionRebound(indicator, () => buttons.last().press('Home'), 'x', 'translate');
+    });
+  }
 
   test('the active marker follows a translated control without a second flight', async ({
     page,

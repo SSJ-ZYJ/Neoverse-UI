@@ -246,15 +246,23 @@ test('a partial capture restores live header edges before the page fade ends', a
   await expect(canvas).toBeVisible();
 });
 
-test('a theme switch keeps the shared renderer canvas', { tag: '@desktop-baseline' }, async ({
-  page,
-}) => {
-  await page.goto(glassPage, { waitUntil: 'domcontentloaded' });
+test('a theme switch keeps both canvases', { tag: '@desktop-baseline' }, async ({ page }) => {
+  await page.goto('/frame?theme=dark&lang=en#materials', { waitUntil: 'domcontentloaded' });
   const canvas = page.locator(canvasSelector);
-  const original = await canvas.elementHandle();
+  const chroma = page.locator('[data-neoverse-glass-chroma-canvas]');
+  const [original, plane] = await Promise.all([canvas.elementHandle(), chroma.elementHandle()]);
+  const width = () => chroma.evaluate((node: HTMLCanvasElement) => node.width);
+  const full = await canvas.evaluate((node: HTMLCanvasElement) => node.width);
+  if (await page.evaluate(() => 'requestIdleCallback' in window))
+    await expect.poll(width).toBeGreaterThan(0);
+  await expect(chroma).toBeHidden();
+  expect(await width()).toBeLessThan(full);
+  await page.locator('html').evaluate((root) => root.setAttribute('data-theme', 'light'));
+  await expect(chroma).toBeVisible();
+  expect(await width()).toBe(full);
+  expect(await chroma.evaluate((current, previous) => current === previous, plane)).toBe(true);
   await page.locator('html').evaluate((root) => root.setAttribute('data-theme', 'dark'));
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(canvas).toHaveCount(1);
+  await expect(chroma).toBeHidden();
   expect(await canvas.evaluate((current, previous) => current === previous, original)).toBe(true);
 });
 

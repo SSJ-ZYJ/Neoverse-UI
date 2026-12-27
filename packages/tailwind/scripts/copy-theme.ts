@@ -1,5 +1,7 @@
 import { mkdir } from 'node:fs/promises';
-import postcss from 'postcss';
+import { dirname } from 'node:path';
+import postcss, { type AtRule } from 'postcss';
+import { compile, Polyfills } from 'tailwindcss';
 import { materialRecipes, materialScopeCss } from './material-recipes.js';
 
 const packageDirectory = new URL('../', import.meta.url);
@@ -71,13 +73,56 @@ preview.walkAtRules('media', (rule) => {
   }
 });
 
-// Tokens are imported through Motion, not through the component facade.
-const tokens = postcss.parse(
-  await Bun.file(Bun.resolveSync('@neoverse-ui/tokens/css', import.meta.dir)).text(),
-);
+// Tailwind emits one feature query per color mix. Repeating the material
+// owner selector for every token makes a palette or language change expensive.
+// Compile the Lab's Motion import first so Tailwind still owns every fallback.
+const motionImport = "'@neoverse-ui/motion/css'";
+const motion = await compile(`@import ${motionImport}; @tailwind utilities;`, {
+  base: import.meta.dir,
+  polyfills: Polyfills.ColorMix,
+  async loadStylesheet(id, base) {
+    const path = Bun.resolveSync(id, base);
+    return { path, base: dirname(path), content: await Bun.file(path).text() };
+  },
+});
+const foundation = postcss.parse(motion.build([]));
 const fallbacks = postcss.atRule({ name: 'layer', params: 'neoverse.tokens' });
-tokens.walkAtRules('media', (rule) => {
-  if (rule.params.includes(reduced)) fallbacks.append(rule.clone(container));
+foundation.walkAtRules('layer', (layer) => {
+  if (layer.params !== 'neoverse.tokens') return;
+  layer.walkAtRules('media', (rule) => {
+    if (rule.params.includes(reduced)) fallbacks.append(rule.clone(container));
+  });
+  layer.walkRules((rule) => {
+    // Only move overrides past independent, unique custom properties.
+    // Leave mixed rules and any intentional redeclarations in source order.
+    const names = new Set<string>();
+    const overrides: AtRule[] = [];
+    for (const node of rule.nodes) {
+      if (node.type === 'decl' && node.prop.startsWith('--') && !names.has(node.prop)) {
+        names.add(node.prop);
+      } else if (
+        node.type === 'atrule' &&
+        node.name === 'supports' &&
+        node.params === '(color: color-mix(in lab, red, red))' &&
+        node.nodes?.every((entry) => entry.type === 'decl' && names.has(entry.prop))
+      ) {
+        overrides.push(node);
+      } else return;
+    }
+    const first = overrides[0];
+    if (!first || overrides.length === 1) return;
+    for (const block of overrides) {
+      if (block === first) continue;
+      block.each((entry) => {
+        first.append(entry);
+      });
+      block.remove();
+    }
+    rule.append(first.remove());
+  });
+});
+preview.walkAtRules('import', (rule) => {
+  if (rule.params === motionImport) rule.replaceWith(foundation);
 });
 preview.append(fallbacks);
 

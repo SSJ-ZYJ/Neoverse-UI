@@ -348,6 +348,10 @@ const detach = attachLayoutSizeMotion(controlGroup);
 - Appearance motion animates only an outgoing snapshot; the live incoming DOM
   stays clickable beneath it. A new appearance request interrupts the current
   effect rather than queuing, without dropping the earlier DOM update.
+  When no descendant uses `view-transition-name` before or after the update,
+  pass `hasNamedElements: false` to avoid recalculating styles across the
+  entire page at capture and cleanup. Otherwise keep the default so named
+  regions remain part of the outgoing snapshot.
   Pass `theme.current` and `theme.next` as resolved palette keys on each theme
   request. A request for the currently covered palette reverses the visible
   effect in place, without discarding the snapshot or repainting the viewport
@@ -358,6 +362,13 @@ const detach = attachLayoutSizeMotion(controlGroup);
   The snapshot owns the palette interpolation. Color and shadow transitions
   started by the callback commit to their end values before the live page is
   revealed; existing effects and layout motion keep running.
+  Mark a stationary segmented theme switch with `data-neoverse-appearance-chrome`
+  and pass the selected button as `origin`. Start the theme change immediately:
+  the snapshot leaves the switch visible and its thumb glides during the reveal
+  or fade. On reversal the thumb moves immediately and the switch blends back
+  as the reveal approaches the switch. Without View Transitions,
+  this switch applies the palette once instead of fading inherited colors on
+  every frame of the glide.
 - `locale` crossfades the outgoing snapshot over the updated UI on the `state`
   role. Set the content and `document.documentElement.lang` in the same render
   batch. In Vue return `nextTick()`; in React commit with `flushSync`.

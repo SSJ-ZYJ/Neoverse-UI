@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: c00ff6308f9e02d4144ca719c898558979dc53d9ee1046ff940cc9f5cb5efdb8 -->
+<!-- Source-SHA256: 4ffd79acbbabf07fe1374e6a357b39fe1bf79b91d8a267df560113d071fbe2e9 -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -207,8 +207,10 @@ const detach = attachLayoutSizeMotion(controlGroup);
 - `theme-reveal` 从 `origin` 开始羽化扩散。传入触发控件时以控件中心为起点，适用于键盘操作。如果菜单会在切换前关闭，打开菜单时保存 `origin: { x: event.clientX, y: event.clientY }`。坐标以视口中的 CSS 像素为单位，不要叠加滚动偏移，也不必挂载临时元素。坐标来自其他文档时传入对应的 `document`。`theme-fade` 保留原来的淡入淡出；缺少有效起点或无法播放遮罩动效时，也回退到淡入淡出。扩散时长与羽化宽度分别由 `--neoverse-motion-theme-reveal-duration`、`--neoverse-motion-theme-reveal-feather` 控制。
   在 `<html>` 上添加 `data-neoverse-system-theme-motion`，系统配色变化时，CSS 会在媒体查询通知 JavaScript 前开始过渡已注册的颜色。显式设置的 `data-theme` 或正在播放的外观快照优先。不支持 View Transition 时，两种主题预设也使用这些颜色过渡。
 - 外观动效只播放旧界面的快照，下方实时界面仍可点击。新的切换请求会打断当前动效，不排队，也不会丢失之前的 DOM 更新。
+  如果更新前后所有后代元素都没有设置 `view-transition-name`，可传入 `hasNamedElements: false`，避免在拍摄和清理快照时重新计算整页样式。否则保留默认设置，让命名区域随旧界面一起进入快照。
   每次切换传入 `theme.current` 和 `theme.next`，使用解析后的配色标识。切回被快照覆盖的配色时，动画从当前进度原地反向，不重拍快照。控件可立即显示最新选择；反向收尾时，等快照重新盖住实时页面，再由回调应用目标配色。回调只负责应用配色。
   主题配色由快照统一过渡。回调新触发的颜色和阴影过渡会在实时页面露出前到达终点；已在运行的效果和布局动效不受影响。
+  在位置固定的分段式主题开关上标记 `data-neoverse-appearance-chrome`，将选中的按钮作为 `origin` 传入，即可立即开始切换主题。快照不会遮住开关，滑块与揭幕或淡入淡出动效同步播放。反向切换时，滑块立即移动，扩散边缘收回到开关附近时，开关渐变回原配色。不支持 View Transitions 时，该开关一次性应用配色，避免在滑动期间逐帧过渡整页继承色。
 - `locale` 按 `state` 角色让旧快照与新界面交叉淡化。在同一渲染批次更新文案和 `document.documentElement.lang`；Vue 回调返回 `nextTick()`，React 在回调内通过 `flushSync` 提交状态。
   在控件行上标记 `data-neoverse-locale-group`（`localeGroupAttribute`），直接子元素就会按 `spatial` 角色同步调整宽度与位置。保留原节点，用 `data-neoverse-layout-static` 排除单个子元素。宽度变化自然带动相邻元素，只有剩余位移才通过局部布局重排补齐，并沿用玻璃与浮层排除规则。不要标记需要换行的段落，也不要为同一行另设宽度监听。
   连续切换从当前显示的位置和宽度接续。返回的 Promise 会等待快照和组内布局动效结束。不支持 View Transition 时仍保留布局动效，启用减少动效时则全部立即完成。

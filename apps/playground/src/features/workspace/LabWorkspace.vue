@@ -124,7 +124,7 @@ document.documentElement.lang = locale.value === 'zh' ? 'zh-CN' : 'en';
 function setTheme(value: string, origin?: PageTransitionOrigin): void {
   if (!isThemeMode(value)) return;
   theme.value = value;
-  applyThemeMode(value, true, origin);
+  applyThemeMode(value, true, origin, fadeTheme);
   persistThemeMode(value);
 }
 
@@ -342,7 +342,7 @@ onBeforeUnmount(() => {
       :open-panel="openPanel"
       :show-inspector="canvas !== 'docs'"
       :show-fps="showFps"
-      @theme="(value, origin) => setTheme(value, fadeTheme ? undefined : origin)"
+      @theme="setTheme"
       @material="setMaterial"
       @locale="setLocale"
       @panel="showPanel"

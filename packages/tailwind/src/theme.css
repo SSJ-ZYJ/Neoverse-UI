@@ -1,4 +1,10 @@
-@layer theme, base, components, utilities, neoverse-glass-nesting, neoverse-material-mode;
+@layer theme,
+  base,
+  components,
+  utilities,
+  neoverse-glass-nesting,
+  neoverse-material-mode,
+  neoverse-modal-backdrop;
 
 @import './components.css';
 

@@ -3,6 +3,7 @@ import { occluderSelector } from './occlusion.js';
 import { glassSelector, materialModeAttribute } from './style-resolution.js';
 
 export const glassRendererAttribute = 'data-neoverse-glass-renderer';
+export const appearanceCaptureAttribute = 'data-neoverse-theme-view-transitioning';
 
 export const glassMutationAttributes = [
   'class',
@@ -14,6 +15,7 @@ export const glassMutationAttributes = [
   'data-presentation',
   'data-surface',
   glassRendererAttribute,
+  appearanceCaptureAttribute,
   'data-neoverse-glass-edge-pass',
   'data-neoverse-glass-edge-pass-active',
   'data-neoverse-glass-occluder',
@@ -36,6 +38,7 @@ const sceneRelevantAttributes = new Set<string>([
   'data-presentation',
   'data-surface',
   glassRendererAttribute,
+  appearanceCaptureAttribute,
   'data-neoverse-glass-edge-pass',
   'data-neoverse-glass-edge-pass-active',
   'data-neoverse-glass-occluder',

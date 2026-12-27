@@ -1,6 +1,7 @@
 import {
   appearanceMotionAttribute,
   appearanceSnapshotAttribute,
+  pendingThumbAttribute,
 } from '../transitions/appearance-transition.js';
 import type { DragFocusOptions } from './selection-drag.js';
 import { activateDragTarget, attachPointerDrag, createDragPreview } from './selection-drag.js';
@@ -67,10 +68,40 @@ export function attachSegmentedControlSlider(
 
     // Pointer release ends the preview before a controlled radio commits.
     // Never paint the old checked value back into the outgoing snapshot.
-    if (target && root.hasAttribute(appearanceSnapshotAttribute)) return;
+    const control = track.parentElement;
+    if (
+      target &&
+      (root.hasAttribute(appearanceSnapshotAttribute) ||
+        control?.hasAttribute(pendingThumbAttribute))
+    )
+      return;
     const appearanceKind = root.getAttribute(appearanceMotionAttribute);
-    const instant = appearanceKind !== null && appearanceKind !== 'locale';
-    slider.toggleAttribute('data-instant', instant);
+    const chrome = control?.hasAttribute('data-neoverse-appearance-chrome');
+    const liveTheme =
+      chrome && (appearanceKind === 'theme-reveal' || appearanceKind === 'theme-fade');
+    const instant = appearanceKind !== null && appearanceKind !== 'locale' && !liveTheme;
+    // A tentative press must not start a flight that capture would freeze.
+    const preview =
+      !reducedMotion.matches &&
+      pressed?.parentElement === track &&
+      !pressed.disabled &&
+      (!chrome || liveTheme || pressed === target);
+    const next = preview
+      ? pressed
+      : track.querySelector<HTMLButtonElement>('button[aria-checked="true"]');
+    const width = next?.offsetWidth;
+    if (!next || !width) return;
+    const left = next.offsetLeft;
+    height = slider.offsetHeight;
+    const wasDragging = slider.hasAttribute('data-dragging');
+    if (wasDragging) slider.removeAttribute('data-dragging');
+    const moved = `${left}px` !== slider.style.getPropertyValue('--segment-active-offset');
+    // The option already owns the layout curve. Only a new target or drag release glides.
+    const following =
+      !wasDragging &&
+      target === next &&
+      (moved || `${width}px` !== slider.style.getPropertyValue('--segment-active-width'));
+    slider.toggleAttribute('data-instant', instant || following);
     if (instant && typeof slider.getAnimations === 'function') {
       for (const animation of slider.getAnimations()) {
         if (!('transitionProperty' in animation)) continue;
@@ -81,30 +112,16 @@ export function attachSegmentedControlSlider(
       }
     }
 
-    const preview = !reducedMotion.matches && pressed?.parentElement === track && !pressed.disabled;
-    const next = preview
-      ? pressed
-      : track.querySelector<HTMLButtonElement>('button[aria-checked="true"]');
-    const width = next?.offsetWidth;
-    if (!next || !width) return;
-    const left = next.offsetLeft;
-    height = slider.offsetHeight;
-    const wasDragging = slider.hasAttribute('data-dragging');
-    if (wasDragging) slider.removeAttribute('data-dragging');
-    if (wasDragging || `${left}px` !== slider.style.getPropertyValue('--segment-active-offset')) {
-      const settling =
-        target &&
-        appearanceKind === null &&
-        !reducedMotion.matches &&
-        (target !== next || wasDragging);
-      const travel = settling ? selectionTravel(slider, next) : 0;
+    if (following || instant || reducedMotion.matches) {
+      setSelectionRebound(slider);
+    } else if (wasDragging || moved) {
+      const travel =
+        target && (appearanceKind === null || liveTheme) ? selectionTravel(slider, next) : 0;
       setSelectionRebound(slider, travel, {
         targetSize: width,
         clearance: 1,
         velocity: wasDragging ? releaseVelocity : 0,
       });
-    } else if (instant || reducedMotion.matches) {
-      setSelectionRebound(slider);
     }
     paint(slider, left, width);
     if (!target) sliderTrack?.style.setProperty('--segment-active-column', '1 / -1');
@@ -165,28 +182,9 @@ export function attachSegmentedControlSlider(
   };
   const onResize = () => {
     fitLabels();
-    // A resized option is not a new selection. Match its box before paint
-    // rather than gliding from the old column after a container resize.
-    if (
-      labels &&
-      slider &&
-      target &&
-      !pressed &&
-      target.getAttribute('aria-checked') === 'true' &&
-      !root.hasAttribute(appearanceSnapshotAttribute)
-    ) {
-      const width = target.offsetWidth;
-      const left = target.offsetLeft;
-      if (
-        width &&
-        (slider.style.getPropertyValue('--segment-active-width') !== `${width}px` ||
-          slider.style.getPropertyValue('--segment-active-offset') !== `${left}px`)
-      ) {
-        slider.setAttribute('data-instant', '');
-        paint(slider, left, width);
-      }
-    }
-    schedule();
+    // ResizeObserver runs after animation frames, but still before paint.
+    if (frame) view.cancelAnimationFrame(frame);
+    measure();
   };
   const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(onResize);
   const observeSizes = () => {
@@ -242,6 +240,9 @@ export function attachSegmentedControlSlider(
     attributes: true,
     attributeFilter: [appearanceMotionAttribute, appearanceSnapshotAttribute],
   });
+  if (track.parentElement?.hasAttribute('data-neoverse-appearance-chrome')) {
+    appearance.observe(track.parentElement, { attributeFilter: [pendingThumbAttribute] });
+  }
   reducedMotion.addEventListener('change', schedule);
   observeSizes();
   measure();

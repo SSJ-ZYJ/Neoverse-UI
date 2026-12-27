@@ -88,8 +88,9 @@ export function materialRecipes(css: string): string {
             .filter((role) => role.tier === tier)
             .map(({ selector }) => selector)
             .join(', ');
+          // Reject unrelated elements before walking the ancestor scope.
           return automatic
-            ? `:is(${explicit}, ${glassRegion}:is(${automatic}):where(:not(.material-frosted)))`
+            ? `:is(${explicit}, :is(${automatic})${glassRegion}:where(:not(.material-frosted)))`
             : explicit;
         },
       )

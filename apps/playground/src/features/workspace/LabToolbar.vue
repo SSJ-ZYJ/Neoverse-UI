@@ -63,6 +63,7 @@ function cycleMaterial(): void {
 <template>
   <header
     class="playground-shell__toolbar ui-surface ui-surface-floating"
+    data-neoverse-glass-occlusion="surfaces"
     :class="toolbarMaterialClasses"
     data-surface="auto"
     data-neoverse-surface-hover="static"
@@ -129,6 +130,7 @@ function cycleMaterial(): void {
       </UiIconButton>
       <UiSegmentedControl
         data-playground-theme-control="segments"
+        data-neoverse-appearance-chrome
         data-neoverse-layout-handoff="toolbar-theme"
         class="hidden sm:inline-flex"
         :aria-label="localize(appCopy.theme.label, locale)"

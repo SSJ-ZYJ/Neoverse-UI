@@ -34,6 +34,30 @@ export type ChromaOccluder = {
   rotated?: boolean;
 };
 
+// On a dark start the first light frame would otherwise compile both clip
+// paths during the reveal. Use the hidden plane, not a viewport-sized draw.
+// The first real frame resizes or clears it before it can be composited.
+export function prepareChromaStrokes(context: CanvasRenderingContext2D): void {
+  context.canvas.width = 64;
+  context.canvas.height = 64;
+  const gradient = context.createRadialGradient(1, 1, 0, 1, 1, 32);
+  gradient.addColorStop(0, 'rgb(255 0 0)');
+  gradient.addColorStop(1, 'rgb(255 0 0 / 0%)');
+  const path = new Path2D();
+  path.roundRect(1, 1, 54, 38, 19);
+  for (const offset of [0, 0.5]) {
+    context.save();
+    context.translate(offset, 0);
+    context.beginPath();
+    context.rect(0, 0, 56, 40);
+    context.clip();
+    context.strokeStyle = gradient;
+    context.globalAlpha = 0.5;
+    context.stroke(path);
+    context.restore();
+  }
+}
+
 export const paintBackdropChroma = (
   context: CanvasRenderingContext2D,
   style: ChromaSurface,

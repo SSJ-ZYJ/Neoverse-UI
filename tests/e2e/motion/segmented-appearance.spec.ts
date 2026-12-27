@@ -3,13 +3,11 @@ import { requireViewTransition } from '../../support/motion';
 import { compactToolbar } from '../../support/playground';
 
 test.describe('segmented control', () => {
-  test('theme icons commit the thumb before the appearance reveal uncovers it', async ({
-    page,
-  }) => {
+  test('theme icons glide under the running reveal through a live cutout', async ({ page }) => {
     test.skip(compactToolbar(page), 'The compact toolbar has no theme thumb.');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/?theme=light&lang=en&fps=0');
-    await requireViewTransition(page, 'snapshot');
+    await requireViewTransition(page, 'mask');
     const theme = page.locator('[data-playground-theme-control="segments"]');
     const thumb = theme.locator('.ui-segmented-control__slider');
     const dark = theme.getByRole('radio', { name: 'Dark', exact: true });
@@ -26,19 +24,112 @@ test.describe('segmented control', () => {
       });
     await expect(thumb).toHaveAttribute('data-ready', 'true');
 
-    // A theme snapshot freezes the page, so the thumb has to reach the newly
-    // committed icon before the incoming frame is captured.
-    await dark.click();
-    await expect(thumb).toHaveAttribute('data-instant', '');
-    await expect(thumb).toHaveCSS('transition-duration', /^0s, 0s, 0s, /);
+    // Observe inside the browser: a slide may finish between Playwright calls.
+    const overlap = await thumb.evaluateHandle((element) => {
+      let concurrent = false;
+      const record = (event: Event) => {
+        if (!(event instanceof TransitionEvent) || event.propertyName !== 'translate') return;
+        const root = document.documentElement;
+        const mask = getComputedStyle(root, '::view-transition-old(root)').maskImage;
+        if (!mask.includes('url(')) return;
+        concurrent ||= document
+          .getAnimations()
+          .some(
+            (animation) =>
+              animation instanceof CSSAnimation &&
+              animation.animationName === 'nv-theme-reveal' &&
+              animation.playState === 'running',
+          );
+      };
+      element.addEventListener('transitionrun', record);
+      return () => {
+        element.removeEventListener('transitionrun', record);
+        return concurrent;
+      };
+    });
+    await dark.press('Space');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect.poll(distanceToSelection).toBeLessThan(1);
+    expect(await overlap.evaluate((read) => read())).toBe(true);
 
-    // Reversing immediately must not uncover the previous position and slide back.
     await light.click();
     await expect(light).toBeChecked();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect.poll(distanceToSelection).toBeLessThan(1);
-    await expect(thumb).not.toHaveAttribute('data-instant', '');
-    await expect(thumb).not.toHaveCSS('transition-duration', /^0s/);
+  });
+
+  test('theme well blends back before the reveal retracts and can change direction again', async ({
+    page,
+  }) => {
+    test.skip(compactToolbar(page), 'The compact toolbar has no theme segments.');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/?theme=light&lang=en&fps=0');
+    await requireViewTransition(page, 'mask');
+    const theme = page.locator('[data-playground-theme-control="segments"]');
+    const dark = theme.getByRole('radio', { name: 'Dark', exact: true });
+    const light = theme.getByRole('radio', { name: 'Light', exact: true });
+    await dark.press('Space');
+    await page.waitForFunction(() => {
+      const reveal = document
+        .getAnimations()
+        .find((a) => a instanceof CSSAnimation && a.animationName === 'nv-theme-reveal');
+      if (!reveal) return false;
+      reveal.pause();
+      reveal.currentTime = 480;
+      return true;
+    });
+
+    // Hold the page edge in place. The switch must still have its own fade.
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1000);
+    const well = theme.locator('.ui-segmented-control__options');
+    const opacity = () =>
+      well.evaluate((node) => Number(getComputedStyle(node, '::before').opacity));
+    await light.press('Space');
+    const middle = await well.evaluate((node) => {
+      const fade = node
+        .getAnimations({ subtree: true })
+        .find(
+          (a) =>
+            a instanceof CSSTransition &&
+            a.transitionProperty === 'opacity' &&
+            a.effect instanceof KeyframeEffect &&
+            a.effect.target === node,
+        );
+      if (!fade?.effect) throw new Error('Missing local theme fade');
+      fade.pause();
+      const timing = fade.effect.getComputedTiming();
+      const delay = timing.delay ?? 0;
+      fade.currentTime = delay / 2;
+      const paint = getComputedStyle(node, '::before');
+      const initial = Number(paint.opacity);
+      fade.currentTime = delay + Number(timing.duration) / 2;
+      const well = node.getBoundingClientRect();
+      const shell = node.parentElement?.getBoundingClientRect();
+      if (!shell) throw new Error('Missing theme control');
+      return {
+        delay,
+        end: timing.endTime,
+        initial,
+        opacity: Number(paint.opacity),
+        top: well.top + Number.parseFloat(paint.top) - shell.top,
+        left: well.left + Number.parseFloat(paint.left) - shell.left,
+      };
+    });
+    expect(middle.delay).toBeGreaterThan(240);
+    expect(middle.end).toBeCloseTo(480, 0);
+    expect(middle.initial).toBe(0);
+    expect(middle.opacity).toBeCloseTo(0.5, 1);
+    expect(middle.top).toBeLessThan(0);
+    expect(middle.left).toBeLessThan(0);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await dark.press('Space');
+    await expect.poll(opacity).toBe(0);
+    await light.press('Space');
+    await expect.poll(opacity).toBe(1);
+    await page.clock.runFor(1000);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('html')).not.toHaveAttribute('data-neoverse-appearance-motion');
   });
 
   test('desktop theme reveal originates at each newly selected button and cuts out rapid reversals', async ({
@@ -80,45 +171,33 @@ test.describe('segmented control', () => {
         return true;
       }, time);
 
-    // The compositor can finish the reversal before click() returns.
-    const observeCutout = () =>
-      page.evaluateHandle(() => {
-        let painted = false;
-        const observer = new MutationObserver((records) => {
-          painted ||= records.some((record) =>
-            [...record.addedNodes].some(
-              (node) =>
-                node instanceof HTMLElement &&
-                node.matches('[data-neoverse-appearance-mirror="theme-reveal"]'),
-            ),
-          );
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
-        return () => {
-          observer.disconnect();
-          return painted;
-        };
-      });
-
     // 1. Light -> Dark expands from Dark button's center (not the control's center).
     const darkCenter = await centerOf(dark);
     const lightCenter = await centerOf(light);
     const controlCenter = await centerOf(theme);
+    // A consumer's named region must stay inside the palette snapshot.
+    await theme.evaluate((node) => node.style.setProperty('view-transition-name', 'palette'));
     await dark.click();
     await pauseRevealAt(160);
+    await expect(theme).toHaveCSS('view-transition-name', 'none');
+    const mask = await root.evaluate(
+      (element) => getComputedStyle(element, '::view-transition-old(root)').maskImage,
+    );
+    expect(mask).toContain('radial-gradient');
     const darkOrigin = await readRevealCenter();
     expect(Math.abs(darkOrigin.x - darkCenter.x)).toBeLessThan(1);
     expect(Math.abs(darkOrigin.y - darkCenter.y)).toBeLessThan(1);
     expect(Math.abs(darkOrigin.x - controlCenter.x)).toBeGreaterThan(20);
 
-    // 2. Rapid reversal Light -> Dark -> Light mounts the outgoing-palette mirror inside the cutout so neither the old button nor the control shell flashes.
-    const firstCutout = await observeCutout();
+    // 2. The same opening exposes the live control in both directions.
+    expect(mask).toContain('url(');
+    await expect(page.locator('[data-neoverse-appearance-mirror]')).toHaveCount(0);
     await light.click();
     await expect(light).toBeChecked();
     await expect(root).toHaveAttribute('data-theme', 'light');
     await expect(root).not.toHaveAttribute('data-neoverse-appearance-cutout');
     await expect(page.locator('[data-neoverse-appearance-mirror]')).toHaveCount(0);
-    expect(await firstCutout.evaluate((read) => read())).toBe(true);
+    await expect(theme).toHaveCSS('view-transition-name', 'palette');
 
     // 3. Dark -> Light expands from Light button's center, then rapid reversal back to Dark cuts out and settles cleanly.
     await dark.click();
@@ -131,12 +210,12 @@ test.describe('segmented control', () => {
     expect(Math.abs(lightOrigin.x - lightCenter.x)).toBeLessThan(1);
     expect(Math.abs(lightOrigin.y - lightCenter.y)).toBeLessThan(1);
 
-    const secondCutout = await observeCutout();
+    await expect(root).toHaveAttribute('data-neoverse-appearance-cutout', '');
     await dark.click();
     await expect(dark).toBeChecked();
     await expect(root).toHaveAttribute('data-theme', 'dark');
     await expect(root).not.toHaveAttribute('data-neoverse-appearance-cutout');
-    expect(await secondCutout.evaluate((read) => read())).toBe(true);
+    await expect(page.locator('[data-neoverse-appearance-mirror]')).toHaveCount(0);
 
     // 4. Dark -> System (Light OS) expands from System button's center.
     const systemCenter = await centerOf(system);

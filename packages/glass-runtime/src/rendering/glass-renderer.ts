@@ -2,6 +2,7 @@ import { createNativeGlassRenderer, supportsNativeRefraction } from '../native.j
 import type { GlassRenderer, GlassRendererOptions, GlassSuspendOptions } from '../types.js';
 import { GlassFrameScheduler } from './frame-scheduler.js';
 import {
+  appearanceCaptureAttribute,
   glassRendererAttribute,
   isDecorativeMotionMutation,
   isRelevantScrollTarget,
@@ -32,9 +33,10 @@ import {
 } from './viewport.js';
 import { getDocument, getWindow, observeGlassViewport } from './viewport-observation.js';
 import {
-  createChromaCanvasResources,
+  createChromaCanvas,
   createWebGLPassResources,
   drawGlassSurfacesPass,
+  getChromaContext,
   removeStaleGlassCanvases,
   syncChromaCanvasVisibility,
   type WebGLPassResources,
@@ -58,7 +60,6 @@ class GlassRendererImpl implements GlassRenderer {
   private resources: WebGLPassResources | undefined;
   private chromaCanvas: HTMLCanvasElement | undefined;
   private chromaContext: CanvasRenderingContext2D | undefined;
-  private chromaUnavailable = false;
   private transparencyQuery: MediaQueryList | undefined;
   private systemSchemeQuery: MediaQueryList | undefined;
   private paintedEdges = false;
@@ -84,7 +85,7 @@ class GlassRendererImpl implements GlassRenderer {
         getWindow: () => getWindow(this.ownerDocument),
         isMounted: () => this.mounted,
         isActive: () => this.active,
-        isSuspended: () => this.suspended !== undefined,
+        isSuspended: () => this.suspended !== undefined || this.capturingAppearance(),
         isContextLost: () => this.contextLost,
         activateIfNeeded: () => this.activateIfNeeded(),
         render: (force) => this.render(force),
@@ -92,6 +93,10 @@ class GlassRendererImpl implements GlassRenderer {
       },
       this.tracker,
     );
+  }
+
+  private capturingAppearance(): boolean {
+    return this.ownerDocument?.documentElement.hasAttribute(appearanceCaptureAttribute) === true;
   }
 
   private readonly handleMotion = (event: Event): void => {
@@ -117,6 +122,7 @@ class GlassRendererImpl implements GlassRenderer {
 
   private readonly handleElementResize: ResizeObserverCallback = (entries) => {
     if (!this.active || this.isRendering || this.ownerDocument?.hidden) return;
+    if (this.capturingAppearance()) return;
     if (this.suspended) {
       const excluded = this.suspended;
       if (
@@ -167,6 +173,9 @@ class GlassRendererImpl implements GlassRenderer {
   };
 
   private readonly handleMutations = (records: MutationRecord[]): void => {
+    // Motion hides both canvases for the outgoing capture. Removing the
+    // attribute invalidates the scene before the incoming page is painted.
+    if (this.capturingAppearance()) return;
     // Drag readouts and fill transforms cannot wake an edge animation. Avoid
     // flushing style through document.getAnimations() for decorative-only batches.
     if (records.every(isDecorativeMotionMutation)) return;
@@ -324,32 +333,17 @@ class GlassRendererImpl implements GlassRenderer {
     this.previousRendererAttribute =
       this.ownerDocument.documentElement.getAttribute(glassRendererAttribute);
     this.ownerDocument.documentElement.setAttribute(glassRendererAttribute, 'webgl');
+    // Mount both planes together. Inserting a sibling on the first dark-to-light
+    // switch invalidates document selectors after the palette has already settled.
+    const view = getWindow(this.ownerDocument);
+    if (view) this.chromaCanvas = createChromaCanvas(this.ownerDocument, view);
+    if (this.chromaCanvas) this.ownerDocument.body.append(this.chromaCanvas);
     this.ownerDocument.body.append(resources.canvas, resources.colorProbe);
     resources.canvas.addEventListener('webglcontextlost', this.handleContextLoss);
     resources.canvas.addEventListener('webglcontextrestored', this.handleContextRestore);
-    this.tracker.observeResizes(getWindow(this.ownerDocument), this.handleElementResize);
+    this.tracker.observeResizes(view, this.handleElementResize);
     this.active = true;
     return true;
-  }
-
-  private ensureChromaCanvas(): void {
-    const view = getWindow(this.ownerDocument);
-    if (
-      this.chromaCanvas ||
-      this.chromaUnavailable ||
-      !this.resources ||
-      !this.ownerDocument ||
-      !view
-    ) {
-      return;
-    }
-    const created = createChromaCanvasResources(this.ownerDocument, view, this.resources.canvas);
-    if (!created) {
-      this.chromaUnavailable = true;
-      return;
-    }
-    this.chromaCanvas = created.canvas;
-    this.chromaContext = created.context;
   }
 
   private invalidateScene(): void {
@@ -380,7 +374,6 @@ class GlassRendererImpl implements GlassRenderer {
     this.chromaCanvas?.remove();
     this.chromaCanvas = undefined;
     this.chromaContext = undefined;
-    this.chromaUnavailable = false;
     this.previousRendererAttribute = null;
     this.contextLost = false;
   }
@@ -459,7 +452,10 @@ class GlassRendererImpl implements GlassRenderer {
         view,
         this.resources.colorProbe,
       );
-      if (sceneColors.isLight) this.ensureChromaCanvas();
+      if (sceneColors.isLight && this.chromaCanvas && !this.chromaContext) {
+        this.chromaContext = getChromaContext(this.chromaCanvas);
+        if (!this.chromaContext) this.chromaCanvas = undefined;
+      }
       if (excluded.length > 0) {
         syncRetainedCanvases(this.resources.canvas, this.chromaCanvas, true);
       }

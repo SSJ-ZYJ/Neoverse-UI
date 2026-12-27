@@ -230,9 +230,16 @@ export function attachLayoutSizeMotion(
     }
   }
 
+  // Replacing readout text cannot detach a tracked size owner.
+  function removedElement({ removedNodes }: MutationRecord): boolean {
+    for (const node of removedNodes) {
+      if (node instanceof view.Element) return true;
+    }
+    return false;
+  }
+
   function trackMembers(records: MutationRecord[]): void {
-    let removed = false;
-    for (const { addedNodes, removedNodes } of records) {
+    for (const { addedNodes } of records) {
       for (const node of addedNodes) {
         if (!(node instanceof view.Element) || !root.contains(node)) continue;
         // Custom selectors can depend on :scope or sibling relationships.
@@ -244,14 +251,8 @@ export function attachLayoutSizeMotion(
         if (node.matches(targets)) track(node);
         for (const child of node.querySelectorAll(targets)) track(child);
       }
-      for (const node of removedNodes) {
-        if (node instanceof view.Element) {
-          removed = true;
-          break;
-        }
-      }
     }
-    if (removed) forgetRemoved();
+    if (records.some(removedElement)) forgetRemoved();
   }
 
   for (const element of root.querySelectorAll(targets)) track(element);
@@ -300,7 +301,7 @@ export function attachLayoutSizeMotion(
         });
       }
     }
-    if (records.some(({ removedNodes }) => removedNodes.length > 0)) forgetRemoved();
+    if (records.some(removedElement)) forgetRemoved();
     animate(changed);
   });
   mutations.observe(root, {

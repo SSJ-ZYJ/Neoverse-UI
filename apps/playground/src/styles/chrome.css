@@ -68,6 +68,11 @@ html[data-startup-persistent] [data-playground-startup] {
   flex: none;
 }
 
+/* Keep the thumb on its own state-change curve during the reveal. */
+[data-playground-theme-control='segments'] {
+  --neoverse-motion-selection-duration: var(--neoverse-motion-state-duration);
+}
+
 .playground-shell__fps {
   display: inline-flex;
   gap: var(--neoverse-space-1);
@@ -327,14 +332,14 @@ html[data-startup-persistent] [data-playground-startup] {
   border-block-start: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
 }
 
-.playground-inspector__numeric-label {
+.playground-inspector__field-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--neoverse-space-1);
 }
 
-.playground-inspector__numeric-status {
+.playground-inspector__field-status {
   flex: none;
   inline-size: 9ch;
   max-inline-size: 45%;

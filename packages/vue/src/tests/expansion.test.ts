@@ -113,13 +113,20 @@ describe('expansion form controls', () => {
     expect(wrapper.emitted('change')).toEqual([[[20, 40]]]);
   });
 
-  it('UiSlider renders ticks and reflects a single value readout', () => {
+  it('UiSlider keeps the readout in sync across single and range updates', async () => {
     const wrapper = mount(UiSlider, {
       props: { modelValue: 30, min: 0, max: 100, step: 25, showTicks: true, showValue: true },
     });
     expect(wrapper.findAll('.ui-slider__tick')).toHaveLength(5);
-    expect(wrapper.get('.ui-slider__readout').text()).toBe('30');
+    const readout = wrapper.get('.ui-slider__readout');
+    expect(readout.text()).toBe('30');
     expect(wrapper.find('input[type="range"]').attributes('aria-label')).toBe('Value');
+    await wrapper.setProps({ modelValue: 75 });
+    expect(readout.text()).toBe('75');
+    await wrapper.setProps({ modelValue: [80, 20] });
+    expect(readout.text()).toBe('20 – 80');
+    await wrapper.setProps({ modelValue: [20, 100] });
+    expect(readout.text()).toBe('20 – 100');
   });
 
   it('UiSlider preserves fractional input and allows Tab to leave a readonly slider', async () => {

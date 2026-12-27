@@ -86,6 +86,10 @@
       var(--neoverse-motion-feedback-easing);
   }
 
+  .ui-code-block__tab-indicator[data-instant] {
+    --neoverse-motion-spatial-duration: 0s;
+  }
+
   .ui-code-block__tab-indicator[data-ready='true']
     ~ .ui-code-block__language-tab[aria-selected='true'] {
     background: transparent;

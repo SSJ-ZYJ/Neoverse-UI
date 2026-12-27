@@ -50,19 +50,24 @@ export function attachSelectionIndicator(
     if (wasDragging) indicator.removeAttribute('data-dragging');
     if (!selected || !width) {
       view.cancelAnimationFrame(readyFrame);
+      readyFrame = 0;
       ready = false;
       previousSelected = undefined;
+      indicator.removeAttribute('data-instant');
       indicator.dataset.ready = 'false';
       return;
     }
     const left = selected.offsetLeft;
-    if (
-      draggable &&
-      (wasDragging ||
-        `${left}px` !== indicator.style.getPropertyValue('--neoverse-selection-offset'))
-    ) {
-      const settling = ready && (wasDragging || selected !== previousSelected);
-      const travel = settling ? selectionTravel(indicator, selected) : 0;
+    const moved = `${left}px` !== indicator.style.getPropertyValue('--neoverse-selection-offset');
+    const following =
+      !wasDragging &&
+      selected === previousSelected &&
+      (moved || `${width}px` !== indicator.style.getPropertyValue('--neoverse-selection-width'));
+    indicator.toggleAttribute('data-instant', following);
+    if (draggable && following) {
+      setSelectionRebound(indicator);
+    } else if (draggable && (wasDragging || moved)) {
+      const travel = ready ? selectionTravel(indicator, selected) : 0;
       setSelectionRebound(indicator, travel, {
         targetSize: width,
         velocity: wasDragging ? releaseVelocity : 0,
@@ -70,8 +75,9 @@ export function attachSelectionIndicator(
     }
     previousSelected = selected;
     paint(indicator, left, width);
-    if (!ready) {
+    if (!ready && !readyFrame) {
       readyFrame = view.requestAnimationFrame(() => {
+        readyFrame = 0;
         ready = true;
         indicator.dataset.ready = 'true';
       });
@@ -81,7 +87,12 @@ export function attachSelectionIndicator(
     if (measureFrame) return;
     measureFrame = view.requestAnimationFrame(measure);
   };
-  const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : undefined;
+  const onResize = () => {
+    // Commit the current layout before paint, not in the next animation frame.
+    if (measureFrame) view.cancelAnimationFrame(measureFrame);
+    measure();
+  };
+  const resize = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : undefined;
   const observeSizes = () => {
     if (!resize) return;
     resize.disconnect();
@@ -131,6 +142,7 @@ export function attachSelectionIndicator(
     detachDrag?.();
     preview?.finish();
     indicator.removeAttribute('data-dragging');
+    indicator.removeAttribute('data-instant');
     if (draggable) setSelectionRebound(indicator);
     view.cancelAnimationFrame(measureFrame);
     view.cancelAnimationFrame(readyFrame);

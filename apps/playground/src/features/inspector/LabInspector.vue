@@ -162,6 +162,7 @@ function selectMaterialScope(value: FormControlValue): void {
   <div
     v-scroll-edges
     class="playground-shell__panel-body playground-inspector scrollbar-immersive ui-scroll-top__viewport"
+    data-neoverse-glass-occlusion="surfaces"
   >
     <section
       aria-labelledby="inspector-information"

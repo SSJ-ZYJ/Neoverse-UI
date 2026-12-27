@@ -2,6 +2,7 @@ import {
   animateAppearanceChange,
   type PageTransitionOrigin,
   stopAppearanceTransition,
+  viewTransitionAttribute,
 } from '@neoverse-ui/motion';
 import { readPreferences, writePreferences } from './playground-preferences';
 import type { FrameTheme, ThemeMode } from './playground-types';
@@ -121,17 +122,26 @@ export function persistThemeMode(value: ThemeMode): void {
 function applyDocumentThemeMode(root: HTMLElement, value: ThemeMode): void {
   if (value === 'system') {
     root.removeAttribute('data-theme');
-  } else {
+  } else if (root.dataset.theme !== value) {
     root.dataset.theme = value;
   }
 
   notifyThemeChange();
 }
 
+/** The Lab only names page preset regions and inline transition targets. */
+export function hasNamedTransitionTargets(): boolean {
+  return (
+    document.documentElement.hasAttribute(viewTransitionAttribute) ||
+    document.querySelector('[style*="view-transition-name" i]') !== null
+  );
+}
+
 export function applyThemeMode(
   value: ThemeMode,
   animate = true,
   origin?: PageTransitionOrigin,
+  fade = false,
 ): void {
   const root = document.documentElement;
   const apply = () => applyDocumentThemeMode(root, value);
@@ -145,8 +155,9 @@ export function applyThemeMode(
   const request = { mode: value };
   pendingTheme = request;
   void animateAppearanceChange(apply, {
-    kind: origin ? 'theme-reveal' : 'theme-fade',
+    kind: origin && !fade ? 'theme-reveal' : 'theme-fade',
     origin,
+    hasNamedElements: hasNamedTransitionTargets(),
     theme: {
       current: resolveDocumentTheme,
       next: value === 'system' ? readSystemTheme() : value,

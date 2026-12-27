@@ -224,6 +224,9 @@ line, using the side padding before clipping. Put long groups in a horizontal
 scroll strip to keep every label readable. Set `stretch` to fill the container
 with equal-width options.
 The thumb adjusts to each option's width without stretching past it.
+When translated labels resize the row, SegmentedControl and Tabs keep the
+selection aligned with the same option. Choosing another option still slides
+the selection to its new position.
 On press, all thumb shapes scale uniformly around their center. The pill
 press token controls both axes. Selection and keyboard interaction remain
 available with `surface="none"`. ControlSurface owns grouped chrome and trailing separation.

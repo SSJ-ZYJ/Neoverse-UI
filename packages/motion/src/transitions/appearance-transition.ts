@@ -13,6 +13,8 @@ export interface AppearanceTransitionOptions {
   readonly origin?: PageTransitionOrigin | undefined;
   /** Default to the trigger element's document, or the current document for a point */
   readonly document?: Document;
+  /** Set false only when no descendant has a view-transition-name before or after the update. */
+  readonly hasNamedElements?: boolean;
   /** Identify the displayed and requested palettes to reverse a theme transition in place. */
   readonly theme?: {
     readonly current: () => string;
@@ -34,7 +36,7 @@ interface AppearanceRun {
   retarget?(request: AppearanceRequest): Promise<void> | undefined;
 }
 
-function applySnapshotPalette(document: Document, update: Update): void | Promise<void> {
+function commitPaletteOnce(document: Document, update: Update): void | Promise<void> {
   const running = new Set(document.getAnimations());
   const finishPaint = () => {
     for (const animation of document.getAnimations()) {
@@ -49,8 +51,8 @@ function applySnapshotPalette(document: Document, update: Update): void | Promis
         property === 'fill' ||
         property === 'stroke'
       ) {
-        // The snapshot owns palette interpolation. A new paint transition on
-        // the live page would replay the old tint after the mask has passed.
+        // A second local fade replays the old tint under the snapshot and
+        // forces repeated page paints even when only the thumb should move.
         animation.finish();
       }
     }
@@ -64,7 +66,7 @@ function commitRequest(request: AppearanceRequest, paletteDocument?: Document): 
   if (request.committed === undefined) {
     try {
       request.committed = Promise.resolve(
-        paletteDocument ? applySnapshotPalette(paletteDocument, request.update) : request.update(),
+        paletteDocument ? commitPaletteOnce(paletteDocument, request.update) : request.update(),
       );
     } catch (error) {
       request.committed = Promise.reject(error);
@@ -83,8 +85,11 @@ export const appearanceSnapshotAttribute = 'data-neoverse-theme-view-transitioni
  * components can commit geometry instead of animating it.
  */
 export const appearanceMotionAttribute = 'data-neoverse-appearance-motion';
+export const pendingThumbAttribute = 'data-neoverse-appearance-pending';
 const liveAttribute = 'data-neoverse-appearance-live';
+const isolateAttribute = 'data-neoverse-appearance-isolate';
 const tokenFadeAttribute = 'data-neoverse-theme-transitioning';
+const retreatTime = '--neoverse-appearance-retreat';
 const revealCenter = '--neoverse-appearance-reveal-center';
 const revealRadius = '--neoverse-appearance-reveal-radius';
 
@@ -157,6 +162,12 @@ export async function animateAppearanceChange(
       },
     };
   }
+  const originControl = theme
+    ? (trigger?.closest<HTMLElement>('.ui-segmented-control') ?? undefined)
+    : undefined;
+  const liveControl = originControl?.hasAttribute('data-neoverse-appearance-chrome')
+    ? originControl
+    : undefined;
   if (typeof document.startViewTransition !== 'function') {
     if (kind === 'locale') {
       await request.update();
@@ -164,14 +175,20 @@ export async function animateAppearanceChange(
     }
     if (kind === 'material-fade') return update();
 
-    root.setAttribute(tokenFadeAttribute, '');
-    // Resolve the transition style before changing any of the registered color tokens.
-    const duration = cssTimeToMilliseconds(view.getComputedStyle(root).transitionDuration);
+    // Without snapshots, interpolating inherited colors restyles the entire
+    // page on each thumb frame. Paint the palette once for a live switch.
+    let duration = 0;
+    if (liveControl) liveControl.setAttribute(pendingThumbAttribute, '');
+    else {
+      root.setAttribute(tokenFadeAttribute, '');
+      duration = cssTimeToMilliseconds(view.getComputedStyle(root).transitionDuration);
+    }
     let timer: number | undefined;
     const stop = () => {
       if (active.get(document) !== run) return;
       active.delete(document);
-      root.removeAttribute(tokenFadeAttribute);
+      if (liveControl) liveControl.removeAttribute(pendingThumbAttribute);
+      else root.removeAttribute(tokenFadeAttribute);
       if (timer !== undefined) view.clearTimeout(timer);
       reduced?.removeEventListener('change', stop);
     };
@@ -179,10 +196,11 @@ export async function animateAppearanceChange(
     active.set(document, run);
     reduced?.addEventListener('change', stop);
     try {
-      return await update();
+      return await (liveControl ? commitPaletteOnce(document, update) : update());
     } finally {
       if (active.get(document) === run) {
-        if (duration > 1) timer = view.setTimeout(stop, duration + 32);
+        if (liveControl) view.requestAnimationFrame(stop);
+        else if (duration > 1) timer = view.setTimeout(stop, duration + 32);
         else stop();
       }
     }
@@ -196,24 +214,26 @@ export async function animateAppearanceChange(
     ) {
       revealOrigin = revealPoint(origin, view);
     }
-    if (!revealOrigin) {
-      kind = 'theme-fade';
-    } else {
-      const { x, y } = revealOrigin;
-      const radius = Math.hypot(
-        Math.max(x, view.innerWidth - x),
-        Math.max(y, view.innerHeight - y),
-      );
-      root.style.setProperty(revealCenter, `${x}px ${y}px`);
-      root.style.setProperty(revealRadius, `${Math.ceil(radius)}px`);
-    }
+    if (!revealOrigin) kind = 'theme-fade';
   }
 
-  const originControl = theme
-    ? (trigger?.closest<HTMLElement>('.ui-segmented-control') ?? undefined)
-    : undefined;
   const cutout = createAppearanceCutout(document, view, root, kind, originControl, revealOrigin);
+  if (liveControl) {
+    // One stationary opening exposes the actual thumb for the entire run,
+    // including reversals. It needs neither a cloned slider nor a second clock.
+    cutout.sync(liveControl, trigger, true);
+    liveControl.setAttribute(pendingThumbAttribute, '');
+  }
+  // Read the outgoing control palette before invalidating root styles.
+  if (revealOrigin) {
+    const { x, y } = revealOrigin;
+    const radius = Math.hypot(Math.max(x, view.innerWidth - x), Math.max(y, view.innerHeight - y));
+    root.style.setProperty(revealCenter, `${x}px ${y}px`);
+    root.style.setProperty(revealRadius, `${Math.ceil(radius)}px`);
+  }
 
+  // Suppressing descendant snapshots invalidates every element's style at both boundaries.
+  if (options.hasNamedElements !== false) root.setAttribute(isolateAttribute, '');
   root.setAttribute(appearanceMotionAttribute, kind);
   root.setAttribute(appearanceSnapshotAttribute, '');
   let captureCommit: Promise<void> | undefined;
@@ -225,6 +245,16 @@ export async function animateAppearanceChange(
   const apply = (next: AppearanceRequest) => commitRequest(next, paletteDocument);
   const syncControlCutout = (next: AppearanceRequest) => {
     const reversing = next.palette === outgoingPalette;
+    if (liveControl) {
+      // The reveal rewinds at unit speed, so its position is the time left.
+      if (reversing && kind === 'theme-reveal') {
+        liveControl.style.setProperty(retreatTime, `${Number(playback?.currentTime ?? 0)}ms`);
+      } else {
+        liveControl.style.removeProperty(retreatTime);
+      }
+      liveControl.toggleAttribute('data-neoverse-appearance-returning', reversing);
+      return;
+    }
     const control =
       originControl ?? next.origin?.closest?.<HTMLElement>('.ui-segmented-control') ?? undefined;
     const activeCutout = Boolean(control && (reversing || next.origin !== trigger));
@@ -329,6 +359,9 @@ export async function animateAppearanceChange(
     if (releaseTimer !== undefined) view.clearTimeout(releaseTimer);
     active.delete(document);
     cutout.clear();
+    liveControl?.style.removeProperty(retreatTime);
+    liveControl?.removeAttribute(pendingThumbAttribute);
+    root.removeAttribute(isolateAttribute);
     root.removeAttribute(appearanceMotionAttribute);
     root.removeAttribute(liveAttribute);
     root.removeAttribute(appearanceSnapshotAttribute);
@@ -355,6 +388,15 @@ export async function animateAppearanceChange(
             animation.effect.pseudoElement === outgoingPseudo,
         );
       if (playback) syncControlCutout(request);
+      if (liveControl && playback) {
+        // Don't charge capture or palette work to the thumb's travel time.
+        // Its normal measurement frame follows the first composited page frame.
+        void playback.ready.then(() => {
+          view.requestAnimationFrame(() => {
+            if (active.get(document) === run) liveControl.removeAttribute(pendingThumbAttribute);
+          });
+        }, ignoreCancellation);
+      } else liveControl?.removeAttribute(pendingThumbAttribute);
       steer();
     }, ignoreCancellation);
   } else {

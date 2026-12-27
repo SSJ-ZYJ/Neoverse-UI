@@ -1,14 +1,26 @@
 /* Chromium can retain old backdrop tiles under a translucent modal scrim.
    Pause only the dimmed Light Glass surfaces, never the modal, a child popup,
    an unrelated application filter, or an independent Solid/Frosted scope. */
-@layer neoverse-material-mode {
-  @scope (
-    :root:not([data-neoverse-material='solid'], [data-neoverse-material='frosted']):has(
-      > body > .ui-overlay-portal > .ui-dialog[open],
-      > body > .ui-drawer__host[data-open='true'],
-      dialog:is(.ui-command, .ui-image-preview):modal
-    )
-  ) to (
+@layer neoverse-modal-backdrop {
+  /* Keep :has() off the scope boundary: a hover or text update must not
+     invalidate every potential Glass surface in the document. */
+  :root:has(
+    > body > .ui-overlay-portal > .ui-dialog[open],
+    > body > .ui-drawer__host[data-open='true'],
+    dialog:is(.ui-command, .ui-image-preview):modal
+  ) {
+    &[data-theme='light'] {
+      --nv-dimmed-backdrop: none;
+    }
+
+    @media (prefers-color-scheme: light) {
+      &:not([data-theme='light'], [data-theme='dark']) {
+        --nv-dimmed-backdrop: none;
+      }
+    }
+  }
+
+  @scope (:root:not([data-neoverse-material='solid'], [data-neoverse-material='frosted'])) to (
     .ui-overlay-portal,
     .ui-drawer__host,
     dialog:modal,
@@ -32,24 +44,11 @@
       .ui-segmented-control__slider,
       .ui-tabs__indicator
     ):not(.material-frosted) {
-      :scope[data-theme='light'] & {
-        &,
-        &::before,
-        &::after {
-          -webkit-backdrop-filter: none;
-          backdrop-filter: none;
-        }
-      }
-
-      @media (prefers-color-scheme: light) {
-        :scope:not([data-theme='light'], [data-theme='dark']) & {
-          &,
-          &::before,
-          &::after {
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-          }
-        }
+      &,
+      &::before,
+      &::after {
+        -webkit-backdrop-filter: var(--nv-dimmed-backdrop, revert-layer);
+        backdrop-filter: var(--nv-dimmed-backdrop, revert-layer);
       }
     }
   }

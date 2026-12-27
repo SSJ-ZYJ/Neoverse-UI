@@ -20,6 +20,81 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Promoting the filtered thumb on its first press after a palette change
+     can stall the middle of the glide. Only keep live chrome composited. */
+  .ui-segmented-control[data-neoverse-appearance-chrome] .ui-segmented-control__slider {
+    will-change: transform;
+  }
+
+  /* Crossfade the well independently of the page radius. The live thumb and
+     icons keep their own geometry and native, interruptible color transitions. */
+  :root[data-neoverse-appearance-motion]
+    [data-neoverse-appearance-chrome]
+    :is(.ui-segmented-control__options, .ui-segmented-control__slider)::before {
+    content: '';
+    position: absolute;
+    /* Cover the border and bleed past the antialiased snapshot cutout. */
+    inset: calc(
+      -1 *
+      var(--neoverse-control-segmented-inset) -
+      var(--neoverse-control-segmented-boundary-width) -
+      1px
+    );
+    border-radius: var(--neoverse-control-segmented-corner-radius);
+    background-image: var(--neoverse-appearance-return-fill, none);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--neoverse-motion-state-duration)
+      var(--neoverse-motion-easing-symmetric);
+  }
+
+  :root[data-neoverse-appearance-motion]
+    [data-neoverse-appearance-chrome]
+    .ui-segmented-control__slider::before {
+    inset: calc(-1 * var(--neoverse-border-width-thin));
+    border-radius: inherit;
+    background-image:
+      var(--neoverse-appearance-return-thumb, none), var(--neoverse-appearance-return-fill, none);
+  }
+
+  :root[data-neoverse-appearance-motion]
+    [data-neoverse-appearance-returning]
+    :is(.ui-segmented-control__options, .ui-segmented-control__slider)::before {
+    opacity: 1;
+  }
+
+  :root[data-neoverse-appearance-motion]
+    [data-neoverse-appearance-chrome]
+    .ui-segmented-control__option {
+    transition-timing-function: var(--neoverse-motion-easing-symmetric);
+  }
+
+  /* Match the last part of the retreat, not the time of the click. */
+  :root[data-neoverse-appearance-motion='theme-reveal']
+    [data-neoverse-appearance-returning]
+    :is(.ui-segmented-control__options, .ui-segmented-control__slider)::before,
+  :root[data-neoverse-appearance-motion='theme-reveal']
+    [data-neoverse-appearance-returning]
+    .ui-segmented-control__option {
+    transition-delay: max(
+      0ms,
+      var(--neoverse-appearance-retreat) -
+      var(--neoverse-motion-feedback-duration)
+    );
+    transition-duration: min(
+      var(--neoverse-appearance-retreat),
+      var(--neoverse-motion-feedback-duration)
+    );
+  }
+
+  [data-neoverse-appearance-returning] .ui-segmented-control__option[aria-checked='false'] {
+    color: var(--neoverse-appearance-return-ink);
+  }
+
+  [data-neoverse-appearance-returning] .ui-segmented-control__option[aria-checked='true'] {
+    color: var(--neoverse-appearance-return-selected);
+  }
+
   :root[data-neoverse-theme-transitioning],
   :root[data-neoverse-system-theme-motion]:not([data-theme], [data-neoverse-appearance-motion]) {
     transition-property:
@@ -44,7 +119,45 @@
   display: none !important;
 }
 
-:root[data-neoverse-appearance-motion] *,
+/* Inherit geometry only along the snapshot tree. Resetting it on body still
+   makes the engine invalidate inherited styles when a root variable changes. */
+@property --neoverse-appearance-cutout-mask {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --neoverse-appearance-cutout-position {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --neoverse-appearance-cutout-size {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --neoverse-appearance-reveal-center {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --neoverse-appearance-reveal-radius {
+  syntax: '*';
+  inherits: false;
+}
+
+:root::view-transition,
+:root::view-transition-group(root),
+:root::view-transition-image-pair(root),
+:root::view-transition-old(root) {
+  --neoverse-appearance-cutout-mask: inherit;
+  --neoverse-appearance-cutout-position: inherit;
+  --neoverse-appearance-cutout-size: inherit;
+  --neoverse-appearance-reveal-center: inherit;
+  --neoverse-appearance-reveal-radius: inherit;
+}
+
+:root[data-neoverse-appearance-isolate] *,
 :root[data-neoverse-appearance-live] {
   view-transition-name: none !important;
 }
