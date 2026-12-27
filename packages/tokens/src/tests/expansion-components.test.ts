@@ -133,7 +133,11 @@ test('batch overflow counts the original drop before validating individual files
   const cover = { name: 'cover.png', size: 512, type: 'image/png' };
   const text = { name: 'notes.txt', size: 1024, type: 'text/plain' };
   const options = { accept: 'image/*', maxFiles: 1, rejectBatchOnOverflow: true };
-  for (const files of [[cover, cover], [cover, text], [text, cover]]) {
+  for (const files of [
+    [cover, cover],
+    [cover, text],
+    [text, cover],
+  ]) {
     const result = validateUploadFiles(files, options);
     expect(result.accepted).toEqual([]);
     expect(result.rejections).toEqual(

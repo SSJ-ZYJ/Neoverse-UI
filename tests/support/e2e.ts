@@ -15,6 +15,11 @@ export const test = base.extend({
     const navigate = page.goto.bind(page);
     page.goto = async (url, options) => {
       const response = await navigate(url, { ...options, waitUntil: 'domcontentloaded' });
+      // The React header alone can stay at viewport height for ten frames
+      // while Suspense loads the actual interactive sections.
+      if (new URL(page.url()).pathname === '/react-fixture') {
+        await page.locator('[data-react-adapter]').first().waitFor({ state: 'attached' });
+      }
       await page.evaluate(async () => {
         const deadline = performance.now() + 1_500;
         let previousHeight = -1;

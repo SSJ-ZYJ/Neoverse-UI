@@ -26,6 +26,7 @@
     --neoverse-toast-accent: var(--neoverse-color-text-muted);
     --neoverse-toast-background: var(--neoverse-material-glass-elevated-background);
     --neoverse-toast-foreground: var(--neoverse-color-text-primary);
+    --neoverse-toast-action-min-size: 44px;
     --neoverse-toast-dismiss-size: var(--neoverse-space-6);
     --neoverse-toast-dismiss-icon-size: var(--neoverse-icon-size-md);
     --neoverse-toast-dismiss-background: var(--neoverse-material-glass-elevated-background);

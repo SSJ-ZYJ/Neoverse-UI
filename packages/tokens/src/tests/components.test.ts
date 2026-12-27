@@ -116,6 +116,7 @@ test('exposes canonical component token namespaces', () => {
   }
   expect(cssVariables.components.notice.info.background).toBe('--neoverse-notice-info-background');
   expect(cssVariables.components.toast).toMatchObject({
+    actionMinSize: '--neoverse-toast-action-min-size',
     dismissSize: '--neoverse-toast-dismiss-size',
     dismissIconSize: '--neoverse-toast-dismiss-icon-size',
     dismissBackground: '--neoverse-toast-dismiss-background',

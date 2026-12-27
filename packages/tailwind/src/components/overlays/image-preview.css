@@ -86,8 +86,13 @@
   }
 
   .ui-image-preview[data-neoverse-image-preview-moving] .ui-image-preview__stage {
-    z-index: 1;
     overflow: visible;
+  }
+
+  /* Only the return flight may cross above the fading toolbar. */
+  .ui-image-preview[data-neoverse-image-preview-moving][data-neoverse-closing]
+    .ui-image-preview__stage {
+    z-index: 1;
   }
 
   .ui-image-preview[data-neoverse-image-preview-moving] .ui-image-preview__image {

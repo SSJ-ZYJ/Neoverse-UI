@@ -68,9 +68,15 @@ test.describe('transient feedback', () => {
       if (geometry.touch) {
         expect(geometry.width).toBeGreaterThanOrEqual(44);
         expect(geometry.height).toBeGreaterThanOrEqual(44);
+        await page.locator('html').evaluate((root) => {
+          root.style.fontSize = '12px';
+        });
         await trigger.press('Enter');
         await expect(page.locator('[data-toast-details]')).toBeHidden();
-        await action.tap({ position: { x: geometry.width / 2, y: 1 } });
+        const compact = await action.boundingBox();
+        if (!compact) throw new Error('Missing toast action at the smaller font size');
+        expect(Math.min(compact.width, compact.height)).toBeGreaterThanOrEqual(44);
+        await action.tap({ position: { x: compact.width / 2, y: 1 } });
         await expect(page.locator('[data-toast-details]')).toBeVisible();
         await expect(toast).toBeHidden();
       }

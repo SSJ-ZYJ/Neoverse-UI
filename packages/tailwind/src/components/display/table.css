@@ -148,8 +148,7 @@
     > thead:has(+ tbody > tr)
     > tr:only-of-type
     > :where(th, td) {
-    border-block-end: var(--neoverse-border-width-thin) solid
-      var(--neoverse-table-grid-line-strong);
+    border-block-end: var(--neoverse-border-width-thin) solid var(--neoverse-table-grid-line-strong);
   }
 
   :where(.ui-table, .neoverse-prose table)

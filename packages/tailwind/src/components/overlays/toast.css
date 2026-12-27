@@ -208,7 +208,10 @@
   @media (pointer: coarse) {
     .ui-toast__single-action {
       /* Cancel the extra hit padding in layout, including when the label wraps. */
-      --neoverse-toast-action-target: max(44px, var(--neoverse-space-11));
+      --neoverse-toast-action-target: max(
+        var(--neoverse-toast-action-min-size),
+        var(--neoverse-space-11)
+      );
       --neoverse-toast-action-inset: calc(
         (var(--neoverse-toast-action-target) - var(--neoverse-space-5)) /
         2

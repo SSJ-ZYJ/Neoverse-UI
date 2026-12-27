@@ -532,7 +532,8 @@ test('Solid form selection remains visible in forced colors', {
 });
 
 for (const theme of themes) {
-  test(`core material planes and focus stay consistent in ${theme}`, async ({ page }) => {
+  const title = `core material planes and focus stay consistent in ${theme}`;
+  interactionTest(title, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`/frame?theme=${theme}&lang=en#materials-core`, {
       waitUntil: 'domcontentloaded',

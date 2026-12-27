@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import postcss from 'postcss';
-import { materialRecipes } from './material-recipes.js';
+import { materialRecipes, materialScopeCss } from './material-recipes.js';
 
 const packageDirectory = new URL('../', import.meta.url);
 const sourceDirectory = new URL('src/', packageDirectory);
@@ -44,7 +44,7 @@ const componentCss = (
 ).join('\n\n');
 
 const theme = materialRecipes(themeCss);
-const components = materialRecipes(componentCss);
+const components = `${materialRecipes(componentCss)}\n\n${materialScopeCss}\n`;
 
 // Only the lab needs a local equivalent of the browser preference. Keep the
 // rules in their original layers, scopes, feature queries and cascade order.

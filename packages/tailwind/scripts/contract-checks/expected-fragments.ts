@@ -1,4 +1,7 @@
+import { materials } from '@neoverse-ui/tokens';
+
 export const expectedFragments = [
+  ...materials.map((material) => `--neoverse-scope-material:${material}`),
   'background-color:color-mix(in srgb',
   'mask-image:var(--neoverse-material-refraction-gradient)',
   'backdrop-filter:var(--neoverse-material-filter)',

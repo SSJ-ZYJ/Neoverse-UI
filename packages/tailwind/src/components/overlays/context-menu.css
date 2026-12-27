@@ -79,13 +79,15 @@
     left: clamp(
       var(--neoverse-context-menu-left),
       var(--neoverse-overlay-left),
-      var(--neoverse-context-menu-left) + var(--neoverse-context-menu-available-width) -
+      var(--neoverse-context-menu-left) +
+      var(--neoverse-context-menu-available-width) -
       var(--neoverse-context-menu-width)
     );
     top: clamp(
       var(--neoverse-context-menu-top),
       var(--neoverse-overlay-top),
-      var(--neoverse-context-menu-top) + var(--neoverse-context-menu-available-height) -
+      var(--neoverse-context-menu-top) +
+      var(--neoverse-context-menu-available-height) -
       var(--neoverse-context-menu-height)
     );
     min-width: min(

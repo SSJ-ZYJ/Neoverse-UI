@@ -32,6 +32,10 @@ async function coldPreview(page: Page, url: string) {
     url.replace('?', '?preview-fixture=1&'),
     'no-preference',
   );
+  // The entering photo can overlap the zoom controls from a low thumbnail.
+  await preview.trigger.locator('img').evaluate((image) => {
+    image.scrollIntoView({ block: 'end', behavior: 'instant' });
+  });
   await preview.trigger.click();
   await expect(preview.dialog).toBeVisible();
   const stage = preview.dialog.getByRole('application');

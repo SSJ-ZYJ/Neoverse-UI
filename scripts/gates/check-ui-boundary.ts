@@ -48,6 +48,9 @@ export function uiBoundaryIssues(file: string, source: string): string[] {
     let line = 1;
     let cursor = 0;
     for (const match of source.matchAll(pattern)) {
+      // Sampling is a public surface switch, not private renderer state.
+      if (id === 'glass-runtime-attribute-leak' && match[0] === 'data-neoverse-glass-sampling')
+        continue;
       for (; cursor < match.index; cursor++) if (source[cursor] === '\n') line++;
       issues.push(`${file}:${line} [${id}] ${message} Found: ${JSON.stringify(match[0])}`);
     }

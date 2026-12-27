@@ -215,7 +215,11 @@ function onPromptKeydown(event: KeyboardEvent) {
     if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
     const editor = prompt.value?.inputElement;
     const end = command.value.length;
-    if (suggestion.value.length <= end || editor?.selectionStart !== end || editor.selectionEnd !== end) {
+    if (
+      suggestion.value.length <= end ||
+      editor?.selectionStart !== end ||
+      editor.selectionEnd !== end
+    ) {
       return;
     }
     event.preventDefault();

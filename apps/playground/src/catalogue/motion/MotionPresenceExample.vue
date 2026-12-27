@@ -188,7 +188,7 @@ function replayLabel(name: string): string {
 
       <div
         :key="profile"
-        class="grid min-w-0 grid-cols-1 gap-5"
+        class="presence-grid grid min-w-0 grid-cols-1 gap-5"
         :data-neoverse-motion-fallback="profileAttribute"
         data-motion-presence-grid
       >
@@ -323,6 +323,12 @@ function replayLabel(name: string): string {
 </template>
 
 <style scoped>
+/* The panel supplies the width. Avoid sizing every ancestor from all the
+   nested auto-fit tracks on each presence change in WebKit. */
+.presence-grid {
+  contain: inline-size;
+}
+
 .presence-presets {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 }

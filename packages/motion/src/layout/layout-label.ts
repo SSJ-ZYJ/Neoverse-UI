@@ -37,7 +37,7 @@ function labelFrame(label: Element, resizingWidth: boolean): Keyframe | undefine
   if (inlineSize > 0) {
     return {
       ...clip,
-      display: 'grid',
+      '--nv-flow-display': 'grid',
       gridTemplateColumns: `${inlineSize}px`,
       justifyContent: 'start',
     };

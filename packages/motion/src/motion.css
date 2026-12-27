@@ -88,6 +88,13 @@
     }
   }
 
+  /* Firefox drops display from keyframes. Keep the grid local to the
+     animated viewport and restore its normal layout when the lock ends. */
+  :where([data-neoverse-size-motion-label='flow']) {
+    --nv-flow-display: initial;
+    display: var(--nv-flow-display, revert-layer);
+  }
+
   /* Shared blink for every mirrored caret: short soft ramps keep it calm while
      staying unmistakably alive. Only opacity animates, so it also runs under
      reduced motion like the native caret. */

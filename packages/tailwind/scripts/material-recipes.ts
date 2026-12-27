@@ -25,6 +25,9 @@ const scopeValues = materials
   })
   .join('\n');
 
+/** Portaled surfaces read the nearest valid material from the originating element. */
+export const materialScopeCss = `@layer components {\n${scopeValues}\n}`;
+
 const glassTiers: Record<SurfaceRole, GlassTier | null> = {
   control: 'subtle',
   panel: 'elevated',
@@ -95,6 +98,5 @@ export function materialRecipes(css: string): string {
         /\.material-recipe-frosted(?:-(compact-overlay|control|panel|group|field|overlay|table))?(?![\w-])/g,
         (_match, role?: string) => frostedSelectorFor(role),
       )
-      .replaceAll('  /* Generated material scope values */', scopeValues)
   );
 }

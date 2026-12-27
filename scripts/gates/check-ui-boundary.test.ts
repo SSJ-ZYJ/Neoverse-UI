@@ -30,6 +30,17 @@ test('reports removed APIs and private styling at their original source lines', 
   expect(uiBoundaryIssues('src/Header.tsx', '<UiDock surface="glass-elevated" />')).toEqual([]);
 });
 
+test('allows public sampling but still reports private renderer attributes', () => {
+  const issues = uiBoundaryIssues(
+    'Surface.vue',
+    '<UiSurface :data-neoverse-glass-sampling="state" />\n<div data-neoverse-glass-sampling-state data-neoverse-glass-renderer />',
+  );
+  expect(issues).toEqual([
+    expect.stringMatching(/^Surface\.vue:2 .*"data-neoverse-glass-sampling-state"$/),
+    expect.stringMatching(/^Surface\.vue:2 .*"data-neoverse-glass-renderer"$/),
+  ]);
+});
+
 test('reports a glass variable once and still catches a private class on the same line', () => {
   const issues = uiBoundaryIssues(
     'theme.css',
