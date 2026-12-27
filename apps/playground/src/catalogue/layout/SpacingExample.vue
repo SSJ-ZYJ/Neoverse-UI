@@ -105,7 +105,7 @@ onBeforeUnmount(() => {
         v-for="token in semanticSpacingTokens"
         :key="token.variable"
         type="button"
-        class="playground-token-choice spacing-chip"
+        class="playground-token-choice spacing-chip ui-hover-wash"
         :aria-pressed="focus === token.placement"
         :data-spacing-placement="token.placement"
         @click="focusToken(token.placement)"

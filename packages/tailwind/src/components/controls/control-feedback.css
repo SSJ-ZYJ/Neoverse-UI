@@ -96,40 +96,140 @@
     }
   }
 
-  /* Breadcrumb links are not listed here: they draw their own animated plate,
-     but read the same quiet-control hover wash through their component token. */
-  :where(
-    .ui-button--ghost,
-    .ui-button[data-surface='none'],
-    .ui-segmented-control__option,
-    .ui-tabs__tab,
-    .ui-pagination__button,
-    .ui-input-number__step,
-    .ui-toast__dismiss,
-    .ui-image-preview__button,
-    .ui-command__close,
-    .ui-command__option,
-    .ui-select__option,
-    .ui-dropdown-menu__item,
-    .ui-context-menu__item
-  ) {
-    --neoverse-quiet-control-feedback: var(--neoverse-quiet-control-rest-feedback, transparent);
+  /* Resolve the material and the gesture on the same target. Controls with a
+     persistent selection or their own hit box decide where to paint the wash. */
+  @scope (.material-scopes) {
+    :where(
+      .ui-hover-link,
+      .ui-breadcrumb__link,
+      .ui-hover-wash,
+      .ui-button--ghost,
+      .ui-button[data-surface='none'],
+      .ui-segmented-control__option,
+      .ui-tabs__tab,
+      .ui-pagination__button,
+      .ui-sidebar__toggle,
+      .ui-tree__row,
+      .ui-split-pane__handle,
+      .ui-input-number__step,
+      .ui-combobox__toggle,
+      .ui-combobox__option,
+      .ui-multiselect__clear,
+      .ui-date-picker__nav,
+      .ui-date-picker__day,
+      .ui-date-picker__action,
+      .ui-time-picker__option,
+      .ui-file-upload__action,
+      .ui-tag__remove,
+      .ui-data-table__page,
+      .ui-carousel__control,
+      .ui-code-block__language-tab,
+      .ui-code-block__copy,
+      .ui-code-block__toggle,
+      .ui-toast__dismiss,
+      .ui-image-preview__button,
+      .ui-command__close,
+      .ui-command__option,
+      .ui-select__option,
+      .ui-dropdown-menu__item,
+      .ui-context-menu__item
+    ) {
+      /* Explicit button surfaces and segmented tracks own their material. */
+      &:not(
+        :where(
+          .ui-button:not(.material-recipe-auto, [data-surface='none']),
+          .ui-segmented-control__option
+        )
+      ) {
+        &:where(:scope[data-neoverse-material='solid'], :scope[data-neoverse-material='solid'] *) {
+          --neoverse-control-ghost-hover-background: var(--neoverse-material-solid-hover);
+          --neoverse-control-ghost-active-background: var(--neoverse-material-solid-press);
+          --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
+        }
 
+        &:where(
+          :scope[data-neoverse-material='frosted'],
+          :scope[data-neoverse-material='frosted'] *
+        ) {
+          --neoverse-control-ghost-hover-background: var(--neoverse-material-frosted-hover);
+          --neoverse-control-ghost-active-background: var(--neoverse-material-frosted-press);
+          --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
+        }
+      }
+
+      /* Padded links animate their own plate rather than a color wash. */
+      &:not(:where(.ui-hover-link, .ui-breadcrumb__link)) {
+        /* A nested control must not inherit an open menu's resting wash. */
+        --neoverse-quiet-control-rest-feedback: transparent;
+        --neoverse-quiet-control-hover: var(--neoverse-control-ghost-hover-background);
+        --neoverse-quiet-control-press: var(--neoverse-control-ghost-active-background);
+        --neoverse-quiet-control-feedback: var(--neoverse-quiet-control-rest-feedback);
+
+        @media (prefers-reduced-motion: no-preference) {
+          &:not(:where(.ui-hover-wash)) {
+            transition:
+              color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+              background-color var(--neoverse-motion-feedback-duration)
+              var(--neoverse-motion-feedback-easing);
+          }
+        }
+
+        @media (hover: hover) {
+          &:hover:not(:active, :disabled, [aria-disabled='true']) {
+            --neoverse-quiet-control-feedback: var(--neoverse-quiet-control-hover);
+          }
+        }
+
+        &:active:not(:disabled, [aria-disabled='true']) {
+          --neoverse-quiet-control-feedback: var(--neoverse-quiet-control-press);
+          transition: none;
+        }
+      }
+    }
+  }
+
+  @media (hover: hover) and (forced-colors: none) {
+    :is(
+      .ui-file-upload__action,
+      .ui-code-block[data-appearance='stacked'] .ui-code-block__language-tab
+    ):hover:not(:disabled, [aria-disabled='true']) {
+      color: var(--neoverse-color-text-primary);
+    }
+  }
+
+  /* Filled buttons animate a registered color above the material, never
+     the material itself. Each variant supplies the two tones. */
+  .ui-button:not(.ui-button--ghost, [data-surface='none']) {
     @media (hover: hover) {
       &:hover:not(:active, :disabled, [aria-disabled='true']) {
-        --neoverse-quiet-control-feedback: var(--neoverse-control-ghost-hover-background);
+        --neoverse-button-tone-color: var(--neoverse-button-hover-tone);
       }
     }
 
     &:active:not(:disabled, [aria-disabled='true']) {
-      --neoverse-quiet-control-feedback: var(--neoverse-control-ghost-active-background);
+      --neoverse-button-tone-color: var(--neoverse-button-press-tone);
       transition: none;
     }
   }
 
-  /* Menu rows can already own an open, selected or focused background. Keep
-     that layer and put the transient wash below the text, not over it. */
-  :where(.ui-dropdown-menu__item, .ui-context-menu__item, .ui-select__option, .ui-command__option) {
+  .ui-hover-wash:focus-visible:not(
+    :active,
+    :disabled,
+    [aria-disabled='true'],
+    [data-neoverse-focus-origin='pointer']
+  ) {
+    --neoverse-quiet-control-feedback: var(--neoverse-quiet-control-hover);
+  }
+
+  /* Keep the control's own background and put the transient wash below its contents. */
+  :where(
+    .ui-hover-wash,
+    .ui-carousel__control,
+    .ui-dropdown-menu__item,
+    .ui-context-menu__item,
+    .ui-select__option,
+    .ui-command__option
+  ) {
     position: relative;
     isolation: isolate;
 
@@ -180,30 +280,6 @@
   }
 
   @scope (.material-solid-scope) {
-    :where(:scope, :scope *):where(
-      .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
-      .ui-tabs__tab,
-      .ui-pagination__button,
-      .ui-breadcrumb__link,
-      .ui-input-number__step,
-      .ui-toast__dismiss,
-      .ui-image-preview__button,
-      .ui-command__close,
-      .ui-command__option,
-      .ui-dropdown-menu__item,
-      .ui-context-menu__item,
-      .ui-select__option
-    ) {
-      --neoverse-control-ghost-hover-background: var(--neoverse-material-solid-hover);
-      --neoverse-control-ghost-active-background: var(--neoverse-material-solid-press);
-      --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
-    }
-
-    :where(:scope, :scope *).ui-breadcrumb__link {
-      --neoverse-breadcrumb-focus-color: var(--neoverse-material-solid-focus);
-      --neoverse-breadcrumb-link-plate-background: var(--neoverse-material-solid-hover);
-    }
-
     :where(:scope, :scope *):where(.ui-dropdown-menu__item, .ui-context-menu__item) {
       --neoverse-overlay-item-active-background: var(--neoverse-effect-overlay-row-solid-fill);
     }
@@ -222,30 +298,6 @@
   }
 
   @scope (.material-frosted-scope) {
-    :where(:scope, :scope *):where(
-      .ui-button:is(.material-recipe-auto.ui-button--ghost, [data-surface='none']),
-      .ui-tabs__tab,
-      .ui-pagination__button,
-      .ui-breadcrumb__link,
-      .ui-input-number__step,
-      .ui-toast__dismiss,
-      .ui-image-preview__button,
-      .ui-command__close,
-      .ui-command__option,
-      .ui-dropdown-menu__item,
-      .ui-context-menu__item,
-      .ui-select__option
-    ) {
-      --neoverse-control-ghost-hover-background: var(--neoverse-material-frosted-hover);
-      --neoverse-control-ghost-active-background: var(--neoverse-material-frosted-press);
-      --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
-    }
-
-    :where(:scope, :scope *).ui-breadcrumb__link {
-      --neoverse-breadcrumb-focus-color: var(--neoverse-material-frosted-focus);
-      --neoverse-breadcrumb-link-plate-background: var(--neoverse-material-frosted-hover);
-    }
-
     :where(:scope, :scope *):where(.ui-dropdown-menu__item, .ui-context-menu__item) {
       --neoverse-overlay-item-active-background: var(--neoverse-material-frosted-selection);
     }

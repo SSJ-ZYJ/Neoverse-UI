@@ -17,12 +17,6 @@
   cursor: pointer;
 }
 
-@media (hover: hover) {
-  .playground-token-choice:hover {
-    background-color: var(--neoverse-control-ghost-active-background);
-  }
-}
-
 .playground-token-choice[aria-pressed='true'] {
   background-color: color-mix(
     in srgb,

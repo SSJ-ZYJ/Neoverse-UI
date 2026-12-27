@@ -55,11 +55,15 @@
     padding: 0;
     border: 0;
     border-radius: var(--neoverse-radius-control-compact);
-    background: transparent;
+    background-color: var(--neoverse-quiet-control-feedback);
     cursor: col-resize;
     touch-action: none;
-    transition: background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
+  }
+
+  @scope (.material-glass-scope) {
+    .ui-split-pane__handle {
+      --neoverse-quiet-control-hover: var(--neoverse-split-pane-handle-hover-background);
+    }
   }
 
   .ui-split-pane--vertical > .ui-split-pane__handle {
@@ -104,10 +108,6 @@
   }
 
   @media (hover: hover) {
-    .ui-split-pane:not([data-disabled='true']) > .ui-split-pane__handle:hover {
-      background: var(--neoverse-split-pane-handle-hover-background);
-    }
-
     /* Keep the hover wash below the keyboard focus rule, so a focused divider
        that the pointer still rests on keeps its active grip. */
     :where(.ui-split-pane:not([data-disabled='true']))
@@ -123,7 +123,7 @@
   }
 
   .ui-split-pane[data-dragging='true'] > .ui-split-pane__handle {
-    background: var(--neoverse-split-pane-handle-hover-background);
+    --neoverse-quiet-control-rest-feedback: var(--neoverse-quiet-control-press);
   }
 
   .ui-split-pane[data-dragging='true'] > .ui-split-pane__handle > .ui-split-pane__grip,

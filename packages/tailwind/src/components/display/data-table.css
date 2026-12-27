@@ -132,16 +132,9 @@
       var(--neoverse-color-border-subtle);
     border-radius: var(--neoverse-data-table-page-radius);
     color: inherit;
-    background: transparent;
+    --neoverse-quiet-control-hover: var(--neoverse-data-table-page-hover-background);
+    background-color: var(--neoverse-quiet-control-feedback);
     cursor: pointer;
-    transition:
-      color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-      background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
-  }
-
-  .ui-data-table__page:hover:not(:disabled) {
-    background: var(--neoverse-data-table-page-hover-background);
   }
 
   .ui-data-table__page:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {

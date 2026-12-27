@@ -211,8 +211,14 @@
     --button-foreground: var(--neoverse-navigation-item-active-foreground);
     background-origin: padding-box;
     background-repeat: no-repeat;
-    background-image: var(--neoverse-navigation-item-active-background);
-    background-color: var(--neoverse-navigation-item-active-fill);
+    background-image: var(
+      --neoverse-navigation-selection-image,
+      var(--neoverse-navigation-item-active-background)
+    );
+    background-color: var(
+      --neoverse-navigation-selection-fill,
+      var(--neoverse-navigation-item-active-fill)
+    );
     border-color: var(--neoverse-navigation-item-active-border);
     background-clip: padding-box;
     box-shadow: var(--neoverse-navigation-item-active-shadow);
@@ -223,48 +229,14 @@
     backdrop-filter: var(--neoverse-navigation-item-filter);
   }
 
-  @media (hover: hover) {
-    .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:hover:not(
-      :active,
-      :disabled,
-      [aria-disabled='true']
-    ) {
-      background-image: var(--neoverse-navigation-item-active-hover-background);
-      background-color: var(--neoverse-navigation-item-active-hover-fill);
-    }
-  }
-
-  .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:active:not(
-    :disabled,
-    [aria-disabled='true']
-  ) {
-    background-image: var(--neoverse-navigation-item-active-press-background);
-    background-color: var(--neoverse-navigation-item-active-press-fill);
-    transition: none;
-  }
-
   @media (prefers-reduced-transparency: reduce) {
     .ui-navigation-item.ui-navigation-item--active.ui-button--ghost {
-      background-color: var(--neoverse-navigation-item-active-fill-opaque);
+      background-color: var(
+        --neoverse-navigation-selection-opaque-fill,
+        var(--neoverse-navigation-item-active-fill-opaque)
+      );
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
-    }
-
-    @media (hover: hover) {
-      .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:hover:not(
-        :active,
-        :disabled,
-        [aria-disabled='true']
-      ) {
-        background-color: var(--neoverse-navigation-item-active-hover-fill-opaque);
-      }
-    }
-
-    .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:active:not(
-      :disabled,
-      [aria-disabled='true']
-    ) {
-      background-color: var(--neoverse-navigation-item-active-press-fill-opaque);
     }
   }
 }
@@ -287,21 +259,11 @@
     ) {
       --button-foreground: var(--neoverse-material-solid-selection-text);
       background-color: var(--neoverse-navigation-solid-selection-fill);
-      background-image: none;
+      background-image: var(--neoverse-navigation-selection-image, none);
       border-color: transparent;
       box-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
-
-      @media (hover: hover) {
-        &:hover:not(:active, :disabled, [aria-disabled='true']) {
-          background-image: var(--neoverse-control-selection-neutral-hover-image);
-        }
-      }
-
-      &:active:not(:disabled, [aria-disabled='true']) {
-        background-image: var(--neoverse-control-selection-neutral-press-image);
-      }
     }
 
     @media (prefers-contrast: more) {
@@ -348,7 +310,7 @@
     ) {
       --button-foreground: var(--neoverse-material-frosted-selection-text);
       background-color: var(--neoverse-navigation-frosted-selection-fallback);
-      background-image: none;
+      background-image: var(--neoverse-navigation-selection-image, none);
       border-color: transparent;
       box-shadow: none;
       -webkit-backdrop-filter: none;
@@ -356,16 +318,6 @@
 
       @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
         background-color: var(--neoverse-navigation-frosted-selection-fill);
-      }
-
-      @media (hover: hover) {
-        &:hover:not(:active, :disabled, [aria-disabled='true']) {
-          background-image: var(--neoverse-control-selection-neutral-hover-image);
-        }
-      }
-
-      &:active:not(:disabled, [aria-disabled='true']) {
-        background-image: var(--neoverse-control-selection-neutral-press-image);
       }
     }
 

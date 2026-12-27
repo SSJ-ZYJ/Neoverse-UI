@@ -9,6 +9,7 @@
 @import './components/controls/button.css';
 @import './components/controls/button-material.css';
 @import './components/controls/control-feedback.css';
+@import './components/controls/hover-link.css';
 @import './components/controls/action.css';
 @import './components/controls/segmented-control.css';
 @import './components/feedback/loading.css';
@@ -66,6 +67,7 @@
 @import './components/overlays/command.css';
 @import './components/overlays/context-menu.css';
 @import './components/prose/prose.css';
+@import './components/prose/links.css';
 @import './components/prose/prose-shell.css';
 @import './components/prose/callout.css';
 @import './components/prose/code-block.css';

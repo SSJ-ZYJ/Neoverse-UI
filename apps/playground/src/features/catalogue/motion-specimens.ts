@@ -57,11 +57,18 @@ export const motionModules = [
   },
 ] as const;
 
+const HoverFeedbackExample = lazyComponent(
+  () => import('../../catalogue/motion/HoverFeedbackExample.vue'),
+);
 const LayoutMotionExample = lazyComponent(
   () => import('../../catalogue/motion/LayoutMotionExample.vue'),
 );
 const MotionDeclarativeExample = lazyComponent(
   () => import('../../catalogue/motion/MotionDeclarativeExample.vue'),
+);
+const hoverFeedback = withPreload(
+  (locale: Locale) => h(HoverFeedbackExample, { locale }),
+  HoverFeedbackExample,
 );
 const layoutReflow = withPreload(
   (locale: Locale) => h(LayoutMotionExample, { locale }),
@@ -80,6 +87,28 @@ export const motionSpecimens = [
     description: moduleCopy.motion.primitive.description,
     apiNames: [],
     tags: ['foundation', 'motion', 'tokens', 'duration', 'easing', 'distance'],
+    kind: 'foundation',
+    canvas: 'docs',
+  },
+  {
+    id: 'foundation-hover',
+    preview: hoverFeedback,
+    label: localized('Hover feedback', '悬停反馈'),
+    description: localized(
+      'Hover, tap or use Tab to compare the three effects. The example links stay on this page.',
+      '悬停、轻触或用 Tab 聚焦，对比三种反馈。点击示例链接不会跳转。',
+    ),
+    apiNames: [],
+    tags: [
+      'hover',
+      'focus',
+      'press',
+      'footer',
+      '页脚',
+      'ui-hover-link',
+      'ui-hover-underline',
+      'ui-hover-wash',
+    ],
     kind: 'foundation',
     canvas: 'docs',
   },

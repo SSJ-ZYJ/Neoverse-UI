@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
         <div v-for="(item, index) in extraCopy.accordionItems" :key="item.id" class="grid">
           <button
             type="button"
-            class="disclosure-accordion__trigger"
+            class="disclosure-accordion__trigger ui-hover-wash"
             :aria-expanded="activeAccordion === item.id"
             @click="toggleAccordion(item.id)"
           >
@@ -286,18 +286,9 @@ onBeforeUnmount(() => {
   background: transparent;
   text-align: start;
   cursor: pointer;
-  transition: background-color var(--neoverse-motion-feedback-duration)
-    var(--neoverse-motion-feedback-easing);
-}
-
-@media (hover: hover) {
-  .disclosure-accordion__trigger:hover {
-    background-color: var(--neoverse-control-ghost-hover-background);
-  }
 }
 
 .disclosure-accordion__trigger:focus-visible {
-  outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
   outline-offset: calc(-1 * var(--neoverse-focus-ring-offset));
 }
 

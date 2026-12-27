@@ -555,6 +555,41 @@ test.describe('form feedback', () => {
   }
 });
 
+for (const adapter of adapters) {
+  test(`${adapter.name}: calendar feedback leaves the chosen day highlighted until activation`, async ({
+    page,
+    hasTouch,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(adapter.url('light', 'forms-date-picker'));
+    const picker = page.locator(
+      adapter.name === 'Vue' ? '#forms-date-picker' : '[data-react-adapter="UiDatePicker"]',
+    );
+    await picker.locator('.ui-date-picker__field').press('ArrowDown');
+    const grid = page.locator('.ui-date-picker__popover:visible').getByRole('table');
+    const chosen = grid.getByRole('button', { pressed: true });
+    const other = grid.locator('button[aria-pressed="false"]:enabled:not([data-outside])').first();
+    await expect(chosen).toBeFocused();
+    await page.mouse.move(0, 0);
+    const selection = await chosen.evaluate((node) => getComputedStyle(node).backgroundColor);
+    const rest = await other.evaluate((node) => getComputedStyle(node).backgroundColor);
+    expect(selection).not.toBe(rest);
+    await chosen.hover();
+    await expect(chosen).toHaveCSS('background-color', selection);
+    await other.hover();
+    const hover = await other.evaluate((node) => getComputedStyle(node).backgroundColor);
+    expect(hover === rest).toBe(hasTouch);
+    await page.mouse.down();
+    await expect(other).not.toHaveCSS('background-color', hover);
+    await expect(other).toHaveAttribute('aria-pressed', 'false');
+    await expect(chosen).toHaveCSS('background-color', selection);
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+    await expect(other).toHaveCSS('background-color', rest);
+    await expect(chosen).toHaveCSS('background-color', selection);
+  });
+}
+
 const formPopups = [
   ['UiSelect', 'forms-select'],
   ['UiCombobox', 'forms-combobox'],

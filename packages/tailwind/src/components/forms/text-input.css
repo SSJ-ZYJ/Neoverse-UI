@@ -166,8 +166,6 @@
     background-color: var(--neoverse-quiet-control-feedback);
     cursor: pointer;
     touch-action: manipulation;
-    transition: background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
   }
 
   .ui-input-number__step:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {

@@ -66,6 +66,17 @@ invocation scope without a provider. See [material selection](material-standards
 
 The foundation provides semantic utilities such as `bg-surface-raised`, `text-primary`, `border-subtle`, `rounded-control`, `shadow-card`, and `ring-focus`. Business source is checked for accidental primitive color, radius, and shadow utilities.
 
+The [hover feedback classes](../../packages/tailwind/README.md#hover-feedback) expose the
+same link plate as Breadcrumb, underline as Prose, and quiet wash as menu rows
+without requiring component markup. These are CSS behaviors, not adapters.
+Quiet controls share hover capability, disabled and press rules with custom
+rows. A control can paint the resulting color directly or place it behind
+its content to preserve a material fill. Selected dates, tabs and tree rows
+keep their selection instead of replacing it with a transient wash.
+The Hover feedback page (`foundation-hover`) in Motion demonstrates all three
+on native elements without navigating away. The copyable HTML, Nuxt and
+React examples retain normal link navigation.
+
 ### Package entries
 
 | Entry | Contents |

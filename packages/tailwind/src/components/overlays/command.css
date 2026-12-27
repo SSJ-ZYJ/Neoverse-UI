@@ -112,8 +112,6 @@
 
   .ui-command__close {
     background-color: var(--neoverse-quiet-control-feedback);
-    transition: background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
     display: inline-grid;
     place-items: center;
     inline-size: var(--neoverse-command-input-height);

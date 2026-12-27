@@ -208,6 +208,7 @@
       .ui-input-group,
       .ui-select,
       .ui-textarea,
+      .ui-file-upload__dropzone,
       .ui-choice__control
     ) {
       --neoverse-frosted-hover-wash: linear-gradient(

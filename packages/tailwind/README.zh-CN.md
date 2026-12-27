@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/tailwind/README.md -->
-<!-- Source-SHA256: 4818e27248cd26f9f626fd028b87a3b52b225aff3c9d24d860195331898c0fdf -->
+<!-- Source-SHA256: f1259188fe13758f1e407cf5c37eb58dc6be75cb0fddf7fcaaab9daa90d2820d -->
 
 Neoverse-UI 的 Tailwind CSS v4 语义主题与组件样式。
 
@@ -35,5 +35,23 @@ bun add @neoverse-ui/tailwind
 在 `<html>` 或滚动容器上添加 `.scrollbar-immersive` 即可启用共享的沉浸式滚动条。轨道会通过 `--neoverse-scrollbar-immersive-track-margin` 沿滚动轴向内退让，避免滑块两端超出容器圆角（大圆角 `rounded-panel` 容器可按需覆写）。任何 `scrollbar-width` / `scrollbar-color` 回退声明都必须置于 `@supports not selector(::-webkit-scrollbar)` 之内，以免 Chromium 禁掉自定义滚动条伪元素。
 
 `.neoverse-prose` 覆盖语义标题、嵌套列表、定义列表、行内代码、引用、表格与题注、折叠内容、媒体、键盘提示、标记与缩写状态。六个标题层级共用同一字重与行高，字号依次由 `--neoverse-prose-heading-h1-size` 到 `--neoverse-prose-heading-h6-size` 控制，因此 Markdown 标题不会与界面标题角色混用。加粗、倾斜、加粗倾斜、行内代码、删除线与链接共用同一层样式；链接内的加粗或删除文本沿用链接颜色。它有意不负责行宽，应与 `max-w-reading` 或 `max-w-reading-wide` 等语义布局角色配合，使排版与页面构图保持独立。
+
+## 悬停反馈
+
+Neoverse UI 内置控件已自带反馈，无需叠加第二层底色。自定义链接或列表行只需给交互元素本身加一个类。主题、编译后的样式包以及 Vue 和 React 的 CSS 入口都已包含这些样式。链接目标、事件处理和无障碍名称仍由原元素负责。
+
+```html
+<footer>
+  <a class="ui-hover-link" href="/privacy">隐私政策</a>
+</footer>
+<p>请阅读<a class="ui-hover-underline" href="/guide">使用指南</a>。</p>
+<button class="ui-hover-wash" type="submit">保存</button>
+```
+
+- `.ui-hover-link` 默认继承所在行的文字颜色。悬停或键盘聚焦时显示圆角底板，文字切换为主文本色，按下时底板加深。扩大命中区不改变词距，长标签可换行。页脚中的链接和 `<NuxtLink>` 可直接使用，无需借用 `.ui-breadcrumb__link`。
+- `.ui-hover-underline` 为单个链接应用正文链接色和逐行显示的圆头下划线，不改变容器的排版。
+- `.ui-hover-wash` 为已有列表行或按钮添加轻量底色，不设置尺寸、圆角或文字颜色。
+
+React 使用 `className`。链接底板和行底色占用 `::after`，请为它们留出空间。仅支持悬停的指针触发悬停效果。键盘聚焦时保留共享焦点环，触屏按下时提供反馈，减少动效模式下关闭过渡。`disabled` 和 `aria-disabled="true"` 会停用反馈；使用后者时，消费端仍需阻止激活。
 
 架构与贡献说明见 [Neoverse-UI 仓库](https://github.com/SSJ-ZYJ/Neoverse-UI)。

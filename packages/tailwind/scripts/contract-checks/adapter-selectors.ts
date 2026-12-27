@@ -92,6 +92,8 @@ function checkLayout(file: string, css: string, issues: string[]) {
 const semanticRecipes = [
   'controls/button.css',
   'controls/action.css',
+  'controls/control-feedback.css',
+  'controls/hover-link.css',
   'controls/segmented-control.css',
   'navigation/navigation-item.css',
   'surfaces/control-surface.css',
@@ -105,6 +107,7 @@ const semanticRecipes = [
   'display/disclosure.css',
   'display/table.css',
   'prose/prose.css',
+  'prose/links.css',
   'prose/callout.css',
   'prose/code-block.css',
   'prose/divider.css',

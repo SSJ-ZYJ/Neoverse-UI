@@ -22,6 +22,7 @@ export const docsCanvasHashes = [
   'materials-foundation',
   'materials-presets',
   'foundation-motion',
+  'foundation-hover',
   'foundation-motion-declarative',
   'foundation-motion-page',
   'content-callout',

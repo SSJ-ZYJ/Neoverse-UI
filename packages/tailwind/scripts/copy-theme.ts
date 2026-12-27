@@ -10,6 +10,7 @@ const outputDirectory = new URL('dist/', packageDirectory);
 const output = new URL('theme.css', outputDirectory);
 const componentsOutput = new URL('components.css', outputDirectory);
 const proseSource = new URL('components/prose/prose.css', sourceDirectory);
+const proseLinksSource = new URL('components/prose/links.css', sourceDirectory);
 const calloutSource = new URL('components/prose/callout.css', sourceDirectory);
 const codeBlockSource = new URL('components/prose/code-block.css', sourceDirectory);
 const dividerSource = new URL('components/prose/divider.css', sourceDirectory);
@@ -91,6 +92,7 @@ await Promise.all([
         await Bun.file(tableSource).text(),
         await Bun.file(disclosureSource).text(),
         await Bun.file(proseSource).text(),
+        await Bun.file(proseLinksSource).text(),
         await Bun.file(calloutSource).text(),
         await Bun.file(codeBlockSource).text(),
         await Bun.file(dividerSource).text(),

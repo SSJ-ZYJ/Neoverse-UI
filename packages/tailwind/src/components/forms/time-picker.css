@@ -133,6 +133,8 @@
     cursor: pointer;
     user-select: none;
     scroll-snap-align: center;
+    background-color: var(--neoverse-quiet-control-feedback);
+    border-radius: var(--neoverse-radius-control-inner);
     font-variant-numeric: tabular-nums;
     font-size: var(--neoverse-font-size-md);
     color: var(--neoverse-color-text-secondary);
@@ -150,12 +152,6 @@
   .ui-time-picker__wheel:focus-visible {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: calc(-1 * var(--neoverse-focus-ring-width));
-  }
-  @media (hover: hover) {
-    .ui-time-picker__option:hover {
-      background: var(--neoverse-control-ghost-hover-background);
-      border-radius: var(--neoverse-radius-control-inner);
-    }
   }
   @media (forced-colors: active) {
     .ui-time-picker__option[aria-selected='true'] {

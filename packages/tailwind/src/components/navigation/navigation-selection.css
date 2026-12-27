@@ -92,7 +92,14 @@
     transition: none;
   }
 
+  /* Static links paint their own selection until the moving plate takes over. */
   @media (hover: hover) {
+    .ui-navigation-item--active.ui-button--ghost:hover:not(
+      :active,
+      [data-neoverse-selection-pressed],
+      :disabled,
+      [aria-disabled='true']
+    ),
     :is(.ui-dock > .ui-control-surface__group--primary, .ui-navigation-selection-track):has(
         .ui-navigation-item--active:hover:not(
           :active,
@@ -113,6 +120,10 @@
     }
   }
 
+  .ui-navigation-item--active.ui-button--ghost:is(:active, [data-neoverse-selection-pressed]):not(
+    :disabled,
+    [aria-disabled='true']
+  ),
   :is(.ui-dock > .ui-control-surface__group--primary, .ui-navigation-selection-track):has(
       .ui-navigation-item--active:is(:active, [data-neoverse-selection-pressed]):not(
         :disabled,
@@ -128,7 +139,9 @@
     --neoverse-navigation-selection-opaque-fill: var(
       --neoverse-navigation-item-active-press-fill-opaque
     );
-    transition-property: transform, width, height;
+    &.ui-navigation-selection {
+      transition-property: transform, width, height;
+    }
   }
 
   @media (forced-colors: none) {
@@ -167,6 +180,7 @@
 
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
+    .ui-navigation-item--active.ui-button--ghost:is(.material-recipe-auto, [data-surface='none']),
     .ui-navigation-selection {
       --neoverse-navigation-selection-hover-image: var(
         --neoverse-control-selection-neutral-hover-image
@@ -174,6 +188,9 @@
       --neoverse-navigation-selection-press-image: var(
         --neoverse-control-selection-neutral-press-image
       );
+    }
+
+    .ui-navigation-selection {
       background-image: var(--neoverse-navigation-selection-image, none);
       background-color: var(--neoverse-navigation-solid-selection-fill);
       box-shadow: none;
@@ -189,6 +206,11 @@
   }
 
   @scope (.material-frosted-scope) {
+    .ui-navigation-item--active.ui-button--ghost:is(
+      .material-recipe-auto,
+      .material-frosted,
+      [data-surface='none']
+    ),
     .ui-navigation-selection {
       --neoverse-navigation-selection-hover-image: var(
         --neoverse-control-selection-neutral-hover-image
@@ -196,6 +218,9 @@
       --neoverse-navigation-selection-press-image: var(
         --neoverse-control-selection-neutral-press-image
       );
+    }
+
+    .ui-navigation-selection {
       background-image: var(--neoverse-navigation-selection-image, none);
       background-color: var(--neoverse-navigation-frosted-selection-fallback);
       box-shadow: none;

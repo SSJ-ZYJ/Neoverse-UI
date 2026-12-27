@@ -190,8 +190,6 @@
     color: inherit;
     background-color: var(--neoverse-quiet-control-feedback);
     cursor: pointer;
-    transition: background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
   }
 
   .ui-image-preview__button:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {

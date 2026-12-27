@@ -62,12 +62,8 @@
     border: 0;
     border-radius: var(--neoverse-radius-pill);
     color: var(--neoverse-multiselect-clear-foreground);
-    background: transparent;
+    background-color: var(--neoverse-quiet-control-feedback);
     cursor: pointer;
-  }
-
-  .ui-multiselect__clear:hover {
-    background: var(--neoverse-multiselect-clear-hover-background);
   }
 
   .ui-multiselect__clear:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {

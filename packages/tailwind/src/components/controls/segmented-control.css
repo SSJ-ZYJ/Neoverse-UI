@@ -364,38 +364,20 @@
 
   @media (prefers-reduced-transparency: reduce) {
     .ui-segmented-control__slider {
-      background-color: var(
+      --neoverse-control-segmented-active-fill: var(
         --neoverse-control-segmented-active-opaque-fill,
         var(--neoverse-effect-choice-selected-fill-opaque)
       );
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-
-    @media (hover: hover) {
-      .ui-segmented-control__options:has(
-          .ui-segmented-control__option--active:hover:not(:active, :disabled)
-        )
-        .ui-segmented-control__slider:not([data-pressed], [data-dragging]) {
-        background-color: var(
-          --neoverse-control-segmented-active-opaque-fill,
-          var(--neoverse-effect-choice-selected-hover-fill-opaque)
-        );
-      }
-    }
-
-    .ui-segmented-control__options
-      .ui-segmented-control__slider:is([data-pressed], [data-dragging]),
-    .ui-segmented-control__options:has(
-        .ui-segmented-control__option--active:is(:active, [data-neoverse-selection-pressed]):not(
-          :disabled
-        )
-      )
-      .ui-segmented-control__slider {
-      background-color: var(
+      --neoverse-control-segmented-active-hover-fill: var(
+        --neoverse-control-segmented-active-opaque-fill,
+        var(--neoverse-effect-choice-selected-hover-fill-opaque)
+      );
+      --neoverse-control-segmented-active-press-fill: var(
         --neoverse-control-segmented-active-opaque-fill,
         var(--neoverse-effect-choice-selected-press-fill-opaque)
       );
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
   }
 }

@@ -165,11 +165,6 @@
       background var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
   }
 
-  .ui-scrollbar--dragging .ui-scrollbar__thumb {
-    width: var(--neoverse-scrollbar-overlay-thumb-width-hover);
-    background: var(--neoverse-scrollbar-immersive-thumb-hover-background);
-  }
-
   @media (hover: hover) {
     .ui-scrollbar:hover {
       background: var(--neoverse-scrollbar-immersive-track);
@@ -181,6 +176,7 @@
   }
 
   .ui-scrollbar--dragging .ui-scrollbar__thumb {
+    width: var(--neoverse-scrollbar-overlay-thumb-width-hover);
     background: var(--neoverse-scrollbar-immersive-thumb-active-background);
     cursor: grabbing;
   }
@@ -213,49 +209,18 @@
         .scrollbar-immersive,
         .scrollbar-immersive *
       )::-webkit-scrollbar-thumb {
-        background: var(--neoverse-material-solid-field-edge);
-        background-clip: padding-box;
-        box-shadow: none;
+        --neoverse-scrollbar-immersive-thumb-background: var(--neoverse-material-solid-field-edge);
+        --neoverse-scrollbar-immersive-thumb-hover-background: var(--neoverse-color-text-secondary);
+        --neoverse-scrollbar-immersive-thumb-active-background: var(--neoverse-color-text-primary);
+        --neoverse-scrollbar-immersive-thumb-edge: none;
       }
 
-      .ui-scrollbar__thumb {
-        background: var(--neoverse-material-solid-field-edge);
-        background-clip: padding-box;
-        box-shadow: none;
-      }
-
-      @media (hover: hover) {
-        :where(:scope, :scope *):is(
-          .scrollbar-immersive,
-          .scrollbar-immersive *
-        )::-webkit-scrollbar-thumb:hover {
-          background-color: var(--neoverse-color-text-secondary);
-        }
-
-        .ui-scrollbar:hover:not(.ui-scrollbar--dragging) .ui-scrollbar__thumb {
-          background-color: var(--neoverse-color-text-secondary);
-        }
-      }
-
-      :where(:scope, :scope *):is(
-        .scrollbar-immersive,
-        .scrollbar-immersive *
-      )::-webkit-scrollbar-thumb:active {
-        background-color: var(--neoverse-color-text-primary);
-      }
-
-      .ui-scrollbar--dragging .ui-scrollbar__thumb {
-        background-color: var(--neoverse-color-text-primary);
-      }
-
-      .ui-scrollbar--dragging {
-        background: var(--neoverse-material-solid-hover);
-      }
-
-      @media (hover: hover) {
-        .ui-scrollbar:hover {
-          background: var(--neoverse-material-solid-hover);
-        }
+      .ui-scrollbar {
+        --neoverse-scrollbar-immersive-track: var(--neoverse-material-solid-hover);
+        --neoverse-scrollbar-immersive-thumb-background: var(--neoverse-material-solid-field-edge);
+        --neoverse-scrollbar-immersive-thumb-hover-background: var(--neoverse-color-text-secondary);
+        --neoverse-scrollbar-immersive-thumb-active-background: var(--neoverse-color-text-primary);
+        --neoverse-scrollbar-immersive-thumb-edge: none;
       }
     }
   }
@@ -272,49 +237,22 @@
         .scrollbar-immersive,
         .scrollbar-immersive *
       )::-webkit-scrollbar-thumb {
-        background: var(--neoverse-material-frosted-border-strong);
-        background-clip: padding-box;
-        box-shadow: none;
+        --neoverse-scrollbar-immersive-thumb-background: var(
+          --neoverse-material-frosted-border-strong
+        );
+        --neoverse-scrollbar-immersive-thumb-hover-background: var(--neoverse-color-text-secondary);
+        --neoverse-scrollbar-immersive-thumb-active-background: var(--neoverse-color-text-primary);
+        --neoverse-scrollbar-immersive-thumb-edge: none;
       }
 
-      .ui-scrollbar__thumb {
-        background: var(--neoverse-material-frosted-border-strong);
-        background-clip: padding-box;
-        box-shadow: none;
-      }
-
-      @media (hover: hover) {
-        :where(:scope, :scope *):is(
-          .scrollbar-immersive,
-          .scrollbar-immersive *
-        )::-webkit-scrollbar-thumb:hover {
-          background-color: var(--neoverse-color-text-secondary);
-        }
-
-        .ui-scrollbar:hover:not(.ui-scrollbar--dragging) .ui-scrollbar__thumb {
-          background-color: var(--neoverse-color-text-secondary);
-        }
-      }
-
-      :where(:scope, :scope *):is(
-        .scrollbar-immersive,
-        .scrollbar-immersive *
-      )::-webkit-scrollbar-thumb:active {
-        background-color: var(--neoverse-color-text-primary);
-      }
-
-      .ui-scrollbar--dragging .ui-scrollbar__thumb {
-        background-color: var(--neoverse-color-text-primary);
-      }
-
-      .ui-scrollbar--dragging {
-        background: var(--neoverse-material-frosted-hover);
-      }
-
-      @media (hover: hover) {
-        .ui-scrollbar:hover {
-          background: var(--neoverse-material-frosted-hover);
-        }
+      .ui-scrollbar {
+        --neoverse-scrollbar-immersive-track: var(--neoverse-material-frosted-hover);
+        --neoverse-scrollbar-immersive-thumb-background: var(
+          --neoverse-material-frosted-border-strong
+        );
+        --neoverse-scrollbar-immersive-thumb-hover-background: var(--neoverse-color-text-secondary);
+        --neoverse-scrollbar-immersive-thumb-active-background: var(--neoverse-color-text-primary);
+        --neoverse-scrollbar-immersive-thumb-edge: none;
       }
     }
   }

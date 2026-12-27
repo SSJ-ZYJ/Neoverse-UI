@@ -637,6 +637,16 @@ test.describe('component material integration', () => {
           await expect(field).toHaveCSS('background-image', /linear-gradient\(/);
         }
 
+        await page.goto(`/frame?theme=${theme}&lang=en&material=${material}#forms-file-upload`);
+        const dropzone = page.locator('.ui-file-upload__dropzone').first();
+        await expect(dropzone).toBeVisible();
+        const fill = await dropzone.evaluate((node) => getComputedStyle(node).backgroundColor);
+        await dropzone.hover();
+        await expect(dropzone).toHaveCSS('background-color', fill);
+        await expect(dropzone).toHaveCSS('background-image', /linear-gradient\(/);
+        await page.mouse.move(0, 0);
+        await expect(dropzone).toHaveCSS('background-image', 'none');
+
         await page.goto(
           `/frame?theme=${theme}&lang=en&fps=0&material=${material}#forms-input-group`,
           {

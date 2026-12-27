@@ -40,10 +40,9 @@
     outline-offset: var(--neoverse-focus-ring-offset);
   }
 
-  @media (hover: hover) {
-    .ui-file-upload:not([data-disabled], [data-readonly]) .ui-file-upload__dropzone:hover {
-      background-color: var(--neoverse-glass-field-interaction-fill);
-    }
+  /* The label is part of the drop target, not a second interactive button. */
+  .ui-file-upload__dropzone > span.ui-button {
+    pointer-events: none;
   }
 
   .ui-file-upload__dropzone[data-dragging='true'] {
@@ -224,22 +223,11 @@
     padding-inline: var(--neoverse-space-2);
     border: 0;
     border-radius: var(--neoverse-radius-control-compact);
-    background: transparent;
+    background-color: var(--neoverse-quiet-control-feedback);
     color: var(--neoverse-color-text-secondary);
     font-size: var(--neoverse-typography-caption-size);
     font-weight: var(--neoverse-font-weight-medium);
     cursor: pointer;
-    transition:
-      color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-      background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
-  }
-
-  @media (hover: hover) {
-    .ui-file-upload__action:not(:disabled):hover {
-      color: var(--neoverse-color-text-primary);
-      background-color: var(--neoverse-control-ghost-hover-background);
-    }
   }
 
   .ui-file-upload__action:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {

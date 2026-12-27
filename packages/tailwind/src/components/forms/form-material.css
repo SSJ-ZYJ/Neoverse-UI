@@ -1,4 +1,53 @@
 @layer neoverse-material-mode {
+  /* Solid and Frosted get their colors from the shared quiet controls.
+     Glass also accepts the individual component tokens. */
+  @scope (.material-glass-scope) {
+    :is(.ui-combobox__toggle, .ui-combobox__option) {
+      --neoverse-quiet-control-hover: var(--neoverse-combobox-option-hover-background);
+    }
+
+    .ui-combobox__option[data-active]:not(:disabled) {
+      --neoverse-quiet-control-rest-feedback: var(--neoverse-combobox-option-active-background);
+    }
+
+    .ui-multiselect__clear {
+      --neoverse-quiet-control-hover: var(--neoverse-multiselect-clear-hover-background);
+    }
+
+    :is(.ui-date-picker__nav, .ui-date-picker__day, .ui-date-picker__action) {
+      --neoverse-quiet-control-hover: var(--neoverse-date-picker-day-hover-background);
+    }
+  }
+
+  /* Keep resting fills and validation rings. A group owns its whole hover
+     surface; the input inside must not add a second layer. */
+  @media (hover: hover) and (forced-colors: none) {
+    @scope (.material-scopes) {
+      :is(.ui-input, .ui-textarea, .ui-select, .ui-input-group, .ui-file-upload__dropzone):not(
+        :disabled,
+        [data-disabled],
+        [aria-disabled='true'],
+        [readonly],
+        [data-readonly],
+        [aria-readonly='true'],
+        [data-dragging='true'],
+        .ui-input-group :is(.ui-input, .ui-select)
+      ):hover,
+      .ui-choice:not(:has(> :disabled), [data-readonly='true']):hover .ui-choice__control {
+        &:where(:scope[data-neoverse-material='solid'], :scope[data-neoverse-material='solid'] *) {
+          background-image: var(--neoverse-solid-hover-wash);
+        }
+
+        &:where(
+          :scope[data-neoverse-material='frosted'],
+          :scope[data-neoverse-material='frosted'] *
+        ) {
+          background-image: var(--neoverse-frosted-hover-wash);
+        }
+      }
+    }
+  }
+
   @scope (.material-solid-scope) {
     :where(:scope, :scope *).material-recipe-auto:is(
       .ui-input,
@@ -28,42 +77,6 @@
       --neoverse-solid-plate-fill: var(--neoverse-control-group-fill);
     }
 
-    /* Layer the hover wash via background-image so unadapted fields never lose
-       their resting fill, and let .ui-input-group own hover for its inner field. */
-    @media (hover: hover) {
-      :where(:scope, :scope *):is(.ui-input, .ui-textarea, .ui-select, .ui-input-group):not(
-        :disabled,
-        [data-disabled],
-        [aria-disabled='true'],
-        [readonly],
-        [data-readonly],
-        [aria-readonly='true'],
-        .ui-input-group :is(.ui-input, .ui-select)
-      ):hover {
-        background-image: var(--neoverse-solid-hover-wash);
-      }
-    }
-
-    :where(:scope, :scope *):where(
-      .ui-combobox__toggle,
-      .ui-combobox__option,
-      .ui-multiselect__clear
-    ) {
-      --neoverse-combobox-option-hover-background: var(--neoverse-material-solid-hover);
-      --neoverse-combobox-option-active-background: var(--neoverse-material-solid-hover);
-      --neoverse-multiselect-clear-hover-background: var(--neoverse-material-solid-hover);
-      --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
-    }
-
-    :where(:scope, :scope *):where(
-      .ui-date-picker__nav,
-      .ui-date-picker__day,
-      .ui-date-picker__action
-    ) {
-      --neoverse-date-picker-day-hover-background: var(--neoverse-material-solid-hover);
-      --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
-    }
-
     :where(:scope, :scope *).ui-choice__control {
       background: var(--neoverse-material-solid-control);
       --neoverse-choice-control-effective-shadow: 0 0 transparent;
@@ -84,13 +97,6 @@
       .ui-choice__control {
       background: var(--neoverse-control-group-fill);
       --neoverse-control-silhouette: var(--neoverse-material-solid-divider);
-    }
-
-    @media (hover: hover) {
-      :where(:scope, :scope *).ui-choice:not(:has(> :disabled), [data-readonly='true']):hover
-        .ui-choice__control {
-        background: var(--neoverse-solid-hover-wash) var(--neoverse-material-solid-control);
-      }
     }
 
     @media (forced-colors: active) {
@@ -125,13 +131,6 @@
         --neoverse-switch-thumb-active-background: HighlightText;
         --neoverse-control-silhouette: ButtonText;
         forced-color-adjust: none;
-      }
-
-      @media (hover: hover) {
-        :where(:scope, :scope *).ui-choice:not(:has(> :disabled), [data-readonly='true']):hover
-          .ui-choice__control {
-          background: Canvas;
-        }
       }
     }
 
@@ -177,40 +176,6 @@
       --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-group-fallback);
     }
 
-    @media (hover: hover) {
-      :where(:scope, :scope *):is(.ui-input, .ui-textarea, .ui-select, .ui-input-group):not(
-        :disabled,
-        [data-disabled],
-        [aria-disabled='true'],
-        [readonly],
-        [data-readonly],
-        [aria-readonly='true'],
-        .ui-input-group :is(.ui-input, .ui-select)
-      ):hover {
-        background-image: var(--neoverse-frosted-hover-wash);
-      }
-    }
-
-    :where(:scope, :scope *):where(
-      .ui-combobox__toggle,
-      .ui-combobox__option,
-      .ui-multiselect__clear
-    ) {
-      --neoverse-combobox-option-hover-background: var(--neoverse-material-frosted-hover);
-      --neoverse-combobox-option-active-background: var(--neoverse-material-frosted-hover);
-      --neoverse-multiselect-clear-hover-background: var(--neoverse-material-frosted-hover);
-      --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
-    }
-
-    :where(:scope, :scope *):where(
-      .ui-date-picker__nav,
-      .ui-date-picker__day,
-      .ui-date-picker__action
-    ) {
-      --neoverse-date-picker-day-hover-background: var(--neoverse-material-frosted-hover);
-      --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);
-    }
-
     :where(:scope, :scope *).ui-choice__control {
       background: var(--neoverse-material-frosted-field-fallback);
       -webkit-backdrop-filter: none;
@@ -247,13 +212,6 @@
 
       @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
         background: var(--neoverse-control-frosted-group-nested-fill);
-      }
-    }
-
-    @media (hover: hover) {
-      :where(:scope, :scope *).ui-choice:not(:has(> :disabled), [data-readonly='true']):hover
-        .ui-choice__control {
-        background-image: var(--neoverse-frosted-hover-wash);
       }
     }
 
@@ -304,13 +262,6 @@
         --neoverse-switch-thumb-active-background: HighlightText;
         --neoverse-control-silhouette: ButtonText;
         forced-color-adjust: none;
-      }
-
-      @media (hover: hover) {
-        :where(:scope, :scope *).ui-choice:not(:has(> :disabled), [data-readonly='true']):hover
-          .ui-choice__control {
-          background: Canvas;
-        }
       }
     }
 

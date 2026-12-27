@@ -105,7 +105,12 @@
     box-shadow var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
 }
 
-.playground-stage__grip:hover,
+@media (hover: hover) {
+  .playground-stage__grip:hover {
+    opacity: 1;
+  }
+}
+
 .playground-stage__grip:focus-visible,
 .playground-stage__grip[data-dragging] {
   opacity: 1;

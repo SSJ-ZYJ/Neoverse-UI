@@ -266,17 +266,6 @@
         --neoverse-button-press-tone: var(--neoverse-control-button-accent-press-tone);
       }
 
-      @media (hover: hover) {
-        &:hover:not(:active, :disabled, [aria-disabled='true']) {
-          --neoverse-button-tone-color: var(--neoverse-button-hover-tone);
-        }
-      }
-
-      &:active:not(:disabled, [aria-disabled='true']) {
-        --neoverse-button-tone-color: var(--neoverse-button-press-tone);
-        transition: none;
-      }
-
       &::after {
         position: absolute;
         z-index: -1;

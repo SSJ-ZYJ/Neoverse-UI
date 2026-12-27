@@ -121,16 +121,13 @@
     border: 0;
     border-radius: var(--neoverse-date-picker-nav-radius);
     color: inherit;
-    background: transparent;
     cursor: pointer;
   }
 
   .ui-date-picker__nav,
+  .ui-date-picker__day,
   .ui-date-picker__action {
-    transition:
-      color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-      background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
+    background-color: var(--neoverse-quiet-control-feedback);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -149,11 +146,9 @@
     cursor: not-allowed;
   }
 
-  .ui-date-picker__nav:hover:not(:disabled) {
-    background: var(--neoverse-date-picker-day-hover-background);
-  }
-
-  .ui-date-picker__nav:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+  :is(.ui-date-picker__nav, .ui-date-picker__day, .ui-date-picker__action):focus-visible:not(
+    :where([data-neoverse-focus-origin='pointer'])
+  ) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
@@ -225,19 +220,9 @@
     border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid) transparent;
     border-radius: var(--neoverse-date-picker-day-radius);
     color: var(--neoverse-date-picker-day-foreground);
-    background: transparent;
     font: inherit;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
-  }
-
-  .ui-date-picker__day:hover:not(:disabled) {
-    background: var(--neoverse-date-picker-day-hover-background);
-  }
-
-  .ui-date-picker__day:focus-visible:not([data-neoverse-focus-origin='pointer']) {
-    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
 
   .ui-date-picker__day[data-outside] {
@@ -276,19 +261,9 @@
     border: 0;
     border-radius: var(--neoverse-date-picker-nav-radius);
     color: var(--neoverse-color-accent-primary);
-    background: transparent;
     font: inherit;
     font-weight: var(--neoverse-font-weight-medium);
     cursor: pointer;
-  }
-
-  .ui-date-picker__action:hover {
-    background: var(--neoverse-date-picker-day-hover-background);
-  }
-
-  .ui-date-picker__action:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
-    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
 
   .ui-date-picker__action--muted {

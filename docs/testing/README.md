@@ -48,7 +48,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | Spec | Covers |
 | --- | --- |
 | `components/forms.spec.ts` | Field wiring, text submission and IME, Select keyboard and controlled rejection, readonly choice submission and consumer reset, number inputs, SearchBox pointer and keyboard activation, outside and Tab dismissal, nested Escape order, full-field anchored entry and exit, reduced motion, query clearing, filter independence and native submission, accessibility roles |
-| `components/form-feedback.spec.ts` | Pointer and Tab focus, caret painting and motion, circular Switch travel, separate MultiSelect choices, SearchBox filters with a locked query, InputGroup material continuity, anchored form popup motion and stacking |
+| `components/form-feedback.spec.ts` | Pointer and Tab focus, caret painting and motion, circular Switch travel, separate MultiSelect choices, SearchBox filters with a locked query, InputGroup material continuity, calendar selection during hover and press, anchored form popup motion and stacking |
 | `components/form-contrast.spec.ts` | Dark Glass code cell transmission, SearchBox placeholder legibility, contrast of search selection and keyboard targets, and surface parity between standalone and grouped inputs across themes and materials |
 | `overlays/overlays.spec.ts` | Dialog, popover and dropdown lifecycle, dismissal, focus return, anchor tracking, tooltip and toast behavior, unified overlay typography and destructive confirmation |
 | `overlays/image-preview.spec.ts` | Image preview entrance, exit and zoom motion, background scroll locking through thumbnail return, toolbar press feedback, direct panning, focus return, Tab after Escape, and reduced motion in both adapters |
@@ -80,7 +80,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `materials/glass-form-controls.spec.ts` | Aurora Glass field elevation, fallback rims, body blur and unchecked feedback under WebGL; light and dark shell geometry and shadow continuity through startup, bounded search and segmented control blur during Explorer hover and pointer exit |
 | `accessibility/layout.spec.ts` | Control size, badge scale and mixed-script centering, focus order, table caption placement, viewport layout in both adapters, split pane vertical ratio and horizontal stack thresholds, and container visibility ranges |
 | `accessibility/layout-query.spec.ts` | Container breakpoint boundaries, sibling and nested scopes, and base-only fallback in both adapters |
-| `accessibility/action-focus.spec.ts` | Native keyboard rings clear on pointer presses on existing focus and return with Tab |
+| `accessibility/action-focus.spec.ts` | Native keyboard rings clear on pointer presses and return with Tab; hover examples respond to pointer, keyboard and touch without leaving the page; custom rows and code tabs share feedback across materials |
 | `accessibility/layout-preset-motion.spec.ts` | Application shell, JSON layout, Layout primitives, and Split pane trajectories, shadow clearance, mid-flight reversal, viewport cancellation, and reduced motion in both adapters |
 | `accessibility/layout-schema.spec.ts` | Vue and React schema preset, container layout, allowlisted action, and retained keyboard focus |
 | `accessibility/app-shell.spec.ts` | Page region placement and opt-in stacking, stable form and focus in both adapters, and scoped reflow path clearance, mid-flight reversal and reduced motion |

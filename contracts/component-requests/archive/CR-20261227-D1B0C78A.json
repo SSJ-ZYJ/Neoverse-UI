@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-D1B0C78A",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/tailwind",
+  "summary": "为消费端链接与自定义行提供可复用的悬停反馈",
+  "expected": "提供独立于组件内部类名的公共 CSS 样式，并在 Design Lab 集中展示可复制的用法。",
+  "acceptanceCriteria": [
+    "页脚原生链接与 NuxtLink 不借用面包屑内部选择器，不补写间距、换行和文字颜色，悬停与按压不移动文字。",
+    "键盘聚焦显示反馈与焦点环，触屏无悬停残留，支持深浅主题和减少动效。",
+    "设计实验室展示页脚链接、正文下划线与行底色，以及使用示例。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/site/SiteFooter.vue",
+      "framework": "vue",
+      "scenario": "页脚链接借用 ui-breadcrumb__link，并在 app/assets/css/main.css 覆盖内边距、负外边距、截断与次要文字颜色。"
+    }
+  ],
+  "createdAt": "2026-12-27T06:44:01.360Z",
+  "updatedAt": "2026-12-27T06:56:57.970Z",
+  "resolution": "Added ui-hover-link, ui-hover-underline and ui-hover-wash in @neoverse-ui/tailwind, with copyable HTML, Nuxt and React examples in Design Lab #foundation-hover. Verified hit area, unchanged layout, touch activation, focus, reduced motion and forced colors in tests/e2e/accessibility/action-focus.spec.ts, with breadcrumb and prose regressions in Chromium desktop/touch, Firefox and WebKit. Consumer validation: an isolated production build of XCA Portal used the local Tailwind output, replaced all 10 borrowed breadcrumb classes in SiteFooter.vue and removed both footer link override rules in main.css. All 5 original tests/e2e/site/site-footer-links.spec.ts tests passed, including inherited muted color, light and dark hover, press and keyboard focus. The live Portal checkout and published versions are unchanged."
+}

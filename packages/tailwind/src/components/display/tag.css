@@ -187,8 +187,9 @@
     padding: 0;
     border-radius: var(--neoverse-tag-remove-radius);
     color: var(--neoverse-tag-remove-foreground);
-    transition: background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
+    --neoverse-quiet-control-hover: var(--neoverse-tag-hover-background);
+    --neoverse-quiet-control-press: var(--neoverse-tag-active-background);
+    background-color: var(--neoverse-quiet-control-feedback);
   }
 
   @media (hover: hover) {
@@ -199,10 +200,6 @@
         var(--ui-tag-ink) var(--neoverse-effect-alpha-faint)
       );
     }
-
-    .ui-tag__remove:hover:not(:active, :disabled) {
-      background-color: var(--neoverse-tag-hover-background);
-    }
   }
 
   .ui-tag:not([data-disabled]):has(> .ui-tag__action:active:not(:disabled)) {
@@ -212,10 +209,6 @@
       var(--ui-tag-ink) var(--neoverse-effect-alpha-quiet)
     );
     transform: scale(var(--neoverse-tag-press-scale));
-  }
-
-  .ui-tag__remove:active:not(:disabled) {
-    background-color: var(--neoverse-tag-active-background);
   }
 
   :is(.ui-tag__action, .ui-tag__remove):focus-visible:not(

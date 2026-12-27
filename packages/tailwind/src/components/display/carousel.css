@@ -115,10 +115,8 @@
     background-color: var(--neoverse-surface-inset-plane-background);
     box-shadow: var(--neoverse-shadow-inset), var(--neoverse-shadow-control);
     cursor: pointer;
-    transition:
-      background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing),
-      opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
+    transition: opacity var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
   }
 
   .ui-carousel__control svg {
@@ -129,19 +127,6 @@
     stroke-width: 1.75;
     stroke-linecap: round;
     stroke-linejoin: round;
-  }
-
-  @media (hover: hover) {
-    .ui-carousel__control:not(:disabled):hover {
-      background-color: var(--neoverse-control-ghost-hover-background);
-    }
-  }
-
-  .ui-carousel__control:not(:disabled):active {
-    background-image: linear-gradient(
-      var(--neoverse-control-ghost-active-background),
-      var(--neoverse-control-ghost-active-background)
-    );
   }
 
   .ui-carousel__control:disabled {
@@ -202,7 +187,7 @@
       row-gap: max(var(--neoverse-carousel-indicator-gap), var(--neoverse-space-2) * 2);
     }
 
-    .ui-carousel__control::after,
+    .ui-carousel__control::before,
     .ui-carousel__dot::after {
       content: '';
       position: absolute;
@@ -234,12 +219,6 @@
       background-color: var(--neoverse-material-solid-control);
       box-shadow: var(--neoverse-material-solid-control-shadow);
       --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
-    }
-
-    @media (hover: hover) {
-      :where(:scope, :scope *).ui-carousel__control:not(:disabled):hover {
-        background-image: var(--neoverse-solid-hover-wash);
-      }
     }
   }
 

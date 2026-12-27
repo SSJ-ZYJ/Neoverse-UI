@@ -227,6 +227,7 @@ test('keeps the foundation page set represented in the catalogue registry', () =
     'layout-shape-border',
     'layout-shape-shadow',
     'foundation-motion',
+    'foundation-hover',
     'foundation-motion-presence',
     'foundation-motion-playground',
     'foundation-motion-disclosure',

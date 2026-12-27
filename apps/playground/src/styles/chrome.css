@@ -217,12 +217,6 @@ html[data-startup-persistent] [data-playground-startup] {
   color: var(--neoverse-color-text-muted);
   font-family: var(--neoverse-font-family-sans);
   cursor: pointer;
-  transition:
-    background-color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-    color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
-}
-
-.playground-explorer__section-toggle {
   inline-size: 100%;
   padding-block: var(--neoverse-space-1);
   font-size: var(--neoverse-font-size-2xs);
@@ -287,30 +281,6 @@ html[data-startup-persistent] [data-playground-startup] {
   font-size: var(--neoverse-font-size-2xs);
   font-variant-numeric: tabular-nums;
   font-weight: var(--neoverse-font-weight-regular);
-}
-
-@media (hover: hover) {
-  .playground-explorer__section-toggle:hover:not(:active) {
-    background-color: var(--neoverse-control-ghost-hover-background);
-    color: var(--neoverse-color-text-secondary);
-  }
-
-  .playground-explorer__section[data-active]
-    .playground-explorer__section-toggle:hover:not(:active) {
-    color: var(--neoverse-color-text-primary);
-  }
-}
-
-.playground-explorer__section-toggle:active {
-  background-color: var(--neoverse-control-ghost-active-background);
-  transition: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .playground-explorer__section-toggle,
-  .playground-explorer__chevron {
-    transition: none;
-  }
 }
 
 .playground-explorer__chevron {

@@ -53,10 +53,8 @@
     cursor: pointer;
     -webkit-user-select: none;
     user-select: none;
-    transition:
-      background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing),
-      color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
+    --neoverse-quiet-control-hover: var(--neoverse-tree-hover-background);
+    --neoverse-quiet-control-press: var(--neoverse-tree-active-background);
   }
 
   .ui-tree__item:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) > .ui-tree__row {
@@ -64,14 +62,8 @@
     outline-offset: var(--neoverse-focus-ring-offset);
   }
 
-  @media (hover: hover) {
-    .ui-tree__item:not([aria-disabled='true'], [aria-selected='true']) > .ui-tree__row:hover {
-      background-color: var(--neoverse-tree-hover-background);
-    }
-  }
-
-  .ui-tree__item:not([aria-disabled='true'], [aria-selected='true']) > .ui-tree__row:active {
-    background-color: var(--neoverse-tree-active-background);
+  .ui-tree__item:not([aria-disabled='true'], [aria-selected='true']) > .ui-tree__row {
+    background-color: var(--neoverse-quiet-control-feedback);
   }
 
   .ui-tree__item[aria-selected='true'] > .ui-tree__row {
@@ -168,6 +160,7 @@
   @scope (.material-solid-scope) {
     :where(:scope, :scope *).ui-tree {
       --neoverse-tree-hover-background: var(--neoverse-material-solid-hover);
+      --neoverse-tree-active-background: var(--neoverse-material-solid-press);
       --neoverse-tree-selected-background: var(--neoverse-navigation-solid-selection-fill);
       --neoverse-tree-selected-foreground: var(--neoverse-material-solid-selection-text);
       --neoverse-color-focus-ring: var(--neoverse-material-solid-focus);
@@ -177,6 +170,7 @@
   @scope (.material-frosted-scope) {
     :where(:scope, :scope *).ui-tree {
       --neoverse-tree-hover-background: var(--neoverse-material-frosted-hover);
+      --neoverse-tree-active-background: var(--neoverse-material-frosted-press);
       --neoverse-tree-selected-background: var(--neoverse-navigation-frosted-selection-fallback);
       --neoverse-tree-selected-foreground: var(--neoverse-material-frosted-selection-text);
       --neoverse-color-focus-ring: var(--neoverse-material-frosted-focus);

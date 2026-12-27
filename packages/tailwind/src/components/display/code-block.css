@@ -44,21 +44,14 @@
     border: 0;
     border-radius: var(--neoverse-code-block-language-tab-radius);
     color: var(--neoverse-code-block-tab-foreground);
-    background: transparent;
+    --neoverse-quiet-control-hover: var(--neoverse-code-block-tab-hover-background);
+    background-color: var(--neoverse-quiet-control-feedback);
     font-family: var(--neoverse-typography-label-font-family);
     font-size: var(--neoverse-typography-caption-size);
     font-weight: var(--neoverse-font-weight-medium);
     line-height: var(--neoverse-typography-caption-line-height);
     white-space: nowrap;
     cursor: pointer;
-    transition:
-      color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-      background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
-  }
-
-  .ui-code-block__language-tab:hover {
-    background: var(--neoverse-code-block-tab-hover-background);
   }
 
   .ui-code-block__language-tab[aria-selected='true'] {
@@ -136,11 +129,6 @@
     border-radius: var(--neoverse-radius-pill);
     background: var(--neoverse-tabs-underline-marker-color);
     forced-color-adjust: none;
-  }
-
-  .ui-code-block[data-appearance='stacked'] .ui-code-block__language-tab:hover {
-    color: var(--neoverse-color-text-primary);
-    background: transparent;
   }
 
   .ui-code-block[data-appearance='stacked'] .ui-code-block__language-tab[aria-selected='true'] {
@@ -307,17 +295,14 @@
     border: 0;
     border-radius: var(--neoverse-code-block-copy-radius);
     color: var(--neoverse-code-block-copy-foreground);
-    background: transparent;
+    --neoverse-quiet-control-hover: var(--neoverse-code-block-copy-hover-background);
+    background-color: var(--neoverse-quiet-control-feedback);
     cursor: pointer;
     transition:
       color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
       box-shadow var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
-  }
-
-  .ui-code-block__copy:hover {
-    background: var(--neoverse-code-block-copy-hover-background);
   }
 
   .ui-code-block__copy:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
@@ -329,10 +314,6 @@
     color: var(--neoverse-code-block-copy-copied-foreground);
     background: var(--neoverse-code-block-copy-copied-background);
     box-shadow: 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-code-block-copy-copied-ring);
-  }
-
-  .ui-code-block__copy[data-copied]:hover {
-    background: var(--neoverse-code-block-copy-copied-background);
   }
 
   .ui-code-block__copy-glyph {
@@ -414,17 +395,13 @@
     border-block-start: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
       var(--neoverse-prose-code-block-header-border);
     color: var(--neoverse-code-block-toggle-foreground);
-    background: var(--neoverse-code-block-toggle-background);
+    --neoverse-quiet-control-rest-feedback: var(--neoverse-code-block-toggle-background);
+    --neoverse-quiet-control-hover: var(--neoverse-code-block-toggle-hover-background);
+    background-color: var(--neoverse-quiet-control-feedback);
     font-family: var(--neoverse-typography-label-font-family);
     font-size: var(--neoverse-typography-caption-size);
     line-height: var(--neoverse-typography-caption-line-height);
     cursor: pointer;
-    transition: background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
-  }
-
-  .ui-code-block__toggle:hover {
-    background: var(--neoverse-code-block-toggle-hover-background);
   }
 
   .ui-code-block__toggle:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {

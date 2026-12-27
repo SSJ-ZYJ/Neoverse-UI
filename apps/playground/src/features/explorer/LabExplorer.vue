@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
           <button
             :id="`explorer-family-${family.id}`"
             type="button"
-            class="playground-explorer__section-toggle"
+            class="playground-explorer__section-toggle ui-hover-wash"
             :aria-controls="`explorer-pages-${family.id}`"
             :aria-expanded="searching || !collapsed.has(family.id)"
             @click="toggle(family.id)"

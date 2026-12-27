@@ -21,6 +21,7 @@ export const familyPages = {
   materials: ['materials-core', 'materials-foundation', 'materials-presets'],
   motion: [
     'foundation-motion',
+    'foundation-hover',
     'foundation-motion-presence',
     'foundation-motion-disclosure',
     'layout-reflow',

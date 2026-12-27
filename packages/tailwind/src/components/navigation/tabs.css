@@ -137,10 +137,6 @@
     cursor: pointer;
     touch-action: pan-y pinch-zoom;
     user-select: none;
-    transition:
-      background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing),
-      color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
   }
   .ui-tabs__tab--active {
     --neoverse-quiet-control-feedback: transparent;
@@ -167,10 +163,7 @@
     forced-color-adjust: none;
   }
   @media (hover: hover) {
-    .ui-tabs__tab--active:hover:not(:active, :disabled) {
-      background-image: var(--neoverse-tabs-selected-hover-background-image);
-      background-color: var(--neoverse-tabs-selected-hover-background-color);
-    }
+    .ui-tabs__tab--active:hover:not(:active, :disabled),
     .ui-tabs__list:has(
         .ui-tabs__tab--active:hover:not(:active, [data-neoverse-selection-pressed], :disabled)
       )

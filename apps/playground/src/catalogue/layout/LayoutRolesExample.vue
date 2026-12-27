@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
         v-for="token in layoutRoleTokens"
         :key="token.variable"
         type="button"
-        class="playground-token-choice layout-role-card"
+        class="playground-token-choice layout-role-card ui-hover-wash"
         data-token-preview="layout"
         :aria-pressed="activeRole === token.layoutRole"
         @click="selectRole(token.layoutRole)"

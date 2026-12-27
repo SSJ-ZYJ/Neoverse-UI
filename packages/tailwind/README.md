@@ -33,4 +33,22 @@ Apply `.scrollbar-immersive` on `<html>` or a scroll container for the shared im
 
 `.neoverse-prose` covers semantic headings, nested lists, definition lists, inline code, quotations, tables and captions, disclosures, media, keyboard hints, marks, and abbreviation states. The six heading levels share one weight and line height, then step down through `--neoverse-prose-heading-h1-size` through `--neoverse-prose-heading-h6-size`, so Markdown headings never collide with the interface title roles. Bold, italic, bold italic, inline code, strikethrough and links render from the same layer; bold or deleted text nested in a link keeps the link color. It intentionally does not own line length. Pair it with semantic layout roles such as `max-w-reading` or `max-w-reading-wide` so typography and page composition remain independent.
 
+## Hover feedback
+
+Neoverse UI controls already provide feedback. Do not add a second wash to a built-in control. For a custom link or row, use one class on the interactive element itself. The theme, compiled bundle and Vue and React CSS entries already include these styles. Keep the destination, event handlers and accessible name on the original element.
+
+```html
+<footer>
+  <a class="ui-hover-link" href="/privacy">Privacy</a>
+</footer>
+<p>Read the <a class="ui-hover-underline" href="/guide">guide</a>.</p>
+<button class="ui-hover-wash" type="submit">Save</button>
+```
+
+- `.ui-hover-link` inherits the surrounding text color at rest. A rounded plate appears behind the primary text on hover or keyboard focus and deepens on press. The padded hit area preserves word spacing and long labels wrap. Use it on footer links, including `<NuxtLink>`, instead of borrowing `.ui-breadcrumb__link`.
+- `.ui-hover-underline` gives a link the prose color and a rounded underline on each line without applying prose typography to its container.
+- `.ui-hover-wash` adds the quiet control background to an existing row or button without setting its size, radius or text color.
+
+Use `className` in React. The link plate and wash reserve `::after`; keep their surrounding space clear. Hover requires a hover-capable pointer. Keyboard focus keeps the shared ring, touch uses press, and reduced motion removes transitions. `disabled` and `aria-disabled="true"` suppress feedback; consumers still own activation for ARIA-disabled elements.
+
 For architecture and contribution guidance, see the [Neoverse-UI repository](https://github.com/SSJ-ZYJ/Neoverse-UI).

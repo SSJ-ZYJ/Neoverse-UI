@@ -131,7 +131,8 @@
     border: 0;
     border-radius: var(--neoverse-sidebar-toggle-radius);
     color: var(--neoverse-color-text-secondary);
-    background: transparent;
+    --neoverse-quiet-control-hover: var(--neoverse-sidebar-toggle-hover-background);
+    background-color: var(--neoverse-quiet-control-feedback);
     cursor: pointer;
   }
 
@@ -140,12 +141,6 @@
       (var(--nv-sidebar-rail-inner) - var(--neoverse-sidebar-toggle-size)) /
       2
     );
-  }
-
-  @media (hover: hover) {
-    .ui-sidebar__toggle:hover {
-      background: var(--neoverse-sidebar-toggle-hover-background);
-    }
   }
 
   .ui-sidebar__toggle:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {

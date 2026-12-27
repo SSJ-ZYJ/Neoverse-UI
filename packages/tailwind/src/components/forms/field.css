@@ -28,7 +28,7 @@
       );
     }
 
-    :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group) {
+    :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group, .ui-file-upload__dropzone) {
       --neoverse-field-recipe-filter: var(--neoverse-form-control-filter);
       --neoverse-field-interaction-fill: var(--neoverse-glass-field-interaction-fill);
       --neoverse-form-control-placeholder: var(--neoverse-glass-readable-secondary);
@@ -116,12 +116,15 @@
   }
 
   @media (hover: hover) {
-    :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):not(
+    :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group, .ui-file-upload__dropzone):not(
       :disabled,
       [data-disabled],
       [aria-disabled='true'],
       [readonly],
-      [aria-readonly='true']
+      [data-readonly],
+      [aria-readonly='true'],
+      [data-dragging='true'],
+      :where(.ui-input-group :is(.ui-input, .ui-select))
     ):hover {
       background: var(
         --neoverse-field-interaction-fill,

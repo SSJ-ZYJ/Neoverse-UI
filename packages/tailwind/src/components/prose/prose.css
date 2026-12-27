@@ -1,9 +1,3 @@
-@property --neoverse-prose-link-decoration-color {
-  syntax: '<color>';
-  inherits: false;
-  initial-value: transparent;
-}
-
 @layer components {
   .neoverse-prose {
     min-width: 0;
@@ -82,59 +76,6 @@
 
   .neoverse-prose :where(a, code, dd) {
     overflow-wrap: anywhere;
-  }
-
-  .neoverse-prose a,
-  :where(.ui-toast__action > :is(a, button):not(.ui-button)) {
-    --neoverse-prose-link-decoration-color: var(--neoverse-prose-link-decoration);
-    color: var(--neoverse-prose-link-foreground);
-    /* Paint a complete pill-ended underline from three layers: two circular
-       caps whose edges meet the inline ends and a straight strip between their
-       centers. Each line fragment keeps both caps when a link wraps, and the
-       underline spans the full link box instead of sitting inset. */
-    background-image:
-      radial-gradient(
-        circle at 50% 50%,
-        var(--neoverse-prose-link-decoration-color) 0 var(--neoverse-prose-link-underline-radius),
-        transparent
-          calc(var(--neoverse-prose-link-underline-radius) + var(--neoverse-border-width-thin) / 2)
-      ),
-      radial-gradient(
-        circle at 50% 50%,
-        var(--neoverse-prose-link-decoration-color) 0 var(--neoverse-prose-link-underline-radius),
-        transparent
-          calc(var(--neoverse-prose-link-underline-radius) + var(--neoverse-border-width-thin) / 2)
-      ),
-      linear-gradient(
-        var(--neoverse-prose-link-decoration-color),
-        var(--neoverse-prose-link-decoration-color)
-      );
-    background-position:
-      left bottom,
-      right bottom,
-      center bottom;
-    background-repeat: no-repeat;
-    background-size:
-      var(--neoverse-prose-link-underline-size) var(--neoverse-prose-link-underline-size),
-      var(--neoverse-prose-link-underline-size) var(--neoverse-prose-link-underline-size),
-      calc(100% - var(--neoverse-prose-link-underline-size))
-      var(--neoverse-prose-link-underline-size);
-    padding-block-end: var(--neoverse-prose-link-underline-offset);
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-    transition:
-      color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
-      --neoverse-prose-link-decoration-color var(--neoverse-motion-state-duration)
-      var(--neoverse-motion-state-easing);
-  }
-
-  .neoverse-prose a:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])),
-  :where(.ui-toast__action > :is(a, button):not(.ui-button)):focus-visible:not(
-    :where([data-neoverse-focus-origin='pointer'])
-  ) {
-    --neoverse-prose-link-decoration-color: var(--neoverse-prose-link-hover-decoration);
-    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-    outline-offset: var(--neoverse-focus-ring-offset);
   }
 
   .neoverse-prose :where(strong, b) {
@@ -395,28 +336,7 @@
     background: var(--neoverse-prose-mark-background);
   }
 
-  @media (hover: hover) {
-    .neoverse-prose a:hover,
-    :where(.ui-toast__action > :is(a, button):not(.ui-button)):hover {
-      --neoverse-prose-link-decoration-color: var(--neoverse-prose-link-hover-decoration);
-      color: var(--neoverse-prose-link-hover-foreground);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .neoverse-prose a,
-    :where(.ui-toast__action > :is(a, button):not(.ui-button)) {
-      transition: none;
-    }
-  }
-
   @media (forced-colors: active) {
-    .neoverse-prose a,
-    :where(.ui-toast__action > :is(a, button):not(.ui-button)) {
-      background-image: none;
-      text-decoration: underline;
-    }
-
     .neoverse-prose
       :is(
         pre:not(:where(.neoverse-code-block pre, figure[data-code-block] pre)),
