@@ -116,6 +116,7 @@ export const projectStatusLabels = {
   'in-progress': localized('In progress', '进行中'),
   'needs-review': localized('Needs review', '待审阅'),
   blocked: localized('Blocked', '受阻'),
+  completed: localized('Completed', '已完成'),
 };
 
 export const projectStatusControl = {
@@ -128,9 +129,10 @@ export const projectStatusControl = {
 type ProjectStatus = keyof typeof projectStatusLabels;
 
 export const projectBadgeVariants = {
-  'in-progress': 'success',
+  'in-progress': 'info',
   'needs-review': 'warning',
   blocked: 'danger',
+  completed: 'success',
 } as const satisfies Record<ProjectStatus, BadgeVariant>;
 
 export interface ProjectCardConfiguration {

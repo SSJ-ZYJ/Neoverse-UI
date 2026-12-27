@@ -449,6 +449,118 @@ test.describe('Phase C expansion components and composition patterns', () => {
     });
   }
 
+  test('filtering from a later page preserves selection and offers a way out of empty results', async ({
+    page,
+  }) => {
+    await page.goto('/?lang=en#composition-data-management');
+    const scene = page.locator('[data-composition-scene="data-management"]');
+    const search = scene.locator('[data-filter-primary] input');
+    const row = scene.locator('tbody tr').first();
+    await row.getByRole('checkbox').check();
+    await scene.locator('.ui-data-table__pager button').last().click();
+    await expect(row).toContainText('UiCarousel');
+    await search.fill('zzz');
+    await expect(scene.getByRole('table')).toBeHidden();
+    await scene.locator('.ui-empty-state').getByRole('button').click();
+    await expect(search).toBeFocused();
+    await expect(row).toContainText('UiSplitPane');
+    await expect(row.getByRole('checkbox')).toBeChecked();
+  });
+
+  test('sign-in corrections clear inline errors and continue to the next local step', async ({
+    page,
+  }) => {
+    await page.goto('/?lang=en#composition-forms-auth');
+    const scene = page.locator('[data-composition-scene="forms-auth"]');
+    const signIn = scene.getByRole('tabpanel', { name: 'Sign in' });
+    const password = signIn.locator('input[type="password"]');
+    await password.fill('short');
+    await password.press('Enter');
+    await expect(password).toHaveAttribute('aria-invalid', 'true');
+    await expect(scene.getByRole('alert')).toBeVisible();
+    await password.fill('sample-only');
+    await expect(password).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(scene.getByRole('alert')).toBeHidden();
+    await password.press('Enter');
+    const codeTab = scene.getByRole('tab', { name: 'Code' });
+    await expect(codeTab).toBeFocused();
+    await codeTab.press('ArrowLeft');
+    await expect(password).toHaveValue('sample-only');
+    await page.keyboard.press('ArrowRight');
+    const digits = scene
+      .getByRole('tabpanel', { name: 'Code' })
+      .locator('input[inputmode="numeric"]');
+    await expect(digits.first()).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 800 });
+    await expect(digits.last()).toBeInViewport();
+    for (const digit of await digits.all()) await digit.click({ trial: true });
+    expect(await scene.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(
+      1,
+    );
+    await digits.first().pressSequentially('123456');
+    await scene.getByRole('button', { name: 'Verify and continue' }).click();
+    await expect(scene.getByRole('tab', { name: 'Files' })).toBeFocused();
+    await expect(scene.getByRole('tabpanel', { name: 'Files' }).getByRole('button')).toBeVisible();
+    await scene.locator('[data-forms-panel="status"] button').click();
+    await expect(password).toHaveValue('');
+  });
+
+  test('settings restore a valid export and reject invalid ranges without losing the preview', async ({
+    page,
+  }) => {
+    await page.goto('/?lang=en#composition-settings-panel');
+    const scene = page.locator('[data-composition-scene="settings-panel"]');
+    const choices = scene.getByRole('radio');
+    const download = scene.locator('a[download]');
+    const defaults = await download.getAttribute('href');
+    if (!defaults) throw new Error('Missing settings download');
+    await choices.last().click();
+    await scene.locator('summary', { hasText: 'Restore settings from a file' }).click();
+    const file = scene.locator('input[type="file"]');
+    const send = (text: string) =>
+      file.setInputFiles({
+        name: 'test.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(text),
+      });
+    const saved = decodeURIComponent(defaults.slice(defaults.indexOf(',') + 1));
+    await send(JSON.stringify({ ...JSON.parse(saved), budgetWindow: [75, 20] }));
+    await expect(scene.getByRole('status')).toContainText('Your settings have not changed.');
+    await expect(choices.last()).toBeChecked();
+    await send(saved);
+    await expect(choices.first()).toBeChecked();
+    await expect(download).toHaveAttribute('href', defaults);
+  });
+
+  test('selecting a workspace example updates the details and opens the matching page', async ({
+    page,
+  }) => {
+    await page.goto('/?lang=en#composition-workspace-layout');
+    const scene = page.locator('[data-composition-scene="workspace-layout"]');
+    await scene.locator('[data-tree-id="motion"]').click();
+    const entry = scene.getByRole('button', { name: 'Presence presets' });
+    await entry.click();
+    await expect(entry).toHaveAttribute('aria-current', 'page');
+    const row = await entry.evaluate((node) => {
+      const bounds = node.getBoundingClientRect();
+      const label = node.querySelector('.ui-navigation-item__label')?.getBoundingClientRect();
+      const marker = node.querySelector('.ui-navigation-item__indicator')?.getBoundingClientRect();
+      if (!label || !marker) throw new Error('Missing selected example label or marker');
+      return {
+        vertical: marker.height > marker.width,
+        markerBeforeLabel: marker.right <= label.left,
+        startGap: label.left - bounds.left,
+        endGap: bounds.right - label.right,
+      };
+    });
+    expect(row.vertical && row.markerBeforeLabel).toBe(true);
+    expect(row.startGap).toBeLessThan(row.endGap);
+    const details = scene.locator('[data-workspace-pane="secondary"]');
+    await expect(details.getByRole('heading')).toHaveText(await entry.innerText());
+    await details.getByRole('link').click();
+    await expect(page).toHaveURL(/#foundation-motion-presence$/);
+  });
+
   test('Phase C composition scenes render without overlap, clipping, or misalignment', async ({
     page,
   }) => {
@@ -469,8 +581,13 @@ test.describe('Phase C expansion components and composition patterns', () => {
 
     for (const hash of hashes) {
       await page.goto(`/?theme=light&lang=en#${hash}`, { waitUntil: 'domcontentloaded' });
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      const scene = page.locator('[data-composition-scene]');
+      await expect(scene).toBeVisible();
+      const overflow = await scene.evaluate((element) =>
+        Math.max(
+          element.scrollWidth - element.clientWidth,
+          document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
       );
       expect(overflow, hash).toBeLessThanOrEqual(2);
     }
@@ -554,7 +671,7 @@ test.describe('Phase C expansion components and composition patterns', () => {
       }
     }
 
-    // Forms & Settings: paired cards stay non-overlapping and align top/bottom when side by side
+    // The two sections share a panel and align when there is room for both.
     for (const [hash, selector] of [
       ['composition-forms-auth', '[data-forms-panel]'],
       ['composition-settings-panel', '[data-settings-card]'],

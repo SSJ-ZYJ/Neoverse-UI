@@ -195,8 +195,15 @@ test('after clearing a gallery filter, Escape returns the preview to its thumbna
   const cards = scene.locator('[data-gallery-card]');
   await tags.nth(1).press('Space');
   await expect(cards).toHaveCount(2);
+  const slides = scene.locator('[aria-roledescription="slide"] img');
+  await expect(slides).toHaveCount(2);
+  await expect(slides.last()).toHaveAttribute(
+    'src',
+    (await cards.last().locator('img').getAttribute('src')) ?? '',
+  );
   await tags.first().press('Space');
   await expect(cards).toHaveCount(4);
+  await expect(slides).toHaveCount(4);
 
   const card = cards.nth(1);
   const origin = card.locator('img');

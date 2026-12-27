@@ -15,7 +15,7 @@ const props = defineProps<LabModuleProps>();
 </script>
 
 <template>
-  <UiGrid :columns="{ base: 1, md: 2 }" :gap="4" data-composition-mode="glass">
+  <UiGrid :columns="{ base: 1, md: 2 }" :gap="4" data-composition-mode="standard">
     <SceneSection id="composition-control-cluster" scene="controlCluster" :locale="props.locale">
       <ControlCluster :locale="props.locale" />
     </SceneSection>

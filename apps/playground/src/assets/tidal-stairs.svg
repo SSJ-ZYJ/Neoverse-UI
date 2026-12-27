@@ -1,0 +1,56 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  role="img"
+  aria-label="A sunlit stairway descends to the sea"
+  viewBox="0 0 1000 625"
+  width="1000"
+  height="625"
+>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#f5b280" />
+      <stop offset="1" stop-color="#ffe9c6" />
+    </linearGradient>
+    <linearGradient id="water" x2="0.15" y2="1">
+      <stop stop-color="#87ccbd" />
+      <stop offset="1" stop-color="#195875" />
+    </linearGradient>
+    <pattern id="ripples" width="98" height="13" patternUnits="userSpaceOnUse">
+      <path d="M5 1h60M60 8h31" stroke="#f5f5cf" opacity=".25" />
+    </pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1000v340H0z" />
+  <circle cx="664" cy="204" r="90" fill="#fff4cb" />
+  <path
+    fill="#db8d6c"
+    d="M0 148l168 80 84-18 103 61 173 49H0zM1000 178L830 276l-60 12-94 43h324z"
+  />
+  <path fill="url(#water)" d="M0 307h1000v318H0z" />
+  <path fill="url(#ripples)" d="M0 307h1000v318H0z" />
+  <path
+    d="M589 312h150m-137 7h120m-140 9h106m-86 12h131m-100 13h55m-47 14h72m-94 13h75m-50 18h49m-34 24h39"
+    stroke="#fff4cb"
+    stroke-width="4"
+  />
+  <path
+    fill="#205462"
+    fill-rule="evenodd"
+    d="M0 0h442v442H0zm122 442V220a104 104 0 0 1 208 0v222z"
+  />
+  <path
+    fill="#103c50"
+    d="M0 0h61v442H0zM442 0l46 59v365l-46 18zM226 116a104 104 0 0 0-104 104v222h43V220q0-72 61-104z"
+  />
+  <path d="M0 378h338v39h65v39h65v39h65v39h65v39h65v52H0z" fill="#f4bd91" />
+  <path
+    d="M0 393h338v24H0zm0 39h403v24H0zm0 39h468v24H0zm0 39h533v24H0zm0 39h598v24H0zm0 39h663v37H0z"
+    fill="#b96457"
+  />
+  <path d="M0 378h74l231 247H0z" fill="#481f39" opacity=".45" />
+  <path
+    d="M760 129q11-5 18 3 6-12 22-14m39 43q11-5 18 3 6-12 22-14"
+    fill="none"
+    stroke="#773f3d"
+    stroke-width="3"
+  />
+</svg>

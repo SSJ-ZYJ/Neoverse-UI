@@ -1,164 +1,146 @@
 <script setup lang="ts">
 import {
   type FileUploadItem,
-  presence,
-  type TabOption,
   UiBadge,
   UiButton,
   UiCard,
-  UiCheckbox,
-  UiCollapse,
   UiField,
   UiFileUpload,
   UiGrid,
   UiInput,
-  UiNotice,
   UiOTPInput,
   UiStack,
   UiTabs,
 } from '@neoverse-ui/vue';
-import { computed, ref } from 'vue';
-import type { Locale } from '../../../content/playground-content';
+import { computed, nextTick, ref, useId as vueId } from 'vue';
+import { type Locale, localize, localized } from '../../../content/playground-content';
 
 const props = defineProps<{ locale: Locale }>();
-
 const mode = ref<'sign-in' | 'verify' | 'profile'>('sign-in');
-const steps = ref<HTMLElement | null>(null);
-const email = ref('alex@neoverse.dev');
+const steps = ref<HTMLElement>();
+const emailId = vueId();
+const passwordId = vueId();
+const email = ref('alex@example.com');
 const password = ref('');
-const remember = ref(true);
 const otpCode = ref('');
 const attachments = ref<FileUploadItem[]>([]);
-const feedback = ref<{ variant: 'success' | 'danger'; message: string } | null>(null);
-
+const attemptedSignIn = ref(false);
+const attemptedCode = ref(false);
+const passwordReady = computed(() => password.value.length >= 8);
+const codeReady = computed(() => otpCode.value.length === 6);
+const passwordError = computed(() => attemptedSignIn.value && !passwordReady.value);
+const codeError = computed(() => attemptedCode.value && !codeReady.value);
+const tabs = computed(() => [
+  { value: 'sign-in', label: localize(localized('Sign in', '登录'), props.locale) },
+  { value: 'verify', label: localize(localized('Code', '验证码'), props.locale) },
+  { value: 'profile', label: localize(localized('Files', '附件'), props.locale) },
+]);
 const copy = computed(() =>
   props.locale === 'zh'
     ? {
-        tabsLabel: '认证与表单步骤',
-        tabs: [
-          { value: 'sign-in', label: '账户登录' },
-          { value: 'verify', label: '二次验证' },
-          { value: 'profile', label: '资料附件' },
-        ] as readonly TabOption[],
-        emailLabel: '工作邮箱',
-        passwordLabel: '访问密码',
-        passwordHint: '至少 8 位字符（仅本地状态校验）。',
-        remember: '在此设备保持登录状态',
-        signInSubmit: '验证登录表单',
-        otpLabel: '6 位一次性验证码',
-        otpHint: '支持粘贴 6 位数字自动分发。',
-        verifySubmit: '校验验证码',
-        uploadLabel: '身份凭证或头像上传',
-        uploadDesc: '支持 PNG、JPG、PDF，最大 2 MB。',
-        reset: '清空反馈',
-        invalidPassword: '请输入至少 8 位密码后再提交。',
-        signedIn: '登录表单本地校验通过，无网络请求发出。',
-        invalidOtp: '请输入完整的 6 位验证码。',
-        verified: '验证码格式校验通过。',
-        statusTitle: '本地校验状态',
-        statusIdle: '表单状态仅在本地校验，切换标签或提交即可实时更新检查项。',
-        statusPassword: '密码强度',
-        statusOtp: '验证码位数',
-        statusFiles: '待传附件',
-        ready: '就绪',
-        pending: '待补全',
+        label: '登录流程',
+        title: '加入 Atlas 工作区',
+        email: '示例邮箱',
+        password: '示例密码',
+        passwordHint: '请使用虚构密码，至少 8 个字符。',
+        passwordError: '密码不足 8 个字符，请补全。',
+        next: '继续验证',
+        code: '6 位验证码',
+        codeHint: '输入或粘贴任意 6 位数字，无需接收短信。',
+        codeError: '请填写全部 6 位数字。',
+        digit: '第',
+        verify: '校验并继续',
+        upload: '添加示例附件',
+        uploadHint: '最多 2 个 PNG、JPG 或 PDF，每个不超过 2 MB。',
+        browse: '选择文件',
+        remove: '移除',
+        summary: '本地校验',
+        ready: '符合要求',
+        idle: '未填写',
+        reset: '重新开始',
+        note: '可单独体验任一步骤。此处只检查格式，不会登录账号或上传文件。',
       }
     : {
-        tabsLabel: 'Authentication and form steps',
-        tabs: [
-          { value: 'sign-in', label: 'Sign in' },
-          { value: 'verify', label: '2FA verify' },
-          { value: 'profile', label: 'Attachments' },
-        ] as readonly TabOption[],
-        emailLabel: 'Work email',
-        passwordLabel: 'Password',
-        passwordHint: 'At least 8 characters (local validation only).',
-        remember: 'Keep this workspace signed in',
-        signInSubmit: 'Validate sign-in',
-        otpLabel: '6-digit verification code',
-        otpHint: 'Supports pasting a full 6-digit code.',
-        verifySubmit: 'Verify code',
-        uploadLabel: 'Verification document or avatar',
-        uploadDesc: 'PNG, JPG, or PDF up to 2 MB.',
-        reset: 'Clear notice',
-        invalidPassword: 'Enter at least 8 characters before submitting.',
-        signedIn: 'Sign-in form validated locally with no network request.',
-        invalidOtp: 'Enter all 6 digits of the verification code.',
-        verified: 'Verification code format validated.',
-        statusTitle: 'Local validation status',
-        statusIdle:
-          'All checks run locally with no network calls; switch tabs or submit to update status.',
-        statusPassword: 'Password length',
-        statusOtp: 'OTP digits',
-        statusFiles: 'Queued files',
-        ready: 'Ready',
-        pending: 'Pending',
+        label: 'Sign-in steps',
+        title: 'Join the Atlas workspace',
+        email: 'Example email',
+        password: 'Sample password',
+        passwordHint: 'Use a made-up password with at least 8 characters.',
+        passwordError: 'Enter at least 8 characters.',
+        next: 'Continue to verification',
+        code: '6-digit code',
+        codeHint: 'Enter or paste any six digits. No text message is needed.',
+        codeError: 'Enter all six digits.',
+        digit: 'digit',
+        verify: 'Verify and continue',
+        upload: 'Add sample attachments',
+        uploadHint: 'Up to two PNG, JPG, or PDF files of 2 MB each.',
+        browse: 'Choose files',
+        remove: 'Remove',
+        summary: 'Local checks',
+        ready: 'Valid',
+        idle: 'Empty',
+        reset: 'Start over',
+        note: 'Try the steps in any order. This only checks format and never signs in or uploads files.',
       },
 );
 
-const activeTabLabel = computed(
-  () => copy.value.tabs.find((tab) => tab.value === mode.value)?.label ?? mode.value,
-);
-const passwordReady = computed(() => password.value.trim().length >= 8);
-const otpReady = computed(() => otpCode.value.length >= 6);
-
-const passwordValidation = computed(() =>
-  feedback.value?.variant === 'danger' && mode.value === 'sign-in' ? 'error' : 'none',
-);
-
-function clearFeedback(): void {
+async function goTo(step: typeof mode.value) {
+  mode.value = step;
+  await nextTick();
   steps.value?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
-  feedback.value = null;
 }
 
-function submitSignIn(): void {
-  if (!passwordReady.value) {
-    feedback.value = { variant: 'danger', message: copy.value.invalidPassword };
-    return;
-  }
-  feedback.value = { variant: 'success', message: copy.value.signedIn };
+function submitSignIn() {
+  attemptedSignIn.value = true;
+  if (passwordReady.value) void goTo('verify');
+  else document.getElementById(passwordId)?.focus();
 }
 
-function submitOtp(): void {
-  if (!otpReady.value) {
-    feedback.value = { variant: 'danger', message: copy.value.invalidOtp };
-    return;
-  }
-  feedback.value = { variant: 'success', message: copy.value.verified };
+function submitCode() {
+  attemptedCode.value = true;
+  if (codeReady.value) void goTo('profile');
+}
+
+function reset() {
+  attemptedSignIn.value = false;
+  attemptedCode.value = false;
+  email.value = 'alex@example.com';
+  password.value = '';
+  otpCode.value = '';
+  attachments.value = [];
+  void goTo('sign-in');
 }
 </script>
 
 <template>
-  <UiGrid
-    :columns="{ base: 1, lg: 2 }"
-    :gap="4"
-    align="stretch"
-    data-composition-scene="forms-auth"
-  >
-    <UiCard class="h-full" data-forms-panel="primary">
-      <UiStack :gap="4">
+  <UiCard class="mx-auto w-full max-w-reading-wide" data-composition-scene="forms-auth">
+    <UiGrid min-column-width="20rem" :gap="6">
+      <UiStack :gap="4" data-forms-panel="primary">
+        <h3 class="text-subtitle font-heading text-primary">{{ copy.title }}</h3>
         <div ref="steps">
-          <UiTabs v-model="mode" :options="copy.tabs" :ariaLabel="copy.tabsLabel" variant="pill" />
-        </div>
-
-        <div class="min-w-0">
-          <UiCollapse :open="mode === 'sign-in'">
-            <form class="grid gap-4" @submit.prevent="submitSignIn">
-              <UiField :label="copy.emailLabel" required>
+          <UiTabs
+            v-model="mode"
+            :options="tabs"
+            v-bind="{ ariaLabel: copy.label }"
+            v-slot="{ value }"
+          >
+            <form v-if="value === 'sign-in'" class="grid gap-4" @submit.prevent="submitSignIn">
+              <UiField :control-id="emailId" :label="copy.email" required>
                 <template #default="{ controlAttrs }">
                   <UiInput
                     v-model="email"
                     v-bind="controlAttrs"
                     type="email"
-                    autocomplete="email"
+                    autocomplete="username"
                   />
                 </template>
               </UiField>
-
               <UiField
-                :label="copy.passwordLabel"
+                :control-id="passwordId"
+                :label="copy.password"
                 :description="copy.passwordHint"
-                :validation="passwordValidation"
+                :validation="passwordError ? 'error' : 'none'"
                 required
               >
                 <template #default="{ controlAttrs }">
@@ -166,105 +148,87 @@ function submitOtp(): void {
                     v-model="password"
                     v-bind="controlAttrs"
                     type="password"
-                    autocomplete="current-password"
-                    :validation="passwordValidation"
+                    autocomplete="new-password"
+                    :validation="passwordError ? 'error' : 'none'"
                   />
                 </template>
+                <template v-if="passwordError" #message
+                  ><span role="alert">{{ copy.passwordError }}</span></template
+                >
               </UiField>
-
-              <UiCheckbox v-model="remember">{{ copy.remember }}</UiCheckbox>
-              <UiStack direction="row" :gap="2" justify="end">
-                <UiButton type="submit" variant="primary">{{ copy.signInSubmit }}</UiButton>
-              </UiStack>
+              <UiButton type="submit" variant="primary" stretch>{{ copy.next }}</UiButton>
             </form>
-          </UiCollapse>
-
-          <UiCollapse :open="mode === 'verify'">
-            <form class="grid gap-4" @submit.prevent="submitOtp">
-              <UiField :label="copy.otpLabel" :description="copy.otpHint" required>
-                <UiOTPInput
-                  v-model="otpCode"
-                  :length="6"
-                  :group-size="3"
-                  separator="-"
-                  :aria-label="copy.otpLabel"
-                />
+            <form
+              v-else-if="value === 'verify'"
+              class="@container grid gap-4"
+              @submit.prevent="submitCode"
+            >
+              <UiField
+                :label="copy.code"
+                :description="copy.codeHint"
+                :validation="codeError ? 'error' : 'none'"
+                required
+              >
+                <template #default="{ controlAttrs }">
+                  <UiOTPInput
+                    v-model="otpCode"
+                    class="@max-[17.5rem]:grid @max-[17.5rem]:grid-cols-[repeat(3,max-content)]"
+                    :length="6"
+                    :digit-label="copy.digit"
+                    :aria-label="copy.code"
+                    :aria-describedby="controlAttrs['aria-describedby']"
+                    :validation="codeError ? 'error' : 'none'"
+                  />
+                </template>
+                <template v-if="codeError" #message
+                  ><span role="alert">{{ copy.codeError }}</span></template
+                >
               </UiField>
-              <UiStack direction="row" :gap="2" justify="end">
-                <UiButton type="submit" variant="primary">{{ copy.verifySubmit }}</UiButton>
-              </UiStack>
+              <UiButton type="submit" variant="primary" stretch>{{ copy.verify }}</UiButton>
             </form>
-          </UiCollapse>
-
-          <UiCollapse :open="mode === 'profile'">
             <UiFileUpload
+              v-else
               v-model="attachments"
-              accept="image/*,.pdf"
+              accept="image/png,image/jpeg,.png,.jpg,.jpeg,.pdf"
               :max-size="2 * 1024 * 1024"
               :max-files="2"
               multiple
-              :label="copy.uploadLabel"
-              :description="copy.uploadDesc"
+              :label="copy.upload"
+              :description="copy.uploadHint"
+              :button-label="copy.browse"
+              :remove-label="copy.remove"
             />
-          </UiCollapse>
+          </UiTabs>
         </div>
       </UiStack>
-    </UiCard>
-
-    <UiCard class="h-full" data-forms-panel="status">
-      <UiStack :gap="4" class="h-full">
-        <div class="flex items-center justify-between gap-2">
-          <h4 class="text-subtitle font-heading text-primary">{{ copy.statusTitle }}</h4>
-          <UiBadge variant="info" size="sm" class="shrink-0">{{ activeTabLabel }}</UiBadge>
+      <UiStack :gap="4" data-forms-panel="status">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-label-lg font-label text-primary">{{ copy.summary }}</h3>
+          <UiButton variant="ghost" size="sm" @click="reset">{{ copy.reset }}</UiButton>
         </div>
-
-        <UiStack :gap="2">
-          <div class="flex items-center justify-between gap-2 text-body-sm">
-            <span class="text-secondary">{{ copy.statusPassword }}</span>
+        <p class="text-body-sm text-secondary">{{ copy.note }}</p>
+        <dl
+          class="grid grid-cols-[1fr_auto] items-center gap-3 text-body-sm text-secondary"
+          aria-live="polite"
+        >
+          <dt>{{ copy.password }}</dt>
+          <dd class="justify-self-end">
             <UiBadge :variant="passwordReady ? 'success' : 'neutral'" size="sm">
-              {{ passwordReady ? copy.ready : `${password.trim().length} / 8` }}
+              {{ passwordReady ? copy.ready : password ? `${password.length} / 8` : copy.idle }}
             </UiBadge>
-          </div>
-          <div class="flex items-center justify-between gap-2 text-body-sm">
-            <span class="text-secondary">{{ copy.statusOtp }}</span>
-            <UiBadge :variant="otpReady ? 'success' : 'neutral'" size="sm">
-              {{ otpCode.length }}
-              / 6
-            </UiBadge>
-          </div>
-          <div class="flex items-center justify-between gap-2 text-body-sm">
-            <span class="text-secondary">{{ copy.statusFiles }}</span>
-            <UiBadge :variant="attachments.length > 0 ? 'info' : 'neutral'" size="sm">
-              {{ attachments.length }}
-              / 2
-            </UiBadge>
-          </div>
-        </UiStack>
-
-        <div class="flex grow flex-col">
-          <UiNotice :variant="feedback?.variant ?? 'info'" role="status">
-            <div class="grid">
-              <Transition name="nv">
-                <span
-                  :key="feedback?.message ?? copy.statusIdle"
-                  v-bind="presence('fade')"
-                  class="col-start-1 row-start-1"
-                  style="--neoverse-motion-enter-delay: var(--neoverse-motion-exit-duration);"
-                >
-                  {{ feedback?.message ?? copy.statusIdle }}
-                </span>
-              </Transition>
-            </div>
-          </UiNotice>
-          <UiCollapse :open="feedback !== null" class="mt-auto">
-            <div class="flex justify-end pt-4">
-              <UiButton variant="ghost" size="sm" @click="clearFeedback">
-                {{ copy.reset }}
-              </UiButton>
-            </div>
-          </UiCollapse>
-        </div>
+          </dd>
+          <dt>{{ copy.code }}</dt>
+          <dd class="justify-self-end">
+            <UiBadge :variant="codeReady ? 'success' : 'neutral'" size="sm"
+              >{{ otpCode.length }} / 6</UiBadge
+            >
+          </dd>
+          <dt>{{ copy.upload }}</dt>
+          <dd class="justify-self-end">
+            <UiBadge size="sm">{{ attachments.length }} / 2</UiBadge>
+          </dd>
+        </dl>
       </UiStack>
-    </UiCard>
-  </UiGrid>
+    </UiGrid>
+  </UiCard>
 </template>

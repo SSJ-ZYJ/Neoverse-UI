@@ -1,53 +1,56 @@
 <script setup lang="ts">
-import { UiBadge, UiButton, UiDivider, UiGrid, UiStack, UiSurface } from '@neoverse-ui/vue';
+import { UiAction, UiButton, UiDivider, UiStack, UiSurface } from '@neoverse-ui/vue';
+import { computed } from 'vue';
 import { localize, moduleCopy } from '../../../content/playground-content';
 import type { LabModuleProps } from '../../../features/catalogue/types';
 import LabIcon from '../../../features/workspace/LabIcon.vue';
+import { chapters } from '../chapters';
 
-const props = defineProps<LabModuleProps>();
-const copy = moduleCopy.composition;
+const props = defineProps<LabModuleProps & { embedded?: boolean }>();
+const active = defineModel<number>({ default: 0 });
+const chapter = computed(() => chapters[active.value] ?? chapters[0]);
+const copy = moduleCopy.composition.scenes.docsContentSurface;
 </script>
 
 <template>
-  <UiSurface as="article" surface="auto" class="p-4" data-composition-surface>
+  <UiSurface
+    as="article"
+    :surface="props.embedded ? 'none' : 'auto'"
+    :class="props.embedded ? 'p-2' : 'rounded-card p-5'"
+    :data-composition-surface="props.embedded ? undefined : ''"
+  >
     <UiStack :gap="4">
-      <UiStack as="header" :gap="2" class="max-w-container-lg items-start">
-        <UiBadge size="sm">
-          {{ localize(copy.scenes.docsContentSurface.eyebrow, props.locale) }}
-        </UiBadge>
-        <h4 class="text-heading font-heading leading-heading tracking-heading text-primary">
-          {{ localize(copy.scenes.docsContentSurface.title, props.locale) }}
-        </h4>
-        <p class="text-body text-secondary">
-          {{ localize(copy.scenes.docsContentSurface.body, props.locale) }}
-        </p>
+      <UiStack :gap="2" aria-live="polite">
+        <div class="flex items-center justify-between gap-2 text-body-sm text-secondary">
+          <span>{{ localize(chapter.label, props.locale) }}</span>
+          <span class="tabular-nums">{{ active + 1 }} / {{ chapters.length }}</span>
+        </div>
+        <h3 class="text-title-lg font-title text-primary">
+          {{ localize(chapter.title, props.locale) }}
+        </h3>
+        <p class="text-body text-secondary">{{ localize(chapter.body, props.locale) }}</p>
       </UiStack>
-
-      <UiGrid :columns="{ base: 1, md: 2 }" :gap="3">
-        <p class="text-body text-secondary">
-          {{ localize(copy.scenes.docsContentSurface.detail, props.locale) }}
-        </p>
-        <UiSurface surface="inset" class="p-3">
-          <UiStack :gap="2">
-            <p class="text-caption text-muted">
-              {{ localize(copy.scenes.docsContentSurface.reference, props.locale) }}
-            </p>
-            <code class="break-all text-code text-secondary">--neoverse-color-text-primary</code>
-          </UiStack>
-        </UiSurface>
-      </UiGrid>
-
-      <UiDivider class="my-0" />
-
-      <UiStack direction="row" :gap="2" class="flex-wrap items-center justify-between">
-        <UiButton variant="ghost" size="sm">
-          {{ localize(copy.scenes.docsContentSurface.previous, props.locale) }}
-        </UiButton>
-        <UiButton variant="secondary" size="sm">
-          {{ localize(copy.scenes.docsContentSurface.next, props.locale) }}
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <code class="min-w-0 text-code text-secondary wrap-anywhere">{{ chapter.reference }}</code>
+        <UiAction :href="chapter.href" variant="ghost" size="sm">
+          {{ localize(copy.reference, props.locale) }}
           <template #trailing><LabIcon name="arrow-right" /></template>
+        </UiAction>
+      </div>
+      <UiDivider class="my-0" />
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <UiButton variant="ghost" size="sm" :disabled="active === 0" @click="active--">
+          {{ localize(copy.previous, props.locale) }}
         </UiButton>
-      </UiStack>
+        <UiButton
+          variant="secondary"
+          size="sm"
+          :disabled="active === chapters.length - 1"
+          @click="active++"
+        >
+          {{ localize(copy.next, props.locale) }}
+        </UiButton>
+      </div>
     </UiStack>
   </UiSurface>
 </template>

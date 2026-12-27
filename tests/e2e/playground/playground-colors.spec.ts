@@ -98,7 +98,7 @@ test('the accessibility preview removes blur locally without changing other surf
   for (const theme of ['light', 'dark']) {
     await page.goto(`/?theme=${theme}&material=glass&fps=0#composition-accessibility-mode`);
     const preview = page.locator('[data-composition-mode="accessibility"]');
-    for (const material of ['solid', 'frosted', 'glass', 'glass-immersive']) {
+    for (const material of ['solid', 'frosted', 'glass']) {
       const surface = preview.locator(`[data-accessibility-surface="${material}"]`);
       await expect(surface).toBeVisible();
       await expect(surface).toHaveCSS('backdrop-filter', 'none');
@@ -111,7 +111,51 @@ test('the accessibility preview removes blur locally without changing other surf
     await expect(action).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
     const toolbar = page.locator('header:has([data-playground-material-control])');
     await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(/);
+    await preview.getByRole('radio').last().click();
+    await expect(preview.locator('[data-specimen-project-summary]')).toHaveCount(3);
+    await page.goto(`/frame?theme=${theme}&material=glass&fps=0#composition`);
+    const immersive = page.locator('[data-accessibility-surface="glass-immersive"]');
+    await expect(immersive).toBeVisible();
+    await expect(immersive).toHaveCSS('backdrop-filter', 'none');
+    await expect(immersive).toHaveCSS('background-color', /^rgb\(/);
   }
+});
+
+test('the workspace keeps task progress while each material paints the toolbar and card', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?lang=en&theme=light&material=glass#composition-standard-mode');
+  const scene = page.locator('[data-composition-mode="standard"]');
+  const surfaces = scene.locator('[data-composition-surface]');
+  const tasks = scene.getByRole('checkbox');
+  const progress = scene.getByRole('progressbar');
+  await expect(surfaces.first()).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+  await expect(surfaces.first().locator('.ui-segmented-control__slider')).toHaveCSS(
+    'backdrop-filter',
+    'none',
+  );
+  await expect(surfaces.last()).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+  await tasks.last().press('Space');
+  await expect(progress).toHaveAttribute('aria-valuenow', '75');
+  const picker = page.locator('[data-playground-material-control]:visible');
+  for (const [name, group, panel] of [
+    ['Solid', 'none', 'none'],
+    ['Frosted', /blur\(22px\)/, /blur\(30px\)/],
+  ] as const) {
+    if (await picker.getByRole('radio').count()) await picker.getByRole('radio', { name }).click();
+    else await picker.click();
+    await expect(surfaces.first()).toHaveCSS('backdrop-filter', group);
+    await expect(surfaces.last()).toHaveCSS('backdrop-filter', panel);
+    await expect(tasks.last()).toBeChecked();
+    await expect(progress).toHaveAttribute('aria-valuenow', '75');
+  }
+  const views = scene.getByRole('radio');
+  await views.last().click();
+  await expect(tasks.first()).toBeDisabled();
+  await expect(progress).toHaveAttribute('aria-valuenow', '100');
+  await views.first().click();
+  await expect(progress).toHaveAttribute('aria-valuenow', '75');
 });
 
 test('frame edges stay soft without adding a second backdrop or clipping the content', {

@@ -65,12 +65,20 @@ test('Floating Toolbar changes its layout without scaling buttons and restores t
   const toolbar = page.locator('#composition-floating-toolbar [data-composition-surface]');
   const group = toolbar.getByRole('radiogroup');
   const actions = toolbar.locator('[data-specimen-extra-actions]');
-  const coreAction = toolbar.getByRole('button', { name: 'Add canvas item' });
+  const coreAction = toolbar.getByRole('button', { name: 'Next artwork' });
   const root = await toolbar.elementHandle();
   const initialButton = await coreAction.boundingBox();
   const initialToolbar = await toolbar.boundingBox();
   await expect(actions).toBeVisible();
   await expect(group.getByRole('radio', { name: 'Canvas' })).toBeChecked();
+  const image = page.locator('#composition-floating-toolbar figure img');
+  const first = await image.getAttribute('src');
+  await coreAction.click();
+  await expect(image).not.toHaveAttribute('src', first ?? '');
+  await expect(actions.getByRole('link')).toHaveAttribute(
+    'href',
+    (await image.getAttribute('src')) ?? '',
+  );
 
   const inspector = await showInspector(page, mobile);
   await chooseOption(inspector, 'preset', 'Compact Toolbar');
@@ -178,8 +186,12 @@ test('Docs Toolbar shares the editing mode with its Inspector and resets without
   if (mobile) await page.keyboard.press('Escape');
   const edit = group.getByRole('radio', { name: 'Edit' });
   await expect(edit).toBeChecked();
+  const article = page.locator('#composition-docs-toolbar article');
+  await article.getByRole('textbox').fill('Draft introduction');
   await edit.press('ArrowRight');
   await expect(group.getByRole('radio', { name: 'Preview' })).toBeFocused();
+  await expect(article.locator('[data-docs-introduction]')).toHaveText('Draft introduction');
+  await toolbar.getByRole('button', { name: 'Save draft' }).click();
 
   await showInspector(page, mobile);
   await expect(modeEditor).toHaveText('Preview');
@@ -191,6 +203,7 @@ test('Docs Toolbar shares the editing mode with its Inspector and resets without
   if (mobile) await page.keyboard.press('Escape');
   await expect(copyLink).toBeVisible();
   await expect(group.getByRole('radio', { name: 'Read', exact: true })).toBeChecked();
+  await expect(article.locator('[data-docs-introduction]')).toHaveText('Draft introduction');
   await showInspector(page, mobile);
   await inspector.getByRole('button', { name: 'Reset specimen' }).press('Enter');
   await expect(preset).toHaveText('Editing Toolbar');
@@ -224,7 +237,7 @@ test('a configuration change that hides the focused control falls back inside th
     // Reset with an activation that leaves focus in the scene, as a
     // platform-level click or an assistive-technology action can.
     await reset.dispatchEvent('click');
-    await expect(toolbar.getByRole('button', { name: 'More documentation actions' })).toBeFocused();
+    await expect(toolbar.getByRole('button', { name: 'Save draft' })).toBeFocused();
     await expect(surface).toHaveAttribute('data-surface', 'auto');
     expect(await surface.evaluate((node, previous) => node === previous, root)).toBe(true);
   });
@@ -239,11 +252,11 @@ test('a configuration change that hides the focused control falls back inside th
       .locator('[data-specimen-control="showActions"]')
       .getByRole('switch')
       .press('Space');
-    const share = toolbar.getByRole('button', { name: 'Share', exact: true });
-    await share.click();
-    await expect(share).toBeFocused();
+    const first = toolbar.getByRole('button', { name: 'Back to first', exact: true });
+    await first.click();
+    await expect(first).toBeFocused();
     await reset.dispatchEvent('click');
-    await expect(toolbar.getByRole('button', { name: 'More canvas actions' })).toBeFocused();
+    await expect(toolbar.getByRole('button', { name: 'Bookmark artwork' })).toBeFocused();
     await expect(surface).toHaveAttribute('data-surface', 'auto');
     expect(await surface.evaluate((node, previous) => node === previous, root)).toBe(true);
   });
@@ -255,11 +268,12 @@ test('a configuration change that hides the focused control falls back inside th
     const root = await surface.elementHandle();
     await chooseOption(inspector, 'preset', 'Overview Card');
     await chooseOption(inspector, 'content', 'Detailed');
-    const open = card.getByRole('button', { name: 'Open project', exact: true });
+    const open = card.locator('[data-specimen-extra-actions]').getByRole('button');
     await open.click();
+    await expect(open).toHaveAttribute('aria-expanded', 'true');
     await expect(open).toBeFocused();
     await reset.dispatchEvent('click');
-    await expect(card.getByRole('button', { name: 'More project actions' })).toBeFocused();
+    await expect(card.getByRole('button', { name: 'Bookmark project' })).toBeFocused();
     await expect(surface).toHaveAttribute('data-surface', 'auto');
     expect(await surface.evaluate((node, previous) => node === previous, root)).toBe(true);
   });
@@ -283,8 +297,9 @@ test('an Inspector preset change keeps focus in the Inspector', async ({ page },
   const mobile = testInfo.project.name === 'mobile';
   await page.goto('/?lang=en#composition-floating-toolbar');
   const toolbar = page.locator('#composition-floating-toolbar');
-  await toolbar.getByRole('button', { name: 'Share', exact: true }).click();
-  await expect(toolbar.getByRole('button', { name: 'Share', exact: true })).toBeFocused();
+  const action = toolbar.locator('[data-specimen-extra-actions]').getByRole('button');
+  await action.click();
+  await expect(action).toBeFocused();
   const inspector = await showInspector(page, mobile);
   const picker = inspector.locator('[data-specimen-control="preset"]').getByRole('combobox');
   await chooseOption(inspector, 'preset', 'Compact Toolbar');
@@ -369,43 +384,36 @@ const compositionCases = [
     id: 'composition-control-cluster',
     alternate: 'Compact Workspace',
     alternateZh: '紧凑工作区',
-    tabs: ['More workspace actions', 'Focus', 'Apply'],
-    compactTabs: ['More workspace actions', 'Review', 'Apply'],
+    tabs: ['Focus'],
+    compactTabs: ['Review'],
   },
   {
     id: 'composition-floating-toolbar',
     alternate: 'Compact Toolbar',
     alternateZh: '紧凑工具栏',
     tabs: [
-      'Highlight selection',
-      'Add canvas item',
-      'Confirm canvas changes',
-      'More canvas actions',
+      'Previous artwork',
+      'Next artwork',
+      'Bookmark artwork',
       'Canvas',
-      'Share',
-      'Publish',
+      'Back to first',
+      'Download',
     ],
-    compactTabs: [
-      'Highlight selection',
-      'Add canvas item',
-      'Confirm canvas changes',
-      'More canvas actions',
-      'Inspect',
-    ],
+    compactTabs: ['Previous artwork', 'Next artwork', 'Bookmark artwork', 'Inspect'],
   },
   {
     id: 'composition-project-card',
     alternate: 'Overview Card',
     alternateZh: '概览卡片',
-    tabs: ['More project actions', 'Open project'],
-    compactTabs: ['More project actions'],
+    tabs: ['Bookmark project', 'View brief'],
+    compactTabs: ['Bookmark project'],
   },
   {
     id: 'composition-docs-toolbar',
     alternate: 'Editing Toolbar',
     alternateZh: '编辑工具栏',
-    tabs: ['Read', 'Copy link', 'More documentation actions'],
-    compactTabs: ['Edit', 'More documentation actions'],
+    tabs: ['Read', 'Copy link', 'Save draft'],
+    compactTabs: ['Edit', 'Save draft', 'Introduction'],
   },
 ] as const;
 
@@ -421,7 +429,9 @@ test('Composition presets keep keyboard order and remove hidden actions from the
       const control = (name: string) =>
         specimen
           .getByRole('radio', { name, exact: true })
-          .or(specimen.getByRole('button', { name, exact: true }));
+          .or(specimen.getByRole('button', { name, exact: true }))
+          .or(specimen.getByRole('link', { name, exact: true }))
+          .or(specimen.getByRole('textbox', { name, exact: true }));
 
       // Start from a clicked control: the deep-link section uses tabindex -1,
       // so Chrome re-enters the scene from that origin when the window is not
@@ -485,7 +495,7 @@ test('Composition presets fit the stage at representative widths in both languag
           const material = await page.locator('html').getAttribute('data-neoverse-material');
           await expect(surface).toHaveCSS(
             'backdrop-filter',
-            material === 'glass' ? /blur\(/ : 'none',
+            material === 'solid' ? 'none' : /blur\(/,
           );
           await expectNoPageOverflow(page);
           expect(
@@ -563,7 +573,7 @@ test('a focused overlay stays anchored and unmounts on navigation without mounti
   await expect(menu).toHaveCount(0);
 });
 
-test('the docs navigation scene moves one selection plate between links', async ({ page }) => {
+test('the docs navigation scene moves one selection plate between chapters', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?theme=light&lang=en#composition-docs-navigation-group');
   const nav = page.locator('#composition-docs-navigation-group [data-composition-surface]');
@@ -590,7 +600,11 @@ test('the docs navigation scene moves one selection plate between links', async 
   expect(initial).not.toBe('');
   await expect.poll(alignment).toBeLessThanOrEqual(1);
 
-  await nav.getByRole('link', { name: 'Tokens', exact: true }).click();
+  await nav.getByRole('button', { name: 'Tokens', exact: true }).click();
+  await expect(page.locator('#composition-docs-navigation-group article a')).toHaveAttribute(
+    'href',
+    '#foundation-semantic-colors',
+  );
   await expect(nav.locator('.ui-navigation-item--active')).toContainText('Tokens');
   await expect
     .poll(() =>

@@ -1,0 +1,58 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  role="img"
+  aria-label="Warm light reaches the ridge above the pines"
+  viewBox="0 0 1000 625"
+  width="1000"
+  height="625"
+>
+  <defs>
+    <linearGradient id="air" x2="0" y2="1">
+      <stop stop-color="#8098c9" />
+      <stop offset=".57" stop-color="#f4cad7" />
+      <stop offset="1" stop-color="#ffefd6" />
+    </linearGradient>
+    <linearGradient id="snow" x2=".4" y2="1">
+      <stop stop-color="#fff4eb" />
+      <stop offset="1" stop-color="#ccd9ff" />
+    </linearGradient>
+    <linearGradient id="shade" x2=".3" y2="1">
+      <stop stop-color="#6867a2" />
+      <stop offset="1" stop-color="#283658" />
+    </linearGradient>
+    <path id="pine" d="M0 0l-12 36h6l-14 34h9l-19 40h60L11 70h9L6 36h6z" />
+  </defs>
+  <path fill="url(#air)" d="M0 0h1000v625H0z" />
+  <circle cx="365" cy="225" r="129" fill="#fff4e2" />
+  <path
+    fill="#fbe5da"
+    opacity=".6"
+    d="M0 180l292 28H0zm0 65l553 8H0zM1000 126l-422 28h422zM1000 188l-290 17h290z"
+  />
+  <path fill="#aaa0c0" d="M0 374l150-125 128 93 70-20 229-80 50 9 80-65 139 112 154-67v394H0z" />
+  <path
+    fill="url(#snow)"
+    d="M0 443l157-93 54 4 110-57 70 22L571 98l67 77 29 4 163 157 66-4 104 41v252H0z"
+  />
+  <path
+    fill="url(#shade)"
+    d="M571 98l67 77 29 4 163 157 66-4 104 41v252H368l166-222-28-12 100-119-45-10 30-37z"
+  />
+  <path
+    fill="#a7add1"
+    d="M571 98L391 319l95-53 10-29 30-7zM321 297l-79 114 149-92zM528 297l-237 216 122-28z"
+  />
+  <path fill="#efdeed" d="M638 175l59 113-11-41 65 47-84-115zM830 336l-46 9 87 39 25-52z" />
+  <path fill="#485981" d="M0 367q220 39 431 167 278-127 569-146v237H0z" />
+  <path fill="#293f63" d="M0 406q350 65 680 219H0zM1000 432Q605 502 399 625h601z" />
+  <g fill="#172d4a">
+    <use href="#pine" transform="translate(25 373) scale(2.2)" />
+    <use href="#pine" transform="translate(113 438) scale(1.5)" />
+    <use href="#pine" transform="translate(188 480)" />
+    <use href="#pine" transform="translate(234 462) scale(1.4)" />
+    <use href="#pine" transform="translate(817 458) scale(1.3)" />
+    <use href="#pine" transform="translate(906 421) scale(1.6)" />
+    <use href="#pine" transform="translate(980 331) scale(2.5)" />
+    <path d="M0 488l421 137H0zM1000 483L624 625h376z" />
+  </g>
+</svg>

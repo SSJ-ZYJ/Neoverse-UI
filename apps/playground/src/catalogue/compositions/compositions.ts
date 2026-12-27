@@ -1,4 +1,3 @@
-import { UiGrid } from '@neoverse-ui/vue';
 import { h, type VNode } from 'vue';
 import { lazyComponent, withPreload } from '../../app/lazy-component';
 import { type Locale, localized } from '../../content/playground-content';
@@ -25,6 +24,7 @@ import {
   type ToolbarConfiguration,
 } from './composition-settings';
 
+const AtlasWorkspace = lazyComponent(() => import('./AtlasWorkspace.vue'));
 const ReadingComposition = lazyComponent(() => import('./ReadingComposition.vue'));
 const ReducedTransparencyComposition = lazyComponent(
   () => import('./ReducedTransparencyComposition.vue'),
@@ -45,18 +45,8 @@ const WorkspaceLayoutScene = lazyComponent(() => import('./scenes/WorkspaceLayou
 const SettingsPanelScene = lazyComponent(() => import('./scenes/SettingsPanelScene.vue'));
 
 export const standardComposition = withPreload(
-  (locale: Locale): VNode =>
-    h(
-      UiGrid,
-      {
-        columns: { base: 1, lg: 2 },
-        gap: 4,
-        class: 'w-full items-start',
-        'data-composition-mode': 'glass',
-      },
-      { default: () => [h(ControlCluster, { locale }), h(ProjectCard, { locale })] },
-    ),
-  [ControlCluster, ProjectCard],
+  (locale: Locale): VNode => h(AtlasWorkspace, { locale }),
+  AtlasWorkspace,
 );
 
 export const accessibleComposition = withPreload(

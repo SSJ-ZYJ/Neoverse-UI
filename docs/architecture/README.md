@@ -934,8 +934,15 @@ ControlSurface previews and gallery specimens use automatic Aurora Glass edge
 rendering. Only the edge-mode comparison requests the local CSS edge explicitly.
 
 Focused compositions may reuse individual scenes from QA, but do not mount the
-gallery containing them. Aurora Glass mode shows one Atlas workspace composed
-of the control cluster and project card. The older `#foundation-layout-shape`
+gallery containing them. The project workspace shares the selected view between
+its control group and project card. Each view keeps its own checklist; the
+archive is read-only. Toolbars use the group recipe, cards use the panel recipe,
+and tables own their surface. They all follow the selected material unless the
+Inspector explicitly overrides a surface. The reduced-transparency comparison
+shows one project at the same level of detail in all three material scopes.
+The isolated frame also checks the explicit Immersive tier.
+
+The older `#foundation-layout-shape`
 link remains a read-only overview of the three focused geometry groups; the
 independent spacing, radius, and border pages expose the full token sets.
 
@@ -1035,7 +1042,7 @@ their configuration changes.
 | Composition | Built-in presets (default first) | Editable fields |
 | --- | --- | --- |
 | Control Cluster | Default Workspace, Compact Workspace | Density, surface, status visibility, Focus / Review / Archive |
-| Floating Toolbar | Standard Toolbar, Compact Toolbar | Density, surface, Share / Publish group visibility, Canvas / Inspect / History |
+| Floating Toolbar | Standard Toolbar, Compact Toolbar | Density, surface, first artwork and download action visibility, Canvas / Inspect / History |
 | Project Card | Detailed Card, Overview Card | Content detail, card surface, status badge, delivery progress (0–100) |
 | Docs Toolbar | Reading Toolbar, Editing Toolbar | Density, surface, Copy link visibility, Read / Edit / Preview |
 
@@ -1049,8 +1056,12 @@ requested.
 Composition scenes compose public components and shared primitives instead of
 rebuilding their DOM. The Reading composition uses `UiProse`, `UiCodeBlock`
 with stacked language variants, a `UiSurface` table plate, and `UiDisclosure`.
-Docs Navigation Group mounts `UiSidebar`, so the selection plate and the active
-state stay component-owned. A scene may choose its content and layout; it does
+Docs Navigation Group mounts `UiSidebar`. Chapter selection and previous/next
+actions share one reading position. The Docs Toolbar keeps drafts separate from
+saved text for each language until the page closes. Workspace settings preview
+density, language, motion, and alert thresholds locally; importing a saved JSON
+file replaces those preferences only after validation.
+A scene may choose its content and layout; it does
 not own a second code-block header, progress bar, or navigation plate.
 
 A configuration change moves focus only when it removes the control that owns

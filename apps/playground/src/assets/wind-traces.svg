@@ -1,0 +1,46 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  role="img"
+  aria-label="Wind draws parallel curves across the dunes"
+  viewBox="0 0 1000 625"
+  width="1000"
+  height="625"
+>
+  <defs>
+    <linearGradient id="haze" x2="0" y2="1">
+      <stop stop-color="#204563" />
+      <stop offset=".54" stop-color="#93b4b8" />
+      <stop offset="1" stop-color="#f6d59c" />
+    </linearGradient>
+    <linearGradient id="sand" x2="0.2" y2="1">
+      <stop stop-color="#ffdb93" />
+      <stop offset="1" stop-color="#e87c4a" />
+    </linearGradient>
+    <linearGradient id="shadow" x2="0" y2="1">
+      <stop stop-color="#9a4244" />
+      <stop offset="1" stop-color="#3d2841" />
+    </linearGradient>
+    <path id="line" d="M-60 459C307 523 517 254 1090 399" />
+  </defs>
+  <path fill="url(#haze)" d="M0 0h1000v410H0z" />
+  <circle cx="705" cy="210" r="82" fill="#fff6d0" />
+  <path d="M0 270Q130 240 324 301T680 294Q899 260 1000 296V625H0z" fill="#dfad7f" />
+  <path fill="url(#sand)" d="M0 231C311 233 370 477 1000 290V625H0z" />
+  <path fill="url(#shadow)" d="M0 231C271 249 126 390 593 405L0 588z" />
+  <path fill="url(#sand)" d="M0 461C307 523 517 254 1000 379v246H0z" />
+  <g fill="none" stroke="#fff3ba" opacity=".52">
+    <use href="#line" y="9" />
+    <use href="#line" y="16" />
+    <use href="#line" y="24" />
+    <use href="#line" y="33" />
+    <use href="#line" y="43" />
+    <use href="#line" y="54" />
+    <use href="#line" y="66" />
+    <use href="#line" y="79" />
+    <use href="#line" y="93" />
+  </g>
+  <path d="M1000 379C660 328 742 540 162 625h838z" fill="url(#shadow)" />
+  <path d="M0 547Q329 490 613 572T1000 565v60H0z" fill="#ec9660" />
+  <path d="M0 547Q329 490 613 572T1000 565" fill="none" stroke="#ffdfac" stroke-width="3" />
+  <path d="M0 563Q203 512 437 625H0z" fill="#ba5141" />
+</svg>
