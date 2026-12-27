@@ -1,4 +1,4 @@
-import { UiBreadcrumb, UiPagination, UiStepFlow, UiSwitch, UiTimeline } from '@neoverse-ui/vue';
+import { UiBreadcrumb, UiPagination, UiStepFlow, UiTimeline } from '@neoverse-ui/vue';
 import { defineComponent, h, type PropType, ref, type VNode } from 'vue';
 import { type Locale, localize, localized, moduleCopy } from '../../content/playground-content';
 import {
@@ -70,32 +70,20 @@ const PaginationPreview = defineComponent({
   props: previewProps,
   setup(props) {
     const page = ref(4);
-    const unknown = ref(false);
     return () =>
-      h('div', { class: 'grid min-w-0 justify-items-center gap-4' }, [
-        h(UiPagination, {
-          page: page.value,
-          'onUpdate:page': (value: number) => {
-            page.value = value;
-          },
-          ...(unknown.value
-            ? { hasPrevious: page.value > 1, hasNext: page.value < 18 }
-            : { totalPages: 18 }),
-          ariaLabel: localize(paginationCopy.name, props.locale),
-          previousLabel: localize(paginationCopy.previous, props.locale),
-          nextLabel: localize(paginationCopy.next, props.locale),
-          formatPageLabel: (page) =>
-            localize(localized(`Page ${page}`, `第 ${page} 页`), props.locale),
-          'data-pagination-sample': '',
-        }),
-        h(UiSwitch, {
-          label: localize(localized('Unknown page count', '总页数未知'), props.locale),
-          modelValue: unknown.value,
-          'onUpdate:modelValue': (value: boolean) => {
-            unknown.value = value;
-          },
-        }),
-      ]);
+      h(UiPagination, {
+        page: page.value,
+        'onUpdate:page': (value: number) => {
+          page.value = value;
+        },
+        totalPages: 18,
+        ariaLabel: localize(paginationCopy.name, props.locale),
+        previousLabel: localize(paginationCopy.previous, props.locale),
+        nextLabel: localize(paginationCopy.next, props.locale),
+        formatPageLabel: (page) =>
+          localize(localized(`Page ${page}`, `第 ${page} 页`), props.locale),
+        'data-pagination-sample': '',
+      });
   },
 });
 
