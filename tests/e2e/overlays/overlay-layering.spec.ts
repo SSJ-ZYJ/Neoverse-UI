@@ -5,6 +5,79 @@ import { adapters, disablePopoverApi, expect, sampleOverlayMotion, test } from '
 test.describe('overlay layering', () => {
   for (const adapter of adapters) {
     for (const mode of ['native', 'fallback'] as const) {
+      test(`${adapter.name}: a theme choice waits for both menu columns to disappear / ${mode}`, {
+        tag: '@desktop-baseline',
+      }, async ({ page }) => {
+        if (mode === 'fallback') await disablePopoverApi(page);
+        const discrete = await page.evaluate(() => CSS.supports('overlay: auto'));
+        await page.emulateMedia({
+          reducedMotion: mode === 'native' && discrete ? 'reduce' : 'no-preference',
+        });
+        await page.goto(adapter.url('light', 'overlays'));
+        // Make the submenu outlive its parent even under reduced motion.
+        await page.addStyleTag({
+          content: `.ui-context-menu { transition-duration: 50ms !important; }
+            .ui-context-menu__submenu { transition-duration: 400ms !important; }`,
+        });
+        await page.locator('[data-context-menu-keyboard]').press('Enter');
+        const panel = page.locator('.ui-context-menu:visible');
+        await panel.locator('[data-entry-id="theme"]').press('ArrowRight');
+        const submenu = page.locator('.ui-context-menu__submenu:visible');
+        // Wait for the entrance to start before sampling opacity and observing its reversal.
+        await submenu.evaluate(() => {
+          const { promise, resolve } = Promise.withResolvers<number>();
+          requestAnimationFrame(resolve);
+          return promise;
+        });
+        await expect(submenu).not.toHaveAttribute('data-neoverse-motion-replay', 'from');
+        await expect(submenu).toHaveCSS('opacity', '1');
+
+        const zone = page.locator('[data-context-menu-zone]');
+        const observation = await zone.evaluateHandle((target) => {
+          const panels = Array.from(
+            document.querySelectorAll('.ui-context-menu, .ui-context-menu__submenu'),
+          ).filter((node) => getComputedStyle(node).display !== 'none');
+          const result = {
+            panels: panels.length,
+            fading: false,
+            display: false,
+            paintedAtCommit: -1,
+          };
+          const submenu = panels.find((node) => node.matches('.ui-context-menu__submenu'));
+          function observeExit(event: Event) {
+            if (event.target !== submenu || !(event instanceof TransitionEvent)) return;
+            if (event.propertyName === 'opacity') result.fading = true;
+            if (event.propertyName === 'display') result.display = true;
+          }
+          submenu?.addEventListener('transitionrun', observeExit);
+          // WebKit may dispatch transitionrun after the controlled selection commits.
+          const animations = new MutationObserver(() => {
+            for (const motion of submenu?.getAnimations() ?? []) {
+              if (!(motion instanceof CSSTransition)) continue;
+              if (motion.transitionProperty === 'opacity') result.fading = true;
+              if (motion.transitionProperty === 'display') result.display = true;
+            }
+          });
+          if (submenu) animations.observe(submenu, { attributes: true });
+          const observer = new MutationObserver(() => {
+            observer.disconnect();
+            animations.disconnect();
+            submenu?.removeEventListener('transitionrun', observeExit);
+            result.paintedAtCommit = panels.filter(
+              (node) => node.isConnected && getComputedStyle(node).display !== 'none',
+            ).length;
+          });
+          observer.observe(target, { attributeFilter: ['data-context-theme'] });
+          return result;
+        });
+        await submenu.locator('[data-entry-id="theme:dark"]').press('Enter');
+        await expect(zone).toHaveAttribute('data-context-theme', 'dark');
+        const { display, ...result } = await observation.jsonValue();
+        await observation.dispose();
+        expect(result).toEqual({ panels: 2, fading: true, paintedAtCommit: 0 });
+        if (mode === 'native' && discrete) expect(display).toBe(true);
+      });
+
       test(`${adapter.name}: a hover card stays usable over clipped content / ${mode}`, async ({
         page,
       }, testInfo) => {
@@ -509,7 +582,7 @@ test.describe('overlay layering', () => {
       });
     });
     await page.goto(fixture);
-    await page.evaluate(async (entry) => {
+    const runtimeHandle = await page.evaluateHandle(async (entry) => {
       // Load the packaged module in the parent browser realm, not the test runner.
       const runtime: typeof OverlayRuntime = await import(entry);
       const frame = document.createElement('iframe');
@@ -536,6 +609,7 @@ test.describe('overlay layering', () => {
         topVariable: '--top',
         fallbackOpenClass: 'open',
       });
+      return runtime;
     }, `${fixture}index.js`);
 
     const frame = page.locator('iframe');
@@ -547,6 +621,24 @@ test.describe('overlay layering', () => {
     });
     await expect(panel).toHaveCSS('left', '127.5px');
     await expect(panel).toHaveCSS('top', '82.5px');
+
+    const phases = await runtimeHandle.evaluate(async (runtime) => {
+      const owner = document.querySelector('iframe')?.contentDocument;
+      const overlay = owner?.querySelector<HTMLElement>('#panel');
+      if (!owner || !overlay) throw new Error('The iframe panel is missing');
+      const retained = await runtime.waitForOverlayExit(owner);
+      const parent = runtime.getOverlayPhase(document);
+      runtime.hideAnchoredOverlay({ overlay, fallbackOpenClass: 'open' });
+      const result = await runtime.waitForOverlayExit(owner);
+      return { retained, parent, result, display: getComputedStyle(overlay).display };
+    });
+    await runtimeHandle.dispose();
+    expect(phases).toEqual({
+      retained: 'open',
+      parent: 'closed',
+      result: 'closed',
+      display: 'none',
+    });
   });
 
   test('a fallback context menu still accepts a click over the next specimen', async ({ page }) => {

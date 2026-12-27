@@ -520,7 +520,11 @@ test.describe('navigation', () => {
         if (!marker || !active) return Number.POSITIVE_INFINITY;
         const markerBox = marker.getBoundingClientRect();
         const activeBox = active.getBoundingClientRect();
+        const track = marker.parentElement?.getBoundingClientRect();
+        if (!track) throw new Error('Missing navigation scrollport');
         return Math.max(
+          track.top - markerBox.top,
+          markerBox.bottom - track.bottom,
           Math.abs(markerBox.left - activeBox.left),
           Math.abs(markerBox.top - activeBox.top),
           Math.abs(markerBox.width - activeBox.width),
@@ -577,6 +581,7 @@ test.describe('navigation', () => {
       'aria-expanded',
       'true',
     );
+    await expect.poll(alignment).toBeLessThanOrEqual(1);
   });
 
   test('the Explorer shows hover feedback without changing the current destination', async ({

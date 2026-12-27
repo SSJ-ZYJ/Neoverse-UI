@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { getSurfaceClass } from '@neoverse-ui/tokens';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, useAttrs, watch } from 'vue';
 import type { NumberInputProps } from '../../types';
 import { resolveAriaInvalid } from './form-control';
 
 const fieldSurfaceClass = getSurfaceClass('auto', 'field');
+
+defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<NumberInputProps>(), {
   validation: 'none',
@@ -14,11 +16,31 @@ const props = withDefaults(defineProps<NumberInputProps>(), {
   incrementLabel: 'Increase value',
   decrementLabel: 'Decrease value',
 });
-const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>();
+const emit = defineEmits<{
+  'update:modelValue': [value: number | null];
+  'update:draft': [raw: string];
+}>();
+const attrs = useAttrs();
 const inputElement = ref<HTMLInputElement>();
-const draft = ref('');
+const localDraft = ref('');
+const controlled = computed(() => props.draft !== undefined);
+const draft = computed(() => props.draft ?? localDraft.value);
 const composing = ref(false);
-const invalidDraft = ref(false);
+
+function shellAttrs() {
+  if (!controlled.value) return attrs;
+  return {
+    class: attrs.class,
+    style: attrs.style,
+    'data-neoverse-material': attrs['data-neoverse-material'],
+  };
+}
+
+function inputAttrs() {
+  if (!controlled.value) return;
+  const { class: _class, style: _style, 'data-neoverse-material': _material, ...rest } = attrs;
+  return rest;
+}
 
 function format(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '';
@@ -30,6 +52,24 @@ function parse(text: string): number | null {
   if (trimmed === '' || trimmed === '-' || trimmed.endsWith('.')) return null;
   const value = Number(trimmed);
   return Number.isFinite(value) ? value : null;
+}
+
+function validate(raw: string): number | null {
+  const value = parse(raw);
+  if (
+    value === null ||
+    (props.min !== undefined && value < props.min) ||
+    (props.max !== undefined && value > props.max) ||
+    props.validateDraft?.(raw, value) === false
+  ) {
+    return null;
+  }
+  return value;
+}
+
+function updateDraft(raw: string) {
+  emit('update:draft', raw);
+  emit('update:modelValue', validate(raw));
 }
 
 function round(value: number): number {
@@ -44,43 +84,44 @@ function clamp(value: number): number {
   return round(next);
 }
 
-const ariaInvalid = computed(
-  () => resolveAriaInvalid(undefined, props.validation) || invalidDraft.value,
+const valueNow = computed(() => (controlled.value ? validate(draft.value) : parse(draft.value)));
+const invalidDraft = computed(
+  () => valueNow.value === null && (controlled.value || draft.value.trim() !== ''),
 );
-const valueNow = computed(() => {
-  const parsed = parse(draft.value);
-  return parsed === null ? undefined : parsed;
-});
 
 watch(
-  () => props.modelValue,
-  (value) => {
-    if (composing.value) return;
-    draft.value = format(value);
-    invalidDraft.value = false;
+  [() => props.modelValue, controlled],
+  ([value, strict]) => {
+    if (!strict && !composing.value) localDraft.value = format(value);
   },
   { immediate: true },
 );
 
 function onInput(event: Event) {
   if (composing.value) return;
-  draft.value = (event.currentTarget as HTMLInputElement).value;
-  const parsed = parse(draft.value);
-  invalidDraft.value = parsed === null && draft.value.trim() !== '';
+  const input = event.currentTarget as HTMLInputElement;
+  if (controlled.value) {
+    if (!props.disabled && !props.readonly) updateDraft(input.value);
+    // A rejected edit need not trigger a parent render.
+    void nextTick(() => {
+      if (input.value !== draft.value && !composing.value) input.value = draft.value;
+    });
+    return;
+  }
+  localDraft.value = input.value;
+  const parsed = valueNow.value;
   if (parsed !== null && !props.disabled && !props.readonly) emit('update:modelValue', parsed);
 }
 
 function commit() {
-  if (props.disabled || props.readonly) return;
-  const parsed = parse(draft.value);
+  if (controlled.value || props.disabled || props.readonly) return;
+  const parsed = valueNow.value;
   if (parsed === null) {
-    draft.value = format(props.modelValue);
-    invalidDraft.value = false;
+    localDraft.value = format(props.modelValue);
     return;
   }
   const next = clamp(parsed);
-  invalidDraft.value = false;
-  draft.value = format(next);
+  localDraft.value = format(next);
   if (next !== props.modelValue) emit('update:modelValue', next);
 }
 
@@ -88,9 +129,13 @@ function stepBy(direction: number) {
   if (props.disabled || props.readonly) return;
   const base = parse(draft.value) ?? props.modelValue ?? props.min ?? 0;
   const next = clamp(base + direction * (props.step as number));
-  draft.value = format(next);
-  invalidDraft.value = false;
-  if (next !== props.modelValue) emit('update:modelValue', next);
+  const raw = format(next);
+  if (controlled.value) {
+    if (raw !== draft.value) updateDraft(raw);
+  } else {
+    localDraft.value = raw;
+    if (next !== props.modelValue) emit('update:modelValue', next);
+  }
   inputElement.value?.focus({ preventScroll: true });
 }
 
@@ -111,7 +156,7 @@ function onBlur(event: FocusEvent) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (props.disabled) return;
+  if (props.disabled || event.isComposing || composing.value) return;
   if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
     if (props.readonly) return;
     event.preventDefault();
@@ -124,14 +169,16 @@ function onKeydown(event: KeyboardEvent) {
     return;
   }
   if (event.key === 'Escape' && !props.readonly) {
-    draft.value = format(props.modelValue);
-    invalidDraft.value = false;
+    const raw = format(props.modelValue);
+    if (!controlled.value) localDraft.value = raw;
+    else if (raw !== draft.value) updateDraft(raw);
   }
 }
 </script>
 
 <template>
   <div
+    v-bind="shellAttrs()"
     class="ui-input-number"
     :data-disabled="props.disabled ? '' : undefined"
     :data-readonly="props.readonly ? '' : undefined"
@@ -141,9 +188,10 @@ function onKeydown(event: KeyboardEvent) {
       class="ui-input"
       data-neoverse-size-motion
       :class="fieldSurfaceClass"
-      type="text"
       inputmode="decimal"
       autocomplete="off"
+      v-bind="inputAttrs()"
+      type="text"
       role="spinbutton"
       :value="draft"
       :name="props.name"
@@ -151,10 +199,10 @@ function onKeydown(event: KeyboardEvent) {
       :disabled="props.disabled"
       :readonly="props.readonly"
       :aria-label="props.ariaLabel"
-      :aria-valuenow="valueNow"
+      :aria-valuenow="valueNow ?? undefined"
       :aria-valuemin="Number.isFinite(props.min) ? props.min : undefined"
       :aria-valuemax="Number.isFinite(props.max) ? props.max : undefined"
-      :aria-invalid="ariaInvalid"
+      :aria-invalid="resolveAriaInvalid(attrs['aria-invalid'], props.validation) ?? invalidDraft"
       :data-validation="props.validation"
       @input="onInput"
       @blur="onBlur"

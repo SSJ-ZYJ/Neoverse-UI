@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-0843130B",
+  "kind": "enhancement",
+  "target": "UiFileUpload",
+  "summary": "单选上传可整批拒绝多文件拖放，不先选中第一份文件",
+  "expected": "提供可选的整批校验策略，在处理单选批次之前按原始文件数量判定是否接受，保留原生选择器的单选约束。",
+  "acceptanceCriteria": [
+    "单选模式一次拖入两份有效文件，或一份有效一份类型不符，整批拒绝且可识别数量问题；不触发成功选择、不更新已有文件、不启动首图处理。",
+    "单份有效文件可正常替换，取消选择不清空原值；未启用该策略的多选上传仍可部分接受。",
+    "门户可去掉超大 max-files 和截断前的数量补判，解码、裁剪及提交仍归业务层。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/features/media/CoverPicker.vue",
+      "framework": "vue",
+      "scenario": "封面选择器需要每次只收一张图，当前把 max-files 设为 Number.MAX_SAFE_INTEGER，再在 select 中自行检查整个批次数量。packages/tokens/src/components/forms/file-upload.ts 按文件累加 accepted；Vue 的 UiFileUpload.vue 和 React 的 file-upload.tsx 默认单选上限为 1，同一批可先报告 reject 又提交已接受的首个文件。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:37:07.704Z",
+  "updatedAt": "2026-12-27T08:08:38.277Z",
+  "resolution": "UiFileUpload rejectBatchOnOverflow checks the original drop count before acceptance. Partial acceptance remains the default. Browser checks: tests/e2e/components/expansion-components.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: CoverPicker.vue and vibe-cover.spec.ts exercised multi-file and mixed drops before image processing, then valid replacement."
+}

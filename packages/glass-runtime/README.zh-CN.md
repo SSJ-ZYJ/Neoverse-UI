@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/glass-runtime/README.md -->
-<!-- Source-SHA256: 0ad596896fc1a88e66926a778ef19f14ce54176558b14229814aacb0141c6ec8 -->
+<!-- Source-SHA256: 3f39d5a6bf40d860e3827e87065d83ed4930823c7754feed53af0c3fecf2294b -->
 
 Neoverse-UI 的共享、可选、方向性极光玻璃（Aurora Glass）边缘增强。极光玻璃是唯一的共享玻璃材质；Light / 轻薄、Standard / 标准与 Immersive / 厚实层级共享同一名称。展示标签从 `@neoverse-ui/tokens` 的 `glassMaterial` 获取；详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。包与渲染器标识保持稳定。
 
@@ -42,6 +42,8 @@ renderer.resume();
 保证位于普通 Glass 表面之上、且对指针透明的浮层，可通过 `data-neoverse-glass-occluder="topmost"` 选择启用边缘遮挡。不要把这个标记用在可能位于那些表面下方的浮层上。渲染器每次边缘绘制最多限制为六个遮挡矩形；该标记控制可见性，不采样也不折射背景像素。普通的 `data-neoverse-glass-occluder` 元素也会加入矩形追踪，因此位于五个固定采样点之间的窄遮挡层也能被发现，且其位置变化会使遮挡缓存失效。
 
 通过 `@neoverse-ui/motion` 启动的原生 View Transition（`<html>` 带 `data-neoverse-view-transitioning`）会在快照截取与交叉淡化期间隐藏固定边缘画布与色度画布，CSS 层级模糊不变。渲染器监听该属性，在过渡开始与结束时以新遮挡关系重绘。
+
+若只截取正文，在文档根元素上用 `view-transition-name: none` 关闭根快照，并向 `suspend({ exclude: page })` 传入被截取的子树。画布继续绘制子树外的静止表面，从整页暂停切换过来时同样生效。整页快照与主题切换仍隐藏画布。
 
 每次重绘时，同一滚动区域内的边缘共享祖先裁剪测量结果。祖先的 `clip-path: inset(...)` 边界也会与画布裁剪区域求交。下一次重绘会重新测量裁剪边界，避免嵌套滚动或揭示过渡在裁剪区域外绘制边缘或留住旧位置的边缘。
 

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { canHover, colorPixels, expect, expectNoPageOverflow, test } from '../../support/e2e';
 import {
   capturePagePreset,
@@ -367,6 +368,40 @@ test('an indicator keeps its label on one line as the status changes', async ({
   await expect(label).toHaveText('性能下降');
 });
 
+function pauseReveal(page: Page, time: number) {
+  return page.waitForFunction((time) => {
+    const reveal = document
+      .getAnimations()
+      .find((entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-theme-reveal');
+    if (!reveal) return null;
+    reveal.pause();
+    reveal.currentTime = time;
+    return reveal;
+  }, time);
+}
+
+test('a scrolled theme reveal starts at the pointer after its trigger closes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/frame?theme=light&lang=en#foundation-motion-playground');
+  await requireViewTransition(page, 'mask');
+  await page.addStyleTag({ content: 'body { padding-top: 120vh }' });
+  const trigger = page.locator('[data-motion-theme-reveal]');
+  await trigger.scrollIntoViewIfNeeded();
+  const box = await trigger.boundingBox();
+  if (!box) throw new Error('Missing reveal trigger');
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  await trigger.evaluate((node) => node.addEventListener('click', () => node.remove(), true));
+  const x = Math.round(box.x + 12);
+  const y = Math.round(box.y + 10);
+  const [run] = await Promise.all([pauseReveal(page, 160), page.mouse.click(x, y)]);
+  await expect(trigger).toHaveCount(0);
+  await expect(page.locator('html')).toHaveCSS(
+    '--neoverse-appearance-reveal-center',
+    `${x}px ${y}px`,
+  );
+  await run.evaluate((animation) => animation?.finish());
+});
+
 test('theme reveal stays clickable and reverses from its current edge', async ({
   page,
   hasTouch,
@@ -377,20 +412,7 @@ test('theme reveal stays clickable and reverses from its current edge', async ({
   const reveal = page.locator('[data-motion-theme-reveal]');
   const large = page.locator('[data-motion-size-control]').getByRole('radio', { name: 'Large' });
   const clickReveal = () => (hasTouch ? reveal.tap() : reveal.click());
-  const [first] = await Promise.all([
-    page.waitForFunction(() => {
-      const animation = document
-        .getAnimations()
-        .find(
-          (entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-theme-reveal',
-        );
-      if (!animation) return null;
-      animation.pause();
-      animation.currentTime = 320;
-      return animation;
-    }),
-    clickReveal(),
-  ]);
+  const [first] = await Promise.all([pauseReveal(page, 320), clickReveal()]);
   // Click the actual control after scrolling/layout settles; the native
   // snapshot must not intercept it while the animation is paused.
   await large.click();
@@ -448,15 +470,7 @@ test('reversing from the toolbar does not replay Glass colors outside the reveal
   const settled = await panel.evaluate((element) => getComputedStyle(element).backgroundColor);
 
   await theme.getByRole('radio', { name: '深色', exact: true }).click();
-  await page.waitForFunction(() => {
-    const reveal = document
-      .getAnimations()
-      .find((entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-theme-reveal');
-    if (!reveal) return false;
-    reveal.pause();
-    reveal.currentTime = 160;
-    return true;
-  });
+  await pauseReveal(page, 160);
 
   const [firstLightFrame] = await Promise.all([
     page.waitForFunction(() => {
@@ -482,15 +496,7 @@ test('the theme thumb blends into its pressed tint when reversing a reveal', asy
   const light = theme.getByRole('radio', { name: 'Light', exact: true });
   const thumb = theme.locator('.ui-segmented-control__slider');
   await theme.getByRole('radio', { name: 'Dark', exact: true }).press('Space');
-  await page.waitForFunction(() => {
-    const reveal = document
-      .getAnimations()
-      .find((entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-theme-reveal');
-    if (!reveal) return false;
-    reveal.pause();
-    reveal.currentTime = 320;
-    return true;
-  });
+  await pauseReveal(page, 320);
 
   // The reveal is paused; aim at the live button without waiting for snapshot frames.
   const target = await light.boundingBox();

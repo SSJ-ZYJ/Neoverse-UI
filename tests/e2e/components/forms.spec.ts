@@ -294,7 +294,7 @@ test.describe('forms', () => {
     await expect(input).toBeChecked();
   });
 
-  test('Vue: IME composition is not committed until composition ends', {
+  test('Vue: IME composition waits for commit and change-only autofill survives blur', {
     tag: '@desktop-baseline',
   }, async ({ page }) => {
     await page.goto(adapters[0]?.url('light') ?? '/');
@@ -320,6 +320,14 @@ test.describe('forms', () => {
       );
     });
     await expect(output).toHaveText('你好');
+    await editor.evaluate((element: HTMLInputElement) => {
+      element.value = '012345';
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(output).toHaveText('012345');
+    await editor.blur();
+    await form.locator('[data-text-toggle-hints]').click();
+    await expect(editor).toHaveValue('012345');
   });
 
   test('React: controlled text fields retain committed edits across renders', {

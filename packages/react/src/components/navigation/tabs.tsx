@@ -12,6 +12,8 @@ import {
 } from 'react';
 
 export interface UiTabOption {
+  /** Supply a document-unique tab ID for an external panel's aria-labelledby */
+  id?: string;
   value: string;
   label: string;
   disabled?: boolean;
@@ -25,6 +27,10 @@ export interface UiTabsProps
   options: readonly UiTabOption[];
   ariaLabel: string;
   variant?: UiTabsVariant;
+  /** Fill the row while preserving each label's intrinsic width */
+  stretch?: boolean;
+  /** Reference a consumer-owned tabpanel instead of rendering an internal panel */
+  panelId?: string;
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
@@ -35,6 +41,8 @@ export function UiTabs({
   options,
   ariaLabel,
   variant = 'standard',
+  stretch,
+  panelId,
   value,
   defaultValue,
   onValueChange,
@@ -66,6 +74,15 @@ export function UiTabs({
     ? requested
     : options.find((item) => !item.disabled)?.value;
   const selectedIndex = options.findIndex((item) => item.value === selected);
+  const content =
+    panelId === undefined && selected !== undefined
+      ? typeof children === 'function'
+        ? children(selected)
+        : children
+      : null;
+  const hasPanel = content != null && typeof content !== 'boolean' && content !== '';
+  const controls = panelId ?? (hasPanel ? `${id}-panel` : undefined);
+  const tabId = (index: number) => options[index]?.id ?? `${id}-tab-${index}`;
   const tabStop =
     focusedIndex !== null && enabled.includes(focusedIndex) ? focusedIndex : selectedIndex;
 
@@ -104,7 +121,7 @@ export function UiTabs({
   return (
     <div
       {...rest}
-      className={['ui-tabs', className].filter(Boolean).join(' ')}
+      className={['ui-tabs', stretch && 'ui-tabs--stretch', className].filter(Boolean).join(' ')}
       data-variant={variant}
     >
       <div className="ui-tabs__rail">
@@ -125,7 +142,7 @@ export function UiTabs({
           {options.map((item, index) => (
             <button
               key={item.value}
-              id={`${id}-tab-${index}`}
+              id={tabId(index)}
               ref={(element) => {
                 tabRefs.current[index] = element;
               }}
@@ -136,7 +153,7 @@ export function UiTabs({
                 .filter(Boolean)
                 .join(' ')}
               aria-selected={selected === item.value}
-              aria-controls={`${id}-panel`}
+              aria-controls={controls}
               tabIndex={tabStop === index ? 0 : -1}
               disabled={item.disabled}
               onFocus={() => setFocusedIndex(index)}
@@ -148,14 +165,14 @@ export function UiTabs({
           ))}
         </div>
       </div>
-      {selected !== undefined && (
+      {hasPanel && (
         <div
           className="ui-tabs__panel"
-          id={`${id}-panel`}
+          id={controls}
           role="tabpanel"
-          aria-labelledby={`${id}-tab-${selectedIndex}`}
+          aria-labelledby={tabId(selectedIndex)}
         >
-          <div key={selected}>{typeof children === 'function' ? children(selected) : children}</div>
+          <div key={selected}>{content}</div>
         </div>
       )}
     </div>

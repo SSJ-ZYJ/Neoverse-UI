@@ -1,5 +1,6 @@
 import type {
   CarouselOrientation,
+  FileUploadRejectionFormatter,
   FileUploadRejectionReason,
   FileUploadStatus,
   TreeSelectionMode,
@@ -78,6 +79,8 @@ export interface FileUploadProps extends FormControlStateProps {
   multiple?: boolean;
   maxSize?: number;
   maxFiles?: number;
+  rejectBatchOnOverflow?: boolean;
+  formatRejection?: FileUploadRejectionFormatter<File>;
   label?: string;
   description?: string;
   buttonLabel?: string;

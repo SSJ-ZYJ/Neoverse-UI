@@ -21,6 +21,7 @@ import {
   normalizeExcludedElements,
   querySurfaceCandidates,
   sameElementList,
+  syncRetainedCanvases,
 } from './suspension.js';
 import {
   getCanvasViewport,
@@ -52,8 +53,8 @@ class GlassRendererImpl implements GlassRenderer {
   private mounted = false;
   private stopViewportObservation: (() => void) | undefined;
   private active = false;
-  private suspended = false;
-  private suspendedExcluded: readonly Element[] = [];
+  // Undefined tracks the full scene; an empty exclusion list suspends every edge.
+  private suspended: readonly Element[] | undefined;
   private resources: WebGLPassResources | undefined;
   private chromaCanvas: HTMLCanvasElement | undefined;
   private chromaContext: CanvasRenderingContext2D | undefined;
@@ -83,7 +84,7 @@ class GlassRendererImpl implements GlassRenderer {
         getWindow: () => getWindow(this.ownerDocument),
         isMounted: () => this.mounted,
         isActive: () => this.active,
-        isSuspended: () => this.suspended,
+        isSuspended: () => this.suspended !== undefined,
         isContextLost: () => this.contextLost,
         activateIfNeeded: () => this.activateIfNeeded(),
         render: (force) => this.render(force),
@@ -101,8 +102,8 @@ class GlassRendererImpl implements GlassRenderer {
     if (this.suspended) {
       // The retained frame is in viewport coordinates, so even fixed chrome
       // can move when the CSS viewport or device pixel ratio changes.
-      if (this.suspendedExcluded.length > 0 && !this.ownerDocument?.hidden) {
-        this.render(false, this.suspendedExcluded);
+      if (this.suspended.length > 0 && !this.ownerDocument?.hidden) {
+        this.render(false, this.suspended);
       }
       return;
     }
@@ -117,7 +118,7 @@ class GlassRendererImpl implements GlassRenderer {
   private readonly handleElementResize: ResizeObserverCallback = (entries) => {
     if (!this.active || this.isRendering || this.ownerDocument?.hidden) return;
     if (this.suspended) {
-      const excluded = this.suspendedExcluded;
+      const excluded = this.suspended;
       if (
         excluded.length > 0 &&
         entries.some(({ target }) => !isInsideExcluded(target, excluded))
@@ -169,6 +170,9 @@ class GlassRendererImpl implements GlassRenderer {
     // Drag readouts and fill transforms cannot wake an edge animation. Avoid
     // flushing style through document.getAnimations() for decorative-only batches.
     if (records.every(isDecorativeMotionMutation)) return;
+    if (this.suspended?.length) {
+      syncRetainedCanvases(this.resources?.canvas, this.chromaCanvas, true, records);
+    }
     if (records.some((record) => record.target === this.resources?.canvas)) {
       syncChromaCanvasVisibility(
         getWindow(this.ownerDocument),
@@ -219,11 +223,8 @@ class GlassRendererImpl implements GlassRenderer {
   private readonly handleContextRestore = (): void => {
     if (!this.mounted || !this.contextLost) return;
     this.detachResources(false);
-    this.tracker.observeMutations(
-      this.ownerDocument,
-      getWindow(this.ownerDocument),
-      this.handleMutations,
-    );
+    const view = getWindow(this.ownerDocument);
+    this.tracker.observeMutations(this.ownerDocument, view, this.handleMutations);
     if (this.transparencyQuery?.matches !== true) this.syncAfterActivation();
   };
 
@@ -256,14 +257,13 @@ class GlassRendererImpl implements GlassRenderer {
   public refresh(force = true): void {
     if (!this.mounted) return;
     if (!this.active && !this.activateIfNeeded()) return;
-    if (this.active) this.render(force, this.suspended ? this.suspendedExcluded : []);
+    if (this.active) this.render(force, this.suspended);
   }
 
   public suspend(options?: GlassSuspendOptions): void {
     const excluded = normalizeExcludedElements(options?.exclude);
-    if (this.suspended && sameElementList(this.suspendedExcluded, excluded)) return;
-    this.suspended = true;
-    this.suspendedExcluded = excluded;
+    if (this.suspended && sameElementList(this.suspended, excluded)) return;
+    this.suspended = excluded;
     this.scheduler.cancel();
     this.scheduler.clearMotionState();
     if (!this.active || !this.resources) return;
@@ -273,8 +273,8 @@ class GlassRendererImpl implements GlassRenderer {
 
   public resume(): void {
     if (!this.suspended) return;
-    this.suspended = false;
-    this.suspendedExcluded = [];
+    this.suspended = undefined;
+    syncRetainedCanvases(this.resources?.canvas, this.chromaCanvas, false);
     this.invalidateScene();
     this.refresh(true);
     if (this.active && this.scheduler.hasLiveEdgeMotion()) this.scheduler.scheduleRefresh(true);
@@ -283,8 +283,7 @@ class GlassRendererImpl implements GlassRenderer {
   public destroy(): void {
     if (!this.mounted) return;
     this.mounted = false;
-    this.suspended = false;
-    this.suspendedExcluded = [];
+    this.suspended = undefined;
     this.transparencyQuery?.removeEventListener('change', this.handleTransparencyChange);
     this.transparencyQuery = undefined;
     this.systemSchemeQuery?.removeEventListener('change', this.handleSystemSchemeChange);
@@ -300,10 +299,8 @@ class GlassRendererImpl implements GlassRenderer {
   }
 
   private syncAfterActivation(): void {
-    if (!this.suspended) this.refresh(true);
-    else if (this.activateIfNeeded() && this.suspendedExcluded.length > 0) {
-      this.render(true, this.suspendedExcluded);
-    }
+    if (this.suspended?.length === 0) this.activateIfNeeded();
+    else this.refresh(true);
   }
 
   private activateIfNeeded(): boolean {
@@ -391,6 +388,7 @@ class GlassRendererImpl implements GlassRenderer {
   private clearSuspendedFrame(): void {
     if (!this.resources) return;
     clearGlassCanvases(this.resources, this.chromaCanvas, this.chromaContext);
+    syncRetainedCanvases(this.resources.canvas, this.chromaCanvas, false);
     this.paintedEdges = false;
     this.sceneSignature = 0;
   }
@@ -462,6 +460,9 @@ class GlassRendererImpl implements GlassRenderer {
         this.resources.colorProbe,
       );
       if (sceneColors.isLight) this.ensureChromaCanvas();
+      if (excluded.length > 0) {
+        syncRetainedCanvases(this.resources.canvas, this.chromaCanvas, true);
+      }
       drawGlassSurfacesPass({
         ownerDocument: this.ownerDocument,
         view,

@@ -163,6 +163,63 @@ describe('expansion form controls', () => {
     expect((input.element as HTMLInputElement).value).toBe('3.0');
   });
 
+  it('UiNumberInput reports each invalid spelling without restoring the last number', async () => {
+    const wrapper = mount(UiNumberInput, {
+      attrs: { id: 'interval', 'aria-describedby': 'interval-help', required: true },
+      props: {
+        modelValue: 30,
+        draft: '30',
+        min: 8,
+        max: 120,
+        validateDraft: (raw: string) => /^\d+$/.test(raw),
+        'onUpdate:draft': (draft: string) => {
+          void wrapper.setProps({ draft });
+        },
+      },
+    });
+    const input = wrapper.get('input');
+    expect(input.attributes('id')).toBe('interval');
+    expect(input.attributes('aria-describedby')).toBe('interval-help');
+    expect(input.element.required).toBe(true);
+    for (const raw of ['', '0', '7', '8.5', '1e2', '121', '30.']) {
+      await input.setValue(raw);
+      expect(wrapper.emitted('update:draft')?.at(-1)).toEqual([raw]);
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([null]);
+      expect(input.attributes('aria-invalid')).toBe('true');
+      expect(input.attributes('aria-valuenow')).toBeUndefined();
+      await input.trigger('blur');
+      expect(input.element.value).toBe(raw);
+    }
+
+    await wrapper.setProps({ draft: '30' });
+    expect(input.element.value).toBe('30');
+    expect(input.attributes('aria-invalid')).not.toBe('true');
+    for (const raw of ['8', '014', '120']) {
+      await input.setValue(raw);
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([Number(raw)]);
+      await input.trigger('keydown', { key: 'Enter' });
+      expect(input.element.value).toBe(raw);
+    }
+  });
+
+  it('UiNumberInput respects a rejected draft and validates steps before reporting numbers', async () => {
+    const wrapper = mount(UiNumberInput, {
+      props: {
+        draft: '2',
+        validateDraft: (_raw: string, value: number) => value % 2 === 0,
+      },
+    });
+    const input = wrapper.get('input');
+    await input.setValue('4');
+    expect(input.element.value).toBe('2');
+    await input.trigger('keydown', { key: 'ArrowUp' });
+    expect(wrapper.emitted('update:draft')).toEqual([['4'], ['3']]);
+    expect(wrapper.emitted('update:modelValue')).toEqual([[4], [null]]);
+    await wrapper.setProps({ readonly: true });
+    await input.trigger('keydown', { key: 'ArrowDown' });
+    expect(wrapper.emitted('update:draft')).toHaveLength(2);
+  });
+
   it('UiNumberInput steps from the current draft with the arrow keys', async () => {
     const wrapper = mount(UiNumberInput, {
       props: { modelValue: 4, min: 0, max: 10, step: 2 },

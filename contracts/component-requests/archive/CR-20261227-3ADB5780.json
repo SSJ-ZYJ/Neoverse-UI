@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-3ADB5780",
+  "kind": "enhancement",
+  "target": "UiInput",
+  "summary": "仅触发 change 的自动填充也应同步 Vue 输入值",
+  "expected": "有原生 change 通知且实际文本已变化时，与常规编辑一样同步字符串模型，无需在父表单额外监听 change。无事件的静默写入不在此要求内。",
+  "acceptanceCriteria": [
+    "以 tests/e2e/site/auth-entry.spec.ts 的自动填充场景为例，独立绑定 UiInput 后只写入原生值并派发 change，模型取得带前导零的验证码，失焦及后续渲染不回退。",
+    "正常 input 后的同值 change 不重复上报；保留消费方原生监听、输入法组合语义和受控值回写。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/features/terminal/components/TerminalInteraction.vue",
+      "framework": "vue",
+      "scenario": "登录表单在捕获阶段监听 input，另监听 change 并在提交时读取原生值，以免自动填充值未写入模型。packages/vue/src/components/forms/UiInput.vue 的普通输入框使用非 lazy 的原生 v-model；未处于输入法组合时，仅有 change 不会调用更新模型的 setter。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:37:07.589Z",
+  "updatedAt": "2026-12-27T08:08:39.733Z",
+  "resolution": "Vue UiInput synchronizes change-only native text edits without double reporting or committing an IME draft. Browser checks: tests/e2e/components/forms.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: TerminalInteraction.vue used the bound value in auth-entry.spec.ts with native change-only autofill and leading zeroes."
+}

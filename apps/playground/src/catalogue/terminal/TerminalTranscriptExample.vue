@@ -9,6 +9,7 @@ import {
   type TerminalSurfaceProps,
   type TerminalTitlebar,
   type TerminalWindowAction,
+  UiButton,
   UiSelect,
   UiTerminalEcho,
   UiTerminalLine,
@@ -54,6 +55,7 @@ const copy = {
   titlebarLabel: localized('Titlebar style', '标题栏样式'),
   hostIconLabel: localized('Commandline icon', '命令行图标'),
   label: localized('Terminal command', '终端命令'),
+  busyLabel: localized('Running command', '命令运行中'),
   placeholder: localized('type a command…', '输入命令…'),
   maximizeWindow: localized('Expand terminal', '展开终端'),
   restoreWindow: localized('Restore window', '还原窗口'),
@@ -162,6 +164,7 @@ type OutputLine = {
 } & ({ kind: 'text' } | { kind: 'command'; segments: readonly TerminalPromptSegment[] });
 
 const command = ref('');
+const busy = ref(false);
 const suggestion = computed(() =>
   command.value && 'echo hello'.startsWith(command.value) ? 'echo hello' : '',
 );
@@ -206,8 +209,21 @@ const lines = ref<OutputLine[]>([
   },
 ]);
 
-function submit(event: KeyboardEvent) {
-  if (event.key !== 'Enter' || event.isComposing || event.repeat || !command.value.trim()) return;
+function onPromptKeydown(event: KeyboardEvent) {
+  if (busy.value || event.isComposing || event.repeat) return;
+  if (event.key === 'ArrowRight') {
+    if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    const editor = prompt.value?.inputElement;
+    const end = command.value.length;
+    if (suggestion.value.length <= end || editor?.selectionStart !== end || editor.selectionEnd !== end) {
+      return;
+    }
+    event.preventDefault();
+    editor.setRangeText(suggestion.value.slice(end), end, end, 'end');
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
+  if (event.key !== 'Enter' || !command.value.trim()) return;
   event.preventDefault();
   lines.value.push({
     text: command.value,
@@ -265,6 +281,9 @@ function focusOnBackground(event: MouseEvent) {
         :aria-label="locale === 'zh' ? '提示行预设' : 'Prompt preset'"
         @update:model-value="selectPreset"
       />
+      <UiButton data-terminal-busy :aria-pressed="busy" @click="busy = !busy">
+        {{ locale === 'zh' ? '等待命令完成' : 'Wait for command' }}
+      </UiButton>
     </div>
 
     <UiTerminalSurface
@@ -298,11 +317,12 @@ function focusOnBackground(event: MouseEvent) {
           ref="prompt"
           v-model="command"
           :suggestion="suggestion"
-          :label="localize(copy.label, locale)"
+          :busy="busy"
+          :label="localize(busy ? copy.busyLabel : copy.label, locale)"
           :segments="segments"
           :preset="localPreset"
           :placeholder="localize(copy.placeholder, locale)"
-          @keydown="submit"
+          @keydown="onPromptKeydown"
         />
       </div>
     </UiTerminalSurface>

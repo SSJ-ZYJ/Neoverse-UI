@@ -1,4 +1,4 @@
-import type { OverlayPoint } from '@neoverse-ui/overlay-runtime';
+import type { OverlayPoint, OverlayViewportInsets } from '@neoverse-ui/overlay-runtime';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 export type UiContextMenuItemTone = 'default' | 'danger';
@@ -44,6 +44,8 @@ export interface UiContextMenuProps
   ariaLabel: string;
   /** Viewport pointer coordinates in CSS pixels. */
   point?: OverlayPoint | undefined;
+  /** Reserve physical viewport edges in CSS pixels for both menu levels */
+  viewportInsets?: OverlayViewportInsets | undefined;
   /** Element that receives focus when the menu closes; defaults to the open-time focus owner. */
   focusReturn?: HTMLElement | null | undefined;
   /**

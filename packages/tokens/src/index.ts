@@ -23,6 +23,7 @@ export type { ComboboxToken } from './components/forms/combobox.js';
 export type { DatePickerToken } from './components/forms/date-picker.js';
 export {
   type FileDescriptor,
+  type FileUploadRejectionFormatter,
   type FileUploadRejectionReason,
   type FileUploadStatus,
   type FileUploadToken,
@@ -30,7 +31,9 @@ export {
   type FileUploadValidationRejection,
   type FileUploadValidationResult,
   formatFileSize,
+  formatUploadRejections,
   matchesFileAccept,
+  resolveFileUploadLimits,
   validateUploadFiles,
 } from './components/forms/file-upload.js';
 export type { InputGroupToken } from './components/forms/input-group.js';

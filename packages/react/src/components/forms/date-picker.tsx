@@ -39,6 +39,8 @@ import { FormOverlayPortal } from './form-overlay-portal.js';
 import { useFormOverlayPortal } from './use-form-overlay-portal.js';
 
 export interface UiDatePickerProps {
+  id?: string;
+  'aria-describedby'?: string;
   yearLabel?: string;
   monthLabel?: string;
   value?: string | null;
@@ -62,6 +64,8 @@ export interface UiDatePickerProps {
 }
 
 export function UiDatePicker({
+  id,
+  'aria-describedby': describedBy,
   value = null,
   min,
   max,
@@ -220,7 +224,7 @@ export function UiDatePicker({
   });
 
   function openCalendar() {
-    if (disabled || open) return;
+    if (blocked || open) return;
     const base = clampCalendarDate(selectedParts ?? partsFromDate(new Date()), min, max);
     setViewState({ year: base.year, month: base.month });
     setActiveIso(toIso(base));
@@ -349,6 +353,9 @@ export function UiDatePicker({
           getSurfaceClass('auto', 'field'),
         )}
         type="button"
+        id={id}
+        aria-describedby={describedBy}
+        aria-disabled={readOnly || undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={dialogId}

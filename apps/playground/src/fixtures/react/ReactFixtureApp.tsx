@@ -94,7 +94,7 @@ export default function ReactFixtureApp({
         <ExpansionSection />
         <PhaseCSection />
         <ReadingSection />
-        <SelectionSection />
+        <SelectionSection locale={locale} />
         <LayoutSection />
         {contractMode && <ReactSchemaFixture />}
         {contractMode ? (

@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/react/README.md -->
-<!-- Source-SHA256: 5a1ef0ff353cb442d4173594743b8bddbf233904c1b08bb05255a4e5fdc1db1b -->
+<!-- Source-SHA256: bd9127db53c932fec025b117b62a0aafbb2a1cc7bcf2b32316e3768c764dac45 -->
 
 Neoverse-UI 的 React 适配器，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -141,6 +141,8 @@ import { UiPresence } from '@neoverse-ui/react';
 `UiControlSurface` 将任意控件分组，并可带 `trailing` 内容。`UiNavigationItem` 提供无障碍 `label`、`icon`、`active`、`compact`、`indicatorPlacement` 以及禁用链接/按钮语义。它像 `UiAction` 一样支持与路由元素配合的 `asChild`。
 
 `UiSegmentedControl` 使用 `options`，包含 `value`、`label`、可选 `disabled` 与 `ariaLabel`。绑定 `value/onValueChange`，或使用 `defaultValue` 作为内部状态。ArrowLeft/ArrowRight 在启用选项间循环；Home/End 选择端点。禁用状态阻止变化。受控父级可以拒绝更新而不改变选中值。`shape` 是一套完整几何契约：`pill` 时外框、选项与滑块都保持胶囊；`rounded` 时外框保持圆角矩形，并由同一外半径与内缩推导内部选项和滑块。禁止圆角矩形外框搭配胶囊选项/滑块、胶囊外框搭配圆角矩形选项，或只覆写其中一层圆角。承载分段控件的外部托盘同样采用该形状。
+
+设为 `variant="icon-label"` 后，空间充足时并排显示图标和文字。通过指针、键盘或拖动选择选项时，`onOptionSelect` 收到选中的值和对应按钮。可用这个按钮作为主题揭示的起点，`onValueChange` 仍只接收选中值。
 
 ## 反馈与展示
 

@@ -453,17 +453,17 @@ test.describe('surfaces', () => {
       if (!initiallyOpen) await expect(content).toBeHidden();
     });
   }
-
   test('React: table, skeleton, timeline and stat card expose semantic markup', {
     tag: '@desktop-baseline',
   }, async ({ page }) => {
     await page.goto('/react-fixture?theme=light&lang=en&contract-fixtures=1');
-
     const adapter = (name: string) => page.locator(`[data-react-adapter="Ui${name}"]`);
     const table = adapter('Table');
     await expect(table).toHaveRole('table');
     await expect(table.getByRole('columnheader')).toHaveCount(2);
     await expect(table.getByRole('row')).toHaveCount(2);
+    await expect(table).toHaveCSS('backdrop-filter', 'none');
+    await expect(table).toHaveCSS('box-shadow', 'none');
     await expect(adapter('Skeleton')).toHaveAttribute('aria-hidden', 'true');
     await expect(adapter('Timeline').locator('time')).toHaveAttribute('datetime', '2026');
     const statCard = adapter('StatCard');

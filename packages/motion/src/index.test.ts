@@ -331,6 +331,73 @@ test('replayPresence does nothing without a browsing context', () => {
   expect(() => replayPresence(element)).not.toThrow();
 });
 
+test('a closed menu reveals at its saved viewport point without mounting another trigger', async () => {
+  const win = new Window();
+  try {
+    const doc = win.document as unknown as Document;
+    const root = doc.documentElement;
+    const menu = doc.createElement('button');
+    doc.body.append(menu);
+    const point = { x: 0, y: 75.625 };
+    menu.remove();
+    let reduced = false;
+    let masks = true;
+    Object.defineProperties(win, {
+      scrollY: { value: 450 },
+      CSS: { value: { registerProperty: () => undefined, supports: () => masks } },
+      matchMedia: { value: () => Object.assign(new win.EventTarget(), { matches: reduced }) },
+    });
+    let modified = false;
+    const added = new win.MutationObserver(() => {
+      modified = true;
+    });
+    added.observe(win.document.body, { childList: true, subtree: true });
+    let captures = 0;
+    (doc as unknown as FakeGlobal).getAnimations = () => [];
+    (doc as unknown as FakeGlobal).startViewTransition = (commit: () => Promise<void>) => {
+      captures++;
+      const finished = commit();
+      return { ready: finished, finished };
+    };
+    const reveal = async (origin: Element | typeof point) => {
+      const snapshots: (string | null)[][] = [];
+      await animateAppearanceChange(
+        () => {
+          snapshots.push([
+            root.getAttribute('data-neoverse-appearance-motion'),
+            root.style.getPropertyValue('--neoverse-appearance-reveal-center'),
+            root.style.getPropertyValue('--neoverse-appearance-reveal-radius'),
+          ]);
+        },
+        { kind: 'theme-reveal', origin, document: doc },
+      );
+      expect(root.style.getPropertyValue('--neoverse-appearance-reveal-center')).toBe('');
+      expect(root.style.getPropertyValue('--neoverse-appearance-reveal-radius')).toBe('');
+      return snapshots;
+    };
+    const radius = Math.ceil(Math.hypot(win.innerWidth, win.innerHeight - point.y));
+    expect(await reveal(point)).toEqual([['theme-reveal', '0px 75.625px', `${radius}px`]]);
+    expect(modified).toBe(false);
+    expect(added.takeRecords()).toEqual([]);
+    added.disconnect();
+    const fade = [['theme-fade', '', '']];
+    expect(await reveal(menu)).toEqual(fade);
+    doc.body.append(menu);
+    menu.getBoundingClientRect = () => new win.DOMRect(10, 10, 40, 24);
+    menu.style.visibility = 'hidden';
+    expect(await reveal(menu)).toEqual(fade);
+    expect(await reveal({ x: Number.NaN, y: 1 })).toEqual(fade);
+    masks = false;
+    expect(await reveal(point)).toEqual(fade);
+    const before = captures;
+    reduced = true;
+    expect(await reveal(point)).toEqual([[null, '', '']]);
+    expect(captures).toBe(before);
+  } finally {
+    win.close();
+  }
+});
+
 test('animateAppearanceChange expands from the origin center and cuts out a retargeted segmented control', async () => {
   const win = new Window();
   try {

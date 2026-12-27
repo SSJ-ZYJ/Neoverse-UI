@@ -79,6 +79,33 @@ export async function requireViewTransition(page: Page, effect: 'snapshot' | 'ma
   test.skip(!supported, `The engine cannot animate a view-transition ${effect}.`);
 }
 
+/** Capture the scrolling content independently of the live fixed header. */
+export async function preparePartialCapture(page: Page) {
+  const header = page.locator('[data-contract-material="chrome"]');
+  const records = page.locator('[data-contract-material="records"]');
+  await page.addStyleTag({
+    content: `
+      :root { view-transition-name: none; }
+      [data-contract-material="chrome"] { position: fixed; inset: 1rem 1rem auto; z-index: 10; }
+      [data-contract-material="records"] {
+        view-transition-name: records;
+        margin: 6rem 1rem 1rem;
+        max-height: 12rem;
+        overflow: auto;
+      }
+      ::view-transition-group(records) { animation-duration: 30s; }
+    `,
+  });
+  await header.evaluate((node) => document.body.prepend(node));
+  await records.evaluate((node) => {
+    document.body.prepend(node);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    node.scrollTop = node.scrollHeight;
+  });
+  await expect.poll(() => records.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  return { header, records };
+}
+
 /** Captures computed view-transition state while switching a page transition preset. */
 export async function capturePagePreset(page: Page, specimen: Locator, variant: string) {
   // Consecutive runs of the same preset otherwise match the previous snapshot.

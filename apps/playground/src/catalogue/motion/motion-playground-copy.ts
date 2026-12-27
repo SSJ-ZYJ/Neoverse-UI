@@ -9,8 +9,8 @@ export const motionPlaygroundCopy = {
   theme: {
     label: localized('Theme transition', '主题切换'),
     description: localized(
-      'Reveal the new theme from the button or crossfade the whole page.',
-      '让新主题从按钮向外扩散，或让整个页面淡入淡出。',
+      'Reveal from the pointer or, with the keyboard, from the center of the button. Compare with a page crossfade.',
+      '让新主题从指针位置扩散，键盘操作时从按钮中心扩散。也可以对比整页淡入淡出。',
     ),
     reveal: localized('Reveal theme', '扩散切换'),
     fade: localized('Crossfade theme', '淡入淡出'),

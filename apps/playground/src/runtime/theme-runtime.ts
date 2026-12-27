@@ -1,4 +1,8 @@
-import { animateAppearanceChange, stopAppearanceTransition } from '@neoverse-ui/motion';
+import {
+  animateAppearanceChange,
+  type PageTransitionOrigin,
+  stopAppearanceTransition,
+} from '@neoverse-ui/motion';
 import { readPreferences, writePreferences } from './playground-preferences';
 import type { FrameTheme, ThemeMode } from './playground-types';
 
@@ -124,7 +128,11 @@ function applyDocumentThemeMode(root: HTMLElement, value: ThemeMode): void {
   notifyThemeChange();
 }
 
-export function applyThemeMode(value: ThemeMode, animate = true, origin?: Element): void {
+export function applyThemeMode(
+  value: ThemeMode,
+  animate = true,
+  origin?: PageTransitionOrigin,
+): void {
   const root = document.documentElement;
   const apply = () => applyDocumentThemeMode(root, value);
   if (!animate) {

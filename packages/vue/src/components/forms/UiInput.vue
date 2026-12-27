@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { syncCaretFlight } from '@neoverse-ui/motion';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
-import { computed, onBeforeUnmount, ref, useAttrs, watch } from 'vue';
+import { computed, onBeforeUnmount, onBeforeUpdate, ref, useAttrs, watch } from 'vue';
 import type { InputProps } from '../../types';
 import { deferPointerFocus, watchCaretSelection } from '../motion/caret-motion';
 import { resolveAriaInvalid } from './form-control';
@@ -47,9 +47,19 @@ const forwardedAttrs = computed(() => {
   return rest;
 });
 const ariaInvalid = computed(() => resolveAriaInvalid(attrs['aria-invalid'], props.validation));
+// An input and its change can arrive before Vue applies the parent's controlled value.
+let pendingEdit: string | undefined;
+onBeforeUpdate(() => {
+  pendingEdit = undefined;
+});
 const value = computed({
   get: () => props.modelValue ?? '',
-  set: (next: string | number) => emit('update:modelValue', String(next)),
+  set: (next: string | number) => {
+    const text = String(next);
+    if (text === (pendingEdit ?? String(props.modelValue ?? ''))) return;
+    pendingEdit = text;
+    emit('update:modelValue', text);
+  },
 });
 // The shell mirrors a blinking caret; number spinners, masking, selection and
 // assistive states keep the browser caret.
@@ -126,8 +136,9 @@ watch(
   { flush: 'post' },
 );
 
-function onInput(event: Event) {
-  emit('update:modelValue', (event.currentTarget as HTMLInputElement).value);
+function onEdit(event: Event) {
+  if (composing.value || props.disabled || props.readonly) return;
+  value.value = (event.currentTarget as HTMLInputElement).value;
 }
 
 function stepValue(direction: number) {
@@ -184,6 +195,7 @@ function onBlur(event: FocusEvent) {
   >
     <input
       ref="numberInput"
+      @change="onEdit"
       v-bind="forwardedAttrs"
       class="ui-input"
       data-neoverse-size-motion
@@ -194,7 +206,7 @@ function onBlur(event: FocusEvent) {
       :readonly="props.readonly"
       :data-validation="props.validation"
       :aria-invalid="ariaInvalid"
-      @input="onInput"
+      @input="onEdit"
       @pointerdown="onPointerDown"
       @blur="onBlur"
     >
@@ -226,6 +238,7 @@ function onBlur(event: FocusEvent) {
     <input
       ref="inputElement"
       v-model="value"
+      @change="onEdit"
       v-bind="forwardedAttrs"
       class="ui-input"
       data-neoverse-size-motion
@@ -236,7 +249,8 @@ function onBlur(event: FocusEvent) {
       :data-validation="props.validation"
       :aria-invalid="ariaInvalid"
       @focus="onFocus"
-      @input="
+      @input.capture="
+        onEdit($event);
         syncCaret();
         holdCaret();
       "

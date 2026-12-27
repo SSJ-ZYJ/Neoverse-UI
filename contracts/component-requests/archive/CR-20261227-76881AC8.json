@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-76881AC8",
+  "kind": "enhancement",
+  "target": "UiDialog",
+  "summary": "单个对话框可同时设置面板与遮罩的进出动效参数",
+  "expected": "提供按实例作用于面板与遮罩的公共样式入口，让调用方以现有动效变量设置时长和缓动，不依赖内部传送容器选择器。",
+  "acceptanceCriteria": [
+    "同时存在两份对话框时，仅指定实例的面板与遮罩采用自定义进出时长和缓动，另一份及全局变量不变。",
+    "支持按视口调整和减少动态效果；面板单独的位移不施加于遮罩，关闭、点击遮罩和焦点恢复行为不变。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/assets/css/overlays.css",
+      "framework": "vue",
+      "scenario": "app/components/site/SitePreviewNotice.vue 的公告需让面板、遮罩同步进出，现用 .ui-overlay-portal:has(> .site-preview-notice) 反选传送容器。Vue UiDialog.vue 和 React dialog.tsx 将类名传给面板；遮罩是其兄弟节点，tailwind 的 dialog.css 在遮罩上单独读取动效变量，面板变量不能向它继承。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:37:08.479Z",
+  "updatedAt": "2026-12-27T08:08:40.804Z",
+  "resolution": "UiDialog portalClass / portalClassName scopes shared motion parameters to the backdrop and panel of one dialog. Browser checks: tests/e2e/overlays/overlays.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: SitePreviewNotice.vue replaced the portal parent selector with the public class. preview-notice.spec.ts checked the announcement and dismissal."
+}

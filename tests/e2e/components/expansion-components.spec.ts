@@ -28,6 +28,9 @@ test.describe('Phase C expansion components and composition patterns', () => {
   for (const adapter of adapters) {
     const vue = adapter.name === 'Vue';
     const treeSelector = vue ? '[data-specimen-tree]' : '[data-react-adapter="UiTree"]';
+    const uploadSelector = vue
+      ? '[data-specimen-file-upload]'
+      : '[data-react-adapter="UiFileUpload"]';
     const specimenUrl = (hash: string) =>
       vue ? `/?theme=light&lang=en#${hash}` : adapter.url('light');
 
@@ -204,9 +207,7 @@ test.describe('Phase C expansion components and composition patterns', () => {
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto(specimenUrl('forms-file-upload'));
-      const upload = page.locator(
-        vue ? '[data-specimen-file-upload]' : '[data-react-adapter="UiFileUpload"]',
-      );
+      const upload = page.locator(uploadSelector);
       const trigger = upload.locator('.ui-file-upload__dropzone');
       const list = upload.locator('.ui-file-upload__list');
       const rows = list.getByRole('listitem');
@@ -245,13 +246,37 @@ test.describe('Phase C expansion components and composition patterns', () => {
       await expect.poll(height).toBe(0);
     });
 
+    test(`${adapter.name}: single uploads refuse batches @desktop-baseline`, async ({ page }) => {
+      await page.goto(specimenUrl('forms-file-upload'));
+      await page.locator('[data-specimen-control="multiple"]').getByRole('switch').press('Space');
+      const upload = page.locator(uploadSelector);
+      const input = upload.locator('input[type="file"]');
+      await expect(input).toHaveJSProperty('multiple', false);
+      const rows = upload.getByRole('list').getByRole('listitem');
+      const existing = await rows.allTextContents();
+      expect(existing).toHaveLength(2);
+      for (const type of ['image/png', 'text/plain']) {
+        await upload.locator('.ui-file-upload__dropzone').evaluate((zone, type) => {
+          const dataTransfer = new DataTransfer();
+          dataTransfer.items.add(new File(['a'], 'new.png', { type: 'image/png' }));
+          dataTransfer.items.add(new File(['b'], 'other', { type }));
+          zone.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true }));
+        }, type);
+        await expect(upload.getByRole('alert')).toHaveText('File limit: 1');
+        await expect(rows).toHaveText(existing);
+      }
+      await input.setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.alloc(1) });
+      await expect(upload.getByRole('alert')).toHaveCount(0);
+      await expect(rows).toHaveText([/a\.png/]);
+      await input.setInputFiles([]);
+      await expect(rows).toHaveText([/a\.png/]);
+    });
+
     test(`${adapter.name}: file selection reports rejected files and keeps existing uploads after removal @desktop-baseline`, async ({
       page,
     }) => {
       await page.goto(specimenUrl('forms-file-upload'));
-      const upload = page.locator(
-        vue ? '[data-specimen-file-upload]' : '[data-react-adapter="UiFileUpload"]',
-      );
+      const upload = page.locator(uploadSelector);
       const list = upload.getByRole('list');
       await expect(list).toBeVisible();
       const existing = await list.getByRole('listitem').allTextContents();

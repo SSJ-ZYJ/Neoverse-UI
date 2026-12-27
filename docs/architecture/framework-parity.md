@@ -12,14 +12,19 @@ Vue 与 React 提供相同的公开组件。两套适配复用 Tokens、Tailwind
 | [TimePicker 时间字符串](form-control-contract.md#time-entry) | `v-model` / `update:modelValue` | `value` / `onValueChange` |
 | SearchBox 查询值 | `v-model` / `update:modelValue` | `value` / `onValueChange` |
 | SegmentedControl | `v-model` / `defaultValue` / `stretch` | `value` / `defaultValue` / `onValueChange` / `stretch` |
+| [分段控件选择来源](README.md#selection-and-navigation-responsibilities) | `@option-select="(value, button) => …"` | `onOptionSelect={(value, button) => …}` |
 | Checkbox、Switch | `v-model` | `checked` / `defaultChecked` / `onCheckedChange` |
-| TerminalPrompt | `v-model` | `value` / `defaultValue` / `onValueChange`，同时保留原生 `onChange` |
+| TerminalPrompt | `v-model` / `busy` | `value` / `defaultValue` / `onValueChange` / `busy`，同时保留原生 `onChange` |
+| [Tabs 外置面板](README.md#tabs-appearance) | `v-model` / `panelId`，`TabOption.id` | `value` / `onValueChange` / `panelId`，`UiTabOption.id` |
+| [Toast 单操作与重新计时](overlay-contract.md#toast) | `@action` / `resetKey` | `onAction` / `resetKey` |
 | 只读 | `readonly` | `readOnly` |
 | 弹层展开 | `open` / `update:open` | `open` / `onOpenChange` |
 | 命名内容 | 命名插槽 | 对应的 ReactNode 属性或 render 函数 |
 | Field 绑定 | `#default="{ controlAttrs }"` | `children(controlAttrs)` |
 | 路由导航 | `as` 传入路由组件 | Action、NavigationItem 使用 `asChild` 包裹路由元素 |
-| Prompt 聚焦 | 组件 ref 的 `focus()` | input ref 的 `focus()` |
+| [Prompt 聚焦与选区](terminal-composition.md) | 组件 ref 的 `focus()` 与 `inputElement` | 原生 input ref |
+| [单个对话框的动效](overlay-contract.md#shared-element-motion) | `portalClass` | `portalClassName` |
+| [数字输入草稿](form-control-contract.md#number-entry) | `v-model:draft` / `validateDraft` | `draft` / `onDraftChange` / `validateDraft` |
 
 React 的原生事件名称、`className`、`htmlFor` 和 ref 遵循 React 约定。框架适配不要求把这些名称改写为一致的拼写。
 
@@ -30,7 +35,7 @@ React 的原生事件名称、`className`、`htmlFor` 和 ref 遵循 React 约�
 ## 地区格式与匹配
 
 - `UiDatePicker` 两端均按地区确定周起点，可通过 `firstDayOfWeek` 显式覆盖，见[表单控件行为规范](form-control-contract.md#framework-bindings)。
-- `UiPagination` 两端均支持 `formatPageLabel(page)`，用于生成数字页按钮的完整无障碍名称。未提供时，使用 `pageLabel` 加页码，`pageLabel` 默认为 `Page`。
+- `UiPagination` 两端均支持 `formatPageLabel(page)`，用于生成数字页按钮的完整无障碍名称。未提供时，使用 `pageLabel` 加页码，`pageLabel` 默认为 `Page`。省略 `totalPages` 时，仅显示当页提示和前后翻页按钮，页码与 `hasPrevious`、`hasNext` 由使用方传入。
 - `UiDataTable` 的 `formatPageLabel(page, totalPages)` 定制当前页状态；`formatSelectRowLabel(row, rowNumber)` 定制行选择框的无障碍名称，其中 `rowNumber` 从当前页的 `1` 开始计数。省略回调时保留 `pageLabel` 和 `selectRowLabel` 前缀格式。
 - `UiCombobox` 和 `UiCommand` 两端分别使用 `filterOption` 和 `filterItem`，见[表单控件行为规范](form-control-contract.md#framework-bindings)与[命令面板契约](overlay-contract.md#command-palette)。
 

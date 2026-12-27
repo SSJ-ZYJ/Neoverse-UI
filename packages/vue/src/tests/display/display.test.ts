@@ -204,6 +204,46 @@ describe('UiTable', () => {
     expect(table.get('tbody').element.tagName).toBe('TBODY');
   });
 
+  it('a table can borrow a card without losing an edited cell or its scroll position', async () => {
+    const wrapper = mount(UiTable, {
+      slots: { default: '<tbody><tr><td><input></td></tr></tbody>' },
+    });
+    const port = wrapper.get('[data-ui-table-region]').element;
+    port.scrollLeft = 28;
+    await wrapper.get('input').setValue('Revised');
+    await wrapper.setProps({ glassNesting: 'inherit' });
+    expect(wrapper.get('table').attributes('data-neoverse-glass-nesting')).toBe('inherit');
+    expect(wrapper.get('input').element.value).toBe('Revised');
+    expect(wrapper.get('[data-ui-table-region]').element.scrollLeft).toBe(28);
+    await wrapper.setProps({ glassNesting: 'local' });
+    expect(wrapper.get('table').attributes('data-neoverse-glass-nesting')).toBe('local');
+    expect(wrapper.get('input').element.value).toBe('Revised');
+  });
+
+  it('keeps the same named headers and editable values when stacking is enabled', async () => {
+    const wrapper = mount(UiTable, {
+      slots: {
+        default: () => [
+          h('thead', [h('tr', [h('th', { id: 'member', scope: 'col' }, 'Member')])]),
+          h('tbody', [
+            h('tr', [
+              h('td', { headers: 'member', 'data-label': 'Member' }, [
+                h('input', { 'aria-label': 'Edit member' }),
+              ]),
+            ]),
+          ]),
+        ],
+      },
+    });
+    await wrapper.get('input').setValue('Morgan');
+    await wrapper.setProps({ stacked: true });
+    const header = wrapper.get('th[scope="col"]');
+    expect(wrapper.get('td').attributes('headers')).toBe(header.attributes('id'));
+    expect(wrapper.get('input').element.value).toBe('Morgan');
+    expect(wrapper.get('table').text()).toBe('Member');
+    wrapper.unmount();
+  });
+
   it('can disable optional row treatments without changing table semantics', () => {
     const wrapper = mount(UiTable, {
       props: { striped: false, hoverable: false },

@@ -45,6 +45,27 @@ export const querySurfaceCandidates = (
   return candidates;
 };
 
+/** Keep a filtered frame live only when neither canvas ancestor enters the snapshot */
+export function syncRetainedCanvases(
+  canvas: HTMLCanvasElement | undefined,
+  chroma: HTMLCanvasElement | undefined,
+  retained: boolean,
+  mutations?: readonly MutationRecord[],
+): void {
+  if (!canvas) return;
+  const { documentElement, body, defaultView } = canvas.ownerDocument;
+  if (mutations && !mutations.some(({ target }) => target === documentElement || target === body)) {
+    return;
+  }
+  const live =
+    retained &&
+    documentElement.hasAttribute('data-neoverse-view-transitioning') &&
+    defaultView?.getComputedStyle(documentElement).viewTransitionName === 'none' &&
+    defaultView.getComputedStyle(body).viewTransitionName === 'none';
+  canvas.toggleAttribute('data-neoverse-glass-retained', live);
+  chroma?.toggleAttribute('data-neoverse-glass-retained', live);
+}
+
 /** Clears both the main WebGL edge framebuffer and the optional light-mode chroma canvas. */
 export const clearGlassCanvases = (
   resources: WebGLPassResources,

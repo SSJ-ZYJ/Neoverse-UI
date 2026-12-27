@@ -600,6 +600,35 @@ test.describe('layout size motion on cards and surfaces', () => {
     }
   });
 
+  test('late cards resize on a language switch but not streamed text', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/frame?theme=light&lang=en#foundation-motion-playground');
+    const group = page.locator('[data-motion-theme-actions]');
+    const result = await group.evaluate(async (root) => {
+      const section = root.appendChild(document.createElement('section'));
+      const card = section.appendChild(document.createElement('article'));
+      card.setAttribute('data-neoverse-size-motion', '');
+      card.style.cssText = 'width: 80px; height: 40px';
+      await Promise.resolve();
+      card.style.cssText = 'width: 120px; height: 60px';
+      root.setAttribute('lang', 'zh');
+      await Promise.resolve();
+      const [run] = card.getAnimations();
+      if (!(run?.effect instanceof KeyframeEffect)) throw new Error('No card resize');
+      const sizes = run.effect.getKeyframes().map(({ width, height }) => `${width} ${height}`);
+      card.append(' line');
+      section.append(document.createElement('p'));
+      await Promise.resolve();
+      const retained = card.getAnimations()[0] === run;
+      section.remove();
+      await Promise.resolve();
+      return { sizes, retained, released: run.playState === 'idle' };
+    });
+    expect(result.sizes).toEqual(['80px 40px', '120px 60px']);
+    expect(result.retained).toBe(true);
+    expect(result.released).toBe(true);
+  });
+
   test('card height growth animates on the outer card without locking nested button labels', async ({
     page,
   }) => {
@@ -621,47 +650,19 @@ test.describe('layout size motion on cards and surfaces', () => {
       if (!description || !label) throw new Error('Card content missing');
       description.textContent = `${description.textContent ?? ''} `.repeat(6).trim();
 
-      const waitForAnimation = () =>
-        new Promise<{
-          midHeight: number;
-          labelAnimations: number;
-          finished: Promise<unknown>;
-        }>((resolve, reject) => {
-          const started = performance.now();
-          const poll = () => {
-            const animation = node
-              .getAnimations()
-              .find(
-                (entry) =>
-                  entry.effect instanceof KeyframeEffect &&
-                  entry.effect.getKeyframes().some((keyframe) => 'height' in keyframe),
-              );
-            if (animation) {
-              animation.pause();
-              animation.currentTime = 24;
-              const midHeight = node.getBoundingClientRect().height;
-              const labelAnimations = label.getAnimations().length;
-              const finished = animation.finished.catch(() => undefined);
-              animation.finish();
-              resolve({ midHeight, labelAnimations, finished });
-              return;
-            }
-            if (performance.now() - started > 2000) {
-              reject(new Error('Card height animation did not start'));
-              return;
-            }
-            requestAnimationFrame(poll);
-          };
-          requestAnimationFrame(poll);
-        });
-
-      const result = await waitForAnimation();
-      await result.finished;
-      return {
-        midHeight: result.midHeight,
-        labelAnimations: result.labelAnimations,
-        settledHeight: node.getBoundingClientRect().height,
-      };
+      await Promise.resolve();
+      const animation = node.getAnimations().find(({ effect }) => {
+        return effect instanceof KeyframeEffect && effect.getKeyframes()[0]?.height;
+      });
+      if (!animation) throw new Error('Card height animation did not start');
+      animation.pause();
+      animation.currentTime = 24;
+      const midHeight = node.getBoundingClientRect().height;
+      const labelAnimations = label.getAnimations().length;
+      const finished = animation.finished;
+      animation.finish();
+      await finished;
+      return { midHeight, labelAnimations, settledHeight: node.getBoundingClientRect().height };
     });
 
     expect(frame.midHeight).toBeGreaterThan(beforeHeight);

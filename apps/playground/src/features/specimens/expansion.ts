@@ -88,10 +88,10 @@ export const slider = defineSpecimen<
 /** The editable NumberInput specimen */
 export const numberInput = defineSpecimen<
   Pick<NumberInputProps, 'disabled' | 'readonly' | 'validation' | 'precision'>,
-  { value: number | null }
+  { value: number | null; draft: string }
 >()({
   initialProps: { disabled: false, readonly: false, precision: 0 },
-  initialState: () => ({ value: 3 }),
+  initialState: () => ({ value: 3, draft: '3' }),
   controls: {
     props: {
       disabled,
@@ -110,18 +110,45 @@ export const numberInput = defineSpecimen<
     },
   },
   render: ({ props, state, setState, locale }) =>
-    h('div', { class: 'mx-auto w-full max-w-container-sm' }, [
-      h(UiNumberInput, {
-        ...props,
-        precision: Number(props.precision ?? 0),
-        min: 0,
-        max: 24,
-        step: 1,
-        modelValue: state.value,
-        'onUpdate:modelValue': (value: number | null) => setState('value', value),
-        ariaLabel: localize(localized('Seat count', '席位数量'), locale),
-      }),
-    ]),
+    h(
+      'div',
+      { class: 'mx-auto grid w-full max-w-container-sm gap-3', 'data-contract-number': '' },
+      [
+        h(UiNumberInput, {
+          ...props,
+          precision: Number(props.precision ?? 0),
+          min: 0,
+          max: 24,
+          step: 1,
+          modelValue: state.value,
+          draft: state.draft,
+          validateDraft: (raw: string) => /^\d+(?:\.0+)?$/.test(raw),
+          'onUpdate:draft': (raw: string) => setState('draft', raw),
+          'onUpdate:modelValue': (value: number | null) => setState('value', value),
+          ariaLabel: localize(localized('Seat count', '席位数量'), locale),
+        }),
+        h('div', { class: 'flex items-center justify-between gap-3' }, [
+          h(
+            'output',
+            state.value ??
+              localize(localized('Enter 0–24 whole seats', '请输入 0–24 的整数'), locale),
+          ),
+          h(
+            UiButton,
+            {
+              size: 'sm',
+              variant: 'secondary',
+              'data-contract-number-reset': '',
+              onClick: () => {
+                setState('draft', '3');
+                setState('value', 3);
+              },
+            },
+            () => localize(localized('Reset', '重置'), locale),
+          ),
+        ]),
+      ],
+    ),
 });
 
 const progressVariantOptions = [

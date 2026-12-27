@@ -73,6 +73,37 @@ test('expansion adapters render their shared semantics on the server', () => {
   expect(html.match(/ui-otp__separator/g)).toHaveLength(1);
 });
 
+test('UiNumberInput exposes raw drafts without announcing stale or rejected numbers', () => {
+  const render = (draft: string) =>
+    renderToStaticMarkup(
+      <UiNumberInput
+        value={30}
+        draft={draft}
+        min={8}
+        max={120}
+        validateDraft={(raw) => /^\d+$/.test(raw)}
+      />,
+    );
+  for (const raw of ['', '0', '7', '8.5', '1e2', '121', '30.']) {
+    const html = render(raw);
+    expect(html).toContain(`value="${raw}"`);
+    expect(html).toContain('aria-invalid="true"');
+    expect(html).not.toContain('aria-valuenow');
+  }
+  for (const raw of ['8', '014', '120']) {
+    const html = render(raw);
+    expect(html).toContain(`value="${raw}"`);
+    expect(html).toContain(`aria-valuenow="${Number(raw)}"`);
+    expect(html).not.toContain('aria-invalid="true"');
+  }
+
+  const decimal = renderToStaticMarkup(
+    <UiNumberInput draft="1e1" validateDraft={(_raw, value) => value % 2 === 0} />,
+  );
+  expect(decimal).toContain('aria-valuenow="10"');
+  expect(decimal).toContain('value="1e1"');
+});
+
 test('UiSpinner announces a text alternative once without exposing the animated glyph', () => {
   const html = renderToStaticMarkup(<UiSpinner variant="dots" ariaLabel="Refreshing" />);
   expect(html).toContain('role="status"');

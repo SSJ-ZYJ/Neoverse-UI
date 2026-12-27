@@ -163,6 +163,142 @@ test.describe('context menu', () => {
     });
 
     for (const fallback of [false, true]) {
+      const mode = fallback ? 'fallback' : 'native';
+      const boundedUrl = adapter.url('light', 'overlays').replace('?', '?menu-bounds=1&');
+
+      test(`${adapter.name}: both menu levels avoid reserved edges through resize and motion / ${mode}`, async ({
+        page,
+      }) => {
+        if (fallback) await disablePopoverApi(page);
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.setViewportSize({ width: 390, height: 330 });
+        await page.goto(boundedUrl);
+        const zone = page.locator('[data-context-menu-zone]');
+        const panel = page.locator('[data-overlay-context-menu]');
+        const column = page.locator('.ui-context-menu__submenu');
+        const clearance = page.locator('[data-menu-clearance]');
+        const bounds = await clearance.evaluateHandle((input) => {
+          const state = { overlap: 0, running: true };
+          function measure() {
+            const bottom = innerHeight - (input as HTMLInputElement).valueAsNumber;
+            for (const menu of document.querySelectorAll(
+              '[data-overlay-context-menu], .ui-context-menu__submenu',
+            )) {
+              const rect = menu.getBoundingClientRect();
+              if (!rect.height) continue;
+              state.overlap = Math.max(
+                state.overlap,
+                16 - rect.left,
+                rect.right - (innerWidth - 32),
+                24 - rect.top,
+                rect.bottom - bottom,
+              );
+            }
+          }
+          function sample() {
+            if (!state.running) return;
+            measure();
+            requestAnimationFrame(sample);
+          }
+          // Observe the first layout at the new width before JS can reposition the menu.
+          window.addEventListener('resize', measure, { once: true });
+          sample();
+          return state;
+        });
+
+        for (const x of [1, 389]) {
+          await dispatchContextMenu(zone, { x, y: 329 });
+          await expect(panel).toHaveCSS('opacity', '1');
+          expect(await panel.evaluate((menu) => menu.scrollHeight > menu.clientHeight)).toBe(true);
+          await panel.locator('[data-entry-id="theme"]').press('ArrowRight');
+          await expect(column.getByRole('menuitemradio').first()).toBeFocused();
+          await expect(column).toHaveCSS('opacity', '1');
+          if (x > 1) {
+            await clearance.evaluate((input) => {
+              (input as HTMLInputElement).valueAsNumber = 228;
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            await expect.poll(() => column.evaluate((menu) => menu.clientHeight)).toBeLessThan(78);
+            await page.setViewportSize({ width: 300, height: 340 });
+            await page.keyboard.press('ArrowDown');
+            await expect(column.getByRole('menuitemradio').nth(1)).toBeFocused();
+            await page.keyboard.press('End');
+            await expect(column.getByRole('menuitemradio').last()).toBeFocused();
+            await expect.poll(() => column.evaluate((menu) => menu.scrollTop)).toBeGreaterThan(0);
+          }
+          await page.keyboard.press('Escape');
+          await expect(column).toBeHidden();
+          await expect(panel).toBeHidden();
+        }
+        const overlap = await bounds.evaluate((state) => {
+          state.running = false;
+          return state.overlap;
+        });
+        await bounds.dispose();
+        expect(overlap).toBeLessThanOrEqual(0.5);
+      });
+
+      test(`${adapter.name}: right-clicks stay local and a peer takes over without restoring old focus / ${mode}`, async ({
+        page,
+      }) => {
+        if (fallback) await disablePopoverApi(page);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(boundedUrl);
+        const trigger = page.locator('[data-context-menu-keyboard]');
+        const panel = page.locator('[data-overlay-context-menu]');
+        const column = page.locator('.ui-context-menu__submenu');
+        const peer = page.locator('[data-context-menu-peer-panel]');
+        const row = panel.locator('[data-entry-id="copy"]');
+        await trigger.press('Enter');
+        await expect(row).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(trigger).toBeFocused();
+        await trigger.press('Enter');
+        await expect(row).toBeFocused();
+
+        const log = await trigger.evaluateHandle((button) => {
+          const events: Event[] = [];
+          const state = { events, escaped: 0, returned: false };
+          document.addEventListener('contextmenu', (event) => events.push(event), true);
+          document.addEventListener('contextmenu', () => state.escaped++);
+          button.addEventListener('focus', () => {
+            state.returned = true;
+          });
+          return state;
+        });
+        await row.click({ button: 'right' });
+        await expect(panel).toBeVisible();
+        await panel.locator('[data-entry-id="theme"]').press('ArrowRight');
+        const child = column.getByRole('menuitemradio').first();
+        await expect(child).toBeFocused();
+        await child.click({ button: 'right' });
+        await expect(child).toBeVisible();
+        expect(
+          await log.evaluate(({ events, escaped }) => ({
+            canceled: events.map((event) => event.defaultPrevented),
+            escaped,
+          })),
+        ).toEqual({ canceled: [true, true], escaped: 0 });
+
+        await child.focus();
+        await expect(child).toBeFocused();
+        const region = page.locator('[data-context-menu-peer]');
+        await region.dispatchEvent('pointerdown', { button: 2 });
+        expect(await dispatchContextMenu(region, { x: 42, y: 64 })).toBe(false);
+        await expect(peer).toBeVisible();
+        await expect(panel).toBeHidden();
+        await expect(column).toBeHidden();
+        expect(await log.evaluate((state) => state.returned)).toBe(false);
+        await log.dispose();
+        await expect(peer.getByRole('menuitem').first()).not.toBeFocused();
+        await page.keyboard.press('ArrowDown');
+        await expect(peer.getByRole('menuitem').first()).toBeFocused();
+        expect(
+          await dispatchContextMenu(page.locator('[data-menu-clearance]'), { x: 1, y: 1 }),
+        ).toBe(true);
+        await expect(peer).toBeHidden();
+      });
+
       test(`${adapter.name}: a second right-click slides the open context menu / ${fallback ? 'fallback' : 'native'}`, async ({
         page,
       }) => {
@@ -485,10 +621,11 @@ test.describe('context menu', () => {
   });
 
   async function dispatchContextMenu(zone: Locator, point: { x: number; y: number }) {
-    await zone.evaluate(
+    return zone.evaluate(
       (el, p) =>
         el.dispatchEvent(
           new MouseEvent('contextmenu', {
+            button: 2,
             bubbles: true,
             cancelable: true,
             clientX: p.x,

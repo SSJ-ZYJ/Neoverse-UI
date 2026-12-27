@@ -38,9 +38,10 @@ export function UiSidebar({
   const indicator = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
-    if (!navigationIndicator || !sidebar.current || !nav.current || !indicator.current) return;
+    if (!sidebar.current || !nav.current) return;
     return attachSelectionPlate(nav.current, indicator.current, '.ui-navigation-item--active', {
-      draggable: true,
+      draggable: navigationIndicator,
+      revealSelected: true,
       focusOnRelease: focusElement,
       groupSelector: '[data-neoverse-selection-group]',
       layoutOwner: sidebar.current,

@@ -6,6 +6,7 @@ import {
   UiAvatar,
   UiBadge,
   UiButton,
+  UiCard,
   UiDisclosure,
   UiStatCard,
   UiTable,
@@ -51,8 +52,11 @@ const memberPanels = {
 } as const;
 
 /** The editable Tabs specimen */
-export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: TabValue }>()({
-  initialProps: { variant: 'standard' },
+export const tabs = defineSpecimen<
+  Pick<TabsProps, 'variant' | 'stretch'>,
+  { modelValue: TabValue }
+>()({
+  initialProps: { variant: 'standard', stretch: false },
   initialState: () => ({ modelValue: 'overview' }),
   controls: {
     props: {
@@ -61,6 +65,7 @@ export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: Tab
         label: localized('Appearance', '外观'),
         options: tabsVariantOptions,
       },
+      stretch: { kind: 'boolean', label: localized('Fill row', '铺满整行') },
     },
     state: {
       modelValue: {
@@ -75,6 +80,7 @@ export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: Tab
       UiTabs,
       {
         variant: props.variant ?? 'standard',
+        stretch: props.stretch ?? false,
         modelValue: state.modelValue,
         'onUpdate:modelValue': (value: string) => {
           const option = enabledTabs.find((entry) => entry.value === value);
@@ -163,24 +169,34 @@ const resumeAccess = localized('Resume', '恢复');
 
 /** The editable Table specimen */
 export const table = defineSpecimen<TableProps, { paused: string[] }>()({
-  initialProps: { striped: true, hoverable: true },
+  initialProps: { striped: true, hoverable: true, stacked: false, glassNesting: 'local' },
   initialState: () => ({ paused: ['Maya Rao'] }),
   controls: {
     props: {
       striped: { kind: 'boolean', label: localized('Striped', '斑马纹') },
       hoverable: { kind: 'boolean', label: localized('Hoverable', '悬停高亮') },
+      stacked: { kind: 'boolean', label: localized('Stack narrow rows', '窄表格逐行堆叠') },
+      glassNesting: {
+        kind: 'select',
+        label: localized('Backdrop and shadow', '背景采样与阴影'),
+        options: [
+          { value: 'local', label: localized('Standalone table', '独立表格') },
+          { value: 'inherit', label: localized('Share a card', '复用卡片表面') },
+        ],
+      },
     },
   },
   render: ({ props, locale, state, setState }) => {
     const caption = localize(tableCaption, locale);
-    return h(
+    const labels = tableColumns.map((column) => localize(column, locale));
+    const grid = h(
       UiTable,
       { ...props, caption, 'aria-label': caption, 'data-data-display-table': '' },
       () => [
         h('thead', [
           h(
             'tr',
-            tableColumns.map((column) => h('th', { scope: 'col' }, localize(column, locale))),
+            labels.map((label) => h('th', { scope: 'col' }, label)),
           ),
         ]),
         h(
@@ -189,15 +205,15 @@ export const table = defineSpecimen<TableProps, { paused: string[] }>()({
             const paused = state.paused.includes(name);
             const action = localize(paused ? resumeAccess : pauseAccess, locale);
             return h('tr', { key: name }, [
-              h('td', [h('strong', name)]),
-              h('td', localize(team, locale)),
-              h('td', [
+              h('td', { 'data-label': labels[0] }, [h('strong', name)]),
+              h('td', { 'data-label': labels[1] }, localize(team, locale)),
+              h('td', { 'data-label': labels[2] }, [
                 h(UiBadge, { variant: paused ? 'warning' : 'success', size: 'sm' }, () =>
                   localize(paused ? pausedAccess : enabledAccess, locale),
                 ),
               ]),
-              h('td', [h('time', { datetime: time }, time)]),
-              h('td', [
+              h('td', { 'data-label': labels[3] }, [h('time', { datetime: time }, time)]),
+              h('td', { 'data-label': labels[4], 'data-table-action': '' }, [
                 h(
                   UiButton,
                   {
@@ -220,6 +236,7 @@ export const table = defineSpecimen<TableProps, { paused: string[] }>()({
         ),
       ],
     );
+    return props.glassNesting === 'inherit' ? h(UiCard, { class: 'min-w-0' }, () => grid) : grid;
   },
 });
 

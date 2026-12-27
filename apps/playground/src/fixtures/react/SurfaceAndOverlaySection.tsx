@@ -46,10 +46,12 @@ export default function SurfaceAndOverlaySection({
   onIncrement: () => void;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [dialogMode, setDialogMode] = useState<'confirm' | 'form' | 'destructive' | 'scrollable'>(
-    'confirm',
-  );
+  const [dialogMode, setDialogMode] = useState<
+    'confirm' | 'form' | 'destructive' | 'scrollable' | 'details'
+  >('confirm');
+  const showDetails = dialogMode === 'details';
   const [motionSource, setMotionSource] = useState<HTMLElement | null>(null);
   const launchDialog = (mode: typeof dialogMode, source: HTMLElement) => {
     setDialogMode(mode);
@@ -64,6 +66,11 @@ export default function SurfaceAndOverlaySection({
   const [toastPresentation, setToastPresentation] =
     useState<NonNullable<UiToastProps['presentation']>>('compact');
   const [toastDetails, setToastDetails] = useState(false);
+  const [toastSequence, setToastSequence] = useState(0);
+  const revealToastDetails = () => {
+    setToastDetails(true);
+    setToastOpen(false);
+  };
   const [menuSelection, setMenuSelection] = useState('');
   const avatarName = 'Shenshijun';
   const avatarFallback = 'SSJ';
@@ -211,6 +218,14 @@ export default function SurfaceAndOverlaySection({
           >
             Long notes modal (lg)
           </UiButton>
+          <UiButton
+            variant="ghost"
+            stretch
+            data-dialog-open-details
+            onClick={(event) => launchDialog('details', event.currentTarget)}
+          >
+            Release details
+          </UiButton>
         </div>
         <UiDialog
           open={dialogOpen}
@@ -222,8 +237,11 @@ export default function SurfaceAndOverlaySection({
                 ? 'Delete release snapshot?'
                 : dialogMode === 'scrollable'
                   ? 'Release checklist'
-                  : 'Confirm changes'
+                  : showDetails
+                    ? 'Release checklist for the shared workspace and all connected projects'
+                    : 'Confirm changes'
           }
+          {...(showDetails ? { closeLabel: 'Close details' } : {})}
           {...(dialogMode === 'destructive'
             ? { description: 'Backdrop clicks stay locked for high-impact confirmation.' }
             : dialogMode === 'scrollable'
@@ -240,18 +258,20 @@ export default function SurfaceAndOverlaySection({
           closeOnBackdrop={dialogMode === 'form' || dialogMode === 'scrollable'}
           onOpenChange={setDialogOpen}
           footer={
-            <div className="flex gap-2">
-              <UiButton variant="ghost" onClick={() => setDialogOpen(false)}>
-                Cancel
-              </UiButton>
-              <UiButton
-                variant={dialogMode === 'destructive' ? 'danger' : 'primary'}
-                data-dialog-confirm
-                onClick={() => setDialogOpen(false)}
-              >
-                {dialogMode === 'destructive' ? 'Delete' : 'Continue'}
-              </UiButton>
-            </div>
+            !showDetails && (
+              <div className="flex gap-2">
+                <UiButton variant="ghost" onClick={() => setDialogOpen(false)}>
+                  Cancel
+                </UiButton>
+                <UiButton
+                  variant={dialogMode === 'destructive' ? 'danger' : 'primary'}
+                  data-dialog-confirm
+                  onClick={() => setDialogOpen(false)}
+                >
+                  {dialogMode === 'destructive' ? 'Delete' : 'Continue'}
+                </UiButton>
+              </div>
+            )
           }
         >
           {dialogMode === 'form' ? (
@@ -261,18 +281,40 @@ export default function SurfaceAndOverlaySection({
                 onChange={(event) => setWorkspaceName(event.target.value)}
               />
             </UiField>
-          ) : dialogMode === 'scrollable' ? (
+          ) : dialogMode === 'scrollable' || showDetails ? (
             <div className="grid gap-3">
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'].map((row) => (
-                <p key={row} className="m-0 text-secondary">
-                  {row}. Review this action before continuing. — {workspaceName}
-                </p>
-              ))}
+              {showDetails && (
+                <UiButton data-dialog-workspace onClick={() => setWorkspaceOpen(true)}>
+                  Workspace name
+                </UiButton>
+              )}
+              {Array.from({ length: showDetails ? 40 : 12 }, (_, index) => {
+                const step = index + 1;
+                return (
+                  <p key={step} className="m-0 text-secondary">
+                    {step}. Review this action before continuing. — {workspaceName}
+                  </p>
+                );
+              })}
             </div>
           ) : (
             'Review this action before continuing.'
           )}
         </UiDialog>
+        {showDetails && (
+          <UiDialog
+            open={workspaceOpen}
+            title="Workspace name"
+            className="workspace-panel"
+            portalClassName="workspace-motion"
+            motionSource={null}
+            closeLabel="Close details"
+            closeOnBackdrop
+            onOpenChange={setWorkspaceOpen}
+          >
+            {workspaceName}
+          </UiDialog>
+        )}
       </div>
       <div data-react-adapter="UiDrawer">
         <UiButton
@@ -300,12 +342,13 @@ export default function SurfaceAndOverlaySection({
       </div>
       <div data-react-adapter="UiToast">
         <div className="flex flex-wrap gap-2">
-          {(['compact', 'action', 'notification'] as const).map((presentation) => (
+          {(['compact', 'action', 'action-only', 'notification'] as const).map((presentation) => (
             <UiButton
               key={presentation}
               data-toast-open={presentation}
               onClick={() => {
                 setToastDetails(false);
+                setToastSequence((sequence) => sequence + 1);
                 setToastPresentation(presentation);
                 setToastOpen(true);
               }}
@@ -322,26 +365,23 @@ export default function SurfaceAndOverlaySection({
         <UiToast
           open={toastOpen}
           presentation={toastPresentation}
-          {...(contractMode ? { duration: 0 } : {})}
+          resetKey={toastSequence}
+          onAction={revealToastDetails}
           message={
-            toastPresentation === 'notification'
-              ? 'Your changes are saved. Review the preview before sharing it with your team.'
-              : 'Changes saved.'
+            !toastOpen
+              ? ''
+              : toastPresentation === 'notification'
+                ? 'Your changes are saved. Review the preview before sharing it with your team.'
+                : toastPresentation === 'action-only'
+                  ? 'View details'
+                  : 'Changes saved.'
           }
           dismissLabel="Dismiss notification"
           variant="success"
           onOpenChange={setToastOpen}
           action={
             toastPresentation === 'action' ? (
-              <UiButton
-                size="sm"
-                variant="ghost"
-                data-toast-action
-                onClick={() => {
-                  setToastDetails(true);
-                  setToastOpen(false);
-                }}
-              >
+              <UiButton size="sm" variant="ghost" data-toast-action onClick={revealToastDetails}>
                 View details
               </UiButton>
             ) : undefined

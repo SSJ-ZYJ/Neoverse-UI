@@ -341,11 +341,22 @@ enumeration and occlusion probes until one full refresh on resume;
 see the [glass-runtime README](../../packages/glass-runtime/README.md#pausing-edge-repaints-for-page-transitions)
 for the safety boundary.
 
-Native View Transitions launched through `@neoverse-ui/motion` mark `<html>`
-with `data-neoverse-view-transitioning` and exclude the viewport WebGL and chroma
-canvases from snapshot capture, as theme transitions already do; tier-owned CSS
-body blur is unchanged. The runtime observes that attribute so occlusion caches
-invalidate and a forced pass paints on transition start and completion. Live
+Native View Transitions marked with `data-neoverse-view-transitioning` on
+`<html>` hide both viewport canvases by default. For a page-only snapshot, keep
+`view-transition-name: none` on `<html>` and `<body>`, name only the outlet,
+and call `renderer.suspend({ exclude: outlet })` before capture. The WebGL and
+chroma passes then show only the uncaptured surfaces. If the header moves,
+start with `suspend()` and switch to `suspend({ exclude: outlet })` when it
+settles, even during the fade. Clear the transition marker and call `resume()`
+on completion or cancellation. Full-document, appearance and item snapshots
+still exclude both canvases. Use matching Glass Runtime and Motion versions.
+
+Edge suspension does not change body blur. To pause a single Glass surface
+during capture, set `data-neoverse-glass-sampling="paused"` directly on that
+surface. Tailwind applies the tier's opaque fallback without pausing its edges
+or its children's samples. Remove the attribute on completion or cancellation;
+the current theme, material and transparency preference apply immediately.
+
 WAAPI fallback transitions without a native snapshot keep tracking geometry per
 frame, including `transform`/`translate` motion on fixed or sticky chrome and
 explicit `data-neoverse-glass-occluder` elements over stationary surfaces.
@@ -598,7 +609,7 @@ visible on a flat backdrop. It retains the Light-tier fill alpha, backdrop
 blur, and inset shadows without adding a border. Status variants retain their
 semantic tints.
 
-Toast uses the Standard tier in all three `presentation` modes and anchors a
+Toast uses the Standard tier. Message presentations anchor a
 sibling Standard-tier circular dismiss badge (`--neoverse-toast-dismiss-*`)
 across the upper-right corner (`-size / 3` block-start and inline-end offset)
 with right-side content clearance. Keeping the body surface and dismiss badge as
@@ -608,7 +619,8 @@ edge renderer mask the toast corner rim cleanly beneath the circular button.
 `action` uses a rounded card bar with an inline action beside the message, and
 `notification` wraps longer copy and moves any action below the message. Compact
 and action toasts auto-dismiss after four seconds by default unless dismissed
-earlier; `notification` and `duration` zero keep any Toast open.
+earlier. The `action-only` pill centers a single button without reserving room
+for a badge or icon. See [Toast](overlay-contract.md#toast) for dismissal.
 
 Disclosure hover and open state change only the summary chevron color.
 Pressing adds no separate color or shadow. Hover requires a hover-capable
@@ -831,8 +843,13 @@ under hover and skips redundant backdrop sampling inside a Frosted panel.
 Selection stays distinct from hover. Captions sit outside the filter and shadow
 box, above the grid.
 
-Glass tables sample the Light inset backdrop once on the table. The optional
-WebGL renderer draws only the perimeter; CSS owns row dividers, including
+A standalone Glass table samples the Light inset backdrop once. For a `UiTable`
+inside a card, set `glassNesting="inherit"` (Vue: `glass-nesting="inherit"`)
+to leave backdrop sampling and elevation to the card. This keeps the caption,
+horizontal scrollport, header, dividers and row feedback intact. The default
+`local` keeps independent tables unchanged.
+
+The optional WebGL renderer draws only the perimeter; CSS owns row dividers, including
 around spanning cells. Without WebGL, on a local CSS edge pass, or in the
 browser top layer, the table paints a neutral directional rim. Cells never
 repeat the rim or add their own blur or glow, including the final row and footer.

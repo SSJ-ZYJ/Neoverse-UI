@@ -3,6 +3,8 @@ import { fitTooltip, readTooltipBoundary } from './tooltip-layout.js';
 import type {
   AnchoredOverlayOptions,
   AnchoredPosition,
+  OverlayViewport,
+  OverlayViewportInsets,
   ResolveAnchoredPositionOptions,
 } from './types.js';
 
@@ -194,9 +196,56 @@ export function resolveOverlayViewportLayoutBounds(element: HTMLElement): {
   };
 }
 
+// The document client box can be smaller than the mobile layout viewport.
+// Viewport units also shrink before WebKit dispatches its resize event.
+function menuExtent(unit: 'vw' | 'vh', size: number, reserved: number, zoom: number) {
+  const available = Math.max(0, size - reserved) / zoom;
+  return `max(0px, min(${available}px, (100${unit} - ${reserved}px) / ${zoom}))`;
+}
+
+/** Size both menu levels before measuring them for placement */
+export function fitContextMenuViewport(
+  overlay: HTMLElement,
+  viewport: OverlayViewport,
+  insets: OverlayViewportInsets | undefined,
+  gap: number,
+  zoom: number,
+) {
+  if (!insets) {
+    if (overlay.dataset.neoverseMenuBounded !== undefined) {
+      delete overlay.dataset.neoverseMenuBounded;
+      for (const key of ['left', 'top', 'available-width', 'available-height', 'width', 'height']) {
+        overlay.style.removeProperty(`--neoverse-context-menu-${key}`);
+      }
+    }
+    return;
+  }
+  const left = Math.max(0, insets.left ?? 0);
+  const top = Math.max(0, insets.top ?? 0);
+  const right = Math.max(0, insets.right ?? 0);
+  const bottom = Math.max(0, insets.bottom ?? 0);
+  overlay.dataset.neoverseMenuBounded = '';
+  const { style } = overlay;
+  style.setProperty('--neoverse-context-menu-left', `${(left + gap) / zoom}px`);
+  style.setProperty('--neoverse-context-menu-top', `${(top + gap) / zoom}px`);
+  style.setProperty(
+    '--neoverse-context-menu-available-width',
+    menuExtent('vw', viewport.width, left + right + 2 * gap, zoom),
+  );
+  style.setProperty(
+    '--neoverse-context-menu-available-height',
+    menuExtent('vh', viewport.height, top + bottom + 2 * gap, zoom),
+  );
+  const { offsetWidth, offsetHeight } = overlay;
+  style.setProperty('--neoverse-context-menu-width', `${offsetWidth}px`);
+  style.setProperty('--neoverse-context-menu-height', `${offsetHeight}px`);
+  return { left, top, right: viewport.width - right, bottom: viewport.height - bottom };
+}
+
 export function positionAnchoredOverlay({
   trigger,
   point,
+  contextMenu,
   overlay,
   gapVariable,
   leftVariable,
@@ -235,7 +284,9 @@ export function positionAnchoredOverlay({
   }
 
   const viewport = resolveLayoutViewportSize(view);
-  const boundary = tooltip && trigger && readTooltipBoundary(trigger, view, viewport);
+  const boundary = contextMenu
+    ? fitContextMenuViewport(overlay, viewport, contextMenu.viewportInsets, gap, effectiveZoom)
+    : tooltip && trigger && readTooltipBoundary(trigger, view, viewport);
   if (boundary && tooltip) {
     const side = fitTooltip(overlay, triggerRect, boundary, viewport, gap, effectiveZoom);
     if (!side) {
@@ -288,6 +339,17 @@ export function positionAnchoredOverlay({
       const deltaX = position.left - (rect.left - motion.x * effectiveZoom);
       const deltaY = position.top - (rect.top - motion.y * effectiveZoom);
       if (Math.abs(deltaX) > 0.5 || Math.abs(deltaY) > 0.5) {
+        // A transformed containing block shifts the clamp's origin as well as the point.
+        if (contextMenu && boundary) {
+          overlay.style.setProperty(
+            '--neoverse-context-menu-left',
+            `${(boundary.left + gap + deltaX) / effectiveZoom}px`,
+          );
+          overlay.style.setProperty(
+            '--neoverse-context-menu-top',
+            `${(boundary.top + gap + deltaY) / effectiveZoom}px`,
+          );
+        }
         overlay.style.setProperty(leftVariable, `${(position.left + deltaX) / effectiveZoom}px`);
         overlay.style.setProperty(topVariable, `${(position.top + deltaY) / effectiveZoom}px`);
       }

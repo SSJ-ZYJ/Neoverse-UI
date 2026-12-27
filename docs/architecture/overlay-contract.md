@@ -121,6 +121,17 @@ An animated native modal restores focus when it finishes closing. If the user
 presses Tab or Shift+Tab during its exit, it closes immediately so the same
 keystroke continues through the browser's normal focus order from the trigger.
 
+### Waiting for an overlay to leave
+
+Before taking a page snapshot, use `getOverlayPhase(document)` from
+`@neoverse-ui/overlay-runtime` to distinguish `open`, `exiting`, and `closed`
+anchored overlays. A logically closed menu can still be visible. From a
+selection handler, `await waitForOverlayExit(document, { signal })` allows
+the adapter to process dismissal, then waits for the last exit, including a
+submenu. The result is `closed` when painting ends, `open` if a panel stays
+open or reopens, or `aborted` if the optional signal is canceled. The caller
+decides whether to capture; the runtime does not close a persistent panel.
+
 ## List row feedback
 
 Combobox (including search suggestions), MultiSelect, and Select keep a tinted
@@ -146,9 +157,34 @@ Dialog uses its own translucent `--neoverse-dialog-background` fill over the scr
 
 The body scrolls into the panel gutters so shadows and focus rings have room to paint. The header and actions stay outside the scroll area. Forced colors remove the scroll fade.
 
+Pass a localized `closeLabel` to `UiDialog` to put a close button beside the
+title. It requests the same controlled close as Escape. Long titles wrap
+beside it, and the footer remains optional. Without `closeLabel` there is no
+extra close button.
+
+Use `portalClass` in Vue or `portalClassName` in React to set motion variables
+on the shared parent of one dialog's panel and backdrop. For example, inside
+`@media (prefers-reduced-motion: no-preference)`, set
+`--neoverse-motion-enter-duration`, `--neoverse-motion-enter-easing`,
+`--neoverse-motion-exit-duration` and `--neoverse-motion-exit-easing` on
+that class. Keep panel-only transforms on `class` or `className`.
+Set `motionSource` to `null` to use the panel's presence transition instead
+of movement from the trigger.
+
 In light Glass mode, opening a modal pauses backdrop sampling on dimmed page surfaces to avoid stale tiles. The modal and its popups keep their own filters. Closing the last modal restores page sampling.
 
 Use `UiButton variant="danger"` for destructive confirmations such as Delete. Ordinary confirmations retain `primary`; a dialog's `alertdialog` role does not set action colors.
+
+## Toast
+
+Change `resetKey` for each new announcement, even when `message` is identical.
+An open Toast restarts its timeout without remounting. Hover and focus still
+pause dismissal; `duration={0}` keeps the Toast open.
+
+For a single action, set `presentation="action-only"` and supply its accessible
+button text as `message`. Handle `@action` in Vue or `onAction` in React.
+The caller controls dismissal. This presentation has no status icon, dismiss
+button, or timeout by default.
 
 ## Image preview
 
@@ -157,6 +193,12 @@ returns focus to that button even in browsers that do not focus it on click.
 Keyboard activation retains the original focus return target.
 
 The photo scales uniformly in both directions. When the thumbnail and preview have different proportions, the thumbnail bounds crop the photo rather than stretching it.
+
+Set `origin`, `src`, and `open` together. The dialog takes focus immediately;
+the thumbnail transition waits for the current image's dimensions. Closing,
+replacing the image, or unmounting invalidates the pending measurement. The
+native dialog occludes background Glass edges through the return transition;
+no caller-supplied occlusion marker is needed.
 
 The background document stays locked to its scroll position until the native dialog closes, including while the photo returns to the thumbnail. Scrolling over the stage still zooms the photo.
 
@@ -348,6 +390,16 @@ returns focus to the parent row. The submenu is a second `popover="manual"` in t
 top layer beside the panel, so the parent rows stay visible and the panel keeps its
 width. The adapter registers the column with `containedElements` so a pointer press
 inside it does not dismiss the parent. Both surfaces dismiss together.
+
+Pass `viewportInsets` to `UiContextMenu` to reserve space for fixed chrome.
+The optional `top`, `right`, `bottom`, and `left` values are physical CSS
+pixels in addition to the normal viewport gutter. Both panels flip, clamp,
+and scroll within the remaining rectangle.
+
+A secondary click inside either panel stays inside the menu and does not
+activate a row. Opening another `UiContextMenu` in the same document requests
+closure of the previous instance without returning focus to its old target.
+An unhandled secondary click outside still allows the browser menu.
 
 The expanded parent row keeps the regular hover wash when the pointer moves into the submenu. The open state does not add a second background beneath that wash.
 

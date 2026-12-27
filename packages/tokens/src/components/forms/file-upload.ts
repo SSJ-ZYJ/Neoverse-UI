@@ -13,6 +13,7 @@ export interface FileUploadValidationOptions {
   maxSize?: number | undefined;
   maxFiles?: number | undefined;
   existingCount?: number | undefined;
+  rejectBatchOnOverflow?: boolean | undefined;
 }
 
 export interface FileUploadValidationRejection<T extends FileDescriptor = FileDescriptor> {
@@ -20,6 +21,12 @@ export interface FileUploadValidationRejection<T extends FileDescriptor = FileDe
   reason: FileUploadRejectionReason;
   message: string;
 }
+
+/** Format a rejected file against the limits in effect when it was selected. */
+export type FileUploadRejectionFormatter<T extends FileDescriptor = FileDescriptor> = (
+  rejection: FileUploadValidationRejection<T>,
+  limits: Readonly<FileUploadValidationOptions>,
+) => string;
 
 export interface FileUploadValidationResult<T extends FileDescriptor = FileDescriptor> {
   accepted: T[];
@@ -78,21 +85,71 @@ export function matchesFileAccept(file: FileDescriptor, accept?: string): boolea
   });
 }
 
+function fileCountLimit(value?: number): number | undefined {
+  if (value === undefined || !Number.isFinite(value)) return undefined;
+  return Math.max(0, Math.floor(value));
+}
+
+/** Single selections replace the current item; multiple selections consume remaining capacity. */
+export function resolveFileUploadLimits(
+  {
+    accept,
+    maxSize,
+    maxFiles,
+    rejectBatchOnOverflow,
+    multiple,
+  }: FileUploadValidationOptions & {
+    multiple?: boolean | undefined;
+  },
+  existingCount: number,
+): FileUploadValidationOptions {
+  const count = fileCountLimit(maxFiles ?? (multiple ? undefined : 1));
+  return {
+    accept,
+    maxSize,
+    maxFiles: !multiple && rejectBatchOnOverflow ? Math.min(count ?? 1, 1) : count,
+    existingCount: multiple ? existingCount : 0,
+    rejectBatchOnOverflow,
+  };
+}
+
+/** Display each distinct message once without collapsing the structured rejections. */
+export function formatUploadRejections<T extends FileDescriptor>(
+  rejections: readonly FileUploadValidationRejection<T>[],
+  limits: FileUploadValidationOptions,
+  format?: FileUploadRejectionFormatter<T>,
+): string[] {
+  const messages = new Set<string>();
+  for (const rejection of rejections) {
+    const message = format ? format(rejection, limits) : rejection.message;
+    if (message) messages.add(message);
+  }
+  return [...messages];
+}
+
 export function validateUploadFiles<T extends FileDescriptor>(
-  incoming: readonly T[],
+  incoming: Iterable<T> & { readonly length: number },
   options: FileUploadValidationOptions = {},
 ): FileUploadValidationResult<T> {
   const accepted: T[] = [];
   const rejections: FileUploadValidationRejection<T>[] = [];
   const existing = Math.max(0, Math.floor(options.existingCount ?? 0));
-  const maxFiles =
-    typeof options.maxFiles === 'number' && Number.isFinite(options.maxFiles)
-      ? Math.max(0, Math.floor(options.maxFiles))
-      : undefined;
+  const maxFiles = fileCountLimit(options.maxFiles);
   const maxSize =
     typeof options.maxSize === 'number' && Number.isFinite(options.maxSize) && options.maxSize > 0
       ? options.maxSize
       : undefined;
+
+  const countMessage =
+    maxFiles !== undefined && existing + incoming.length > maxFiles
+      ? `At most ${maxFiles} file${maxFiles === 1 ? '' : 's'} can be selected.`
+      : undefined;
+  if (countMessage && options.rejectBatchOnOverflow) {
+    for (const file of incoming) {
+      rejections.push({ file, reason: 'count', message: countMessage });
+    }
+    return { accepted, rejections };
+  }
 
   for (const file of incoming) {
     if (!matchesFileAccept(file, options.accept)) {
@@ -113,12 +170,8 @@ export function validateUploadFiles<T extends FileDescriptor>(
       continue;
     }
 
-    if (maxFiles !== undefined && existing + accepted.length >= maxFiles) {
-      rejections.push({
-        file,
-        reason: 'count',
-        message: `At most ${maxFiles} file${maxFiles === 1 ? '' : 's'} can be selected.`,
-      });
+    if (countMessage && maxFiles !== undefined && existing + accepted.length >= maxFiles) {
+      rejections.push({ file, reason: 'count', message: countMessage });
       continue;
     }
 

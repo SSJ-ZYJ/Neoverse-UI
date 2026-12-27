@@ -54,6 +54,28 @@ test.describe('terminal', () => {
       .toBeLessThan(4);
   });
 
+  test('Vue: accepting a suggestion edits only a collapsed caret at the end', {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.goto('/frame?theme=light&lang=en#terminal', { waitUntil: 'domcontentloaded' });
+    const input = page.locator('.ui-terminal-prompt__editor');
+    const suffix = page.locator('.ui-terminal-prompt__ghost-suffix');
+    await input.fill('ec');
+    await expect(suffix).toHaveText('ho hello');
+    await input.press('Shift+ArrowLeft');
+    await expect(suffix).toHaveCount(0);
+    await input.press('ArrowRight');
+    await expect(input).toHaveValue('ec');
+    await expect(suffix).toHaveText('ho hello');
+    await input.press('ArrowRight');
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('echo hello');
+    await expect(suffix).toHaveCount(0);
+    await page.keyboard.type('!');
+    await input.press('Enter');
+    await expect(page.locator('.ui-terminal-echo__text').last()).toHaveText('echo hello!');
+  });
+
   test('Vue: composition does not submit a half-finished command', {
     tag: '@desktop-baseline',
   }, async ({ page }) => {
@@ -97,6 +119,63 @@ test.describe('terminal', () => {
       'echo preserve-scroll',
     );
   });
+
+  for (const adapter of ['Vue', 'React']) {
+    test(`${adapter}: a running command keeps focus and shows progress at the start of the editor`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(
+        adapter === 'Vue'
+          ? '/frame?theme=light&lang=en#terminal'
+          : '/react-fixture?theme=light&lang=en&contract-fixtures=1',
+      );
+      const prompt = page.locator('.ui-terminal-prompt');
+      const input = prompt.locator('input');
+      const toggle = page.locator('[data-terminal-busy]');
+      const ghost = prompt.locator('.ui-terminal-prompt__ghost');
+      const caret = prompt.locator('.ui-terminal-prompt__caret');
+      const spinner = prompt.locator('.ui-terminal-prompt__busy svg');
+      const arc = spinner.locator('.ui-spinner__arc');
+      const command = adapter === 'Vue' ? 'ec' : 'he';
+      await input.fill(command);
+      await expect(ghost).toBeVisible();
+      const label = await input.getAttribute('aria-label');
+      // Change command state without moving keyboard focus to the fixture button.
+      await toggle.dispatchEvent('click');
+      await expect(input).toBeFocused();
+      await expect(input).toHaveJSProperty('readOnly', true);
+      await expect(input).toHaveAttribute('aria-busy', 'true');
+      await expect(input).not.toHaveAttribute('aria-label', label ?? '');
+      await expect(input).toHaveCSS('caret-color', 'rgba(0, 0, 0, 0)');
+      await expect(ghost).toHaveCount(0);
+      await expect(caret).toHaveCount(0);
+      await page.keyboard.type('x');
+      await expect(input).toHaveValue(command);
+      await expect(spinner).toBeVisible();
+      await expect(arc).toHaveCSS('animation-name', 'none');
+      for (const size of [14, 21]) {
+        await page.addStyleTag({
+          content: `.ui-terminal-prompt { --neoverse-typography-body-sm-size: ${size}px; font-size: ${size}px; }`,
+        });
+        const editor = await input.boundingBox();
+        const glyph = await spinner.boundingBox();
+        if (!editor || !glyph) throw new Error('Missing command editor or progress indicator');
+        expect(Math.abs(glyph.x - editor.x)).toBeLessThan(1);
+        expect(Math.abs(glyph.y + glyph.height / 2 - editor.y - editor.height / 2)).toBeLessThan(1);
+      }
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await expect(arc).toHaveCSS('animation-iteration-count', 'infinite');
+      await toggle.dispatchEvent('click');
+      await expect(spinner).toHaveCount(0);
+      await expect(input).toBeFocused();
+      await expect(input).toBeEditable();
+      await expect(caret).toBeVisible();
+      await expect(ghost).toBeVisible();
+      await page.keyboard.type('x');
+      await expect(input).toHaveValue(`${command}x`);
+    });
+  }
 
   test('React: prompt suggestions follow focus, caret and input state', async ({ page }) => {
     await page.goto('/react-fixture?theme=light&lang=en&contract-fixtures=1', {

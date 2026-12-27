@@ -171,6 +171,44 @@ test.describe('parity', () => {
 });
 
 for (const adapter of adapters) {
+  test(`${adapter.name}: strict number drafts survive blur until corrected or reset`, {
+    tag: '@desktop-baseline',
+  }, async ({ page }) => {
+    await page.goto(adapter.url('light', 'forms-number-input'));
+    const field = page.locator('[data-contract-number]');
+    const input = field.getByRole('spinbutton');
+    const output = field.locator('output');
+    const reset = field.locator('[data-contract-number-reset]');
+
+    for (const raw of ['', '-1', '7.5', '1e1', '25']) {
+      await input.fill(raw);
+      await expect(input).toHaveAttribute('aria-invalid', 'true');
+      await expect(output).not.toHaveText(/^\d+$/);
+      await input.press('Enter');
+      await input.blur();
+      await expect(input).toHaveValue(raw);
+    }
+    await reset.click();
+    await expect(input).toHaveValue('3');
+    await expect(input).not.toHaveAttribute('aria-invalid', 'true');
+    await input.fill('03');
+    await input.blur();
+    await expect(input).toHaveValue('03');
+    await expect(output).toHaveText('3');
+    await reset.click();
+    await expect(input).toHaveValue('3');
+
+    await input.fill('23');
+    await input.press('ArrowUp');
+    await expect(input).toHaveValue('24');
+    await expect(output).toHaveText('24');
+    await input.press('ArrowUp');
+    await expect(input).toHaveValue('24');
+    await field.getByRole('button').nth(1).click();
+    await expect(input).toHaveValue('23');
+    await expect(input).toBeFocused();
+  });
+
   test(`${adapter.name}: stretched segments fill the row equally without changing default sizing`, async ({
     page,
   }) => {

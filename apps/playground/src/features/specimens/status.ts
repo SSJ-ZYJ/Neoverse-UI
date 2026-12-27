@@ -164,6 +164,7 @@ export const notice = defineSpecimen<Pick<NoticeProps, 'variant'>>()({
 export const toastPresentationOptions = [
   { value: 'compact', label: localized('Brief feedback', '简短反馈') },
   { value: 'action', label: localized('Feedback with action', '带操作反馈') },
+  { value: 'action-only', label: localized('Single action', '单独操作') },
   { value: 'notification', label: localized('Multiline notification', '多行通知') },
 ] as const;
 
@@ -188,10 +189,10 @@ const toastCopy = {
 /** The editable Toast specimen */
 export const toast = defineSpecimen<
   Pick<ToastProps, 'variant' | 'presentation'>,
-  { open: boolean; details: boolean }
+  { open: boolean; details: boolean; sequence: number }
 >()({
   initialProps: { variant: 'success', presentation: 'compact' },
-  initialState: () => ({ open: false, details: false }),
+  initialState: () => ({ open: false, details: false, sequence: 0 }),
   controls: {
     props: {
       variant: { kind: 'select', label: variantLabel, options: statusVariantOptions },
@@ -203,14 +204,19 @@ export const toast = defineSpecimen<
     },
     state: { open: { kind: 'boolean', label: toastCopy.visible } },
   },
-  render: ({ props, state, setState, locale }) =>
-    h('div', { class: 'grid justify-items-center' }, [
+  render: ({ props, state, setState, locale }) => {
+    const revealDetails = () => {
+      setState('details', true);
+      setState('open', false);
+    };
+    return h('div', { class: 'grid justify-items-center' }, [
       h(
         UiButton,
         {
           'data-toast-open': '',
           onClick: () => {
             setState('details', false);
+            setState('sequence', state.sequence + 1);
             setState('open', true);
           },
         },
@@ -220,12 +226,16 @@ export const toast = defineSpecimen<
         UiToast,
         {
           open: state.open,
+          resetKey: state.sequence,
+          onAction: revealDetails,
           variant: props.variant ?? 'success',
           presentation: props.presentation ?? 'compact',
           message: localize(
             props.presentation === 'notification'
               ? toastPreviewCopy.notification
-              : statusMessages[props.variant ?? 'neutral'],
+              : props.presentation === 'action-only'
+                ? toastPreviewCopy.action
+                : statusMessages[props.variant ?? 'neutral'],
             locale,
           ),
           dismissLabel: localize(toastCopy.dismiss, locale),
@@ -236,13 +246,7 @@ export const toast = defineSpecimen<
               action: () =>
                 h(
                   'button',
-                  {
-                    type: 'button',
-                    onClick: () => {
-                      setState('details', true);
-                      setState('open', false);
-                    },
-                  },
+                  { type: 'button', onClick: revealDetails },
                   localize(toastPreviewCopy.action, locale),
                 ),
             }
@@ -253,7 +257,8 @@ export const toast = defineSpecimen<
         { hidden: !state.details, role: 'status' },
         localize(toastPreviewCopy.details, locale),
       ),
-    ]),
+    ]);
+  },
 });
 
 /** The editable TooltipSurface specimen */

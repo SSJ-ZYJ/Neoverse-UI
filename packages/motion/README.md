@@ -210,6 +210,10 @@ navigation markers:
   plates that move across layout wrappers and nested scrollports, clips the
   plate to the selected row's visible box, and accepts `groupSelector`,
   `layoutOwner` and `draggable` for Sidebar and Table of Contents.
+  Sidebar sets `revealSelected` to keep the active row in view at the nearest
+  edge of the track on selection, collapse or layout changes. This does not
+  move focus or scroll ancestors. Pass `null` for the indicator to reveal rows
+  without a moving plate.
 - `attachControlSurfaceIndicator(track, indicator, { selection, onReady })`
   keeps a ControlSurface or Dock navigation marker and optional Dock selection
   plate in one transform, dividing out CSS `zoom` and ancestor `scale` so
@@ -311,8 +315,12 @@ const detach = attachLayoutSizeMotion(controlGroup);
 // Call detach() when the group unmounts.
 ```
 
-- `theme-reveal` uses the trigger's center (even on keyboard activation) and a
-  feathered circle. `theme-fade` preserves a uniform crossfade; it also runs
+- `theme-reveal` expands a feathered circle from `origin`. Pass the trigger
+  element for its center, including on keyboard activation. If a menu closes
+  before the change, save `origin: { x: event.clientX, y: event.clientY }` when
+  it opens. These are viewport CSS pixels: do not add scroll offsets or mount
+  a temporary element. Pass `document` for a point in another document.
+  `theme-fade` preserves a uniform crossfade; it also runs
   when a usable origin or animated mask is unavailable. The reveal duration and
   feather width are `--neoverse-motion-theme-reveal-duration` and
   `--neoverse-motion-theme-reveal-feather`.
@@ -352,9 +360,13 @@ const detach = attachLayoutSizeMotion(controlGroup);
   watches content, `class`, `style`, `hidden`, `data-size`,
   `data-scale`, `data-density`, `data-compact`, `data-variant`, `data-surface`,
   `data-empty-state-variant` and `data-orientation`. `attributes` replaces the
-  attribute list. Use `rootAttributesOnly: true` to observe only
-  the root attributes, for example when a terminal expands independently of
-  streaming output. Keep the group small, use stable DOM nodes,
+  attribute list. With `rootAttributesOnly: true`, only matching attribute
+  changes on the root start motion. Newly inserted subtrees register their
+  targets before the next root change; removed targets release their fills.
+  Adding or removing content and streaming text do not restart other targets.
+  For example, attach once with `{ attributes: ['lang'], rootAttributesOnly: true }`
+  before loading cards, then update the root's `lang` and card copy together.
+  Keep the group small, use stable DOM nodes,
   and detach on unmount. New elements, viewport resizes, and native resize
   gestures do not animate. Explicit CSS `zoom` changes can use a `zoom`
   transition on the spatial role.

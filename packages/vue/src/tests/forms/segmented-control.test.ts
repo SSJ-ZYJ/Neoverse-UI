@@ -101,6 +101,38 @@ describe('UiSegmentedControl', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([['activity']]);
   });
 
+  it('reports the local radio once for icon and keyboard selection after reordering', async () => {
+    const items = options.map((option) => ({ ...option, icon: () => h('svg') }));
+    const other = mount(UiSegmentedControl, {
+      attachTo: document.body,
+      props: { options: items, variant: 'icon-label' },
+    });
+    const group = mount(UiSegmentedControl, {
+      attachTo: document.body,
+      props: { options: items, variant: 'icon-label' },
+    });
+    const overview = group.get('[aria-label="Overview"]');
+    const activity = group.get('[aria-label="Activity"]');
+    await group.setProps({ options: [...items].reverse() });
+    expect(group.findAll('button')[0]?.element).toBe(activity.element);
+    await activity.get('svg').trigger('click');
+    await activity.trigger('click');
+    await group.get('[aria-label="Details"]').trigger('click');
+    await activity.trigger('keydown', { key: 'ArrowRight' });
+    await group.setProps({ disabled: true });
+    await overview.trigger('keydown', { key: 'ArrowRight' });
+
+    const selections = group.emitted('option-select');
+    expect(selections?.map(([value]) => value)).toEqual(['activity', 'overview']);
+    expect(selections?.[0]?.[1]).toBe(activity.element);
+    expect(selections?.[1]?.[1]).toBe(overview.element);
+    expect(group.emitted('update:modelValue')).toEqual([['activity'], ['overview']]);
+    expect(other.emitted('option-select')).toBeUndefined();
+    expect(other.get('[aria-checked="true"]').text()).toBe('Overview');
+    group.unmount();
+    other.unmount();
+  });
+
   it('keeps controlled values authoritative until the parent updates them', async () => {
     const wrapper = mount(UiSegmentedControl, {
       props: { options, modelValue: 'overview' },

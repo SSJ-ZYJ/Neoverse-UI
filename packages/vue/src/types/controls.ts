@@ -137,8 +137,8 @@ export interface SegmentOption {
 
 export type SegmentedControlSize = 'sm';
 export type SegmentedControlShape = 'pill' | 'rounded';
-/** Select the presentation without changing the radio behavior */
-export type SegmentedControlVariant = 'text' | 'icon' | 'language';
+/** Use `icon-label` to show labels beside icons while the group has room */
+export type SegmentedControlVariant = 'text' | 'icon' | 'icon-label' | 'language';
 
 export interface SegmentedControlProps {
   options: readonly SegmentOption[];

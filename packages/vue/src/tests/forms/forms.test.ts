@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { h, nextTick } from 'vue';
+import { h, nextTick, ref } from 'vue';
 import UiCheckbox from '../../components/forms/UiCheckbox.vue';
 import UiField from '../../components/forms/UiField.vue';
 import UiInput from '../../components/forms/UiInput.vue';
@@ -38,6 +38,75 @@ describe('form controls', () => {
       wrapper.unmount();
     });
   }
+
+  it('keeps a change-only autofill as text and honors the next controlled value', async () => {
+    const onInput = vi.fn();
+    const onChange = vi.fn();
+    const wrapper = mount(UiInput, {
+      props: { modelValue: 12345 },
+      attrs: { autocomplete: 'one-time-code', inputmode: 'numeric', onInput, onChange },
+    });
+    const input = wrapper.get('input');
+    await input.trigger('change');
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+
+    input.element.value = '012345';
+    await input.trigger('change');
+    expect(wrapper.emitted('update:modelValue')).toEqual([['012345']]);
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledTimes(2);
+
+    await wrapper.setProps({ modelValue: '012345' });
+    await wrapper.setProps({ modelValue: '' });
+    expect(input.element.value).toBe('');
+    input.element.value = '012345';
+    await input.trigger('change');
+    expect(wrapper.emitted('update:modelValue')).toEqual([['012345'], ['012345']]);
+    wrapper.unmount();
+  });
+
+  it('keeps an autofilled code when the provider intercepts input before blur', async () => {
+    const model = ref('123456');
+    const wrapper = mount(
+      () =>
+        h(UiInput, {
+          modelValue: model.value,
+          'onUpdate:modelValue': (code: string) => {
+            model.value = code;
+          },
+        }),
+      { attachTo: document.body },
+    );
+    const editor = wrapper.get('input').element;
+    editor.focus();
+    editor.addEventListener('input', (event) => event.stopImmediatePropagation(), {
+      capture: true,
+    });
+    editor.value = '012345';
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    document.dispatchEvent(new Event('selectionchange'));
+    await nextTick();
+    editor.dispatchEvent(new Event('change'));
+    editor.blur();
+    await nextTick();
+    expect(model.value).toBe('012345');
+    expect(editor.value).toBe('012345');
+    wrapper.unmount();
+  });
+
+  it('does not report the same edit twice before the parent renders', () => {
+    const onChange = vi.fn();
+    const wrapper = mount(UiInput, { props: { modelValue: 'old' }, attrs: { onChange } });
+    const input = wrapper.get('input').element;
+    input.value = 'typed';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+    input.value = 'old';
+    input.dispatchEvent(new Event('change'));
+    expect(wrapper.emitted('update:modelValue')).toEqual([['typed'], ['old']]);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    wrapper.unmount();
+  });
 
   it('renders themed number steps while forwarding native attributes and localized labels', async () => {
     const wrapper = mount(UiInput, {

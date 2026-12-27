@@ -193,7 +193,12 @@ describe('server-rendered consumer markup', () => {
 
   test('a scrollable table retains its caption, cells and consumer attributes', () => {
     const host = render(
-      <UiTable caption="Runtime support" aria-label="Runtime support" className="consumer-table">
+      <UiTable
+        glassNesting="inherit"
+        caption="Runtime support"
+        aria-label="Runtime support"
+        className="consumer-table"
+      >
         <tbody>
           <tr>
             <td>Ready</td>
@@ -203,10 +208,38 @@ describe('server-rendered consumer markup', () => {
     );
     const table = host.querySelector('[data-ui-table-region] table.consumer-table');
     expect(table?.getAttribute('aria-label')).toBe('Runtime support');
+    expect(table?.getAttribute('data-neoverse-glass-nesting')).toBe('inherit');
+    expect(table?.hasAttribute('glassNesting')).toBe(false);
     expect(table?.querySelector('caption')?.textContent).toBe('Runtime support');
     expect(table?.querySelector('td')?.textContent).toBe('Ready');
     expect(table?.classList.contains('ui-table--striped')).toBe(true);
     expect(table?.classList.contains('ui-table--hoverable')).toBe(true);
+  });
+
+  test('stacked tables keep a single readable heading for each labeled action cell', () => {
+    const host = render(
+      <UiTable stacked caption="Members">
+        <thead>
+          <tr>
+            <th id="access" scope="col">
+              Access
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td headers="access" data-label="Access">
+              <button type="button">Review</button>
+            </td>
+          </tr>
+        </tbody>
+      </UiTable>,
+    );
+    const table = host.querySelector('table');
+    expect(table?.textContent).toBe('MembersAccessReview');
+    const header = table?.querySelector('th[scope="col"]');
+    expect(table?.querySelector('td')?.getAttribute('headers')).toBe(header?.id);
+    expect(table?.querySelector('button')?.disabled).toBe(false);
   });
 
   test('disclosures render open native details with a named summary', () => {

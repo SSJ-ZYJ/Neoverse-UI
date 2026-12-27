@@ -69,6 +69,7 @@ test('UiContextMenu renders menu rows, separators, headings and checkable state'
     <UiContextMenu
       open={false}
       ariaLabel="Page actions"
+      viewportInsets={{ bottom: 96 }}
       entries={[
         { type: 'heading', id: 'edit', label: 'Edit' },
         { id: 'copy', label: 'Copy', shortcut: 'Ctrl+C' },
@@ -80,6 +81,7 @@ test('UiContextMenu renders menu rows, separators, headings and checkable state'
   );
 
   // A context menu owns a nested submenu popover, so the runtime owns outside dismissal.
+  expect(html).not.toMatch(/viewportinsets|\[object Object\]/i);
   expect(html).toContain('popover="manual"');
   expect(html).toContain('role="menu"');
   expect(html).toContain('aria-label="Page actions"');

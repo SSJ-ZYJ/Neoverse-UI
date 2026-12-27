@@ -1,3 +1,4 @@
+import { formatFileSize } from '@neoverse-ui/tokens';
 import {
   type CarouselItem,
   type CarouselProps,
@@ -229,6 +230,23 @@ export const carousel = defineSpecimen<
     ),
 });
 
+const uploadMaxSize = 2 * 1024 * 1024;
+
+function uploadFormatter(locale: Locale): NonNullable<FileUploadProps['formatRejection']> {
+  return ({ reason, file, message }, { maxFiles }) => {
+    if (reason === 'count') {
+      return localize(
+        localized(`File limit: ${maxFiles}`, `最多选择 ${maxFiles} 个文件。`),
+        locale,
+      );
+    }
+    if (locale === 'en') return message;
+    return reason === 'size'
+      ? `${file.name} 超过大小上限 ${formatFileSize(uploadMaxSize)}。`
+      : `${file.name} 的文件类型不受支持。`;
+  };
+}
+
 /** Editable UiFileUpload specimen */
 export const fileUpload = defineSpecimen<
   Pick<FileUploadProps, 'multiple' | 'validation' | 'disabled' | 'readonly'>,
@@ -257,17 +275,24 @@ export const fileUpload = defineSpecimen<
           ...props,
           modelValue: state.items,
           accept: 'image/*,.md,.json,.pdf',
-          maxSize: 2 * 1024 * 1024,
-          maxFiles: 4,
+          maxSize: uploadMaxSize,
+          maxFiles: props.multiple ? 4 : 1,
+          rejectBatchOnOverflow: !props.multiple,
+          formatRejection: uploadFormatter(locale),
           label: localize(
             localized('Drop assets here or browse', '拖拽文件到此处或点击选择'),
             locale,
           ),
           description: localize(
-            localized(
-              'Accepts images, Markdown, JSON, or PDF up to 2 MB (max 4 files).',
-              '支持图片、Markdown、JSON 或 PDF，单文件不超过 2 MB（最多 4 个）。',
-            ),
+            props.multiple
+              ? localized(
+                  'Accepts images, Markdown, JSON, or PDF up to 2 MB (max 4 files).',
+                  '支持图片、Markdown、JSON 或 PDF，单文件不超过 2 MB（最多 4 个）。',
+                )
+              : localized(
+                  'Replace the selection with one image, Markdown, JSON, or PDF up to 2 MB.',
+                  '选择一个不超过 2 MB 的图片、Markdown、JSON 或 PDF 文件替换当前选择。',
+                ),
             locale,
           ),
           buttonLabel: localize(localized('Choose files', '选择文件'), locale),

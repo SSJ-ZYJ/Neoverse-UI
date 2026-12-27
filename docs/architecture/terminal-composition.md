@@ -113,6 +113,25 @@ To use an existing icon library, keep the segment data and override the segment 
 
 Here `icons` is a consumer-owned mapping from segment IDs to imported icon components. For an Iconify-based project, install `@iconify/vue` or `@iconify/react` in the consumer (not Neoverse-UI), import `Icon` and use an icon-name mapping such as `{ host: 'mdi:linux', path: 'mdi:folder-outline' }`. In the Vue slot render `<Icon :icon="iconNames[segment.id]" aria-hidden="true" />` when a mapping exists; in React use `<Icon icon={iconNames[segment.id]} aria-hidden="true" />` with the same guard. Supply local icon data when offline or server-rendered icons are required. Use the same rendering function for live prompts and recorded echoes. Both adapters export `detectTerminalEnvironment`, `resolveTerminalTitlebar`, `matchTerminalSegmentIcon`, `resolveTerminalSegmentIcon`, `terminalSegmentIconNames` and `terminalSegmentGlyphs`. Environment information is presentation-only; it does not identify the actual remote shell or grant capabilities.
 
+### Native editing and suggestions
+
+In Vue, bind `ref="prompt"` to `UiTerminalPrompt` and use `prompt.value?.focus()`
+to focus it. `prompt.value?.inputElement` gives you that instance's native
+`HTMLInputElement`, not a shared editor. The element reference clears to `null`
+on unmount. In React, pass a `ref` directly to the prompt to receive the input.
+
+Read `selectionStart` and `selectionEnd` from the current editor to copy a range.
+For a Vue paste action, call `setRangeText(text, start, end, 'end')` on the editable
+input, then dispatch a bubbling `input` event on it to update `v-model`, the caret
+and the suggestion. The consumer manages clipboard permissions and command rules.
+
+Set `busy` while a command runs. The same input keeps focus and its value, becomes
+read-only and exposes `aria-busy`. Use `label` or `aria-describedby` for the command
+status. A decorative spinner sits at the start of the editor, centered on the line,
+regardless of symbol width. Both carets and the suggestion disappear until `busy`
+clears. A separate `readonly` / `readOnly` setting remains in effect and does not
+show a spinner by itself.
+
 The optional `suggestion` prop is a full proposed value. The shared prompt displays only its
 matching suffix in muted italic text, without changing the input value. It appears only while
 focused at the end without a selection or IME composition, and is hidden for password,

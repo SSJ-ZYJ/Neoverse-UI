@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/vue/README.md -->
-<!-- Source-SHA256: f984d7ba27c82c3811449ce531c5a7c64dfffd0a19de72f69082ae1d07177d2e -->
+<!-- Source-SHA256: 8f88c30713733f8db42ba2ca3c14942d94e5ae70060de630df2a4c5769613d39 -->
 
 Neoverse-UI 设计系统的 Vue 3 组件，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.zh-CN.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
 
@@ -54,6 +54,8 @@ Vue 与 React 共享 CSS 优先的布局原语 `UiGrid`、`UiGridItem`、`UiStac
 ## 分段选择
 
 `UiSegmentedControl` 使用 `options`，包含 `value`、`label`、可选 `disabled` 与 `ariaLabel`。绑定 `v-model`，或使用 `defaultValue` 作为内部状态。ArrowLeft/ArrowRight 在启用选项间循环；Home/End 选择端点。`shape` 是一套完整几何契约：`pill` 时外框、选项与滑块都保持胶囊；`rounded` 时外框保持圆角矩形，并由同一外半径与内缩推导内部选项和滑块。禁止圆角矩形外框搭配胶囊选项/滑块、胶囊外框搭配圆角矩形选项，或只覆写其中一层圆角。承载分段控件的外部托盘同样采用该形状。
+
+设为 `variant="icon-label"` 后，空间充足时并排显示图标和文字。通过指针、键盘或拖动选择选项时，`@option-select` 收到选中的值和对应按钮。可用这个按钮作为主题揭示的起点，`v-model` 仍只接收选中值。
 
 ## 指标、里程碑与步骤
 

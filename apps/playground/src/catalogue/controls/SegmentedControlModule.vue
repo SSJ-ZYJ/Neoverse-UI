@@ -25,6 +25,10 @@ const segmentedOptions = computed<readonly SegmentOption[]>(() => [
   { value: 'activity', label: localize(copy.options.activity, props.locale) },
 ]);
 const themeOptions = computed(() => themeSegments(themeModes, props.locale));
+const paletteOptions = computed(() => themeSegments(['light', 'dark'], props.locale));
+function markOrigin(value: string, button: HTMLButtonElement) {
+  button.dataset.segmentedOrigin = value;
+}
 const languageOptions = computed(() => languageSegments(props.locale));
 const ariaOptions = computed<readonly SegmentOption[]>(() => [
   {
@@ -120,6 +124,15 @@ const qaCopy = {
       default-value="light"
       :aria-label="localize(appCopy.theme.label, props.locale)"
       :options="themeOptions"
+    />
+    <UiSegmentedControl
+      data-segmented-example="icon-label"
+      variant="icon-label"
+      default-value="dark"
+      stretch
+      :aria-label="localize(appCopy.theme.example, props.locale)"
+      :options="paletteOptions"
+      @option-select="markOrigin"
     />
   </StateRow>
   <StateRow :label="appCopy.language.label" :locale="props.locale">

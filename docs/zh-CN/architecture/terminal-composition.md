@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/terminal-composition.md)
 
 <!-- Source: docs/architecture/terminal-composition.md -->
-<!-- Source-SHA256: 523d27e87f95424e9eac2bacd30a883ba5f81aad75dbe1b68313123a88151868 -->
+<!-- Source-SHA256: 49a3aa57537c29bc2d78af15497cb10932e7ec1de6f6c5c9cac2e60d93f6ca25 -->
 
 Neoverse-UI 提供的是**终端展示**，不是 Shell 模拟器或命令运行时。提示行是文本行，不是表单字段表面：半透明极光玻璃留在外层 `UiTerminalSurface` 上；编辑器本身没有边框、填充、阴影或圆角盒子。
 
@@ -113,6 +113,14 @@ function submit(event: KeyboardEvent) {
 ```
 
 示例的 `icons` 是消费端维护的片段 ID 与图标组件映射。使用 Iconify 的项目可以在消费端安装 `@iconify/vue` 或 `@iconify/react`，导入 `Icon` 并维护如 `{ host: 'mdi:linux', path: 'mdi:folder-outline' }` 的图标名映射。Vue 插槽中在映射存在时渲染 `<Icon :icon="iconNames[segment.id]" aria-hidden="true" />`，React 中对应 `<Icon icon={iconNames[segment.id]} aria-hidden="true" />`。需要离线或服务端图标时提供本地图标数据。实时输入和历史回显应复用同一套渲染逻辑。两套适配器都导出 `detectTerminalEnvironment`、`resolveTerminalTitlebar`、`matchTerminalSegmentIcon`、`resolveTerminalSegmentIcon`、`terminalSegmentIconNames` 和 `terminalSegmentGlyphs`，环境识别只用于展示，不代表远端 Shell 的真实环境或授权。
+
+### 原生编辑与补全建议
+
+在 Vue 中，给 `UiTerminalPrompt` 绑定 `ref="prompt"` 后，调用 `prompt.value?.focus()` 即可聚焦。`prompt.value?.inputElement` 指向当前实例的原生 `HTMLInputElement`，不同提示行不共享编辑器。卸载时，元素引用会重置为 `null`。在 React 中，直接向提示行传入 `ref` 即可取得输入框。
+
+复制选区时，读取当前编辑器的 `selectionStart` 和 `selectionEnd`。在 Vue 中粘贴时，先在可编辑的输入框上调用 `setRangeText(text, start, end, 'end')`，再向该输入框派发可冒泡的 `input` 事件，以同步 `v-model`、光标和补全建议。剪贴板权限和命令规则由消费项目管理。
+
+命令运行时设置 `busy`。原输入框保留焦点和值，切换为只读并设置 `aria-busy`。用 `label` 或 `aria-describedby` 说明命令状态。装饰性加载指示器位于输入区起点，沿行中线居中，不受提示符宽度影响。等待期间隐藏原生光标、自绘光标和建议文字。清除 `busy` 后，单独设置的 `readonly` / `readOnly` 仍然生效，普通只读状态不显示加载指示器。
 
 可选 `suggestion` prop 是完整建议值。共享提示行只显示匹配的后缀，使用弱化斜体文本，不改变输入值。它仅在聚焦于末尾、没有选择或 IME 组合时出现，并在 password、只读与禁用输入中隐藏。覆盖层跟随原生横向滚动，并被排除在无障碍与文本选择之外。候选选择、关闭与接受键由消费项目负责。XCA 使用会话补全/历史与 ArrowRight 接受。
 

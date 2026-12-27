@@ -29,8 +29,7 @@
   }
 
   @media (pointer: coarse) {
-    /* Split the gaps between neighbours. Leave the outer edges and the
-       cross-axis at the full touch inset, including beside disabled items. */
+    /* Split gaps even beside disabled items. Each control bounds its outer edges. */
     .ui-tabs__list {
       --selection-hit-gap: var(--neoverse-tabs-list-gap);
     }

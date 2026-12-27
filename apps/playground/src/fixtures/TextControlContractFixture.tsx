@@ -1,9 +1,10 @@
-import { UiField, UiInput, UiSelect, UiTextarea } from '@neoverse-ui/react';
+import { UiDatePicker, UiField, UiInput, UiSelect, UiTextarea } from '@neoverse-ui/react';
 import { useState } from 'react';
 
 export function TextControlContractFixture() {
   const [text, setText] = useState('Initial');
   const [notes, setNotes] = useState('Initial notes');
+  const [dates, setDates] = useState({ start: '2026-03-01', end: '2026-03-08' });
   const [locked, setLocked] = useState<'none' | 'readonly' | 'disabled'>('none');
   const [hints, setHints] = useState(true);
   const [requests, setRequests] = useState(0);
@@ -80,6 +81,27 @@ export function TextControlContractFixture() {
           {notes}
         </output>
         <output data-select-requests>{requests}</output>
+        {Object.entries(dates).map(([key, date]) => (
+          <UiField
+            key={key}
+            controlId={`contract-${key}`}
+            label={`${key} date`}
+            description={hints ? 'Choose a date.' : undefined}
+            message={hints ? 'Review this date.' : undefined}
+            disabled={locked === 'disabled'}
+            validation="error"
+          >
+            {(attrs) => (
+              <UiDatePicker
+                {...attrs}
+                value={date}
+                onValueChange={(value) => setDates({ ...dates, [key]: value ?? '' })}
+                readOnly={locked === 'readonly'}
+                validation="error"
+              />
+            )}
+          </UiField>
+        ))}
       </form>
       <form data-text-uncontrolled-form className="grid gap-3">
         <UiInput name="nativeText" aria-label="Native text" defaultValue="Native input" />

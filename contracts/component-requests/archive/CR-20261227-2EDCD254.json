@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-2EDCD254",
+  "kind": "enhancement",
+  "target": "UiDatePicker",
+  "summary": "保留 UiField 传给日期触发按钮的控件 ID",
+  "expected": "让 UiField 的 controlAttrs 直接用于日期控件，外部 id 落到可聚焦的触发按钮，不与日历浮层 ID 混用。",
+  "acceptanceCriteria": [
+    "同一页两个日期字段分别点击标签，只激活对应的日期按钮；禁用或只读时不打开。",
+    "控件 ID 唯一，aria-controls 仍指向独立的日历，描述和错误提示的 aria-describedby 关联保留。",
+    "门户移除日期特判，不依赖额外的 DOM 查询来恢复标签关联。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/features/vibe-hall/ProjectField.vue",
+      "framework": "vue",
+      "scenario": "投稿表单第 44、61–78 行对日期单独撤掉 control-id 并传 aria-label。UiDatePicker.vue 的 forwardedAttrs 剔除 id，触发按钮未重新绑定，UiField 的 label[for] 无法指向它。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:14.346Z",
+  "updatedAt": "2026-12-27T08:08:39.383Z",
+  "resolution": "UiDatePicker forwards the field id to the calendar trigger; the controlled calendar has a distinct ID. Browser checks: tests/e2e/components/date-field.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: ProjectField.vue removed its date-specific label workaround. vibe-hall.spec.ts opened the release date via its field label."
+}

@@ -1,10 +1,10 @@
-import { animateAppearanceChange } from '@neoverse-ui/motion';
+import { animateAppearanceChange, type PageTransitionOrigin } from '@neoverse-ui/motion';
 import { type InjectionKey, nextTick, type Ref } from 'vue';
 import type { Locale } from '../content/playground-content';
 import type { ThemeMode } from './playground-types';
 
 export const appearanceControls: InjectionKey<{
-  setTheme: (value: ThemeMode, origin?: Element) => void;
+  setTheme: (value: ThemeMode, origin?: PageTransitionOrigin) => void;
   setLocale: (value: Locale) => void;
 }> = Symbol('playground-appearance');
 

@@ -1,3 +1,4 @@
+export { showContextSubmenu } from './anchored-overlay/context-menu.js';
 export {
   focusElement,
   installAnchoredPortalTabOrder,
@@ -8,6 +9,7 @@ export {
   trapModalTabKey,
 } from './anchored-overlay/focus-modality.js';
 export { hideAnchoredOverlay, showAnchoredOverlay } from './anchored-overlay/lifecycle.js';
+export { getOverlayPhase, waitForOverlayExit } from './anchored-overlay/overlay-exit.js';
 export { isOverlayOpen, supportsPopover } from './anchored-overlay/popover-state.js';
 export {
   positionAnchoredOverlay,
@@ -25,6 +27,7 @@ export type {
   OverlayPoint,
   OverlayRect,
   OverlayViewport,
+  OverlayViewportInsets,
   ResolveAnchoredPositionOptions,
 } from './anchored-overlay/types.js';
 export { focusCalendarChoice, navigateCalendarChoices } from './calendar-choice-focus.js';

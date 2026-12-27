@@ -153,6 +153,67 @@ function installBrowser() {
   return { browser, container, restore };
 }
 
+test('icon and keyboard selections identify the local radio once after reordering', async () => {
+  const { browser, container, restore } = installBrowser();
+  let root: Root | undefined;
+  const options = [
+    { value: 'a', label: 'Alpha', icon: <svg /> },
+    { value: 'b', label: 'Beta', disabled: true },
+    { value: 'c', label: 'Gamma', icon: <svg />, ariaLabel: 'Show Gamma' },
+  ];
+  const selections: [string, HTMLButtonElement][] = [];
+  const values: string[] = [];
+  const groups = (items: typeof options) => (
+    <>
+      <UiSegmentedControl options={options} variant="icon-label" />
+      <UiSegmentedControl
+        options={items}
+        variant="icon-label"
+        onOptionSelect={(value, button) => selections.push([value, button])}
+        onValueChange={(value) => values.push(value)}
+      />
+    </>
+  );
+
+  try {
+    container.innerHTML = renderToString(groups(options));
+    await act(async () => {
+      root = hydrateRoot(container as unknown as Element, groups(options));
+    });
+    const [other, group] = container.querySelectorAll('[role="radiogroup"]');
+    const alpha = group?.querySelector('button[aria-label="Alpha"]');
+    const gamma = group?.querySelector('button[aria-label="Show Gamma"]');
+    const icon = gamma?.querySelector('svg');
+    if (
+      !(alpha instanceof browser.HTMLButtonElement) ||
+      !(gamma instanceof browser.HTMLButtonElement) ||
+      !icon
+    ) {
+      throw new Error('Missing named options');
+    }
+    expect(group?.querySelector('button:disabled')?.textContent).toBe('Beta');
+    await act(async () => root?.render(groups([...options].reverse())));
+    expect(group?.querySelector('button')).toBe(gamma);
+    await act(async () => {
+      icon.dispatchEvent(new browser.MouseEvent('click', { bubbles: true }));
+    });
+    await act(async () => {
+      gamma.dispatchEvent(new browser.MouseEvent('click', { bubbles: true }));
+      gamma.dispatchEvent(
+        new browser.KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }),
+      );
+    });
+    expect(selections.map(([value]) => value)).toEqual(['c', 'a']);
+    expect(selections[0]?.[1]).toBe(gamma as unknown as HTMLButtonElement);
+    expect(selections[1]?.[1]).toBe(alpha as unknown as HTMLButtonElement);
+    expect(values).toEqual(['c', 'a']);
+    expect(other?.querySelector('[aria-checked="true"]')?.textContent).toBe('Alpha');
+    expect(browser.document.activeElement).toBe(alpha);
+  } finally {
+    await restore(root);
+  }
+});
+
 test('Dock foreground is addressable before and after hydration without fading the plate', async () => {
   const { container, restore } = installBrowser();
   let root: Root | undefined;

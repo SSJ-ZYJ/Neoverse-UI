@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { DOMWrapper, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import UiContextMenu from '../../components/overlays/UiContextMenu.vue';
@@ -162,6 +162,7 @@ describe('Overlay primitives', () => {
         autoFocus: true,
         ariaLabel: 'Page actions',
         point: { x: 20, y: 20 },
+        viewportInsets: { bottom: 96 },
         entries: [
           { id: 'copy', label: 'Copy' },
           {
@@ -178,8 +179,10 @@ describe('Overlay primitives', () => {
     await nextTick();
     await nextTick();
 
-    const rows = () => wrapper.findAll('.ui-context-menu__item');
+    const panel = new DOMWrapper(document.body).get('.ui-context-menu');
+    const rows = () => panel.findAll('.ui-context-menu__item');
     expect(rows()).toHaveLength(2);
+    expect(document.activeElement).toBe(rows()[0]?.element);
     const opener = rows()[1];
     expect(opener?.attributes('aria-haspopup')).toBe('menu');
     expect(opener?.attributes('aria-expanded')).toBe('false');
@@ -207,10 +210,54 @@ describe('Overlay primitives', () => {
     expect(childRows[0]?.getAttribute('aria-checked')).toBe('true');
     expect(childRows[1]?.getAttribute('role')).toBe('menuitemradio');
 
+    for (const row of [rows()[0]?.element, childRows[0]]) {
+      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
+      expect(row?.dispatchEvent(event)).toBe(false);
+    }
+    expect(wrapper.emitted('select')).toBeUndefined();
+    expect(wrapper.emitted('update:open')).toBeUndefined();
+
     childRows[1]?.click();
     await nextTick();
     expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({ id: 'theme:dark' });
     wrapper.unmount();
+  });
+
+  it('a non-focusing peer replaces a menu without returning focus to the old owner', async () => {
+    const owner = document.createElement('button');
+    document.body.append(owner);
+    const restore = vi.fn();
+    owner.addEventListener('focus', restore);
+    const props = {
+      open: true,
+      autoFocus: false,
+      ariaLabel: 'Actions',
+      point: { x: 24, y: 48 },
+      entries: [{ id: 'copy', label: 'Copy' }],
+    };
+    const first = mount(UiContextMenu, {
+      attachTo: document.body,
+      props: { ...props, focusReturn: owner },
+    });
+    await nextTick();
+    const row = first.get<HTMLButtonElement>('[role="menuitem"]').element;
+    row.focus();
+    expect(document.activeElement).toBe(row);
+
+    const peer = mount(UiContextMenu, { attachTo: document.body, props });
+    await nextTick();
+    try {
+      expect(first.emitted('update:open')).toEqual([[false]]);
+      expect(document.activeElement).not.toBe(row);
+      expect(restore).not.toHaveBeenCalled();
+      expect(peer.emitted('update:open')).toBeUndefined();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(peer.emitted('update:open')).toEqual([[false]]);
+      expect(first.emitted('update:open')).toEqual([[false]]);
+    } finally {
+      peer.unmount();
+      first.unmount();
+    }
   });
 
   it('opens a context menu at its pointer anchor and restores focus on Escape', async () => {

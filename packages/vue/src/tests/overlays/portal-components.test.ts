@@ -1,10 +1,44 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { createSSRApp, h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import UiAvatar from '../../components/display/UiAvatar.vue';
 import UiPagination from '../../components/navigation/UiPagination.vue';
 import UiTabs from '../../components/navigation/UiTabs.vue';
 
 describe('portal components', () => {
+  it('renders only real tab panels and connects each server-rendered tab set independently', async () => {
+    const options = [{ value: 'all', label: 'All' }] as const;
+    const root = document.createElement('div');
+    root.innerHTML = await renderToString(
+      createSSRApp({
+        render: () =>
+          h('main', [
+            h(UiTabs, { options, ariaLabel: 'Navigation' }),
+            h(UiTabs, {
+              ariaLabel: 'Activities',
+              options: [{ ...options[0], id: 'scope-all' }],
+              panelId: 'results',
+            }),
+            h(
+              'section',
+              { id: 'results', role: 'tabpanel', 'aria-labelledby': 'scope-all' },
+              'All',
+            ),
+            h(UiTabs, { options, ariaLabel: 'Members' }, () => 'Members'),
+          ]),
+      }),
+    );
+    const tabs = root.querySelectorAll('[role="tab"]');
+    expect(tabs[0]?.hasAttribute('aria-controls')).toBe(false);
+    expect(root.querySelectorAll('[role="tabpanel"]')).toHaveLength(2);
+    expect(new Set([...tabs].map((tab) => tab.id)).size).toBe(3);
+    for (const tab of [...tabs].slice(1)) {
+      const panel = root.querySelector(`[id="${tab.getAttribute('aria-controls')}"]`);
+      expect(panel?.getAttribute('aria-labelledby')).toBe(tab.id);
+    }
+  });
+
   it('Tabs uses tab semantics, skips disabled options and changes on arrow keys', async () => {
     const wrapper = mount(UiTabs, {
       attachTo: document.body,
@@ -48,6 +82,33 @@ describe('portal components', () => {
     });
     const icon = wrapper.get('.ui-avatar__icon');
     expect(icon.attributes('aria-hidden')).toBe('true');
+    wrapper.unmount();
+  });
+
+  it('readers can request only available adjacent pages until the count is known', async () => {
+    const wrapper = mount(UiPagination, {
+      props: {
+        page: 1,
+        ariaLabel: 'Results',
+        previousLabel: 'Back',
+        nextLabel: 'More',
+        formatPageLabel: (page) => `Batch ${page}`,
+      },
+    });
+    expect(wrapper.findAll('button:disabled')).toHaveLength(2);
+    await wrapper.setProps({ page: 7, hasNext: true });
+    expect(wrapper.get('[role="status"][aria-current="page"]').text()).toBe('Batch 7');
+    expect(wrapper.get('[aria-label="Back"]').attributes('disabled')).toBeDefined();
+    await wrapper.get('[aria-label="More"]').trigger('click');
+    expect(wrapper.emitted('update:page')).toEqual([[8]]);
+    expect(wrapper.get('[role="status"]').text()).toBe('Batch 7');
+    await wrapper.setProps({ page: 8, hasPrevious: true, hasNext: false });
+    await wrapper.get('[aria-label="Back"]').trigger('click');
+    expect(wrapper.emitted('update:page')).toEqual([[8], [7]]);
+    await wrapper.setProps({ totalPages: 12 });
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    await wrapper.get('[aria-label="Batch 12"]').trigger('click');
+    expect(wrapper.emitted('update:page')?.at(-1)).toEqual([12]);
     wrapper.unmount();
   });
 

@@ -5,13 +5,14 @@ import {
   UiDisclosure,
   UiDock,
   UiField,
+  UiPagination,
   UiPresence,
   UiSegmentedControl,
   UiSurface,
   UiTable,
 } from '@neoverse-ui/react';
 import { useState } from 'react';
-import { appCopy, type Locale, localize } from '../../content/playground-content';
+import { appCopy, type Locale, localize, packageBatch } from '../../content/playground-content';
 import type { ThemeMode } from '../../runtime/playground-types';
 import { createThemeOptions, type FixtureCopy } from './fixture-copy';
 
@@ -34,6 +35,9 @@ export default function DataAndNavigationSection({
   const [compactDock, setCompactDock] = useState(false);
   const [showTrailing, setShowTrailing] = useState(true);
   const [breadcrumbCurrent, setBreadcrumbCurrent] = useState(2);
+  const [packagePage, setPackagePage] = useState(1);
+  const [showRuntime, setShowRuntime] = useState(true);
+  const batch = packageBatch(locale, packagePage);
 
   const breadcrumbItems = [
     {
@@ -74,7 +78,7 @@ export default function DataAndNavigationSection({
       <UiSurface surface="glass-subtle" className="grid gap-4 rounded-card p-4">
         <h2 className="text-subtitle font-heading tracking-heading text-primary">{copy.data}</h2>
 
-        <UiTable caption={copy.table} data-react-adapter="UiTable">
+        <UiTable caption={copy.table} glassNesting="inherit" data-react-adapter="UiTable">
           <thead>
             <tr>
               <th scope="col">{copy.component}</th>
@@ -98,6 +102,45 @@ export default function DataAndNavigationSection({
             </tr>
           </tbody>
         </UiTable>
+
+        <UiTable stacked aria-label={batch.title} data-contract-rows="">
+          <thead>
+            <tr>
+              <th scope="col">{batch.packageLabel}</th>
+              {showRuntime && <th scope="col">{batch.runtimeLabel}</th>}
+              <th scope="col">{batch.statusLabel}</th>
+              <th scope="col">{batch.actionLabel}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label={batch.packageLabel}>{batch.name}</td>
+              {showRuntime && <td data-label={batch.runtimeLabel}>{batch.runtime}</td>}
+              <td data-label={batch.statusLabel}>{batch.ready}</td>
+              <td data-table-action="" data-label={batch.actionLabel}>
+                <UiButton
+                  size="sm"
+                  variant="secondary"
+                  aria-pressed={showRuntime}
+                  onClick={() => setShowRuntime((visible) => !visible)}
+                >
+                  {batch.toggle}
+                </UiButton>
+              </td>
+            </tr>
+          </tbody>
+        </UiTable>
+        <UiPagination
+          page={packagePage}
+          ariaLabel={batch.title}
+          previousLabel={batch.previous}
+          nextLabel={batch.next}
+          hasPrevious={batch.hasPrevious}
+          hasNext={batch.hasNext}
+          formatPageLabel={batch.formatPageLabel}
+          onPageChange={setPackagePage}
+          data-contract-cursor=""
+        />
 
         <UiDisclosure summary={copy.disclosure} data-react-adapter="UiDisclosure">
           <p className="text-body-sm text-secondary">{copy.disclosureBody}</p>
@@ -211,6 +254,17 @@ export default function DataAndNavigationSection({
             data-react-theme-control
           />
         </UiField>
+        <UiSegmentedControl
+          data-segmented-example="icon-label"
+          variant="icon-label"
+          defaultValue="dark"
+          stretch
+          ariaLabel={localize(appCopy.theme.example, locale)}
+          options={themeOptions.filter(({ value }) => value !== 'system')}
+          onOptionSelect={(value, button) => {
+            button.dataset.segmentedOrigin = value;
+          }}
+        />
       </UiSurface>
     </>
   );

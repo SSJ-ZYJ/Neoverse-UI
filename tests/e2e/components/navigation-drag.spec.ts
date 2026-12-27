@@ -169,6 +169,64 @@ for (const [adapter, path, selector] of [
     '[data-react-adapter="UiSidebar"] .ui-sidebar__nav',
   ],
 ] as const) {
+  test(`${adapter} Sidebar reveals deep links and group changes without moving focus or the page`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(path.replace('?', '?sidebar=audit&'));
+    const track = page.locator(selector);
+    const plate = track.locator('.ui-navigation-selection');
+    const current = track.locator('a[aria-current]');
+    const toggle = track.locator('..').getByRole('button', { expanded: true });
+    await expect(plate).toHaveAttribute('data-ready', 'true');
+    await expect(current).toHaveAttribute('href', /sidebar=audit/);
+    await page.evaluate(() => document.fonts.ready);
+    const visible = async () => {
+      await expectSelectionOn(plate, current, 'y');
+      await expect
+        .poll(() =>
+          track.evaluate((node) => {
+            const bounds = node.getBoundingClientRect();
+            const row = node.querySelector('a[aria-current]')?.getBoundingClientRect();
+            const marker = node.querySelector('.ui-navigation-selection')?.getBoundingClientRect();
+            if (!row || !marker) return Infinity;
+            return Math.max(
+              bounds.top - Math.min(row.top, marker.top),
+              Math.max(row.bottom, marker.bottom) - bounds.bottom,
+            );
+          }),
+        )
+        .toBeLessThanOrEqual(1);
+    };
+    await visible();
+    const start = await track.evaluate((node) => node.scrollTop);
+    expect(start).toBeGreaterThan(0);
+    const scroll = await toggle.evaluate((button) => {
+      button.focus({ preventScroll: true });
+      return window.scrollY;
+    });
+    await track.locator('..').evaluate((sidebar) => {
+      sidebar.style.blockSize = '230px';
+    });
+    await visible();
+    expect(await track.evaluate((node) => node.scrollTop)).toBeGreaterThan(start);
+    for (const link of [track.getByRole('link').first(), track.getByRole('link').last()]) {
+      await link.dispatchEvent('click');
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      await visible();
+      await expect(toggle).toBeFocused();
+    }
+    for (const expanded of [false, true]) {
+      await track.evaluate((node) => {
+        node.scrollTop = 0;
+      });
+      await page.keyboard.press('Enter');
+      await expect(track.locator('..').getByRole('button', { expanded })).toBeFocused();
+      await visible();
+    }
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+  });
+
   test(`${adapter} Sidebar drags between links without crossing into another group`, async ({
     page,
     hasTouch,

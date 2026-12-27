@@ -1,7 +1,7 @@
 import { compositionModuleCopy } from './composition-scenes-copy';
 import { controlsModuleCopy } from './controls-copy';
 import { foundationsModuleCopy } from './foundations-copy';
-import { localized } from './locale';
+import { type Locale, localized } from './locale';
 import { tokenCopy, workspaceModuleCopy } from './workspace-copy';
 
 export {
@@ -22,6 +22,50 @@ export const tabsVariantOptions = [
   { value: 'pill', label: localized('Pill', '胶囊') },
   { value: 'card', label: localized('Card', '卡片式') },
 ] as const;
+
+const activityScopes = [
+  { value: 'all', label: localized('All', '全部活动'), count: 12 },
+  { value: 'upcoming', label: localized('Upcoming', '近期活动'), count: 3 },
+  { value: 'ongoing', label: localized('Ongoing', '正在进行'), count: 2 },
+  { value: 'past', label: localized('Past', '历史活动'), count: 7 },
+];
+
+/** Build the same localized, externally labelled results example in both galleries */
+export function activityTabOptions(locale: Locale, panelId: string) {
+  return activityScopes.map(({ value, label, count }) => ({
+    value,
+    label: label[locale],
+    id: `${panelId}-${value}`,
+    summary: locale === 'zh' ? `${count} 场活动` : `${count} activities`,
+  }));
+}
+
+const packages = [
+  { name: '@neoverse-ui/vue', runtime: 'Vue 3.5+' },
+  { name: '@neoverse-ui/react', runtime: 'React 19' },
+  { name: '@neoverse-ui/tailwind', runtime: 'Tailwind CSS 4' },
+] as const;
+
+/** One result at a time, with a caller-controlled optional column. */
+export function packageBatch(locale: Locale, page: number) {
+  const item = packages[page - 1];
+  if (!item) throw new RangeError(`Unknown package page: ${page}`);
+  return {
+    ...item,
+    title: localized('Package compatibility', '包兼容性')[locale],
+    packageLabel: localized('Package', '包')[locale],
+    runtimeLabel: localized('Runtime', '运行时')[locale],
+    statusLabel: localized('Status', '状态')[locale],
+    ready: localized('Ready', '可用')[locale],
+    actionLabel: localized('Columns', '列')[locale],
+    toggle: localized('Toggle runtime', '切换运行时列')[locale],
+    previous: localized('Previous package', '上一个包')[locale],
+    next: localized('Next package', '下一个包')[locale],
+    formatPageLabel: (value: number) => (locale === 'zh' ? `第 ${value} 页` : `Page ${value}`),
+    hasPrevious: page > 1,
+    hasNext: page < packages.length,
+  };
+}
 
 export const adapterPackageNames = {
   vue: '@neoverse-ui/vue',
@@ -73,6 +117,7 @@ export const appCopy = {
   },
   theme: {
     label: localized('Playground theme', '实验室主题'),
+    example: localized('Palette example', '配色示例'),
     options: {
       system: localized('System', '跟随系统'),
       light: localized('Light', '浅色'),

@@ -6,11 +6,11 @@ import {
   installFocusModality,
   isOverlayOpen,
   type OverlayPoint,
-  openOverlayWithMotion,
-  resolveOverlayViewportLayoutBounds,
+  type OverlayViewportInsets,
+  positionAnchoredOverlay,
   showAnchoredOverlay,
+  showContextSubmenu,
   stopOverlayTracking,
-  supportsPopover,
 } from '@neoverse-ui/overlay-runtime';
 import {
   type KeyboardEvent,
@@ -28,13 +28,11 @@ import {
   type UiContextMenuItem,
 } from './context-menu-types.js';
 
-// Overlap enough for the submenu surface to cover the parent's CSS rim.
-const SUBMENU_EDGE_OVERLAP = 4;
-
 interface UseContextMenuOptions {
   entries: readonly UiContextMenuEntry[];
   open: boolean;
   point: OverlayPoint | undefined;
+  viewportInsets: OverlayViewportInsets | undefined;
   focusReturn: HTMLElement | null | undefined;
   autoFocus: boolean;
   onOpenChange: ((open: boolean) => void) | undefined;
@@ -46,6 +44,7 @@ export function useContextMenu({
   entries,
   open,
   point,
+  viewportInsets,
   focusReturn,
   autoFocus,
   onOpenChange,
@@ -58,6 +57,13 @@ export function useContextMenu({
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
   useEffect(() => setPortalHost(document.body), []);
   const restoreTarget = useRef<HTMLElement | null>(null);
+  const contextMenu = useRef({ viewportInsets });
+  const requestOpen = useRef(onOpenChange);
+  const x = point?.x;
+  const y = point?.y;
+  useLayoutEffect(() => {
+    requestOpen.current = onOpenChange;
+  }, [onOpenChange]);
   const ignoreNativeClose = useRef(false);
   const lastPoint = useRef<OverlayPoint | undefined>(undefined);
   const panelId = useId();
@@ -70,26 +76,6 @@ export function useContextMenu({
   // Pointer movement and click can arrive before React commits the next render.
   const submenuEntryId = useRef<string | null>(null);
   const pendingSubmenu = useRef<{ opener: HTMLElement; moveFocus: boolean } | null>(null);
-
-  const resolveOptions = useCallback((): AnchoredOverlayOptions | undefined => {
-    const overlay = panelRef.current;
-    if (overlay === null) return undefined;
-
-    return {
-      ...(point === undefined ? {} : { point }),
-      ...(focusReturn === undefined || focusReturn === null ? {} : { focusReturn }),
-      previousFocus: () => restoreTarget.current,
-      overlay,
-      gapVariable: '--neoverse-overlay-gap',
-      leftVariable: '--neoverse-overlay-left',
-      topVariable: '--neoverse-overlay-top',
-      placement: 'auto',
-      fallbackOpenClass: 'ui-overlay-panel--fallback-open',
-      manual: true,
-      containedElements: () => [submenuRef.current],
-      onDismiss: () => onOpenChange?.(false),
-    };
-  }, [focusReturn, onOpenChange, point]);
 
   const rowsOf = useCallback(
     (root: HTMLElement | null) =>
@@ -111,11 +97,42 @@ export function useContextMenu({
     hideAnchoredOverlay({ overlay: submenu, fallbackOpenClass: 'ui-context-menu__submenu--open' });
   }, []);
 
+  const resolveOptions = useCallback((): AnchoredOverlayOptions | undefined => {
+    const overlay = panelRef.current;
+    if (overlay === null) return undefined;
+
+    return {
+      ...(x === undefined || y === undefined ? {} : { point: { x, y } }),
+      ...(focusReturn === undefined || focusReturn === null ? {} : { focusReturn }),
+      previousFocus: () => restoreTarget.current,
+      contextMenu: contextMenu.current,
+      overlay,
+      gapVariable: '--neoverse-overlay-gap',
+      leftVariable: '--neoverse-overlay-left',
+      topVariable: '--neoverse-overlay-top',
+      placement: 'auto',
+      fallbackOpenClass: 'ui-overlay-panel--fallback-open',
+      manual: true,
+      containedElements: () => [submenuRef.current],
+      onDismiss: () => {
+        closeSubmenuPopover();
+        requestOpen.current?.(false);
+      },
+    };
+  }, [closeSubmenuPopover, focusReturn, x, y]);
+
+  useLayoutEffect(() => {
+    if (contextMenu.current.viewportInsets === viewportInsets) return;
+    contextMenu.current.viewportInsets = viewportInsets;
+    const options = resolveOptions();
+    if (open && options) positionAnchoredOverlay(options);
+  }, [open, resolveOptions, viewportInsets]);
+
   const enterSubmenu = useCallback(
     (item: UiContextMenuItem, opener: HTMLElement, moveFocus = true) => {
       if (item.disabled || !item.children?.length) return;
       if (submenuEntryId.current === item.id) {
-        if (moveFocus) focusElement(rowsOf(submenuRef.current)[0], { preventScroll: true });
+        if (moveFocus) focusElement(rowsOf(submenuRef.current)[0], { preventScroll: false });
         return;
       }
       submenuEntryId.current = item.id;
@@ -137,7 +154,7 @@ export function useContextMenu({
     return bridgePortalMaterialScope(panel, submenu);
   }, [submenuState]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (openSubmenu === null) return;
     const pending = pendingSubmenu.current;
     const panel = panelRef.current;
@@ -145,53 +162,9 @@ export function useContextMenu({
     if (pending === null || panel === null || submenu === null) return;
     pendingSubmenu.current = null;
 
-    const placeSubmenu = () => {
-      if (!panel.isConnected || !submenu.isConnected || !pending.opener.isConnected) return;
-      const { left: panelLeft, right: panelRight } = resolveOverlayViewportLayoutBounds(panel);
-      const openerRect = pending.opener.getBoundingClientRect();
-      const margin = 8;
-      const width = submenu.offsetWidth;
-      const height = submenu.offsetHeight;
-      const toStart = panelRight + width > window.innerWidth - margin;
-      const paddingTop = Number.parseFloat(getComputedStyle(submenu).paddingTop) || 0;
-      submenu.style.setProperty(
-        '--neoverse-overlay-left',
-        `${toStart ? panelLeft - width + SUBMENU_EDGE_OVERLAP : panelRight - SUBMENU_EDGE_OVERLAP}px`,
-      );
-      submenu.style.setProperty(
-        '--neoverse-overlay-top',
-        `${Math.min(
-          Math.max(margin, openerRect.top - paddingTop),
-          Math.max(margin, window.innerHeight - height - margin),
-        )}px`,
-      );
-    };
-    openOverlayWithMotion(
-      submenu,
-      pending.opener,
-      () => {
-        if (supportsPopover(submenu)) {
-          if (!submenu.matches(':popover-open')) submenu.showPopover();
-        } else {
-          submenu.classList.add('ui-context-menu__submenu--open');
-        }
-        placeSubmenu();
-      },
-      true,
-    );
-    if (pending.moveFocus) focusElement(rowsOf(submenu)[0], { preventScroll: true });
-    const positionObserver = new MutationObserver(placeSubmenu);
-    positionObserver.observe(panel, { attributes: true, attributeFilter: ['style'] });
-    const resizeObserver = new ResizeObserver(placeSubmenu);
-    resizeObserver.observe(panel);
-    window.addEventListener('scroll', placeSubmenu, true);
-    window.addEventListener('resize', placeSubmenu);
-    return () => {
-      positionObserver.disconnect();
-      resizeObserver.disconnect();
-      window.removeEventListener('scroll', placeSubmenu, true);
-      window.removeEventListener('resize', placeSubmenu);
-    };
+    showContextSubmenu(panel, submenu, pending.opener, contextMenu.current);
+    if (pending.moveFocus) focusElement(rowsOf(submenu)[0], { preventScroll: false });
+    return () => stopOverlayTracking(submenu);
   }, [openSubmenu, rowsOf]);
 
   const onItemPointerMove = (item: UiContextMenuItem, target: HTMLButtonElement) => {
@@ -208,12 +181,14 @@ export function useContextMenu({
     const openerId = openSubmenu?.id;
     closeSubmenuPopover();
     requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      if (!panel || !isOverlayOpen(panel, 'ui-overlay-panel--fallback-open')) return;
       const row = enabledItems().find((element) => element.dataset.entryId === openerId);
-      focusElement(row ?? enabledItems()[0]);
+      focusElement(row ?? enabledItems()[0], { preventScroll: false });
     });
   }, [closeSubmenuPopover, enabledItems, openSubmenu]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const options = portalHost === null ? undefined : resolveOptions();
     if (options === undefined) return;
     if (open) {
@@ -231,13 +206,9 @@ export function useContextMenu({
         'data-neoverse-motion-origin',
         side === 'top' ? 'bottom' : 'top',
       );
-      if (!opening || !autoFocus) return;
-      const frame = requestAnimationFrame(() => {
-        if (isOverlayOpen(options.overlay, 'ui-overlay-panel--fallback-open')) {
-          focusElement(enabledItems()[0], { preventScroll: true });
-        }
-      });
-      return () => cancelAnimationFrame(frame);
+      // A later frame could steal focus back from a row or submenu entered immediately.
+      if (opening && autoFocus) focusElement(enabledItems()[0], { preventScroll: false });
+      return () => stopOverlayTracking(options.overlay);
     }
     if (isOverlayOpen(options.overlay, 'ui-overlay-panel--fallback-open')) {
       ignoreNativeClose.current = true;
@@ -303,11 +274,19 @@ export function useContextMenu({
       const panel = panelRef.current;
       if (panel === null) return;
       const target = event.target;
-      if (target instanceof Node && panel.contains(target)) return;
+      if (
+        target instanceof Node &&
+        (panel.contains(target) || submenuRef.current?.contains(target))
+      ) {
+        return;
+      }
       const rows = openSubmenu === null ? enabledItems() : rowsOf(submenuRef.current);
       if (rows.length === 0) return;
       event.preventDefault();
-      focusElement(event.key === 'ArrowDown' ? rows[0] : rows.at(-1), { modality: 'keyboard' });
+      focusElement(event.key === 'ArrowDown' ? rows[0] : rows.at(-1), {
+        modality: 'keyboard',
+        preventScroll: false,
+      });
     };
     document.addEventListener('keydown', onDocumentKeyDown);
     return () => document.removeEventListener('keydown', onDocumentKeyDown);
@@ -322,6 +301,7 @@ export function useContextMenu({
       event.preventDefault();
       focusElement(event.key === 'ArrowDown' ? menuItems[0] : menuItems.at(-1), {
         modality: 'keyboard',
+        preventScroll: false,
       });
       return;
     }
@@ -351,6 +331,7 @@ export function useContextMenu({
       const direction = event.key === 'ArrowDown' ? 1 : -1;
       focusElement(menuItems[(index + direction + menuItems.length) % menuItems.length], {
         modality: 'keyboard',
+        preventScroll: false,
       });
       return;
     }
@@ -359,6 +340,7 @@ export function useContextMenu({
       event.preventDefault();
       focusElement(event.key === 'Home' ? menuItems[0] : menuItems.at(-1), {
         modality: 'keyboard',
+        preventScroll: false,
       });
     }
   };

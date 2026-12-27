@@ -132,6 +132,7 @@ const localizedSegments = { en: segmentOptions('en'), zh: segmentOptions('zh') }
 const segmentVariantOptions = [
   { value: 'text', label: localized('Text', '文字') },
   { value: 'icon', label: localized('Icons', '图标') },
+  { value: 'icon-label', label: localized('Icons and labels', '图标与文字') },
   { value: 'language', label: localized('Language', '语言') },
 ] as const;
 const segmentThemes = themeModes.map((value) => ({
@@ -186,10 +187,10 @@ export const segmented = defineSpecimen<
     key === 'modelValue'
       ? variant === 'text'
       : key === 'theme'
-        ? variant === 'icon'
+        ? variant === 'icon' || variant === 'icon-label'
         : variant === 'language',
   render: ({ props, state, setState, locale }) => {
-    if (props.variant === 'icon') {
+    if (props.variant === 'icon' || props.variant === 'icon-label') {
       return h(UiSegmentedControl, {
         ...props,
         ariaLabel: localize(appCopy.theme.label, locale),

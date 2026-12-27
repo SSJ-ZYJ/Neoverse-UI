@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-7BEE91F5",
+  "kind": "enhancement",
+  "target": "UiSegmentedControl",
+  "summary": "分段选项支持图标和文字并排，窄容器能只保留图标",
+  "expected": "支持通过公开接口同时显示 option.icon 和 option.label，在空间不足时按容器宽度隐藏文字，保留选项可访问名称和 stretch 等宽布局。无需消费项目改写内部图标、标签尺寸。",
+  "acceptanceCriteria": [
+    "Vue 与 React 同时支持图标加文字和仅图标展示，不需要把文字拼入 icon 插槽",
+    "容器变窄或字体放大至 200% 时文字可收起，图标居中，选项名称和键盘操作不变",
+    "stretch 模式下切换语言、宽度和选中项时滑块与实际选项对齐，无首帧跳动"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse-Blog",
+      "location": "src/components/Appearance.tsx",
+      "framework": "react",
+      "scenario": "外观菜单的材质项需要同时显示雪花或水滴及本地化名称；窄屏放大时只展示图标。目前必须把文字放入 icon 并覆盖内部 .ui-segmented-control__icon 宽度。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:36:43.950Z",
+  "updatedAt": "2026-12-27T08:08:41.012Z",
+  "resolution": "UiSegmentedControl variant=\"icon-label\" pairs text and icons and collapses labels by available space without losing accessible names. Browser checks: tests/e2e/components/segmented-control.spec.ts. Consumer validation with locally built packages in isolated Neoverse-Blog production builds: Neoverse-Blog Appearance.tsx removed its icon-slot label workaround. Checked material choices at normal and enlarged text with keyboard navigation."
+}

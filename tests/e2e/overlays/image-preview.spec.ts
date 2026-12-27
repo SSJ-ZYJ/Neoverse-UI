@@ -19,9 +19,173 @@ async function imagePreview(page: Page, url: string, reducedMotion: 'no-preferen
   return { trigger, dialog, image, zoom, close };
 }
 
+const occluder = 'data-neoverse-glass-occluder';
+
+async function coldPreview(page: Page, url: string) {
+  const response = Promise.withResolvers<boolean>();
+  await page.route('**/*?preview-full', async (route) => {
+    if (await response.promise) await route.continue();
+    else await route.abort();
+  });
+  const preview = await imagePreview(
+    page,
+    url.replace('?', '?preview-fixture=1&'),
+    'no-preference',
+  );
+  await preview.trigger.click();
+  await expect(preview.dialog).toBeVisible();
+  const stage = preview.dialog.getByRole('application');
+  await expect(stage).toHaveAttribute('aria-busy', 'true');
+  return { ...preview, stage, release: response.resolve };
+}
+
+async function observeGlassMasks(page: Page) {
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype;
+    const { clear, getUniformLocation, uniform4fv } = gl;
+    const masks = new WeakSet<WebGLUniformLocation>();
+    const state = window as Window & { previewCovered?: boolean };
+    gl.getUniformLocation = function (program, name) {
+      const location = getUniformLocation.call(this, program, name);
+      if (location && name === 'u_occluders') masks.add(location);
+      return location;
+    };
+    gl.clear = function (mask) {
+      state.previewCovered = false;
+      clear.call(this, mask);
+    };
+    gl.uniform4fv = function (location, values, ...rest) {
+      if (
+        location &&
+        masks.has(location) &&
+        values instanceof Float32Array &&
+        Math.abs(values[0] ?? Infinity) < 1 &&
+        Math.abs(values[1] ?? Infinity) < 1 &&
+        Math.abs((values[2] ?? 0) - innerWidth) < 1 &&
+        Math.abs((values[3] ?? 0) - innerHeight) < 1
+      ) {
+        state.previewCovered = true;
+      }
+      uniform4fv.call(this, location, values, ...rest);
+    };
+  });
+  return () =>
+    page.evaluate(() => (window as Window & { previewCovered?: boolean }).previewCovered);
+}
+
 for (const adapter of adapters) {
   const url =
     adapter.name === 'Vue' ? '/?theme=light&lang=en#overlays-image-preview' : adapter.url('light');
+
+  test(`${adapter.name}: a delayed photo opens from the visible thumbnail and zoom interrupts its flight`, async ({
+    page,
+  }) => {
+    const { trigger, dialog, image, zoom, close, stage, release } = await coldPreview(page, url);
+    const origin = trigger.locator('img');
+    await expect(dialog).toHaveAttribute(occluder, 'topmost');
+    await expect(origin).toHaveCSS('opacity', '1');
+    await expect(close).toBeEnabled();
+    await dialog.locator('img').evaluate((element) => {
+      const animate = element.animate.bind(element);
+      element.animate = (...args) => {
+        const animation = animate(...args);
+        animation.pause();
+        animation.currentTime = 0;
+        return animation;
+      };
+    });
+    const thumb = await origin.boundingBox();
+    release(true);
+    await expect(stage).not.toHaveAttribute('aria-busy', 'true');
+    await expect(origin).toHaveCSS('opacity', '0');
+    const photo = await image.boundingBox();
+    if (!photo || !thumb) throw new Error('The live photo and its thumbnail must have bounds');
+    expect(Math.abs(photo.width - thumb.width)).toBeLessThan(2);
+    expect(Math.abs(photo.x - thumb.x)).toBeLessThan(2);
+    expect(Math.abs(photo.y + photo.height / 2 - thumb.y - thumb.height / 2)).toBeLessThan(2);
+    await zoom.click();
+    await expect(image).toHaveCSS('transform', 'matrix(1.5, 0, 0, 1.5, 0, 0)');
+    await close.click();
+    await expect(dialog).toHaveAttribute('data-neoverse-closing', '');
+    await expect(dialog).toHaveAttribute(occluder, 'topmost');
+    await image.evaluate((element) => {
+      for (const motion of element.getAnimations()) motion.finish();
+    });
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(origin).toHaveCSS('opacity', '1');
+  });
+
+  for (const action of ['close', 'switch', 'unmount', 'error']) {
+    test(`${adapter.name}: a delayed image cannot take over the preview after ${action} @desktop-baseline`, async ({
+      page,
+    }) => {
+      const { dialog, trigger, image, stage, close, release } = await coldPreview(page, url);
+      const pending = await dialog.locator('img').evaluateHandle((element) => element);
+      if (action === 'error') {
+        release(false);
+        await expect(stage).not.toHaveAttribute('aria-busy', 'true');
+        await expect(dialog).toHaveAttribute(occluder, 'topmost');
+        await expect(trigger.locator('img')).toHaveCSS('opacity', '1');
+        await close.click();
+      } else if (action === 'close') {
+        await page.keyboard.press('Escape');
+      } else {
+        // An owner update can replace the source or remove the modal while the page is inert.
+        const command = action === 'switch' ? 'switch' : 'remove';
+        await page.locator(`[data-contract-image-preview-${command}]`).dispatchEvent('click');
+        if (action === 'switch') {
+          await expect(trigger.locator('img')).toHaveCSS('opacity', '0');
+          await expect(image).not.toHaveAttribute('src', /preview-full/);
+        } else {
+          await expect(dialog).toHaveCount(0);
+        }
+      }
+      if (action !== 'switch') await expect(dialog).toBeHidden();
+      if (action !== 'error') {
+        release(true);
+        await pending.evaluate((element) => element.dispatchEvent(new Event('load')));
+      }
+      if (action === 'switch') {
+        await expect(image).not.toHaveAttribute('src', /preview-full/);
+        await expect(dialog).toHaveAttribute(occluder, 'topmost');
+        await close.click();
+      }
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+      await expect(trigger.locator('img')).toHaveCSS('opacity', '1');
+      await expect(page.locator(`dialog.ui-image-preview[${occluder}]`)).toHaveCount(0);
+    });
+  }
+
+  test(`${adapter.name}: the preview shields page rims but retains its local toolbar edge @chromium-materials @desktop-baseline`, async ({
+    page,
+  }) => {
+    const covered = await observeGlassMasks(page);
+    const { dialog, trigger, zoom, close } = await imagePreview(
+      page,
+      url.replace('?', '?preview-fixture=1&'),
+      'no-preference',
+    );
+    await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+    await trigger.scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-contract-image-preview-header]')).toBeVisible();
+    await expect(page.locator('[data-contract-image-preview-card]')).toBeInViewport();
+    await expect.poll(covered).toBe(false);
+    await trigger.click();
+    await expect.poll(covered).toBe(true);
+    const toolbar = dialog.locator('.ui-image-preview__toolbar');
+    await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(/);
+    expect(await toolbar.evaluate((node) => getComputedStyle(node, '::before').display)).toBe(
+      'block',
+    );
+    await zoom.click();
+    await expect(dialog.locator('.ui-image-preview__zoom')).toHaveText('150%');
+    expect(await covered()).toBe(true);
+    await close.click();
+    await expect(dialog).toBeHidden();
+    await expect.poll(covered).toBe(false);
+  });
 
   test(`${adapter.name}: image preview eases in, zooms with press feedback, and eases out`, async ({
     page,
@@ -104,6 +268,7 @@ for (const adapter of adapters) {
       'no-preference',
     );
     const origin = trigger.locator('img');
+    await expect(dialog).not.toHaveAttribute(occluder, 'topmost');
     const measured = await origin.evaluateHandle((element) => {
       const result: { opening?: DOMRect; closing?: DOMRect; origin: Element } = {
         origin: element,
@@ -174,6 +339,7 @@ for (const adapter of adapters) {
     await zoom.click();
     await expect(image).toHaveCSS('transform', 'matrix(1.5, 0, 0, 1.5, 0, 0)');
     await close.click();
+    await expect(dialog).toHaveAttribute(occluder, 'topmost');
     const closingStart = await sample('start');
     const closingFinish = await sample('finish');
     expect(closingStart.width).toBeGreaterThan(finish.width);
@@ -288,8 +454,14 @@ for (const adapter of adapters) {
     });
     await close.click();
     await expect(dialog).toHaveAttribute('data-neoverse-closing', '');
+    await trigger.dispatchEvent('click');
+    await expect(dialog).not.toHaveAttribute('data-neoverse-closing', '');
+    await expect(dialog).toHaveAttribute(occluder, 'topmost');
+    await close.click();
+    await expect(dialog).toHaveAttribute('data-neoverse-closing', '');
     await page.setViewportSize({ width: 480, height: 720 });
     await expect(dialog).toBeHidden();
+    await expect(dialog).not.toHaveAttribute(occluder, 'topmost');
     await expect(root).toHaveCSS('overflow-y', overflow);
 
     await page.emulateMedia({ reducedMotion: 'reduce' });

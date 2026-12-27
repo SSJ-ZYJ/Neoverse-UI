@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-D4ADB7DB",
+  "kind": "enhancement",
+  "target": "UiNumberInput",
+  "summary": "提供能保留无效原文并通知表单的严格数字草稿模式",
+  "expected": "允许表单选择保留原文、取得草稿及有效状态，未通过约束时可阻止提交，不因失焦静默改值。具体范围和允许的数字写法由使用方决定。",
+  "acceptanceCriteria": [
+    "参照 tests/e2e/site/activities.spec.ts，初值 30，按消费方的 8 至 120 整数规则输入空串、0、7、8.5、1e2、121，表单立即知道不可提交，失焦不自动恢复 30 或改成边界值。",
+    "改为 8、14、120 后恢复可提交；外部重置能清除旧草稿。现有默认模式及步进键行为不变。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/activity/PulseRotationField.vue",
+      "framework": "vue",
+      "scenario": "签到间隔不用数字控件，而以 UiInput 和独立 draft 保留输入原文，避免提交上一有效值。packages/vue/src/components/forms/UiNumberInput.vue 的 onInput 不上报空值和无法解析的草稿，commit 会还原旧值或把越界值夹到上下限，Number 解析后也无法区分 1e2 与 100。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:37:07.933Z",
+  "updatedAt": "2026-12-27T08:08:41.538Z",
+  "resolution": "UiNumberInput controlled draft and validateDraft preserve invalid text, report null on invalid input and support external reset. Browser checks: tests/e2e/parity/parity.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: PulseRotationField.vue used the strict draft. activities.spec.ts exercised the checkpoint interval with empty, 0, 7, 8.5, 1e2, 121, 8, 14 and 120."
+}

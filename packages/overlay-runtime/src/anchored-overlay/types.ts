@@ -19,6 +19,9 @@ export interface OverlayPoint {
   y: number;
 }
 
+/** Reserve physical viewport edges in CSS pixels before applying the overlay gap */
+export type OverlayViewportInsets = Partial<Pick<OverlayRect, 'top' | 'right' | 'bottom' | 'left'>>;
+
 export interface OverlayRect {
   top: number;
   right: number;
@@ -55,6 +58,8 @@ export interface AnchoredOverlayOptions {
   trigger?: HTMLElement;
   /** Viewport coordinates for cursor-anchored menus; mutually exclusive with `trigger`. */
   point?: OverlayPoint;
+  /** Participate in document-local context menu handoff and shared submenu placement */
+  contextMenu?: { viewportInsets?: OverlayViewportInsets | undefined };
   /** Element that receives focus when the overlay closes; defaults to `trigger`. */
   focusReturn?: HTMLElement;
   /**

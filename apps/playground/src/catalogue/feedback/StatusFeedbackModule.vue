@@ -13,11 +13,13 @@ import StatusIndicatorModule from './StatusIndicatorModule.vue';
 
 const props = defineProps<LabModuleProps>();
 const toastOpen = ref(false);
+const toastSequence = ref(0);
 const toastPresentation = ref<NonNullable<ToastProps['presentation']>>('compact');
 const toastDetails = ref(false);
 
 function showToast(presentation: NonNullable<ToastProps['presentation']>) {
   toastPresentation.value = presentation;
+  toastSequence.value += 1;
   toastDetails.value = false;
   toastOpen.value = true;
 }
@@ -138,8 +140,8 @@ const copy = {
       :description="
         localize(
           localized(
-            'Three notification layouts share the same Aurora Glass surface.',
-            '三个通知布局复用同一套极光玻璃表面。',
+            'Repeat a notification to restart its timer, or show just one action.',
+            '重复触发通知以重新计时，或仅显示一个操作。',
           ),
           props.locale,
         )
@@ -160,15 +162,21 @@ const copy = {
       </p>
       <UiToast
         v-model:open="toastOpen"
+        :reset-key="toastSequence"
+        @action="revealToastDetails"
         :presentation="toastPresentation"
         variant="success"
         :message="
-          localize(
-            toastPresentation === 'notification'
-              ? toastPreviewCopy.notification
-              : localized('Changes saved.', '修改已保存。'),
-            props.locale,
-          )
+          !toastOpen
+            ? ''
+            : localize(
+                toastPresentation === 'notification'
+                  ? toastPreviewCopy.notification
+                  : toastPresentation === 'action-only'
+                    ? toastPreviewCopy.action
+                    : localized('Changes saved.', '修改已保存。'),
+                props.locale,
+              )
         "
         :dismiss-label="localize(localized('Dismiss notification', '关闭通知'), props.locale)"
       >

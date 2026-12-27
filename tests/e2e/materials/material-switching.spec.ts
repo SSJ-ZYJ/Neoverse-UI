@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoPageOverflow, themes } from '../../support/e2e';
+import { colorPixels, expectNoPageOverflow, themes } from '../../support/e2e';
 import { requireViewTransition } from '../../support/motion';
 import { compactToolbar } from '../../support/playground';
 
@@ -45,6 +45,113 @@ test.describe('material switching', () => {
       }
     });
   }
+
+  test('a resizing header pauses only its own sample and restores the current palette', async ({
+    page,
+    browserName,
+  }) => {
+    await page.goto('/frame?theme=light&lang=en&material=glass#materials');
+    const root = page.locator('html');
+    const header = page.locator('[data-contract-material="chrome"]');
+    const toggle = header.getByRole('button');
+    const records = page.locator('[data-contract-material="records"]');
+    const fill = () => header.evaluate((node) => getComputedStyle(node).backgroundColor);
+    await header.scrollIntoViewIfNeeded();
+    await expect(header).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    const original = await fill();
+    const paused = await header.evaluate(async (node) => {
+      const motion = node.animate([{ width: '95%' }, { width: '100%' }], 1000);
+      motion.pause();
+      motion.currentTime = 450;
+      node.querySelector('button')?.click();
+      await Promise.resolve();
+      const style = getComputedStyle(node);
+      const result = { filter: style.backdropFilter, color: style.backgroundColor };
+      motion.cancel();
+      return result;
+    });
+    expect(paused.filter).toBe('none');
+    expect(paused.color).not.toBe(original);
+    expect((await colorPixels(page, [paused.color]))[0]?.[3]).toBe(255);
+    await expect(records).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect(toggle).toHaveCSS('backdrop-filter', /blur\(/);
+    await expect(root).toHaveAttribute('data-neoverse-material', 'glass');
+    await root.evaluate((node) => node.setAttribute('data-theme', 'dark'));
+    await expect(header).not.toHaveCSS('background-color', paused.color);
+    expect((await colorPixels(page, [await fill()]))[0]?.[3]).toBe(255);
+    await toggle.click();
+    await expect(header).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect
+      .poll(async () => (await colorPixels(page, [await fill()]))[0]?.[3])
+      .toBeLessThan(255);
+    await toggle.click();
+    await expect(header).toHaveCSS('backdrop-filter', 'none');
+    await header.evaluate((node) => node.setAttribute('data-neoverse-material', 'frosted'));
+    await expect(header).toHaveCSS('backdrop-filter', /blur\(30px\)/);
+    await header.evaluate((node) => node.removeAttribute('data-neoverse-material'));
+    await expect(header).toHaveCSS('backdrop-filter', 'none');
+    if (browserName === 'chromium') {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+      });
+      await toggle.click();
+      await expect(header).toHaveCSS('backdrop-filter', 'none');
+      await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+      await expect(header).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    }
+  });
+
+  test('an embedded table borrows only its card while scrolling and changing selection', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/frame?theme=light&lang=en&material=glass#materials');
+    const card = page.locator('[data-contract-material="records"]');
+    const port = card.locator('[data-ui-table-region]');
+    const table = card.getByRole('table');
+    const standalone = page.locator('[data-core-material="glass"] [data-core-role="table"]');
+    const expectBorrowed = async () => {
+      await expect(port).toHaveCSS('box-shadow', 'none');
+      await expect(table).toHaveCSS('box-shadow', 'none');
+      await expect(table).toHaveCSS('backdrop-filter', 'none');
+      await expect(card).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+      expect(await card.evaluate((node) => getComputedStyle(node, '::after').boxShadow)).not.toBe(
+        'none',
+      );
+      await expect(standalone).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    };
+    await table.scrollIntoViewIfNeeded();
+    await expectBorrowed();
+    const rows = table.locator('tbody tr');
+    const first = rows.first().getByRole('cell').first();
+    const stripe = rows.nth(1).getByRole('cell').first();
+    const base = await first.evaluate((node) => getComputedStyle(node).backgroundColor);
+    const selected = await rows
+      .last()
+      .getByRole('cell')
+      .first()
+      .evaluate((node) => getComputedStyle(node).backgroundColor);
+    expect(selected).not.toBe(base);
+    await expect(stripe).not.toHaveCSS('background-color', base);
+    await expect(stripe).toHaveCSS('border-block-start-width', '1px');
+    await expect(table.getByRole('columnheader').first()).not.toHaveCSS('background-color', base);
+    if (!testInfo.project.use.hasTouch) {
+      await first.hover();
+      await expect(first).not.toHaveCSS('background-color', base);
+      await expectBorrowed();
+    }
+    await table.evaluate((node) => node.style.setProperty('min-width', '300%'));
+    const action = rows.first().getByRole('button');
+    await action.scrollIntoViewIfNeeded();
+    await action.focus();
+    await expect(action).toBeFocused();
+    expect(await port.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
+    await page.keyboard.press('Enter');
+    await expect(first).toHaveCSS('background-color', selected);
+    await expectBorrowed();
+    await card.evaluate((node) => node.setAttribute('data-neoverse-glass-edge-pass', 'css'));
+    await expectBorrowed();
+  });
 
   test('material switching preserves the specimen session, zoom and scroll', async ({ page }) => {
     const mobile = compactToolbar(page);

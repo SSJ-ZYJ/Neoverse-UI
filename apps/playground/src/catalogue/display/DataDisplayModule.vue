@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   UiAvatar,
+  UiButton,
   UiDisclosure,
   UiPagination,
   UiStatCard,
@@ -10,9 +11,15 @@ import {
   UiTabs,
   UiTimeline,
 } from '@neoverse-ui/vue';
-import { ref } from 'vue';
+import { computed, ref, useId as vueId } from 'vue';
 import { lazyComponent } from '../../app/lazy-component';
-import { localize, localized, tabsVariantOptions } from '../../content/playground-content';
+import {
+  activityTabOptions,
+  localize,
+  localized,
+  packageBatch,
+  tabsVariantOptions,
+} from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
 import LabSpecimenSection from '../../features/stage/LabSpecimenSection.vue';
 import MaterialBackdrop from '../materials/MaterialBackdrop.vue';
@@ -22,6 +29,12 @@ const DataDisplayVisualFixture = lazyComponent(() => import('./DataDisplayVisual
 
 const props = defineProps<LabModuleProps>();
 const currentPage = ref(4);
+const packagePage = ref(1);
+const batch = computed(() => packageBatch(props.locale, packagePage.value));
+const showRuntime = ref(true);
+const activityPanel = vueId();
+const activityScope = ref('all');
+const activityOptions = computed(() => activityTabOptions(props.locale, activityPanel));
 const avatarName = 'Shenshijun';
 const avatarFallback = 'SSJ';
 const tabOptions = [
@@ -81,20 +94,9 @@ const copy = {
   table: {
     label: localized('Table', '表格'),
     description: localized(
-      'Native table semantics sit inside a local overflow region with inset material hierarchy, striped rows, and quiet hover feedback.',
-      '原生表格语义位于局部溢出区域中，并使用内嵌材质层级、斑马纹和克制的悬浮反馈。',
+      'Narrow the table to stack its labeled cells. Toggle the runtime column or browse adjacent packages without a page count.',
+      '缩窄表格，查看带列名的堆叠单元格。切换运行时列，或在总页数未知时逐页浏览。',
     ),
-    caption: localized('Package compatibility matrix', '包兼容性矩阵'),
-    columns: [
-      localized('Package', '包'),
-      localized('Runtime', '运行时'),
-      localized('Status', '状态'),
-    ],
-    rows: [
-      ['@neoverse-ui/vue', 'Vue 3.5+', localized('Ready', '可用')],
-      ['@neoverse-ui/react', 'React 19', localized('Ready', '可用')],
-      ['@neoverse-ui/tailwind', 'Tailwind CSS 4', localized('Ready', '可用')],
-    ],
   },
   disclosure: {
     label: localized('Disclosure', '渐进披露'),
@@ -143,6 +145,24 @@ const copy = {
         >
           <p class="text-body-sm text-secondary" data-tabs-panel-state>{{ value }}</p>
         </UiTabs>
+      </div>
+      <div class="grid min-w-0 w-full max-w-96 gap-2" data-contract-activity-tabs>
+        <UiTabs
+          v-model="activityScope"
+          stretch
+          variant="pill"
+          :panel-id="activityPanel"
+          :options="activityOptions"
+          v-bind="{ ariaLabel: localize(localized('Activities', '活动'), props.locale) }"
+        />
+        <section
+          :id="activityPanel"
+          role="tabpanel"
+          :aria-labelledby="`${activityPanel}-${activityScope}`"
+          class="text-body-sm text-secondary"
+        >
+          {{ activityOptions.find((option) => option.value === activityScope)?.summary }}
+        </section>
       </div>
     </LabSpecimenSection>
     <LabSpecimenSection
@@ -212,31 +232,49 @@ const copy = {
            as a strip of the table plate instead of a label above it. -->
       <div class="grid min-w-0 gap-2">
         <p class="text-caption font-semibold text-secondary">
-          {{ localize(copy.table.caption, props.locale) }}
+          {{ batch.title }}
         </p>
         <MaterialBackdrop edge="inset">
           <UiSurface surface="none" class="playground-data-table-surface rounded-card p-4">
-            <UiTable
-              :aria-label="localize(copy.table.caption, props.locale)"
-              data-data-display-table
-            >
+            <UiTable stacked :aria-label="batch.title" data-data-display-table data-contract-rows>
               <thead>
                 <tr>
-                  <th v-for="column in copy.table.columns" :key="localize(column, props.locale)">
-                    {{ localize(column, props.locale) }}
-                  </th>
+                  <th scope="col">{{ batch.packageLabel }}</th>
+                  <th v-if="showRuntime" scope="col">{{ batch.runtimeLabel }}</th>
+                  <th scope="col">{{ batch.statusLabel }}</th>
+                  <th scope="col">{{ batch.actionLabel }}</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="row in copy.table.rows" :key="row[0]">
-                  <td>{{ row[0] }}</td>
-                  <td>{{ row[1] }}</td>
-                  <td>{{ localize(row[2], props.locale) }}</td>
+                <tr>
+                  <td :data-label="batch.packageLabel">{{ batch.name }}</td>
+                  <td v-if="showRuntime" :data-label="batch.runtimeLabel">{{ batch.runtime }}</td>
+                  <td :data-label="batch.statusLabel">{{ batch.ready }}</td>
+                  <td data-table-action :data-label="batch.actionLabel">
+                    <UiButton
+                      size="sm"
+                      variant="secondary"
+                      :aria-pressed="showRuntime"
+                      @click="showRuntime = !showRuntime"
+                    >
+                      {{ batch.toggle }}
+                    </UiButton>
+                  </td>
                 </tr>
               </tbody>
             </UiTable>
           </UiSurface>
         </MaterialBackdrop>
+        <UiPagination
+          v-model:page="packagePage"
+          v-bind="{ ariaLabel: batch.title }"
+          :previous-label="batch.previous"
+          :next-label="batch.next"
+          :has-previous="batch.hasPrevious"
+          :has-next="batch.hasNext"
+          :format-page-label="batch.formatPageLabel"
+          data-contract-cursor
+        />
       </div>
     </LabSpecimenSection>
 

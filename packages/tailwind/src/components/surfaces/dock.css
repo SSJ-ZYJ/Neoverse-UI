@@ -97,11 +97,20 @@
       line-height: var(--neoverse-line-height-snug);
       text-align: center;
 
+      @media (pointer: coarse) {
+        /* Expand into the shell padding, never past the outer edge. */
+        --neoverse-control-hit-area: min(
+          var(--neoverse-control-touch-hit-area),
+          var(--neoverse-dock-stacked-inset)
+        );
+      }
+
       & > .ui-action__content {
         max-width: 100%;
       }
 
       & .ui-navigation-item__label:not(.sr-only) {
+        overflow: visible;
         white-space: normal;
         overflow-wrap: anywhere;
       }

@@ -319,7 +319,15 @@
     min-width: 0;
   }
 
-  .ui-terminal-prompt__ghost {
+  .ui-terminal-prompt__busy {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    pointer-events: none;
+  }
+
+  .ui-terminal-prompt__ghost,
+  .ui-terminal-prompt__caret {
     position: absolute;
     inset: 0;
     overflow: hidden;
@@ -334,12 +342,14 @@
     line-height: var(--neoverse-line-height-normal);
   }
 
-  .ui-terminal-prompt__ghost > span {
+  .ui-terminal-prompt__ghost > span,
+  .ui-terminal-prompt__caret > span {
     display: block;
     width: max-content;
   }
 
-  .ui-terminal-prompt__ghost-prefix {
+  .ui-terminal-prompt__ghost-prefix,
+  .ui-terminal-prompt__caret-prefix {
     visibility: hidden;
   }
 
@@ -355,28 +365,8 @@
      breath animates opacity only, so it keeps running under reduced motion
      exactly like the native caret it replaces. */
   .ui-terminal-prompt__caret {
-    position: absolute;
     z-index: 1;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    user-select: none;
-    white-space: pre;
     color: var(--neoverse-terminal-cursor);
-    font: inherit;
-    font-variant-ligatures: inherit;
-    font-feature-settings: inherit;
-    font-size: var(--neoverse-typography-body-sm-size);
-    line-height: var(--neoverse-line-height-normal);
-  }
-
-  .ui-terminal-prompt__caret > span {
-    display: block;
-    width: max-content;
-  }
-
-  .ui-terminal-prompt__caret-prefix {
-    visibility: hidden;
   }
 
   /* The bar spans the glyph cell: text-top anchors it to the ascent, the extra
@@ -444,7 +434,12 @@
     background: var(--neoverse-terminal-selection);
   }
 
-  /* The mirrored caret replaces the native one only in the states above. */
+  .ui-terminal-prompt[data-caret='hidden'] .ui-terminal-prompt__editor {
+    box-sizing: border-box;
+    padding-inline-start: calc(var(--neoverse-spinner-size-sm) + var(--neoverse-space-1));
+    caret-color: transparent;
+  }
+
   :where(.ui-terminal-prompt[data-caret='overlay']) .ui-terminal-prompt__editor {
     caret-color: transparent;
   }

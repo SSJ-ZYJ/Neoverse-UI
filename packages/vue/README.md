@@ -52,6 +52,8 @@ Terminal composition (Aurora Glass window, titlebar presets, commandline environ
 
 `UiSegmentedControl` uses `options` with `value`, `label`, optional `disabled` and `ariaLabel`. Bind `v-model`, or use `defaultValue` for internal state. ArrowLeft/ArrowRight wrap through enabled choices; Home/End select the endpoints. `shape` is one geometry contract: `pill` keeps the well, options and slider pill; `rounded` keeps a rounded-rectangle well and derives the options and slider concentrically. Never pair a rounded well with pill options/slider, a pill well with rounded options, or override only one layer's radius. A host trailing tray that carries the segmented control adopts the same shape.
 
+Set `variant="icon-label"` to show an option's icon beside its text when space permits. `@option-select` receives the selected value and its button for pointer, keyboard and drag selections. Use the button as a theme reveal origin; `v-model` still receives just the value.
+
 ## Metrics, milestones, and steps
 
 ```vue

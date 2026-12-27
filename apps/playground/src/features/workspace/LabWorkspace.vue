@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { startViewTransition } from '@neoverse-ui/motion';
+import { type PageTransitionOrigin, startViewTransition } from '@neoverse-ui/motion';
 import { isMaterial, layoutBreakpoints } from '@neoverse-ui/tokens';
 import { UiDrawer } from '@neoverse-ui/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
@@ -121,7 +121,7 @@ const showcaseSurface = ref<ShowcaseSurface>(
 );
 document.documentElement.lang = locale.value === 'zh' ? 'zh-CN' : 'en';
 
-function setTheme(value: string, origin?: Element): void {
+function setTheme(value: string, origin?: PageTransitionOrigin): void {
   if (!isThemeMode(value)) return;
   theme.value = value;
   applyThemeMode(value, true, origin);

@@ -52,7 +52,7 @@ const tabStop = computed(() =>
     : selectedIndex.value,
 );
 function tabId(index: number): string {
-  return `${id}-tab-${index}`;
+  return props.options[index]?.id ?? `${id}-tab-${index}`;
 }
 function select(index: number, shouldFocus = false): void {
   const option = props.options[index];
@@ -95,7 +95,7 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
 </script>
 
 <template>
-  <div class="ui-tabs" :data-variant="variant">
+  <div class="ui-tabs" :class="{ 'ui-tabs--stretch': stretch }" :data-variant="variant">
     <div class="ui-tabs__rail">
       <div
         ref="track"
@@ -118,7 +118,9 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
           data-neoverse-size-motion
           :class="{ 'ui-tabs__tab--active': selected === option.value }"
           :aria-selected="selected === option.value"
-          :aria-controls="`${id}-panel`"
+          :aria-controls="
+            panelId ?? ($slots.default && selected !== undefined ? `${id}-panel` : undefined)
+          "
           :tabindex="tabStop === index ? 0 : -1"
           :disabled="option.disabled"
           @focus="focusedIndex = index"
@@ -130,7 +132,7 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
       </div>
     </div>
     <div
-      v-if="selected !== undefined"
+      v-if="panelId === undefined && selected !== undefined && $slots.default"
       :id="`${id}-panel`"
       class="ui-tabs__panel"
       role="tabpanel"

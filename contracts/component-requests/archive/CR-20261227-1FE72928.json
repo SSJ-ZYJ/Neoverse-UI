@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-1FE72928",
+  "kind": "enhancement",
+  "target": "UiToast",
+  "summary": "提供不附带状态图标和额外关闭按钮的紧凑单操作提示",
+  "expected": "允许仅显示一个可操作入口的紧凑提示，不需要消费端定位内部节点；具体操作、显隐时机由消费端控制。",
+  "acceptanceCriteria": [
+    "无多余关闭焦点或空图标列，文字两端等距；触屏操作区域至少 44×44 CSS px，不靠放大整块胶囊实现。",
+    "支持键盘激活、减少动效和强制颜色；普通消息保留原有图标和关闭按钮。参见 tests/e2e/intro/home-entry.spec.ts:594。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/features/intro/components/IntroSkipHint.vue",
+      "framework": "vue",
+      "scenario": "触屏跳过提示在 terminal-intro.css:83–110 隐藏 .ui-toast__dismiss 和 .ui-toast__indicator，重设网格列和内边距。UiToast.vue 的三种 presentation 均固定输出这两个元素，action 模式仍保留关闭占位。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:15.747Z",
+  "updatedAt": "2026-12-27T08:08:39.014Z",
+  "resolution": "UiToast presentation=\"action-only\" exposes one centered button and a compact painted pill with a separate touch target. Browser checks: tests/e2e/overlays/toast.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: IntroSkipHint.vue used the public action. intro/home-entry.spec.ts measured the pill and 44px target and activated skip on touch."
+}

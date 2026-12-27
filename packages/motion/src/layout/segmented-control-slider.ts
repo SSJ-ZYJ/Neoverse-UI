@@ -119,17 +119,72 @@ export function attachSegmentedControlSlider(
     onEnd: endPress,
   });
 
-  const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule);
+  // Collapse the group together; text-only fallbacks must remain visible.
+  let labels: NodeListOf<HTMLElement> | undefined;
+  const fitLabels = () => {
+    if (!labels) return;
+    for (const label of labels) {
+      if (label.scrollWidth > label.clientWidth) {
+        track.toggleAttribute('data-neoverse-labels-collapsed', true);
+        return;
+      }
+    }
+    track.removeAttribute('data-neoverse-labels-collapsed');
+  };
+  const onResize = () => {
+    fitLabels();
+    // A resized option is not a new selection. Match its box before paint
+    // rather than gliding from the old column after a container resize.
+    if (
+      labels &&
+      slider &&
+      target &&
+      !pressed &&
+      target.getAttribute('aria-checked') === 'true' &&
+      !root.hasAttribute(appearanceSnapshotAttribute)
+    ) {
+      const width = target.offsetWidth;
+      const left = target.offsetLeft;
+      if (
+        width &&
+        (slider.style.getPropertyValue('--segment-active-width') !== `${width}px` ||
+          slider.style.getPropertyValue('--segment-active-offset') !== `${left}px`)
+      ) {
+        slider.setAttribute('data-instant', '');
+        slider.style.setProperty('--segment-active-offset', `${left}px`);
+        slider.style.setProperty('--segment-active-width', `${width}px`);
+      }
+    }
+    schedule();
+  };
+  const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(onResize);
   const observeSizes = () => {
     resize?.disconnect();
     resize?.observe(track);
     for (const button of track.querySelectorAll('button')) {
       if (button.parentElement === track) resize?.observe(button);
     }
+    if (track.parentElement?.dataset.variant === 'icon-label') {
+      labels = track.querySelectorAll<HTMLElement>(
+        '.ui-segmented-control__icon + .ui-segmented-control__label',
+      );
+      for (const label of labels) resize?.observe(label);
+      fitLabels();
+    } else if (labels) {
+      labels = undefined;
+      track.removeAttribute('data-neoverse-labels-collapsed');
+    }
   };
   const changes = new MutationObserver((records) => {
-    if (records.some((record) => record.type === 'childList' && record.target === track)) {
+    if (
+      records.some(
+        ({ type, target }) =>
+          type === 'childList' && (target === track || target.parentNode === track),
+      )
+    ) {
       observeSizes();
+    } else if (labels && records.some(({ type }) => type !== 'attributes')) {
+      fitLabels();
     }
     const appearanceKind = root.getAttribute(appearanceMotionAttribute);
     if (appearanceKind !== null && appearanceKind !== 'locale') {
@@ -145,6 +200,7 @@ export function attachSegmentedControlSlider(
   changes.observe(track, {
     subtree: true,
     childList: true,
+    characterData: true,
     attributes: true,
     attributeFilter: ['aria-checked', 'disabled'],
   });
@@ -164,6 +220,7 @@ export function attachSegmentedControlSlider(
     changes.disconnect();
     appearance.disconnect();
     resize?.disconnect();
+    track.removeAttribute('data-neoverse-labels-collapsed');
     detachDrag();
     slider?.removeAttribute('data-ready');
     slider?.removeAttribute('data-pressed');

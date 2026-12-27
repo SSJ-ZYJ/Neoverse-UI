@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { attachLayoutReflow } from '@neoverse-ui/motion';
 import { markPointerModality } from '@neoverse-ui/overlay-runtime';
-import { formatFileSize, validateUploadFiles } from '@neoverse-ui/tokens';
-import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useId } from 'vue';
+import {
+  type FileUploadValidationOptions,
+  formatFileSize,
+  formatUploadRejections,
+  resolveFileUploadLimits,
+  validateUploadFiles,
+} from '@neoverse-ui/tokens';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useAttrs, useId } from 'vue';
 import type { FileUploadItem, FileUploadProps, FileUploadRejection } from '../../types/expansion';
 import UiProgress from '../display/UiProgress.vue';
 import { presence } from '../motion/presence';
@@ -44,7 +50,19 @@ onMounted(() => {
 onBeforeUnmount(() => stopReflow?.());
 
 const dragDepth = ref(0);
-const rejections = ref<FileUploadRejection[]>([]);
+const feedback = shallowRef<{
+  rejections: FileUploadRejection[];
+  limits: FileUploadValidationOptions;
+}>();
+const messages = computed(() =>
+  feedback.value
+    ? formatUploadRejections(
+        feedback.value.rejections,
+        feedback.value.limits,
+        props.formatRejection,
+      )
+    : [],
+);
 let itemSequence = 0;
 
 const blocked = computed(() => props.disabled || props.readonly);
@@ -71,16 +89,10 @@ function createUploadItem(file: File): FileUploadItem {
 
 function handleIncomingFiles(fileList: FileList | readonly File[] | null | undefined): void {
   if (blocked.value || !fileList || fileList.length === 0) return;
-  const incoming = Array.from(fileList);
-  const existingCount = props.multiple ? items.value.length : 0;
-  const result = validateUploadFiles(incoming, {
-    accept: props.accept,
-    maxSize: props.maxSize,
-    maxFiles: props.maxFiles ?? (props.multiple ? undefined : 1),
-    existingCount,
-  });
+  const limits = resolveFileUploadLimits(props, items.value.length);
+  const result = validateUploadFiles(fileList, limits);
 
-  rejections.value = result.rejections;
+  feedback.value = result.rejections.length ? { rejections: result.rejections, limits } : undefined;
   if (result.rejections.length > 0) {
     emit('reject', result.rejections);
   }
@@ -218,13 +230,11 @@ function clearPointerFocus(event: FocusEvent): void {
       </slot>
     </button>
 
-    <div class="ui-file-upload__feedback" :data-open="rejections.length > 0 || undefined">
+    <div class="ui-file-upload__feedback" :data-open="messages.length > 0 || undefined">
       <Transition name="nv" @before-leave="retireAlert">
-        <div v-if="rejections.length" v-bind="presence('fade')">
+        <div v-if="messages.length" v-bind="presence('fade')">
           <ul class="ui-file-upload__errors" role="alert">
-            <li v-for="(entry, index) in rejections" :key="`${entry.message}-${index}`">
-              {{ entry.message }}
-            </li>
+            <li v-for="message in messages" :key="message">{{ message }}</li>
           </ul>
         </div>
       </Transition>

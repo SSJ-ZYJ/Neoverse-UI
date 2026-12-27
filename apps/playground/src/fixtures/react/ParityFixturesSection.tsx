@@ -56,6 +56,7 @@ export default function ParityFixturesSection({
   const [reject, setReject] = useState(false);
   const [options, setOptions] = useState(true);
   const [command, setCommand] = useState('');
+  const [busy, setBusy] = useState(false);
   const [terminalTitlebar, setTerminalTitlebar] = useState<TerminalTitlebar>('auto');
   const [terminalHostIcon, setTerminalHostIcon] = useState<TerminalSegmentIcon>('auto');
   const [terminalMaximized, setTerminalMaximized] = useState(false);
@@ -284,6 +285,9 @@ export default function ParityFixturesSection({
         <UiButton data-parity-disabled onClick={() => setBlocked((value) => !value)}>
           {text('Toggle disabled', '切换禁用')}
         </UiButton>
+        <UiButton data-terminal-busy aria-pressed={busy} onClick={() => setBusy(!busy)}>
+          {text('Wait for command', '等待命令完成')}
+        </UiButton>
         <UiButton data-parity-loading onClick={() => setLoading((value) => !value)}>
           {text('Toggle loading', '切换加载')}
         </UiButton>
@@ -347,6 +351,7 @@ export default function ParityFixturesSection({
                 {line.segments ? (
                   <UiTerminalEcho
                     data-react-adapter="UiTerminalEcho"
+                    symbol=">>>"
                     text={line.text}
                     segments={line.segments}
                   />
@@ -357,7 +362,9 @@ export default function ParityFixturesSection({
             ))}
             <UiTerminalPrompt
               data-react-adapter="UiTerminalPrompt"
-              label={text('Command', '命令')}
+              label={busy ? text('Running command', '命令运行中') : text('Command', '命令')}
+              symbol=">>>"
+              busy={busy}
               value={command}
               onValueChange={setCommand}
               suggestion="help --all"
@@ -368,6 +375,8 @@ export default function ParityFixturesSection({
               onKeyDown={(event) => {
                 if (
                   event.key === 'Enter' &&
+                  !busy &&
+                  !loading &&
                   !event.nativeEvent.isComposing &&
                   !event.repeat &&
                   command.trim()

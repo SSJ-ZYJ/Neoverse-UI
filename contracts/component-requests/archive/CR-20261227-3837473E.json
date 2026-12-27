@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-3837473E",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/motion:animateAppearanceChange",
+  "summary": "主题径向揭示接受视口坐标，不依赖临时 DOM 锚点",
+  "expected": "允许 theme-reveal 直接使用触发点的 CSS 视口坐标，与元素原点并存。",
+  "acceptanceCriteria": [
+    "上下文菜单已关闭、页面已滚动时，揭示中心与打开菜单的指针坐标偏差不超过 1 CSS px，不创建占位元素。",
+    "保留键盘触发的元素中心、主题快速反切、减少动效与遮罩不可用时的降级。参见 tests/e2e/site/theme-transition.spec.ts:441。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/composables/useSiteTheme.ts",
+      "framework": "vue",
+      "scenario": "第 44–51、109–131 行为已关闭的菜单创建 1px 固定定位 span，动效结束后移除。appearance-transition.ts 的 origin 只接收 Element 并读取矩形，page-transition.ts 的 iris 已能接收坐标。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:16.428Z",
+  "updatedAt": "2026-12-27T08:08:39.563Z",
+  "resolution": "Motion animateAppearanceChange accepts CSS viewport coordinates as a reveal origin as well as an element. Browser checks: tests/e2e/motion/motion.spec.ts, tests/e2e/motion/motion-hierarchy.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: useSiteTheme.ts passed the saved pointer without a temporary span. theme-transition.spec.ts measured reveal after the context menu closed."
+}

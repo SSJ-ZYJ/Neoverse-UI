@@ -1,8 +1,12 @@
 import { markPointerModality } from '@neoverse-ui/overlay-runtime';
 import {
+  type FileUploadRejectionFormatter,
   type FileUploadRejectionReason,
   type FileUploadStatus,
+  type FileUploadValidationOptions,
   formatFileSize,
+  formatUploadRejections,
+  resolveFileUploadLimits,
   validateUploadFiles,
 } from '@neoverse-ui/tokens';
 import {
@@ -48,6 +52,8 @@ export interface UiFileUploadProps
   multiple?: boolean;
   maxSize?: number;
   maxFiles?: number;
+  rejectBatchOnOverflow?: boolean;
+  formatRejection?: FileUploadRejectionFormatter<File>;
   label?: string;
   description?: string;
   buttonLabel?: string;
@@ -89,7 +95,12 @@ function trackRowFocus(row: HTMLLIElement | null) {
   };
 }
 
-type RejectionMessage = { id: number; message: string };
+interface UploadFeedback {
+  rejections: FileUploadRejection[];
+  limits: FileUploadValidationOptions;
+}
+
+const noMessages: string[] = [];
 
 export function UiFileUpload({
   value = [],
@@ -97,6 +108,8 @@ export function UiFileUpload({
   multiple = false,
   maxSize,
   maxFiles,
+  rejectBatchOnOverflow,
+  formatRejection,
   label = 'Drop files here or browse',
   description = 'Files are validated locally before upload.',
   buttonLabel = 'Select files',
@@ -119,10 +132,12 @@ export function UiFileUpload({
 }: UiFileUploadProps) {
   const inputId = `${useId()}-file-input`;
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const rejectionSequence = useRef(0);
   const sequenceRef = useRef(0);
   const [dragDepth, setDragDepth] = useState(0);
-  const [rejections, setRejections] = useState<RejectionMessage[]>([]);
+  const [feedback, setFeedback] = useState<UploadFeedback>();
+  const messages = feedback
+    ? formatUploadRejections(feedback.rejections, feedback.limits, formatRejection)
+    : noMessages;
 
   const blocked = disabled || readOnly;
   const dragging = dragDepth > 0 && !blocked;
@@ -143,21 +158,13 @@ export function UiFileUpload({
 
   const handleIncoming = (fileList: FileList | readonly File[] | null | undefined): void => {
     if (blocked || !fileList || fileList.length === 0) return;
-    const incoming = Array.from(fileList);
-    const result = validateUploadFiles(incoming, {
-      accept,
-      maxSize,
-      maxFiles: maxFiles ?? (multiple ? undefined : 1),
-      existingCount: multiple ? value.length : 0,
-    });
-
-    // The same rejected file can occur more than once in a drop.
-    setRejections(
-      result.rejections.map(({ message }) => {
-        rejectionSequence.current += 1;
-        return { id: rejectionSequence.current, message };
-      }),
+    const limits = resolveFileUploadLimits(
+      { accept, maxSize, maxFiles, multiple, rejectBatchOnOverflow },
+      value.length,
     );
+    const result = validateUploadFiles(fileList, limits);
+
+    setFeedback(result.rejections.length ? { rejections: result.rejections, limits } : undefined);
     if (result.rejections.length > 0) {
       onReject?.(result.rejections);
     }
@@ -263,13 +270,13 @@ export function UiFileUpload({
 
       <RetainedFeedback
         className="ui-file-upload__feedback"
-        show={rejections.length > 0}
-        value={rejections}
+        show={messages.length > 0}
+        value={messages}
       >
         {(errors, visible) => (
           <ul className="ui-file-upload__errors" role={visible ? 'alert' : undefined}>
-            {errors.map((entry) => (
-              <li key={entry.id}>{entry.message}</li>
+            {errors.map((message) => (
+              <li key={message}>{message}</li>
             ))}
           </ul>
         )}

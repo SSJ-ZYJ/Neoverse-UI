@@ -69,10 +69,11 @@ const popoverSurfaceClass = getSurfaceClass('auto', 'overlay');
 
 const blocked = computed(() => props.disabled || props.readonly);
 const ariaInvalid = computed(() => resolveAriaInvalid(attrs['aria-invalid'], props.validation));
-const forwardedAttrs = computed(() => {
-  const { class: _class, style: _style, id: _id, ...rest } = attrs;
+function forwardedAttrs() {
+  const { class: _class, style: _style, ...rest } = attrs;
+  if (props.readonly) rest['aria-disabled'] = true;
   return rest;
-});
+}
 
 const todayParts = () => partsFromDate(new Date());
 const selectedParts = computed(() => parseIso(props.modelValue));
@@ -193,7 +194,7 @@ function clearTriggerFocusOrigin(event: FocusEvent) {
 }
 
 function openCalendar() {
-  if (props.disabled || open.value) return;
+  if (blocked.value || open.value) return;
   const base = clampCalendarDate(selectedParts.value ?? todayParts(), props.min, props.max);
   view.value = { year: base.year, month: base.month };
   activeIso.value = toIso(base);
@@ -347,7 +348,8 @@ onBeforeUnmount(() => {
   <div class="ui-date-picker">
     <button
       ref="fieldRef"
-      v-bind="forwardedAttrs"
+      v-bind="forwardedAttrs()"
+      :id="props.id"
       class="ui-input ui-date-picker__field"
       data-neoverse-size-motion
       :class="fieldSurfaceClass"

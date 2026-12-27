@@ -4,6 +4,16 @@ import type { AnchoredOverlayOptions } from './types.js';
 
 const openOverlays = new WeakMap<Document, Set<AnchoredOverlayOptions>>();
 
+/** Include document portals and custom fallback classes without searching for their panels */
+export function hasOpenAnchoredOverlay(document: Document): boolean {
+  const overlays = openOverlays.get(document);
+  if (!overlays) return false;
+  for (const { overlay, fallbackOpenClass } of overlays) {
+    if (overlay.isConnected && isOverlayOpen(overlay, fallbackOpenClass)) return true;
+  }
+  return false;
+}
+
 export function installDismiss(
   options: AnchoredOverlayOptions,
   hideAnchoredOverlay: (options: AnchoredOverlayOptions) => void,
@@ -11,11 +21,22 @@ export function installDismiss(
   // A cursor-anchored menu has no trigger element; the panel and its caller's
   // region own dismissal, so only the document listeners apply.
   const anchor = options.trigger;
-  const cursorMenu = options.manual === true && options.point !== undefined;
+  const cursorMenu =
+    options.contextMenu !== undefined || (options.manual === true && options.point !== undefined);
   const document = options.overlay.ownerDocument ?? globalThis.document;
   const view = document.defaultView;
   const overlays = openOverlays.get(document) ?? new Set<AnchoredOverlayOptions>();
   openOverlays.set(document, overlays);
+  // Only an actual context menu open claims the previous menu. A canceled
+  // contextmenu event alone could be a move or an unrelated consumer action.
+  if (options.contextMenu) {
+    for (const peer of overlays) {
+      if (!peer.contextMenu || peer.overlay === options.overlay) continue;
+      const { focusReturn: _target, previousFocus: _previous, ...outgoing } = peer;
+      hideAnchoredOverlay(outgoing);
+      peer.onDismiss?.('outside');
+    }
+  }
   overlays.add(options);
 
   // Portal children retain the relationship to the panel that owns their trigger.

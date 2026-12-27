@@ -2,6 +2,102 @@ import { expect, test, withPointerDrag } from '../../support/e2e';
 
 test.describe('tabs', () => {
   for (const adapter of ['Vue', 'React'] as const) {
+    for (const locale of ['en', 'zh']) {
+      test(`${adapter}: ${locale} activity filters fit a narrow row and name external results`, async ({
+        page,
+        hasTouch,
+      }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(
+          adapter === 'Vue'
+            ? `/frame?theme=light&material=solid&lang=${locale}#data-display`
+            : `/react-fixture?material=solid&lang=${locale}`,
+        );
+        const sample = page.locator('[data-contract-activity-tabs]');
+        const list = sample.getByRole('tablist');
+        const tabs = list.getByRole('tab');
+        const panel = sample.getByRole('tabpanel');
+        const marker = list.locator('.ui-tabs__indicator');
+        await expect(marker).toHaveAttribute('data-ready', 'true');
+        await expect(tabs).toHaveCount(4);
+        await expect(panel).toHaveCount(1);
+        await expect(sample.locator('.ui-tabs').getByRole('tabpanel')).toHaveCount(0);
+        await page.evaluate(() => document.fonts.ready);
+        // Reproduce the activity page's two 16px gutters, not the gallery's nested padding.
+        await sample.evaluate((element) => {
+          element.style.maxWidth = 'none';
+          element.style.width = 'calc(100vw - 32px)';
+          element.style.justifySelf = 'center';
+        });
+        const assertSelected = async (index: number) => {
+          const tab = tabs.nth(index);
+          await expect(tab).toHaveAttribute('aria-selected', 'true');
+          await expect(panel).toHaveAccessibleName(await tab.innerText());
+          await expect(tab).toHaveAttribute(
+            'aria-controls',
+            await panel.evaluate((node) => node.id),
+          );
+          await expect
+            .poll(async () => {
+              const [button, plate] = await Promise.all([tab.boundingBox(), marker.boundingBox()]);
+              if (!button || !plate) return Infinity;
+              return Math.max(Math.abs(button.x - plate.x), Math.abs(button.width - plate.width));
+            })
+            .toBeLessThanOrEqual(1);
+        };
+        await assertSelected(0);
+        const overflow = () => list.evaluate((node) => node.scrollWidth - node.clientWidth);
+        for (const [width, scale] of [
+          [320, 1],
+          [375, 1],
+          [390, 1],
+          [390, 1.2],
+        ] as const) {
+          await page.setViewportSize({ width, height: 844 });
+          await sample.evaluate((node, size) => {
+            node.style.setProperty('--neoverse-tabs-tab-font-size', `${size * 0.875}rem`);
+          }, scale);
+          await list.scrollIntoViewIfNeeded();
+          const row = await list.boundingBox();
+          if (!row) throw new Error('Missing activity tab row');
+          expect(row.width).toBeCloseTo(width - 32, 0);
+          await expect.poll(overflow).toBe(0);
+          await expect(tabs.last()).toBeInViewport({ ratio: 1 });
+          if (hasTouch) {
+            for (const edge of ['left', 'right']) {
+              for (const index of [1, 2, 3, 0]) {
+                const box = await tabs.nth(index).boundingBox();
+                if (!box) throw new Error('Missing filter');
+                const x = box.x + (edge === 'left' ? 2 : box.width - 2);
+                await page.touchscreen.tap(x, box.y + box.height / 2);
+                await assertSelected(index);
+              }
+            }
+          } else {
+            await tabs.first().press('End');
+            await assertSelected(3);
+            await tabs.last().press('Home');
+            await assertSelected(0);
+          }
+          expect((await list.boundingBox())?.width).toBe(row.width);
+          expect(await overflow()).toBe(0);
+        }
+
+        await sample.evaluate((node) => {
+          node.style.setProperty('--neoverse-tabs-tab-font-size', '2.25rem');
+        });
+        await expect.poll(overflow).toBeGreaterThan(0);
+        await tabs.first().focus();
+        const scroll = await page.evaluate(() => window.scrollY);
+        await page.keyboard.press('End');
+        await assertSelected(3);
+        await expect(tabs.last()).toBeFocused();
+        await expect(tabs.last()).toHaveCSS('outline-style', 'solid');
+        await expect(tabs.last()).toBeInViewport({ ratio: 0.99 });
+        expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+      });
+    }
+
     test(`${adapter}: dark Glass pill tabs share the segmented selection plate and keep keyboard focus visible`, async ({
       page,
     }) => {
@@ -144,11 +240,10 @@ test.describe('tabs', () => {
         if (hasTouch) {
           const disabled = await list.getByRole('tab').nth(1).boundingBox();
           if (!disabled) throw new Error('The disabled tab must be visible');
-          await page.touchscreen.tap(
-            disabled.x + disabled.width - 2,
-            disabled.y + disabled.height / 2,
-          );
-          await expect(selected).toHaveAttribute('aria-selected', 'true');
+          for (const x of [disabled.x + 2, disabled.x + disabled.width - 2]) {
+            await page.touchscreen.tap(x, disabled.y + disabled.height / 2);
+            await expect(selected).toHaveAttribute('aria-selected', 'true');
+          }
         }
       });
     });

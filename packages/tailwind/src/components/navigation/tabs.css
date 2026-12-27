@@ -16,7 +16,8 @@
         box-shadow: var(--neoverse-material-glass-subtle-shadow);
       }
 
-      .ui-tabs:where([data-variant='underline'], [data-variant='card']) > .ui-tabs__rail {
+      .ui-tabs:where([data-variant='underline'], [data-variant='card'], .ui-tabs--stretch)
+        > .ui-tabs__rail {
         display: flex;
       }
 
@@ -54,11 +55,15 @@
     --neoverse-tabs-selected-foreground: var(--neoverse-color-text-primary);
     --neoverse-tabs-selected-border: transparent;
   }
-  .ui-tabs:where([data-variant='underline'], [data-variant='card'])
+  .ui-tabs:where([data-variant='underline'], [data-variant='card'], .ui-tabs--stretch)
     > .ui-tabs__rail
     > .ui-tabs__list {
     width: 100%;
     display: flex;
+  }
+  .ui-tabs--stretch,
+  .ui-tabs--stretch > .ui-tabs__rail {
+    inline-size: 100%;
   }
   .ui-tabs:where([data-variant='pill']) > .ui-tabs__rail {
     --neoverse-tabs-list-radius: var(--neoverse-radius-pill);
@@ -137,6 +142,27 @@
     cursor: pointer;
     touch-action: pan-y pinch-zoom;
     user-select: none;
+  }
+  :where(.ui-tabs--stretch > .ui-tabs__rail > .ui-tabs__list) > .ui-tabs__tab {
+    flex: 1 0 auto;
+    min-inline-size: var(--neoverse-tabs-tab-height);
+    padding-inline: min(var(--neoverse-tabs-tab-padding), calc(var(--neoverse-space-1) / 2));
+  }
+  .ui-tabs__tab:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: var(--neoverse-focus-ring-offset);
+  }
+  :where(
+      .ui-tabs:is([data-variant='underline'], [data-variant='card'], .ui-tabs--stretch)
+        > .ui-tabs__rail
+        > .ui-tabs__list
+    )
+    > .ui-tabs__tab:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+    outline-offset: calc(-1 * var(--neoverse-focus-ring-width));
+  }
+  .ui-tabs__tab:disabled {
+    opacity: var(--neoverse-effect-disabled-content-opacity);
+    cursor: not-allowed;
   }
   .ui-tabs__tab--active {
     --neoverse-quiet-control-feedback: transparent;
@@ -227,22 +253,6 @@
     --neoverse-tabs-selected-border: transparent;
     border-block-end-color: transparent;
   }
-  .ui-tabs__tab:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
-    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-    outline-offset: var(--neoverse-focus-ring-offset);
-  }
-  :where(
-      .ui-tabs:is([data-variant='underline'], [data-variant='card'])
-        > .ui-tabs__rail
-        > .ui-tabs__list
-    )
-    > .ui-tabs__tab:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
-    outline-offset: calc(-1 * var(--neoverse-focus-ring-width));
-  }
-  .ui-tabs__tab:disabled {
-    opacity: var(--neoverse-effect-disabled-content-opacity);
-    cursor: not-allowed;
-  }
   .ui-tabs__panel {
     min-width: 0;
     padding-block: var(--neoverse-tabs-panel-padding-block);
@@ -254,7 +264,11 @@
   @media (pointer: coarse) {
     .ui-tabs__tab::before {
       position: absolute;
-      inset: calc(var(--neoverse-control-touch-hit-area) * -1);
+      inset-block: calc(var(--neoverse-control-touch-hit-area) * -1);
+      inset-inline: calc(
+        -1 *
+        min(var(--neoverse-control-touch-hit-area), var(--neoverse-tabs-list-padding))
+      );
       border-radius: inherit;
       content: '';
       pointer-events: auto;

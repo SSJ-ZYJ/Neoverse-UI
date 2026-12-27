@@ -1,3 +1,12 @@
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-motion {
+    --neoverse-motion-enter-duration: var(--neoverse-motion-duration-fast);
+    --neoverse-motion-exit-duration: var(--neoverse-motion-duration-standard);
+    --neoverse-motion-enter-easing: var(--neoverse-motion-easing-emphasized);
+    --neoverse-motion-exit-easing: var(--neoverse-motion-easing-standard);
+  }
+}
+
 .playground-specimen-section {
   display: grid;
   gap: var(--neoverse-space-5);

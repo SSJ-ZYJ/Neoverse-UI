@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { attachEdgeSpringScroll } from '@neoverse-ui/motion';
+import { attachEdgeSpringScroll, attachLayoutSizeMotion } from '@neoverse-ui/motion';
 import {
   type ButtonSize,
   UiButton,
@@ -70,12 +70,20 @@ function cycleSize(): void {
   size.value = sizeOptions[index + 1]?.value ?? sizeOptions[0].value;
 }
 
+const themeActions = ref<HTMLElement | null>(null);
+watch(themeActions, (root, _, cleanup) => {
+  if (!root) return;
+  cleanup(attachLayoutSizeMotion(root, { attributes: ['lang'], rootAttributesOnly: true }));
+});
+
 function toggleTheme(event?: MouseEvent): void {
-  const target = event?.currentTarget;
-  setTheme(
-    resolveRequestedTheme() === 'dark' ? 'light' : 'dark',
-    target instanceof Element ? target : undefined,
-  );
+  const trigger = event?.currentTarget;
+  const origin = event?.detail
+    ? { x: event.clientX, y: event.clientY }
+    : trigger instanceof Element
+      ? trigger
+      : undefined;
+  setTheme(resolveRequestedTheme() === 'dark' ? 'light' : 'dark', origin);
 }
 </script>
 
@@ -92,7 +100,12 @@ function toggleTheme(event?: MouseEvent): void {
         :title="localize(copy.theme.label, locale)"
         :description="localize(copy.theme.description, locale)"
       />
-      <div class="flex flex-wrap items-center gap-2">
+      <div
+        ref="themeActions"
+        data-motion-theme-actions
+        :lang="locale"
+        class="flex flex-wrap items-center gap-2"
+      >
         <UiButton data-motion-theme-reveal size="sm" @click="toggleTheme($event)">
           {{ localize(copy.theme.reveal, locale) }}
         </UiButton>

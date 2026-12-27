@@ -4,6 +4,7 @@ import {
   type TreeNode,
   UiCarousel,
   UiFileUpload,
+  UiSwitch,
   UiTree,
 } from '@neoverse-ui/react';
 import { useState } from 'react';
@@ -31,6 +32,7 @@ export default function PhaseCSection() {
   const [expandedIds, setExpandedIds] = useState<string[]>(['packages']);
   const [selectedIds, setSelectedIds] = useState<string[]>(['tokens']);
   const [slide, setSlide] = useState(0);
+  const [multiple, setMultiple] = useState(true);
   const [files, setFiles] = useState<FileUploadItem[]>([
     { id: 'f1', name: 'release.md', size: 4096, status: 'success', progress: 100 },
     { id: 'f2', name: 'preview.png', size: 24576, status: 'uploading', progress: 58 },
@@ -62,12 +64,21 @@ export default function PhaseCSection() {
         />
       </div>
 
+      <div data-specimen-control="multiple">
+        <UiSwitch checked={multiple} onCheckedChange={setMultiple}>
+          Multiple files
+        </UiSwitch>
+      </div>
       <div data-react-adapter="UiFileUpload">
         <UiFileUpload
           value={files}
           accept="image/*,.md"
-          multiple
-          maxFiles={4}
+          multiple={multiple}
+          maxFiles={multiple ? 4 : 1}
+          rejectBatchOnOverflow={!multiple}
+          formatRejection={({ reason, message }, limits) =>
+            reason === 'count' ? `File limit: ${limits.maxFiles}` : message
+          }
           ariaLabel="React file upload"
           onValueChange={setFiles}
         />

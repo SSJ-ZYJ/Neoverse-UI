@@ -16,7 +16,8 @@ export default defineConfig({
       fileName: (_format, name) => `${name}.js`,
     },
     rollupOptions: {
-      external: ['vue'],
+      // Consumers waiting for an exit must see the adapter's document registry.
+      external: ['vue', '@neoverse-ui/overlay-runtime'],
     },
   },
 });

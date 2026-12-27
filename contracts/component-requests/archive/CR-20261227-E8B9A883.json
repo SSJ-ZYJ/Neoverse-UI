@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-E8B9A883",
+  "kind": "enhancement",
+  "target": "UiPagination",
+  "summary": "总页数未知时按上一页和下一页的可用状态分页",
+  "expected": "提供无需推测总页数的前后翻页模式，由调用方传当前页及前后可用状态；组件不保存游标、不负责请求。",
+  "acceptanceCriteria": [
+    "首批、可双向翻页的中间批、末批和仅一批均只允许实际可执行的动作，不显示推测的末页、总数或任意跳页。",
+    "保留本地化导航名称、当前页提示和键盘操作。按 tests/e2e/site/activity-checkpoints.spec.ts 的场景切换筛选后可回到第一页，已知总页数的数字分页保持不变。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/admin/RoleReadControls.vue",
+      "framework": "vue",
+      "scenario": "角色列表只有游标，却必须向 UiPagination 传 page + (hasNext ? 1 : 0) 作为总页数。app/components/admin/InvitationDirectory.vue 和 app/components/activity/ActivityAttendance.vue 另用按钮和页码手工拼装。packages/vue/src/types/display.ts 与 React navigation/pagination.tsx 要求 totalPages，现有组件按总页数生成末页和跳页按钮。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:37:08.040Z",
+  "updatedAt": "2026-12-27T08:08:42.075Z",
+  "resolution": "Omit UiPagination totalPages and use hasPrevious and hasNext to display only available cursor actions and the current page. Browser checks: tests/e2e/components/table-navigation.spec.ts, tests/e2e/components/surfaces.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: ActivityAttendance.vue used actual cursor availability. activity-checkpoints.spec.ts checked paging and returning to the first batch after a filter change."
+}

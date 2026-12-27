@@ -43,6 +43,10 @@ export interface SliderProps extends FormControlStateProps {
 
 export interface NumberInputProps extends FormControlStateProps {
   modelValue?: number | null;
+  /** Control the exact text and receive null for invalid edits instead of clamping */
+  draft?: string;
+  /** Restrict the spelling or value of a finite, in-range controlled draft */
+  validateDraft?: (raw: string, value: number) => boolean;
   min?: number;
   max?: number;
   step?: number;
@@ -92,6 +96,7 @@ export interface TimePickerProps extends FormControlStateProps {
 }
 
 export interface DatePickerProps extends FormControlStateProps {
+  id?: string;
   yearLabel?: string;
   monthLabel?: string;
   modelValue?: string | null;

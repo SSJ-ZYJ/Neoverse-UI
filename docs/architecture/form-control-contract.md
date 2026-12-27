@@ -81,12 +81,18 @@ Framework-specific binding syntax is intentionally preserved. Contract parity me
 
 Vue Input and Textarea use composition-aware native `v-model` behavior: unfinished
 IME text is not committed to the model or overwritten by unrelated consumer
-rerenders. Number-input model updates retain their string-valued event contract.
+rerenders. `UiInput` with `type="number"` still emits string values.
 React text inputs retain native `value/defaultValue/onChange` and composition
 events; consumers should use the framework's own composition conventions.
 Vue model state remains consumer-owned; an omitted model is not a separate
 uncontrolled/default-value API. React native Input/Textarea support uncontrolled
 `defaultValue` and native form reset.
+
+Vue `UiInput` also updates `v-model` when autofill changes the text and fires only
+`change`. The value stays a string, including leading zeros in one-time codes.
+A matching `change` after `input` does not emit another model update. Native
+listeners still receive the original events. Writing to the DOM without firing
+either event does not notify the model.
 
 Select is a controlled selection component in both adapters: Vue uses
 `modelValue`/`update:modelValue`, React uses `value`/`onValueChange`. Neither promises
@@ -127,10 +133,37 @@ and `max` can narrow it. Browsing or dismissing the calendar does
 not change the field value. Choosing a day immediately commits `YYYY-MM-DD`
 and closes the dialog.
 
+Give each `UiField` a unique `controlId` and pass its `controlAttrs` directly
+to `UiDatePicker` (`v-bind="controlAttrs"` in Vue, `{...controlAttrs}` in React).
+The trigger button receives `id` and `aria-describedby`, so the label activates
+the matching button and the description and validation message remain linked.
+`aria-controls` points to a separate calendar ID. Neither a disabled nor a
+read-only trigger opens the calendar. A read-only trigger remains focusable.
+
 `UiDatePicker` infers the first column of the calendar from `locale`, or the
 environment's locale when it is omitted. `firstDayOfWeek` overrides it with a
 number from `0` (Sunday) to `6` (Saturday). Home and End use the same week
 boundary as the displayed calendar.
+
+## Number entry
+
+By default, `UiNumberInput` reports parsed numbers as you type. Blur or Enter
+restores the model for incomplete text and clamps and formats parsed numbers.
+To keep the exact spelling instead, bind a string with `v-model:draft` in Vue
+or `draft` and `onDraftChange` in React. An empty string also enables this mode.
+
+Each edit reports the raw text, then the numeric result through `v-model` in
+Vue or `onValueChange` in React. Empty, incomplete, nonfinite or out-of-range
+input yields `null`. For a number within `min` and `max` (inclusive), the
+optional `validateDraft(raw, value)` predicate can reject the spelling or
+value. For example, `raw => /^\d+$/.test(raw)` rejects `1e2` even though it
+parses as 100. Block submission when the result is `null`; a named native
+input still submits its text.
+
+Blur and Enter leave controlled text untouched. Arrow keys and step buttons
+still apply `step`, bounds and `precision`, then report the formatted draft
+and its validated result. To reset, replace the draft and numeric state
+together, even if the last valid number has not changed.
 
 ## Time entry
 
@@ -193,6 +226,25 @@ and [anchored motion](overlay-contract.md#shared-element-motion) contracts.
 Consumers own filter values and their disabled or readonly state. Opening or
 closing the dropdown and clearing the query do not reset filters. SearchBox does
 not create a form, own search data, run matching, or fetch results.
+
+## File upload
+
+`UiFileUpload` validates files locally. By default it accepts matching files up to
+the remaining `maxFiles` limit and reports the rest. With `rejectBatchOnOverflow`,
+it checks the original batch count before type or size. If the batch does not fit,
+every file receives a `count` rejection. Neither selection nor a value change
+fires. Multiple mode counts existing items; single mode allows at most one new
+file, replacing the previous selection only on success. The native picker stays
+single and cancellation leaves the selection intact.
+
+`formatRejection(rejection, limits)` replaces the default English alert text. It
+receives the file, reason (`type`, `size`, or `count`) and default message, plus
+the selection's `accept`, `maxSize` in bytes, `maxFiles` and `existingCount`.
+Changing the locale can reformat the current alert without repeating validation.
+Identical messages appear once. Return an empty string to omit a message when
+providing accessible feedback elsewhere. Vue `reject` and React `onReject` still
+receive all original rejections. Decoding, cropping and upload remain application
+responsibilities.
 
 ## Field composition
 

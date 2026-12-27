@@ -5,6 +5,7 @@ import { mountPlaygroundGlass } from './glass-runtime';
 const excluded = [
   '.playground-explorer__link',
   '.playground-explorer__section-toggle',
+  '[data-motion-theme-actions]',
   '[data-motion-width-stage]',
   '[data-motion-page-stage]',
   '[data-layout-preset-panel]',

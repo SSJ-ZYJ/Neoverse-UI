@@ -154,6 +154,28 @@ describe('time picker', () => {
 });
 
 describe('date picker', () => {
+  it('keeps a read-only date linked to its field without opening the calendar', async () => {
+    const wrapper = mount(UiDatePicker, {
+      props: { id: 'arrival', name: 'arrival', readonly: true },
+      attrs: { 'aria-describedby': 'help warning' },
+      global: { stubs: { teleport: true } },
+    });
+    const trigger = wrapper.get('button#arrival');
+    expect(wrapper.findAll('#arrival')).toHaveLength(1);
+    expect(trigger.attributes('aria-describedby')).toBe('help warning');
+    expect(trigger.attributes('aria-controls')).toBe(
+      wrapper.get('[role="dialog"]').attributes('id'),
+    );
+    await trigger.trigger('click');
+    await trigger.trigger('keydown', { key: 'ArrowDown' });
+    expect(trigger.attributes('aria-expanded')).toBe('false');
+    await wrapper.setProps({ id: 'departure', readonly: false });
+    expect(trigger.attributes('id')).toBe('departure');
+    await trigger.trigger('keydown', { key: 'ArrowDown' });
+    expect(trigger.attributes('aria-expanded')).toBe('true');
+    wrapper.unmount();
+  });
+
   it('UiDatePicker opens a calendar and commits a selected day', async () => {
     const wrapper = mount(UiDatePicker, {
       props: { modelValue: '2026-11-15', ariaLabel: 'Start date', locale: 'en-US' },

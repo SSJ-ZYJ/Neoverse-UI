@@ -110,6 +110,11 @@
     margin-bottom: var(--neoverse-space-4);
   }
 
+  .ui-dialog__header:has(.ui-dialog__close) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
   .ui-dialog__title {
     margin: 0;
     font-family: var(--neoverse-typography-title-font-family);
@@ -119,7 +124,15 @@
     letter-spacing: var(--neoverse-typography-title-md-letter-spacing);
   }
 
+  .ui-dialog__header:has(.ui-dialog__close) .ui-dialog__title {
+    align-self: center;
+    max-block-size: 35dvh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+  }
+
   .ui-dialog__description {
+    grid-column: 1 / -1;
     margin: 0;
     color: var(--neoverse-color-text-secondary);
     font-size: var(--neoverse-font-size-sm);

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-56F4CD59",
+  "kind": "enhancement",
+  "target": "UiTabs",
+  "summary": "允许标签关联组件外的真实面板，避免产生空面板及无效的内容关联",
+  "expected": "提供关联外部标签面板的公开方式，使工具栏与内容可分处不同容器，不再为没有内容的默认插槽输出占位面板。",
+  "acceptanceCriteria": [
+    "外置面板时没有空 tabpanel 或额外留白，aria-controls 指向实际面板，面板由当前标签命名；多实例 ID 互不冲突。",
+    "切换、键盘导航及服务端首帧关联正确；有插槽的内置面板保持原有行为。",
+    "门户无需清零面板内边距，路由导航和筛选业务仍由消费端管理。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/activity/ActivityCenterView.vue",
+      "framework": "vue",
+      "scenario": "第 171 行的标签与搜索并排，结果在工具栏之外；activity-center.css:30 和 site-navigation.css:5 都用零内边距收起空面板。UiTabs.vue 和 React tabs.tsx 只要有选中值就渲染内部 tabpanel，aria-controls 固定指向它。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:14.752Z",
+  "updatedAt": "2026-12-27T08:08:40.086Z",
+  "resolution": "UiTabs panelId and option id associate an external panel. No empty panel is rendered for navigation without panel content. Browser checks: tests/e2e/components/tabs.spec.ts, tests/e2e/components/surfaces.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: ActivityCenterView.vue connected the visible results to the selected filter without clearing padding. activities.spec.ts checked the accessible name and ID."
+}

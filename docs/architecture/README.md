@@ -191,6 +191,21 @@ default to `surface="auto"`; see their [shared recipes](material-standards.md#so
 `UiTable` updates row highlights immediately when a pointer crosses rows.
 Data can wrap in a narrow column. Place a compact `UiButton` or `UiAction`
 directly in a cell to keep its label on one line.
+Inside a card, set `glassNesting="inherit"` on `UiTable` to leave backdrop
+sampling and the outer shadow to the card. Headers, striping, selection, and
+horizontal scrolling stay local to the table.
+
+For a simple table, `stacked` switches to a list of labeled rows when the
+table container is at most 48rem wide. Supply a localized `data-label` on each
+cell and keep the corresponding `<th scope="col">` in the table header for
+assistive technology. Mark an optional trailing action cell with
+`data-table-action`. Without `stacked`, narrow tables scroll horizontally.
+
+When the server returns a cursor rather than a total, omit `totalPages` on
+`UiPagination`. Set `page`, `hasPrevious` and `hasNext` from the response.
+Only the two adjacent actions and the current page label appear. The caller
+maps page changes to cursors and resets the page when filters change. Pass
+`totalPages` for direct access to numbered pages.
 
 SegmentedControl keeps its roving tab stop on the checked option while focus
 is outside the group. Text options share the available width and stay on one
@@ -258,6 +273,12 @@ Customize row feedback through the shared navigation item tokens.
 
 - Use `UiSegmentedControl` to set one value, such as choosing a list or grid for
   the same collection. Its checked state belongs to a radio group, not a panel.
+  With `variant="icon-label"`, icons and text appear side by side when they
+  fit. In narrower groups the icons keep their accessible names, and options
+  without an icon keep their text. For an animation that starts at the selected
+  button, use `@option-select` in Vue or `onOptionSelect` in React. It receives
+  `(value, button)` on user selection; the value binding still receives only
+  the value.
 - Use `UiTabs` to switch between named content panels on the current page.
   Each tab controls a panel and participates in arrow-key navigation.
 - Use `UiDock` for a horizontal row of direct destinations and optional
@@ -291,6 +312,9 @@ adapters share the same layout and preserve the static selection under reduced
 motion or forced colors.
 Dragging stays within the current group and its visible rows. Touch scrolling
 can start on inactive rows and other parts of the navigation area.
+When the active item changes or the navigation area shrinks, Sidebar scrolls
+its own list just enough to expose the current row. This does not move focus
+or scroll the document. An ordinary render does not undo manual scrolling.
 
 ### Loading indicators
 
@@ -329,6 +353,16 @@ keyboard navigation, and tab-to-panel associations. Switching a tab replaces
 the panel content in place without replaying an entrance fade or animating the
 Tabs root box size. Arrow keys reveal off-screen tabs within the track.
 
+Use `stretch` to fill the row and share space according to label width. Labels
+keep their text when the row is too narrow; the track then scrolls horizontally.
+On touch screens, the extra hit area ends within the gap or track padding.
+
+With no panel content, Tabs omits the empty panel. For a panel outside Tabs,
+give each option a unique `id` and pass the external panel's ID as `panelId`.
+Set `role="tabpanel"` on that panel and bind `aria-labelledby` to the active
+option's ID. Derive both IDs from a per-instance `useId()` prefix for stable
+server rendering. With internal content, Tabs manages the association itself.
+
 ### Tree, carousel, file upload, and content folding
 
 - `UiTree` implements the WAI-ARIA TreeView contract (`role="tree"`,
@@ -352,6 +386,8 @@ Tabs root box size. Arrow keys reveal off-screen tabs within the track.
 - `UiFileUpload` handles native file selection, drag-and-drop, client-side
   validation (`accept`, `maxSize`, `maxFiles`), and status/progress rendering
   (reusing `UiProgress`) while leaving network upload transport to the consumer.
+  Set `rejectBatchOnOverflow` to reject an oversized drop before selecting
+  any files, and `formatRejection` to translate the feedback as the locale changes.
 - Independent content folding reuses `UiDisclosure` (native `<details>/<summary>`
   with `::details-content` motion, a grid track in browsers without intrinsic
   size interpolation, and native `<details name>` grouping) and `UiCollapse`
@@ -729,6 +765,12 @@ Scroll-triggered reveals and sequential list/card staggers build on the same pre
 Cross-replacement handoffs (such as replacing a pre-paint startup shell or skeleton subtree with mounted content) use `captureLayoutHandoff()` and `reconcileLayoutHandoff()` keyed by `data-neoverse-layout-handoff`. Regions marked `data-neoverse-layout-handoff-resize` animate their block size on the `spatial` role first so flow siblings ride along without double displacement, while residual position deltas FLIP-glide with additive transforms and no opacity layers.
 
 Use `attachLayoutHandoff()` for a replaceable handoff: the incoming root owns one run until settlement or `cancelLayoutHandoff()`. For persistent nodes, `attachLayoutSizeMotion()` observes component size attributes by default and excludes independent motion subtrees through `exclude`. See [Motion](../../packages/motion/README.md#layout-handoff-motion).
+With `rootAttributesOnly`, newly inserted targets register without starting
+a transition. Only a watched root attribute starts size motion.
+
+For theme reveals, `animateAppearanceChange()` accepts an element or an
+`origin` in viewport CSS pixels (`{ x: event.clientX, y: event.clientY }`).
+A dismissed menu can pass the saved pointer position without a DOM anchor.
 
 In the Motion specimen, spacing that leaves with the list is inside the animated
 region, so applying `hidden` at the end of the exit does not shift the hint.

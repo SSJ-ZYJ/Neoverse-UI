@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-1215E5BA",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/tailwind",
+  "summary": "允许单个极光玻璃表面在截取期间临时使用不透明回退底面",
+  "expected": "提供局部暂停玻璃背景采样的公开样式或接口，沿用材质回退色，独立于边缘暂停；何时启动和释放由消费端决定。",
+  "acceptanceCriteria": [
+    "切换语言后立刻导航或悬浮栏归位时，指定表面无模糊且底面不透明，其他玻璃表面不受影响。",
+    "截取完成或取消后按当前主题和透明度偏好恢复，不改写全局材质，不需要门户再写两套 backdrop-filter 规则。参见 tests/e2e/site/site-transitions.spec.ts:308–416。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/assets/css/main.css",
+      "framework": "vue",
+      "scenario": "第 203–213 行与 app/plugins/view-transition.client.ts:22–119 在顶栏宽度动画和页面截取重叠时强制关闭 backdrop-filter、替换底色，避免采样闪白。GlassRenderer.suspend 只管边缘画布，glass-surfaces.css 的减少透明度回退不是单表面开关。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:16.856Z",
+  "updatedAt": "2026-12-27T08:08:38.639Z",
+  "resolution": "The Tailwind data-neoverse-glass-sampling=\"paused\" surface attribute preserves opaque fallback without changing its siblings. Browser checks: tests/e2e/materials/material-switching.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: The route plugin set and cleared the attribute on the header instead of overriding filters. site-transitions.spec.ts exercised width changes and return from a floating header."
+}

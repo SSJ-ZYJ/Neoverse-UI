@@ -250,18 +250,10 @@ test.describe('navigation', () => {
         const items = dock.locator('.ui-navigation-item');
         const indicator = dock.locator('.ui-control-surface__indicator');
         await expect(indicator).toHaveAttribute('data-ready', 'true');
-        expect(
-          await indicator.evaluate((element) => getComputedStyle(element).transitionProperty),
-        ).toBe('transform');
-        const timing = await indicator.evaluate((element) => {
-          const style = getComputedStyle(element);
-          return {
-            duration: style.transitionDuration,
-            easing: style.transitionTimingFunction,
-          };
-        });
-        expect(timing.duration).toBe('0.24s');
-        expect(timing.easing).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
+        await expect(indicator).toHaveCSS('transition-property', 'transform');
+        await expect(indicator).toHaveCSS('transition-duration', '0.24s');
+        const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+        await expect(indicator).toHaveCSS('transition-timing-function', easing);
 
         const settleOn = async (index: number) => {
           const before = await readIndicatorBox(indicator);
@@ -489,17 +481,26 @@ test.describe('navigation', () => {
           const icon = await link.locator('svg').boundingBox();
           const text = link.locator('.ui-navigation-item__label');
           const label = await text.boundingBox();
-          if (!icon || !label) throw new Error('Missing navigation icon or label');
+          const item = await link.boundingBox();
+          if (!icon || !label || !item) throw new Error('Missing navigation item, icon or label');
           expect(icon.y + icon.height).toBeLessThan(label.y);
           expect(icon.x + icon.width / 2).toBeCloseTo(label.x + label.width / 2, 0);
-          expect(await link.evaluate((el) => el.clientHeight)).toBeGreaterThanOrEqual(
-            (48 * scale) / 100,
-          );
-          expect(await text.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-          expect(await link.evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(
-            320,
-          );
+          expect(item.height).toBeGreaterThanOrEqual((48 * scale) / 100);
+          expect(item.x + item.width).toBeLessThanOrEqual(320);
+          const readable = await text.evaluate((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const glyphs = range.getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return (
+              el.scrollWidth <= el.clientWidth &&
+              (getComputedStyle(el).overflowY === 'visible' ||
+                (glyphs.top >= box.top && glyphs.bottom <= box.bottom))
+            );
+          });
+          expect(readable).toBe(true);
         }
+        expect(await dock.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
         await expectBackgroundOnActiveItem(dock);
       }
     });

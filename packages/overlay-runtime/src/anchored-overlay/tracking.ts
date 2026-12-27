@@ -1,3 +1,4 @@
+import { pendingOverlayExit } from './overlay-exit.js';
 import { isOverlayOpen } from './popover-state.js';
 import { positionAnchoredOverlay, resolveLayoutViewportSize } from './positioning.js';
 import { readTooltipBoundary } from './tooltip-layout.js';
@@ -8,6 +9,7 @@ const overlayCleanup = new WeakMap<HTMLElement, () => void>();
 export function stopOverlayTracking(overlay: HTMLElement): void {
   overlayCleanup.get(overlay)?.();
   overlayCleanup.delete(overlay);
+  if (!overlay.isConnected) pendingOverlayExit(overlay)?.();
 }
 
 export function startOverlayTracking(options: AnchoredOverlayOptions): void {
@@ -34,6 +36,19 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
     return geometry;
   };
   let previous = readGeometry();
+  const updateGeometry = () => {
+    const next = readGeometry();
+    if (next.some((value, index) => value !== previous[index])) {
+      previous = next;
+      update();
+    }
+  };
+  // Layout can change after the frame callback. Re-clamp a bounded menu
+  // before that larger box gets painted over the reserved area.
+  const size = options.contextMenu?.viewportInsets
+    ? new view.ResizeObserver(updateGeometry)
+    : undefined;
+  size?.observe(options.overlay);
   let frame = 0;
   // Scroll/resize events do not cover async content or an ancestor's layout /
   // transform changes. Sample only while open and write only on geometry changes.
@@ -47,11 +62,7 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
       options.tooltip?.onHidden();
       return;
     }
-    const next = readGeometry();
-    if (next.some((value, index) => value !== previous[index])) {
-      previous = next;
-      update();
-    }
+    updateGeometry();
     frame = view.requestAnimationFrame(track);
   };
   frame = view.requestAnimationFrame(track);
@@ -59,6 +70,7 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
   view.addEventListener('scroll', update, true);
   overlayCleanup.set(options.overlay, () => {
     view.cancelAnimationFrame(frame);
+    size?.disconnect();
     view.removeEventListener('resize', update);
     view.removeEventListener('scroll', update, true);
   });

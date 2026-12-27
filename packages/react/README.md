@@ -137,6 +137,8 @@ Consumers without their own Tailwind build can import `@neoverse-ui/react/index.
 
 `UiSegmentedControl` uses `options` with `value`, `label`, optional `disabled` and `ariaLabel`. Bind `value/onValueChange`, or use `defaultValue` for internal state. ArrowLeft/ArrowRight wrap through enabled choices; Home/End select the endpoints. Disabled states prevent changes. A controlled parent can reject updates without changing the selected value. `shape` is one geometry contract: `pill` keeps the well, options and slider pill; `rounded` keeps a rounded-rectangle well and derives the options and slider concentrically. Never pair a rounded well with pill options/slider, a pill well with rounded options, or override only one layer's radius. A host trailing tray that carries the segmented control adopts the same shape.
 
+Set `variant="icon-label"` to show an option's icon beside its text when space permits. `onOptionSelect` receives the selected value and its button for pointer, keyboard and drag selections. Use the button as a theme reveal origin; `onValueChange` still receives just the value.
+
 ## Feedback and presentation
 
 - `UiBadge`: `variant` (neutral/info/success/warning/danger), `size` (sm/md/lg), and label children.

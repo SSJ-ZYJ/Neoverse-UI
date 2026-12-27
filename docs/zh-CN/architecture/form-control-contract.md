@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/form-control-contract.md)
 
 <!-- Source: docs/architecture/form-control-contract.md -->
-<!-- Source-SHA256: 5943186c922502d1b35ea7ddca58fe63ed5b6dabf212cbad6926188c4e0bc4cb -->
+<!-- Source-SHA256: 210ca6b6380698f1680ae1e36211dda0f9d499e057cf84096280aaef98e54273 -->
 
 Neoverse-UI 表单控件在 Vue 与 React 之间共享同一套状态、无障碍与样式规则。原生 HTML 控件仍是交互语义的来源；组件层增加 Neoverse 材质、几何、状态语言与框架绑定。
 
@@ -63,7 +63,9 @@ Slider 的每个滑块均使用原生范围输入。单值滑块以 `ariaLabel` 
 
 框架特定的绑定语法有意保留。对应关系意味着语义与视觉状态等价，而不是在所用框架已有原生约定时强行统一 prop 拼写。
 
-Vue 的 Input 与 Textarea 使用感知组合输入的原生 `v-model` 行为：未完成的 IME 文本不会提交到模型，也不会被无关的消费项目重渲染覆盖。数字输入的模型更新保留字符串值事件规则。React 文本输入保留原生 `value/defaultValue/onChange` 与组合事件；消费项目应使用框架自身的组合输入约定。Vue 模型状态归消费项目所有；省略模型不是独立的非受控/默认值 API。React 原生 Input/Textarea 支持非受控 `defaultValue` 与原生表单重置。
+Vue 的 Input 与 Textarea 使用感知组合输入的原生 `v-model` 行为：未完成的 IME 文本不会提交到模型，也不会被无关的消费项目重渲染覆盖。设置 `type="number"` 的 `UiInput` 仍回传字符串。React 文本输入保留原生 `value/defaultValue/onChange` 与组合事件；消费项目应使用框架自身的组合输入约定。Vue 模型状态归消费项目所有；省略模型不是独立的非受控/默认值 API。React 原生 Input/Textarea 支持非受控 `defaultValue` 与原生表单重置。
+
+自动填充改变文本但只触发 `change` 时，Vue 的 `UiInput` 也会更新 `v-model`。值仍为字符串，保留一次性验证码的前导零。`input` 之后的同值 `change` 不会重复上报模型更新。原生监听器仍会收到原始事件。只写入 DOM 而不触发这两种事件时，模型不会收到通知。
 
 Select 在两套适配器中都是受控选择组件：Vue 使用 `modelValue`/`update:modelValue`，React 使用 `value`/`onValueChange`。两者都不承诺非受控 `defaultValue` 模式。被拒绝的更新不会改变显示的选择或隐藏的提交值。触发器上的 ArrowDown/ArrowUp 打开列表框并聚焦当前选中的启用项，无法聚焦时回退到第一个/最后一个启用项。方向键、Home 与 End 在启用项之间导航；Escape 关闭并恢复触发器焦点。禁用/只读控件不接受变化。SSR 稳定 ID 通过 `aria-controls` 关联 combobox 与 listbox。
 
@@ -75,7 +77,17 @@ Select 在两套适配器中都是受控选择组件：Vue 使用 `modelValue`/`
 
 日历标题栏可以在同一浮层内直接选择年份和月份。点选年份后进入月份，点选月份后进入日期。切换时旧网格放大淡出，新网格由小到大进入，浮层外框保持原位。翻月或用键盘跨月时，日期网格也会平滑切换。关闭时文字先淡出，浮层再回缩。启用减少动态效果时立即切换和关闭。可选范围为 1970 年 1 月 1 日至次年 12 月 31 日，`min` 和 `max` 可以缩小范围。浏览或关闭日历不会改变表单值，点选日期后立即提交 `YYYY-MM-DD` 并关闭浮层。
 
+为每个 `UiField` 设置唯一的 `controlId`，将 `controlAttrs` 直接传给 `UiDatePicker`（Vue 用 `v-bind="controlAttrs"`，React 用 `{...controlAttrs}`）。触发按钮接收 `id` 和 `aria-describedby`，点击标签即可激活对应按钮，描述和校验消息也与该按钮关联。`aria-controls` 指向独立的日历 ID。禁用或只读时均不打开日历，只读按钮仍可聚焦。
+
 `UiDatePicker` 按 `locale` 决定日历的第一列；省略时采用当前环境的地区设置。`firstDayOfWeek` 接受 `0`（周日）到 `6`（周六），用于显式覆盖默认值。Home 和 End 按日历显示的周边界移动。
+
+## 数值输入
+
+`UiNumberInput` 默认在输入时回传解析出的数值。失焦或按 Enter 时，未完成的输入会恢复为模型值，可解析的数值会被限制在指定范围内并按精度格式化。要保留输入原文，Vue 使用 `v-model:draft`，React 使用 `draft` 和 `onDraftChange` 绑定字符串。空字符串也会启用此模式。
+
+每次编辑先回传原文，再通过 Vue 的 `v-model` 或 React 的 `onValueChange` 回传数值。输入为空、未完成、不是有限数或越界时，结果为 `null`。对于 `min` 和 `max` 之间（含边界）的数值，还可以用 `validateDraft(raw, value)` 检查写法或数值。例如，`raw => /^\d+$/.test(raw)` 会拒绝可解析为 100 的 `1e2`。结果为 `null` 时，表单应阻止提交；带 `name` 的原生输入框仍按原文提交。
+
+失焦或按 Enter 不改变受控草稿。方向键和步进按钮仍按 `step`、上下限和 `precision` 调整数值，再回传格式化的草稿与校验结果。重置时同时设置草稿和数值，即使上一次有效的数值没有变化，也能恢复指定原文。
 
 ## 时间输入
 
@@ -96,6 +108,12 @@ Select 在两套适配器中都是受控选择组件：Vue 使用 `modelValue`/`
 Tab 按 DOM 顺序在控件间移动，不限制焦点范围。在外部按压，或焦点移到搜索字段及其筛选浮层之外时，下拉浮层关闭，不把焦点拉回。Escape 首先关闭已打开的嵌套 Select 列表框，再关闭筛选浮层，并把焦点归还给打开它的输入框或筛选按钮。两者均已关闭时，在输入框中按 Escape 清除非空且可编辑的查询。Escape 不干预 IME 组合输入。
 
 筛选组遵循[文档浮层定位](overlay-contract.md#顶层行为)和[锚定动画](overlay-contract.md#共享元素动画)规范。消费项目管理筛选控件的值和禁用或只读状态。打开或关闭浮层以及清除查询都不会重置筛选条件。SearchBox 不创建表单，不持有搜索数据，也不执行匹配或请求结果。
+
+## 文件上传
+
+`UiFileUpload` 在本地校验文件。默认按 `maxFiles` 的剩余名额接收合格文件，并报告拒收的文件。启用 `rejectBatchOnOverflow` 后，组件先检查原始批次的文件数量，再校验类型和大小。数量超限时，整批文件的拒收原因均为 `count`，不触发选择事件，也不更新值。多选时已有文件占用名额；单选时最多接收 1 个新文件，成功后才替换原文件。原生文件选择器仍为单选，取消选择不会清空原值。
+
+`formatRejection(rejection, limits)` 可替换默认的英文提示。第一个参数包含文件、拒收原因（`type`、`size` 或 `count`）和默认提示，第二个参数包含选择时的 `accept`、以字节为单位的 `maxSize`、`maxFiles` 和 `existingCount`。切换语言时可更新当前提示，无需重新校验。相同提示只显示一次。消费项目在其他位置提供无障碍反馈时，可返回空字符串省略对应提示。Vue 的 `reject` 和 React 的 `onReject` 仍会收到全部原始拒收记录。解码、裁剪和上传由消费项目负责。
 
 ## Field 组合
 

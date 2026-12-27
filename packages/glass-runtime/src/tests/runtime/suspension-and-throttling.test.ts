@@ -343,6 +343,40 @@ describe('Glass renderer suspension and frame throttling', () => {
     Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 
+  it('a returning header can regain its edge while the captured page remains omitted', () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const header = document.createElement('header');
+    const page = document.createElement('main');
+    header.className = 'material-glass-elevated';
+    page.className = 'material-glass-elevated';
+    setRect(header, { left: 40, width: 180, height: 50 });
+    setRect(page, { top: 140, width: 360 });
+    document.body.append(header, page);
+    const renderer = createTestRenderer();
+    renderer.mount();
+    renderer.suspend();
+    gl.drawArrays.mockClear();
+    gl.uniform4f.mockClear();
+    setRect(header, { left: 0, width: 360, height: 50 });
+    renderer.suspend({ exclude: page });
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    expect(gl.uniform4f).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'u_rect' }),
+      0,
+      0,
+      360,
+      50,
+    );
+
+    gl.clear.mockClear();
+    renderer.suspend({ exclude: null });
+    expect(gl.clear).toHaveBeenCalledTimes(1);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    renderer.resume();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(3);
+  });
+
   it('suspend({ exclude }) keeps the canvas mounted when every surface is excluded', () => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });

@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 7d1a72edeb6b11d964d4ab842369cd225913cda441c909f45d0ec44adc49f3f9 -->
+<!-- Source-SHA256: 1646987ab632212da68979f866902b9d821de7cd3545e14357915b0ae2f79978 -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -128,6 +128,7 @@ Motion 拥有选中底板与导航标记的框架无关几何计算：
 
 - `attachSelectionIndicator(track, indicator, selectedSelector, options)` 在选中元素之间移动控件底板。`draggable` 与 `optionSelector` 让 Tabs 等控件跟随横向拖动，并在释放时激活最近启用选项。
 - `attachSelectionPlate(track, indicator, selectedSelector, options)` 处理跨布局封装与嵌套滚动容器的底板，将底板裁切到选中行的可见盒子，并接受 `groupSelector`、`layoutOwner` 与 `draggable`，供 Sidebar 与目录使用。
+  Sidebar 启用 `revealSelected`，在选中项、折叠状态或布局变化时，仅将当前行滚动到导航区内最近的可见边缘，不转移焦点或滚动祖先容器。将指示器传为 `null` 可在不使用移动底板时保留这一行为。
 - `attachControlSurfaceIndicator(track, indicator, { selection, onReady })` 将 ControlSurface 或 Dock 的导航标记与可选 Dock 选中底板合并在同一个 transform 中，并除以 CSS `zoom` 与祖先 `scale`，使几何保持在布局像素中。
 - `attachSegmentedControlSlider(track, options)` 移动分段滑块、预览按下选项，并在释放时落定到最近启用选项且不过冲。
 
@@ -198,7 +199,7 @@ const detach = attachLayoutSizeMotion(controlGroup);
 // Call detach() when the group unmounts.
 ```
 
-- `theme-reveal` 从触发控件中心开始羽化扩散，键盘触发也使用相同中心。`theme-fade` 保留原来的淡入淡出；缺少有效起点或无法播放遮罩动效时，也回退到淡入淡出。扩散时长与羽化宽度分别由 `--neoverse-motion-theme-reveal-duration`、`--neoverse-motion-theme-reveal-feather` 控制。
+- `theme-reveal` 从 `origin` 开始羽化扩散。传入触发控件时以控件中心为起点，适用于键盘操作。如果菜单会在切换前关闭，打开菜单时保存 `origin: { x: event.clientX, y: event.clientY }`。坐标以视口中的 CSS 像素为单位，不要叠加滚动偏移，也不必挂载临时元素。坐标来自其他文档时传入对应的 `document`。`theme-fade` 保留原来的淡入淡出；缺少有效起点或无法播放遮罩动效时，也回退到淡入淡出。扩散时长与羽化宽度分别由 `--neoverse-motion-theme-reveal-duration`、`--neoverse-motion-theme-reveal-feather` 控制。
   在 `<html>` 上添加 `data-neoverse-system-theme-motion`，系统配色变化时，CSS 会在媒体查询通知 JavaScript 前开始过渡已注册的颜色。显式设置的 `data-theme` 或正在播放的外观快照优先。不支持 View Transition 时，两种主题预设也使用这些颜色过渡。
 - 外观动效只播放旧界面的快照，下方实时界面仍可点击。新的切换请求会打断当前动效，不排队，也不会丢失之前的 DOM 更新。
   每次切换传入 `theme.current` 和 `theme.next`，使用解析后的配色标识。切回被快照覆盖的配色时，动画从当前进度原地反向，不重拍快照。控件可立即显示最新选择；反向收尾时，等快照重新盖住实时页面，再由回调应用目标配色。回调只负责应用配色。
@@ -206,7 +207,8 @@ const detach = attachLayoutSizeMotion(controlGroup);
 - `locale` 按 `state` 角色让旧快照与新界面交叉淡化。在同一渲染批次更新文案和 `document.documentElement.lang`；Vue 回调返回 `nextTick()`，React 在回调内通过 `flushSync` 提交状态。
   在控件行上标记 `data-neoverse-locale-group`（`localeGroupAttribute`），直接子元素就会按 `spatial` 角色同步调整宽度与位置。保留原节点，用 `data-neoverse-layout-static` 排除单个子元素。宽度变化自然带动相邻元素，只有剩余位移才通过局部布局重排补齐，并沿用玻璃与浮层排除规则。不要标记需要换行的段落，也不要为同一行另设宽度监听。
   连续切换从当前显示的位置和宽度接续。返回的 Promise 会等待快照和组内布局动效结束。不支持 View Transition 时仍保留布局动效，启用减少动效时则全部立即完成。
-- `attachLayoutSizeMotion` 对同一个元素的实际宽度和高度做动画。默认只观察带 `data-neoverse-size-motion` 的后代，跳过由容器或文本决定尺寸的侧栏导航项和换行导航项。可用 `targets` 替换默认选择范围，用 `exclude` 排除匹配的子树。默认观察内容更新及 `class`、`style`、`hidden`、`data-size`、`data-scale`、`data-density`、`data-compact`、`data-variant`、`data-surface`、`data-empty-state-variant` 和 `data-orientation`。`attributes` 替换默认属性列表。设置 `rootAttributesOnly: true` 仅观察根元素的指定属性，例如终端展开动画与流式输出相互独立时。卸载时解除观察；初次挂载、视口变化和原生拖拽缩放不播放动画。显式 `zoom` 档位可按 `spatial` 角色过渡。
+- `attachLayoutSizeMotion` 对同一个元素的实际宽度和高度做动画。默认只观察带 `data-neoverse-size-motion` 的后代，跳过由容器或文本决定尺寸的侧栏导航项和换行导航项。可用 `targets` 替换默认选择范围，用 `exclude` 排除匹配的子树。默认观察内容更新及 `class`、`style`、`hidden`、`data-size`、`data-scale`、`data-density`、`data-compact`、`data-variant`、`data-surface`、`data-empty-state-variant` 和 `data-orientation`。`attributes` 替换默认属性列表。卸载时解除观察；初次挂载、视口变化和原生拖拽缩放不播放动画。显式 `zoom` 档位可按 `spatial` 角色过渡。
+  设置 `rootAttributesOnly: true` 后，只有根元素的指定属性变化才触发动效。新插入的子树会在下次属性变化前登记尺寸目标，移除目标时会释放其动画。增删内容和流式文字更新不会打断其他目标。例如，异步加载卡片前用 `{ attributes: ['lang'], rootAttributesOnly: true }` 绑定一次，切换语言时一起更新根元素的 `lang` 和卡片文案。
   紧凑标签可标记 `data-neoverse-size-motion-label`，也可用 `singleLineLabels` 指定选择器。控件尺寸或语言变化时，标签保持单行，只暂时裁切尚未容纳的文字。每个标签只由最近的目标元素（`label.closest(targets) === element`）控制，外层卡片或表面高度变化不会锁定未改尺寸的子控件标签；动画结束后按正常字号完整显示，不为其他译文占位。
   描述等允许换行的内容，在可收缩的块级元素或弹性、网格布局项上标记 `data-neoverse-size-motion-label="flow"`。内部直接放一段文字，或用一个子元素包住富文本。文字按目标宽度排版，只裁切暂时放不下的部分。若外层滚动容器已经负责裁切，则在内部盒子（如表格）上标记 `data-neoverse-size-motion-label="content"`。`animateLayoutWidths` 与 `attachLayoutSizeMotion` 都支持这两种模式，仅在宽度变化时生效，结束或取消时释放。
   设置 `singleLineLabels: false` 可跳过标签查找。动画期间暂停尺寸观察，释放动画填充后恢复。折叠动画重复请求当前目标时复用正在运行的动画，直接更新状态时跳过布局测量。

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { defaultMaterial, getSurfaceClass, type Material, materials } from '@neoverse-ui/tokens';
 import { UiIconButton, UiSegmentedControl } from '@neoverse-ui/vue';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { appCopy, type Locale, localize, localized } from '../../content/playground-content';
 import type { ThemeMode } from '../../runtime/playground-types';
 import {
@@ -31,7 +31,6 @@ const emit = defineEmits<{
   panel: [panel: 'explorer' | 'inspector', event: MouseEvent];
 }>();
 
-const actions = ref<HTMLElement | null>(null);
 const themeOptions = computed(() => themeSegments(themeModes, props.locale));
 const languageOptions = computed(() => languageSegments(props.locale));
 const materialOptions = computed(() => materialSegments(props.locale));
@@ -58,14 +57,6 @@ function cycleTheme(event: MouseEvent): void {
 
 function cycleMaterial(): void {
   emit('material', nextMaterial.value);
-}
-
-function selectTheme(value: string): void {
-  const index = themeOptions.value.findIndex((option) => option.value === value);
-  const origin = actions.value?.querySelectorAll(
-    '[data-playground-theme-control="segments"] [role="radio"]',
-  )[index];
-  emit('theme', value, origin);
 }
 </script>
 
@@ -101,7 +92,7 @@ function selectTheme(value: string): void {
         {{ localize(appCopy.designLab, locale) }}
       </h1>
     </div>
-    <div ref="actions" class="playground-shell__toolbar-actions">
+    <div class="playground-shell__toolbar-actions">
       <FpsIndicator v-if="showFps" />
       <UiIconButton
         data-playground-theme-control="cycle"
@@ -144,7 +135,7 @@ function selectTheme(value: string): void {
         :options="themeOptions"
         :model-value="theme"
         variant="icon"
-        @update:model-value="selectTheme"
+        @option-select="(value, button) => emit('theme', value, button)"
       />
       <UiSegmentedControl
         data-playground-material-control="segments"

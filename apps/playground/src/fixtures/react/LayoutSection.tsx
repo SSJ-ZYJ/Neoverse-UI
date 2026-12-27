@@ -37,11 +37,15 @@ const columns = [
 const changes = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const sidebarGroups = [
   { name: 'Workspace', destinations: ['Overview', 'Projects'] },
-  { name: 'Administration', destinations: ['Members', 'Settings', 'Billing', 'History', 'Access'] },
+  {
+    name: 'Administration',
+    destinations: ['Members', 'Settings', 'Billing', 'History', 'Access', 'Audit'],
+  },
 ] as const;
 
 export default function LayoutSection() {
   const [time, setTime] = useState('09:35');
+  const [collapsed, setCollapsed] = useState(false);
   const [date, setDate] = useState<string | null>('2026-11-15');
   const [destination, setDestination] = useState(
     () => readPreviewDestination('sidebar') ?? 'overview',
@@ -113,12 +117,14 @@ export default function LayoutSection() {
       <div data-react-adapter="UiSidebar" className="h-80 w-full max-w-container-md">
         <UiSidebar
           ariaLabel="Fixture sidebar"
+          collapsed={collapsed}
+          onCollapsedChange={setCollapsed}
           header={<UiAvatar name="Neoverse" size="sm" shape="circle" />}
           footer="Account"
         >
           {sidebarGroups.map(({ name, destinations }) => (
             <div key={name} className="grid gap-1">
-              <p className="px-2 text-caption text-secondary" aria-hidden="true">
+              <p className="ui-sidebar__label px-2 text-caption text-secondary" aria-hidden="true">
                 {name}
               </p>
               <ul
@@ -134,6 +140,8 @@ export default function LayoutSection() {
                       <UiNavigationItem
                         href={href}
                         active={destination === value}
+                        compact={collapsed}
+                        icon={<span aria-hidden="true">{label[0]}</span>}
                         label={label}
                         indicatorPlacement="start"
                         onClick={(event) => {

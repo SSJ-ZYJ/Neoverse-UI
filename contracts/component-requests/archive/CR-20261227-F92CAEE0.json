@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-F92CAEE0",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/overlay-runtime",
+  "summary": "提供可区分浮层已关闭与离场绘制已结束的公开信号",
+  "expected": "由浮层运行时提供可取消的退出完成通知或等待方式，能区分仍打开、已开始退出与退出结束。是否等待或跳过页面过渡仍由消费端决定。",
+  "acceptanceCriteria": [
+    "菜单行关闭主菜单和子菜单后可等到最后的离场画面结束；保持打开的偏好浮层可识别，不无限等待。",
+    "无浮层、减少动效、退出被重开打断、卸载和回退路径均可结束等待，无遗留监听或晚到的错误通知。",
+    "移除消费端对全页浮层逐帧轮询，复核 tests/e2e/site/context-menu.spec.ts:531 与 mobile-header.spec.ts:343。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/utils/top-layer.ts",
+      "framework": "vue",
+      "scenario": "主题、语言切换和 intro-sequence.ts 重放前需要判断浮层是否还在绘制。门户以 3 帧等关闭，再对 [popover] 查询 display 和 getAnimations，最多轮询 1 秒。共享 isOverlayOpen 反映逻辑状态，shared-motion.ts 的退出过程没有对应的公开完成信号。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:16.569Z",
+  "updatedAt": "2026-12-27T08:18:26.315Z",
+  "resolution": "Overlay Runtime getOverlayPhase and waitForOverlayExit distinguish retained open content from pending exit transitions and support cancellation. The Vue package shares the consumer overlay-runtime registry. Browser checks: tests/e2e/overlays/overlay-layering.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: The intro and top-layer helper replaced per-frame polling. context-menu.spec.ts waited for menu exit before replay and mobile-header.spec.ts retained the open preferences panel on locale change."
+}

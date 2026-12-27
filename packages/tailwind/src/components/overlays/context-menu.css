@@ -68,10 +68,42 @@
      a native submenu is. It paints the shared overlay recipe itself rather than nesting a
      glass utility, which the material contract forbids, and the panel registers it as an
      inside element for dismissal. */
-  /* The adapter overlaps the column onto the panel so the submenu covers the parent's rim. */
+  /* The submenu overlaps the panel to cover its rim. */
   :where(.ui-context-menu, .ui-context-menu__submenu) {
     min-width: var(--neoverse-context-menu-min-inline-size);
     gap: 0;
+  }
+
+  .ui-overlay-panel[data-neoverse-menu-bounded] {
+    /* Keep both columns inside live bounds even before the next placement pass. */
+    left: clamp(
+      var(--neoverse-context-menu-left),
+      var(--neoverse-overlay-left),
+      var(--neoverse-context-menu-left) + var(--neoverse-context-menu-available-width) -
+      var(--neoverse-context-menu-width)
+    );
+    top: clamp(
+      var(--neoverse-context-menu-top),
+      var(--neoverse-overlay-top),
+      var(--neoverse-context-menu-top) + var(--neoverse-context-menu-available-height) -
+      var(--neoverse-context-menu-height)
+    );
+    min-width: min(
+      var(--neoverse-context-menu-min-inline-size),
+      var(--neoverse-context-menu-available-width)
+    );
+    width: max-content;
+    max-width: min(
+      var(--neoverse-overlay-max-inline-size),
+      var(--neoverse-context-menu-available-width)
+    );
+    max-height: min(
+      var(--neoverse-overlay-max-block-size),
+      var(--neoverse-context-menu-available-height)
+    );
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    overflow-wrap: anywhere;
   }
 
   /* Submenus inherit .ui-overlay-panel, .material-glass-elevated and .nv-presence,
@@ -89,6 +121,11 @@
     display: grid;
     gap: 0;
     min-width: var(--neoverse-context-menu-min-inline-size);
+  }
+
+  .ui-context-menu[data-neoverse-menu-bounded] > .ui-context-menu__level {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Keep the same wash as hover when the pointer crosses into the submenu. */
@@ -110,6 +147,11 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .ui-context-menu__item:disabled {
+    cursor: not-allowed;
+    opacity: var(--neoverse-overlay-item-disabled-opacity);
+  }
+
   .ui-context-menu__item:focus-visible:not([data-neoverse-focus-origin='pointer']) {
     color: var(--neoverse-color-text-primary);
     background: var(--neoverse-overlay-item-active-background);
@@ -119,11 +161,6 @@
 
   .ui-context-menu__item[data-tone='danger'] {
     color: var(--neoverse-overlay-item-danger-foreground);
-  }
-
-  .ui-context-menu__item:disabled {
-    cursor: not-allowed;
-    opacity: var(--neoverse-overlay-item-disabled-opacity);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -140,6 +177,13 @@
     .ui-context-menu__item:focus-visible:not([data-neoverse-focus-origin='pointer']) {
       outline-color: Highlight;
     }
+  }
+}
+
+@layer neoverse.motion {
+  /* Reveal from the nearest edge without translating the box into reserved chrome. */
+  .nv-presence[data-neoverse-menu-bounded] {
+    --neoverse-motion-from-translate: 0 0;
   }
 }
 

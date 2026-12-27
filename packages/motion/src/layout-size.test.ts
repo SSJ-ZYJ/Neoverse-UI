@@ -149,6 +149,7 @@ class FakeWindow {
   reducedMotion = false;
   resizeCallback?: ResizeObserverCallback;
   mutationCallback?: MutationCallback;
+  membershipCallback: MutationCallback | undefined;
   readonly observed = new Set<Element>();
   private readonly resizeListeners = new Set<() => void>();
   private readonly mediaListeners = new Set<() => void>();
@@ -169,14 +170,19 @@ class FakeWindow {
   };
 
   readonly MutationObserver = class {
-    constructor(callback: MutationCallback) {
-      currentWindow.mutationCallback = callback;
-    }
-    observe() {
-      // Intentional no-op stub for MutationObserver.
+    constructor(private readonly callback: MutationCallback) {}
+    observe(_element: Element, options: MutationObserverInit) {
+      if (options.childList && !options.attributes) {
+        currentWindow.membershipCallback = this.callback;
+      } else {
+        currentWindow.mutationCallback = this.callback;
+      }
     }
     disconnect() {
-      // Intentional no-op stub for MutationObserver.
+      if (currentWindow.membershipCallback === this.callback) {
+        currentWindow.membershipCallback = undefined;
+      }
+      if (currentWindow.mutationCallback === this.callback) delete currentWindow.mutationCallback;
     }
   };
 
@@ -227,6 +233,13 @@ class FakeWindow {
           }) as unknown as ResizeObserverEntry,
       ),
       {} as ResizeObserver,
+    );
+  }
+
+  emitChildren(addedNodes: FakeElement[], removedNodes: FakeElement[] = []) {
+    this.membershipCallback?.(
+      [{ type: 'childList', addedNodes, removedNodes } as unknown as MutationRecord],
+      {} as MutationObserver,
     );
   }
 
@@ -300,6 +313,52 @@ describe('attachLayoutSizeMotion', () => {
 
     expect(card.animations[0]?.keyframes.map(({ height }) => height)).toEqual(['200px', '160px']);
     detach();
+  });
+
+  test('late cards resize on the first language change without restarting retained cards', () => {
+    const { view, root, card } = setupTree();
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement, {
+      rootAttributesOnly: true,
+      attributes: ['lang'],
+      exclude: '.static',
+    });
+
+    const section = new FakeHTMLElement(320, 320, {}, view);
+    const marker = { 'data-neoverse-size-motion': '' };
+    const late = new FakeHTMLElement(210, 150, marker, view);
+    const excluded = new FakeHTMLElement(100, 80, { ...marker, class: 'static' }, view);
+    section.append(late, excluded);
+    root.append(section);
+    view.emitChildren([section]);
+    expect(root.events).toEqual([]);
+    expect(view.observed.has(excluded as unknown as Element)).toBe(false);
+
+    late.offsetWidth = 300;
+    late.offsetHeight = 180;
+    card.offsetWidth = 350;
+    view.emitMutation(root);
+    expect(late.animations[0]?.keyframes.map(({ width, height }) => [width, height])).toEqual([
+      ['210px', '150px'],
+      ['300px', '180px'],
+    ]);
+    const next = new FakeHTMLElement(210, 150, marker, view);
+    root.children.pop();
+    root.append(next);
+    view.emitChildren([next], [section]);
+    expect(late.animations[0]?.canceled).toBe(1);
+    expect(view.observed.has(next as unknown as Element)).toBe(true);
+    expect(card.animations[0]?.canceled).toBe(0);
+    expect(root.events).toEqual(['neoverse-motion-start']);
+
+    view.reducedMotion = true;
+    next.offsetWidth = 280;
+    view.emitMutation(root);
+    expect(next.animations).toEqual([]);
+    detach();
+    expect(card.animations[0]?.canceled).toBe(1);
+    expect(view.observed.size).toBe(0);
+    view.emitChildren([next]);
+    expect(view.observed.size).toBe(0);
   });
 
   test('a wrapping viewport follows each new endpoint and releases on interruption', async () => {

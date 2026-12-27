@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-F6304088",
+  "kind": "enhancement",
+  "target": "UiTabs",
+  "summary": "为窄屏胶囊标签提供按可用宽度紧凑铺排的选项",
+  "expected": "允许整行铺满，按标签所需宽度分配空间并压缩留白；空间不足时保留可操作的溢出方式，不以隐藏滚动条代替适配。",
+  "acceptanceCriteria": [
+    "用 ActivityCenterView.vue 的四个中英文筛选项验证 320、375、390 CSS px；能放下时末项完整可见，切换选中不改变行宽、不出现内滚动条。",
+    "长文案或放大文字超出可用宽度时无截断丢项，键盘导航和指示器仍对齐。",
+    "不改变默认布局，消费端不再按 role 改写列表和子项。参见 tests/e2e/site/activities.spec.ts:381。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/activity/activity-center.css",
+      "framework": "vue",
+      "scenario": "活动中心四项筛选在第 39–48、109–117、130–132 行改写 tablist 宽度、滚动条、tab 的 flex 和密度。共享 tabs.css 的 pill 列表为 inline-flex，单项 flex:none，TabsProps 没有铺满模式。与触摸伪元素越界是不同问题。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:14.621Z",
+  "updatedAt": "2026-12-27T08:08:42.249Z",
+  "resolution": "UiTabs stretch fits complete localized labels when space permits and retains scroll access for larger text. Browser checks: tests/e2e/components/tabs.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: ActivityCenterView.vue replaced role-based CSS overrides with stretch. activities.spec.ts tested all four filters in Chinese and English at 320, 375 and 390px."
+}

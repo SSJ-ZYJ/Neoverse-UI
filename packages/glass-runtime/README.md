@@ -111,6 +111,11 @@ five sample points are found and moving their boxes invalidates cached occlusion
 Native View Transitions launched through `@neoverse-ui/motion` (marked by
 `data-neoverse-view-transitioning` on `<html>`) hide the viewport edge and chroma
 canvases during snapshot capture and crossfade, keeping CSS tier blur unchanged.
+For a page-only snapshot, disable root capture (`view-transition-name: none`
+on the document element) and call `suspend({ exclude: page })` with the
+captured subtree. The canvases keep drawing stationary surfaces outside it,
+even when switching from full suspension. Full-page and theme captures keep
+the canvases hidden.
 The runtime observes that attribute and repaints with fresh occlusion when the
 transition starts and finishes.
 

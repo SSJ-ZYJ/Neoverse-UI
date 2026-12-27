@@ -1,6 +1,7 @@
 import { cssTimeToMilliseconds } from '../foundation/css-time.js';
 import { createAppearanceCutout } from './appearance-cutout.js';
 import { captureLocaleLayout, stopLocaleLayout } from './locale-layout.js';
+import type { PageTransitionOrigin } from './page-transition-fallback.js';
 
 /** Select the document transition used for an appearance change */
 export type AppearanceTransitionKind = 'theme-reveal' | 'theme-fade' | 'locale' | 'material-fade';
@@ -8,9 +9,9 @@ export type AppearanceTransitionKind = 'theme-reveal' | 'theme-fade' | 'locale' 
 /** Configure an appearance change without owning theme or locale state */
 export interface AppearanceTransitionOptions {
   readonly kind: AppearanceTransitionKind;
-  /** Use this element's center as the reveal origin, including on keyboard activation. */
-  readonly origin?: Element | undefined;
-  /** Defaults to the origin's document, or the current document. */
+  /** Reveal from a trigger's center or a viewport point in CSS pixels (`clientX`, `clientY`) */
+  readonly origin?: PageTransitionOrigin | undefined;
+  /** Default to the trigger element's document, or the current document for a point */
   readonly document?: Document;
   /** Identify the displayed and requested palettes to reverse a theme transition in place. */
   readonly theme?: {
@@ -87,6 +88,21 @@ const tokenFadeAttribute = 'data-neoverse-theme-transitioning';
 const revealCenter = '--neoverse-appearance-reveal-center';
 const revealRadius = '--neoverse-appearance-reveal-radius';
 
+function revealPoint(origin: PageTransitionOrigin | undefined, view: Window) {
+  if (!origin) return;
+  if ('getBoundingClientRect' in origin) {
+    if (!origin.isConnected) return;
+    const box = origin.getBoundingClientRect();
+    if (!box.width || !box.height || box.right <= 0 || box.bottom <= 0) return;
+    if (box.left >= view.innerWidth || box.top >= view.innerHeight) return;
+    const { visibility } = view.getComputedStyle(origin);
+    if (visibility === 'hidden' || visibility === 'collapse') return;
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }
+  const { x, y } = origin;
+  if (x >= 0 && x <= view.innerWidth && y >= 0 && y <= view.innerHeight) return { x, y };
+}
+
 /** End the current transition without dropping its pending update */
 export function stopAppearanceTransition(document: Document): void {
   active.get(document)?.stop();
@@ -98,7 +114,9 @@ export async function animateAppearanceChange(
   update: Update,
   options: AppearanceTransitionOptions,
 ): Promise<void> {
-  const document = options.document ?? options.origin?.ownerDocument ?? globalThis.document;
+  const { origin } = options;
+  const trigger = origin && 'getBoundingClientRect' in origin ? origin : undefined;
+  const document = options.document ?? trigger?.ownerDocument ?? globalThis.document;
   if (document === undefined) return update();
 
   const owner = document.defaultView;
@@ -106,7 +124,7 @@ export async function animateAppearanceChange(
   const previous = active.get(document);
   const theme =
     options.kind === 'theme-reveal' || options.kind === 'theme-fade' ? options.theme : undefined;
-  let request: AppearanceRequest = { palette: theme?.next, origin: options.origin, update };
+  let request: AppearanceRequest = { palette: theme?.next, origin: trigger, update };
   if (theme && !reduced?.matches) {
     const continued = previous?.retarget?.(request);
     if (continued) return continued;
@@ -172,25 +190,27 @@ export async function animateAppearanceChange(
 
   let revealOrigin: { readonly x: number; readonly y: number } | undefined;
   if (kind === 'theme-reveal') {
-    const box = options.origin?.getBoundingClientRect();
-    if (!box?.width || !box.height || typeof view.CSS?.registerProperty !== 'function') {
+    if (
+      typeof view.CSS?.registerProperty === 'function' &&
+      view.CSS.supports?.('mask-image', 'radial-gradient(transparent, black)') !== false
+    ) {
+      revealOrigin = revealPoint(origin, view);
+    }
+    if (!revealOrigin) {
       kind = 'theme-fade';
     } else {
-      const x = box.left + box.width / 2;
-      const y = box.top + box.height / 2;
+      const { x, y } = revealOrigin;
       const radius = Math.hypot(
         Math.max(x, view.innerWidth - x),
         Math.max(y, view.innerHeight - y),
       );
-      revealOrigin = { x, y };
       root.style.setProperty(revealCenter, `${x}px ${y}px`);
       root.style.setProperty(revealRadius, `${Math.ceil(radius)}px`);
     }
   }
 
-  const capturedOrigin = options.origin;
   const originControl = theme
-    ? (options.origin?.closest?.<HTMLElement>('.ui-segmented-control') ?? undefined)
+    ? (trigger?.closest<HTMLElement>('.ui-segmented-control') ?? undefined)
     : undefined;
   const cutout = createAppearanceCutout(document, view, root, kind, originControl, revealOrigin);
 
@@ -207,7 +227,7 @@ export async function animateAppearanceChange(
     const reversing = next.palette === outgoingPalette;
     const control =
       originControl ?? next.origin?.closest?.<HTMLElement>('.ui-segmented-control') ?? undefined;
-    const activeCutout = Boolean(control && (reversing || next.origin !== capturedOrigin));
+    const activeCutout = Boolean(control && (reversing || next.origin !== trigger));
     const playing = !reversing && !manualPlayback;
     cutout.sync(control, next.origin, activeCutout, playback, playing);
   };

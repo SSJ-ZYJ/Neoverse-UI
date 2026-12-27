@@ -4,6 +4,10 @@ import { mergeClassNames } from '../../internal.js';
 
 export interface UiTableProps extends Omit<ComponentPropsWithRef<'table'>, 'children'> {
   caption?: ReactNode;
+  /** Stack simple rows in narrow containers; supply localized data-label on each cell. */
+  stacked?: boolean;
+  /** Borrow an enclosing surface's backdrop and elevation with `inherit` */
+  glassNesting?: 'inherit' | 'local';
   striped?: boolean;
   hoverable?: boolean;
   children?: ReactNode;
@@ -12,6 +16,8 @@ export interface UiTableProps extends Omit<ComponentPropsWithRef<'table'>, 'chil
 /** Native table semantics with a shared inset data surface and local horizontal overflow. */
 export function UiTable({
   caption,
+  stacked,
+  glassNesting = 'local',
   striped = true,
   hoverable = true,
   className,
@@ -22,10 +28,12 @@ export function UiTable({
     <div className="ui-table-region" data-ui-table-region="" data-neoverse-size-motion="">
       <table
         {...rest}
+        data-neoverse-glass-nesting={glassNesting}
         data-neoverse-size-motion-label="content"
         className={mergeClassNames(
           'ui-table',
           getSurfaceClass('auto', 'table'),
+          stacked && 'ui-table--stacked',
           striped && 'ui-table--striped',
           hoverable && 'ui-table--hoverable',
           className,

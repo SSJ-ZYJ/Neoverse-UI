@@ -13,7 +13,7 @@ export interface LayoutSizeMotionOptions {
   readonly exclude?: string;
   /** Replace the default `class`, `style`, `hidden`, and component sizing attributes */
   readonly attributes?: readonly string[];
-  /** Observe only the root attribute changes, not streaming content or descendant mutations. */
+  /** Animate only root attribute changes, tracking added and removed targets without motion */
   readonly rootAttributesOnly?: boolean;
   /** Override the inner text viewport selector; false skips all label discovery. */
   readonly singleLineLabels?: string | false;
@@ -224,15 +224,47 @@ export function attachLayoutSizeMotion(
     }
   }
 
+  function forgetRemoved(): void {
+    for (const element of sizes.keys()) {
+      if (!root.contains(element) || excluded(element)) forget(element);
+    }
+  }
+
+  function trackMembers(records: MutationRecord[]): void {
+    let removed = false;
+    for (const { addedNodes, removedNodes } of records) {
+      for (const node of addedNodes) {
+        if (!(node instanceof view.Element) || !root.contains(node)) continue;
+        // Custom selectors can depend on :scope or sibling relationships.
+        if (targets !== defaultTargets) {
+          for (const element of root.querySelectorAll(targets)) track(element);
+          forgetRemoved();
+          return;
+        }
+        if (node.matches(targets)) track(node);
+        for (const child of node.querySelectorAll(targets)) track(child);
+      }
+      for (const node of removedNodes) {
+        if (node instanceof view.Element) {
+          removed = true;
+          break;
+        }
+      }
+    }
+    if (removed) forgetRemoved();
+  }
+
   for (const element of root.querySelectorAll(targets)) track(element);
+  // Keep the attribute observer on the root: streamed text and descendant
+  // style changes must never interrupt a running size transition.
+  const membership = rootAttributesOnly ? new view.MutationObserver(trackMembers) : undefined;
+  membership?.observe(root, { childList: true, subtree: true });
+
   const mutations = new view.MutationObserver((records) => {
     const changed = new Set<HTMLElement>();
     if (rootAttributesOnly) {
       // Scan the group once for the whole root attribute batch.
       for (const element of root.querySelectorAll(targets)) track(element, changed);
-      for (const element of sizes.keys()) {
-        if (!root.contains(element)) forget(element);
-      }
       animate(changed);
       return;
     }
@@ -268,11 +300,7 @@ export function attachLayoutSizeMotion(
         });
       }
     }
-    if (records.some(({ removedNodes }) => removedNodes.length > 0)) {
-      for (const element of sizes.keys()) {
-        if (!root.contains(element) || excluded(element)) forget(element);
-      }
-    }
+    if (records.some(({ removedNodes }) => removedNodes.length > 0)) forgetRemoved();
     animate(changed);
   });
   mutations.observe(root, {
@@ -287,6 +315,7 @@ export function attachLayoutSizeMotion(
 
   return () => {
     mutations.disconnect();
+    membership?.disconnect();
     observer.disconnect();
     view.removeEventListener('resize', cancelAll);
     reduced.removeEventListener('change', cancelAll);

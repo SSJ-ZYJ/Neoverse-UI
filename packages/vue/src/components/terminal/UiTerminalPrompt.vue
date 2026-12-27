@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onUpdated, ref, useAttrs, useId, watch } from 'vue';
 import type { TerminalPromptProps, TerminalPromptSegment } from '../../types';
+import UiSpinner from '../display/UiSpinner.vue';
 import { deferPointerFocus, slideCaret, watchCaretSelection } from '../motion/caret-motion';
 import TerminalPromptSegments from './TerminalPromptSegments.vue';
 
@@ -13,6 +14,7 @@ const props = withDefaults(defineProps<TerminalPromptProps>(), {
   preset: 'tokyo-night',
   disabled: false,
   readonly: false,
+  busy: false,
   error: false,
 });
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
@@ -37,8 +39,10 @@ let stopSelectionWatch: (() => void) | undefined;
 const resolvedId = computed(
   () => props.id ?? (typeof attrs.id === 'string' ? attrs.id : generatedId),
 );
+const readOnly = computed(() => props.readonly || props.busy);
 const forwardedAttrs = computed(() => {
   const { class: _class, style: _style, id: _id, ...rest } = attrs;
+  if (props.busy) rest['aria-busy'] = true;
   return rest;
 });
 const value = computed({
@@ -52,7 +56,7 @@ const suffix = computed(() => {
     !atEnd.value ||
     composing.value ||
     props.disabled ||
-    props.readonly ||
+    readOnly.value ||
     props.type === 'password' ||
     !value.value ||
     !suggestion.startsWith(value.value)
@@ -67,7 +71,7 @@ const drawsCaret = computed(
     focused.value &&
     !composing.value &&
     !props.disabled &&
-    !props.readonly &&
+    !readOnly.value &&
     props.type !== 'password' &&
     caretOffset.value !== null,
 );
@@ -168,7 +172,7 @@ function focus() {
   inputElement.value?.focus();
 }
 
-defineExpose({ focus });
+defineExpose({ focus, inputElement });
 </script>
 
 <template>
@@ -178,7 +182,7 @@ defineExpose({ focus });
     :data-preset="props.preset"
     :data-error="props.error ? 'true' : 'false'"
     :data-disabled="props.disabled ? 'true' : 'false'"
-    :data-caret="drawsCaret ? 'overlay' : 'native'"
+    :data-caret="props.busy ? 'hidden' : drawsCaret ? 'overlay' : 'native'"
   >
     <div v-if="props.segments.length > 0 || $slots.context" class="ui-terminal-prompt__context">
       <slot name="context">
@@ -206,7 +210,7 @@ defineExpose({ focus });
           class="ui-terminal-prompt__editor"
           :type="props.type"
           :disabled="props.disabled"
-          :readonly="props.readonly"
+          :readonly="readOnly"
           :aria-label="props.label"
           :aria-invalid="props.error || undefined"
           :autocomplete="typeof attrs.autocomplete === 'string' ? attrs.autocomplete : 'off'"
@@ -232,6 +236,12 @@ defineExpose({ focus });
             syncEditor();
           "
         >
+        <UiSpinner
+          v-if="props.busy"
+          size="sm"
+          class="ui-terminal-prompt__busy"
+          aria-hidden="true"
+        />
         <span
           v-if="drawsCaret"
           class="ui-terminal-prompt__caret"

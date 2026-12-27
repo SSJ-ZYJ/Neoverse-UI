@@ -142,7 +142,21 @@
     border-block-start: var(--neoverse-border-width-thin) solid var(--neoverse-table-grid-line);
   }
 
-  :where(.ui-table, .neoverse-prose table) > thead + tbody > tr:first-child > :where(th, td),
+  /* A single header row owns its divider. For multi-row headers the first
+     body row carries it across all columns, including spanning headers. */
+  :where(.ui-table, .neoverse-prose table)
+    > thead:has(+ tbody > tr)
+    > tr:only-of-type
+    > :where(th, td) {
+    border-block-end: var(--neoverse-border-width-thin) solid
+      var(--neoverse-table-grid-line-strong);
+  }
+
+  :where(.ui-table, .neoverse-prose table)
+    > :where(thead:has(> tr:nth-of-type(2)))
+    + tbody
+    > tr:first-child
+    > :where(th, td),
   :where(.ui-table, .neoverse-prose table) > tfoot > tr:first-child > :where(th, td) {
     border-block-start: var(--neoverse-border-width-thin) solid
       var(--neoverse-table-grid-line-strong);
@@ -202,6 +216,74 @@
     text-align: start;
   }
 
+  .ui-table-region:has(> .ui-table--stacked) {
+    container: ui-table / inline-size;
+  }
+
+  @container ui-table (max-width: --theme(--breakpoint-md)) {
+    .ui-table--stacked,
+    .ui-table--stacked > tbody {
+      display: block;
+    }
+
+    .ui-table--stacked > thead {
+      position: absolute;
+      inline-size: var(--neoverse-border-width-thin);
+      block-size: var(--neoverse-border-width-thin);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .ui-table--stacked > tbody > tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) fit-content(55%);
+    }
+
+    .ui-table--stacked > tbody > tr + tr,
+    .ui-table--stacked > tbody + tbody > tr:first-child {
+      border-block-start: var(--neoverse-border-width-thin) solid var(--neoverse-table-grid-line);
+    }
+
+    .ui-table--stacked > tbody > tr > :is(td, th) {
+      display: block;
+      grid-column: 1 / -1;
+      min-inline-size: 0;
+      align-content: center;
+      padding-block: var(--neoverse-space-2);
+      border: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    /* A trailing action can share the last line with its related value. */
+    .ui-table--stacked > tbody > tr > :has(+ [data-table-action]:last-child),
+    .ui-table--stacked > tbody > tr > [data-table-action]:last-child {
+      grid-column: auto;
+    }
+
+    .ui-table--stacked > tbody > tr > :is(td, th)[data-label]::before {
+      /* The native column header already names this value for screen readers. */
+      content: attr(data-label) / '';
+      display: block;
+      color: var(--neoverse-table-header-foreground);
+      font-size: var(--neoverse-typography-label-sm-size);
+      font-weight: var(--neoverse-font-weight-semibold);
+      line-height: var(--neoverse-typography-label-sm-line-height);
+    }
+
+    .ui-table--stacked > tbody > tr > :is(td, th) > :is(time, .ui-button) {
+      max-inline-size: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+
+    .ui-table--stacked > tbody > tr > :is(td, th) > .ui-button {
+      height: auto;
+    }
+  }
+
   .neoverse-prose table:has(> caption):not(:where(.ui-table-region) > table) {
     margin-block-start: calc(
       var(--neoverse-space-5) +
@@ -223,11 +305,29 @@
   }
 }
 
+/* The scrollport owns elevation without a caption; the table owns it with one. */
+@layer neoverse-glass-nesting {
+  @scope (.material-glass-scope) {
+    .ui-table-region:has(> .ui-table[data-neoverse-glass-nesting='inherit']),
+    .ui-table[data-neoverse-glass-nesting='inherit'] {
+      box-shadow: var(--neoverse-material-borrowed, revert-layer);
+    }
+
+    .ui-table[data-neoverse-glass-nesting='inherit'] {
+      backdrop-filter: var(--neoverse-material-borrowed, revert-layer);
+    }
+  }
+}
+
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
     :where(:scope, :scope *).ui-table-region:not(:has(> .ui-table > caption.ui-table__caption)),
     :where(:scope, :scope *):is(.ui-table.material-recipe-auto, .neoverse-prose table) {
       box-shadow: var(--neoverse-material-solid-nested-shadow);
+
+      &:has(> .ui-table[data-neoverse-glass-nesting='inherit']) {
+        box-shadow: var(--neoverse-solid-borrowed, var(--neoverse-material-solid-nested-shadow));
+      }
     }
 
     :where(:scope, :scope *):is(.ui-table-region > .ui-table):not(
@@ -252,6 +352,13 @@
     :where(:scope, :scope *).ui-table-region:not(:has(> .ui-table > caption.ui-table__caption)),
     :where(:scope, :scope *):is(.ui-table.material-recipe-auto, .neoverse-prose table) {
       box-shadow: var(--neoverse-material-frosted-panel-nested-shadow);
+
+      &:has(> .ui-table[data-neoverse-glass-nesting='inherit']) {
+        box-shadow: var(
+          --neoverse-frosted-borrowed,
+          var(--neoverse-material-frosted-panel-nested-shadow)
+        );
+      }
     }
 
     :where(:scope, :scope *):is(.ui-table-region > .ui-table):not(

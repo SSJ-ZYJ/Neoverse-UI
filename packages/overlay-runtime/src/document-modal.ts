@@ -3,6 +3,7 @@ import {
   installFocusModality,
   isKeyboardModality,
 } from './anchored-overlay/focus-modality.js';
+import { beginOverlayExit } from './anchored-overlay/overlay-exit.js';
 
 /** Open a native modal and keep its initial focus aligned with the triggering input. */
 export function openModalWithFocusOrigin(dialog: HTMLDialogElement): void {
@@ -51,6 +52,7 @@ export function closeModalWithMotion(
   const document = dialog.ownerDocument;
   const closingAttribute = 'data-neoverse-closing';
   const wasInert = dialog.inert;
+  const finishExit = beginOverlayExit(dialog);
   let pending = true;
   dialog.setAttribute(closingAttribute, '');
   dialog.inert = true;
@@ -61,6 +63,7 @@ export function closeModalWithMotion(
     document.removeEventListener('keydown', onClosingKeyDown, true);
     dialog.removeAttribute(closingAttribute);
     dialog.inert = wasInert;
+    finishExit();
   }
 
   function finish() {

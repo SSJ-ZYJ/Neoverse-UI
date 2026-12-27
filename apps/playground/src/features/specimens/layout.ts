@@ -67,6 +67,12 @@ const sidebarGroups = [
           '管理工作区偏好与权限。',
         ),
       },
+      {
+        id: 'audit',
+        icon: 'activity',
+        label: localized('Audit log', '操作审计'),
+        description: localized('Review changes to workspace access.', '查看工作区权限变更记录。'),
+      },
     ],
   },
 ] as const;

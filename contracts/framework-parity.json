@@ -188,13 +188,13 @@
       "name": "UiTable",
       "vueType": "TableProps",
       "reactType": "UiTableProps",
-      "props": ["caption", "striped", "hoverable"]
+      "props": ["caption", "striped", "hoverable", "glassNesting", "stacked"]
     },
     {
       "name": "UiTabs",
       "vueType": "TabsProps",
       "reactType": "UiTabsProps",
-      "props": ["options", "ariaLabel", "defaultValue", "variant"],
+      "props": ["options", "ariaLabel", "defaultValue", "variant", "panelId", "stretch"],
       "aliases": {
         "value": ["modelValue", "value"]
       }
@@ -212,6 +212,8 @@
       "props": [
         "page",
         "totalPages",
+        "hasPrevious",
+        "hasNext",
         "ariaLabel",
         "previousLabel",
         "nextLabel",
@@ -309,8 +311,12 @@
         "role",
         "closeOnEscape",
         "closeOnBackdrop",
+        "closeLabel",
         "motionSource"
-      ]
+      ],
+      "aliases": {
+        "portalClass": ["portalClass", "portalClassName"]
+      }
     },
     {
       "name": "UiDrawer",
@@ -337,7 +343,15 @@
       "name": "UiContextMenu",
       "vueType": "ContextMenuProps",
       "reactType": "UiContextMenuProps",
-      "props": ["entries", "open", "ariaLabel", "point", "focusReturn", "autoFocus"]
+      "props": [
+        "entries",
+        "open",
+        "ariaLabel",
+        "point",
+        "focusReturn",
+        "autoFocus",
+        "viewportInsets"
+      ]
     },
     {
       "name": "UiBreadcrumb",
@@ -434,7 +448,15 @@
       "name": "UiToast",
       "vueType": "ToastProps",
       "reactType": "UiToastProps",
-      "props": ["open", "message", "dismissLabel", "variant", "presentation", "duration"]
+      "props": [
+        "open",
+        "message",
+        "dismissLabel",
+        "variant",
+        "presentation",
+        "duration",
+        "resetKey"
+      ]
     },
     {
       "name": "UiTooltipSurface",
@@ -461,6 +483,7 @@
         "preset",
         "segments",
         "disabled",
+        "busy",
         "error"
       ],
       "aliases": {
@@ -557,6 +580,8 @@
       "vueType": "NumberInputProps",
       "reactType": "UiNumberInputProps",
       "props": [
+        "draft",
+        "validateDraft",
         "min",
         "max",
         "step",
@@ -879,6 +904,7 @@
       "vueType": "DatePickerProps",
       "reactType": "UiDatePickerProps",
       "props": [
+        "id",
         "yearLabel",
         "monthLabel",
         "min",
@@ -955,6 +981,8 @@
         "multiple",
         "maxSize",
         "maxFiles",
+        "rejectBatchOnOverflow",
+        "formatRejection",
         "label",
         "description",
         "buttonLabel",
@@ -986,6 +1014,12 @@
       "vueType": "SelectOption",
       "reactType": "UiSelectOption",
       "props": ["value", "label", "disabled"]
+    },
+    {
+      "name": "TabOption",
+      "vueType": "TabOption",
+      "reactType": "UiTabOption",
+      "props": ["id", "value", "label", "disabled"]
     },
     {
       "name": "RadioOption",

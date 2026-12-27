@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { UiSpinner } from '../display/spinner.js';
 import { finishCaretComposition, useCaretMotion } from '../motion/caret-motion.js';
 import {
   TerminalPromptContext,
@@ -26,6 +27,8 @@ export interface UiTerminalPromptProps
   symbol?: string;
   preset?: TerminalPromptPreset;
   segments?: readonly TerminalPromptSegment[];
+  /** Keep the editor focused and read-only while a command runs */
+  busy?: boolean;
   error?: boolean;
   context?: ReactNode;
   renderSegment?: (segment: TerminalPromptSegment) => ReactNode;
@@ -43,7 +46,8 @@ export function UiTerminalPrompt({
   segments = [],
   preset = 'tokyo-night',
   disabled = false,
-  readOnly = false,
+  readOnly: locked = false,
+  busy = false,
   error = false,
   context,
   renderSegment,
@@ -78,6 +82,7 @@ export function UiTerminalPrompt({
     caret: number | null;
   }>({ atEnd: false, scroll: 0, caret: null });
   const current = value ?? internal;
+  const readOnly = locked || busy;
   const syncEditor = () => {
     const node = input.current;
     const collapsed =
@@ -142,7 +147,7 @@ export function UiTerminalPrompt({
       data-preset={preset}
       data-error={error ? 'true' : 'false'}
       data-disabled={disabled ? 'true' : 'false'}
-      data-caret={drawsCaret ? 'overlay' : 'native'}
+      data-caret={busy ? 'hidden' : drawsCaret ? 'overlay' : 'native'}
     >
       <TerminalPromptContext segments={segments} context={context} renderSegment={renderSegment} />
       <label className="ui-terminal-prompt__entry" htmlFor={resolvedId}>
@@ -171,6 +176,7 @@ export function UiTerminalPrompt({
             value={current}
             disabled={disabled}
             readOnly={readOnly}
+            aria-busy={busy || rest['aria-busy']}
             aria-label={label}
             aria-invalid={error || undefined}
             autoComplete={autoComplete}
@@ -224,6 +230,9 @@ export function UiTerminalPrompt({
               onCompositionEnd?.(event);
             }}
           />
+          {busy ? (
+            <UiSpinner size="sm" className="ui-terminal-prompt__busy" aria-hidden="true" />
+          ) : null}
           {drawsCaret ? (
             <span
               className={`ui-terminal-prompt__caret${caretFocus.holding ? ' ui-terminal-prompt__caret--holding' : ''}`}

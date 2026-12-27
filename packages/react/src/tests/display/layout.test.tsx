@@ -5,6 +5,7 @@ import {
   UiContainer,
   UiDataTable,
   UiDatePicker,
+  UiField,
   UiGrid,
   UiGridItem,
   UiScrollArea,
@@ -167,6 +168,21 @@ test('data table formats page status and names the selection control from its ro
   );
   expect(html).toContain('>2 中の 2 ページ目<');
   expect(html).toContain('aria-label="Gamma (1) を選択"');
+});
+
+test('date fields label only the trigger and keep calendar and description IDs separate', () => {
+  const html = renderToStaticMarkup(
+    <UiField controlId="arrival" label="Arrival" description="Local time" message="Check date">
+      {(attrs) => <UiDatePicker {...attrs} name="arrival" readOnly />}
+    </UiField>,
+  );
+  expect(html.match(/id="arrival"/g)).toHaveLength(1);
+  const button = html.match(/<button[^>]*id="arrival"[^>]*>/)?.[0];
+  expect(button).toContain('aria-describedby="arrival-description arrival-message"');
+  expect(button).toContain('aria-disabled="true"');
+  const panelId = button?.match(/aria-controls="([^"]+)"/)?.[1];
+  expect(panelId).not.toBe('arrival');
+  expect(html).toContain(`id="${panelId}"`);
 });
 
 test('date picker renders the field and a native calendar grid', () => {

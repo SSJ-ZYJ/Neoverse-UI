@@ -1,16 +1,7 @@
 <script setup lang="ts">
 import { bridgePortalMaterialScope } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
-import {
-  computed,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  useSlots,
-  useTemplateRef,
-  watch,
-  watchPostEffect,
-} from 'vue';
+import { computed, onMounted, ref, useSlots, useTemplateRef, watch, watchPostEffect } from 'vue';
 import type { ToastProps } from '../../types';
 import UiPresence from '../motion/UiPresence.vue';
 
@@ -19,31 +10,36 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<ToastProps>(), {
   open: false,
   variant: 'neutral',
+  dismissLabel: 'Dismiss',
 });
-const emit = defineEmits<{ 'update:open': [value: boolean] }>();
+const emit = defineEmits<{ 'update:open': [value: boolean]; action: [] }>();
 const mounted = ref(false);
 const materialSource = useTemplateRef<HTMLSpanElement>('materialSource');
 const host = useTemplateRef<HTMLDivElement>('host');
 const slots = useSlots();
 const presentation = () => props.presentation ?? (slots.action ? 'action' : 'compact');
-const duration = computed(() => props.duration ?? (presentation() === 'notification' ? 0 : 4000));
-let timer: ReturnType<typeof setTimeout> | undefined;
-
-function pause() {
-  clearTimeout(timer);
-  timer = undefined;
-}
-
-function resume() {
-  pause();
-  if (props.open && duration.value > 0) {
-    timer = setTimeout(() => emit('update:open', false), duration.value);
-  }
-}
+const actionOnly = computed(() => props.presentation === 'action-only');
+const duration = computed(
+  () => props.duration ?? (props.presentation === 'notification' || actionOnly.value ? 0 : 4000),
+);
+const visibleMessage = computed<string>((previous) =>
+  props.open ? props.message : (previous ?? props.message),
+);
+const hovered = ref(false);
+const focused = ref(false);
 
 watch(
-  () => [props.open, duration.value],
-  () => resume(),
+  [mounted, () => props.open, duration, () => props.resetKey, hovered, focused],
+  (_, __, onCleanup) => {
+    if (!props.open) {
+      hovered.value = false;
+      focused.value = false;
+      return;
+    }
+    if (!mounted.value || hovered.value || focused.value || duration.value <= 0) return;
+    const timer = setTimeout(() => emit('update:open', false), duration.value);
+    onCleanup(() => clearTimeout(timer));
+  },
 );
 watchPostEffect((onCleanup) => {
   if (!materialSource.value || !host.value) return;
@@ -52,9 +48,7 @@ watchPostEffect((onCleanup) => {
 });
 onMounted(() => {
   mounted.value = true;
-  resume();
 });
-onBeforeUnmount(pause);
 </script>
 
 <template>
@@ -67,10 +61,10 @@ onBeforeUnmount(pause);
         :class="`ui-toast--${variant}`"
         :data-presentation="presentation()"
         :role="variant === 'danger' ? 'alert' : 'status'"
-        @pointerenter="pause"
-        @pointerleave="resume"
-        @focusin="pause"
-        @focusout="resume"
+        @pointerenter="hovered = true"
+        @pointerleave="hovered = false"
+        @focusin="focused = true"
+        @focusout="focused = false"
       >
         <UiPresence
           :show="open"
@@ -82,11 +76,22 @@ onBeforeUnmount(pause);
           data-neoverse-surface-overflow="visible"
           data-neoverse-surface-hover="static"
         >
-          <span class="ui-toast__indicator" aria-hidden="true" />
-          <div class="ui-toast__message"><slot>{{ message }}</slot></div>
-          <div v-if="$slots.action" class="ui-toast__action"><slot name="action" /></div>
+          <button
+            v-if="actionOnly"
+            class="ui-toast__single-action"
+            type="button"
+            @click="emit('action')"
+          >
+            {{ visibleMessage }}
+          </button>
+          <template v-else>
+            <span class="ui-toast__indicator" aria-hidden="true" />
+            <div class="ui-toast__message"><slot>{{ visibleMessage }}</slot></div>
+            <div v-if="$slots.action" class="ui-toast__action"><slot name="action" /></div>
+          </template>
         </UiPresence>
         <UiPresence
+          v-if="!actionOnly"
           as="button"
           :show="open"
           variant="rise"

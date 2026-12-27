@@ -1,5 +1,6 @@
 import { attachLayoutReflow } from '@neoverse-ui/motion';
 import {
+  UiButton,
   UiCollapse,
   UiDivider,
   UiInput,
@@ -17,7 +18,8 @@ import { useEffect, useRef, useState } from 'react';
 
 export default function ExpansionSection() {
   const [range, setRange] = useState<[number, number]>([24, 72]);
-  const [number, setNumber] = useState<number | null>(6);
+  const [number, setNumber] = useState<number | null>(3);
+  const [draft, setDraft] = useState('3');
   const [code, setCode] = useState('');
   const [tags, setTags] = useState(['Design', 'Motion']);
   const [collapseOpen, setCollapseOpen] = useState(false);
@@ -48,15 +50,32 @@ export default function ExpansionSection() {
         />
       </div>
 
-      <div data-react-adapter="UiNumberInput">
+      <div data-react-adapter="UiNumberInput" data-contract-number className="grid gap-3">
         <UiNumberInput
           value={number}
+          draft={draft}
+          validateDraft={(raw) => /^\d+(?:\.0+)?$/.test(raw)}
           min={0}
           max={24}
           precision={0}
           ariaLabel="Seat count"
+          onDraftChange={setDraft}
           onValueChange={setNumber}
         />
+        <div className="flex items-center justify-between gap-3">
+          <output>{number ?? 'Enter 0–24 whole seats'}</output>
+          <UiButton
+            size="sm"
+            variant="secondary"
+            data-contract-number-reset
+            onClick={() => {
+              setDraft('3');
+              setNumber(3);
+            }}
+          >
+            Reset
+          </UiButton>
+        </div>
       </div>
 
       <div data-react-adapter="UiInputGroup">
