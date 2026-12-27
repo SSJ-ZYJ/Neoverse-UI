@@ -394,11 +394,9 @@ test.describe('Phase C expansion components and composition patterns', () => {
         await expect(row).toHaveCSS('border-top-width', '0px');
         await expect(drop).toHaveCSS('border-top-style', 'dashed');
         for (const part of parts) {
-          const standalone = part === arrow ? /blur\(18px\)/ : /blur\(16px\)/;
-          await expect(part).toHaveCSS(
-            'backdrop-filter',
-            material === 'frosted' ? standalone : 'none',
-          );
+          const frosted = part === arrow ? /blur\(18px\)/ : /blur\(16px\)/;
+          const other = material === 'glass' && part === drop ? /blur\(/ : 'none';
+          await expect(part).toHaveCSS('backdrop-filter', material === 'frosted' ? frosted : other);
         }
         if (material === 'glass') {
           const fills = await page.evaluate(measureContrast, [

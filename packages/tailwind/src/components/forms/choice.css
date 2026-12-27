@@ -61,7 +61,7 @@
     :where(.ui-checkbox, .ui-radio):not([data-readonly='true'])
       > .ui-choice__native:not(:checked, :indeterminate, :disabled)
       + .ui-choice__control {
-      --choice-rest-tint: var(--neoverse-form-control-rest-tint);
+      --choice-rest-filter: var(--neoverse-form-control-filter);
       --choice-rest-fill: var(--neoverse-form-control-rest-fill);
       --choice-rest-hover-fill: var(--neoverse-choice-control-rest-hover-fill);
       --choice-rest-outline: var(

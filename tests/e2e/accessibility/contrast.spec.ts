@@ -92,7 +92,7 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-async function expectDarkFills(
+async function expectFillContrast(
   page: Page,
   selectors: readonly string[],
   minimum: number,
@@ -116,20 +116,16 @@ test('dark Glass keeps the Sidebar workspace dim and its controls distinct', {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/?theme=dark&material=glass&lang=en#navigation-sidebar');
   await expect(page.locator('#navigation-sidebar .ui-sidebar')).toBeVisible();
-  // Large surfaces need a smaller step than the fields and buttons they contain.
-  await expectDarkFills(
+  // Floating chrome must not lift the entire workspace like a control track.
+  await expectFillContrast(
     page,
-    [
-      '.playground-shell__toolbar',
-      '[data-playground-navigation]',
-      '.playground-shell__inspector',
-      '#navigation-sidebar .bg-surface-subtle',
-      '#navigation-sidebar .ui-sidebar',
-    ],
-    1.1,
-    1.2,
+    ['.playground-shell__toolbar', '[data-playground-navigation]', '.playground-shell__inspector'],
+    1.05,
+    1.09,
   );
-  await expectDarkFills(page, ['[data-specimen-search]'], 1.2, 1.5);
+  await expectFillContrast(page, ['#navigation-sidebar .bg-surface-subtle'], 1.1, 1.15);
+  await expectFillContrast(page, ['#navigation-sidebar .ui-sidebar'], 1.01, 1.05);
+  await expectFillContrast(page, ['[data-specimen-search]'], 1.2, 1.35);
 });
 
 test('dark controls stand apart from the canvas, their card and their button group', {
@@ -147,10 +143,14 @@ test('dark controls stand apart from the canvas, their card and their button gro
   for (const material of ['glass', 'solid', 'frosted']) {
     const scene = `[data-core-material="${material}"]`;
     const role = (name: string) => `${scene} [data-core-role="${name}"]`;
-    await expectDarkFills(
+    if (material === 'glass') {
+      await expectFillContrast(page, [role('card')], 1.02, 1.08);
+    } else {
+      await expectFillContrast(page, [role('card')], 1.1);
+    }
+    await expectFillContrast(
       page,
       [
-        role('card'),
         role('dock'),
         role('group'),
         role('segmented'),
@@ -161,42 +161,70 @@ test('dark controls stand apart from the canvas, their card and their button gro
       ],
       1.1,
     );
-    await expectDarkFills(page, [role('secondary'), role('input'), role('select')], 1.2);
+    await expectFillContrast(page, [role('secondary'), role('input'), role('select')], 1.2);
   }
 });
 
-test('dark Glass controls remain visible with and without transparency', {
-  tag: ['@desktop-baseline', '@chromium-materials'],
-}, async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/react-fixture?theme=dark&lang=en&material=glass&contract-fixtures=1');
-  const targets = [
-    '[data-react-adapter="UiControlSurface"]',
-    '[data-react-adapter="UiSegmentedControl"]',
-    '[data-react-adapter="UiTabs"] [role="tablist"]',
-    '[data-react-adapter="UiSurface"]',
-    '[data-react-adapter="UiCard"]',
-  ] as const;
-  const group = page.locator(targets[0]);
-  await expect(group).toBeVisible();
-  const client = await page.context().newCDPSession(page);
-  for (const preference of ['no-preference', 'reduce']) {
-    await client.send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-reduced-transparency', value: preference }],
-    });
-    await expect(group).toHaveCSS('backdrop-filter', preference === 'reduce' ? 'none' : /blur/);
-    await expectDarkFills(page, targets, 1.1);
-    await expectDarkFills(
-      page,
-      [
-        '[data-react-adapter="UiInput"]',
-        '[data-react-adapter="UiSelect"]',
-        '[data-react-adapter="UiTextarea"]',
-      ],
-      1.2,
-    );
-  }
-});
+for (const theme of ['light', 'dark']) {
+  test(`${theme} Glass controls remain visible with and without transparency`, {
+    tag: ['@desktop-baseline', '@chromium-materials'],
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`/react-fixture?theme=${theme}&lang=en&material=glass&contract-fixtures=1`);
+    const controls = [
+      '[data-react-adapter="UiControlSurface"]',
+      '[data-react-adapter="UiSegmentedControl"]',
+      '[data-react-adapter="UiTabs"] [role="tablist"]',
+      '[data-react-adapter="UiDock"]',
+      '[data-react-adapter="UiDisclosure"]',
+      '[data-react-adapter="UiSwitch"] .ui-switch__control',
+    ] as const;
+    const fields = [
+      '[data-react-adapter="UiInput"]',
+      '[data-react-adapter="UiSelect"]',
+      '[data-react-adapter="UiTextarea"]',
+    ];
+    const group = page.locator(controls[0]);
+    await expect(group).toBeVisible();
+    await page.locator('[data-react-adapter="UiSwitch"]').getByRole('switch').uncheck();
+    await page.mouse.move(0, 0);
+    const client = await page.context().newCDPSession(page);
+    for (const preference of ['no-preference', 'reduce']) {
+      await client.send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-transparency', value: preference }],
+      });
+      await expect(group).toHaveCSS('backdrop-filter', preference === 'reduce' ? 'none' : /blur/);
+      // Fills can still transition under reduced motion after the filter switches.
+      await page
+        .locator(['[data-react-adapter="UiSurface"]', ...controls, ...fields].join(','))
+        .evaluateAll(async (plates) => {
+          const transitions = plates.flatMap((plate) => plate.getAnimations());
+          await Promise.all(transitions.map((animation) => animation.finished));
+        });
+      await expectFillContrast(page, controls, 1.1);
+      await expectFillContrast(page, fields, theme === 'light' ? 1.1 : 1.2);
+      if (theme === 'light') continue;
+
+      if (preference === 'no-preference') {
+        await expectFillContrast(
+          page,
+          [
+            '[data-react-adapter="UiSurface"]',
+            '[data-tier-card="glass-subtle"]',
+            '[data-tier-card="glass-elevated"]',
+            '[data-tier-card="glass-immersive"]',
+          ],
+          1.02,
+          1.08,
+        );
+        await expectFillContrast(page, ['[data-react-adapter="UiCard"]'], 1.1, 1.16);
+      } else {
+        await expectFillContrast(page, ['[data-react-adapter="UiSurface"]'], 1.1);
+        await expectFillContrast(page, ['[data-react-adapter="UiCard"]'], 1.05, 1.16);
+      }
+    }
+  });
+}
 
 test('dark Glass code and quotes transmit shadow detail and stay legible over white', {
   tag: '@desktop-baseline',

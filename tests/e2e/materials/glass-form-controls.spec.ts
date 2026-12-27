@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
 import { disableWebGL, expect, test, themes } from '../../support/e2e';
+import { showInspector } from '../../support/playground';
 
 // Resolve the consumer's shadow tokens through the actual cascade and CSS engine.
 async function readShadows(page: Page) {
@@ -100,6 +101,67 @@ test('dark Glass disclosure stands out on the canvas and transmits backdrop chan
 
 for (const theme of themes) {
   const url = `/react-fixture?theme=${theme}&lang=en&material=glass&contract-fixtures=1`;
+
+  test(`Glass fields keep the same backdrop when the Inspector starts scrolling (${theme})`, async ({
+    page,
+  }, testInfo) => {
+    const mobile = testInfo.project.name === 'mobile';
+    await page.setViewportSize({ width: mobile ? 390 : 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    const scopeFill = async (id: string, fade: string | RegExp) => {
+      await page.goto(`/?theme=${theme}&lang=zh&material=glass#${id}`);
+      await expect(page.locator(`#${id}`)).toBeVisible();
+      const inspector = await showInspector(page, mobile);
+      const viewport = inspector.locator('.playground-shell__panel-body');
+      const scope = inspector.locator('[data-specimen-control="materialScope"] .ui-select');
+      await expect(scope).toBeVisible();
+      await expect(viewport).toHaveCSS('mask-image', fade);
+      // Equal translucent fills can still paint differently across backdrop roots.
+      await expect(viewport).toHaveCSS('clip-path', 'inset(0px)');
+      await expect(scope).toHaveCSS('backdrop-filter', /blur\(/);
+      return scope.evaluate((element) => getComputedStyle(element).backgroundColor);
+    };
+
+    const fill = await scopeFill('forms-input-group', 'none');
+    if (mobile) await page.keyboard.press('Escape');
+    expect(await scopeFill('forms-otp-input', /linear-gradient/)).toBe(fill);
+    await expect(page.locator('[data-specimen-control="length"] .ui-input')).toHaveCSS(
+      'background-color',
+      fill,
+    );
+  });
+
+  test(`Glass drop targets and unchecked choices match text fields with and without transparency (${theme})`, {
+    tag: ['@desktop-baseline', '@chromium-materials'],
+  }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const client = await page.context().newCDPSession(page);
+    for (const preference of ['no-preference', 'reduce']) {
+      await client.send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-transparency', value: preference }],
+      });
+      await page.goto(url);
+      const checkbox = page.locator('[data-react-adapter="UiCheckbox"]');
+      await checkbox.getByRole('checkbox').uncheck();
+      await page.mouse.move(0, 0);
+      const field = page.locator('[data-react-adapter="UiInput"]');
+      const { fill, filter } = await field.evaluate((node) => {
+        const style = getComputedStyle(node);
+        return { fill: style.backgroundColor, filter: style.backdropFilter };
+      });
+      const plates = [
+        checkbox.locator('.ui-choice__control'),
+        page.locator('.ui-radio > input:not(:checked) + .ui-choice__control').first(),
+        page.locator('.ui-file-upload__dropzone'),
+      ];
+      if (preference === 'reduce') plates.push(page.locator('.ui-file-upload__item').first());
+      for (const plate of plates) {
+        await expect(plate).toHaveCSS('background-color', fill);
+        await expect(plate).toHaveCSS('backdrop-filter', filter);
+      }
+    }
+  });
 
   test(`Glass control shadows stay outside clipped content (${theme})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });

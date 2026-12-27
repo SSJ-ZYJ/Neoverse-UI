@@ -9,8 +9,14 @@
 @neoverse-light-tokens {
   color-scheme: light;
 
+  /* Use one ice blue for resting controls. Each material owns its opacity. */
+  --neoverse-form-control-rest-tint: #8aafd9;
   --neoverse-material-solid-canvas: var(--neoverse-color-neutral-50);
-  --neoverse-material-solid-control: #f2f2f2;
+  --neoverse-material-solid-control: color-mix(
+    in srgb,
+    var(--neoverse-form-control-rest-tint) 17%,
+    var(--neoverse-color-white)
+  );
   --neoverse-material-solid-control-in-group: var(--neoverse-color-white);
   --neoverse-material-solid-group: #d4e0ed;
   --neoverse-material-solid-raised: #fbfdff;
@@ -18,7 +24,7 @@
   --neoverse-material-solid-inset: #e1ebf4;
   --neoverse-material-solid-overlay: var(--neoverse-material-solid-raised);
   --neoverse-material-solid-compact-overlay: #f6faff;
-  --neoverse-material-solid-disabled: #f7f7f7;
+  --neoverse-material-solid-disabled: var(--neoverse-color-blue-50);
   --neoverse-material-solid-selection: #bed9f3;
   --neoverse-material-solid-selection-text: var(--neoverse-color-text-primary);
   --neoverse-material-solid-primary: #9fd2ff;
@@ -69,7 +75,7 @@
     0 10px 28px -9px rgb(0 0 0 / 21%), 0 3px 8px -3px rgb(0 0 0 / 9%);
   --neoverse-material-frosted-panel-nested-fill: rgb(255 255 255 / 38%);
   --neoverse-material-frosted-group-nested-fill: rgb(36 67 101 / 8%);
-  --neoverse-material-frosted-control-nested-fill: rgb(242 242 242 / 64%);
+  --neoverse-material-frosted-control-nested-fill: rgb(255 255 255 / 64%);
   --neoverse-material-frosted-field-nested-fill: rgb(176 201 224 / 62%);
   --neoverse-material-frosted-table-nested-fill: rgb(255 255 255 / 42%);
   --neoverse-material-frosted-hover: rgb(22 44 69 / 6%);
@@ -88,12 +94,28 @@
   --neoverse-material-frosted-status-warning: var(--neoverse-color-status-warning-foreground);
   --neoverse-material-frosted-status-danger: var(--neoverse-color-status-danger-foreground);
 
-  /* Controls stay neutral without retinting table headers, reading plates or panels. */
+  /* Keep control tints independent of table headers, reading plates and panels. */
   --neoverse-reading-plate-solid-fill: #d8e5f2;
-  --neoverse-control-group-fill: #f0f0f0;
-  --neoverse-control-frosted-group-nested-fill: rgb(0 0 0 / 4%);
-  --neoverse-control-frosted-field-fallback: #ececec;
-  --neoverse-control-frosted-field-nested-fill: rgb(234 234 234 / 62%);
+  --neoverse-control-group-fill: color-mix(
+    in srgb,
+    var(--neoverse-form-control-rest-tint) 19%,
+    var(--neoverse-color-white)
+  );
+  --neoverse-control-frosted-group-nested-fill: color-mix(
+    in srgb,
+    var(--neoverse-form-control-rest-tint) 14%,
+    transparent
+  );
+  --neoverse-control-frosted-field-fallback: color-mix(
+    in srgb,
+    var(--neoverse-form-control-rest-tint) 24%,
+    var(--neoverse-color-white)
+  );
+  --neoverse-control-frosted-field-nested-fill: color-mix(
+    in srgb,
+    var(--neoverse-control-frosted-field-fallback) 62%,
+    transparent
+  );
   --neoverse-control-selection-neutral-fill: var(--neoverse-color-white);
   --neoverse-control-selection-neutral-hover-wash: rgb(0 0 0 / 10%);
   --neoverse-control-selection-neutral-press-wash: rgb(0 0 0 / 13%);
@@ -404,13 +426,18 @@
   --neoverse-control-segmented-shell-hover-border: transparent;
   --neoverse-control-segmented-shell-hover-shadow: var(--neoverse-control-segmented-shadow);
 
-  /* Neutral field tint leaves the Glass tier's alpha and backdrop intact. */
-  --neoverse-form-control-rest-tint: #a8a8a8;
   --neoverse-form-control-rest-fill: color-mix(
     in srgb,
     var(--neoverse-form-control-rest-tint) var(--neoverse-material-glass-subtle-transparency),
     transparent
   );
+  /* Composite the same tint over the panel when backdrop sampling is unavailable. */
+  --neoverse-glass-control-fallback: color-mix(
+    in srgb,
+    var(--neoverse-form-control-rest-tint) var(--neoverse-material-glass-subtle-transparency),
+    var(--neoverse-material-glass-base-tint)
+  );
+  --neoverse-glass-dock-fallback: var(--neoverse-glass-control-fallback);
 
   /* Button tint is independent of the selected Aurora Glass tier. */
   --neoverse-control-button-filled-background: var(--neoverse-effect-command-rest-field-light);

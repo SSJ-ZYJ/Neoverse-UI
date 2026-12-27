@@ -10,7 +10,6 @@
   @scope (.material-glass-scope) {
     /* These inset controls own Light optics even inside a different Glass tier. */
     :where(.ui-input, .ui-textarea, .ui-select, .ui-choice__control, .ui-input-group) {
-      --neoverse-field-recipe-filter: var(--neoverse-surface-inset-filter);
       --neoverse-material-edge-refraction-width: var(
         --neoverse-material-glass-subtle-edge-refraction-width
       );
@@ -28,6 +27,13 @@
       );
     }
 
+    .ui-choice__control {
+      --neoverse-field-recipe-filter: var(
+        --choice-rest-filter,
+        var(--neoverse-surface-inset-filter)
+      );
+    }
+
     :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group, .ui-file-upload__dropzone) {
       --neoverse-field-recipe-filter: var(--neoverse-form-control-filter);
       --neoverse-field-interaction-fill: var(--neoverse-glass-field-interaction-fill);
@@ -36,6 +42,10 @@
 
     .ui-input-group {
       --neoverse-glass-tier: subtle;
+    }
+
+    .ui-input-group,
+    .ui-file-upload__dropzone {
       -webkit-backdrop-filter: var(--neoverse-field-recipe-filter, none);
       backdrop-filter: var(--neoverse-field-recipe-filter, none);
     }

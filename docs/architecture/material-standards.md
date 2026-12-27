@@ -66,11 +66,18 @@ strokes. Component dividers, explicit outlined variants, functional control boun
 rings, validation, and forced-colors affordances are independent of surface paint.
 Brand and status colors remain available for semantic roles.
 
+In Light, text fields, control groups and tab strips use a pale ice blue
+rather than a gray fill. Glass docks and disclosure controls share the field
+tint. The page, surrounding panels and reading surfaces retain their own colors.
+With reduced transparency, fields, groups and switch tracks still have a fill
+distinct from the panel.
+
 In Dark, neutral controls separate from the canvas and from the panel or group
 behind them. Check the composited fill, not just the text or the shadow.
-Glass uses a lighter tint at low opacity and a darker base for floating chrome
-and opaque fallbacks. The tier opacity and blur stay the same. Ghost actions
-and surfaces set to `none` still borrow their background.
+Glass panels and floating chrome stay dark. Give control groups, docks, and
+table cells their own lighter tint rather than lifting every Glass surface.
+The tier opacity and blur stay the same. Ghost actions and surfaces set to
+`none` still borrow their background.
 
 ## Material runtime and switching
 
@@ -151,7 +158,7 @@ of Aurora Glass. `cssVariables.material.solid` exposes the theme-owned palette,
 nested panel stepping (`raised-nested`, `nested-shadow`), grouped control
 elevation (`control-in-group`), disabled plate, filled semantic button tones
 (`primary`, `danger`, `success`, `warning`, `accent`), and status plates.
-Controls lift off panels with opaque neutral fills and short contact shadows;
+Controls lift off panels with opaque fills and short contact shadows;
 controls inside a `group` lift onto a dedicated fill. Nested panels step by
 tone with a softer shadow, recessed surfaces use a distinct fill, and floating
 overlays use broader shadows. Set the Canvas role on an application-owned
@@ -215,6 +222,8 @@ ownership are separate mechanisms:
   and keep their own optical tier; layouts that deliberately borrow a parent
   plane opt in with `glassNesting="inherit"` (which also works in Solid and
   Frosted scopes).
+- In Glass and Frosted scroll areas, nested fields sample the same backdrop
+  whether the content fits or scrolls. Only the edges with hidden content fade.
 - Component-specific WebGL edge/shadow overrides (inputs, choices, tables) stay
   scoped strictly inside Glass boundaries so activating the optional Glass
   renderer for one explicit Glass surface never alters Solid or Frosted siblings.
@@ -703,8 +712,10 @@ retain their tier blur and limit bright backdrops without adding a gray veil.
 Dark Glass code blocks and quotes preserve changes in dark backgrounds at the
 same strength as Light. Syntax, comments and language labels stay readable
 over the brightest permitted background.
-Unchecked checkboxes and radios use the same field tint and a 1px functional
-outline, including when WebGL draws the edge. Opaque fallbacks remain available.
+File drop targets and unchecked checkboxes and radios use the same tint and
+backdrop filter as text fields. Checkboxes and radios keep a 1px functional
+outline, including when WebGL draws the edge. With reduced transparency, these
+controls and uploaded file rows use the opaque field fill.
 The unchecked Switch thumb keeps its porcelain white fill in Light Aurora Glass
 and light neutral fill in Dark Aurora Glass, while Solid and Frosted use muted
 ink so the thumb stays distinct on opaque and frosted tracks;
@@ -725,7 +736,8 @@ wash sits over this fill without changing the current destination.
 
 Button, Action, and IconButton share one compact Aurora Glass plate and one
 translucent command tint. Primary uses a clear blue tint in both themes, with
-deep blue ink in Light and near-black ink in Dark. Secondary uses a neutral tint.
+deep blue ink in Light and near-black ink in Dark. Secondary uses a pale blue
+wash in Light and a slate tint in Dark.
 Press uses a deeper shade of the hover tint without changing the shadow,
 silhouette, text, or blur. Neither state uses the selected field or a
 pointer-positioned light.

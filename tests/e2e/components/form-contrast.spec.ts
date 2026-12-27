@@ -108,7 +108,7 @@ for (const theme of ['light', 'dark'] as const) {
           const [hint] = await page.evaluate(measureContrast, [{ placeholder: selector }]);
           expect(hint?.ratio).toBeGreaterThanOrEqual(4.5);
         }
-        // The pale blue canvas is closer to the neutral fill than a white backdrop.
+        // The pale blue canvas is closer to the field fill than a white backdrop.
         const measurePlates = () => page.evaluate(measureContrast, [{ fill: selector }]);
         const plates = await measurePlates();
         expect(plates).toHaveLength(count);
@@ -132,8 +132,10 @@ for (const theme of ['light', 'dark'] as const) {
           onWhite.map((plate) => plate.foreground),
         );
         for (const [red, green, blue] of fills) {
-          expect(red, selector).toBe(green);
-          expect(blue, selector).toBe(green);
+          // A gray wash can pass the contrast check while losing the field's ice blue.
+          expect(green, selector).toBeGreaterThan(Number(red));
+          expect(blue, selector).toBeGreaterThan(Number(green));
+          expect(Number(blue) - Number(red), selector).toBeGreaterThanOrEqual(10);
         }
       }
     });

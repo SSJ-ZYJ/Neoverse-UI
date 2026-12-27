@@ -17,6 +17,7 @@
     .material-role-table,
     .ui-surface-inset,
     .ui-input,
+    .ui-file-upload,
     .ui-textarea,
     .ui-select,
     .ui-select__popover,
@@ -398,6 +399,28 @@
     --neoverse-prose-quote-foreground: var(
       --neoverse-glass-readable-secondary,
       var(--neoverse-color-text-secondary)
+    );
+  }
+
+  /* Light controls use the field tint without changing panels or reading surfaces. */
+  :where(.material-role-group, .ui-disclosure) {
+    --neoverse-material-glass-subtle-tint: var(
+      --neoverse-glass-control-tint,
+      var(--neoverse-form-control-rest-tint)
+    );
+  }
+
+  :where(.ui-dock) {
+    --neoverse-material-glass-elevated-tint: var(
+      --neoverse-glass-control-tint,
+      var(--neoverse-form-control-rest-tint)
+    );
+  }
+
+  :where(.material-role-table, .neoverse-prose table) {
+    --neoverse-material-glass-subtle-tint: var(
+      --neoverse-glass-control-tint,
+      var(--neoverse-material-tint-subtle)
     );
   }
 

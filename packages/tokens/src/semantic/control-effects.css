@@ -6,22 +6,34 @@
     --neoverse-effect-strength-17: 17%;
     /* Command fields tint the already sampled plate without another filter.
        Each state carries one translucent color; selection uses separate roles. */
-    --neoverse-effect-command-rest-field-light: rgb(0 0 0 / 5%);
-    --neoverse-effect-command-hover-field-light: rgb(0 0 0 / var(--neoverse-effect-strength-9));
-    --neoverse-effect-command-press-field-light: rgb(0 0 0 / var(--neoverse-effect-strength-13));
+    --neoverse-effect-command-rest-field-light: color-mix(
+      in srgb,
+      var(--neoverse-color-blue-700) var(--neoverse-effect-strength-6),
+      transparent
+    );
+    --neoverse-effect-command-hover-field-light: color-mix(
+      in srgb,
+      var(--neoverse-color-blue-700) var(--neoverse-effect-strength-13),
+      transparent
+    );
+    --neoverse-effect-command-press-field-light: color-mix(
+      in srgb,
+      var(--neoverse-color-blue-700) var(--neoverse-effect-strength-18),
+      transparent
+    );
     --neoverse-effect-command-rest-field-dark: color-mix(
       in srgb,
-      var(--neoverse-color-neutral-400) var(--neoverse-effect-strength-17),
+      var(--neoverse-color-neutral-400) var(--neoverse-effect-strength-14),
       transparent
     );
     --neoverse-effect-command-hover-field-dark: color-mix(
       in srgb,
-      var(--neoverse-color-neutral-400) var(--neoverse-effect-strength-22),
+      var(--neoverse-color-neutral-400) var(--neoverse-effect-strength-18),
       transparent
     );
     --neoverse-effect-command-press-field-dark: color-mix(
       in srgb,
-      var(--neoverse-color-neutral-500) var(--neoverse-effect-strength-17),
+      var(--neoverse-color-neutral-500) var(--neoverse-effect-strength-14),
       transparent
     );
     --neoverse-effect-primary-rest-field-light: rgb(
