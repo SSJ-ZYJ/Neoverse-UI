@@ -332,10 +332,12 @@ test.describe('playground shell navigation and links', () => {
     await expect(page).toHaveURL(/lang=zh/);
   });
 
-  test('the Giscus module previews both widget themes with the shipped CSS', async ({ page }) => {
+  test('the Giscus module previews both widget themes with the shipped CSS', async ({
+    page,
+    hasTouch,
+  }) => {
     await page.goto('/frame?theme=light&lang=en#giscus', { waitUntil: 'domcontentloaded' });
-    const section = page.locator('#giscus-themes');
-    await expect(section).toBeVisible();
+    await expect(page.locator('#giscus-themes')).toBeVisible();
     await expect(page.locator('iframe[data-giscus-preview]')).toHaveCount(2);
 
     const canvases: string[] = [];
@@ -344,12 +346,13 @@ test.describe('playground shell navigation and links', () => {
       await expect(frame.locator('.gsc-comment')).toBeVisible();
       await expect(frame.locator('.gsc-comment-box')).toBeVisible();
       await expect(frame.locator('.gsc-comment-box-textarea')).toBeVisible();
-      // The theme paints a frosted plate; an unstyled document reports `none`.
-      expect(
-        await frame
-          .locator('.gsc-comment')
-          .evaluate((element) => getComputedStyle(element).backdropFilter),
-      ).toContain('blur(');
+      const reaction = frame.locator('.gsc-reactions-button');
+      const fill = () => reaction.evaluate((node) => getComputedStyle(node).backgroundColor);
+      const rest = await fill();
+      await reaction.hover();
+      expect((await fill()) === rest).toBe(hasTouch);
+      await expect(reaction).toHaveCSS('transform', 'none');
+      await expect(frame.locator('.gsc-comment')).toHaveCSS('backdrop-filter', /blur\(/);
       canvases.push(
         await frame
           .locator('.giscus-preview-surface')

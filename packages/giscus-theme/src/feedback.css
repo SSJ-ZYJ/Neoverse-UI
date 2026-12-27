@@ -1,0 +1,34 @@
+.btn,
+.gsc-social-reaction-summary-item,
+.gsc-reactions-button,
+.gsc-emoji-button {
+  border-radius: var(--neoverse-radius-control);
+}
+
+a {
+  color: var(--color-accent-fg);
+}
+
+@media (hover: hover) {
+  .link-secondary:hover:not([aria-disabled='true']) {
+    color: var(--color-accent-fg);
+  }
+
+  :is(.btn, .gsc-social-reaction-summary-item, .gsc-reactions-button, .gsc-emoji-button):hover:not(
+    :active,
+    :disabled,
+    [aria-disabled='true']
+  ) {
+    background-color: var(--color-btn-hover-bg);
+    border-color: var(--color-btn-hover-border);
+
+    &.btn-primary {
+      background-color: var(--color-btn-primary-hover-bg);
+      border-color: var(--color-btn-primary-hover-border);
+    }
+
+    &[aria-pressed='true'] {
+      background-color: var(--color-social-reaction-bg-reacted-hover);
+    }
+  }
+}
