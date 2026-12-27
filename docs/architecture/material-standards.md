@@ -66,6 +66,12 @@ strokes. Component dividers, explicit outlined variants, functional control boun
 rings, validation, and forced-colors affordances are independent of surface paint.
 Brand and status colors remain available for semantic roles.
 
+In Dark, neutral controls separate from the canvas and from the panel or group
+behind them. Check the composited fill, not just the text or the shadow.
+Glass uses a lighter tint at low opacity and a darker base for floating chrome
+and opaque fallbacks. The tier opacity and blur stay the same. Ghost actions
+and surfaces set to `none` still borrow their background.
+
 ## Material runtime and switching
 
 The Playground, the frame route and the React fixture resolve material through

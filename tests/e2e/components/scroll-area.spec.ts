@@ -31,11 +31,20 @@ for (const adapter of ['Vue', 'React'] as const) {
     );
     await expect(viewport).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(frame).not.toHaveCSS('border-top-left-radius', '0px');
+    const headerCorners = () =>
+      header.evaluate((element) => {
+        const { left, right, top } = element.getBoundingClientRect();
+        return [left + 2, right - 2].map((x) =>
+          element.contains(document.elementFromPoint(x, top + 2)),
+        );
+      });
+    expect(await headerCorners()).toEqual([false, false]);
     await expect(viewport).toHaveCSS('border-top-left-radius', '0px');
     await frame.evaluate((element) =>
       element.style.setProperty('--neoverse-scroll-area-radius', '0px'),
     );
     await expect(frame).toHaveCSS('border-top-left-radius', '0px');
+    expect(await headerCorners()).toEqual([true, true]);
     await expect(viewport).toHaveCSS('border-bottom-right-radius', '0px');
 
     const moreAbove = viewport.locator('.ui-scroll-area__shadow--block-start');

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
 
 const roles = [
@@ -91,6 +91,112 @@ for (const theme of ['light', 'dark']) {
     }
   });
 }
+
+async function expectDarkFills(
+  page: Page,
+  selectors: readonly string[],
+  minimum: number,
+  maximum?: number,
+) {
+  const samples = await page.evaluate(
+    measureContrast,
+    selectors.map((fill) => ({ fill })),
+  );
+  expect(samples.map(({ selector }) => selector)).toEqual(selectors);
+  for (const { selector, foreground, background, ratio } of samples) {
+    const label = `${selector}: ${foreground} on ${background}`;
+    expect(ratio, label).toBeGreaterThanOrEqual(minimum);
+    if (maximum !== undefined) expect(ratio, label).toBeLessThanOrEqual(maximum);
+  }
+}
+
+test('dark Glass keeps the Sidebar workspace dim and its controls distinct', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?theme=dark&material=glass&lang=en#navigation-sidebar');
+  await expect(page.locator('#navigation-sidebar .ui-sidebar')).toBeVisible();
+  // Large surfaces need a smaller step than the fields and buttons they contain.
+  await expectDarkFills(
+    page,
+    [
+      '.playground-shell__toolbar',
+      '[data-playground-navigation]',
+      '.playground-shell__inspector',
+      '#navigation-sidebar .bg-surface-subtle',
+      '#navigation-sidebar .ui-sidebar',
+    ],
+    1.1,
+    1.2,
+  );
+  await expectDarkFills(page, ['[data-specimen-search]'], 1.2, 1.5);
+});
+
+test('dark controls stand apart from the canvas, their card and their button group', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/frame?theme=dark&lang=en#materials-core');
+  const scenes = page.locator('[data-core-material]');
+  await expect(scenes).toHaveCount(3);
+  // Isolate the flat page backdrop from the comparison gallery's patterned artwork.
+  await scenes.evaluateAll((nodes) => {
+    for (const node of nodes) node.style.background = 'var(--neoverse-color-surface-canvas)';
+  });
+
+  for (const material of ['glass', 'solid', 'frosted']) {
+    const scene = `[data-core-material="${material}"]`;
+    const role = (name: string) => `${scene} [data-core-role="${name}"]`;
+    await expectDarkFills(
+      page,
+      [
+        role('card'),
+        role('dock'),
+        role('group'),
+        role('segmented'),
+        `${scene} [role="tablist"]`,
+        material === 'solid'
+          ? role('table')
+          : `${role('table')} tbody tr:first-child td:first-child`,
+      ],
+      1.1,
+    );
+    await expectDarkFills(page, [role('secondary'), role('input'), role('select')], 1.2);
+  }
+});
+
+test('dark Glass controls remain visible with and without transparency', {
+  tag: ['@desktop-baseline', '@chromium-materials'],
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/react-fixture?theme=dark&lang=en&material=glass&contract-fixtures=1');
+  const targets = [
+    '[data-react-adapter="UiControlSurface"]',
+    '[data-react-adapter="UiSegmentedControl"]',
+    '[data-react-adapter="UiTabs"] [role="tablist"]',
+    '[data-react-adapter="UiSurface"]',
+    '[data-react-adapter="UiCard"]',
+  ] as const;
+  const group = page.locator(targets[0]);
+  await expect(group).toBeVisible();
+  const client = await page.context().newCDPSession(page);
+  for (const preference of ['no-preference', 'reduce']) {
+    await client.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-transparency', value: preference }],
+    });
+    await expect(group).toHaveCSS('backdrop-filter', preference === 'reduce' ? 'none' : /blur/);
+    await expectDarkFills(page, targets, 1.1);
+    await expectDarkFills(
+      page,
+      [
+        '[data-react-adapter="UiInput"]',
+        '[data-react-adapter="UiSelect"]',
+        '[data-react-adapter="UiTextarea"]',
+      ],
+      1.2,
+    );
+  }
+});
 
 test('dark Glass code and quotes transmit shadow detail and stay legible over white', {
   tag: '@desktop-baseline',

@@ -162,6 +162,10 @@
     flex: none;
     position: relative;
     z-index: 0;
+    /* Glass keeps the frame overflow visible for its outer shadow. */
+    overflow: clip;
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
     padding-block: var(--neoverse-scroll-area-header-padding-block);
     padding-inline: var(--neoverse-scroll-area-header-padding-inline);
     border-block-end: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)

@@ -88,7 +88,7 @@
 
   --neoverse-reading-plate-solid-fill: var(--neoverse-material-solid-control);
   --neoverse-control-group-fill: var(--neoverse-material-solid-group);
-  --neoverse-control-frosted-group-nested-fill: var(--neoverse-material-frosted-group-nested-fill);
+  --neoverse-control-frosted-group-nested-fill: rgb(220 235 251 / 6%);
   --neoverse-control-frosted-field-fallback: var(--neoverse-material-frosted-base-inset);
   --neoverse-control-frosted-field-nested-fill: var(--neoverse-material-frosted-field-nested-fill);
   --neoverse-control-selection-neutral-fill: #465d77;
@@ -117,7 +117,7 @@
   --neoverse-glass-readable-tone: brightness(var(--neoverse-glass-readable-limit));
   /* Pass dark channels through at unit gain. The first pass clips highlights
      so the second leaves enough contrast for syntax on highlighted lines. */
-  --neoverse-reading-plate-limit: 0.28;
+  --neoverse-reading-plate-limit: 0.22;
   --neoverse-reading-plate-tone: brightness(calc(1 / var(--neoverse-reading-plate-limit)))
     brightness(var(--neoverse-reading-plate-limit));
   /* Lift shadow detail without adding a veil over black. The second pass
@@ -191,13 +191,21 @@
   --neoverse-effect-hover-field: var(--neoverse-effect-hover-field-dark);
   --neoverse-effect-command-edge-opacity: var(--neoverse-effect-command-edge-opacity-dark);
 
-  --neoverse-material-glass-base-tint: rgb(12 24 41);
+  /* Keep dense chrome dark. A low-opacity tier needs a lighter tint to
+     separate from the canvas, but nested surfaces must not turn gray. */
+  --neoverse-material-glass-base-tint: rgb(19 33 52);
+  --neoverse-material-glass-subtle-tint: var(--neoverse-color-neutral-600);
+  --neoverse-material-glass-elevated-tint: var(--neoverse-color-neutral-600);
+  --neoverse-material-glass-immersive-tint: var(--neoverse-color-neutral-700);
+  --neoverse-glass-control-fallback: var(--neoverse-control-group-fill);
+  --neoverse-material-glass-elevated-background-fallback: var(--neoverse-material-solid-raised);
+  --neoverse-surface-inset-plane-background: var(--neoverse-surface-inset-rest-background);
 
   --neoverse-color-surface-canvas: var(--neoverse-color-neutral-950);
-  --neoverse-color-surface-subtle: rgb(19 33 52 / 62%);
-  --neoverse-color-surface-raised: rgb(12 23 39 / 92%);
-  --neoverse-color-surface-glass: rgb(12 24 41 / 82%);
-  --neoverse-color-surface-overlay: rgb(9 19 33 / 96%);
+  --neoverse-color-surface-subtle: rgb(23 38 57 / 62%);
+  --neoverse-color-surface-raised: rgb(28 44 63 / 92%);
+  --neoverse-color-surface-glass: rgb(19 33 52 / 82%);
+  --neoverse-color-surface-overlay: rgb(17 30 48 / 96%);
   --neoverse-color-text-primary: #f4f8fc;
   --neoverse-color-text-secondary: #b5c5d5;
   --neoverse-color-text-muted: #9aafc4;
@@ -356,11 +364,11 @@
 
   /* Dark control mappings. */
   --neoverse-control-secondary-border: var(--neoverse-color-border-subtle);
-  /* Give the well tonal depth over a flat dark canvas without tracing its edge. */
+  /* Keep a directional catch without washing out the selection on the lighter well. */
   --neoverse-control-segmented-background-image: linear-gradient(
     155deg,
-    color-mix(in srgb, var(--neoverse-color-text-muted) 12%, transparent),
-    color-mix(in srgb, var(--neoverse-color-text-muted) 4%, transparent)
+    color-mix(in srgb, var(--neoverse-color-text-muted) 4%, transparent),
+    transparent
   );
   --neoverse-control-segmented-foreground: var(--neoverse-color-text-secondary);
   /* The sampled rim and inset catch remain separate from the well tint. */
@@ -496,7 +504,7 @@
     var(--neoverse-form-control-rest-tint) 13%,
     transparent
   );
-  --neoverse-reading-plate-tint: color-mix(in srgb, #0a1220, var(--neoverse-color-neutral-800) 46%);
+  --neoverse-reading-plate-tint: var(--neoverse-color-neutral-500);
   --neoverse-reading-plate-glass-fill: color-mix(
     in srgb,
     var(--neoverse-reading-plate-tint) var(--neoverse-material-glass-subtle-transparency),

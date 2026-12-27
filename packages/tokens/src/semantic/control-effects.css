@@ -9,15 +9,21 @@
     --neoverse-effect-command-rest-field-light: rgb(0 0 0 / 5%);
     --neoverse-effect-command-hover-field-light: rgb(0 0 0 / var(--neoverse-effect-strength-9));
     --neoverse-effect-command-press-field-light: rgb(0 0 0 / var(--neoverse-effect-strength-13));
-    --neoverse-effect-command-rest-field-dark: rgb(
-      101 125 163 /
-      var(--neoverse-effect-strength-12)
+    --neoverse-effect-command-rest-field-dark: color-mix(
+      in srgb,
+      var(--neoverse-color-neutral-400) var(--neoverse-effect-strength-17),
+      transparent
     );
-    --neoverse-effect-command-hover-field-dark: rgb(
-      101 125 163 /
-      var(--neoverse-effect-strength-24)
+    --neoverse-effect-command-hover-field-dark: color-mix(
+      in srgb,
+      var(--neoverse-color-neutral-400) var(--neoverse-effect-strength-22),
+      transparent
     );
-    --neoverse-effect-command-press-field-dark: rgb(69 93 128 / var(--neoverse-effect-strength-24));
+    --neoverse-effect-command-press-field-dark: color-mix(
+      in srgb,
+      var(--neoverse-color-neutral-500) var(--neoverse-effect-strength-17),
+      transparent
+    );
     --neoverse-effect-primary-rest-field-light: rgb(
       150 206 255 /
       var(--neoverse-effect-strength-72)

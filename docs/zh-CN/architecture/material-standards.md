@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/material-standards.md)
 
 <!-- Source: docs/architecture/material-standards.md -->
-<!-- Source-SHA256: f35b1c0f47fd5d182b1e9d20ca40b0c354021ec91825e4aad7795140a57234a3 -->
+<!-- Source-SHA256: 36c4e29de1ea6407b1fbbc501d7db84b60af6c245b102c509c80db510d4c0b41 -->
 
 本文是[英文材质标准](../../architecture/material-standards.md)的中文摘要，覆盖消费项目最常用的材质、层级、嵌套与修复边界。具体光学数值、逐组件审计与历史验收记录以英文原文为准。
 
@@ -32,6 +32,8 @@ Status: adopted
 基础数值由 `packages/tokens/src/materials/glass.css`（极光玻璃）、`packages/tokens/src/materials/solid.css`（不透明状态底板）、`packages/tokens/src/materials/frosted.css`（磨砂尺度与各角色配方）及 `packages/tokens/src/themes/{light,dark}.css` 定义。极光玻璃的光学参数不进入其他两种材质的样式变量。
 
 实体和磨砂共用低饱和蓝灰：浅色主题从近白过渡到雾蓝，深色主题沿用深蓝灰。默认表面以色阶和柔和阴影分层，不使用装饰性细线描边或无模糊的轮廓阴影。组件分隔线、显式描边变体、控件功能边界、焦点环、校验反馈和强制颜色下的识别边界不属于材质描边。高饱和品牌色与状态色保留给语义用途。
+
+深色主题下，中性控件的底色与页面、所在面板或分组保持明暗差异。判断时看叠加后的实际底色，不能只看文字或阴影。极光玻璃的低不透明度表面采用较亮的蓝灰色，悬浮工具栏和不透明回退使用较深的底色，保留各层级的不透明度和模糊。无底板操作和 `none` 表面仍透出所在区域的背景。
 
 ## 材质运行时与切换
 

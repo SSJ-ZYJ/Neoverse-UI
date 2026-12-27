@@ -1,6 +1,14 @@
 /* Failure-mode overrides for missing backdrop filters and reduced
    transparency or forced colors. These stay after the material effects. */
 @layer neoverse.tokens {
+  /* Without sampling, a control and its parent cannot share one opaque fill. */
+  :where(.material-role-group, .material-role-field, .ui-input-group, .ui-disclosure) {
+    --neoverse-material-glass-subtle-background-fallback: var(
+      --neoverse-glass-control-fallback,
+      var(--neoverse-material-glass-base-tint)
+    );
+  }
+
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     :where(.ui-badge) {
       --neoverse-badge-backdrop-filter: none;
@@ -37,8 +45,8 @@
       --neoverse-glass-readable-filter: none;
       --neoverse-reading-plate-filter: none;
       --neoverse-glass-field-filter: none;
-      --neoverse-glass-field-fill: var(--neoverse-material-glass-base-tint);
-      --neoverse-form-control-rest-fill: var(--neoverse-material-glass-base-tint);
+      --neoverse-glass-field-fill: var(--neoverse-material-glass-subtle-background-fallback);
+      --neoverse-form-control-rest-fill: var(--neoverse-material-glass-subtle-background-fallback);
       --neoverse-reading-plate-glass-fill: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-neutral-base: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-info-background: var(--neoverse-material-glass-base-tint);
@@ -84,8 +92,8 @@
       --neoverse-glass-readable-filter: none;
       --neoverse-reading-plate-filter: none;
       --neoverse-glass-field-filter: none;
-      --neoverse-glass-field-fill: var(--neoverse-material-glass-base-tint);
-      --neoverse-form-control-rest-fill: var(--neoverse-material-glass-base-tint);
+      --neoverse-glass-field-fill: var(--neoverse-material-glass-subtle-background-fallback);
+      --neoverse-form-control-rest-fill: var(--neoverse-material-glass-subtle-background-fallback);
       --neoverse-reading-plate-glass-fill: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-neutral-base: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-info-background: var(--neoverse-material-glass-base-tint);
