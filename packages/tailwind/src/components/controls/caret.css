@@ -1,0 +1,20 @@
+@layer components {
+  .ui-input-caret__glyph,
+  .ui-textarea-caret__glyph,
+  .ui-terminal-prompt__caret-glyph {
+    display: inline-block;
+    width: calc(var(--neoverse-border-width-thin) * 2);
+    height: 1.25em;
+    border-radius: var(--neoverse-radius-pill);
+    background: currentColor;
+    animation: ui-caret-breathe var(--neoverse-motion-caret-duration)
+      var(--neoverse-motion-caret-easing) infinite;
+  }
+
+  .ui-input-caret--holding .ui-input-caret__glyph,
+  .ui-textarea-caret--holding .ui-textarea-caret__glyph,
+  .ui-terminal-prompt__caret--holding .ui-terminal-prompt__caret-glyph {
+    animation: none;
+    opacity: 1;
+  }
+}

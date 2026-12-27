@@ -21,7 +21,7 @@
     overflow: hidden;
     pointer-events: none;
     user-select: none;
-    color: var(--neoverse-color-accent-primary);
+    color: var(--neoverse-color-accent-caret, var(--neoverse-color-accent-primary));
     font: inherit;
     font-size: var(--neoverse-form-control-font-size);
     line-height: var(--neoverse-form-control-line-height);
@@ -67,16 +67,8 @@
     display: inline;
   }
 
-  .ui-input-caret__glyph,
-  .ui-textarea-caret__glyph {
-    display: inline-block;
+  .ui-input-caret__glyph {
     flex: 0 0 auto;
-    width: calc(var(--neoverse-border-width-thin) * 2);
-    height: 1.25em;
-    border-radius: var(--neoverse-radius-pill);
-    background: currentColor;
-    animation: ui-caret-breathe var(--neoverse-motion-caret-duration)
-      var(--neoverse-motion-caret-easing) infinite;
   }
 
   .ui-textarea-caret__glyph {
@@ -104,12 +96,6 @@
     .ui-caret-flight {
       display: none;
     }
-  }
-
-  .ui-input-caret--holding .ui-input-caret__glyph,
-  .ui-textarea-caret--holding .ui-textarea-caret__glyph {
-    animation: none;
-    opacity: 1;
   }
 
   @media (forced-colors: active) {

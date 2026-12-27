@@ -218,7 +218,7 @@
   --neoverse-terminal-muted: var(--neoverse-color-text-secondary);
   --neoverse-terminal-command: var(--neoverse-color-text-primary);
   --neoverse-terminal-prompt: var(--neoverse-color-accent-secondary);
-  --neoverse-terminal-cursor: var(--neoverse-color-accent-primary);
+  --neoverse-terminal-cursor: var(--neoverse-color-accent-caret);
   --neoverse-terminal-selection: var(--neoverse-color-accent-soft);
   --neoverse-terminal-window-close: var(--neoverse-color-status-danger);
   --neoverse-terminal-window-close-foreground: var(--neoverse-color-status-danger-foreground);
@@ -273,6 +273,7 @@
   --neoverse-color-border-strong: rgb(219 234 254 / 22%);
   --neoverse-color-border-interactive: rgb(56 189 248 / 50%);
   --neoverse-color-accent-primary: var(--neoverse-color-blue-400);
+  --neoverse-color-accent-caret: var(--neoverse-color-accent-primary);
   --neoverse-prose-link-foreground: var(--neoverse-color-blue-400);
   --neoverse-prose-code-block-meta-foreground: var(--neoverse-color-text-secondary);
   --neoverse-prose-code-block-line-number-foreground: var(--neoverse-color-text-secondary);

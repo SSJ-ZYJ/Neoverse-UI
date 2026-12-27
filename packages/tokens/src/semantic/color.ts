@@ -137,6 +137,7 @@ export const colorCssVariables = {
   },
   accent: {
     primary: '--neoverse-color-accent-primary',
+    caret: '--neoverse-color-accent-caret',
     primaryForeground: '--neoverse-color-accent-primary-foreground',
     secondary: '--neoverse-color-accent-secondary',
     secondaryForeground: '--neoverse-color-accent-secondary-foreground',

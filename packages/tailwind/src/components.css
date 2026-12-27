@@ -9,6 +9,7 @@
 @import './components/controls/button.css';
 @import './components/controls/button-material.css';
 @import './components/controls/control-feedback.css';
+@import './components/controls/caret.css';
 @import './components/controls/hover-link.css';
 @import './components/controls/action.css';
 @import './components/controls/segmented-control.css';

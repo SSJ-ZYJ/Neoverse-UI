@@ -99,7 +99,7 @@
     font: inherit;
     font-size: var(--neoverse-form-control-font-size);
     line-height: var(--neoverse-form-control-line-height);
-    caret-color: var(--neoverse-color-accent-primary);
+    caret-color: var(--neoverse-color-accent-caret, var(--neoverse-color-accent-primary));
     -webkit-backdrop-filter: var(--neoverse-field-recipe-filter, none);
     backdrop-filter: var(--neoverse-field-recipe-filter, none);
     outline: none;

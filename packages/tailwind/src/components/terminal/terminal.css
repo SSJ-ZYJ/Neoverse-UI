@@ -369,17 +369,8 @@
     color: var(--neoverse-terminal-cursor);
   }
 
-  /* The bar spans the glyph cell: text-top anchors it to the ascent, the extra
-     quarter em reaches through the descender, and the pill radius rounds it. */
   .ui-terminal-prompt__caret-glyph {
-    display: inline-block;
-    width: calc(var(--neoverse-border-width-thin) * 2);
-    height: 1.25em;
-    border-radius: var(--neoverse-radius-pill);
-    background: currentColor;
     vertical-align: text-top;
-    animation: ui-caret-breathe var(--neoverse-motion-caret-duration)
-      var(--neoverse-motion-caret-easing) infinite;
     /* The bar glides without stretching, so it never covers the line it
        travels over. */
     transition-property: transform;
@@ -392,12 +383,6 @@
     .ui-terminal-prompt__caret-glyph {
       transition: none;
     }
-  }
-
-  /* Typing keeps the caret solid; the breath resumes once the visitor pauses. */
-  .ui-terminal-prompt__caret--holding .ui-terminal-prompt__caret-glyph {
-    animation: none;
-    opacity: 1;
   }
 
   .ui-terminal-prompt__editor {
