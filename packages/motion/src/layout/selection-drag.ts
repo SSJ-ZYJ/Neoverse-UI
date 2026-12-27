@@ -1,4 +1,5 @@
 /** Pointer tracking and snapping shared by selection controls and navigation. */
+import { stretchSelectionDrag } from './selection-rebound.js';
 
 type DragAxis = 'x' | 'y';
 
@@ -13,6 +14,7 @@ export interface Drag<T extends HTMLElement = HTMLButtonElement> {
   readonly first: DragOption<T>;
   readonly last: DragOption<T>;
   readonly startCenter: number;
+  readonly startSize: number;
   readonly scale: number;
   center: number;
 }
@@ -36,21 +38,35 @@ export interface PointerDragOptions<T extends HTMLElement> {
   readonly pressSelector?: string;
   readonly groupSelector?: string;
   readonly canStart?: () => boolean;
+  readonly clampEdges?: (button: T) => boolean;
   readonly onPress?: (button: T) => void;
-  readonly onMove: (drag: Drag<T>) => void;
+  /** Return only the moving paint, never the track, marker anchor or option content. */
+  readonly onMove: (drag: Drag<T>) => HTMLElement | undefined;
   /** The nearest enabled item is absent if the pointer is released off the track's cross-axis. */
-  readonly onRelease: (nearest: T | undefined, origin: T) => void;
+  readonly onRelease: (nearest: T | undefined, origin: T, velocity: number) => void;
   readonly onEnd?: () => void;
 }
 
-const dragThreshold = 5;
-
-function dragCenter(drag: Drag<HTMLElement>, delta: number): number {
+function dragCenter(
+  drag: Drag<HTMLElement>,
+  delta: number,
+  step: number,
+  elastic: boolean,
+): number {
   const center = drag.startCenter + delta / drag.scale;
-  return Math.max(drag.first.center, Math.min(drag.last.center, center));
+  const edge = Math.max(drag.first.center, Math.min(drag.last.center, center));
+  if (!elastic || center === edge) return edge;
+
+  // Compress the pull, not the track. Reversing releases the tension immediately,
+  // even after a long excursion. Never displace the next in-bounds pointer sample.
+  const direction = Math.sign(center - edge);
+  const pull = Math.abs(center - edge) * drag.scale;
+  const slack = pull / Math.hypot(1, pull / 1.1);
+  const remaining = direction * ((drag.center - edge) * drag.scale + step);
+  return edge + (direction * Math.min(slack, Math.max(0, remaining))) / drag.scale;
 }
 
-export function dragWidth(drag: Drag): number {
+function dragWidth(drag: Drag): number {
   let previous = drag.first;
   for (const next of drag.options) {
     if (drag.center > next.center) {
@@ -62,6 +78,34 @@ export function dragWidth(drag: Drag): number {
     return previous.size + (next.size - previous.size) * progress;
   }
   return previous.size;
+}
+
+/** Keep the layout box stable while moving between unequal options. */
+export function createDragPreview(
+  paint: (plate: HTMLElement, left: number, width: number) => void,
+) {
+  const stretch = '--neoverse-selection-drag-scale';
+  let plate: HTMLElement | undefined;
+  let center = 0;
+  let width = 0;
+
+  return {
+    move(element: HTMLElement, drag: Drag) {
+      plate = element;
+      center = drag.center;
+      width = dragWidth(drag);
+      paint(plate, center - drag.startSize / 2, drag.startSize);
+      if (width === drag.startSize) plate.style.removeProperty(stretch);
+      else plate.style.setProperty(stretch, String(width / drag.startSize));
+    },
+    finish() {
+      if (!plate) return;
+      // Hand the exact preview box to the normal size transition while drag
+      // transitions are still off. No frame delay or forced layout is needed.
+      if (plate.style.removeProperty(stretch)) paint(plate, center - width / 2, width);
+      plate = undefined;
+    },
+  };
 }
 
 function nearestEnabled<T extends HTMLElement>(
@@ -95,7 +139,7 @@ function measureDrag<T extends HTMLElement>(
   const group = groupSelector && pressed.closest(groupSelector);
   const items = pressSelector ? track.querySelectorAll<T>(optionSelector) : track.children;
   const measured: DragOption<T>[] = [];
-  let startCenter: number | undefined;
+  let start: DragOption<T> | undefined;
   for (const child of items) {
     if (
       !child.matches(optionSelector) ||
@@ -119,16 +163,24 @@ function measureDrag<T extends HTMLElement>(
       offset = (vertical ? rect.top - bounds.top : rect.left - bounds.left) / scale;
     }
     if (!size) continue;
-    const center = offset + size / 2;
-    measured.push({ button, center, size });
-    if (button === pressed) startCenter = center;
+    const option = { button, center: offset + size / 2, size };
+    measured.push(option);
+    if (button === pressed) start = option;
   }
-  if (measured.length < 2 || startCenter === undefined) return;
+  if (measured.length < 2 || !start) return;
   measured.sort((left, right) => left.center - right.center);
   const first = measured[0];
   const last = measured.at(-1);
   if (!first || !last) return;
-  return { options: measured, first, last, startCenter, scale, center: startCenter };
+  return {
+    options: measured,
+    first,
+    last,
+    startCenter: start.center,
+    startSize: start.size,
+    scale,
+    center: start.center,
+  };
 }
 
 /**
@@ -147,6 +199,12 @@ export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
   let pointerId: number | undefined;
   let originX = 0;
   let originY = 0;
+  let previousDelta = 0;
+  let previousTime = 0;
+  let velocity = 0;
+  let speed = 0;
+  let animate = false;
+  let elastic = false;
   let drag: Drag<T> | undefined;
   const axis = options.axis ?? 'x';
   let suppressClick = false;
@@ -213,6 +271,10 @@ export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
     pointerId = event.pointerId;
     originX = event.clientX;
     originY = event.clientY;
+    previousDelta = 0;
+    previousTime = event.timeStamp;
+    velocity = 0;
+    speed = 0;
     view.addEventListener('pointermove', onPointerMove, true);
     view.addEventListener('pointerup', onPointerUp, true);
     view.addEventListener('pointercancel', onPointerCancel, true);
@@ -225,18 +287,40 @@ export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
     const deltaX = event.clientX - originX;
     const deltaY = event.clientY - originY;
     const delta = axis === 'x' ? deltaX : deltaY;
+    const first = !drag;
     if (!drag) {
       const crossDelta = axis === 'x' ? deltaY : deltaX;
-      if (Math.abs(delta) < Math.max(dragThreshold, Math.abs(crossDelta))) return;
+      const mouse = event.pointerType === 'mouse';
+      if (Math.abs(delta) < Math.max(mouse ? 2 : 5, Math.abs(crossDelta))) return;
       drag = measureDrag(track, options, target, axis);
       if (!drag) {
         end();
         return;
       }
+      animate = !view.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      elastic = animate && axis === 'x' && !options.clampEdges?.(target);
       track.setPointerCapture(event.pointerId);
     }
-    drag.center = dragCenter(drag, delta);
-    options.onMove(drag);
+    const center = dragCenter(drag, delta, delta - previousDelta, elastic);
+    previousDelta = delta;
+    if (!first && drag.center === center) return;
+
+    // Direction matters for release, but reversing at speed must not collapse the plate.
+    const elapsed = Math.max(0, event.timeStamp - previousTime);
+    const distance = (center - drag.center) * drag.scale;
+    if (distance * velocity < 0 || elapsed > 80) velocity = 0;
+    velocity = (distance + velocity * 24) / (elapsed + 24);
+    previousTime = event.timeStamp;
+    drag.center = center;
+    // The geometry is fixed for this gesture. Publish the latest sample now;
+    // a deferred measure can miss the current paint or be overtaken by release.
+    const plate = options.onMove(drag);
+    if (plate && animate) {
+      const room = Math.min(center - drag.first.center, drag.last.center - center);
+      speed = (Math.abs(distance) + (elapsed > 80 ? 0 : speed * 48)) / (elapsed + 48);
+      const force = Math.min(1, (speed * 100) / (drag.startSize * drag.scale));
+      stretchSelectionDrag(plate, axis, force, Math.min(1, (room * 2) / drag.startSize));
+    }
   };
 
   const onPointerUp = (event: PointerEvent) => {
@@ -247,15 +331,14 @@ export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
       end();
       return;
     }
-    current.center = dragCenter(
-      current,
-      axis === 'x' ? event.clientX - originX : event.clientY - originY,
-    );
+    const delta = axis === 'x' ? event.clientX - originX : event.clientY - originY;
+    current.center = dragCenter(current, delta, delta - previousDelta, elastic);
     const nearest =
       enabled(button) && withinTrack(event) ? nearestEnabled(current, enabled) : undefined;
     suppressClick = true;
     finish();
-    options.onRelease(nearest, button);
+    const held = Math.max(0, event.timeStamp - previousTime);
+    options.onRelease(nearest, button, nearest ? velocity * Math.max(0, 1 - held / 80) : 0);
   };
 
   const onPointerCancel = (event: PointerEvent) => {

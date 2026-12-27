@@ -38,7 +38,7 @@ test.describe('segmented control', () => {
     await expect(light).toBeChecked();
     await expect.poll(distanceToSelection).toBeLessThan(1);
     await expect(thumb).not.toHaveAttribute('data-instant', '');
-    await expect(thumb).toHaveCSS('transition-duration', /^0.24s, 0.24s, 0.24s, /);
+    await expect(thumb).not.toHaveCSS('transition-duration', /^0s/);
   });
 
   test('desktop theme reveal originates at each newly selected button and cuts out rapid reversals', async ({

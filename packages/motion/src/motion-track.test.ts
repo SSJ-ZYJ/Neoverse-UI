@@ -6,6 +6,7 @@ import {
   resolveMotionDuration,
   resolveMotionEasing,
   sampleCubicBezier,
+  selectionReboundEasing,
 } from './index.js';
 
 type FakeGlobal = Record<string, unknown>;
@@ -73,6 +74,51 @@ describe('motion-track helpers', () => {
     expect(sampleCubicBezier('cubic-bezier(0.34, 1.56, 0.64, 1)', 0)).toBe(0);
     expect(sampleCubicBezier('cubic-bezier(0.34, 1.56, 0.64, 1)', 1)).toBe(1);
     expect(sampleCubicBezier('cubic-bezier(0.34, 1.56, 0.64, 1)', 0.65)).toBeGreaterThan(1);
+  });
+
+  const rebound = (travel: number, clearance = 1.5, slope = 0) =>
+    selectionReboundEasing(travel, clearance, slope).slice(7, -1).split(',').map(Number);
+
+  it('accelerates from rest but carries forward motion without a second kick', () => {
+    const rest = rebound(40);
+    const moving = rebound(40, 1.5, 1.8);
+    expect(rebound(40, 1.5, -1)).toEqual(rest);
+    const quarter = (rest.length - 1) / 4;
+    expect(rest[quarter]).toBeGreaterThan(0.45);
+    expect(rest[quarter]).toBeLessThan(0.65);
+    expect(rest[quarter * 2]).toBeLessThan(1);
+    expect(moving[quarter]).toBeGreaterThan(Number(rest[quarter]) + 0.1);
+    expect(Number(rest[1]) * (rest.length - 1)).toBeLessThan(0.4);
+    expect(Number(moving[1]) * (moving.length - 1)).toBeCloseTo(1.8, 0);
+    expect(moving.at(-2)).toBeCloseTo(1, 2);
+  });
+
+  it('settles once without kicking a short snap or overshooting a long track', () => {
+    expect(Math.max(...rebound(2))).toBe(1);
+    for (const travel of [-18, 47, -240, 1200]) {
+      for (const slope of [0, 1, 20]) {
+        const distance = Math.abs(travel);
+        const points = rebound(travel, 1.5, slope);
+        let returning = false;
+        let offset = 0;
+        for (const progress of points) {
+          if (progress < offset) returning = true;
+          if (returning) {
+            expect(progress).toBeLessThanOrEqual(offset);
+            // The last part of a short snap must not kick backward.
+            expect((offset - progress) * (points.length - 1)).toBeLessThan(0.1);
+          }
+          offset = progress;
+        }
+        const peak = Math.max(...points);
+        expect(peak).toBeGreaterThan(1 + Math.min(0.015, 0.45 / distance));
+        expect(peak).toBeLessThanOrEqual(1 + Math.min(0.02, 1.2 / distance));
+        expect(offset).toBe(1);
+      }
+    }
+    for (const clearance of [0, 0.5, 1.25]) {
+      expect(Math.max(...rebound(100, clearance, 10))).toBeLessThanOrEqual(1 + clearance / 100);
+    }
   });
 
   it('resolves pixel, rem, and nested custom-property distance tokens', () => {

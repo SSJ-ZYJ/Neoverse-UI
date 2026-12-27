@@ -212,7 +212,7 @@ is outside the group. Text options share the available width and stay on one
 line, using the side padding before clipping. Put long groups in a horizontal
 scroll strip to keep every label readable. Set `stretch` to fill the container
 with equal-width options.
-The thumb glides to each option's width without overshooting it.
+The thumb adjusts to each option's width without stretching past it.
 On press, all thumb shapes scale uniformly around their center. The pill
 press token controls both axes. Selection and keyboard interaction remain
 available with `surface="none"`. ControlSurface owns grouped chrome and trailing separation.
@@ -291,11 +291,18 @@ Customize row feedback through the shared navigation item tokens.
 Mouse and touch drags move the selection with the pointer. SegmentedControl,
 Tabs, and Dock drag horizontally; Sidebar drags vertically. Start a navigation
 drag on the current item with the shared indicator enabled. The nearest
-enabled option activates once on release, with
-one glide that stops at its position without overshoot. Releasing off the side
-of the track or canceling restores the committed selection. Reduced motion
-keeps direct dragging and immediate press feedback but skips the settling
-glide. Underline Tabs thicken the marker during a press or drag. A drag
+enabled option activates once on release. Unequal tabs and segments change
+their painted width without resizing the layout box during a drag. The plate
+lengthens along the direction of travel and relaxes when the pointer stops.
+On release it carries forward motion toward the destination, or eases in from
+rest after a pause. The leading edge settles first and the trailing edge
+catches up in one small rebound, bounded by travel and edge clearance.
+The track, labels, icons and Dock marker do not stretch.
+In a compact Dock, dragging stops at the outermost links. An interrupted
+glide stays within the same bounds even when the Dock is scaled.
+Releasing off the side of the track or canceling restores the committed
+selection. Reduced motion keeps direct dragging and immediate press feedback
+but skips the settling glide. Underline Tabs thicken the marker during a press or drag. A drag
 moves focus to the destination without showing a keyboard ring. Keyboard
 navigation restores visible focus and remains available without dragging.
 

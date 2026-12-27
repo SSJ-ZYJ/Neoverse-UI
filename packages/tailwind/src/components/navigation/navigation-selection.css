@@ -31,10 +31,7 @@
     box-shadow: var(--neoverse-navigation-item-active-shadow);
     -webkit-backdrop-filter: var(--neoverse-navigation-item-filter);
     backdrop-filter: var(--neoverse-navigation-item-filter);
-    transform: translate(
-      var(--neoverse-selection-offset, 0),
-      var(--neoverse-selection-block-offset, 0)
-    );
+    translate: var(--neoverse-selection-offset, 0) var(--neoverse-selection-block-offset, 0);
     opacity: 0;
     pointer-events: none;
   }
@@ -81,15 +78,21 @@
   .ui-navigation-selection[data-ready='true'] {
     opacity: 1;
     transition:
-      transform var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
-      width var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
-      height var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
+      translate var(--neoverse-motion-selection-duration)
+      var(--neoverse-selection-travel-easing, var(--neoverse-motion-spatial-easing)),
+      width var(--neoverse-motion-selection-duration) var(--neoverse-motion-spatial-easing),
+      height var(--neoverse-motion-selection-duration)
+      var(--neoverse-selection-size-easing, var(--neoverse-motion-spatial-easing)),
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
   }
 
   .ui-navigation-selection[data-ready='true']:is([data-instant], [data-dragging]) {
     transition: none;
+  }
+
+  .ui-navigation-selection[data-dragging] {
+    will-change: translate, transform;
   }
 
   /* Static links paint their own selection until the moving plate takes over. */
@@ -140,7 +143,7 @@
       --neoverse-navigation-item-active-press-fill-opaque
     );
     &.ui-navigation-selection {
-      transition-property: transform, width, height;
+      transition-property: translate, width, height;
     }
   }
 

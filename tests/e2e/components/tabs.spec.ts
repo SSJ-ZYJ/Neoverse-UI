@@ -1,4 +1,5 @@
-import { expect, test, withPointerDrag } from '../../support/e2e';
+import { expect, sampleControlMotion, test, withPointerDrag } from '../../support/e2e';
+import { expectDragAt, expectSelectionRebound } from '../../support/motion';
 
 test.describe('tabs', () => {
   for (const adapter of ['Vue', 'React'] as const) {
@@ -162,14 +163,34 @@ test.describe('tabs', () => {
       const list = root.getByRole('tablist');
       const tabs = list.getByRole('tab');
       const last = tabs.last();
-      await expect(list.locator('.ui-tabs__indicator')).toHaveAttribute('data-ready', 'true');
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const indicator = list.locator('.ui-tabs__indicator');
+      // The webfont can resize the first tab and start a separate layout transition.
+      await last.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await last.scrollIntoViewIfNeeded();
+      await expect(indicator).toHaveAttribute('data-ready', 'true');
+      await indicator.evaluate((node) =>
+        Promise.allSettled(node.getAnimations().map((motion) => motion.finished)),
+      );
 
       await page.addStyleTag({
         content:
           '[data-tabs-sample="standard"]:has([role="tab"]:last-child[aria-selected="true"]) [role="tabpanel"] { min-height: 15rem; }',
       });
-      await last.click();
+      const flight = await sampleControlMotion(
+        indicator,
+        () => last.click(),
+        'translate',
+        [0, 0.05, 0.1, 0.15, 0.25, 1],
+      );
+      // A narrower destination must not pinch the plate before its leading edge extends.
+      const [initial, , , , extended, settled] = flight;
+      if (!initial || !extended || !settled) throw new Error('Missing tab flight');
+      expect(settled.width).toBeLessThan(initial.width);
+      expect(extended.width).toBeGreaterThan(initial.width);
+      for (const frame of flight.slice(1, 4)) {
+        expect(frame.width).toBeGreaterThan(initial.width - 0.5);
+      }
       await expect(last).toHaveAttribute('aria-selected', 'true');
       const panelPaint = await root.getByRole('tabpanel').evaluate((node) => {
         const child = node.firstElementChild;
@@ -224,9 +245,9 @@ test.describe('tabs', () => {
       const list = page.locator('[data-tabs-sample="underline"]').getByRole('tablist');
       const marker = list.locator('.ui-tabs__indicator');
       const selected = list.getByRole('tab').first();
-      await expect(marker).toHaveAttribute('data-ready', 'true');
-      await page.evaluate(() => document.fonts.ready);
       await selected.scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(marker).toHaveAttribute('data-ready', 'true');
       const thickness = () => marker.evaluate((node) => node.getBoundingClientRect().height);
       const rest = await thickness();
       await withPointerDrag(page, hasTouch, async (pointer) => {
@@ -290,14 +311,30 @@ test.describe('tabs', () => {
       await withPointerDrag(page, hasTouch, async (pointer) => {
         await pointer.start(start);
         await expect(indicator).not.toHaveCSS('background-color', rest);
-        await pointer.move({ x: middle, y: start.y }, 4);
-        await expect.poll(() => distanceFrom(middle)).toBeLessThan(1.5);
+        const size = (element: typeof indicator) =>
+          element.evaluate((node) => ({
+            layout: (node as HTMLElement).offsetWidth,
+            painted: node.getBoundingClientRect().width,
+          }));
+        const initial = await size(first);
+        await expectDragAt(indicator, () => pointer.move({ x: middle, y: start.y }, 4), middle);
+        const halfway = await size(indicator);
         const nearLast = start.x + (end.x - start.x) * 0.8;
-        await pointer.move({ x: nearLast, y: start.y }, 3);
+        await expectDragAt(indicator, () => pointer.move({ x: nearLast, y: start.y }, 3), nearLast);
+        const held = await size(indicator);
+        // The plate still interpolates unequal labels without resizing its layout box.
+        expect(held.layout).toBe(initial.layout);
+        expect(halfway.layout).toBe(initial.layout);
+        const lastWidth = await last.evaluate((node) => node.getBoundingClientRect().width);
+        const interpolated = initial.painted * 0.2 + lastWidth * 0.8;
+        expect(held.painted).toBeLessThan(interpolated * 1.2 + 1);
+        await expect
+          .poll(async () => Math.abs((await size(indicator)).painted - interpolated))
+          .toBeLessThan(1.5);
         await expect.poll(() => distanceFrom(nearLast)).toBeLessThan(1.5);
         await expect(indicator).not.toHaveCSS('background-color', rest);
         await expect(first).toHaveAttribute('aria-selected', 'true');
-        await pointer.end();
+        await expectSelectionRebound(indicator, pointer.end, 'x', 'translate');
         await expect(last).toHaveAttribute('aria-selected', 'true');
         await expect(first).not.toHaveAttribute('aria-selected', 'true');
         await expect.poll(() => distanceFrom(end.x)).toBeLessThan(1.5);

@@ -1,5 +1,85 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { withPointerDrag } from './e2e';
+import { sampleControlMotion, withPointerDrag } from './e2e';
+
+/** Measure at the end of pointer dispatch, before a deferred frame can hide a lagging plate. */
+export async function expectDragAt(
+  indicator: Locator,
+  move: () => Promise<void>,
+  destination: number,
+  axis: 'x' | 'y' = 'x',
+) {
+  const probe = await indicator.evaluateHandle((node, axis) => {
+    const listener = new AbortController();
+    const sample = { center: Number.NaN, listener };
+    window.addEventListener(
+      'pointermove',
+      () => {
+        const rect = node.getBoundingClientRect();
+        // Playwright input uses the visual viewport. The DOM rect uses the
+        // layout viewport, which can be panned on a narrow tab list.
+        sample.center =
+          axis === 'x'
+            ? rect.left + rect.width / 2 - (window.visualViewport?.offsetLeft ?? 0)
+            : rect.top + rect.height / 2 - (window.visualViewport?.offsetTop ?? 0);
+      },
+      { signal: listener.signal },
+    );
+    return sample;
+  }, axis);
+  try {
+    await move();
+    await expect
+      .poll(async () => Math.abs((await probe.evaluate(({ center }) => center)) - destination))
+      .toBeLessThan(1.5);
+  } finally {
+    await probe.evaluate(({ listener }) => listener.abort());
+    await probe.dispose();
+  }
+}
+
+/** Seek the real position transition to catch a jump, disappearing plate or excessive rebound */
+export async function expectSelectionRebound(
+  indicator: Locator,
+  trigger: () => Promise<void>,
+  axis: 'x' | 'y' = 'x',
+  property: 'transform' | 'translate' = 'transform',
+) {
+  const center = () =>
+    indicator.evaluate((element, axis) => {
+      const box = element.getBoundingClientRect();
+      return axis === 'x' ? box.left + box.width / 2 : box.top + box.height / 2;
+    }, axis);
+  const before = await center();
+  const frames = await sampleControlMotion(
+    indicator,
+    trigger,
+    property,
+    // On long reversals the plate is still arriving at 75% and returns later.
+    [0, 0.1, 0.2, 0.25, 0.5, 0.7, 0.75, 0.8, 0.85, 0.9, 1],
+  );
+  const [start, , , early] = frames;
+  const end = frames.at(-1);
+  if (!start || !early || !end) throw new Error('The selection did not move');
+  const direction = Math.sign(end[axis] - start[axis]);
+  expect(Math.abs(start[axis] - before)).toBeLessThan(1);
+  expect(frames.every((frame) => frame.visible)).toBe(true);
+  expect((early[axis] - start[axis]) * direction).toBeGreaterThan(0);
+  expect(Math.abs(early[axis] - start[axis])).toBeLessThan(0.8 * Math.abs(end[axis] - start[axis]));
+  const rebound = Math.max(...frames.map((frame) => (frame[axis] - end[axis]) * direction));
+  expect(rebound).toBeGreaterThan(0.15);
+  expect(rebound).toBeLessThan(1.25);
+  await indicator.evaluate(async (element, property) => {
+    const motion = element
+      .getAnimations()
+      .find(
+        (animation) =>
+          animation instanceof CSSTransition && animation.transitionProperty === property,
+      );
+    await motion?.finished;
+  }, property);
+  expect(Math.abs((await center()) - end[axis])).toBeLessThan(1);
+  return frames;
+}
 
 /** Pull both ends of a real scroller, then release an in-range swipe to coast */
 export async function expectEdgeSpringScroll(page: Page, hasTouch: boolean) {

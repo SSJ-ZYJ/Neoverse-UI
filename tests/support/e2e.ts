@@ -264,50 +264,78 @@ export async function sampleControlMotion(
   control: Locator,
   trigger: () => Promise<void>,
   property?: string,
+  stops = [0, 0.25, 0.5, 0.75, 1],
 ) {
-  const sample = await control.evaluateHandle((element, property) => {
-    const measure = () => {
-      const box = element.getBoundingClientRect();
-      const style = getComputedStyle(element);
-      return {
-        width: box.width,
-        height: box.height,
-        // Layout width can legitimately change between different label lengths.
-        distortion: Math.abs(
-          box.width / Number.parseFloat(style.width) - box.height / Number.parseFloat(style.height),
-        ),
+  const sample = await control.evaluateHandle(
+    (element, { property, stops }) => {
+      const listener = new AbortController();
+      const paint = element.querySelector('.ui-dock__selection') ?? element;
+      const measure = () => {
+        const box = paint.getBoundingClientRect();
+        const style = getComputedStyle(paint);
+        return {
+          width: box.width,
+          height: box.height,
+          x: box.left + box.width / 2,
+          y: box.top + box.height / 2,
+          visible:
+            style.visibility === 'visible' && style.opacity === '1' && box.width * box.height > 0,
+          // Layout width can legitimately change between different label lengths.
+          distortion: Math.abs(
+            box.width / Number.parseFloat(style.width) -
+              box.height / Number.parseFloat(style.height),
+          ),
+        };
       };
-    };
-    const frames: { width: number; height: number; distortion: number }[] = [];
-    const capture = (event: Event) => {
-      if (
-        !(event instanceof TransitionEvent) ||
-        event.target !== element ||
-        event.pseudoElement ||
-        (property && event.propertyName !== property)
-      )
-        return;
-      element.removeEventListener('transitionrun', capture);
-      const animations = element.getAnimations();
-      const times = animations.map((animation) => animation.currentTime);
-      for (const progress of [0, 0.25, 0.5, 0.75, 1]) {
-        for (const animation of animations) {
-          animation.currentTime = Number(animation.effect?.getTiming().duration) * progress;
+      const frames: ReturnType<typeof measure>[] = [];
+      const capture = async () => {
+        // Hover can replace press color while WebKit pauses the geometry.
+        // Leave that independent feedback running through the measurement.
+        const animations = element
+          .getAnimations({ subtree: paint !== element })
+          .filter(
+            (a) =>
+              a.playState === 'running' &&
+              (a.id === 'selection-glide' ||
+                (a instanceof CSSTransition && !a.transitionProperty.endsWith('color'))),
+          );
+        if (
+          !animations.some(
+            (a) => a instanceof CSSTransition && (!property || a.transitionProperty === property),
+          )
+        )
+          return;
+        listener.abort();
+        const times = animations.map((animation) => animation.currentTime);
+        for (const animation of animations) animation.pause();
+        await Promise.all(animations.map((animation) => animation.ready));
+        for (const progress of stops) {
+          for (const animation of animations) {
+            animation.currentTime = Number(animation.effect?.getTiming().duration) * progress;
+          }
+          frames.push(measure());
         }
-        frames.push(measure());
-      }
-      animations.forEach((animation, index) => {
-        animation.currentTime = times[index] ?? null;
-      });
-    };
-    element.addEventListener('transitionrun', capture);
-    return frames;
-  }, property);
+        animations.forEach((animation, index) => {
+          animation.currentTime = times[index] ?? null;
+          animation.play();
+        });
+      };
+      // WebKit can deliver transitionrun after a short transition has finished.
+      // Capture inline geometry at commit, and CSS-only switches on transitionrun.
+      const changes = new MutationObserver(capture);
+      changes.observe(element, { attributes: true, attributeFilter: ['style'] });
+      listener.signal.addEventListener('abort', () => changes.disconnect(), { once: true });
+      element.addEventListener('transitionrun', capture, { signal: listener.signal });
+      return { frames, listener };
+    },
+    { property, stops },
+  );
   try {
     await trigger();
-    await expect.poll(() => sample.evaluate((frames) => frames.length)).toBe(5);
-    return await sample.jsonValue();
+    await expect.poll(() => sample.evaluate(({ frames }) => frames.length)).toBe(stops.length);
+    return await sample.evaluate(({ frames }) => frames);
   } finally {
+    await sample.evaluate(({ listener }) => listener.abort());
     await sample.dispose();
   }
 }

@@ -84,7 +84,13 @@
     box-shadow: var(--neoverse-tabs-selected-shadow);
     -webkit-backdrop-filter: var(--neoverse-tabs-selected-filter);
     backdrop-filter: var(--neoverse-tabs-selected-filter);
-    transform: translateX(var(--neoverse-selection-offset, var(--neoverse-space-0)));
+    /* Keep the center independent of the moving plate's stretch. */
+    translate: calc(
+      var(--neoverse-selection-offset, var(--neoverse-space-0)) +
+      var(--neoverse-selection-width, var(--neoverse-space-0)) /
+      2 -
+      50%
+    );
     opacity: 0;
     pointer-events: none;
   }
@@ -116,13 +122,16 @@
   .ui-tabs__indicator[data-ready='true'] {
     opacity: 1;
     transition:
-      transform var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
-      width var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
+      translate var(--neoverse-motion-selection-duration)
+      var(--neoverse-selection-travel-easing, var(--neoverse-motion-spatial-easing)),
+      width var(--neoverse-motion-selection-duration)
+      var(--neoverse-selection-size-easing, var(--neoverse-motion-spatial-easing)),
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
   }
-  /* The plate tracks the pointer in layout space without trailing easing. */
   .ui-tabs__indicator[data-dragging] {
+    transform: scaleX(var(--neoverse-selection-drag-scale, 1));
+    will-change: translate, transform;
     transition: none;
   }
   .ui-tabs__tab {
@@ -214,7 +223,7 @@
   .ui-tabs__indicator[data-ready='true'][data-dragging] {
     background-image: var(--neoverse-tabs-selected-press-background-image);
     background-color: var(--neoverse-tabs-selected-press-background-color);
-    transition-property: transform, width;
+    transition-property: translate, width;
   }
   .ui-tabs__indicator[data-ready='true'] ~ .ui-tabs__tab--active {
     border-color: transparent;

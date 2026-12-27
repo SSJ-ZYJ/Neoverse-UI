@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
 import { expect, sampleControlMotion, test, withPointerDrag } from '../../support/e2e';
+import { expectDragAt, expectSelectionRebound } from '../../support/motion';
 
 test.describe('segmented control', () => {
   test('segmented control supports keyboard selection and skips disabled values', async ({
@@ -121,7 +122,11 @@ test.describe('segmented control', () => {
         }
       };
       const frames = await sampleControlMotion(thumb, press, 'translate');
-      for (const frame of frames) expect(frame.distortion).toBeLessThan(0.01);
+      // The thumb lengthens in flight, but pressing without motion stays uniform.
+      expect(frames[0]?.distortion).toBeLessThan(0.01);
+      expect(frames[1]?.distortion).toBeGreaterThan(0.05);
+      expect(frames[1]?.distortion).toBeLessThan(0.6);
+      expect(frames.at(-1)?.distortion).toBeLessThan(0.01);
       await expect.poll(() => distanceTo(last)).toBeLessThan(2);
       await expect
         .poll(async () => {
@@ -199,8 +204,11 @@ test.describe('segmented control', () => {
 
       await withPointerDrag(page, hasTouch, async (pointer) => {
         await pointer.start({ x: x0, y });
-        await pointer.move({ x: middle, y }, 3);
-        await expect.poll(() => distanceFrom(middle)).toBeLessThan(2);
+        const initialWidth = await first.evaluate((node) => (node as HTMLElement).offsetWidth);
+        await expectDragAt(thumb, () => pointer.move({ x: middle, y }, 3), middle);
+        expect(await thumb.evaluate((node) => (node as HTMLElement).offsetWidth)).toBe(
+          initialWidth,
+        );
         await expect(first).toBeChecked();
         await expect(disabled).not.toBeChecked();
         await pointer.move({ x: x1 + 16, y });
@@ -214,7 +222,7 @@ test.describe('segmented control', () => {
         await pointer.move({ x: nearLast, y }, 3);
         await expect.poll(() => distanceFrom(nearLast)).toBeLessThan(2);
         await expect(first).toBeChecked();
-        await pointer.end();
+        await expectSelectionRebound(thumb, pointer.end, 'x', 'translate');
         await expect(last).toBeChecked();
         await expect.poll(async () => distanceFrom((await centerOf(last)).x)).toBeLessThan(2);
 

@@ -220,7 +220,24 @@ navigation markers:
   geometry stays in layout pixels.
 - `attachSegmentedControlSlider(track, options)` moves the segmented thumb,
   previews the pressed option, and commits the nearest enabled choice on
-  release without overshooting.
+  release.
+
+`selectionReboundEasing(travel, clearance = 1.5, initialSlope = 0)` returns
+a CSS easing for a single glide and return. Pass the signed distance to the
+destination and available edge clearance in pixels. For a moving release,
+pass `velocity * duration / travel` using matching time units. The curve
+starts from rest after a pause or reversal and caps the incoming speed of a
+flick. The `linear()` curve limits the rebound to 2% of the distance,
+1.2 pixels and the supplied clearance. Moves shorter than four pixels settle
+without overshoot. Subpixel moves use the standard glide.
+
+Dock, SegmentedControl, Tabs and Sidebar pair this position curve with a
+stretch along the direction of travel. Longer moves pull the leading edge
+farther ahead, then the trailing edge catches up. During a drag the center
+follows the pointer directly and the stretch relaxes when the pointer stops.
+Only the selection background stretches, not the control, label or Dock line.
+The selection glide lasts 10% longer than a spatial transition. Compact Dock
+items stop at the first and last link, including after a mid-flight reversal.
 
 `attachSelectionPlate` and `attachControlSurfaceIndicator` measure viewport
 rectangles and divide out cumulative ancestor CSS `zoom` and `scale`;

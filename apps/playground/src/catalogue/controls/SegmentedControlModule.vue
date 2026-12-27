@@ -99,7 +99,7 @@ const qaCopy = {
       :aria-label="localize(copy.aria.view, props.locale)"
       :options="segmentedOptions"
     />
-    <span class="text-caption text-secondary">
+    <span class="basis-full text-center text-caption text-secondary">
       {{ formatLocalized(copy.controls.selected, props.locale, { value: segmentedValue }) }}
     </span>
   </StateRow>

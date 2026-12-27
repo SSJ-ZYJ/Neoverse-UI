@@ -72,6 +72,7 @@ export type { SelectionIndicatorOptions } from './layout/selection-indicator.js'
 export { attachSelectionIndicator } from './layout/selection-indicator.js';
 export type { SelectionPlateOptions } from './layout/selection-plate.js';
 export { attachSelectionPlate } from './layout/selection-plate.js';
+export { selectionReboundEasing } from './layout/selection-rebound.js';
 export type {
   ParticleDissolveDebugState,
   ParticleDissolveHandle,

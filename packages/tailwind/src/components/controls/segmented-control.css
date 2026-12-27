@@ -143,13 +143,15 @@
   }
 
   .ui-segmented-control__slider[data-ready='true'] {
+    /* Keep the center on its own curve as the measured width settles. */
+    translate: calc(var(--segment-active-offset) + var(--segment-active-width) / 2 - 50%);
     transition:
-      translate var(--neoverse-control-segmented-slider-duration)
-      var(--neoverse-control-segmented-slider-easing),
-      width var(--neoverse-control-segmented-slider-duration)
-      var(--neoverse-control-segmented-slider-easing),
+      translate var(--neoverse-motion-selection-duration)
+      var(--neoverse-selection-travel-easing, var(--neoverse-control-segmented-slider-easing)),
+      width var(--neoverse-motion-selection-duration)
+      var(--neoverse-selection-size-easing, var(--neoverse-control-segmented-slider-easing)),
       scale var(--neoverse-control-segmented-slider-duration)
-      var(--neoverse-control-segmented-slider-easing),
+      var(--neoverse-motion-easing-symmetric),
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing),
       var(--neoverse-motion-shape-transition);
@@ -158,9 +160,9 @@
   .ui-segmented-control__slider[data-pressed] {
     scale: var(--neoverse-control-segmented-press-scale);
     transition-duration:
-      var(--neoverse-control-segmented-slider-duration),
-      var(--neoverse-control-segmented-slider-duration), var(--neoverse-motion-duration-fast),
-      var(--neoverse-motion-feedback-duration), var(--neoverse-motion-shape-duration);
+      var(--neoverse-motion-selection-duration), var(--neoverse-motion-selection-duration),
+      var(--neoverse-motion-duration-fast), var(--neoverse-motion-feedback-duration),
+      var(--neoverse-motion-shape-duration);
   }
 
   /* The public pill token controls both axes so custom press feedback
@@ -178,6 +180,8 @@
   }
 
   .ui-segmented-control__slider[data-dragging] {
+    transform: scaleX(var(--neoverse-selection-drag-scale, 1));
+    will-change: translate, transform;
     transition-duration:
       0s, 0s, var(--neoverse-motion-duration-fast), var(--neoverse-motion-feedback-duration),
       var(--neoverse-motion-shape-duration);

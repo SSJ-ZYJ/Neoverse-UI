@@ -139,6 +139,7 @@
   /* A center anchor keeps the selection from jumping sideways when the new
      destination has a different width. One transform carries both paints. */
   .ui-control-surface__indicator--selection {
+    --neoverse-control-surface-indicator-duration: var(--neoverse-motion-selection-duration);
     z-index: 0;
     translate: -50% -50%;
     background: none;
@@ -164,10 +165,14 @@
     --neoverse-navigation-selection-radius: var(--neoverse-control-surface-inner-radius);
     inset: var(--neoverse-selection-block-offset) auto auto var(--neoverse-selection-offset);
     opacity: 1;
-    transform: none;
+    translate: none;
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .ui-control-surface__indicator--selection[data-dragging] > .ui-dock__selection {
+      will-change: transform;
+    }
+
     .ui-control-surface__indicator--selection[data-ready='true'] > .ui-dock__selection {
       transition: background-color var(--neoverse-motion-feedback-duration)
         var(--neoverse-motion-feedback-easing);

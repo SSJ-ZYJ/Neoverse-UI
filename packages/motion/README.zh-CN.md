@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 1646987ab632212da68979f866902b9d821de7cd3545e14357915b0ae2f79978 -->
+<!-- Source-SHA256: c00ff6308f9e02d4144ca719c898558979dc53d9ee1046ff940cc9f5cb5efdb8 -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -130,7 +130,12 @@ Motion 拥有选中底板与导航标记的框架无关几何计算：
 - `attachSelectionPlate(track, indicator, selectedSelector, options)` 处理跨布局封装与嵌套滚动容器的底板，将底板裁切到选中行的可见盒子，并接受 `groupSelector`、`layoutOwner` 与 `draggable`，供 Sidebar 与目录使用。
   Sidebar 启用 `revealSelected`，在选中项、折叠状态或布局变化时，仅将当前行滚动到导航区内最近的可见边缘，不转移焦点或滚动祖先容器。将指示器传为 `null` 可在不使用移动底板时保留这一行为。
 - `attachControlSurfaceIndicator(track, indicator, { selection, onReady })` 将 ControlSurface 或 Dock 的导航标记与可选 Dock 选中底板合并在同一个 transform 中，并除以 CSS `zoom` 与祖先 `scale`，使几何保持在布局像素中。
-- `attachSegmentedControlSlider(track, options)` 移动分段滑块、预览按下选项，并在释放时落定到最近启用选项且不过冲。
+- `attachSegmentedControlSlider(track, options)` 移动分段滑块，预览按下的选项，松手时选中最近的可用项。
+
+`selectionReboundEasing(travel, clearance = 1.5, initialSlope = 0)` 返回一条平滑移动并回弹一次的 CSS 缓动曲线。前两个参数分别是到目标的有符号距离和可用边缘余量，单位为像素。拖动中松手时，第三个参数传入 `velocity * duration / travel`，速度和时长使用相同的时间单位。停住或反向后从静止开始移动，快速甩动时限制初速度。`linear()` 曲线的回弹幅度不超过移动距离的 2%、1.2 像素和指定边缘余量三者中的最小值。移动不足 4 像素时不越过目标，不足 1 像素时使用标准缓动。
+
+Dock、SegmentedControl、Tabs 和 Sidebar 的选中底板沿移动方向伸缩。行程越长，前端领先越多，随后后端跟上。拖动时底板中心直接跟随指针，停住时底板恢复原长。伸缩只作用于选中底板，不拉伸控件、文字或 Dock 指示条。
+选中底板的滑动时长比空间过渡长 10%。紧凑 Dock 的滑块以首尾链接为边界，中途反向时也不越界。
 
 `attachSelectionPlate` 与 `attachControlSurfaceIndicator` 测量视口矩形并除以累积祖先 CSS `zoom` 与 `scale`；`attachSelectionIndicator` 与 `attachSegmentedControlSlider` 使用布局偏移。可拖动辅助函数接受 `focusOnRelease` 以应用适配器的指针焦点策略，减少动效下保持直接拖动并跳过落定滑行。
 

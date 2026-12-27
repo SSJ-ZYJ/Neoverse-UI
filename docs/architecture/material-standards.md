@@ -754,7 +754,9 @@ override to `md` and removal of the large type factor were reverted.
 
 The shared Dock/ControlSurface selection indicator adopts the destination
 length before translating on the compositor and commits its final position
-on settle. A selection adds no per-frame layout inside the glass plate.
+on settle. Only the Dock background stretches along the path; the thin
+marker keeps its destination length. A selection adds no per-frame layout
+inside the glass plate.
 The runtime treats selection indicators as edge-neutral content and does not
 reserve edge frames for their motion.
 Reduced motion commits the target geometry directly without a flight.
@@ -777,11 +779,13 @@ In dark mode, a low-opacity directional tint gives the Aurora Glass well tonal
 separation from plain dark backgrounds without adding an outline or replacing
 the sampled edge.
 
-On pointer down, the selection plate glides toward the pressed option, briefly
-stretches in transit, and compresses while held: capsule (`pill`) plates squish
-vertically, while circular (`icon` or equal-aspect) and `rounded` plates shrink
-uniformly around their center. During a horizontal drag, the plate follows the
-pointer; releasing it selects the nearest enabled option.
+On pointer down, the selection plate glides toward the pressed option.
+A stationary press shrinks all shapes uniformly around their center. During a
+horizontal drag, the plate follows the pointer and lengthens with speed.
+Releasing it selects the nearest enabled option. During the
+[selection rebound](README.md#selection-and-navigation-responsibilities)
+the leading edge settles first and the plate returns to the option's width.
+Neither the well nor its labels stretch.
 A canceled drag or rejected activation returns the plate to the committed
 selection. Touch input still permits vertical scrolling. Keyboard and
 programmatic changes glide directly to the new selection. Reduced motion

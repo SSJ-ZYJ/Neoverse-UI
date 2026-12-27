@@ -3,8 +3,8 @@ import { activateDragTarget, attachPointerDrag, type DragFocusOptions } from './
 export interface NavigationDragOptions extends DragFocusOptions {
   readonly axis: 'x' | 'y';
   readonly groupSelector?: string;
-  readonly onPreview: (offset: number) => void;
-  readonly onEnd: () => void;
+  readonly onPreview: (offset: number) => HTMLElement | undefined;
+  readonly onEnd: (velocity: number) => void;
 }
 
 /** Preview a drag from the active navigation item and activate a native destination on release. */
@@ -16,10 +16,10 @@ export function attachNavigationDrag(
   const pressSelector = '.ui-navigation-item--active';
   const forcedColors = track.ownerDocument.defaultView?.matchMedia('(forced-colors: active)');
   let dragging = false;
-  const end = () => {
+  const end = (velocity = 0) => {
     if (!dragging) return;
     dragging = false;
-    options.onEnd();
+    options.onEnd(velocity);
   };
   return attachPointerDrag<HTMLElement>(track, {
     axis: options.axis,
@@ -27,12 +27,13 @@ export function attachNavigationDrag(
     pressSelector,
     ...(options.groupSelector ? { groupSelector: options.groupSelector } : {}),
     canStart: () => indicator.dataset.ready === 'true' && !forcedColors?.matches,
+    clampEdges: (item) => !!item.closest('.ui-dock--compact, .ui-navigation-item--compact'),
     onMove: (drag) => {
       dragging = true;
-      options.onPreview(drag.center - drag.startCenter);
+      return options.onPreview(drag.center - drag.startCenter);
     },
-    onRelease: (nearest, button) => {
-      end();
+    onRelease: (nearest, button, velocity) => {
+      end(velocity);
       if (nearest && nearest !== button && button.matches(pressSelector)) {
         activateDragTarget(nearest, options);
       }

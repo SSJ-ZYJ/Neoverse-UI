@@ -622,33 +622,33 @@ test.describe('playground', () => {
     await expect(badge).toHaveClass(/ui-badge--neutral/);
   });
 
-  test('the Inspector and SegmentedControl share a selection and honor disabled options', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
-    await page.goto('/?lang=en#controls-segmented-control', { waitUntil: 'domcontentloaded' });
+  test('SegmentedControl stays put and follows the Inspector', async ({ page, hasTouch }) => {
+    await page.goto('/?lang=en#controls-segmented-control');
     const live = page.locator('#controls-segmented-control');
     const list = live.getByRole('radio', { name: 'List' });
     const grid = live.getByRole('radio', { name: 'Grid' });
     await expect(live.getByRole('radio', { name: 'Timeline' })).toBeDisabled();
+    await page.evaluate(() => document.fonts.ready);
+    const position = await list.boundingBox();
     await list.press('ArrowRight');
     await expect(grid).toBeChecked();
     await expect(grid).toBeFocused();
+    expect(await list.boundingBox()).toEqual(position);
 
-    const inspector = await showInspector(page, mobile);
+    const inspector = await showInspector(page, hasTouch);
     const selected = inspector.getByRole('combobox', { name: 'Selected option' });
     await expect(selected).toHaveText('Grid');
     await chooseOption(inspector, 'modelValue', 'List');
     const disabled = inspector.getByRole('switch', { name: 'Disabled' });
     await disabled.press('Space');
     await expect(selected).toBeDisabled();
-    if (mobile) await page.keyboard.press('Escape');
+    if (hasTouch) await page.keyboard.press('Escape');
     await expect(list).toBeChecked();
     await expect(grid).toBeDisabled();
 
-    await showInspector(page, mobile);
+    await showInspector(page, hasTouch);
     await inspector.getByRole('button', { name: 'Reset specimen' }).click();
-    if (mobile) await page.keyboard.press('Escape');
+    if (hasTouch) await page.keyboard.press('Escape');
     await expect(grid).toBeEnabled();
     await expect(list).toBeChecked();
   });

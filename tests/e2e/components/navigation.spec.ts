@@ -1,5 +1,6 @@
 import { measureContrast } from '../../support/contrast';
 import { canHover, expect, sampleControlMotion, test } from '../../support/e2e';
+import { expectSelectionRebound } from '../../support/motion';
 import { chooseOption, showInspector, usesDrawers } from '../../support/playground';
 
 test.describe('navigation', () => {
@@ -557,7 +558,9 @@ test.describe('navigation', () => {
     });
     expect(iconInset).toBeLessThan(24);
 
-    await sidebar.getByRole('link', { name: 'Projects', exact: true }).click();
+    const projects = sidebar.getByRole('link', { name: 'Projects', exact: true });
+    await projects.scrollIntoViewIfNeeded();
+    await expectSelectionRebound(indicator, () => projects.click(), 'y', 'translate');
     await expect(sidebar.locator('.ui-navigation-item--active')).toContainText('Projects');
     await expect(workspace.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
     await expect

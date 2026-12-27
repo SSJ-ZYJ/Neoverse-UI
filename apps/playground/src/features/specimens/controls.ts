@@ -214,7 +214,9 @@ export const segmented = defineSpecimen<
         },
       });
     }
-    return h('div', { class: 'grid justify-items-start gap-3' }, [
+    // Both arrangements reserve the same space so the centered stage keeps
+    // the control under the pointer as the selected layout changes.
+    return h('div', { class: 'grid w-full max-w-72 justify-items-center gap-3' }, [
       h(UiSegmentedControl, {
         ...props,
         ariaLabel: localize(localized('Display layout', '显示布局'), locale),
@@ -228,12 +230,18 @@ export const segmented = defineSpecimen<
       h(
         'ul',
         {
-          class: ['grid w-full list-none gap-2 p-0', state.modelValue === 'grid' && 'grid-cols-2'],
+          class: [
+            'grid min-h-20 w-full list-none gap-2 p-0',
+            state.modelValue === 'grid' && 'grid-cols-2',
+          ],
         },
         layoutFiles.map((name) =>
           h(
             'li',
-            { class: 'rounded-control border border-subtle px-2 py-1 text-body-sm text-secondary' },
+            {
+              class:
+                'flex items-center rounded-control border border-subtle px-2 py-1 text-body-sm text-secondary',
+            },
             localize(name, locale),
           ),
         ),

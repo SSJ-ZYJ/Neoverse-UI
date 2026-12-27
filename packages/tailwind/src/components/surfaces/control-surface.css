@@ -118,7 +118,7 @@
 
   .ui-control-surface__indicator[data-ready='true'] {
     transition: transform var(--neoverse-control-surface-indicator-duration)
-      var(--neoverse-control-surface-indicator-easing);
+      var(--neoverse-selection-travel-easing, var(--neoverse-control-surface-indicator-easing));
   }
 
   .ui-control-surface__indicator[data-dragging] {

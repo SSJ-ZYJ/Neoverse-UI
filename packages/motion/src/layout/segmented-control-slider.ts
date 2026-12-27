@@ -2,9 +2,10 @@ import {
   appearanceMotionAttribute,
   appearanceSnapshotAttribute,
 } from '../transitions/appearance-transition.js';
-import type { Drag, DragFocusOptions } from './selection-drag.js';
-import { activateDragTarget, attachPointerDrag, dragWidth } from './selection-drag.js';
+import type { DragFocusOptions } from './selection-drag.js';
+import { activateDragTarget, attachPointerDrag, createDragPreview } from './selection-drag.js';
 import { selectionPaint } from './selection-paint.js';
+import { selectionTravel, setSelectionRebound } from './selection-rebound.js';
 
 /** Move the segmented thumb independently of the committed radio selection */
 export function attachSegmentedControlSlider(
@@ -20,14 +21,19 @@ export function attachSegmentedControlSlider(
   let sliderTrack: HTMLElement | null = null;
   let target: HTMLButtonElement | null = null;
   let pressed: HTMLButtonElement | null = null;
-  let drag: Drag | undefined;
+  let dragging = false;
+  let releaseVelocity = 0;
+  let height = 0;
   let frame = 0;
   let readyFrame = 0;
 
   const setSlider = (next: HTMLElement | null) => {
     if (next === slider) return;
     view.cancelAnimationFrame(readyFrame);
-    if (slider) selectionPaint.delete(slider);
+    if (slider) {
+      selectionPaint.delete(slider);
+      setSelectionRebound(slider);
+    }
     if (sliderTrack) selectionPaint.delete(sliderTrack);
     slider = next;
     sliderTrack = next?.parentElement ?? null;
@@ -36,8 +42,26 @@ export function attachSegmentedControlSlider(
     target = null;
   };
 
+  const paint = (thumb: HTMLElement, left: number, width: number) => {
+    const offset = `${left}px`;
+    if (offset !== thumb.style.getPropertyValue('--segment-active-offset')) {
+      thumb.style.setProperty('--segment-active-offset', offset);
+    }
+    const inlineSize = `${width}px`;
+    if (inlineSize !== thumb.style.getPropertyValue('--segment-active-width')) {
+      thumb.style.setProperty('--segment-active-width', inlineSize);
+    }
+    if (height > 0) {
+      const circular = width <= Math.max(height + 1, height * 1.05) ? 'true' : 'false';
+      if (thumb.dataset.circular !== circular) thumb.dataset.circular = circular;
+    } else {
+      thumb.removeAttribute('data-circular');
+    }
+  };
+
   const measure = () => {
     frame = 0;
+    if (dragging) return;
     setSlider(track.querySelector<HTMLElement>('.ui-segmented-control__slider'));
     if (!slider) return;
 
@@ -61,26 +85,30 @@ export function attachSegmentedControlSlider(
     const next = preview
       ? pressed
       : track.querySelector<HTMLButtonElement>('button[aria-checked="true"]');
-    const width = drag ? dragWidth(drag) : next?.offsetWidth;
-    const height = slider.offsetHeight;
+    const width = next?.offsetWidth;
     if (!next || !width) return;
-
-    const offset = `${drag ? drag.center - width / 2 : next.offsetLeft}px`;
-    const inlineSize = `${width}px`;
-    slider.toggleAttribute('data-dragging', Boolean(drag));
-    if (offset !== slider.style.getPropertyValue('--segment-active-offset')) {
-      slider.style.setProperty('--segment-active-offset', offset);
+    const left = next.offsetLeft;
+    height = slider.offsetHeight;
+    const wasDragging = slider.hasAttribute('data-dragging');
+    if (wasDragging) slider.removeAttribute('data-dragging');
+    if (wasDragging || `${left}px` !== slider.style.getPropertyValue('--segment-active-offset')) {
+      const settling =
+        target &&
+        appearanceKind === null &&
+        !reducedMotion.matches &&
+        (target !== next || wasDragging);
+      const travel = settling ? selectionTravel(slider, next) : 0;
+      setSelectionRebound(slider, travel, {
+        targetSize: width,
+        clearance: 1,
+        velocity: wasDragging ? releaseVelocity : 0,
+      });
+    } else if (instant || reducedMotion.matches) {
+      setSelectionRebound(slider);
     }
-    if (inlineSize !== slider.style.getPropertyValue('--segment-active-width')) {
-      slider.style.setProperty('--segment-active-width', inlineSize);
-    }
+    paint(slider, left, width);
     if (!target) sliderTrack?.style.setProperty('--segment-active-column', '1 / -1');
-    if (height > 0) {
-      slider.dataset.circular = width <= Math.max(height + 1, height * 1.05) ? 'true' : 'false';
-    } else {
-      slider.removeAttribute('data-circular');
-    }
-    slider.toggleAttribute('data-pressed', !reducedMotion.matches && Boolean(preview || drag));
+    slider.toggleAttribute('data-pressed', preview);
     if (!target) {
       readyFrame = view.requestAnimationFrame(() => {
         if (slider) slider.dataset.ready = 'true';
@@ -92,28 +120,32 @@ export function attachSegmentedControlSlider(
   const schedule = () => {
     if (!frame) frame = view.requestAnimationFrame(measure);
   };
-  const endPress = () => {
+  const dragPreview = createDragPreview(paint);
+  const endPress = (velocity = 0) => {
+    dragPreview.finish();
     pressed = null;
-    drag = undefined;
+    dragging = false;
+    releaseVelocity = velocity;
     schedule();
   };
   const detachDrag = attachPointerDrag(track, {
     optionSelector: 'button[role="radio"]:not(:disabled)',
     onPress: (button) => {
       pressed = button;
-      drag = undefined;
       schedule();
     },
-    onMove: (next) => {
-      if (!drag) {
-        // A release may arrive before the first drag frame paints.
-        slider?.setAttribute('data-dragging', '');
+    onMove: (drag) => {
+      if (!slider) return;
+      if (!dragging) {
+        dragging = true;
+        slider.setAttribute('data-dragging', '');
+        slider.toggleAttribute('data-pressed', !reducedMotion.matches);
       }
-      drag = next;
-      schedule();
+      dragPreview.move(slider, drag);
+      return slider;
     },
-    onRelease: (nearest) => {
-      endPress();
+    onRelease: (nearest, _origin, velocity) => {
+      endPress(velocity);
       if (nearest?.parentElement === track) activateDragTarget(nearest, options);
     },
     onEnd: endPress,
@@ -151,8 +183,7 @@ export function attachSegmentedControlSlider(
           slider.style.getPropertyValue('--segment-active-offset') !== `${left}px`)
       ) {
         slider.setAttribute('data-instant', '');
-        slider.style.setProperty('--segment-active-offset', `${left}px`);
-        slider.style.setProperty('--segment-active-width', `${width}px`);
+        paint(slider, left, width);
       }
     }
     schedule();
@@ -222,6 +253,7 @@ export function attachSegmentedControlSlider(
     resize?.disconnect();
     track.removeAttribute('data-neoverse-labels-collapsed');
     detachDrag();
+    dragPreview.finish();
     slider?.removeAttribute('data-ready');
     slider?.removeAttribute('data-pressed');
     slider?.removeAttribute('data-dragging');

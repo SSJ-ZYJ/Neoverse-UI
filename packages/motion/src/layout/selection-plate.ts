@@ -1,6 +1,7 @@
 import { attachNavigationDrag } from './navigation-drag.js';
 import type { DragFocusOptions } from './selection-drag.js';
 import { selectionPaint } from './selection-paint.js';
+import { setSelectionRebound } from './selection-rebound.js';
 
 export interface SelectionPlateOptions extends DragFocusOptions {
   /** A layout owner whose own transitions resize the selection track. */
@@ -107,7 +108,8 @@ export function attachSelectionPlate(
   let viewportHeight = 0;
   let selectedHeight = 0;
   let collapsed = false;
-  let dragOffset: number | undefined;
+  let dragging = false;
+  let releaseVelocity = 0;
 
   // The measured rect includes every rendered scale above the track. CSS zoom
   // and ancestor scale transforms multiply, so both are divided out before the
@@ -234,11 +236,9 @@ export function attachSelectionPlate(
 
   const measure = () => {
     measureFrame = 0;
-    indicator?.toggleAttribute('data-dragging', dragOffset !== undefined);
-    if (dragOffset !== undefined) {
-      write('--neoverse-selection-block-offset', `${blockOffset + dragOffset}px`);
-      return;
-    }
+    if (dragging) return;
+    const wasDragging = indicator?.hasAttribute('data-dragging');
+    if (wasDragging) indicator?.removeAttribute('data-dragging');
     const selected = track.querySelector<HTMLElement>(selectedSelector);
     if (!selected) return clearSelection();
     const trackRect = track.getBoundingClientRect();
@@ -263,8 +263,25 @@ export function attachSelectionPlate(
       previousSelected.closest(groupSelector) !== selected.closest(groupSelector);
     const offset =
       (selectedRect.left - trackRect.left) / scale - track.clientLeft + track.scrollLeft;
+    const instant = following || crossesGroup || revealed;
+    if (instant) indicator.dataset.instant = '';
+    if (options.draggable && (wasDragging || top !== blockOffset)) {
+      if (ready && !instant && (wasDragging || selected !== previousSelected)) {
+        const travel = selectedRect.top - indicator.getBoundingClientRect().top;
+        // A plate past the last visible row would extend the native scroll range.
+        const clearance =
+          travel > 0 ? trackRect.bottom - selectedRect.bottom : selectedRect.top - trackRect.top;
+        setSelectionRebound(indicator, travel, {
+          axis: 'y',
+          targetSize: height / scale,
+          clearance,
+          velocity: wasDragging ? releaseVelocity : 0,
+        });
+      } else {
+        setSelectionRebound(indicator);
+      }
+    }
     blockOffset = top;
-    if (following || crossesGroup || revealed) indicator.dataset.instant = '';
     write('--neoverse-selection-offset', `${offset}px`);
     write('--neoverse-selection-block-offset', `${blockOffset}px`);
     write('--neoverse-selection-width', `${width / scale}px`);
@@ -328,11 +345,14 @@ export function attachSelectionPlate(
         ...(options.focusOnRelease ? { focusOnRelease: options.focusOnRelease } : {}),
         ...(options.groupSelector ? { groupSelector: options.groupSelector } : {}),
         onPreview: (offset) => {
-          dragOffset = offset;
-          schedule();
+          if (!dragging) indicator.setAttribute('data-dragging', '');
+          dragging = true;
+          write('--neoverse-selection-block-offset', `${blockOffset + offset}px`);
+          return indicator;
         },
-        onEnd: () => {
-          dragOffset = undefined;
+        onEnd: (velocity) => {
+          dragging = false;
+          releaseVelocity = velocity;
           schedule();
         },
       })
@@ -348,6 +368,7 @@ export function attachSelectionPlate(
     if (indicator) {
       selectionPaint.delete(indicator);
       delete indicator.dataset.dragging;
+      if (options.draggable) setSelectionRebound(indicator);
     }
     ownerView.cancelAnimationFrame(measureFrame);
     ownerView.cancelAnimationFrame(readyFrame);

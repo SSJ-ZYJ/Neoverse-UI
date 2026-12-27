@@ -1,6 +1,7 @@
-import type { Drag, DragFocusOptions } from './selection-drag.js';
-import { activateDragTarget, attachPointerDrag, dragWidth } from './selection-drag.js';
+import type { DragFocusOptions } from './selection-drag.js';
+import { activateDragTarget, attachPointerDrag, createDragPreview } from './selection-drag.js';
 import { selectionPaint } from './selection-paint.js';
+import { selectionTravel, setSelectionRebound } from './selection-rebound.js';
 
 export interface SelectionIndicatorOptions extends DragFocusOptions {
   /** Follow a horizontal drag and activate the nearest option on release. */
@@ -27,31 +28,48 @@ export function attachSelectionIndicator(
   let measureFrame = 0;
   let readyFrame = 0;
   let ready = false;
-  let drag: Drag | undefined;
-  const paint = (offset: string, width: string) => {
-    if (indicator.style.getPropertyValue('--neoverse-selection-offset') !== offset) {
-      indicator.style.setProperty('--neoverse-selection-offset', offset);
+  let previousSelected: HTMLElement | undefined;
+  let dragging = false;
+  let releaseVelocity = 0;
+  const paint = (plate: HTMLElement, left: number, width: number) => {
+    const style = plate.style;
+    if (style.getPropertyValue('--neoverse-selection-offset') !== `${left}px`) {
+      style.setProperty('--neoverse-selection-offset', `${left}px`);
     }
-    if (indicator.style.getPropertyValue('--neoverse-selection-width') !== width) {
-      indicator.style.setProperty('--neoverse-selection-width', width);
+    if (style.getPropertyValue('--neoverse-selection-width') !== `${width}px`) {
+      style.setProperty('--neoverse-selection-width', `${width}px`);
     }
   };
+  const preview = draggable ? createDragPreview(paint) : undefined;
   const measure = () => {
     measureFrame = 0;
-    indicator.toggleAttribute('data-dragging', drag !== undefined);
-    if (drag) {
-      const width = dragWidth(drag);
-      paint(`${drag.center - width / 2}px`, `${width}px`);
-      return;
-    }
+    if (dragging) return;
     const selected = track.querySelector<HTMLElement>(selectedSelector);
-    if (!selected || selected.offsetWidth === 0) {
+    const width = selected?.offsetWidth;
+    const wasDragging = indicator.hasAttribute('data-dragging');
+    if (wasDragging) indicator.removeAttribute('data-dragging');
+    if (!selected || !width) {
       view.cancelAnimationFrame(readyFrame);
       ready = false;
+      previousSelected = undefined;
       indicator.dataset.ready = 'false';
       return;
     }
-    paint(`${selected.offsetLeft}px`, `${selected.offsetWidth}px`);
+    const left = selected.offsetLeft;
+    if (
+      draggable &&
+      (wasDragging ||
+        `${left}px` !== indicator.style.getPropertyValue('--neoverse-selection-offset'))
+    ) {
+      const settling = ready && (wasDragging || selected !== previousSelected);
+      const travel = settling ? selectionTravel(indicator, selected) : 0;
+      setSelectionRebound(indicator, travel, {
+        targetSize: width,
+        velocity: wasDragging ? releaseVelocity : 0,
+      });
+    }
+    previousSelected = selected;
+    paint(indicator, left, width);
     if (!ready) {
       readyFrame = view.requestAnimationFrame(() => {
         ready = true;
@@ -80,23 +98,27 @@ export function attachSelectionIndicator(
     attributes: true,
     attributeFilter: ['aria-selected', 'aria-current', 'class', 'disabled'],
   });
-  const detachDrag = draggable
+  const end = (velocity = 0) => {
+    if (!dragging) return;
+    preview?.finish();
+    dragging = false;
+    releaseVelocity = velocity;
+    schedule();
+  };
+  const detachDrag = preview
     ? attachPointerDrag(track, {
         optionSelector,
-        onMove: (next) => {
-          drag = next;
-          schedule();
+        onMove: (drag) => {
+          if (!dragging) indicator.setAttribute('data-dragging', '');
+          dragging = true;
+          preview.move(indicator, drag);
+          return indicator;
         },
-        onRelease: (nearest) => {
-          drag = undefined;
-          schedule();
+        onRelease: (nearest, _origin, velocity) => {
+          end(velocity);
           if (nearest) activateDragTarget(nearest, options);
         },
-        onEnd: () => {
-          if (!drag) return;
-          drag = undefined;
-          schedule();
-        },
+        onEnd: end,
       })
     : undefined;
   selectionPaint.add(indicator);
@@ -107,7 +129,9 @@ export function attachSelectionIndicator(
     changes.disconnect();
     resize?.disconnect();
     detachDrag?.();
+    preview?.finish();
     indicator.removeAttribute('data-dragging');
+    if (draggable) setSelectionRebound(indicator);
     view.cancelAnimationFrame(measureFrame);
     view.cancelAnimationFrame(readyFrame);
   };

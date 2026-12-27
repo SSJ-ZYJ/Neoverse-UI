@@ -2,6 +2,7 @@ import { dockWidthMotionAttribute } from './dock-width-motion.js';
 import { attachNavigationDrag } from './navigation-drag.js';
 import type { DragFocusOptions } from './selection-drag.js';
 import { selectionPaint } from './selection-paint.js';
+import { setSelectionRebound, stopSelectionStretch } from './selection-rebound.js';
 
 /** Configure the shared marker and its optional Dock selection plate */
 export interface ControlSurfaceIndicatorOptions extends DragFocusOptions {
@@ -9,7 +10,13 @@ export interface ControlSurfaceIndicatorOptions extends DragFocusOptions {
   readonly onReady: (ready: boolean) => void;
 }
 
-type IndicatorRect = { left: number; top: number; width: number; height: number };
+type IndicatorRect = {
+  marker: HTMLElement;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
 
 const itemSelector = '.ui-navigation-item';
 const markerSelector = '.ui-navigation-item--active .ui-navigation-item__indicator';
@@ -42,8 +49,10 @@ export function attachControlSurfaceIndicator(
   let resizing = false;
   let base: IndicatorRect | undefined;
   let target: IndicatorRect | undefined;
-  let dragOffset: number | undefined;
+  let dragging = false;
+  let releaseVelocity = 0;
   const style = indicator.style;
+  const background = selection ? indicator.querySelector<HTMLElement>('.ui-dock__selection') : null;
 
   const place = (rect: IndicatorRect) => {
     style.left = `${rect.left}px`;
@@ -70,14 +79,10 @@ export function attachControlSurfaceIndicator(
 
   const measure = (fromResize = false) => {
     frame = 0;
+    if (dragging) return;
     const wasResizing = resizing;
     resizing = selection && track.hasAttribute(dockWidthMotionAttribute);
     if (resizing !== wasResizing) style.transition = resizing ? 'none' : '';
-    if (dragOffset !== undefined && target && base) {
-      indicator.toggleAttribute('data-dragging', true);
-      translate(target.left - base.left + dragOffset, target.top - base.top);
-      return;
-    }
 
     const wasDragging = indicator.hasAttribute('data-dragging');
     delete indicator.dataset.dragging;
@@ -90,6 +95,7 @@ export function attachControlSurfaceIndicator(
       ready = false;
       base = undefined;
       target = undefined;
+      if (background) stopSelectionStretch(background);
       style.visibility = 'hidden';
       style.transform = '';
       return;
@@ -98,6 +104,10 @@ export function attachControlSurfaceIndicator(
     const group = track.getBoundingClientRect();
     const rect = marker.getBoundingClientRect();
     const scale = trackScale(view, track);
+    const fromSize =
+      background && (wasDragging || target?.marker !== marker)
+        ? background.getBoundingClientRect().width
+        : 0;
     if (selection) {
       const plate = item.getBoundingClientRect();
       style.setProperty('--neoverse-selection-offset', `${(plate.left - rect.left) / scale}px`);
@@ -108,6 +118,7 @@ export function attachControlSurfaceIndicator(
 
     const previous = target;
     target = {
+      marker,
       left: (rect.left - group.left + (selection ? rect.width / 2 : 0)) / scale,
       top: (rect.top - group.top + (selection ? rect.height / 2 : 0)) / scale,
       width: rect.width / scale,
@@ -126,6 +137,7 @@ export function attachControlSurfaceIndicator(
     }
     // The widths already supply the curve. A second flight would trail the selected link.
     if (resizing || wasResizing) {
+      if (background) stopSelectionStretch(background);
       place(target);
       return;
     }
@@ -153,8 +165,29 @@ export function attachControlSurfaceIndicator(
         .transitionDuration.split(',')
         .every((value) => Number.parseFloat(value) === 0)
     ) {
+      if (background) stopSelectionStretch(background);
       commit(target);
       return;
+    }
+    if (background) {
+      // The marker changes length before it moves. Measure its center, not its
+      // leading edge, while an interrupted flight still has its painted size.
+      if (wasDragging || previous?.marker !== marker) {
+        const current = indicator.getBoundingClientRect();
+        const travel = rect.left - current.left + (rect.width - current.width) / 2;
+        setSelectionRebound(indicator, travel, {
+          plate: background,
+          fromSize,
+          velocity: wasDragging ? releaseVelocity : 0,
+        });
+        if (wasDragging && Math.abs(travel) < 0.5) {
+          // A drag can land exactly on the marker: no transitionend will fire.
+          commit(target);
+          return;
+        }
+      } else {
+        setSelectionRebound(indicator, undefined, { plate: background });
+      }
     }
     if (target.width !== previous?.width) style.width = `${target.width}px`;
     if (target.height !== previous?.height) style.height = `${target.height}px`;
@@ -171,7 +204,7 @@ export function attachControlSurfaceIndicator(
       event.propertyName === 'transform' &&
       target !== base &&
       target &&
-      dragOffset === undefined
+      !dragging
     ) {
       commit(target);
     }
@@ -210,11 +243,15 @@ export function attachControlSurfaceIndicator(
         axis: 'x',
         ...(focusOnRelease ? { focusOnRelease } : {}),
         onPreview: (offset) => {
-          dragOffset = offset;
-          schedule();
+          if (!target || !base) return;
+          if (!dragging) indicator.setAttribute('data-dragging', '');
+          dragging = true;
+          translate(target.left - base.left + offset, target.top - base.top);
+          return background ?? undefined;
         },
-        onEnd: () => {
-          dragOffset = undefined;
+        onEnd: (velocity) => {
+          dragging = false;
+          releaseVelocity = velocity;
           schedule();
         },
       })
@@ -225,6 +262,7 @@ export function attachControlSurfaceIndicator(
   return () => {
     selectionPaint.delete(indicator);
     indicator.removeEventListener('transitionend', settle);
+    if (background) setSelectionRebound(indicator, undefined, { plate: background });
     if (resizing) style.transition = '';
     delete indicator.dataset.dragging;
     resize?.disconnect();

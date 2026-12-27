@@ -40,15 +40,7 @@ const readIndicatorBox = (indicator: Locator): Promise<IndicatorBox> =>
     };
   });
 
-/**
- * A click under software rendering can take longer than the 420ms indicator
- * flight, so reading `style.transform` after `click()` resolves samples a
- * flight that has already committed and cleared itself. Record the flight in
- * the page instead, from the write that sets the transform to the commit that
- * clears it, and assert on the recording. The recorder freezes at the commit:
- * a follow-up measurement may start another short flight, and that belongs to
- * the next interaction, not this one.
- */
+/** A software-rendered click can outlast the flight. Record through its first commit in-page. */
 const clickAndRecordIndicatorFlight = async (
   indicator: Locator,
   target: Locator,
@@ -66,6 +58,10 @@ const clickAndRecordIndicatorFlight = async (
       offsetLeft: node.offsetLeft,
       offsetWidth: node.offsetWidth,
     });
+    const center = (element: Element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    };
     const record = () => {
       if (commit) return;
       const item = node.parentElement?.querySelector('.ui-navigation-item--active');
@@ -75,9 +71,8 @@ const clickAndRecordIndicatorFlight = async (
       samples.push({
         ...box,
         transform: node.style.transform,
-        backgroundOffset:
-          background.getBoundingClientRect().left - item.getBoundingClientRect().left,
-        indicatorOffset: node.getBoundingClientRect().left - marker.getBoundingClientRect().left,
+        backgroundOffset: center(background) - center(item),
+        indicatorOffset: center(node) - center(marker),
       });
       if (node.style.transform !== '') {
         started = true;
@@ -142,9 +137,7 @@ const expectTransformFlight = (samples: FlightSample[], commit: FlightCommit): v
   }
   const last = flying[flying.length - 1];
   if (last === undefined) throw new Error('The indicator flight has no samples');
-  // One bar travels its path: the flight is a translate only. The destination
-  // size is committed before it starts, so a scale here would stretch the bar
-  // mid-flight and read as a drag.
+  // Only the background stretches. The thin marker translates without scaling.
   const parts = Array.from(
     last.transform.matchAll(/([a-z]+)\(([^)]*)\)/g),
     ([, name = '', args = '']) => ({
@@ -250,10 +243,10 @@ test.describe('navigation', () => {
         const items = dock.locator('.ui-navigation-item');
         const indicator = dock.locator('.ui-control-surface__indicator');
         await expect(indicator).toHaveAttribute('data-ready', 'true');
-        await expect(indicator).toHaveCSS('transition-property', 'transform');
-        await expect(indicator).toHaveCSS('transition-duration', '0.24s');
-        const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
-        await expect(indicator).toHaveCSS('transition-timing-function', easing);
+        expect(
+          await indicator.evaluate((element) => getComputedStyle(element).transitionProperty),
+        ).toBe('transform');
+        await expect(indicator).not.toHaveCSS('transition-duration', '0s');
 
         const settleOn = async (index: number) => {
           const before = await readIndicatorBox(indicator);
@@ -323,6 +316,8 @@ test.describe('navigation', () => {
       const dock = page.locator('[data-dock-specimen="standard"] .ui-dock');
       const indicator = dock.locator('.ui-control-surface__indicator');
       await expect(indicator).toHaveAttribute('data-ready', 'true');
+      // Compare the marker and the item in the same font, not across a font swap.
+      await page.evaluate(() => document.fonts.ready);
       await dock.locator('.ui-navigation-item').nth(2).click();
       expect(await indicator.evaluate((element) => (element as HTMLElement).style.transform)).toBe(
         '',

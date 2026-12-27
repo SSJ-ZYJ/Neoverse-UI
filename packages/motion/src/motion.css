@@ -15,6 +15,7 @@
     --neoverse-motion-state-easing: var(--neoverse-motion-easing-standard);
     --neoverse-motion-spatial-duration: var(--neoverse-motion-duration-expressive);
     --neoverse-motion-spatial-easing: var(--neoverse-motion-easing-emphasized);
+    --neoverse-motion-selection-duration: calc(var(--neoverse-motion-spatial-duration) * 1.1);
     --neoverse-motion-shape-duration: var(--neoverse-motion-duration-standard);
     --neoverse-motion-shape-easing: var(--neoverse-motion-easing-emphasized);
     --neoverse-motion-shape-transition: border-radius var(--neoverse-motion-shape-duration)
@@ -46,6 +47,7 @@
       --neoverse-motion-feedback-duration: 1ms;
       --neoverse-motion-state-duration: 1ms;
       --neoverse-motion-spatial-duration: 1ms;
+      --neoverse-motion-selection-duration: 1ms;
       --neoverse-motion-shape-duration: 1ms;
       --neoverse-motion-enter-duration: 1ms;
       --neoverse-motion-exit-duration: 1ms;
