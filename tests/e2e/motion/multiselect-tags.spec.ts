@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { adapters, controlledPanel, expect, test } from '../../support/e2e';
+import { expectScrolledCaret } from '../../support/motion';
 
 const tagSelector = '.ui-multiselect__tag';
 
@@ -108,7 +109,7 @@ for (const adapter of adapters) {
     const input = page.locator(selector).getByRole('combobox');
     await expect(input).toBeVisible();
     const sizes = await input.evaluate(async (node) => {
-      const field = node.parentElement;
+      const field = node.closest<HTMLElement>('.ui-multiselect__field');
       const host = field?.parentElement;
       if (!(node instanceof HTMLInputElement) || !field || !host) {
         throw new Error('Missing multiselect field');
@@ -160,7 +161,7 @@ for (const adapter of adapters) {
       'aria-activedescendant',
       (await last.getAttribute('id')) ?? '',
     );
-    await input.fill('___');
+    await expectScrolledCaret(input);
     await expect(panel.getByRole('option')).toHaveCount(0);
     await expect(input).not.toHaveAttribute('aria-activedescendant');
     await expect(panel.locator('.ui-combobox__empty')).toHaveCSS('opacity', '1');

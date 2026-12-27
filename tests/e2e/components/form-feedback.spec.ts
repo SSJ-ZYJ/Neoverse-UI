@@ -1,4 +1,3 @@
-import type { Locator } from '@playwright/test';
 import {
   adapters,
   chooseSearchFilter,
@@ -11,54 +10,14 @@ import {
   searchFilterButton,
   test,
 } from '../../support/e2e';
+import {
+  expectEditingCaret,
+  fillCaretAtRest,
+  measureCaret,
+  pauseCaretFlights,
+  sampleCaretFlight,
+} from '../../support/motion';
 import { showInspector } from '../../support/playground';
-
-async function sampleCaretFlight(glyph: Locator, progress: number, finish = false) {
-  return glyph.evaluate(
-    async (node, { progress, finish }) => {
-      const frame = node.closest('[aria-hidden="true"]');
-      const flight = frame?.getAnimations({ subtree: true }).find((animation) => {
-        const effect = animation.effect;
-        return (
-          effect instanceof KeyframeEffect && effect.getKeyframes().some(({ clipPath }) => clipPath)
-        );
-      });
-      const effect = flight?.effect;
-      if (!flight || !(effect instanceof KeyframeEffect) || !effect.target) return null;
-
-      flight.pause();
-      await flight.ready;
-      flight.currentTime = Number(effect.getTiming().duration) * progress;
-      const points = Array.from(
-        getComputedStyle(effect.target).clipPath.matchAll(/(-?[\d.]+)px (-?[\d.]+)px/g),
-        ([, x, y]) => [Number(x), Number(y)] as const,
-      );
-      const xs = points.map(([x]) => x);
-      const ys = points.map(([, y]) => y);
-      const left = Math.min(...xs);
-      const top = Math.min(...ys);
-      if (finish) flight.finish();
-      return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
-    },
-    { progress, finish },
-  );
-}
-
-function measureCaret(glyph: Locator) {
-  return glyph.evaluate((node) => {
-    const control = node.closest('[data-caret]')?.querySelector('input, textarea');
-    if (!control) throw new Error('Text control is missing');
-    const { x, y, width, height } = node.getBoundingClientRect();
-    const box = control.getBoundingClientRect();
-    return {
-      x: x - box.x,
-      y: y - box.y,
-      width,
-      height,
-      lineHeight: Number.parseFloat(getComputedStyle(control).lineHeight),
-    };
-  });
-}
 
 test.describe('form feedback', () => {
   for (const adapter of adapters) {
@@ -280,7 +239,7 @@ test.describe('form feedback', () => {
         adapter.name === 'Vue' ? '#forms-multiselect' : '[data-react-adapter="UiMultiSelect"]',
       );
       const input = picker.getByRole('combobox').first();
-      const field = input.locator('xpath=..');
+      const field = picker.locator('.ui-multiselect__field').first();
       if (hasTouch) await input.tap();
       else await input.click();
       await expect(input).toBeFocused();
@@ -289,6 +248,7 @@ test.describe('form feedback', () => {
       await page.keyboard.press('Tab');
       await expect(input).toBeFocused();
       await expect(field).toHaveCSS('outline-style', 'solid');
+      await expectEditingCaret(input);
     });
 
     test(`${adapter.name}: adjacent multi-select choices stay separate and toggle independently`, async ({
@@ -319,9 +279,13 @@ test.describe('form feedback', () => {
       page,
       hasTouch,
     }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await pauseCaretFlights(page);
       await page.goto(
         adapter.name === 'Vue' ? '/?theme=dark&lang=en#forms-otp-input' : adapter.url('dark'),
       );
+      // The workspace focuses its deep-linked specimen on the first frame after loading.
+      if (adapter.name === 'Vue') await expect(page.locator('#forms-otp-input')).toBeFocused();
       const group = page.getByRole('group', { name: 'Access code', exact: true });
       const first = group.getByRole('textbox').nth(0);
       const second = group.getByRole('textbox').nth(1);
@@ -332,9 +296,24 @@ test.describe('form feedback', () => {
       await first.fill('1');
       await expect(second).toBeFocused();
       await expect(second).toHaveCSS('outline-style', 'none');
+      await expectEditingCaret(second);
+      await expect(group.locator('.ui-caret-flight:visible')).toHaveCount(0);
       await page.keyboard.press('Shift+Tab');
       await expect(first).toBeFocused();
       await expect(first).toHaveCSS('outline-style', 'solid');
+
+      // Editing the final cell keeps the same focused editor, with no glide.
+      await first.press('ArrowRight');
+      await expect(second).toBeFocused();
+      await page.keyboard.type('2345');
+      const last = group.getByRole('textbox').last();
+      await expect(last).toBeFocused();
+      await last.press('7');
+      await expect(last).toHaveValue('7');
+      await expect(group.locator('.ui-caret-flight:visible')).toHaveCount(0);
+      await last.press('Backspace');
+      await expect(last).toHaveValue('');
+      await expect(group.locator('.ui-caret-flight:visible')).toHaveCount(0);
     });
 
     test(`${adapter.name}: a number field separates pointer focus from the Tab ring`, async ({
@@ -357,6 +336,8 @@ test.describe('form feedback', () => {
       await page.keyboard.press('Tab');
       await expect(input).toBeFocused();
       await expect(input).toHaveCSS('outline-style', 'solid');
+      await input.press('End');
+      await expectEditingCaret(input);
     });
   }
 
@@ -467,28 +448,49 @@ test.describe('form feedback', () => {
         .toBeLessThan(lineTwoTop - 10);
     });
 
+    test(`${adapter.name}: typing and backspace stretch the caret to each new slot`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await pauseCaretFlights(page);
+      await page.goto(adapter.url('light'));
+      for (const multiline of [false, true]) {
+        const control = page.locator(multiline ? '#contract-notes' : '#contract-text');
+        await control.evaluate((node) => node.ownerDocument.fonts.ready.then(() => undefined));
+        const { glyph, resting: start } = await fillCaretAtRest(control, 'sample');
+
+        await control.press(multiline ? 'Enter' : 'KeyW');
+        const forward = await sampleCaretFlight(glyph, 0.27, true);
+        if (!forward) throw new Error('Typing did not move the caret');
+        expect(forward.width).toBeGreaterThan(start.width);
+        if (multiline) expect(forward.height).toBeGreaterThan(start.height);
+        await expect(glyph).toBeVisible();
+
+        await control.press('Backspace');
+        const origin = await sampleCaretFlight(glyph, 0);
+        const backward = await sampleCaretFlight(glyph, 0.27, true);
+        if (!origin || !backward) throw new Error('Backspace did not move the caret');
+        expect(backward.width).toBeGreaterThan(origin.width);
+        if (multiline) expect(backward.top).toBeLessThan(origin.top);
+        else expect(backward.left).toBeLessThan(origin.left);
+        await expect(glyph).toBeVisible();
+        await expect(control).toHaveValue('sample');
+        const landed = await measureCaret(glyph);
+        expect(landed.x).toBeCloseTo(start.x, 0);
+        expect(landed.y).toBeCloseTo(start.y, 0);
+      }
+    });
+
     test(`${adapter.name}: caret stretches toward clicks on the same row and across rows`, async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.addInitScript(() => {
-        // Keep the real caret animation available even if the browser finishes
-        // the click round trip after its normal flight duration.
-        const animate = Element.prototype.animate;
-        Element.prototype.animate = function (...args) {
-          const animation = animate.apply(this, args);
-          if (this.classList.contains('ui-caret-flight')) animation.pause();
-          return animation;
-        };
-      });
+      await pauseCaretFlights(page);
       await page.goto(adapter.url('light'));
 
       for (const layout of ['input', 'newline', 'wrap']) {
         const multiline = layout !== 'input';
         const control = page.locator(multiline ? '#contract-notes' : '#contract-text');
-        const glyph = control
-          .locator('xpath=..')
-          .locator(multiline ? '.ui-textarea-caret__glyph' : '.ui-input-caret__glyph');
         // Measure the settled face, including the system font when the CDN is unavailable.
         await control.evaluate((node) => node.ownerDocument.fonts.ready.then(() => undefined));
         const line = 'a'.repeat(30);
@@ -508,9 +510,7 @@ test.describe('form feedback', () => {
           });
           text = 'a'.repeat(columns + line.length);
         }
-        await control.fill(text);
-        await expect(glyph).toBeVisible();
-        const resting = await measureCaret(glyph);
+        const { glyph, resting } = await fillCaretAtRest(control, text);
         const rowCenter = resting.y + resting.height / 2;
 
         await control.click({
@@ -620,6 +620,7 @@ for (const adapter of adapters) {
       await expect(panel).toHaveCSS('opacity', '1');
       await expect(panel).toHaveCSS('clip-path', 'none');
       if (component === 'UiCombobox') {
+        await expectEditingCaret(trigger);
         const option = panel.getByRole('option', { name: /^Engineering/ });
         const optionTop = () =>
           option.evaluate((node) => {

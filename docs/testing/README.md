@@ -47,8 +47,8 @@ Keep distinct engine, input, or rendering paths explicit.
 
 | Spec | Covers |
 | --- | --- |
-| `components/forms.spec.ts` | Field wiring, text submission, change-only autofill and IME, Select keyboard and controlled rejection, readonly choice submission and consumer reset, number inputs, SearchBox pointer and keyboard activation, outside and Tab dismissal, nested Escape order, full-field anchored entry and exit, reduced motion, query clearing, filter independence and native submission, accessibility roles |
-| `components/form-feedback.spec.ts` | Pointer and Tab focus, caret painting and motion, circular Switch travel, separate MultiSelect choices, SearchBox filters with a locked query, InputGroup material continuity, calendar selection during hover and press, anchored form popup motion and stacking |
+| `components/forms.spec.ts` | Field wiring, text submission, change-only autofill and IME, Select keyboard and controlled rejection, readonly choice submission and consumer reset, number steps and caret positioning, SearchBox pointer and keyboard activation, outside and Tab dismissal, nested Escape order, full-field anchored entry and exit, reduced motion, query clearing, filter independence and native submission, accessibility roles |
+| `components/form-feedback.spec.ts` | Pointer and Tab focus, caret movement on edits and navigation, code cell focus, circular Switch travel, separate MultiSelect choices, SearchBox filters with a locked query, InputGroup material continuity, calendar selection during hover and press, anchored form popup motion and stacking |
 | `components/date-field.spec.ts` | Field label activation, separate date trigger and calendar IDs, description and error associations, disabled and read-only fields |
 | `components/form-contrast.spec.ts` | Dark Glass code cell transmission, SearchBox placeholder legibility, contrast of search selection and keyboard targets, and surface parity between standalone and grouped inputs across themes and materials |
 | `overlays/overlays.spec.ts` | Dialog, popover and dropdown lifecycle, dismissal, focus return, title actions, per-dialog backdrop and panel timing, anchor tracking, tooltip behavior, unified overlay typography and destructive confirmation |
@@ -69,7 +69,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `components/scroll-area.spec.ts` | Document rail first paint, navigation, content growth, drag cancellation and recovery across nested dialogs, keyboard fallback, fixed header and frame geometry, corners, materials and fades in LTR and RTL |
 | `components/tag.spec.ts` | Semantic tag contrast, selection motion, in-place closing and sibling reflow, gallery filtering and preview dismissal |
 | `components/expansion-components.spec.ts` | Tree branch motion, keyboard focus and pointer selection, Carousel controls, indicators, keyboard, loop and mid-scroll resize alignment, FileUpload removal, batch rejection and translated feedback, Spinner block layout, React fixture parity, and Phase C composition scenes |
-| `components/terminal.spec.ts` | Transcript composition, busy prompt alignment, suggestions, IME guard, tail following, reader intent |
+| `components/terminal.spec.ts` | Transcript composition, busy prompt alignment, caret stretch and reversal during edits and navigation, reduced motion, masked caret and suggestion privacy, IME guard, tail following, reader intent |
 | `motion/motion.spec.ts` | Horizontal drag, inertia and edge return, list reorder, entrance replay, page transitions, page dissolve, disclosure expansion and collapse, React presence exit, reduced motion, layout width on a language switch, viewport origins after dismissal and scroll, theme reveal reversal and thumb color continuity |
 | `motion/segmented-appearance.spec.ts` | Theme origins and reversals, language changes and selected-button movement during appearance transitions |
 | `motion/declarative-motion.spec.ts` | Inert exits and foreground reveals, declarative scroll reveal, stagger waves, native disclosure interpolation, mounted collapse guards, and shared-element transitions in Vue and React |
@@ -99,7 +99,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `playground/playground-composition.spec.ts` | Composition presets and reset without remounting, dynamic focus fallback, mobile composition drawer, preset geometry at representative widths in both languages, reduced motion, anchored overlay isolation and cleanup |
 | `playground/playground-inspector.spec.ts` | Inspector edits shared with Button, Badge, SegmentedControl, Select, Checkbox, Tabs, Card and Dock |
 | `playground/playground-shell.spec.ts` | Isolated specimen frame, desktop and mobile toolbar, fixed sidebar headings and top and bottom fades, Giscus themes, direct Explorer leaves, demo destinations, React fixture link |
-| `parity/parity.spec.ts` | Every React adapter renders, theme resolution, shared control names, strict numeric drafts and resets, calendar week navigation, inline year/month navigation, motion, date bounds, and immediate day selection |
+| `parity/parity.spec.ts` | Every React adapter renders, theme resolution, shared control names, email caret and validation, native password mask alignment and privacy, strict numeric drafts and resets, calendar week navigation, inline year/month navigation, motion, date bounds, and immediate day selection |
 
 The cross-browser configuration runs forms, overlays and their layering,
 context menu, navigation, segmented control, surfaces, motion, parity, and

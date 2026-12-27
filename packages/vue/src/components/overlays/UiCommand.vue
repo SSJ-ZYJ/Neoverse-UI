@@ -4,6 +4,7 @@ import { closeModalWithMotion, filterCommandItems } from '@neoverse-ui/overlay-r
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import type { CommandItem, CommandProps } from '../../types';
+import InputEditor from '../motion/InputEditor.vue';
 
 const overlaySurfaceClass = getSurfaceClass('auto', 'overlay');
 
@@ -178,22 +179,25 @@ onBeforeUnmount(() => {
           <circle cx="11" cy="11" r="6" />
           <path d="m16 16 4 4" />
         </svg>
-        <input
-          ref="inputRef"
-          class="ui-command__input"
-          type="text"
-          role="combobox"
-          autocomplete="off"
-          spellcheck="false"
-          :placeholder="props.placeholder"
-          :value="query"
-          :aria-expanded="resolvedOpen"
-          :aria-controls="listboxId"
-          :aria-activedescendant="activeId"
-          :aria-autocomplete="'list'"
-          @input="onQueryInput"
-          @keydown="onKeydown"
-        >
+        <InputEditor v-slot="{ events }">
+          <input
+            ref="inputRef"
+            v-on="events"
+            class="ui-command__input"
+            type="text"
+            role="combobox"
+            autocomplete="off"
+            spellcheck="false"
+            :placeholder="props.placeholder"
+            :value="query"
+            :aria-expanded="resolvedOpen"
+            :aria-controls="listboxId"
+            :aria-activedescendant="activeId"
+            :aria-autocomplete="'list'"
+            @input="onQueryInput"
+            @keydown="onKeydown"
+          >
+        </InputEditor>
         <button
           class="ui-command__close"
           type="button"

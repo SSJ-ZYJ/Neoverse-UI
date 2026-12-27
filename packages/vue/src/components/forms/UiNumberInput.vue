@@ -2,6 +2,7 @@
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, ref, useAttrs, watch } from 'vue';
 import type { NumberInputProps } from '../../types';
+import InputEditor from '../motion/InputEditor.vue';
 import { resolveAriaInvalid } from './form-control';
 
 const fieldSurfaceClass = getSurfaceClass('auto', 'field');
@@ -183,37 +184,40 @@ function onKeydown(event: KeyboardEvent) {
     :data-disabled="props.disabled ? '' : undefined"
     :data-readonly="props.readonly ? '' : undefined"
   >
-    <input
-      ref="inputElement"
-      class="ui-input"
-      data-neoverse-size-motion
-      :class="fieldSurfaceClass"
-      inputmode="decimal"
-      autocomplete="off"
-      v-bind="inputAttrs()"
-      type="text"
-      role="spinbutton"
-      :value="draft"
-      :name="props.name"
-      :placeholder="props.placeholder"
-      :disabled="props.disabled"
-      :readonly="props.readonly"
-      :aria-label="props.ariaLabel"
-      :aria-valuenow="valueNow ?? undefined"
-      :aria-valuemin="Number.isFinite(props.min) ? props.min : undefined"
-      :aria-valuemax="Number.isFinite(props.max) ? props.max : undefined"
-      :aria-invalid="resolveAriaInvalid(attrs['aria-invalid'], props.validation) ?? invalidDraft"
-      :data-validation="props.validation"
-      @input="onInput"
-      @blur="onBlur"
-      @pointerdown="onPointerDown"
-      @keydown="onKeydown"
-      @compositionstart="composing = true"
-      @compositionend="
-        composing = false;
-        onInput($event);
-      "
-    >
+    <InputEditor v-slot="{ events }">
+      <input
+        ref="inputElement"
+        v-on="events"
+        class="ui-input"
+        data-neoverse-size-motion
+        :class="fieldSurfaceClass"
+        inputmode="decimal"
+        autocomplete="off"
+        v-bind="inputAttrs()"
+        type="text"
+        role="spinbutton"
+        :value="draft"
+        :name="props.name"
+        :placeholder="props.placeholder"
+        :disabled="props.disabled"
+        :readonly="props.readonly"
+        :aria-label="props.ariaLabel"
+        :aria-valuenow="valueNow ?? undefined"
+        :aria-valuemin="Number.isFinite(props.min) ? props.min : undefined"
+        :aria-valuemax="Number.isFinite(props.max) ? props.max : undefined"
+        :aria-invalid="resolveAriaInvalid(attrs['aria-invalid'], props.validation) ?? invalidDraft"
+        :data-validation="props.validation"
+        @input="onInput"
+        @blur="onBlur"
+        @pointerdown="onPointerDown"
+        @keydown="onKeydown"
+        @compositionstart="composing = true"
+        @compositionend="
+          composing = false;
+          onInput($event);
+        "
+      >
+    </InputEditor>
     <span class="ui-input-number__steps">
       <button
         v-for="direction in [1, -1]"

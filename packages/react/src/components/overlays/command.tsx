@@ -13,6 +13,7 @@ import {
   useState,
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { InputEditor } from '../motion/input-editor.js';
 
 export interface UiCommandItem {
   id: string;
@@ -205,26 +206,28 @@ export function UiCommand({
             <circle cx="11" cy="11" r="6" />
             <path d="m16 16 4 4" />
           </svg>
-          <input
-            ref={inputRef}
-            className="ui-command__input"
-            type="text"
-            role="combobox"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={placeholder}
-            value={query}
-            aria-expanded={resolvedOpen}
-            aria-controls={listboxId}
-            aria-activedescendant={activeId}
-            aria-autocomplete="list"
-            onInput={(event) => {
-              if (listRef.current) listRef.current.scrollTop = 0;
-              setQuery(event.currentTarget.value);
-              setActiveIndex(null);
-            }}
-            onKeyDown={onKeyDown}
-          />
+          <InputEditor>
+            <input
+              ref={inputRef}
+              className="ui-command__input"
+              type="text"
+              role="combobox"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={placeholder}
+              value={query}
+              aria-expanded={resolvedOpen}
+              aria-controls={listboxId}
+              aria-activedescendant={activeId}
+              aria-autocomplete="list"
+              onInput={(event) => {
+                if (listRef.current) listRef.current.scrollTop = 0;
+                setQuery(event.currentTarget.value);
+                setActiveIndex(null);
+              }}
+              onKeyDown={onKeyDown}
+            />
+          </InputEditor>
           <button
             className="ui-command__close"
             type="button"

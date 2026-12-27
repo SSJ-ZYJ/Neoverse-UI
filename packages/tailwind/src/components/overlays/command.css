@@ -94,11 +94,13 @@
     color: var(--neoverse-color-text-muted);
   }
 
-  .ui-command__input {
+  .ui-command__search > .ui-input-editor {
     flex: 1 1 auto;
+  }
+
+  .ui-command__input {
     min-inline-size: 0;
     block-size: var(--neoverse-command-input-height);
-    padding: 0;
     border: 0;
     outline: none;
     color: inherit;

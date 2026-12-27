@@ -193,6 +193,26 @@ describe('form controls', () => {
     wrapper.unmount();
   });
 
+  it('remasks a focused input without mirroring its value or losing the native selection', async () => {
+    const type = ref('text');
+    const value = ref('example');
+    const wrapper = mount(() => h(UiInput, { modelValue: value.value, type: type.value }));
+    const input = wrapper.get('input');
+    input.element.setSelectionRange(3, 3);
+    await input.trigger('focus');
+    expect(wrapper.get('.ui-input-caret').text()).toBe('exa');
+    type.value = 'password';
+    await nextTick();
+    expect(input.element.type).toBe('password');
+    expect(wrapper.get('.ui-input-caret').text()).toMatch(/^[\u2022\u25cf]{3}$/);
+    value.value = 'new-example';
+    await nextTick();
+    expect(wrapper.get('.ui-input-caret').text()).toMatch(/^[\u2022\u25cf]+$/);
+    expect(input.element.value).toBe('new-example');
+    await input.trigger('blur');
+    expect(wrapper.find('.ui-input-caret').exists()).toBe(false);
+  });
+
   it('keeps textarea attributes and v-model updates native', async () => {
     const wrapper = mount(UiTextarea, {
       attrs: { name: 'notes', rows: '4', 'aria-label': 'Notes', class: 'consumer-notes' },

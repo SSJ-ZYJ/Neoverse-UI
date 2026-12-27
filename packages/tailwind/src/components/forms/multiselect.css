@@ -27,10 +27,13 @@
     transition: none;
   }
 
-  .ui-multiselect__input {
+  .ui-multiselect__field > .ui-input-editor {
     flex: 1 0 var(--neoverse-space-8);
     min-inline-size: var(--neoverse-space-8);
-    padding: 0;
+  }
+
+  .ui-multiselect__input {
+    min-inline-size: 0;
     border: 0;
     outline: none;
     color: inherit;

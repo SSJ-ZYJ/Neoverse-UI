@@ -109,7 +109,6 @@
     font: inherit;
     font-size: var(--neoverse-form-control-font-size);
     line-height: var(--neoverse-form-control-line-height);
-    caret-color: var(--neoverse-color-accent-caret, var(--neoverse-color-accent-primary));
     -webkit-backdrop-filter: var(--neoverse-field-recipe-filter, none);
     backdrop-filter: var(--neoverse-field-recipe-filter, none);
     outline: none;
@@ -118,6 +117,10 @@
       box-shadow var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       var(--neoverse-motion-shape-transition);
+  }
+
+  :where(.ui-input, .ui-textarea, .ui-input-editor > input) {
+    caret-color: var(--neoverse-color-accent-caret, var(--neoverse-color-accent-primary));
   }
 
   :where(.ui-input, .ui-textarea)::placeholder {
@@ -164,7 +167,7 @@
   }
 
   .ui-multiselect__field:has(
-    > .ui-multiselect__input:focus-visible:not([data-neoverse-focus-origin='pointer'])
+    .ui-multiselect__input:focus-visible:not([data-neoverse-focus-origin='pointer'])
   ) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
@@ -188,7 +191,7 @@
   }
 
   /* Locked fields keep selection but never paint an insertion caret. */
-  :where(.ui-input, .ui-textarea):is(:disabled, [readonly]) {
+  :where(.ui-input, .ui-textarea, .ui-input-editor > input):is(:disabled, [readonly]) {
     caret-color: transparent;
   }
 

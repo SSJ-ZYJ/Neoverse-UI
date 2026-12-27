@@ -4,6 +4,8 @@ import { useState } from 'react';
 export function TextControlContractFixture() {
   const [text, setText] = useState('Initial');
   const [notes, setNotes] = useState('Initial notes');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [dates, setDates] = useState({ start: '2026-03-01', end: '2026-03-08' });
   const [locked, setLocked] = useState<'none' | 'readonly' | 'disabled'>('none');
   const [hints, setHints] = useState(true);
@@ -81,6 +83,25 @@ export function TextControlContractFixture() {
           {notes}
         </output>
         <output data-select-requests>{requests}</output>
+        <UiInput
+          type="email"
+          name="email"
+          autoComplete="email"
+          aria-label="Sample email"
+          value={email}
+          onChange={(event) => setEmail(event.currentTarget.value)}
+          disabled={locked === 'disabled'}
+          readOnly={locked === 'readonly'}
+        />
+        <UiInput
+          type="password"
+          autoComplete="new-password"
+          aria-label="Sample password"
+          value={password}
+          onChange={(event) => setPassword(event.currentTarget.value)}
+          disabled={locked === 'disabled'}
+          readOnly={locked === 'readonly'}
+        />
         {Object.entries(dates).map(([key, date]) => (
           <UiField
             key={key}

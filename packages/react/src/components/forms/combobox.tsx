@@ -18,6 +18,7 @@ import {
   useState,
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { InputEditor } from '../motion/input-editor.js';
 import {
   type FormControlValidation,
   type FormControlValue,
@@ -236,49 +237,51 @@ export function UiCombobox({
   return (
     <div className={mergeClassNames('ui-combobox', className)}>
       <div ref={controlRef} className="ui-combobox__control">
-        <input
-          {...props}
-          ref={inputRef}
-          id={id}
-          data-neoverse-size-motion=""
-          className={mergeClassNames(
-            'ui-input ui-combobox__input',
-            getSurfaceClass('auto', 'field'),
-          )}
-          type="text"
-          role="combobox"
-          autoComplete="off"
-          value={open ? query : (selected?.label ?? '')}
-          placeholder={placeholder}
-          disabled={disabled}
-          readOnly={readOnly}
-          aria-label={ariaLabel}
-          aria-expanded={open}
-          aria-controls={listboxId}
-          aria-activedescendant={activeId}
-          aria-autocomplete="list"
-          aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
-          data-validation={validation}
-          onFocus={(event) => {
-            onFocus?.(event);
-            if (!restoringInputFocus.current) openList();
-          }}
-          onBlur={(event) => {
-            delete event.currentTarget.dataset.neoverseFocusOrigin;
-            onBlur?.(event);
-          }}
-          onPointerDown={(event) => {
-            event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
-            markPointerModality(event.currentTarget.ownerDocument);
-            onPointerDown?.(event);
-          }}
-          onInput={(event) => {
-            setQuery(event.currentTarget.value);
-            if (!open) setOpen(true);
-            setActiveIndex(null);
-          }}
-          onKeyDown={onKeyDown}
-        />
+        <InputEditor>
+          <input
+            {...props}
+            ref={inputRef}
+            id={id}
+            data-neoverse-size-motion=""
+            className={mergeClassNames(
+              'ui-input ui-combobox__input',
+              getSurfaceClass('auto', 'field'),
+            )}
+            type="text"
+            role="combobox"
+            autoComplete="off"
+            value={open ? query : (selected?.label ?? '')}
+            placeholder={placeholder}
+            disabled={disabled}
+            readOnly={readOnly}
+            aria-label={ariaLabel}
+            aria-expanded={open}
+            aria-controls={listboxId}
+            aria-activedescendant={activeId}
+            aria-autocomplete="list"
+            aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
+            data-validation={validation}
+            onFocus={(event) => {
+              onFocus?.(event);
+              if (!restoringInputFocus.current) openList();
+            }}
+            onBlur={(event) => {
+              delete event.currentTarget.dataset.neoverseFocusOrigin;
+              onBlur?.(event);
+            }}
+            onPointerDown={(event) => {
+              event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
+              markPointerModality(event.currentTarget.ownerDocument);
+              onPointerDown?.(event);
+            }}
+            onInput={(event) => {
+              setQuery(event.currentTarget.value);
+              if (!open) setOpen(true);
+              setActiveIndex(null);
+            }}
+            onKeyDown={onKeyDown}
+          />
+        </InputEditor>
         <button
           className="ui-combobox__toggle"
           type="button"

@@ -12,6 +12,7 @@ import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue';
 import type { ComboboxOption, FormControlValue, MultiSelectProps } from '../../types';
 import UiTag from '../display/UiTag.vue';
+import InputEditor from '../motion/InputEditor.vue';
 import UiPresence from '../motion/UiPresence.vue';
 import { resolveAriaInvalid } from './form-control';
 import { useFormOverlayPortal } from './form-overlay-portal';
@@ -321,29 +322,32 @@ onMounted(() => {
           }}</UiTag
         >
       </TransitionGroup>
-      <input
-        ref="inputRef"
-        v-bind="forwardedAttrs"
-        class="ui-multiselect__input"
-        type="text"
-        role="combobox"
-        autocomplete="off"
-        :value="query"
-        :placeholder="selectedOptions.length === 0 ? props.placeholder : ''"
-        :disabled="props.disabled"
-        :readonly="props.readonly"
-        :aria-label="props.ariaLabel"
-        :aria-expanded="open"
-        :aria-controls="listboxId"
-        :aria-activedescendant="activeId"
-        :aria-autocomplete="'list'"
-        :aria-invalid="ariaInvalid"
-        @focus="!restoringInputFocus && openList()"
-        @blur="clearInputFocusOrigin"
-        @pointerdown="markInputPointerFocus"
-        @input="onInput"
-        @keydown="onKeydown"
-      >
+      <InputEditor v-slot="{ events }">
+        <input
+          ref="inputRef"
+          v-on="events"
+          v-bind="forwardedAttrs"
+          class="ui-multiselect__input"
+          type="text"
+          role="combobox"
+          autocomplete="off"
+          :value="query"
+          :placeholder="selectedOptions.length === 0 ? props.placeholder : ''"
+          :disabled="props.disabled"
+          :readonly="props.readonly"
+          :aria-label="props.ariaLabel"
+          :aria-expanded="open"
+          :aria-controls="listboxId"
+          :aria-activedescendant="activeId"
+          :aria-autocomplete="'list'"
+          :aria-invalid="ariaInvalid"
+          @focus="!restoringInputFocus && openList()"
+          @blur="clearInputFocusOrigin"
+          @pointerdown="markInputPointerFocus"
+          @input="onInput"
+          @keydown="onKeydown"
+        >
+      </InputEditor>
       <UiPresence
         as="button"
         :show="props.modelValue.length > 0 && !blocked"

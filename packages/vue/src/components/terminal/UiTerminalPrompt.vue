@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onUpdated, ref, useAttrs, useId, watch } from 'vue';
+import { type InputCaret, syncCaretFlight, syncInputCaret } from '@neoverse-ui/motion';
+import { computed, onBeforeUnmount, ref, shallowRef, useAttrs, useId, watch } from 'vue';
 import type { TerminalPromptProps, TerminalPromptSegment } from '../../types';
 import UiSpinner from '../display/UiSpinner.vue';
-import { deferPointerFocus, slideCaret, watchCaretSelection } from '../motion/caret-motion';
+import { deferPointerFocus, watchCaretSelection } from '../motion/caret-motion';
 import TerminalPromptSegments from './TerminalPromptSegments.vue';
 
 defineOptions({ inheritAttrs: false });
@@ -27,10 +28,9 @@ const generatedId = useId();
 const inputElement = ref<HTMLInputElement | null>(null);
 const focused = ref(false);
 const composing = ref(false);
-const atEnd = ref(false);
-const scrollOffset = ref(0);
-const caretOffset = ref<number | null>(null);
-const caretPrefix = ref('');
+const caret = shallowRef<InputCaret | null>(null);
+const scrollOffset = computed(() => caret.value?.scroll ?? 0);
+const caretPrefix = computed(() => caret.value?.text.slice(0, caret.value.index) ?? '');
 const caretHolding = ref(false);
 let holdTimer: ReturnType<typeof setTimeout> | undefined;
 let pointerFocusing = false;
@@ -53,7 +53,9 @@ const suffix = computed(() => {
   const suggestion = props.suggestion ?? '';
   if (
     !focused.value ||
-    !atEnd.value ||
+    !caret.value ||
+    caret.value.masked ||
+    caret.value.index !== caret.value.text.length ||
     composing.value ||
     props.disabled ||
     readOnly.value ||
@@ -72,8 +74,7 @@ const drawsCaret = computed(
     !composing.value &&
     !props.disabled &&
     !readOnly.value &&
-    props.type !== 'password' &&
-    caretOffset.value !== null,
+    caret.value?.masked === (props.type === 'password'),
 );
 // Editing keeps the caret solid for one blink cycle before it breathes again.
 function holdCaret() {
@@ -104,17 +105,7 @@ onBeforeUnmount(() => {
 function syncEditor() {
   clearPointerFocus();
   const editor = inputElement.value;
-  atEnd.value =
-    !!editor &&
-    editor.selectionStart === editor.value.length &&
-    editor.selectionEnd === editor.value.length;
-  scrollOffset.value = editor?.scrollLeft ?? 0;
-  const caret =
-    editor && editor.selectionStart !== null && editor.selectionStart === editor.selectionEnd
-      ? editor.selectionStart
-      : null;
-  caretOffset.value = caret;
-  caretPrefix.value = editor && caret !== null ? editor.value.slice(0, caret) : '';
+  caret.value = editor && focused.value ? syncInputCaret(editor, caret.value) : null;
 }
 function onPointerDown() {
   if (!focused.value) pointerFocusing = true;
@@ -131,42 +122,23 @@ function onFocus() {
 function onBlur() {
   clearPointerFocus();
   focused.value = false;
-  caretOffset.value = null;
+  caret.value = null;
 }
 watch(
-  () => [props.modelValue, props.suggestion],
+  () => [props.modelValue, props.suggestion, props.type],
   () => {
     if (focused.value) syncEditor();
   },
   { flush: 'post' },
 );
 const caretGlyph = ref<HTMLElement>();
-let caretLeft: number | null = null;
-let caretScroll = 0;
-let lastCaretPrefix = '';
-// Run after the prompt commits its updated caret prefix to the DOM so typing
-// and deletion always measure the freshly painted slot rather than the old one.
-onUpdated(() => {
-  const glyph = caretGlyph.value;
-  if (!glyph) {
-    if (caretLeft !== null) {
-      caretLeft = slideCaret(null, caretLeft, false);
-    }
-    caretScroll = scrollOffset.value;
-    lastCaretPrefix = '';
-    return;
-  }
-  const domPrefix = glyph.previousElementSibling?.textContent ?? '';
-  // Wait for the render that commits a newer caretPrefix before measuring;
-  // otherwise caretLeft would record the stale position and flash back later.
-  if (domPrefix !== caretPrefix.value) return;
-  if (domPrefix === lastCaretPrefix && scrollOffset.value === caretScroll && caretLeft !== null) {
-    return;
-  }
-  caretLeft = slideCaret(glyph, caretLeft, scrollOffset.value !== caretScroll);
-  caretScroll = scrollOffset.value;
-  lastCaretPrefix = domPrefix;
-});
+watch(
+  [caret, caretGlyph],
+  ([next, glyph], [previous]) => {
+    if (next && glyph) syncCaretFlight(glyph, next.text, next.scroll !== previous?.scroll);
+  },
+  { flush: 'post' },
+);
 
 function focus() {
   inputElement.value?.focus();

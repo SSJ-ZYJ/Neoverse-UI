@@ -1,14 +1,17 @@
 @layer components {
-  /* Single-line inputs mirror the same breathing caret as the terminal prompt;
-     number spinners, masking and assistive states keep the browser caret. */
-  .ui-input-shell {
+  /* Embedded editors move with their input without adding a material surface. */
+  .ui-input-editor {
     position: relative;
-    display: inline-grid;
-    width: 100%;
+    display: grid;
     min-width: 0;
   }
 
-  :where(.ui-input-shell[data-caret='overlay']) .ui-input,
+  .ui-input-shell {
+    display: inline-grid;
+    width: 100%;
+  }
+
+  :where(.ui-input-editor[data-caret='overlay']) > input,
   :where(.ui-textarea-shell[data-caret='overlay']) .ui-textarea {
     caret-color: transparent;
   }
@@ -38,6 +41,12 @@
     white-space: pre;
   }
 
+  /* Inline queries inherit their row's typography and have no field padding. */
+  :where(.ui-multiselect__input, .ui-command__input) + .ui-input-caret {
+    padding: 0;
+    font: inherit;
+  }
+
   .ui-textarea-caret {
     white-space: pre-wrap;
     overflow-wrap: break-word;
@@ -57,6 +66,7 @@
   }
 
   .ui-input-caret__prefix,
+  .ui-input-caret__suffix,
   .ui-textarea-caret__prefix,
   .ui-textarea-caret__suffix {
     visibility: hidden;
@@ -78,33 +88,13 @@
     margin-top: -0.625em;
   }
 
-  .ui-caret-flight {
-    position: absolute;
-    inset: 0;
-    background: currentColor;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .ui-input-caret__glyph[data-neoverse-caret-moving],
-    .ui-textarea-caret__glyph[data-neoverse-caret-moving] {
-      visibility: hidden;
-      animation: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .ui-caret-flight {
-      display: none;
-    }
-  }
-
   @media (forced-colors: active) {
     .ui-input-caret,
     .ui-textarea-caret {
       display: none;
     }
 
-    :where(.ui-input-shell[data-caret='overlay']) .ui-input,
+    :where(.ui-input-editor[data-caret='overlay']) > input,
     :where(.ui-textarea-shell[data-caret='overlay']) .ui-textarea {
       caret-color: CanvasText;
     }
@@ -117,7 +107,7 @@
     min-width: 0;
   }
 
-  .ui-input-number > .ui-input {
+  .ui-input-number .ui-input {
     appearance: textfield;
     padding-inline-end: calc(
       var(--neoverse-input-step-inline-size) +
@@ -126,8 +116,8 @@
     );
   }
 
-  .ui-input-number > .ui-input::-webkit-inner-spin-button,
-  .ui-input-number > .ui-input::-webkit-outer-spin-button {
+  .ui-input-number .ui-input::-webkit-inner-spin-button,
+  .ui-input-number .ui-input::-webkit-outer-spin-button {
     margin: 0;
     appearance: none;
   }
@@ -164,11 +154,11 @@
     cursor: not-allowed;
   }
 
-  .ui-input-number:has(> .ui-input:disabled) {
+  .ui-input-number:has(.ui-input:disabled) {
     cursor: not-allowed;
   }
 
-  .ui-input-number[data-readonly]:not(:has(> .ui-input:disabled)) .ui-input-number__step:disabled {
+  .ui-input-number[data-readonly]:not(:has(.ui-input:disabled)) .ui-input-number__step:disabled {
     cursor: default;
   }
 

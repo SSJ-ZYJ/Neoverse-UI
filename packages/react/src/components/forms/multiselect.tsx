@@ -21,6 +21,7 @@ import {
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import { UiTag } from '../display/tag.js';
+import { InputEditor } from '../motion/input-editor.js';
 import { useUiPresence } from '../motion/presence.js';
 import type { UiComboboxOption } from './combobox.js';
 import {
@@ -311,44 +312,46 @@ export function UiMultiSelect({
             {option.label}
           </UiTag>
         ))}
-        <input
-          {...props}
-          ref={inputRef}
-          id={id}
-          className="ui-multiselect__input"
-          type="text"
-          role="combobox"
-          autoComplete="off"
-          value={query}
-          placeholder={selected.size === 0 ? placeholder : ''}
-          disabled={disabled}
-          readOnly={readOnly}
-          aria-label={ariaLabel}
-          aria-expanded={open}
-          aria-controls={listboxId}
-          aria-activedescendant={activeId}
-          aria-autocomplete="list"
-          aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
-          onFocus={(event) => {
-            onFocus?.(event);
-            if (!restoringInputFocus.current) openList();
-          }}
-          onBlur={(event) => {
-            delete event.currentTarget.dataset.neoverseFocusOrigin;
-            onBlur?.(event);
-          }}
-          onPointerDown={(event) => {
-            event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
-            markPointerModality(event.currentTarget.ownerDocument);
-            onPointerDown?.(event);
-          }}
-          onInput={(event) => {
-            setQuery(event.currentTarget.value);
-            if (!open) setOpen(true);
-            setActiveIndex(null);
-          }}
-          onKeyDown={onKeyDown}
-        />
+        <InputEditor>
+          <input
+            {...props}
+            ref={inputRef}
+            id={id}
+            className="ui-multiselect__input"
+            type="text"
+            role="combobox"
+            autoComplete="off"
+            value={query}
+            placeholder={selected.size === 0 ? placeholder : ''}
+            disabled={disabled}
+            readOnly={readOnly}
+            aria-label={ariaLabel}
+            aria-expanded={open}
+            aria-controls={listboxId}
+            aria-activedescendant={activeId}
+            aria-autocomplete="list"
+            aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
+            onFocus={(event) => {
+              onFocus?.(event);
+              if (!restoringInputFocus.current) openList();
+            }}
+            onBlur={(event) => {
+              delete event.currentTarget.dataset.neoverseFocusOrigin;
+              onBlur?.(event);
+            }}
+            onPointerDown={(event) => {
+              event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
+              markPointerModality(event.currentTarget.ownerDocument);
+              onPointerDown?.(event);
+            }}
+            onInput={(event) => {
+              setQuery(event.currentTarget.value);
+              if (!open) setOpen(true);
+              setActiveIndex(null);
+            }}
+            onKeyDown={onKeyDown}
+          />
+        </InputEditor>
         {clear.mounted ? (
           <button
             ref={clear.ref}

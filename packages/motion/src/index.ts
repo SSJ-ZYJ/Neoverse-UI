@@ -28,6 +28,8 @@ export type { DockWidthMotion } from './layout/dock-width-motion.js';
 export { createDockWidthMotion } from './layout/dock-width-motion.js';
 export type { EdgeSpringScrollOptions } from './layout/edge-spring-scroll.js';
 export { attachEdgeSpringScroll } from './layout/edge-spring-scroll.js';
+export type { InputCaret } from './layout/input-caret.js';
+export { syncInputCaret } from './layout/input-caret.js';
 export type {
   LayoutHandoffHandle,
   LayoutHandoffOptions,

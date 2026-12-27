@@ -3,6 +3,7 @@ import { focusElement, markPointerModality } from '@neoverse-ui/overlay-runtime'
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, ref } from 'vue';
 import type { OTPInputProps } from '../../types';
+import InputEditor from '../motion/InputEditor.vue';
 
 const fieldSurfaceClass = getSurfaceClass('auto', 'field');
 
@@ -173,30 +174,33 @@ function onBlur(event: FocusEvent): void {
           props.separator
         }}</span
       >
-      <input
-        :ref="(element) => setInput(element, index)"
-        class="ui-input ui-otp__input"
-        data-neoverse-size-motion
-        :class="fieldSurfaceClass"
-        type="text"
-        :inputmode="props.mode === 'numeric' ? 'numeric' : 'text'"
-        :pattern="props.mode === 'numeric' ? '[0-9]*' : undefined"
-        maxlength="1"
-        :autocomplete="index === 0 ? 'one-time-code' : 'off'"
-        autocapitalize="off"
-        spellcheck="false"
-        :value="digit"
-        :disabled="props.disabled"
-        :readonly="props.readonly"
-        :aria-label="`${ariaLabel} ${props.digitLabel} ${index + 1}`"
-        :aria-invalid="props.validation === 'error' ? 'true' : undefined"
-        @input="onInput(index, $event)"
-        @paste="onPaste(index, $event)"
-        @keydown="onKeydown(index, $event)"
-        @focus="onFocus"
-        @pointerdown="onPointerDown"
-        @blur="onBlur"
-      >
+      <InputEditor v-slot="{ events }" centered>
+        <input
+          :ref="(element) => setInput(element, index)"
+          v-on="events"
+          class="ui-input ui-otp__input"
+          data-neoverse-size-motion
+          :class="fieldSurfaceClass"
+          type="text"
+          :inputmode="props.mode === 'numeric' ? 'numeric' : 'text'"
+          :pattern="props.mode === 'numeric' ? '[0-9]*' : undefined"
+          maxlength="1"
+          :autocomplete="index === 0 ? 'one-time-code' : 'off'"
+          autocapitalize="off"
+          spellcheck="false"
+          :value="digit"
+          :disabled="props.disabled"
+          :readonly="props.readonly"
+          :aria-label="`${ariaLabel} ${props.digitLabel} ${index + 1}`"
+          :aria-invalid="props.validation === 'error' ? 'true' : undefined"
+          @input="onInput(index, $event)"
+          @paste="onPaste(index, $event)"
+          @keydown="onKeydown(index, $event)"
+          @focus="onFocus"
+          @pointerdown="onPointerDown"
+          @blur="onBlur"
+        >
+      </InputEditor>
     </template>
     <input v-if="props.name" type="hidden" :name="props.name" :value="digits.join('')">
   </fieldset>

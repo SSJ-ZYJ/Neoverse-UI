@@ -1,6 +1,143 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { sampleControlMotion, withPointerDrag } from './e2e';
 
+/** Keep the actual animation available even when a browser action outlasts the flight. */
+export function pauseCaretFlights(page: Page) {
+  return page.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args);
+      if (this.classList.contains('ui-caret-flight')) animation.pause();
+      return animation;
+    };
+  });
+}
+
+export async function sampleCaretFlight(glyph: Locator, progress: number, finish = false) {
+  return glyph.evaluate(
+    async (node, { progress, finish }) => {
+      const frame = node.closest('[aria-hidden="true"]');
+      const flight = frame?.getAnimations({ subtree: true }).find((animation) => {
+        const effect = animation.effect;
+        return (
+          effect instanceof KeyframeEffect && effect.getKeyframes().some(({ clipPath }) => clipPath)
+        );
+      });
+      const effect = flight?.effect;
+      if (!flight || !(effect instanceof KeyframeEffect) || !effect.target) return null;
+
+      flight.pause();
+      await flight.ready;
+      const duration = Number(effect.getTiming().duration);
+      flight.currentTime = duration * progress;
+      const points = Array.from(
+        getComputedStyle(effect.target).clipPath.matchAll(/(-?[\d.]+)px (-?[\d.]+)px/g),
+        ([, x, y]) => [Number(x), Number(y)] as const,
+      );
+      const xs = points.map(([x]) => x);
+      const ys = points.map(([, y]) => y);
+      const left = Math.min(...xs);
+      const top = Math.min(...ys);
+      if (finish) flight.finish();
+      return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top, duration };
+    },
+    { progress, finish },
+  );
+}
+
+export function measureCaret(glyph: Locator) {
+  return glyph.evaluate((node) => {
+    const control = node.closest('[data-caret]')?.querySelector('input, textarea');
+    if (!control) throw new Error('Text control is missing');
+    const { x, y, width, height } = node.getBoundingClientRect();
+    const box = control.getBoundingClientRect();
+    return {
+      x: x - box.x,
+      y: y - box.y,
+      width,
+      height,
+      lineHeight: Number.parseFloat(getComputedStyle(control).lineHeight),
+    };
+  });
+}
+
+/** Settle the initial fill before sampling the next edit or navigation gesture. */
+export async function fillCaretAtRest(control: Locator, text: string) {
+  const glyph = control
+    .locator('xpath=..')
+    .locator('.ui-input-caret__glyph, .ui-textarea-caret__glyph, .ui-terminal-prompt__caret-glyph');
+  await control.fill(text);
+  await glyph.evaluate((node) => {
+    const frame = node.closest('[aria-hidden="true"]');
+    frame?.querySelector('.ui-caret-flight')?.getAnimations()[0]?.finish();
+  });
+  await expect(glyph).toBeVisible();
+  return { glyph, resting: await measureCaret(glyph) };
+}
+
+/** Verify a single blinking caret aligned with the focused editor, including centered code cells. */
+export async function expectEditingCaret(input: Locator) {
+  const glyph = input.locator('xpath=..').locator('.ui-input-caret__glyph');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveCSS('caret-color', 'rgba(0, 0, 0, 0)');
+  await expect(glyph).toBeVisible();
+  const bar = await glyph.evaluate((node) => {
+    const editor = node.closest('[data-caret]')?.querySelector('input');
+    if (!editor) throw new Error('Missing text editor');
+    const box = editor.getBoundingClientRect();
+    const caret = node.getBoundingClientRect();
+    const style = getComputedStyle(editor);
+    const duration = style.getPropertyValue('--neoverse-motion-caret-duration').trim();
+    const start =
+      style.textAlign === 'center'
+        ? (box.width - caret.width) / 2
+        : Number.parseFloat(style.paddingLeft);
+    return {
+      x: editor.value ? null : Math.abs(caret.left - box.left - start),
+      y: Math.abs(caret.top + caret.height / 2 - box.top - box.height / 2),
+      width: getComputedStyle(node).width,
+      expectedWidth: `${2 * Number.parseFloat(style.getPropertyValue('--neoverse-border-width-thin'))}px`,
+      expectedDuration: Number.parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000),
+    };
+  });
+  expect(bar.width).toBe(bar.expectedWidth);
+  if (bar.x !== null) expect(bar.x).toBeLessThanOrEqual(1);
+  expect(bar.y).toBeLessThanOrEqual(1);
+  // A queued select event can briefly hold the caret solid after Tab.
+  await expect
+    .poll(() =>
+      glyph.evaluate((node) => {
+        const blink = node
+          .getAnimations()
+          .find((a) => a instanceof CSSAnimation && a.animationName === 'ui-caret-breathe');
+        return blink?.effect?.getTiming().duration;
+      }),
+    )
+    .toBe(bar.expectedDuration);
+}
+
+/** A collapsed caret must remain fully visible after the native editor scrolls to the end. */
+export async function expectScrolledCaret(input: Locator) {
+  const glyph = input
+    .locator('xpath=..')
+    .locator('.ui-input-caret__glyph, .ui-terminal-prompt__caret-glyph');
+  await input.fill('W'.repeat(256));
+  await input.selectText();
+  await expect(glyph).toHaveCount(0);
+  await input.press('End');
+  await expect(glyph).toBeVisible();
+  await expect.poll(() => input.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
+  await expect
+    .poll(() =>
+      glyph.evaluate((node) => {
+        const frame = node.closest('[aria-hidden="true"]');
+        if (!frame) throw new Error('Missing caret frame');
+        return frame.getBoundingClientRect().right - node.getBoundingClientRect().right;
+      }),
+    )
+    .toBeGreaterThanOrEqual(0);
+}
+
 /** Measure at the end of pointer dispatch, before a deferred frame can hide a lagging plate. */
 export async function expectDragAt(
   indicator: Locator,

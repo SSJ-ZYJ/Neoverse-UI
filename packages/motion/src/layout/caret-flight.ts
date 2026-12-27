@@ -4,7 +4,12 @@ type Point = { x: number; y: number };
 type Slot = Point & { width: number; height: number };
 
 type Flight = { animation: Animation; head: Point; tail: Point };
-type CaretState = { slot: Slot; text: string; trail?: HTMLElement; flight: Flight | null };
+type CaretState = {
+  slot: Slot;
+  cellText: string | null;
+  trail?: HTMLElement;
+  flight: Flight | null;
+};
 
 const carets = new WeakMap<HTMLElement, CaretState>();
 const steps = 12;
@@ -52,13 +57,15 @@ function stopFlight(glyph: HTMLElement, state: CaretState): void {
   glyph.removeAttribute('data-neoverse-caret-moving');
 }
 
-/** Stretch the mirrored form caret toward its latest insertion slot */
+/** Stretch the mirrored caret toward its latest insertion slot. */
 export function syncCaretFlight(
   glyph: HTMLElement | null | undefined,
   text: string,
   reset: boolean,
 ): void {
-  const frame = glyph?.closest<HTMLElement>('.ui-input-caret, .ui-textarea-caret');
+  const frame = glyph?.closest<HTMLElement>(
+    '.ui-input-caret, .ui-textarea-caret, .ui-terminal-prompt__caret',
+  );
   if (!glyph || !frame) return;
   const origin = frame.getBoundingClientRect();
   const box = glyph.getBoundingClientRect();
@@ -76,14 +83,18 @@ export function syncCaretFlight(
   };
   const state = carets.get(glyph);
   if (!state) {
-    carets.set(glyph, { slot, text, flight: null });
+    // Only code cells replace a digit without animating to the new slot.
+    const cellText = frame.previousElementSibling?.classList.contains('ui-otp__input')
+      ? text
+      : null;
+    carets.set(glyph, { slot, cellText, flight: null });
     return;
   }
   const previous = state.slot;
-  const edited = state.text !== text;
   state.slot = slot;
-  state.text = text;
-  if (reset || edited || slot.width === 0 || prefersReducedMotion()) {
+  const cellEdit = state.cellText !== null && state.cellText !== text;
+  if (cellEdit) state.cellText = text;
+  if (reset || cellEdit || slot.width === 0 || prefersReducedMotion()) {
     stopFlight(glyph, state);
     return;
   }

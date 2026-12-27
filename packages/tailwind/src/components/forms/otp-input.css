@@ -10,18 +10,30 @@
     min-inline-size: 0;
   }
 
+  .ui-otp > .ui-input-editor {
+    flex: none;
+  }
+
   .ui-otp__input.ui-input {
     inline-size: var(--neoverse-otp-cell-size);
     min-inline-size: var(--neoverse-otp-cell-size);
     block-size: var(--neoverse-otp-cell-block-size);
     min-height: var(--neoverse-otp-cell-block-size);
-    padding: 0;
     border-radius: var(--neoverse-otp-cell-radius);
     text-align: center;
+  }
+
+  .ui-otp__input.ui-input,
+  .ui-otp__input + .ui-input-caret {
+    padding: 0;
     font-size: var(--neoverse-otp-cell-font-size);
     font-weight: var(--neoverse-otp-cell-font-weight);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0;
+  }
+
+  .ui-otp__input + .ui-input-caret {
+    justify-content: center;
   }
 
   .ui-otp__input.ui-input::placeholder {

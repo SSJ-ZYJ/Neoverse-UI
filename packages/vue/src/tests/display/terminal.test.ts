@@ -183,8 +183,9 @@ describe('Terminal composition', () => {
     await input.trigger('compositionend');
     expect(wrapper.attributes('data-caret')).toBe('overlay');
     await wrapper.setProps({ type: 'password' });
-    expect(wrapper.attributes('data-caret')).toBe('native');
-    expect(wrapper.find('.ui-terminal-prompt__caret').exists()).toBe(false);
+    expect(wrapper.attributes('data-caret')).toBe('overlay');
+    expect(wrapper.get('.ui-terminal-prompt__caret').text()).toMatch(/^[\u2022\u25cf]+$/);
+    expect(input.element.value).toBe('clear');
     await wrapper.setProps({ type: 'text', disabled: true });
     expect(wrapper.attributes('data-caret')).toBe('native');
     await wrapper.setProps({ disabled: false, readonly: true });

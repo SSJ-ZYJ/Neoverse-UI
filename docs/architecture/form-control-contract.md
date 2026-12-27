@@ -29,7 +29,7 @@ retains a visible ring.
 
 The canonical control set is:
 
-- `UiInput`, `UiTextarea`, and `UiSelect` for text and selection input. `UiInput` and `UiTextarea` mirror the caret above their Glass fields; selection, IME composition, masked, email, number and other types without a text selection, and forced colors keep the browser caret. Readonly and disabled controls do not paint an insertion caret. The host `class` and `style` land on the textarea shell, so a width constraint keeps the resize handle, edge treatment and shadow attached to the visible field.
+- `UiInput`, `UiTextarea`, and `UiSelect` for text and selection input. The host `class` and `style` land on the textarea shell, so a width constraint keeps the resize handle, edge treatment and shadow attached to the visible field.
 - `UiCheckbox`, `UiRadioGroup`, and `UiSwitch` for choice input.
 - `UiNumberInput`, `UiSlider`, `UiInputGroup`, and `UiOTPInput` for stepped, ranged, composed, and segmented entry. They reuse the same validation vocabulary, disabled/readonly blocking, and `aria-invalid` precedence. `UiInputGroup` paints the same material field surface as a standalone input, once across the control, prefix, and suffix. It never owns a value.
 - `UiSearchBox` for search text and optional consumer-owned filters.
@@ -37,7 +37,22 @@ The canonical control set is:
 
 In dark Aurora Glass, text fields, selectors, and individual code cells retain the color of dark backdrops while limiting highlights for legible text.
 
-When the insertion point moves without a text edit, the mirrored caret stretches toward it horizontally on the same row and along the direct path between rows in a textarea. The leading edge arrives first; the trailing edge catches up, restoring the normal bar and its blink. Retargeting starts from the currently painted shape. The glide token caps the duration, and text changes, control scrolling, and reduced motion place the caret directly at the insertion point.
+Text fields, including the editors in `UiCombobox`, `UiMultiSelect`, `UiNumberInput`,
+`UiOTPInput` and `UiCommand`, use the same blinking caret as the terminal prompt.
+It stays solid during typing and follows the active code cell or query as it moves.
+Password fields keep their native masking and autocomplete. Only mask dots, never
+the password, enter the caret overlay or its motion state. Email fields keep
+`type="email"`, native validation, autocomplete and the mobile email keyboard.
+`UiInput type="number"` keeps the native number field, constraints and step
+buttons. The shared caret follows the displayed draft, including a minus sign
+or trailing decimal point, even when the submitted value omits it.
+Both field types track clicks, edits and arrow keys. If a word jump or a touch
+keyboard's tap adjustment leaves the insertion point unknown, the native caret
+takes over until the next known position. Text selection, IME composition and
+forced colors keep the browser caret. Readonly and disabled fields do not paint
+an insertion caret.
+
+Typing, deletion, clicks and keyboard navigation all stretch the caret toward the new insertion point. It moves horizontally on the same row and follows the direct path between rows in a textarea. The leading edge arrives first and the trailing edge catches up. Each new edit or reversal starts from the currently painted shape, without queuing the previous movement. The glide token caps the duration. Scrolling and reduced motion place the caret directly at the insertion point. Verification codes still advance one cell at a time without a stretch between cells.
 
 Choice controls preserve native `input` elements. Checkbox and Switch use native checkbox state; RadioGroup uses native radio inputs grouped by `name`. The visual control is a sibling presentation layer and does not replace browser semantics.
 Choice fills and radio dots fade at their full size. Pressing a Switch nudges

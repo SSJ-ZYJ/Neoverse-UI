@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { InputEditor } from '../motion/input-editor.js';
 import { type FormControlValidation, resolveAriaInvalid } from './form-control.js';
 
 export interface UiNumberInputProps
@@ -182,48 +183,50 @@ export function UiNumberInput({
       data-disabled={rest.disabled ? '' : undefined}
       data-readonly={rest.readOnly ? '' : undefined}
     >
-      <input
-        {...rest}
-        ref={inputRef}
-        data-neoverse-size-motion=""
-        className={mergeClassNames('ui-input', getSurfaceClass('auto', 'field'), className)}
-        type="text"
-        inputMode={rest.inputMode ?? 'decimal'}
-        autoComplete="off"
-        role="spinbutton"
-        value={draft}
-        aria-label={ariaLabel}
-        aria-valuenow={parsedDraft ?? undefined}
-        aria-valuemin={Number.isFinite(min) ? min : undefined}
-        aria-valuemax={Number.isFinite(max) ? max : undefined}
-        aria-invalid={
-          resolveAriaInvalid(rest['aria-invalid'], validation) ?? (invalid || undefined)
-        }
-        data-validation={validation}
-        onChange={handleInput}
-        onPointerDown={(event) => {
-          event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
-          onPointerDown?.(event);
-        }}
-        onBlur={(event) => {
-          delete event.currentTarget.dataset.neoverseFocusOrigin;
-          commit();
-          onBlur?.(event);
-        }}
-        onKeyDown={handleKeyDown}
-        onCompositionStart={(event) => {
-          composing.current = true;
-          rest.onCompositionStart?.(event);
-        }}
-        onCompositionEnd={(event) => {
-          composing.current = false;
-          if (controlled) {
-            setCompositionDraft(null);
-            if (!rest.disabled && !rest.readOnly) updateDraft(event.currentTarget.value);
+      <InputEditor>
+        <input
+          {...rest}
+          ref={inputRef}
+          data-neoverse-size-motion=""
+          className={mergeClassNames('ui-input', getSurfaceClass('auto', 'field'), className)}
+          type="text"
+          inputMode={rest.inputMode ?? 'decimal'}
+          autoComplete="off"
+          role="spinbutton"
+          value={draft}
+          aria-label={ariaLabel}
+          aria-valuenow={parsedDraft ?? undefined}
+          aria-valuemin={Number.isFinite(min) ? min : undefined}
+          aria-valuemax={Number.isFinite(max) ? max : undefined}
+          aria-invalid={
+            resolveAriaInvalid(rest['aria-invalid'], validation) ?? (invalid || undefined)
           }
-          rest.onCompositionEnd?.(event);
-        }}
-      />
+          data-validation={validation}
+          onChange={handleInput}
+          onPointerDown={(event) => {
+            event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
+            onPointerDown?.(event);
+          }}
+          onBlur={(event) => {
+            delete event.currentTarget.dataset.neoverseFocusOrigin;
+            commit();
+            onBlur?.(event);
+          }}
+          onKeyDown={handleKeyDown}
+          onCompositionStart={(event) => {
+            composing.current = true;
+            rest.onCompositionStart?.(event);
+          }}
+          onCompositionEnd={(event) => {
+            composing.current = false;
+            if (controlled) {
+              setCompositionDraft(null);
+              if (!rest.disabled && !rest.readOnly) updateDraft(event.currentTarget.value);
+            }
+            rest.onCompositionEnd?.(event);
+          }}
+        />
+      </InputEditor>
       <span className="ui-input-number__steps">
         {[1, -1].map((direction) => (
           <button

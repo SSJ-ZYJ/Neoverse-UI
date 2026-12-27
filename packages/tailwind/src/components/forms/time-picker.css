@@ -1,5 +1,6 @@
 @layer components {
-  .ui-time-picker .ui-input {
+  .ui-time-picker .ui-input,
+  .ui-time-picker .ui-input-caret {
     font-variant-numeric: tabular-nums;
   }
   .ui-time-picker__trigger {

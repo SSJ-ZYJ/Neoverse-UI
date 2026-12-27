@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import matrix from '../../../contracts/component-matrix.json' with { type: 'json' };
-import { adapters, expect, test } from '../../support/e2e';
+import { adapters, expect, formValues, test } from '../../support/e2e';
+import { expectEditingCaret } from '../../support/motion';
 
 const runtimeAdapters = matrix.components
   .filter((component) => component.runtime === 'validated')
@@ -17,6 +18,74 @@ const storedTheme = (page: Page) =>
   });
 
 test.describe('parity', () => {
+  for (const adapter of adapters) {
+    test(`${adapter.name}: email caret and native validation`, async ({ page }) => {
+      await page.goto(adapter.url('light'));
+      const form = page.locator('[data-text-contract-form]');
+      const email = form.locator('input[type="email"]');
+      const prefix = form.locator('.ui-input-caret__prefix');
+      await email.click();
+      await expectEditingCaret(email);
+      await email.fill('alice');
+      expect(await email.evaluate((n: HTMLInputElement) => n.validity.typeMismatch)).toBe(true);
+      await email.fill('bob@example.org');
+      await email.fill('alice@example.org');
+      await expect(prefix).toHaveText('alice@example.org');
+      await email.press('Home');
+      await email.press('ArrowRight');
+      await expect(prefix).toHaveText('a');
+      await email.press('Shift+ArrowRight');
+      await expect(prefix).toHaveCount(0);
+      await email.press('x');
+      await expect(prefix).toHaveText('ax');
+      await email.press('End');
+      await expect(prefix).toHaveText('axice@example.org');
+      expect(await formValues(form)).toHaveProperty('email', 'axice@example.org');
+      await expectEditingCaret(email);
+    });
+
+    test(`${adapter.name}: a password caret tracks native mask positions without exposing text`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(adapter.url('light'));
+      const form = page.locator('[data-text-contract-form]');
+      const input = form.locator('input[type="password"]');
+      const mirror = form.locator('.ui-input-caret');
+      const sample = 'Test-e\u0301-\u{1d538}-1234';
+      await input.click();
+      await expectEditingCaret(input);
+      await input.fill(sample);
+      await expect(mirror).toHaveText(/^[\u2022\u25cf]+$/);
+      await input.press('ArrowLeft');
+      await expect(input).toHaveValue(sample);
+      // Hit-test the painted bar against the browser's native masked text.
+      const atInsertionPoint = () =>
+        input.evaluate((node: HTMLInputElement) => {
+          const glyph = node.parentElement?.querySelector('.ui-input-caret__glyph');
+          if (!glyph) return false;
+          const box = glyph.getBoundingClientRect();
+          const hit = document.caretPositionFromPoint(box.left, box.top + box.height / 2);
+          return hit?.offsetNode === node && hit.offset === node.selectionStart;
+        });
+      await expect.poll(atInsertionPoint).toBe(true);
+      await input.dispatchEvent('compositionstart');
+      await expect(mirror).toHaveCount(0);
+      await input.dispatchEvent('compositionend');
+      await expect(mirror).toHaveText(/^[\u2022\u25cf]+$/);
+      await input.fill('W'.repeat(256));
+      await expect.poll(() => input.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
+      await expect.poll(atInsertionPoint).toBe(true);
+      await expect(mirror).toHaveText(/^[\u2022\u25cf]+$/);
+      await input.selectText();
+      await expect(mirror).toHaveCount(0);
+      await input.press('End');
+      await expectEditingCaret(input);
+      await input.blur();
+      await expect(mirror).toHaveCount(0);
+    });
+  }
+
   for (const theme of ['light', 'dark'] as const) {
     test(`every React adapter renders inside the ${theme} theme`, {
       tag: '@desktop-baseline',

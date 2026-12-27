@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
 import { adapters, expect, expectTabAfterModalEscape, test } from '../../support/e2e';
+import { expectEditingCaret, expectScrolledCaret } from '../../support/motion';
 
 async function holdButton(page: Page, button: Locator) {
   await button.click({ trial: true });
@@ -54,6 +55,7 @@ for (const adapter of adapters) {
       expect.arrayContaining(['in:opacity', 'in:translate']),
     );
     expect(await transitions.jsonValue()).not.toContain('in:scale');
+    await expectEditingCaret(input);
 
     await input.fill('docs');
     const option = dialog.getByRole('option');
@@ -97,6 +99,7 @@ for (const adapter of adapters) {
     await expect(input).toBeFocused();
     await expect(input).toHaveValue('');
     await expect(panel).toHaveCSS('scale', 'none');
+    await expectScrolledCaret(input);
     const close = dialog.getByRole('button');
     await holdButton(page, close);
     await expect(close.locator('svg')).toHaveCSS('scale', 'none');

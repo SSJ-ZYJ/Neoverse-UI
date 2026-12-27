@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { controlledPanel } from '../../support/e2e';
+import {
+  expectScrolledCaret,
+  fillCaretAtRest,
+  measureCaret,
+  pauseCaretFlights,
+  sampleCaretFlight,
+} from '../../support/motion';
 
 test.describe('terminal', () => {
   test('terminal actions fit inside a narrow Glass header', async ({ page }) => {
@@ -209,6 +216,18 @@ test.describe('terminal', () => {
     await page.locator('[data-parity-password]').click();
     await input.focus();
     await expect(input).toHaveAttribute('type', 'password');
+    await expect(ghost).toHaveCount(0);
+    await input.press('End');
+    const mask = page.locator('.ui-terminal-prompt__caret');
+    await expect(mask).toHaveText(/^[\u2022\u25cf]{2}$/);
+    await expect(mask.locator('.ui-terminal-prompt__caret-glyph')).toHaveCSS(
+      'animation-name',
+      'ui-caret-breathe',
+    );
+    await input.press('ArrowLeft');
+    await expect(mask).toHaveText(/^[\u2022\u25cf]$/);
+    await expectScrolledCaret(input);
+    await expect(mask).toHaveText(/^[\u2022\u25cf]+$/);
     await expect(ghost).toHaveCount(0);
 
     await page.locator('[data-parity-disabled]').click();
@@ -534,10 +553,11 @@ test.describe('terminal', () => {
   });
 
   for (const adapter of ['Vue', 'React'] as const) {
-    test(`${adapter}: prompt caret glides smoothly when typing and deleting text`, async ({
+    test(`${adapter}: prompt caret stretches and reverses across navigation and edits`, async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await pauseCaretFlights(page);
       await page.goto(
         adapter === 'Vue'
           ? '/frame?theme=light&lang=en#terminal'
@@ -548,96 +568,88 @@ test.describe('terminal', () => {
         adapter === 'Vue' ? '.ui-terminal-surface' : '[data-react-adapter="UiTerminalSurface"]',
       );
       const input = terminal.locator('.ui-terminal-prompt__editor');
-      const glyph = terminal.locator('.ui-terminal-prompt__caret-glyph');
-
+      const prefix = terminal.locator('.ui-terminal-prompt__caret-prefix');
       await input.click();
-      await expect(glyph).toBeVisible();
+      await expect(terminal.locator('.ui-terminal-prompt__caret-glyph')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const { glyph, resting } = await fillCaretAtRest(input, 'hello world');
+      await expect(prefix).toHaveText('hello world');
 
-      const transitionsAfter = async (action: () => Promise<void>) => {
-        await glyph.evaluate((element) => {
-          for (const animation of element.getAnimations()) {
-            if ('transitionProperty' in animation) animation.finish();
-          }
-          const win = window as unknown as {
-            __caretTransitions?: number;
-            __caretListener?: (event: Event) => void;
-          };
-          if (win.__caretListener) {
-            element.removeEventListener('transitionrun', win.__caretListener);
-          }
-          win.__caretTransitions = 0;
-          win.__caretListener = (event: Event) => {
-            if ((event as TransitionEvent).propertyName === 'transform') {
-              win.__caretTransitions = (win.__caretTransitions ?? 0) + 1;
-            }
-          };
-          element.addEventListener('transitionrun', win.__caretListener);
-        });
-        await action();
-        return glyph.evaluate(async (element) => {
-          await new Promise<void>((resolve) => {
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-          });
-          const win = window as unknown as {
-            __caretTransitions?: number;
-            __caretListener?: (event: Event) => void;
-          };
-          if (win.__caretListener) {
-            element.removeEventListener('transitionrun', win.__caretListener);
-          }
-          return win.__caretTransitions ?? 0;
-        });
-      };
+      await input.press('Home');
+      await expect(prefix).toHaveText('');
+      const stretch = await sampleCaretFlight(glyph, 0.27);
+      if (!stretch) throw new Error('Missing prompt caret movement');
+      expect(stretch.width).toBeGreaterThan(resting.width + 10);
+      expect(stretch.height).toBeCloseTo(resting.height, 0);
+      await expect(glyph).toBeHidden();
+      const trail = terminal.locator('.ui-caret-flight');
+      await expect(trail).toBeVisible();
+      await expect(trail).toHaveCSS(
+        'background-color',
+        await glyph.evaluate((node) => getComputedStyle(node).color),
+      );
 
-      expect(await transitionsAfter(() => input.press('KeyA'))).toBeGreaterThan(0);
-      expect(await transitionsAfter(() => input.press('KeyB'))).toBeGreaterThan(0);
-      expect(await transitionsAfter(() => input.press('Backspace'))).toBeGreaterThan(0);
+      await input.press('End');
+      await expect(prefix).toHaveText('hello world');
+      const reversal = await sampleCaretFlight(glyph, 0);
+      if (!reversal) throw new Error('Missing prompt caret reversal');
+      expect(reversal.left).toBeCloseTo(stretch.left, 0);
+      expect(reversal.width).toBeCloseTo(stretch.width, 0);
 
-      // Deleting multiple characters at once and then typing must glide forward
-      // from the shortened prefix instead of flashing back to the pre-delete slot.
-      await input.fill('hello world');
-      await expect(terminal.locator('.ui-terminal-prompt__caret-prefix')).toHaveText('hello world');
-      expect(await transitionsAfter(() => input.press('Control+Backspace'))).toBeGreaterThan(0);
-      await expect(terminal.locator('.ui-terminal-prompt__caret-prefix')).toHaveText('hello ');
-      const beforeNextChar = await glyph.evaluate((element) => {
-        for (const animation of element.getAnimations()) {
-          if ('transitionProperty' in animation) animation.finish();
-        }
-        return element.getBoundingClientRect().left;
-      });
-      await glyph.evaluate((element) => {
-        const win = window as unknown as { __caretSamples?: number[] };
-        win.__caretSamples = [];
-        const record = () => {
-          win.__caretSamples?.push(element.getBoundingClientRect().left);
-        };
-        element.addEventListener('transitionrun', record, { once: true });
-      });
+      // A keystroke redirects the moving bar from the shape already on screen.
       await input.press('KeyX');
-      await expect(terminal.locator('.ui-terminal-prompt__caret-prefix')).toHaveText('hello x');
-      const { samples, settledLeft } = await glyph.evaluate(async (element) => {
-        await new Promise<void>((resolve) => {
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-        });
-        for (const animation of element.getAnimations()) {
-          if ('transitionProperty' in animation) animation.finish();
-        }
-        const win = window as unknown as { __caretSamples?: number[] };
-        return {
-          samples: win.__caretSamples ?? [],
-          settledLeft: element.getBoundingClientRect().left,
-        };
-      });
-      expect(samples.length).toBeGreaterThan(0);
-      expect(settledLeft).toBeGreaterThan(beforeNextChar);
-      for (const sample of samples) {
-        expect(sample).toBeGreaterThanOrEqual(beforeNextChar - 1);
-        expect(sample).toBeLessThanOrEqual(settledLeft + 1);
-      }
+      await expect(prefix).toHaveText('hello worldx');
+      const typing = await sampleCaretFlight(glyph, 0, true);
+      if (!typing) throw new Error('Typing interrupted caret movement');
+      expect(typing.left).toBeCloseTo(reversal.left, 0);
+      expect(typing.width).toBeCloseTo(reversal.width, 0);
+      await expect(glyph).toBeVisible();
+      expect((await measureCaret(glyph)).x).toBeGreaterThan(resting.x);
+
+      await input.press('Backspace');
+      await expect(prefix).toHaveText('hello world');
+      const backspace = await sampleCaretFlight(glyph, 0.27, true);
+      if (!backspace) throw new Error('Missing backspace movement');
+      expect(backspace.width).toBeGreaterThan(resting.width);
+      await expect(glyph).toBeVisible();
+      expect((await measureCaret(glyph)).x).toBeCloseTo(resting.x, 0);
+      await input.press('Control+Backspace');
+      await expect(prefix).toHaveText('hello ');
+      const deleting = await sampleCaretFlight(glyph, 0.27);
+      if (!deleting) throw new Error('Missing word deletion movement');
+      const deleted = await measureCaret(glyph);
+      await input.press('KeyX');
+      await expect(prefix).toHaveText('hello x');
+      const retyping = await sampleCaretFlight(glyph, 0, true);
+      if (!retyping) throw new Error('Missing movement after word deletion');
+      expect(retyping.left).toBeCloseTo(deleting.left, 0);
+      expect(retyping.width).toBeCloseTo(deleting.width, 0);
+      await expect(glyph).toBeVisible();
+      const retyped = await measureCaret(glyph);
+      expect(retyped.x).toBeGreaterThan(deleted.x);
+      expect(retyped.x).toBeLessThan(resting.x);
+
+      await input.press('ArrowLeft');
+      await expect(prefix).toHaveText('hello ');
+      const short = await sampleCaretFlight(glyph, 0.27, true);
+      if (!short) throw new Error('Missing single-character movement');
+      expect(short.duration).toBeLessThan(stretch.duration);
+      await expect(glyph).toBeVisible();
+      await expect(trail).toBeHidden();
+      await expect(glyph).toHaveCSS('animation-name', 'ui-caret-breathe');
 
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      expect(await transitionsAfter(() => input.press('KeyC'))).toBe(0);
-      expect(await transitionsAfter(() => input.press('Backspace'))).toBe(0);
+      await input.press('Home');
+      await expect(prefix).toHaveText('');
+      expect(await sampleCaretFlight(glyph, 0)).toBeNull();
+      await input.press('KeyA');
+      await expect(prefix).toHaveText('a');
+      expect(await sampleCaretFlight(glyph, 0)).toBeNull();
+      await input.press('Backspace');
+      await expect(prefix).toHaveText('');
+      expect(await sampleCaretFlight(glyph, 0)).toBeNull();
+      await expect(glyph).toBeVisible();
+      await expectScrolledCaret(input);
     });
   }
 });

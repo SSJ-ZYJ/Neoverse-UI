@@ -339,6 +339,22 @@ describe('mounted React controls', () => {
     }
   });
 
+  test('switching a focused input to password removes the clear prefix without replacing the input', async () => {
+    await act(() => root.render(<UiInput type="text" defaultValue="example" />));
+    const input = container.querySelector('input');
+    if (!input) throw new Error('Missing input');
+    await act(() => {
+      input.focus();
+      input.setSelectionRange(3, 3);
+      document.dispatchEvent(new browser.Event('selectionchange') as unknown as Event);
+    });
+    expect(container.querySelector('.ui-input-caret')?.textContent).toBe('exa');
+    await act(() => root.render(<UiInput type="password" defaultValue="example" />));
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe('example');
+    expect(container.querySelector('.ui-input-caret')?.textContent).toMatch(/^[\u2022\u25cf]{3}$/);
+  });
+
   test('native checkbox and radio clicks update callbacks and submitted values', async () => {
     const changes: (string | number | boolean)[] = [];
     await act(() =>

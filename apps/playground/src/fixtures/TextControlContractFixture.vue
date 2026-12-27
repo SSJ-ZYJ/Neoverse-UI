@@ -4,6 +4,8 @@ import { ref } from 'vue';
 
 const text = ref('Initial');
 const notes = ref('Initial notes');
+const email = ref('');
+const password = ref('');
 const dates = ref<Record<'start' | 'end', string | null>>({
   start: '2026-03-01',
   end: '2026-03-08',
@@ -67,6 +69,23 @@ const options = [
     <output data-text-value>{{ text }}</output>
     <output data-notes-value class="break-all">{{ notes }}</output>
     <output data-select-requests>{{ requests }}</output>
+    <UiInput
+      v-model="email"
+      type="email"
+      name="email"
+      autocomplete="email"
+      aria-label="Sample email"
+      :disabled="locked === 'disabled'"
+      :readonly="locked === 'readonly'"
+    />
+    <UiInput
+      v-model="password"
+      type="password"
+      autocomplete="new-password"
+      aria-label="Sample password"
+      :disabled="locked === 'disabled'"
+      :readonly="locked === 'readonly'"
+    />
     <UiField
       v-for="(_, key) in dates"
       :key="key"

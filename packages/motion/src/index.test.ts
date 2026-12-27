@@ -23,6 +23,7 @@ import {
   replayPresence,
   startViewTransition,
   syncCaretFlight,
+  syncInputCaret,
 } from './index.js';
 
 test('exposes the canonical Motion durations and easings', () => {
@@ -544,6 +545,80 @@ test('animateAppearanceChange expands from the origin center and cuts out a reta
     expect(doc.querySelector('[data-neoverse-appearance-mirror]')).toBeNull();
     expect(root.style.getPropertyValue('--neoverse-appearance-cutout-mask')).toBe('');
     expect(root.style.getPropertyValue('--neoverse-appearance-reveal-center')).toBe('');
+  } finally {
+    win.close();
+  }
+});
+
+test('number caret keeps a displayed decimal point without changing the submitted value', () => {
+  const win = new Window();
+  try {
+    const doc = win.document as unknown as Document;
+    const input = doc.body.appendChild(doc.createElement('input'));
+    input.type = 'number';
+    input.value = '12';
+    input.focus();
+    const start = syncInputCaret(input);
+    const dot = new win.InputEvent('input', { inputType: 'insertText', data: '.' });
+    const draft = syncInputCaret(input, start, dot as unknown as InputEvent);
+    expect(draft?.text).toBe('12.');
+    expect(draft?.index).toBe(3);
+    expect(input.value).toBe('12');
+    expect(syncInputCaret(input, draft)?.text).toBe('12.');
+    input.value = '13';
+    const step = syncInputCaret(input, draft, new win.Event('input') as unknown as Event);
+    expect(step?.text).toBe('13');
+    expect(step?.index).toBe(2);
+  } finally {
+    win.close();
+  }
+});
+
+test('email caret handles repeated letters, forward delete and a canceled navigation key', () => {
+  const win = new Window();
+  try {
+    const doc = win.document as unknown as Document;
+    const input = doc.body.appendChild(doc.createElement('input'));
+    input.type = 'email';
+    input.value = 'aaa@example.org';
+    input.focus();
+    const home = new win.KeyboardEvent('keydown', { key: 'Home' });
+    syncInputCaret(input, null, home as unknown as KeyboardEvent);
+    expect(syncInputCaret(input)?.index).toBe(0);
+    const move = new win.KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
+    syncInputCaret(input, null, move as unknown as KeyboardEvent);
+    expect(syncInputCaret(input)?.index).toBe(1);
+    syncInputCaret(input, null, move as unknown as KeyboardEvent);
+    move.preventDefault();
+    expect(syncInputCaret(input)?.index).toBe(1);
+    input.value = 'aaaa@example.org';
+    const insert = new win.InputEvent('input', { inputType: 'insertText', data: 'a' });
+    expect(syncInputCaret(input, null, insert as unknown as InputEvent)?.index).toBe(2);
+    input.value = 'aaa@example.org';
+    const remove = new win.InputEvent('input', { inputType: 'deleteContentForward' });
+    expect(syncInputCaret(input, null, remove as unknown as InputEvent)?.index).toBe(2);
+    expect(input.type).toBe('email');
+  } finally {
+    win.close();
+  }
+});
+
+test('password caret snapshots never retain the native value or an earlier clear prefix', () => {
+  const win = new Window();
+  try {
+    const doc = win.document as unknown as Document;
+    const input = doc.createElement('input');
+    input.value = 'example';
+    input.setSelectionRange(3, 3);
+    const plain = syncInputCaret(input);
+    input.type = 'password';
+    const masked = syncInputCaret(input, plain);
+    expect(masked?.text).toMatch(/^[\u2022\u25cf]{7}$/);
+    expect(masked?.index).toBe(3);
+    expect(JSON.stringify(masked)).not.toContain('example');
+    input.setSelectionRange(1, 4);
+    expect(syncInputCaret(input, masked)).toBeNull();
+    expect(input.value).toBe('example');
   } finally {
     win.close();
   }

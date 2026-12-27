@@ -343,7 +343,7 @@
   }
 
   .ui-terminal-prompt__ghost > span,
-  .ui-terminal-prompt__caret > span {
+  .ui-terminal-prompt__caret > span:first-child {
     display: block;
     width: max-content;
   }
@@ -371,18 +371,6 @@
 
   .ui-terminal-prompt__caret-glyph {
     vertical-align: text-top;
-    /* The bar glides without stretching, so it never covers the line it
-       travels over. */
-    transition-property: transform;
-    transition-duration: var(--neoverse-motion-caret-glide-duration);
-    transition-timing-function: var(--neoverse-motion-easing-standard);
-  }
-
-  /* Only the slide is motion; the opacity blink stays on in both preferences. */
-  @media (prefers-reduced-motion: reduce) {
-    .ui-terminal-prompt__caret-glyph {
-      transition: none;
-    }
   }
 
   .ui-terminal-prompt__editor {
@@ -392,7 +380,6 @@
     min-height: 1lh;
     flex: 1 1 auto;
     margin: 0;
-    padding: 0;
     border: 0;
     border-radius: 0;
     outline: none;
