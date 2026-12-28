@@ -1,5 +1,45 @@
 # @neoverse-ui/tokens
 
+## 0.6.0
+
+### Minor Changes
+
+- 0d28c82: Reserve space for a standard bordered inline `UiDock` before hydration with `--neoverse-dock-inline-height-md` or `--neoverse-dock-inline-height-lg`. Both values include the Dock scale and track the root font size. Stacked Docks still grow with their labels.
+- 7f49a66: Add `UiDistribution`, `UiProfileCard` and `UiDetailList` to Vue and React. Compare category counts as a ring or independent bars, compose profile status and actions without making the card clickable, and display rich values in rows or an inset grid. Use `ui-section-title` for an icon and heading at any level, and `ui-profile-avatar` to preview a profile tone outside the card.
+- 269521b: File uploads can reject a whole batch before selection and display translated errors. Number inputs can preserve invalid drafts. Vue input fields now pick up change-only autofill, and terminal prompts expose their native editor.
+  
+  Segmented controls can pair icons with responsive labels and report the selected button. Tables can stack labeled cells in narrow containers, pagination can use previous and next actions without a total, and dialogs can share custom timing with their own backdrop.
+- 5732b79: Use `layout="stacked"` on `UiDock` for equal-width links with icons above their labels. The selection plate moves without an underline and keeps horizontal drag navigation. The default inline layout is unchanged.
+- 9608c66: Add UiTimePicker for Vue and React with 24-hour text input, keyboard navigation and explicit confirmation. The hour and minute columns wrap independently and glide to each new target as the user clicks or scrolls.
+
+### Patch Changes
+
+- 4891772: Restore soft outer shadows on Glass cards and surfaces and remove the extra gray tint on automatic panels. Glass panels now allow overflow by default. Set `contentOverflow="clip"` on Surface to crop content and the shadow. Floating Glass toolbars and side panels cast lighter shadows.
+- b5e6566: Align Disclosure with compact controls and keep the summary on the same surface when expanded. Keep dark Glass disclosures distinct from the canvas without losing backdrop detail. Center the chevron, preserve larger touch targets, and prevent article paragraph margins from doubling the space around expanded content.
+- f867c07: Make dark Aurora Glass controls, status indicators and floating panels easier to distinguish without adding outlines or changing the body blur. Keep the tooltip edge around its pointer and the rims of menus and tabs in place as their contents scroll.
+- d39be0b: Match file drop targets and unchecked checkboxes and radio buttons to Glass text fields. Keep these controls and uploaded file rows opaque when transparency is reduced, even inside other panels.
+- 27e6879: Match the lower-right Aurora Glass highlight to the upper-left from the rounded corner onto both adjoining edges. Make both highlights more visible across pale and muted light-mode backdrops without exaggerating their colors. Keep the CSS fallback on the rim and use the same directional lighting on compact controls, feedback surfaces and meter tracks without adding them to the WebGL tracking list.
+- 336a6d5: Keep the dark canvas, sidebars, and Glass panels dim. Give buttons, fields, control groups, docks, and table cells distinct fills. In light mode, use pale ice blue instead of gray for fields and control groups across materials, including Glass tabs, docks, disclosures, and secondary buttons. Keep fields, groups, and switch tracks distinct from panels in both themes with reduced transparency.
+- bd9acd8: Let dark backgrounds show through Aurora Glass code blocks and quotes without losing blur. Limit bright backdrops and brighten dark-theme syntax and language labels for readability.
+- 9de5716: Match dark Aurora Glass Tabs selection plates to SegmentedControl, Pagination, and Dock. Show panel content immediately without replaying entrance fades or animating the entire group. Keep keyboard destinations visible within the tab track.
+- da3b96a: Make the Glass Toast and its dismiss button easier to distinguish on dark backgrounds. Keep the circular edge visible where it overlaps the message, without adding a border or changing the background blur.
+- 435813a: Improve the separation of form fields, code cells, secondary controls, panels and selected items in light and dark themes without adding decorative outlines. Make field hints and keyboard focus easier to see while keeping Frosted and Aurora Glass translucent.
+- b7db5e8: Increase Aurora Glass Badge background opacity from 10% to 14% in both themes.
+- 663dcf6: Keep blurred outer shadows off Aurora Glass segmented wells and text fields to prevent stray lines during partial repaints in Chromium. Text fields and Select keep their elevation on the surrounding shell, with focus and validation feedback on the control. Fixed-header scroll panels keep their bottom fade at the end of the list instead of behind the header.
+- b6431f1: Use `ui-surface-floating` for soft shadows on Aurora Glass toolbars and side panels in both themes. Scroll fades and segmented controls no longer clip these shadows during startup. Glass panels, drawers, cards, docks, reading blocks, badges and selection plates no longer draw decorative outlines. Keyboard focus, validation and forced-color cues remain visible.
+- 30a8f28: Match the Glass Slider rail to the segmented control well in both themes. Start the theme switch thumb as soon as the page snapshot is ready so it glides during the reveal on high-density displays.
+- 8b918e2: Keep the selected segment distinct from its Frosted track on hover in the light theme.
+  Restore the matching toolbar shadow on floating Glass drawers.
+- bd9acd8: Show more backdrop detail through dark Glass navigation selections, primary buttons and checked controls. Lighten dark dialog panels and modal scrims while keeping selected labels and marks legible.
+- 41f6f5f: Use light gray fills for neutral buttons, form fields, and grouped controls in the light theme. Keep the existing canvas, panels, and floating surfaces across Solid, Frosted, and Aurora Glass.
+- e24d3be: Portaled overlays keep the material of the control that opened them. Image preview controls stay clickable while the photo opens, and Toast actions keep a 44-pixel minimum touch target even with smaller root text. Wrapping labels keep their final line breaks during width changes in Firefox.
+- 56ba72e: Keep selected navigation, pagination, tab and segmented control labels readable on bright backdrops in dark Aurora Glass without dimming hover feedback.
+- 4a0b4c8: Keep the background still until `UiImagePreview` finishes returning to its thumbnail. Center `UiBadge` labels using the font's cap height without resizing the badge. The optional `--neoverse-badge-label-optical-offset` now defaults to zero.
+- 3679ac4: Give Table, DataTable and prose tables clearer headers, stripes and selection states across all materials. Fine horizontal dividers replace the cell grid. Glass now paints the rim once, removing the tinted lower line and the need to measure and redraw cell borders during scrolling.
+- 5a447b1: Keep the active navigation item, composite fields and their open menus in the requested material. Give sticky table headers the table's tint without letting scrolled rows show through. Remove duplicate highlights on Glass overlays and the image preview toolbar. When the shared renderer cannot draw a field, use one directional CSS rim per plate, including grouped inputs and individual code cells.
+- fb4bb98: Unify blinking carets across text fields and terminal prompts. Light text fields now use the terminal's higher-contrast caret color.
+- 2db14b8: Lighten controls and grouped surfaces in the light theme while keeping fields distinct from the page and group headers slightly darker than their content.
+
 ## 0.5.1
 
 ### Patch Changes

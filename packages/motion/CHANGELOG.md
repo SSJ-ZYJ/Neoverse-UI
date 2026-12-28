@@ -1,5 +1,80 @@
 # @neoverse-ui/motion
 
+## 0.5.0
+
+### Minor Changes
+
+- ea68108: Use `useDockSelection` to highlight the latest pending destination without letting a canceled navigation clear a newer selection. Set `UiDock`'s `widthMotionKey` to a locale or label revision to resize inline links together while the selection follows their widths. Reduced motion switches labels immediately.
+- ea68108: Add `attachEdgeSpringScroll` for horizontal pointer dragging, configurable inertia and a critically damped return at either edge. A clipped inner layer preserves the native scroll range, and reduced motion keeps direct dragging without coasting or stretching.
+- 9ef3b67: Use `data-neoverse-locale-group` to crossfade the page, resize retained boxes and move siblings in one locale update. Clip compact labels to the available width without a separate fade or ellipsis, keep navigation markers aligned during resize and use `data-neoverse-system-theme-motion` for live system palette changes.
+- 269521b: Theme reveals accept viewport coordinates as well as elements. Root-attribute size motion tracks newly mounted targets without animating content updates.
+  
+  A page-only snapshot can keep stationary Glass edges visible with `suspend({ exclude: page })`. Set `data-neoverse-glass-sampling="paused"` on an individual Glass surface to temporarily use its opaque fallback during capture.
+- ea68108: Keep leaving presence branches inert and restore interaction on reversal. Vue and React `UiPresence` now settle hidden or reduced-motion exits immediately, accept a `failsafeMs` deadline, and support `contentReveal` to fade marked foreground content without dimming its surface. `UiEmptyState` marks its icon, text and action automatically. Vue `presence()` also guards native transition branches and supports foreground-only motion.
+- 269521b: File uploads can reject a whole batch before selection and display translated errors. Number inputs can preserve invalid drafts. Vue input fields now pick up change-only autofill, and terminal prompts expose their native editor.
+  
+  Segmented controls can pair icons with responsive labels and report the selected button. Tables can stack labeled cells in narrow containers, pagination can use previous and next actions without a total, and dialogs can share custom timing with their own backdrop.
+- 4232242: Allow `animateAppearanceChange` to skip page-wide snapshot isolation with `hasNamedElements: false` when only the root participates in the transition. Keep the language switch mask out of the live page's inherited styles. Segmented theme switches marked with `data-neoverse-appearance-chrome` glide during the page reveal or fade and blend back as the reveal retracts toward them. Without View Transitions they apply the palette once and animate the thumb.
+- ea68108: Watch component sizing attributes by default in `attachLayoutSizeMotion` and use `exclude` to leave selected subtrees to their own motion. Use `attachLayoutHandoff` and `cancelLayoutHandoff` to manage one handoff per root, and `cssTimeToMilliseconds` to read CSS durations in seconds or milliseconds.
+
+### Patch Changes
+
+- 4232242: Keep selection indicators aligned as translated labels resize segmented controls, tabs, pagination, and code block language tabs. Changing the selection still slides the indicator.
+- 0d28c82: Expose foreground reveal markers on navigation labels, the shared Dock underline and segmented options. Nested markers fade once, without dimming the selection plate or its glass surface.
+- 21848d3: Use the same blinking caret as a text field in Combobox, MultiSelect, NumberInput, OTPInput and Command search. Code cells keep the caret centered as focus advances. Long queries and terminal commands keep the caret visible at the end.
+  
+  Password fields and terminal prompts now share the same blink while keeping native masking. Only mask dots enter the caret overlay.
+  
+  Email fields share the same blinking caret while retaining native email validation, autocomplete and mobile keyboard behavior.
+  
+  Native number fields use the same caret during numeric entry and stepping, including unfinished decimal values. Native constraints and keyboard controls are unchanged.
+  
+  Form fields and terminal prompts share the same caret movement when typing, deleting, clicking or navigating with the keyboard. Each edit redirects the current animation without waiting for it to finish. Scrolling and reduced motion place the caret immediately. Verification codes still advance one cell at a time.
+- d08bfe0: Fix intermittent stray divider lines and seams on Aurora Glass during hover and page transitions without changing tier body blur. Native page View Transitions now hide the viewport WebGL and chroma canvases from snapshots and repaint on completion. Explicit `data-neoverse-glass-occluder` elements join rectangle tracking between sample points and invalidate cached occlusion on movement; fixed/sticky chrome transform transitions repaint edges, ancestor `clip-path: inset(...)` bounds intersect canvas scissors, and particle-capture clones keep local CSS glass rims. Sampled Glass surfaces no longer toggle outer bloom or inset highlight stacks on hover over live backdrop filters. Pure transform animations on non-surface, non-occluding descendants inside Glass (such as track pucks) no longer keep per-frame edge repaints running; WebGL edge passes only track surface, occluder, and layout-changing motion. Sampled Aurora Glass surfaces now paint outer drop shadows on a `::after` shadow carrier (`inset: 0`, `z-index: -1`) while keeping `inset` hairlines on the frame and tier `backdrop-filter` blur unchanged, preventing Chromium partial-damage strips caused by combining outer box-shadow blur with backdrop blur in one filter pass.
+- 30a8f28: Match the Glass Slider rail to the segmented control well in both themes. Start the theme switch thumb as soon as the page snapshot is ready so it glides during the reveal on high-density displays.
+- 4232242: Reduce stutter when dragging sliders, moving segmented selections and tabs, or switching themes and languages. Keep the numeric slider readout in sync without rebuilding its text on every input.
+- fe7c2c5: Use `stretch` on SegmentedControl to fill a row with equal-width options and `wrapLabel` on NavigationItem to display long labels across lines. Navigation tracks can opt into a soft accent selection with `ui-navigation-selection-track--accent`. Hidden selection plates no longer extend the scroll range, and default size motion leaves Sidebar and wrapping rows to their own layout.
+  
+  ImagePreview returns focus to the thumbnail button when the browser does not focus it on pointer activation.
+- e24d3be: Portaled overlays keep the material of the control that opened them. Image preview controls stay clickable while the photo opens, and Toast actions keep a 44-pixel minimum touch target even with smaller root text. Wrapping labels keep their final line breaks during width changes in Firefox.
+- 5a447b1: Keep the active navigation item, composite fields and their open menus in the requested material. Give sticky table headers the table's tint without letting scrolled rows show through. Remove duplicate highlights on Glass overlays and the image preview toolbar. When the shared renderer cannot draw a field, use one directional CSS rim per plate, including grouped inputs and individual code cells.
+- ab89672: Dock, SegmentedControl, Tabs and Sidebar stretch only the selection background as it moves. The glide takes 10% longer than a spatial transition and releases stretch gently, even when the slider is already on target. Compact Dock selections stay within the outermost links while dragging and reversing direction. Rapid switches continue from the visible position and size under CSS zoom. Reduced motion still lands immediately. Use `selectionReboundEasing` for the same gentle return, limited to 2% of the travel and 1.2 pixels.
+- 9ef3b67: Keep segmented labels on one line as their widths change. Moving selection indicators no longer restart the surrounding control's size transition during a language switch.
+- 197e969: Keep the segmented control thumb at its pressed destination while theme and material transitions capture the outgoing page.
+- 197e969: Respect document scope on pages with content slots and keep the outgoing viewport visible beneath shared-background page transitions.
+- 9ef3b67: Reveal translated control labels without temporary wrapping or ellipses. Descriptions keep their final line breaks while their containers resize, and tables keep their column layout during the transition.
+- a5b37e2: Keep language controls and live navigation visible throughout locale crossfades, including when a fixed sidebar extends outside its header.
+- Updated dependencies [4891772]
+- Updated dependencies [b5e6566]
+- Updated dependencies [f867c07]
+- Updated dependencies [d39be0b]
+- Updated dependencies [27e6879]
+- Updated dependencies [336a6d5]
+- Updated dependencies [bd9acd8]
+- Updated dependencies [9de5716]
+- Updated dependencies [da3b96a]
+- Updated dependencies [435813a]
+- Updated dependencies [b7db5e8]
+- Updated dependencies [663dcf6]
+- Updated dependencies [b6431f1]
+- Updated dependencies [30a8f28]
+- Updated dependencies [0d28c82]
+- Updated dependencies [8b918e2]
+- Updated dependencies [bd9acd8]
+- Updated dependencies [41f6f5f]
+- Updated dependencies [e24d3be]
+- Updated dependencies [56ba72e]
+- Updated dependencies [4a0b4c8]
+- Updated dependencies [7f49a66]
+- Updated dependencies [3679ac4]
+- Updated dependencies [269521b]
+- Updated dependencies [5a447b1]
+- Updated dependencies [fb4bb98]
+- Updated dependencies [2db14b8]
+- Updated dependencies [5732b79]
+- Updated dependencies [9608c66]
+  - @neoverse-ui/tokens@0.6.0
+
 ## 0.4.1
 
 ### Patch Changes
