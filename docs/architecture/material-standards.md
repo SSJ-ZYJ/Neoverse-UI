@@ -585,9 +585,11 @@ overriding `backdrop-filter`. `cssVariables.material.glass` exposes the public n
   same pass caused shifted horizontal or vertical partial-damage strips in Chromium.
   A scroll panel with a fixed header reserves `::after` for its bottom fade. This
   masked blur stays at the end of the list and must never carry a frame shadow.
-  The Design Lab groups the Glass workspace at the document root. The zero-radius
-  foreground filter keeps Chromium's partial redraw boundary outside the sampled
-  panels without blurring their content or changing any tier's backdrop blur.
+  In Chromium, the shared styles group Glass and Frosted surfaces at the
+  document root so partial redraws from browser controls cannot cut through a
+  backdrop sample. The zero-radius foreground filter leaves tier blur and fixed
+  positioning intact. It also covers local material overrides on Solid pages.
+  Pure Solid pages, forced colors and reduced transparency skip this boundary.
   Reduced transparency paints its fallback shadow directly on the frame.
 - Press takes precedence over hover and restores hover or rest on release.
   It does not select an option until native activation.

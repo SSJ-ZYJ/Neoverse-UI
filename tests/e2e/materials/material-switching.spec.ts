@@ -1,9 +1,67 @@
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { colorPixels, expectNoPageOverflow, themes } from '../../support/e2e';
 import { requireViewTransition } from '../../support/motion';
 import { compactToolbar } from '../../support/playground';
 
 test.describe('material switching', () => {
+  test('standalone panels keep a continuous backdrop and stay fixed when the pointer leaves', {
+    tag: '@desktop-baseline',
+  }, async ({ page, browserName }) => {
+    // Use the consumer bundle alone: a Design Lab rule must not mask a missing boundary.
+    await page.setContent(`<!doctype html><main style="height:200vh">
+      <header class="ui-surface material-role-panel"
+        style="position:fixed;inset:12px 12px auto;height:64px"></header>
+    </main>`);
+    await page.addStyleTag({
+      path: fileURLToPath(new URL('../../../packages/tailwind/dist/index.css', import.meta.url)),
+    });
+    const root = page.locator('html');
+    const panel = page.locator('header');
+    const boundary = browserName === 'chromium' ? 'blur(0px)' : 'none';
+    // A screenshot redraws the whole frame, concealing Chromium's partial-swap seam.
+    await expect(panel).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect(root).toHaveCSS('filter', boundary);
+    const before = await panel.boundingBox();
+    await page.mouse.move(36, 36);
+    await page.mouse.move(36, -1);
+    await page.evaluate(() => window.scrollTo(0, 200));
+    expect(await page.evaluate(() => window.scrollY)).toBe(200);
+    expect(await panel.boundingBox()).toEqual(before);
+
+    await root.evaluate((node) => node.setAttribute('data-neoverse-material', 'solid'));
+    await expect(panel).toHaveCSS('backdrop-filter', 'none');
+    await expect(root).toHaveCSS('filter', 'none');
+    for (const [material, blur] of [
+      ['frosted', /blur\(30px\)/],
+      ['glass', /blur\(18px\)/],
+    ] as const) {
+      await panel.evaluate(
+        (node, value) => node.setAttribute('data-neoverse-material', value),
+        material,
+      );
+      await page.mouse.move(36, 36);
+      await page.mouse.move(-1, 36);
+      await expect(panel).toHaveCSS('backdrop-filter', blur);
+      await expect(panel).toHaveCSS('filter', 'none');
+      await expect(root).toHaveCSS('filter', boundary);
+    }
+    await panel.evaluate((node) => {
+      node.removeAttribute('data-neoverse-material');
+      node.classList.replace('material-role-panel', 'material-glass-immersive');
+    });
+    await expect(panel).toHaveCSS('backdrop-filter', /blur\(24px\)/);
+    await expect(root).toHaveCSS('filter', boundary);
+    if (browserName === 'chromium') {
+      const client = await page.context().newCDPSession(page);
+      await client.send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+      });
+      await expect(root).toHaveCSS('filter', 'none');
+      await expect(panel).toHaveCSS('backdrop-filter', 'none');
+    }
+  });
+
   for (const theme of themes) {
     test(`table rows keep a single divider and distinct bands across materials in ${theme}`, async ({
       page,
