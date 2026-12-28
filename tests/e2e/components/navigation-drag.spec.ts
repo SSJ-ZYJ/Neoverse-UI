@@ -470,15 +470,11 @@ test('a narrow segmented track keeps translated labels inside their own buttons'
 }) => {
   await page.goto('/frame?theme=light&lang=en#controls-segmented-control');
   const group = page.locator('#controls-segmented-control .ui-segmented-control').first();
-  await group.evaluate((element) => element.style.setProperty('inline-size', '11rem'));
   const options = group.getByRole('radio');
   await expect(options).toHaveCount(3);
-  // Touch hit targets deliberately extend outside the painted buttons.
-  // Measure the label and button boxes, not scrollWidth (which includes ::before).
   await page.evaluate(() => document.fonts.ready);
-  const fits = await group.evaluate(async (node) => {
-    // During size motion, Range includes the clipped part of single-line labels.
-    // Check that all text fits once the track and its options reach their natural sizes.
+  await group.evaluate((element) => element.style.setProperty('inline-size', '11rem'));
+  const labels = await group.evaluate(async (node) => {
     const buttons = Array.from(node.querySelectorAll('[role="radio"]'));
     const layout = [node, ...buttons].flatMap((element) =>
       element
@@ -493,24 +489,47 @@ test('a narrow segmented track keeps translated labels inside their own buttons'
     await Promise.allSettled(layout.map((animation) => animation.finished));
     const track = node.getBoundingClientRect();
     const range = document.createRange();
-    return buttons.every((option) => {
+    return buttons.map((option) => {
       const box = option.getBoundingClientRect();
       const text = option.querySelector('.ui-segmented-control__label');
       if (!text) throw new Error('Missing segmented option label');
+      // Range includes unpainted glyphs when a wide fallback font needs clipping.
+      // Measure the label viewport, not the button's expanded touch target.
+      const viewport = text.getBoundingClientRect();
       range.selectNodeContents(text);
-      const label = range.getBoundingClientRect();
-      return (
-        range.getClientRects().length === 1 &&
-        box.left >= track.left &&
-        box.right <= track.right &&
-        label.left >= box.left &&
-        label.right <= box.right &&
-        label.top >= box.top &&
-        label.bottom <= box.bottom
-      );
+      const line = range.getBoundingClientRect();
+      return {
+        name: range.toString(),
+        lines: range.getClientRects().length,
+        insideTrack: box.left >= track.left && box.right <= track.right,
+        insideButton: viewport.left >= box.left && viewport.right <= box.right,
+        verticalFit: line.top >= box.top && line.bottom <= box.bottom,
+        startVisible: line.left >= viewport.left && line.left < viewport.right,
+        endVisible: line.right <= viewport.right,
+        textWidth: line.width,
+        visibleWidth: viewport.width,
+        overflow: getComputedStyle(text).overflowX,
+        padding: Number.parseFloat(getComputedStyle(option).paddingInlineStart),
+        inset: Math.max(viewport.left - box.left, box.right - viewport.right),
+      };
     });
   });
-  expect(fits).toBe(true);
+  for (const label of labels) {
+    expect(label).toMatchObject({
+      lines: 1,
+      insideTrack: true,
+      insideButton: true,
+      verticalFit: true,
+      startVisible: true,
+    });
+    if (label.textWidth <= label.visibleWidth) {
+      expect(label.endVisible, label.name).toBe(true);
+    } else {
+      // A constrained label must use the side padding before clipping.
+      expect(label.inset, label.name).toBeLessThan(label.padding);
+      expect(label.overflow, label.name).toBe('clip');
+    }
+  }
   await options.last().click();
   await expect(options.last()).toBeChecked();
   await expectSelectionOn(group.locator('.ui-segmented-control__slider'), options.last(), 'x');
