@@ -7,6 +7,11 @@ import {
   type StyleGetter,
 } from '../surface-geometry.js';
 
+const occlusionAttribute = 'data-neoverse-glass-occlusion';
+/** Bind to a region where only tracked surfaces and occluders can cover Glass edges. */
+export const surfaceOcclusionProps = Object.freeze({ [occlusionAttribute]: 'surfaces' });
+const surfaceOcclusionSelector = `[${occlusionAttribute}="${surfaceOcclusionProps[occlusionAttribute]}"]`;
+
 export const occluderSelector = '[data-neoverse-glass-occluder]';
 export const maxOccluders = 6;
 const occlusionSampleInset = 2;
@@ -220,7 +225,7 @@ export const collectOccluders = (
   // In an authored scene, disjoint surfaces cannot hide an edge. When any
   // overlap exists, keep the original probes for rounded corners and content.
   const isolated =
-    element.closest('[data-neoverse-glass-occlusion="surfaces"]') &&
+    element.closest(surfaceOcclusionSelector) &&
     !candidates.some(
       ({ element: candidate, rect }) =>
         candidate !== element &&

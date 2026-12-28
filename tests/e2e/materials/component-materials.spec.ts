@@ -48,15 +48,12 @@ test.describe('component material integration', () => {
         );
         document.adoptedStyleSheets = [...document.adoptedStyleSheets, firstFrame];
       });
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.goto(url);
       const tooltip = page.locator(selector).first();
-
       for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-        if (reducedMotion === 'reduce') {
-          await page.emulateMedia({ reducedMotion });
-          await page.reload({ waitUntil: 'domcontentloaded' });
-        }
+        await page.emulateMedia({ reducedMotion });
+        if (reducedMotion === 'reduce') await page.reload();
+        else await page.goto(url);
+        await tooltip.waitFor({ state: 'attached' });
         await expect(tooltip).not.toBeEmpty();
         const paint = await tooltip.evaluate((element) => {
           const root = getComputedStyle(element);

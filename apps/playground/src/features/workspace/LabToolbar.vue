@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { surfaceOcclusionProps } from '@neoverse-ui/glass-runtime';
 import { defaultMaterial, getSurfaceClass, type Material, materials } from '@neoverse-ui/tokens';
 import { UiIconButton, UiSegmentedControl } from '@neoverse-ui/vue';
 import { computed } from 'vue';
@@ -63,7 +64,7 @@ function cycleMaterial(): void {
 <template>
   <header
     class="playground-shell__toolbar ui-surface ui-surface-floating"
-    data-neoverse-glass-occlusion="surfaces"
+    v-bind="surfaceOcclusionProps"
     :class="toolbarMaterialClasses"
     data-surface="auto"
     data-neoverse-surface-hover="static"

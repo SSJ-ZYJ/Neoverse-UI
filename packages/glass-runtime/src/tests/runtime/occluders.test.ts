@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { collectOccluders } from '../../index';
+import { collectOccluders, surfaceOcclusionProps } from '../../index';
 import { createFakeGl, installCanvasContext } from '../fake-webgl.test-support';
 import {
   createTestRenderer,
@@ -55,7 +55,9 @@ describe('Glass renderer occluders', () => {
 
   it('preserves overlapping edge masks in a scene with declared surfaces', () => {
     const region = document.createElement('section');
-    region.setAttribute('data-neoverse-glass-occlusion', 'surfaces');
+    for (const [name, value] of Object.entries(surfaceOcclusionProps)) {
+      region.setAttribute(name, value);
+    }
     const card = document.createElement('article');
     const breakout = document.createElement('aside');
     region.append(card, breakout);

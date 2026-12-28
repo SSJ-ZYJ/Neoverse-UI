@@ -210,16 +210,15 @@ test.describe('material switching', () => {
     const root = page.locator('html');
     const canvas = page.locator('[data-neoverse-glass-renderer-canvas]');
 
-    await page.evaluate(async (cycle) => {
-      const host = document.querySelector(
-        `[data-playground-material-control="${cycle ? 'cycle' : 'segments'}"]`,
-      );
-      if (!host) throw new Error('Material control is missing');
+    const control = page.locator(
+      `[data-playground-material-control="${mobile ? 'cycle' : 'segments'}"]`,
+    );
+    await control.evaluate(async (host: HTMLElement, cycle) => {
       // Click synchronously so every request lands inside one task; a stale
       // run must never win over the newest selection.
       if (cycle) {
         for (const cycleStep of [1, 2, 3, 4]) {
-          (host as HTMLElement).click();
+          host.click();
           if (cycleStep < 4) await Promise.resolve();
         }
         return;
@@ -236,15 +235,11 @@ test.describe('material switching', () => {
     await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
     await expect(canvas).toHaveCount(0);
 
-    await page.evaluate(async (cycle) => {
-      const host = document.querySelector(
-        `[data-playground-material-control="${cycle ? 'cycle' : 'segments'}"]`,
-      );
-      if (!host) throw new Error('Material control is missing');
+    await control.evaluate(async (host: HTMLElement, cycle) => {
       if (cycle) {
-        (host as HTMLElement).click();
+        host.click();
         await Promise.resolve();
-        (host as HTMLElement).click();
+        host.click();
         return;
       }
       for (const name of ['Aurora Glass', 'Solid', 'Aurora Glass']) {

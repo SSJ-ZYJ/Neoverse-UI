@@ -241,7 +241,8 @@ export function attachSegmentedControlSlider(
     attributeFilter: [appearanceMotionAttribute, appearanceSnapshotAttribute],
   });
   if (track.parentElement?.hasAttribute('data-neoverse-appearance-chrome')) {
-    appearance.observe(track.parentElement, { attributeFilter: [pendingThumbAttribute] });
+    // Release the thumb in the same rendering update as the live cutout.
+    changes.observe(track.parentElement, { attributeFilter: [pendingThumbAttribute] });
   }
   reducedMotion.addEventListener('change', schedule);
   observeSizes();

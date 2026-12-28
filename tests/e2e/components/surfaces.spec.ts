@@ -577,14 +577,13 @@ test.describe('surfaces', () => {
   test('nested control corners stay geometrically concentric with their owner', async ({
     page,
   }) => {
-    const measure = (outerSelector: string, innerSelector: string) =>
-      page.evaluate(
-        ({ outerSelector, innerSelector }) => {
-          const outer = document.querySelector<HTMLElement>(outerSelector);
-          const inner = document.querySelector<HTMLElement>(innerSelector);
-          if (outer === null || inner === null) {
-            throw new Error(`Missing concentric pair: ${outerSelector} / ${innerSelector}`);
-          }
+    const expectConcentric = async (outerSelector: string, innerSelector: string) => {
+      const geometry = await page
+        .locator(innerSelector)
+        .first()
+        .evaluate((inner, owner) => {
+          const outer = inner.closest<HTMLElement>(owner);
+          if (!outer) throw new Error(`Missing owner: ${owner}`);
           const outerStyle = getComputedStyle(outer);
           const innerStyle = getComputedStyle(inner);
           const zoom = Number.parseFloat(outerStyle.zoom) || 1;
@@ -603,11 +602,7 @@ test.describe('surfaces', () => {
             gapY:
               Math.min(innerRect.top - outerRect.top, outerRect.bottom - innerRect.bottom) / zoom,
           };
-        },
-        { outerSelector, innerSelector },
-      );
-    const expectConcentric = async (outerSelector: string, innerSelector: string) => {
-      const geometry = await measure(outerSelector, innerSelector);
+        }, outerSelector);
       expect(geometry.inner.x, `${outerSelector} horizontal`).toBeCloseTo(
         geometry.outer.x - geometry.gapX,
         0,

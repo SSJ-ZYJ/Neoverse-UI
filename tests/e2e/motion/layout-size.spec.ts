@@ -205,14 +205,16 @@ test('Settings density changes the spacing between fields and respects the stati
   const gap = () => settings.evaluate((root) => Number.parseFloat(getComputedStyle(root).rowGap));
   const compact = await gap();
   await settings.evaluate((root) => {
-    root.addEventListener('transitionrun', (event) => {
-      if (event.target !== root) return;
+    // WebKit can deliver transitionrun after the spacing change has finished.
+    const density = new MutationObserver(() => {
+      density.disconnect();
       for (const animation of root.getAnimations()) {
         if (!(animation instanceof CSSTransition) || !animation.effect) continue;
         animation.pause();
         animation.currentTime = Number(animation.effect.getTiming().duration) / 4;
       }
     });
+    density.observe(root, { attributes: true, attributeFilter: ['data-density'] });
   });
   await options.last().click();
   await expect.poll(gap).toBeGreaterThan(compact);

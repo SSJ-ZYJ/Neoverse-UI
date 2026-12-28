@@ -122,6 +122,8 @@ export async function expectScrolledCaret(input: Locator) {
     .locator('xpath=..')
     .locator('.ui-input-caret__glyph, .ui-terminal-prompt__caret-glyph');
   await input.fill('W'.repeat(256));
+  // A late font swap changes the width of the prefix after native End scrolls.
+  await input.evaluate((node) => node.ownerDocument.fonts.ready);
   await input.selectText();
   await expect(glyph).toHaveCount(0);
   await input.press('End');

@@ -19,6 +19,7 @@
     .ui-input,
     .ui-file-upload,
     .ui-textarea,
+    .ui-slider__rail,
     .ui-select,
     .ui-select__popover,
     .ui-overlay-panel,
@@ -402,8 +403,8 @@
     );
   }
 
-  /* Light controls use the field tint without changing panels or reading surfaces. */
-  :where(.material-role-group, .ui-disclosure) {
+  /* Recessed controls share a tint without changing panels or reading surfaces. */
+  :where(.material-role-group, .ui-disclosure, .ui-slider__rail) {
     --neoverse-material-glass-subtle-tint: var(
       --neoverse-glass-control-tint,
       var(--neoverse-form-control-rest-tint)

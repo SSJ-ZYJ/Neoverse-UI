@@ -1,4 +1,5 @@
-import { expect, type Locator, test } from '@playwright/test';
+import type { Locator } from '@playwright/test';
+import { expect, test } from '../../support/e2e';
 
 for (const theme of ['light', 'dark'] as const) {
   test(`custom ${theme} controls use the shared ring with keyboard and forced colors @desktop-baseline`, async ({

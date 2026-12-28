@@ -644,11 +644,14 @@ test.describe('overlay layering', () => {
   test('a fallback context menu still accepts a click over the next specimen', async ({ page }) => {
     await disablePopoverApi(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/frame?theme=light&lang=en#overlays', { waitUntil: 'domcontentloaded' });
+    await page.goto('/frame?theme=light&lang=en#overlays');
 
     const section = page.locator('#overlays-context-menu');
     const zone = section.locator('[data-context-menu-asset-zone]');
-    await zone.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await zone.evaluate(async (element) => {
+      await document.fonts.ready;
+      element.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
     const bounds = await zone.boundingBox();
     if (!bounds) throw new Error('The context menu specimen must be laid out.');
     await zone.click({ button: 'right', position: { x: 28, y: bounds.height - 10 } });

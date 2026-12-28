@@ -151,26 +151,27 @@ test.describe('materials', () => {
       },
     );
 
-    test(`primary button keyboard focus keeps the primary ring in ${theme}`, async ({ page }) => {
-      await page.goto(`/frame?theme=${theme}&lang=en#controls`, {
-        waitUntil: 'domcontentloaded',
-      });
-      const primary = page
-        .locator('[data-qa-stage="neutral"]')
-        .locator('[data-contract-button="primary"]');
-      await expect(primary).toBeVisible();
-      await primary.focus();
+    interactionTest(
+      `primary button keyboard focus keeps the primary ring in ${theme}`,
+      async ({ page }) => {
+        await page.goto(`/frame?theme=${theme}&lang=en#controls`);
+        const primary = page
+          .locator('[data-qa-stage="neutral"]')
+          .locator('[data-contract-button="primary"]');
+        await expect(primary).toBeVisible();
+        await primary.focus();
 
-      const { outlineColor, expected } = await primary.evaluate((element) => {
-        const probe = document.createElement('span');
-        probe.style.color = 'var(--neoverse-color-focus-ring)';
-        document.body.append(probe);
-        const expected = getComputedStyle(probe).color;
-        probe.remove();
-        return { outlineColor: getComputedStyle(element).outlineColor, expected };
-      });
-      expect(outlineColor).toBe(expected);
-    });
+        const { outlineColor, expected } = await primary.evaluate((element) => {
+          const probe = document.createElement('span');
+          probe.style.color = 'var(--neoverse-color-focus-ring)';
+          document.body.append(probe);
+          const expected = getComputedStyle(probe).color;
+          probe.remove();
+          return { outlineColor: getComputedStyle(element).outlineColor, expected };
+        });
+        expect(outlineColor).toBe(expected);
+      },
+    );
 
     interactionTest(
       `quiet buttons reveal a deeper tint while held without acquiring a glass plate in ${theme}`,
@@ -404,63 +405,68 @@ test('Vue resolves automatic surface roles without changing theme or explicit pr
   await expect(sample('solid')).toHaveCSS('backdrop-filter', 'none');
 });
 
-test('React uses the same Solid and explicit Glass material boundaries', {
-  tag: '@desktop-baseline',
-}, async ({ page }) => {
-  await page.goto('/react-fixture?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
-  const sample = (role: string) => page.locator(`[data-contract-material="${role}"]`);
-  for (const role of ['card', 'button', 'group']) {
-    await expect(sample(role)).toHaveCSS('backdrop-filter', 'none');
-    await expect(sample(role)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  }
-  await expect(sample('nested-glass')).toHaveCSS('backdrop-filter', /blur\(18px\)/);
-  await expect(sample('explicit-glass')).toHaveCSS('backdrop-filter', /blur\(24px\)/);
-  await expect(sample('none')).toHaveCSS('backdrop-filter', 'none');
-  await expect(sample('none')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-});
+interactionTest(
+  'React uses the same Solid and explicit Glass material boundaries',
+  {
+    tag: '@desktop-baseline',
+  },
+  async ({ page }) => {
+    await page.goto('/react-fixture?theme=dark&lang=en');
+    const sample = (role: string) => page.locator(`[data-contract-material="${role}"]`);
+    for (const role of ['card', 'button', 'group']) {
+      await expect(sample(role)).toHaveCSS('backdrop-filter', 'none');
+      await expect(sample(role)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
+    await expect(sample('nested-glass')).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect(sample('explicit-glass')).toHaveCSS('backdrop-filter', /blur\(24px\)/);
+    await expect(sample('none')).toHaveCSS('backdrop-filter', 'none');
+    await expect(sample('none')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  },
+);
 
-test('status and loading planes in Solid stay legible without optical depth', async ({ page }) => {
-  for (const theme of themes) {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(`/react-fixture?theme=${theme}&lang=en&material=solid&contract-fixtures=1`, {
-      waitUntil: 'domcontentloaded',
-    });
-    const selector = (name: string) => `[data-react-adapter="Ui${name}"]`;
-    for (const name of ['Avatar', 'Badge', 'Skeleton', 'StatCard']) {
-      const plate = page.locator(selector(name));
-      await expect(plate).toHaveCSS('backdrop-filter', 'none');
-      await expect(plate).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    }
-    const [badge] = await page.evaluate(measureContrast, [selector('Badge')]);
-    expect(badge?.ratio).toBeGreaterThanOrEqual(4.5);
-    await expect(page.locator(selector('StatCard'))).not.toHaveCSS('box-shadow', 'none');
-    await expect(page.locator(selector('Badge'))).toHaveCSS('box-shadow', 'none');
-    const marks = await page
-      .locator('[data-contract-form] .ui-choice__native:checked + .ui-choice__control')
-      .evaluateAll((elements) => {
-        const canvas = document.createElement('canvas').getContext('2d', {
-          willReadFrequently: true,
+interactionTest(
+  'status and loading planes in Solid stay legible without optical depth',
+  async ({ page }) => {
+    for (const theme of themes) {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`/react-fixture?theme=${theme}&lang=en&material=solid&contract-fixtures=1`);
+      const selector = (name: string) => `[data-react-adapter="Ui${name}"]`;
+      for (const name of ['Avatar', 'Badge', 'Skeleton', 'StatCard']) {
+        const plate = page.locator(selector(name));
+        await expect(plate).toHaveCSS('backdrop-filter', 'none');
+        await expect(plate).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      }
+      const [badge] = await page.evaluate(measureContrast, [selector('Badge')]);
+      expect(badge?.ratio).toBeGreaterThanOrEqual(4.5);
+      await expect(page.locator(selector('StatCard'))).not.toHaveCSS('box-shadow', 'none');
+      await expect(page.locator(selector('Badge'))).toHaveCSS('box-shadow', 'none');
+      const marks = await page
+        .locator('[data-contract-form] .ui-choice__native:checked + .ui-choice__control')
+        .evaluateAll((elements) => {
+          const canvas = document.createElement('canvas').getContext('2d', {
+            willReadFrequently: true,
+          });
+          if (!canvas) throw new Error('Cannot resolve the selection paint without a canvas');
+          const alpha = (value: string) => {
+            canvas.clearRect(0, 0, 1, 1);
+            canvas.fillStyle = value;
+            canvas.fillRect(0, 0, 1, 1);
+            return canvas.getImageData(0, 0, 1, 1).data[3];
+          };
+          return elements.map((element) => ({
+            fill: getComputedStyle(element, '::after').backgroundColor,
+            rest: getComputedStyle(element).backgroundColor,
+            fillAlpha: alpha(getComputedStyle(element, '::after').backgroundColor),
+          }));
         });
-        if (!canvas) throw new Error('Cannot resolve the selection paint without a canvas');
-        const alpha = (value: string) => {
-          canvas.clearRect(0, 0, 1, 1);
-          canvas.fillStyle = value;
-          canvas.fillRect(0, 0, 1, 1);
-          return canvas.getImageData(0, 0, 1, 1).data[3];
-        };
-        return elements.map((element) => ({
-          fill: getComputedStyle(element, '::after').backgroundColor,
-          rest: getComputedStyle(element).backgroundColor,
-          fillAlpha: alpha(getComputedStyle(element, '::after').backgroundColor),
-        }));
-      });
-    expect(marks.length).toBeGreaterThanOrEqual(3);
-    for (const mark of marks) {
-      expect(mark.fillAlpha).toBe(255);
-      expect(mark.fill).not.toBe(mark.rest);
+      expect(marks.length).toBeGreaterThanOrEqual(3);
+      for (const mark of marks) {
+        expect(mark.fillAlpha).toBe(255);
+        expect(mark.fill).not.toBe(mark.rest);
+      }
     }
-  }
-});
+  },
+);
 
 test('Prose uses Solid reading planes and retains native disclosure behavior', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -486,28 +492,29 @@ test('Prose uses Solid reading planes and retains native disclosure behavior', a
   await expect(quote).toHaveCSS('backdrop-filter', /blur\(/);
 });
 
-test('Solid tooltip paints its body and pointer with the same color', async ({ page }) => {
-  await page.goto('/react-fixture?theme=dark&lang=en&material=solid', {
-    waitUntil: 'domcontentloaded',
-  });
-  const tooltip = page.locator('[data-react-adapter="UiTooltipSurface"]');
-  await expect(tooltip).toBeVisible();
-  await expect(tooltip).toHaveCSS('backdrop-filter', 'none');
-  const pointer = await tooltip.evaluate((element) => {
-    const body = getComputedStyle(element);
-    const arrow = getComputedStyle(element, '::after');
-    return {
-      body: body.backgroundColor,
-      arrow: arrow.backgroundColor,
-      height: Number.parseFloat(arrow.height),
-      filter: arrow.backdropFilter,
-    };
-  });
-  expect(pointer.height).toBeGreaterThan(0);
-  expect(pointer.body).not.toBe('rgba(0, 0, 0, 0)');
-  expect(pointer.arrow).toBe(pointer.body);
-  expect(pointer.filter).toBe('none');
-});
+interactionTest(
+  'Solid tooltip paints its body and pointer with the same color',
+  async ({ page }) => {
+    await page.goto('/react-fixture?theme=dark&lang=en&material=solid');
+    const tooltip = page.locator('[data-react-adapter="UiTooltipSurface"]');
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toHaveCSS('backdrop-filter', 'none');
+    const pointer = await tooltip.evaluate((element) => {
+      const body = getComputedStyle(element);
+      const arrow = getComputedStyle(element, '::after');
+      return {
+        body: body.backgroundColor,
+        arrow: arrow.backgroundColor,
+        height: Number.parseFloat(arrow.height),
+        filter: arrow.backdropFilter,
+      };
+    });
+    expect(pointer.height).toBeGreaterThan(0);
+    expect(pointer.body).not.toBe('rgba(0, 0, 0, 0)');
+    expect(pointer.arrow).toBe(pointer.body);
+    expect(pointer.filter).toBe('none');
+  },
+);
 
 test('Solid form selection remains visible in forced colors', {
   tag: '@chromium-materials',

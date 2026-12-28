@@ -273,9 +273,23 @@ for (const adapter of adapters) {
     await body.evaluate((el) => el.scrollTo(0, el.scrollHeight));
     await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
     expect(await scrollY()).toBe(before);
+    // Auto-hide can finish before the driver returns from Escape. Observe
+    // the unlocked rail in the page, before any further input can reveal it.
+    const restored = await rail.evaluateHandle((node) => {
+      let visible = false;
+      const observer = new MutationObserver(() => {
+        if (node.getAttribute('data-visible') !== 'true' || document.querySelector('dialog[open]'))
+          return;
+        visible = true;
+        observer.disconnect();
+      });
+      observer.observe(node, { attributes: true, attributeFilter: ['data-visible'] });
+      return () => visible;
+    });
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
-    await expect(rail).toHaveAttribute('data-visible', 'true');
+    await expect.poll(() => restored.evaluate((read) => read())).toBe(true);
+    await restored.dispose();
     expect(await scrollY()).toBe(before);
     expect(await root.evaluate((el) => el.classList.contains('ui-scrollbar-target'))).toBe(
       nativeHidden,

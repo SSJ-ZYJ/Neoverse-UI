@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/glass-runtime/README.md -->
-<!-- Source-SHA256: 3f39d5a6bf40d860e3827e87065d83ed4930823c7754feed53af0c3fecf2294b -->
+<!-- Source-SHA256: feae331d286112fb7152712f68bf151a851ffec4afcc31692d39d86828a6ec95 -->
 
 Neoverse-UI 的共享、可选、方向性极光玻璃（Aurora Glass）边缘增强。极光玻璃是唯一的共享玻璃材质；Light / 轻薄、Standard / 标准与 Immersive / 厚实层级共享同一名称。展示标签从 `@neoverse-ui/tokens` 的 `glassMaterial` 获取；详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。包与渲染器标识保持稳定。
 
@@ -16,6 +16,8 @@ WebGL 渲染器还识别共享的 Input、Textarea、Select、选择控件与 Di
 在滚动容器上设置 `data-neoverse-glass-edge-pass="css"`，可让边缘随内容滚动，而不关闭其他区域的渲染器。标记作用于容器自身和所有 DOM 后代，包括组件内部的表面。请使用配套版本的 `@neoverse-ui/tailwind` 绘制这些边缘。
 
 固定尺寸、单行且仅包含文本的读数可使用 `data-neoverse-static-readout` 标记。文本节点替换不唤醒边缘渲染，结构和属性变化仍会被跟踪。仅当文本无法影响周边几何位置或遮挡关系时使用该标记。
+
+如果区域内只有渲染器跟踪的表面和显式遮挡物能覆盖玻璃边缘，可从 `@neoverse-ui/glass-runtime` 导入 `surfaceOcclusionProps`，在容器上使用 Vue 的 `v-bind="surfaceOcclusionProps"` 或 React 的 `{...surfaceOcclusionProps}`。表面不重叠时会跳过命中测试，重叠时仍按原方式探测边缘。普通内容也可能遮住边缘时，请勿使用此绑定。
 
 动画跟踪会重绘移动的边缘与遮挡物。仅改变背景位置与纯绘制属性的动效仍留在 CSS；非 Glass、非遮挡物后代上的纯视觉动效（transform、opacity、filter）以及 `::view-transition` 遮罩不会空转边缘重绘。会改变布局的 CSS/WAAPI 动画（包括会推挤相邻 Glass 控件的非 Glass 兄弟元素、`details::details-content` 展开以及 `neoverse-motion-start` 事件）会在整份文档范围内被跟踪，并且活跃动效会绕过被动的 60 fps 滚动与视口缩放帧率上限，使边缘紧贴每一次屏幕刷新。元素 `ResizeObserver` 回调会在绘制前同步重绘，动效结束时必定补绘一帧落定帧。
 

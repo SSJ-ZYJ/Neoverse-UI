@@ -388,15 +388,9 @@ export async function animateAppearanceChange(
             animation.effect.pseudoElement === outgoingPseudo,
         );
       if (playback) syncControlCutout(request);
-      if (liveControl && playback) {
-        // Don't charge capture or palette work to the thumb's travel time.
-        // Its normal measurement frame follows the first composited page frame.
-        void playback.ready.then(() => {
-          view.requestAnimationFrame(() => {
-            if (active.get(document) === run) liveControl.removeAttribute(pendingThumbAttribute);
-          });
-        }, ignoreCancellation);
-      } else liveControl?.removeAttribute(pendingThumbAttribute);
+      // The snapshot is ready. Waiting for another composited frame can consume
+      // most of the reveal before the live thumb starts on high-DPI displays.
+      liveControl?.removeAttribute(pendingThumbAttribute);
       steer();
     }, ignoreCancellation);
   } else {

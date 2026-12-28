@@ -302,6 +302,7 @@ test.describe('playground', () => {
     const disabled = tablist.getByRole('tab', { name: 'Disabled' });
     const panel = live.getByRole('tabpanel');
     await expect(disabled).toBeDisabled();
+    await page.evaluate(() => document.fonts.ready);
     await overview.focus();
     const trackBox = await tablist.boundingBox();
     for (const [key, selected, heading] of [
@@ -322,7 +323,7 @@ test.describe('playground', () => {
     await expect(panel).toHaveAccessibleName('Activity');
     const indicator = live.locator('.ui-tabs__indicator');
     const instance = await tablist.elementHandle();
-    const indicatorInstance = await indicator.elementHandle();
+    const marker = await indicator.elementHandle();
     await expect(indicator).toHaveAttribute('data-ready', 'true');
     const indicatorDistance = async (tab: Locator) => {
       const [plate, target] = await Promise.all([indicator.boundingBox(), tab.boundingBox()]);
@@ -362,9 +363,7 @@ test.describe('playground', () => {
     await expect(selected).toHaveText('概览');
     await expect(panel).toHaveAccessibleName('概览');
     expect(await tablist.evaluate((node, before) => node === before, instance)).toBe(true);
-    expect(await indicator.evaluate((node, before) => node === before, indicatorInstance)).toBe(
-      true,
-    );
+    expect(await indicator.evaluate((node, before) => node === before, marker)).toBe(true);
 
     await chooseOption(inspector, 'modelValue', '动态');
     if (mobile) await page.keyboard.press('Escape');

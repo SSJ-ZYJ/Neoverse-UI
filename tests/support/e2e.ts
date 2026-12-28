@@ -1,20 +1,18 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * Interaction specs must not act while the fixture is still growing.
- *
- * The Design Lab mounts its specimen backdrops after `domcontentloaded`; their
- * heights grow by hundreds of pixels as fonts and inset material measurements
- * land. Firefox's scroll anchoring then adjusts the click that Playwright has
- * already aimed at a control, dispatching it to a neighbouring row. Wait for
- * the document height to stay unchanged across ten animation frames (capped so
- * a slow external font cannot stall the test) before measuring or clicking.
+ * Wait for layout to settle before interacting. Fonts and specimen backdrops
+ * can move a row under a pending click as Firefox adjusts scroll anchoring.
+ * Cap the wait so a slow font cannot stall the test.
  */
 export const test = base.extend({
   page: async ({ page }, use) => {
     const navigate = page.goto.bind(page);
     page.goto = async (url, options) => {
-      const response = await navigate(url, { ...options, waitUntil: 'domcontentloaded' });
+      // Fragment navigation can move focus back to the target at load, after
+      // a deep-linked editor has already accepted its first keyboard event.
+      const waitUntil = url.includes('#') ? 'load' : 'domcontentloaded';
+      const response = await navigate(url, { waitUntil, ...options });
       // The React header alone can stay at viewport height for ten frames
       // while Suspense loads the actual interactive sections.
       if (new URL(page.url()).pathname === '/react-fixture') {

@@ -277,7 +277,7 @@ for (const theme of themes) {
     }
   });
 
-  test(`Standard Tabs keep the shared Glass edge in ${theme}`, async ({ page }) => {
+  interactionTest(`Standard Tabs keep the shared Glass edge in ${theme}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const [url, outerScope, innerScope] of [
       [
@@ -291,10 +291,11 @@ for (const theme of themes) {
         '[data-tabs-local-material="glass"]',
       ],
     ] as const) {
-      await page.goto(url, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+      await page.goto(url);
       const picked = page.locator(outerScope).getByRole('tablist');
       const localGlass = page.locator(innerScope).getByRole('tablist');
+      await localGlass.waitFor({ state: 'attached' });
+      await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
       const solidSelection = picked.locator('.ui-tabs__indicator');
       const glassSelection = localGlass.locator('.ui-tabs__indicator');
       await expect(picked).toHaveCSS('backdrop-filter', 'none');
@@ -450,14 +451,12 @@ for (const theme of themes) {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(`/frame?theme=${theme}&lang=en#materials`, {
-      waitUntil: 'domcontentloaded',
-    });
+    await page.goto(`/frame?theme=${theme}&lang=en#materials`);
 
     const solidCol = page.locator('[data-foundation-column="solid"]');
     const frostedCol = page.locator('[data-foundation-column="frosted"]');
     const glassCol = page.locator('[data-foundation-column="glass"]');
-    await expect(frostedCol).toBeVisible();
+    await frostedCol.waitFor({ state: 'visible' });
 
     // Solid stays fully opaque and never samples the backdrop on any role.
     for (const role of [

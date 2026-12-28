@@ -404,14 +404,15 @@ for (const theme of themes) {
     const checkbox = page.locator('[data-react-adapter="UiCheckbox"]');
     await checkbox.getByRole('checkbox').uncheck();
     const choice = checkbox.locator('.ui-choice__control');
-    const disabled = page.locator('[data-number-fixtures] input:disabled');
+    const number = page.locator('[data-number-fixtures] .ui-input-number:has(input:disabled)');
+    const disabled = number.locator('input:disabled');
     await disabled.evaluate((el) => {
       el.setAttribute('data-validation', 'error');
       el.style.setProperty('--neoverse-form-control-validation-error-shadow', '0 0 0 2px red');
     });
     await expect(disabled).toHaveCSS('opacity', '1');
     const validation = await disabled.evaluate((el) => getComputedStyle(el).boxShadow);
-    await expect(disabled.locator('..')).toHaveCSS('box-shadow', shadows.field);
+    await expect(number).toHaveCSS('box-shadow', shadows.field);
     expect(validation).toContain('rgb(255, 0, 0) 0px 0px 0px 2px');
 
     for (const [host, plate] of [

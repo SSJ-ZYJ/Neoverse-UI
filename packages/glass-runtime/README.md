@@ -99,6 +99,13 @@ or `resume()`. Do not suspend across transitions that scale surfaces or open
 overlays. Reduced transparency and WebGL context loss still release the canvas
 while suspended.
 
+When only tracked surfaces and explicit occluders can cover Glass edges in a
+region, import `surfaceOcclusionProps` from `@neoverse-ui/glass-runtime` and
+apply it to the container with `v-bind="surfaceOcclusionProps"` in Vue or
+`{...surfaceOcclusionProps}` in React. Disjoint surfaces skip hit testing;
+overlaps still use the normal edge probes. Omit the binding if ordinary
+content can cover an edge.
+
 Pointer-transparent overlays that are guaranteed to sit above ordinary Glass
 surfaces can opt into edge occlusion with
 `data-neoverse-glass-occluder="topmost"`. Do not use this marker on an overlay
