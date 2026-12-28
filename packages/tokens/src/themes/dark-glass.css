@@ -46,6 +46,11 @@
   --neoverse-material-edge-refraction-opacity-subtle: 0.5;
   --neoverse-material-edge-refraction-opacity-elevated: 0.54;
   --neoverse-material-edge-refraction-opacity-immersive: 0.58;
+  /* Give short controls part of the panel response, below floating feedback.
+     The edge filter affects only the masked CSS fallback, not the body blur. */
+  --neoverse-surface-glass-detail-edge-opacity: 0.64;
+  --neoverse-surface-glass-control-edge-opacity: 0.72;
+  --neoverse-surface-glass-control-edge-filter: var(--neoverse-material-glass-elevated-edge-filter);
   /* Small floating feedback needs panel-strength catches on a dark canvas. */
   --neoverse-surface-glass-feedback-edge-opacity: 0.8;
   --neoverse-surface-glass-feedback-edge-filter: var(--neoverse-material-glass-immersive-edge-filter);

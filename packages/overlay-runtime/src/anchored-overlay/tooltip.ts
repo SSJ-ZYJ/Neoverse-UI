@@ -100,6 +100,8 @@ export function createAnchoredTooltip(
       role: 'tooltip',
       popover: 'manual',
       'data-neoverse-anchored-tooltip': '',
+      // Keep a single contour when the pointer flips or the browser promotes the plate.
+      'data-neoverse-glass-edge-pass': 'css',
     } as const,
   };
 }

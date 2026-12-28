@@ -102,6 +102,14 @@
       --neoverse-material-background-fallback: var(--neoverse-tooltip-background-fallback);
     }
 
+    /* Rotate both axes to keep the diagonal light in page coordinates. */
+    .ui-tooltip-surface.material-recipe-glass-subtle[data-neoverse-overlay-side='bottom']
+      > .ui-tooltip-surface__content::before {
+      --ui-tooltip-arrow-left: calc(100% - var(--neoverse-tooltip-anchor-x, 50%));
+      --ui-tooltip-rim-inset: var(--neoverse-tooltip-arrow-offset) 0 0;
+      transform: rotate(180deg);
+    }
+
     .ui-tooltip-surface--neutral.material-recipe-glass-subtle[data-neoverse-tooltip-surface] {
       /* On a flat canvas the sampled rim has little contrast to borrow.
        Shift the tint, not the Light tier's fill alpha or backdrop filter. */
@@ -118,20 +126,71 @@
       color: var(--neoverse-tooltip-accent-foreground);
     }
 
+    /* The plate and arrow already own the host pseudos. Use the label's free
+       pseudo only where the document renderer cannot draw the silhouette. */
+    @supports (mask-composite: subtract) and
+      ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) {
+      @media (forced-colors: none) and (not (prefers-reduced-transparency: reduce)) {
+        .ui-tooltip-surface.material-recipe-glass-subtle:not(
+            :where(
+              [data-neoverse-glass-renderer='webgl']
+                :not(:modal, :modal *, :popover-open, :popover-open *),
+              [data-neoverse-glass-renderer='native'] *
+            ):not(
+              :where(
+                [data-neoverse-glass-edge-pass='css'],
+                [data-neoverse-glass-edge-pass='css'] *,
+                [data-neoverse-particle-capture],
+                [data-neoverse-particle-capture] *
+              )
+            )
+          )
+          > .ui-tooltip-surface__content {
+          position: static;
+
+          &::before {
+            content: '';
+            position: absolute;
+            z-index: 0;
+            pointer-events: none;
+            opacity: var(--neoverse-material-edge-refraction-opacity);
+            -webkit-backdrop-filter: var(--neoverse-material-edge-filter);
+            backdrop-filter: var(--neoverse-material-edge-filter);
+            mask-image: var(--neoverse-material-refraction-gradient);
+          }
+        }
+      }
+    }
+
+    /* Older engines paint the pointer separately. Leave a gap at its base. */
+    @supports not (clip-path: shape(from 0 0, line to 100% 100%, close)) {
+      .ui-tooltip-surface.material-recipe-glass-subtle > .ui-tooltip-surface__content::before {
+        --ui-tip-start: calc(var(--ui-tooltip-arrow-left) - var(--ui-tooltip-base));
+        --ui-tip-end: calc(var(--ui-tooltip-arrow-left) + var(--ui-tooltip-base));
+        --ui-join: calc(100% - var(--neoverse-material-edge-refraction-width));
+        inset: 0;
+        border-radius: var(--ui-tooltip-radius);
+        padding: var(--neoverse-material-edge-refraction-width);
+        mask-image: var(--neoverse-material-refraction-gradient), linear-gradient(black, black);
+        mask-clip: border-box, content-box;
+        mask-composite: subtract;
+        clip-path: polygon(
+          0 0, 100% 0, 100% 100%, var(--ui-tip-end) 100%, var(--ui-tip-end) var(--ui-join),
+          var(--ui-tip-start) var(--ui-join), var(--ui-tip-start) 100%, 0 100%
+        );
+      }
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-scopes) {
     @supports (clip-path: shape(from 0 0, line to 100% 100%, close)) {
       /* One sampled plate follows the complete silhouette. Separate body and
        pointer filters sample different backdrop roots, and a rectangular
        shadow darkens the pointer at the join. Keep ::after as the geometry
        marker consumed by the shared refractive contour renderer. */
       .ui-tooltip-surface.material-recipe-glass-subtle[data-neoverse-tooltip-surface][data-surface] {
-        background-color: transparent;
-        background-image: none;
-        box-shadow: none;
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-      }
-
-      .ui-tooltip-surface.material-recipe-glass-subtle[data-neoverse-tooltip-surface][data-surface]::before {
         --ui-tooltip-arrow-height: calc(
           var(--neoverse-border-width-none) -
           var(--neoverse-tooltip-arrow-offset)
@@ -140,6 +199,14 @@
           var(--ui-tooltip-base),
           var(--ui-tooltip-arrow-height)
         );
+        background-color: transparent;
+        background-image: none;
+        box-shadow: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+
+      .ui-tooltip-surface.material-recipe-glass-subtle[data-neoverse-tooltip-surface][data-surface]::before {
         display: block;
         z-index: -1;
         inset: 0 0 var(--neoverse-tooltip-arrow-offset);
@@ -201,7 +268,12 @@
         filter: none;
         -webkit-backdrop-filter: var(--neoverse-material-filter);
         backdrop-filter: var(--neoverse-material-filter);
-        clip-path: shape(
+        clip-path: shape(var(--ui-tooltip-outline));
+      }
+
+      .ui-tooltip-surface.material-recipe-glass-subtle::before,
+      .ui-tooltip-surface.material-recipe-glass-subtle > .ui-tooltip-surface__content::before {
+        --ui-tooltip-outline:
           from var(--ui-tooltip-radius) 0,
           hline to calc(100% - var(--ui-tooltip-radius)),
           arc to 100% var(--ui-tooltip-radius) of var(--ui-tooltip-radius) cw,
@@ -217,6 +289,42 @@
             var(--ui-tooltip-radius) cw,
           vline to var(--ui-tooltip-radius),
           arc to var(--ui-tooltip-radius) 0 of var(--ui-tooltip-radius) cw,
+          close;
+      }
+
+      /* Inset each sloping edge along its normal. A vertical-only inset
+         makes narrow pointers brighter than the straight edges. */
+      .ui-tooltip-surface.material-recipe-glass-subtle > .ui-tooltip-surface__content::before {
+        --ui-rim: var(--neoverse-material-edge-refraction-width);
+        --ui-corner: max(var(--ui-tooltip-radius), var(--ui-rim));
+        --ui-inner-radius: calc(var(--ui-corner) - var(--ui-rim));
+        --ui-inner-bottom: calc(100% + var(--neoverse-tooltip-arrow-offset) - var(--ui-rim));
+        /* At a clipped trigger the pointer may narrow all the way to zero. */
+        --ui-inner-base: max(
+          0px,
+          var(--ui-tooltip-base) - var(--ui-rim) * tan((90deg - var(--ui-tooltip-arrow-half-angle)) / 2)
+        );
+        --ui-inner-tip: max(
+          var(--ui-inner-bottom),
+          100% - var(--ui-rim) / max(0.01, sin(var(--ui-tooltip-arrow-half-angle)))
+        );
+        --ui-tip: clamp(var(--ui-corner), var(--ui-tooltip-arrow-left), 100% - var(--ui-corner));
+        inset: var(--ui-tooltip-rim-inset, 0 0 var(--neoverse-tooltip-arrow-offset));
+        clip-path: shape(
+          evenodd var(--ui-tooltip-outline),
+          move to var(--ui-corner) var(--ui-rim),
+          hline to calc(100% - var(--ui-corner)),
+          arc to calc(100% - var(--ui-rim)) var(--ui-corner) of var(--ui-inner-radius) cw,
+          vline to calc(var(--ui-inner-bottom) - var(--ui-inner-radius)),
+          arc to calc(100% - var(--ui-corner)) var(--ui-inner-bottom) of var(--ui-inner-radius) cw,
+          hline to calc(var(--ui-tip) + var(--ui-inner-base)),
+          line to var(--ui-tip) var(--ui-inner-tip),
+          line to calc(var(--ui-tip) - var(--ui-inner-base)) var(--ui-inner-bottom),
+          hline to var(--ui-corner),
+          arc to var(--ui-rim) calc(var(--ui-inner-bottom) - var(--ui-inner-radius)) of
+            var(--ui-inner-radius) cw,
+          vline to var(--ui-corner),
+          arc to var(--ui-corner) var(--ui-rim) of var(--ui-inner-radius) cw,
           close
         );
       }

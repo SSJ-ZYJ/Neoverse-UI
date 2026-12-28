@@ -291,7 +291,14 @@ for (const adapter of adapters) {
     await expect(toolbar.locator('..')).toHaveCSS('transition-duration', '0s');
     await expect(toolbar).toHaveCSS('transition-property', /opacity/);
     await expect(toolbar).toHaveCSS('background-color', /0\.68|68%/);
-    await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(/);
+    await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    const lift = await toolbar.evaluate((element) => {
+      const base = getComputedStyle(element).getPropertyValue(
+        '--neoverse-surface-glass-elevated-edge-opacity',
+      );
+      return Number(getComputedStyle(element, '::before').opacity) - Number(base);
+    });
+    expect(lift).toBeGreaterThan(0);
 
     async function sample(edge: 'start' | 'middle' | 'finish') {
       return image.evaluate((element, point) => {

@@ -225,6 +225,17 @@ test.describe('context menu', () => {
             await page.keyboard.press('End');
             await expect(column.getByRole('menuitemradio').last()).toBeFocused();
             await expect.poll(() => column.evaluate((menu) => menu.scrollTop)).toBeGreaterThan(0);
+            // Both native and document popovers keep the rim at the viewport edge,
+            // even when focus scrolls the last item into a short submenu.
+            await expect
+              .poll(() =>
+                column.evaluate((menu) => {
+                  const edge = getComputedStyle(menu, '::before');
+                  const [x, y] = edge.translate.split(' ').map(Number.parseFloat);
+                  return Math.abs((x || 0) - menu.scrollLeft) + Math.abs((y || 0) - menu.scrollTop);
+                }),
+              )
+              .toBeLessThan(0.5);
           }
           await page.keyboard.press('Escape');
           await expect(column).toBeHidden();

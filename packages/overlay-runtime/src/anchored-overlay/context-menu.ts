@@ -6,7 +6,7 @@ import {
   resolveOverlayViewportLayoutBounds,
 } from './positioning.js';
 import { openOverlayWithMotion } from './shared-motion.js';
-import { addOverlayCleanup, stopOverlayTracking } from './tracking.js';
+import { addOverlayCleanup, overlayScrollHandler, stopOverlayTracking } from './tracking.js';
 import type { AnchoredOverlayOptions } from './types.js';
 
 // Paint the column over the parent's rim, not just up to its edge.
@@ -71,12 +71,13 @@ export function showContextSubmenu(
   const size = new view.ResizeObserver(place);
   size.observe(panel);
   size.observe(submenu);
-  view.addEventListener('scroll', place, true);
+  const scroll = overlayScrollHandler(submenu, place);
+  view.addEventListener('scroll', scroll, true);
   view.addEventListener('resize', place);
   addOverlayCleanup(submenu, () => {
     position.disconnect();
     size.disconnect();
-    view.removeEventListener('scroll', place, true);
+    view.removeEventListener('scroll', scroll, true);
     view.removeEventListener('resize', place);
   });
 }

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { installDismiss } from './anchored-overlay/light-dismiss';
 import { positionAnchoredOverlay } from './anchored-overlay/positioning';
+import { overlayScrollHandler } from './anchored-overlay/tracking';
 import type { AnchoredOverlayOptions } from './anchored-overlay/types';
 
 function menuDocument() {
@@ -65,6 +66,30 @@ test('a zoomed menu flips above reserved chrome and releases the bounds when rem
   expect(values.get('--left')).toBe('184px');
   expect(values.get('--top')).toBe('204px');
   expect([...values.keys()].some((key) => key.startsWith('--neoverse-context-menu-'))).toBe(false);
+});
+
+test('a scrolling menu holds its edge still without measuring its anchor again', () => {
+  const { options, values } = menu(menuDocument());
+  const { overlay } = options;
+  const offset = '--neoverse-overlay-scroll-offset';
+  Object.assign(overlay, { scrollLeft: -4, scrollTop: 12.5 });
+  let placements = 0;
+  const scroll = overlayScrollHandler(overlay, () => {
+    placements += 1;
+  });
+  expect(values.get(offset)).toBe('-4px 12.5px');
+  const event = new Event('scroll');
+  Object.defineProperty(event, 'target', { value: overlay });
+  overlay.scrollTop = 64;
+  scroll(event);
+  expect(values.get(offset)).toBe('-4px 64px');
+  overlay.scrollTop = 0;
+  overlay.scrollLeft = 0;
+  scroll(event);
+  expect(values.get(offset)).toBe('');
+  expect(placements).toBe(0);
+  scroll(new Event('scroll'));
+  expect(placements).toBe(1);
 });
 
 test('a peer replaces only the context menu in its document without returning focus', () => {

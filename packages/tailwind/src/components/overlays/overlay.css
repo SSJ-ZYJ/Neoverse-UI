@@ -242,6 +242,16 @@
 
 @layer utilities {
   @scope (.material-scopes) {
+    .ui-overlay-panel:not(.ui-dialog).material-recipe-glass-elevated {
+      /* A nested panel starts a fresh scrollport, even inside a scrolled menu. */
+      --neoverse-overlay-scroll-offset: none;
+
+      &::before {
+        overflow-anchor: none;
+        translate: var(--neoverse-overlay-scroll-offset);
+      }
+    }
+
     /* Panel edges travel with the panel in both the native and fallback layers. */
     .ui-overlay-panel:is(
       .material-recipe-glass-subtle,

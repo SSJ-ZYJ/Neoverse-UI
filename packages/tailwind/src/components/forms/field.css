@@ -17,7 +17,8 @@
         --neoverse-material-glass-subtle-edge-refraction-softness
       );
       --neoverse-material-edge-refraction-opacity: var(
-        --neoverse-material-glass-subtle-edge-refraction-opacity
+        --neoverse-surface-glass-control-edge-opacity,
+        var(--neoverse-material-glass-subtle-edge-refraction-opacity)
       );
       --neoverse-material-edge-refraction-carrier: var(
         --neoverse-material-glass-subtle-edge-refraction-carrier

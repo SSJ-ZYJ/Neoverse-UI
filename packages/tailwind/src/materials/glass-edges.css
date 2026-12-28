@@ -28,6 +28,78 @@
   }
 
   @layer neoverse-material-mode {
+    @scope (.material-scopes) {
+      @media (forced-colors: none) and (not (prefers-reduced-transparency: reduce)) {
+        /* Boost short plates without changing their tint, width or body filter.
+           Ordinary primary buttons, reading plates and dialogs keep their curves. */
+        :is(
+          .ui-avatar,
+          .ui-tabs__list,
+          .ui-segmented-control,
+          .ui-control-surface,
+          .ui-tooltip-surface,
+          .ui-timeline__node,
+          .ui-step-flow__marker,
+          .ui-icon-button,
+          .ui-button--secondary
+        ).material-recipe-glass-subtle:not(:where(.ui-dock, .ui-button--ghost, [data-surface='none'])) {
+          --ui-control-edge-opacity: var(--neoverse-material-glass-subtle-edge-refraction-opacity);
+          --neoverse-material-edge-refraction-opacity: var(
+            --neoverse-surface-glass-control-edge-opacity,
+            var(--ui-control-edge-opacity)
+          );
+          --neoverse-material-edge-filter: var(
+            --neoverse-surface-glass-control-edge-filter,
+            var(--neoverse-material-glass-subtle-edge-filter)
+          );
+        }
+
+        :is(.ui-timeline__node, .ui-step-flow__marker).material-recipe-glass-subtle {
+          --ui-control-edge-opacity: var(
+            --neoverse-surface-glass-subtle-edge-opacity,
+            var(--neoverse-material-glass-subtle-edge-refraction-opacity)
+          );
+        }
+
+        :is(.ui-icon-button, .ui-button--secondary).material-recipe-glass-subtle {
+          --ui-control-edge-opacity: var(--neoverse-control-button-edge-refraction-opacity);
+        }
+
+        .ui-icon-button.material-recipe-glass-subtle:not(
+          .ui-button--secondary,
+          .ui-button--ghost,
+          [data-surface='none']
+        ) {
+          --neoverse-material-edge-refraction-opacity: var(
+            --neoverse-surface-glass-detail-edge-opacity,
+            var(--ui-control-edge-opacity)
+          );
+        }
+
+        /* The photo is above the avatar plate but below its local perimeter. */
+        .ui-avatar.material-recipe-glass-subtle::before {
+          z-index: 3;
+        }
+
+        :is(
+          .ui-overlay-panel:not(.ui-dialog),
+          .ui-image-preview__toolbar
+        ).material-recipe-glass-elevated {
+          --neoverse-material-edge-refraction-opacity: var(
+            --neoverse-surface-glass-control-edge-opacity,
+            var(
+              --neoverse-surface-glass-elevated-edge-opacity,
+              var(--neoverse-material-glass-elevated-edge-refraction-opacity)
+            )
+          );
+          --neoverse-material-edge-filter: var(
+            --neoverse-surface-glass-feedback-edge-filter,
+            var(--neoverse-material-glass-elevated-edge-filter)
+          );
+        }
+      }
+    }
+
     @scope (.material-glass-scope) {
       @media not (prefers-reduced-transparency: reduce) {
         @media (forced-colors: none) {
@@ -49,7 +121,8 @@
             .ui-input-editor,
             .ui-multiselect__field,
             .ui-date-picker__field,
-            .ui-input-group
+            .ui-input-group,
+            .ui-tabs__rail
           )::before,
           :is(
             .ui-data-table__page,
@@ -68,8 +141,12 @@
               linear-gradient(black, black);
             mask-clip: border-box, content-box;
             mask-composite: subtract;
-            -webkit-backdrop-filter: var(--neoverse-material-glass-subtle-edge-filter);
-            backdrop-filter: var(--neoverse-material-glass-subtle-edge-filter);
+            --ui-rim-filter: var(
+              --neoverse-surface-glass-control-edge-filter,
+              var(--neoverse-material-glass-subtle-edge-filter)
+            );
+            -webkit-backdrop-filter: var(--ui-rim-filter);
+            backdrop-filter: var(--ui-rim-filter);
           }
 
           /* Native inputs cannot host a pseudo-element. Only their editor owns a
@@ -81,7 +158,8 @@
             .ui-input-editor:has(> .ui-input),
             .ui-multiselect__field,
             .ui-date-picker__field,
-            .ui-input-group
+            .ui-input-group,
+            .ui-tabs__rail
           ) {
             &::before {
               content: '';
@@ -91,7 +169,10 @@
               pointer-events: none;
               border-radius: inherit;
               background: transparent;
-              opacity: var(--neoverse-material-glass-subtle-edge-refraction-opacity);
+              opacity: var(
+                --neoverse-surface-glass-control-edge-opacity,
+                var(--neoverse-material-glass-subtle-edge-refraction-opacity)
+              );
             }
 
             /* Native displacement reaches the browser top layer; the document
@@ -110,6 +191,23 @@
             )::before {
               display: none;
             }
+          }
+
+          /* The list can scroll horizontally; the rail never moves with its tabs. */
+          .ui-tabs__rail {
+            position: relative;
+
+            &::before {
+              z-index: 1;
+            }
+
+            &:has(> :is([data-neoverse-glass-edge-pass='css'], [data-neoverse-particle-capture]))::before {
+              display: block;
+            }
+          }
+
+          .ui-tabs__rail > .ui-tabs__list::before {
+            content: none;
           }
 
           /* A local pass can also start on the native element inside its shell. */
@@ -195,7 +293,10 @@
             pointer-events: none;
             border-radius: inherit;
             background-color: transparent;
-            opacity: var(--neoverse-material-glass-subtle-edge-refraction-opacity);
+            opacity: var(
+              --neoverse-surface-glass-detail-edge-opacity,
+              var(--neoverse-material-glass-subtle-edge-refraction-opacity)
+            );
           }
 
           /* Painted ancestors already supply the blur for internal parts. */

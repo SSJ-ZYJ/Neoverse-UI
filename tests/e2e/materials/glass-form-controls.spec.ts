@@ -105,26 +105,62 @@ async function expectUnclippedShadow(frame: Locator) {
   expect(shadow).not.toContain('inset');
 }
 
-async function expectEdgeRole(plate: Locator, tier: 'subtle' | 'elevated') {
+async function expectEdgeRole(plate: Locator, tier: 'subtle' | 'elevated', compactDark = false) {
   const edge = await plate.evaluate((element, tier) => {
     const style = getComputedStyle(element);
     const value = (suffix: string) =>
       Number.parseFloat(style.getPropertyValue(`--neoverse-material-edge-refraction-${suffix}`));
     return {
-      actual: [value('opacity'), value('chroma')],
-      expected: [
+      opacity: value('opacity'),
+      base:
         tier === 'elevated'
           ? Number.parseFloat(
               style.getPropertyValue('--neoverse-surface-glass-elevated-edge-opacity'),
             )
           : value('opacity-subtle'),
-        value(`chroma-${tier}`),
-      ],
+      chroma: value('chroma'),
+      tierChroma: value(`chroma-${tier}`),
+      width: value('width'),
+      tierWidth: value(`width-${tier}`),
     };
   }, tier);
-  expect(edge.expected.every(Number.isFinite)).toBe(true);
-  expect(edge.actual).toEqual(edge.expected);
+  expect(Object.values(edge).every(Number.isFinite)).toBe(true);
+  if (compactDark) expect(edge.opacity).toBeGreaterThan(edge.base);
+  else expect(edge.opacity).toBe(edge.base);
+  expect(edge.chroma).toBe(edge.tierChroma);
+  expect(edge.width).toBe(edge.tierWidth);
 }
+
+test('dark compact controls have one brighter local rim without lighting quiet actions', {
+  tag: ['@chromium-materials', '@desktop-baseline'],
+}, async ({ page }) => {
+  await disableWebGL(page);
+  await page.goto('/react-fixture?theme=dark&material=glass&lang=en&contract-fixtures=1');
+  const tabs = page.locator('[data-react-adapter="UiTabs"]');
+  for (const [plate, layer] of [
+    [tabs.locator('.ui-tabs__rail'), '::before'],
+    [page.locator('[data-react-adapter="UiSegmentedControl"]'), '::before'],
+    [page.locator('[data-react-adapter="UiAction"]'), '::after'],
+    [page.locator('[data-react-adapter="UiAvatar"]'), '::before'],
+    [page.locator('.ui-timeline__node').first(), '::before'],
+    [page.locator('.ui-step-flow__marker').first(), '::before'],
+    [page.locator('[data-react-adapter="UiBadge"]'), '::after'],
+    [page.locator('[data-react-adapter="UiNotice"]'), '::after'],
+  ] as const) {
+    await expectGlassRim(plate, layer);
+    const lift = await plate.evaluate((node, pseudo) => {
+      const base = getComputedStyle(node).getPropertyValue(
+        '--neoverse-material-edge-refraction-opacity-subtle',
+      );
+      return Number(getComputedStyle(node, pseudo).opacity) - Number(base);
+    }, layer);
+    expect(lift).toBeGreaterThan(0);
+  }
+  const list = tabs.locator('.ui-tabs__list');
+  expect(await list.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
+  const quiet = page.locator('[data-react-adapter="UiIconButton"]');
+  await expect(quiet).toHaveCSS('backdrop-filter', 'none');
+});
 
 test('dark Glass disclosure stands out on the canvas and transmits backdrop changes', {
   tag: '@desktop-baseline',
@@ -405,7 +441,7 @@ for (const theme of themes) {
     const choices = [choice, track, ...(await radios.all())];
     for (const plate of [...fields, ...choices]) {
       await expect(plate).not.toHaveCSS('box-shadow', /inset/);
-      await expectEdgeRole(plate, 'subtle');
+      await expectEdgeRole(plate, 'subtle', theme === 'dark');
     }
     for (const plate of choices) {
       await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
@@ -426,7 +462,7 @@ for (const theme of themes) {
     await select.click();
     const panel = page.locator('.ui-select__popover:visible');
     await expect(panel).toBeVisible();
-    await expectEdgeRole(panel, 'elevated');
+    await expectEdgeRole(panel, 'elevated', theme === 'dark');
     await page.keyboard.press('Escape');
 
     const native = checkbox.getByRole('checkbox');

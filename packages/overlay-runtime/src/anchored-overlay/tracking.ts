@@ -12,6 +12,24 @@ export function stopOverlayTracking(overlay: HTMLElement): void {
   if (!overlay.isConnected) pendingOverlayExit(overlay)?.();
 }
 
+/** Compensate a panel's own scroll without remeasuring its stationary trigger */
+export function overlayScrollHandler(overlay: HTMLElement, position: () => void) {
+  const sync = () => {
+    const { scrollLeft, scrollTop } = overlay;
+    // An empty CSSOM value releases the offset when the list returns to its origin.
+    overlay.style.setProperty(
+      '--neoverse-overlay-scroll-offset',
+      scrollLeft || scrollTop ? `${scrollLeft}px ${scrollTop}px` : '',
+    );
+  };
+  // Reopening a mounted list can restore a nonzero scroll position.
+  sync();
+  return (event: Event) => {
+    if (event.target === overlay) sync();
+    else position();
+  };
+}
+
 export function startOverlayTracking(options: AnchoredOverlayOptions): void {
   stopOverlayTracking(options.overlay);
   const view = options.overlay.ownerDocument.defaultView;
@@ -66,13 +84,14 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
     frame = view.requestAnimationFrame(track);
   };
   frame = view.requestAnimationFrame(track);
+  const scroll = options.tooltip ? update : overlayScrollHandler(options.overlay, update);
   view.addEventListener('resize', update);
-  view.addEventListener('scroll', update, true);
+  view.addEventListener('scroll', scroll, true);
   overlayCleanup.set(options.overlay, () => {
     view.cancelAnimationFrame(frame);
     size?.disconnect();
     view.removeEventListener('resize', update);
-    view.removeEventListener('scroll', update, true);
+    view.removeEventListener('scroll', scroll, true);
   });
 }
 

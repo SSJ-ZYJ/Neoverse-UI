@@ -418,6 +418,20 @@ diagnostic scenes. The short CI suite checks measurable edge regressions.
 Historical 0.2.0 color-reference matching and overall appearance still
 require manual rendering acceptance.
 
+### Compact Glass edges
+
+On a dark canvas, fields, secondary actions, group wells, avatars, markers,
+anchored panels and the image preview toolbar need more edge contrast than a
+reading surface. Small filled icons and local details such as badges, carousel
+controls and meter tracks use a gentler lift. Keep primary text buttons and
+Toast on their own curves. Do not brighten the fill, widen the rim or add an
+edge to a quiet action. Light mode keeps its existing tier and control strengths.
+
+The tooltip outline follows the pointer on either side without a line across
+its base. A top-layer tooltip needs its own local edge because the document
+canvas cannot reach it. Tabs and scrolling menus keep one stationary perimeter
+while their contents move. Scrolling the menu itself must not reposition it.
+
 ### Dark wide-surface baseline
 
 The `dark-canvas` probe in [Glass optics fixtures](../../tests/support/glass-optics.ts)
@@ -432,8 +446,9 @@ light mode; their absolute color and brightness need not match it.
 
 [The optical smoke cases](../../tests/optics/glass.spec.ts) own the fixture
 tolerances for both catches, the adjacent edge ends, edge continuity, and
-interior leakage, plus a dark compact primary button check keeping corner
-brightness restrained without losing the straight top edge. The dark neutral
+interior leakage. Dark fields and secondary buttons must keep visible sides
+and both catches, while compact primary buttons restrain corner brightness
+without losing the straight top edge. The dark neutral
 scene separately checks that both catches retain rather than oversaturate the
 backdrop's blue component. This baseline defines the rendering contract, not a
 golden screenshot; pixel appearance and interaction performance require remote

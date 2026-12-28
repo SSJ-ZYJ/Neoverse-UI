@@ -1,6 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, type TestInfo, test } from '@playwright/test';
 import {
-  attachOpticalFailure,
   installOpticsProbe,
   measureOptics,
   type OpticsMetrics,
@@ -8,6 +7,14 @@ import {
   opticsThemes,
   opticsTiers,
 } from '../support/glass-optics';
+
+async function attachOpticalFailure(
+  testInfo: TestInfo,
+  captures: { lit: Buffer; unlit: Buffer },
+): Promise<void> {
+  await testInfo.attach('optics-lit', { body: captures.lit, contentType: 'image/png' });
+  await testInfo.attach('optics-unlit', { body: captures.unlit, contentType: 'image/png' });
+}
 
 function expectContinuousRim({ contour }: OpticsMetrics) {
   for (const [corner, { maximumGap, largestStep, peak }] of Object.entries(contour)) {
@@ -178,33 +185,39 @@ test.describe('Aurora Glass optical diagnostics', () => {
     });
   }
 
-  for (const kind of ['dock', 'toast'] as const) {
+  for (const [kind, tier, minSide] of [
+    ['dock', 'elevated', 4],
+    ['toast', 'elevated', 4],
+    ['secondary-button', 'subtle', 3],
+    ['field', 'subtle', 3],
+  ] as const) {
     test(`a shallow dark Glass ${kind} keeps its fine edge on all sides @optics-smoke`, async ({
       page,
     }, testInfo) => {
-      const graphics = await installOpticsProbe(page, 'dark', 'elevated', 'dark-canvas', kind);
+      const graphics = await installOpticsProbe(page, 'dark', tier, 'dark-canvas', kind);
       const captures = await measureOptics(
         page,
         testInfo,
         'dark',
-        'elevated',
+        tier,
         'dark-canvas',
         graphics,
         kind,
       );
       try {
-        expect(captures.metrics.bodyFilter).toContain('blur(18px)');
+        if (tier === 'elevated') expect(captures.metrics.bodyFilter).toContain('blur(18px)');
         expectContinuousRim(captures.metrics);
         for (const [side, edge] of Object.entries(captures.metrics.sides)) {
-          expect(edge.p10, side).toBeGreaterThanOrEqual(4);
+          expect(edge.p10, side).toBeGreaterThanOrEqual(minSide);
           expect(edge.widthP90, side).toBeLessThanOrEqual(6);
+          if (tier === 'subtle') expect(edge.maximumGap, side).toBeLessThanOrEqual(6);
         }
-        if (kind === 'toast') {
+        if (kind !== 'dock') {
           const { corners, cornerPeakLift } = captures.metrics;
           const quiet = Math.max(corners.upperRight, corners.lowerLeft);
           for (const corner of ['upperLeft', 'lowerRight'] as const) {
             expect(corners[corner], corner).toBeGreaterThan(quiet);
-            expect(cornerPeakLift[corner], corner).toBeGreaterThanOrEqual(7);
+            expect(cornerPeakLift[corner], corner).toBeGreaterThanOrEqual(kind === 'toast' ? 7 : 5);
           }
         }
         expect(captures.metrics.interior.p95).toBeLessThanOrEqual(3);

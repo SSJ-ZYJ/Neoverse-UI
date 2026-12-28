@@ -11,6 +11,38 @@ import {
 import { expectGlassRim, observeGlassMasks } from '../../support/material';
 import { usesDrawers } from '../../support/playground';
 
+for (const adapter of adapters) {
+  for (const layer of ['popover', 'document']) {
+    test(`${adapter.name}: the dark ${layer} tooltip has a single contour around its pointer`, {
+      tag: ['@chromium-materials', '@desktop-baseline'],
+    }, async ({ page }) => {
+      if (layer === 'document') await disablePopoverApi(page);
+      await page.goto(adapter.url('dark', 'status-feedback'));
+      const trigger = page.locator('[data-contract-tooltip-trigger="export"]');
+      await trigger.scrollIntoViewIfNeeded();
+      await trigger.focus();
+      const tooltip = page.locator('[data-neoverse-anchored-tooltip]');
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toHaveCSS('backdrop-filter', 'none');
+      const body = await tooltip.evaluate((el) => getComputedStyle(el, '::before').backdropFilter);
+      expect(body).toContain('blur(12px)');
+      const label = tooltip.locator('.ui-tooltip-surface__content');
+      const rim = await label.evaluate((el) => {
+        const { backdropFilter, content, clipPath, maskImage, opacity } = getComputedStyle(
+          el,
+          '::before',
+        );
+        return { backdropFilter, content, clipPath, maskImage, opacity };
+      });
+      expect(rim.backdropFilter).toContain('brightness(');
+      expect(rim.content).not.toBe('none');
+      expect(rim.clipPath).toContain('evenodd');
+      expect(rim.maskImage).toContain('linear-gradient');
+      expect(Number(rim.opacity)).toBeGreaterThan(0);
+    });
+  }
+}
+
 test.describe('modal dialogs', () => {
   test('a Light Glass dialog stops sampling the dimmed shell without moving its actions', async ({
     page,

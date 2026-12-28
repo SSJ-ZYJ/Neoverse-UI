@@ -27,12 +27,14 @@ const backgrounds = {
   warm: 'linear-gradient(125deg, rgb(171 86 53), rgb(235 177 115))',
 };
 
-export type OpticsProbeKind = 'surface' | 'primary-button' | 'dock' | 'toast';
+type ButtonProbe = 'primary-button' | 'secondary-button';
+export type OpticsProbeKind = 'surface' | ButtonProbe | 'field' | 'dock' | 'toast';
 
 const probe = { left: 224, top: 208, width: 320, height: 180, radius: 24 };
 const padding = 12;
 const probeFor = (backdrop: OpticsBackdrop, kind: OpticsProbeKind = 'surface') => {
-  if (kind === 'primary-button') return { left: 224, top: 208, width: 140, height: 36, radius: 10 };
+  if (kind.endsWith('-button')) return { ...probe, width: 140, height: 36, radius: 10 };
+  if (kind === 'field') return { ...probe, width: 260, height: 40, radius: 10 };
   if (kind === 'dock') return { ...probe, width: 390, height: 50, radius: 15 };
   if (kind === 'toast') return { ...probe, width: 172, height: 36, radius: 18 };
   if (backdrop === 'terminal-pale') return { ...probe, width: 640, height: 384, radius: 20 };
@@ -84,7 +86,7 @@ export async function installOpticsProbe(
   });
   await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
   await page.evaluate(
-    ({ surfaceTier, background, position, componentSurface, probeKind }) => {
+    ({ surfaceTier, background, position, componentSurface, probeKind, button }) => {
       const app = document.querySelector<HTMLElement>('#app');
       if (app) app.style.display = 'none';
       for (const previous of document.querySelectorAll(
@@ -102,16 +104,21 @@ export async function installOpticsProbe(
         background,
         pointerEvents: 'none',
       });
-      const surface = document.createElement(probeKind === 'primary-button' ? 'button' : 'div');
+      const tag = button ? 'button' : probeKind === 'field' ? 'input' : 'div';
+      const surface = document.createElement(tag);
       surface.dataset.neoverseOpticsProbe = '';
       const component = {
         'primary-button': 'ui-button ui-button--primary',
+        'secondary-button': 'ui-button ui-button--secondary',
+        field: 'ui-input',
         dock: 'ui-control-surface ui-dock',
         toast: 'ui-toast__surface',
         surface: componentSurface ? 'ui-surface' : '',
       }[probeKind];
-      surface.className = [component, `material-glass-${surfaceTier}`].filter(Boolean).join(' ');
-      if (probeKind === 'primary-button') {
+      const material =
+        probeKind === 'field' ? 'material-role-field' : `material-glass-${surfaceTier}`;
+      surface.className = [component, material].filter(Boolean).join(' ');
+      if (button) {
         surface.setAttribute('type', 'button');
         surface.textContent = 'Run example';
       }
@@ -134,6 +141,7 @@ export async function installOpticsProbe(
       componentSurface:
         backdrop === 'pastel' || backdrop === 'terminal-pale' || backdrop === 'dark-canvas',
       probeKind: kind,
+      button: kind.endsWith('-button'),
     },
   );
 
@@ -174,7 +182,7 @@ export async function installOpticsProbe(
     );
   }
   const expectedBlur = { subtle: 12, elevated: 18, immersive: 24 }[tier];
-  const buttonBlurScale = kind === 'primary-button' && theme === 'dark' ? 0.5 : 1;
+  const buttonBlurScale = kind.endsWith('-button') && theme === 'dark' ? 0.5 : 1;
   expect(graphics.bodyFilter).toContain(`blur(${expectedBlur * buttonBlurScale}px)`);
 
   // Flush the mutation-triggered edge render; no arbitrary millisecond sleeps.
@@ -487,12 +495,4 @@ export async function measureOptics(
     JSON.stringify(metrics, null, 2),
   );
   return { metrics, lit, unlit };
-}
-
-export async function attachOpticalFailure(
-  testInfo: TestInfo,
-  captures: { lit: Buffer; unlit: Buffer },
-): Promise<void> {
-  await testInfo.attach('optics-lit', { body: captures.lit, contentType: 'image/png' });
-  await testInfo.attach('optics-unlit', { body: captures.unlit, contentType: 'image/png' });
 }
