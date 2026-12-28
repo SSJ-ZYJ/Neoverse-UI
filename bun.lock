@@ -90,6 +90,9 @@
     "packages/tailwind": {
       "name": "@neoverse-ui/tailwind",
       "version": "0.6.0",
+      "bin": {
+        "neoverse-ui-boundary": "./dist/check-ui-boundary.js",
+      },
       "dependencies": {
         "@neoverse-ui/motion": "^0.5.0",
         "@neoverse-ui/tokens": "^0.6.0",

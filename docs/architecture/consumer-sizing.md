@@ -149,7 +149,7 @@ export default defineConfig(({ command, isPreview }) => {
 
 ## 消费端边界检查
 
-在消费项目根目录执行 `bun ../Neoverse-UI/scripts/gates/check-ui-boundary.ts`，或在 UI 仓库执行 `bun run check:ui-boundary --consumer ../Neoverse`。默认扫描 `app`，没有该目录时扫描 `src`；可用 `--source` 指定源码目录。检查结果包含文件、行号和规则名，覆盖已移除的接口、材质实现细节、自定义模糊、骨架样式及控件内部覆盖。
+将 `@neoverse-ui/tailwind` 作为直接依赖，在消费项目根目录执行 `bun run neoverse-ui-boundary`。命令随锁文件安装，无需检出 UI 仓库。在 UI 仓库调试规则时执行 `bun run check:ui-boundary --consumer ../Neoverse`。默认扫描 `app`，没有该目录时扫描 `src`；可用 `--source` 指定源码目录。检查结果包含文件、行号和规则名，覆盖已移除的接口、材质实现细节、自定义模糊、骨架样式及控件内部覆盖。
 
 命令从消费项目解析 `@neoverse-ui/tailwind/index.css`，使用该项目的 Nuxt 生产 PostCSS 插件顺序检查 Disclosure 正向特性查询。非 Nuxt 项目需安装 PostCSS 和 Autoprefixer。`--css` 可选择待验收的构建产物；`--source-only` 仅检查源码，不验证样式。路径均相对于消费项目。
 

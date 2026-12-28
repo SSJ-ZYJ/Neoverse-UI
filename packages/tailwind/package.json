@@ -17,8 +17,12 @@
     "dist/index.css",
     "dist/theme.css",
     "dist/components.css",
-    "dist/prose.css"
+    "dist/prose.css",
+    "dist/check-ui-boundary.js"
   ],
+  "bin": {
+    "neoverse-ui-boundary": "./dist/check-ui-boundary.js"
+  },
   "exports": {
     ".": "./dist/index.css",
     "./index.css": "./dist/index.css",
@@ -30,7 +34,7 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "rm -rf dist && bun run build:theme && tailwindcss -i ./src/consumer.css -o ./dist/index.css --minify && tailwindcss -i ./src/index.css -o ./dist/playground.css --minify",
+    "build": "rm -rf dist && bun run build:theme && bun build ../../scripts/gates/check-ui-boundary.ts --target bun --outfile ./dist/check-ui-boundary.js && tailwindcss -i ./src/consumer.css -o ./dist/index.css --minify && tailwindcss -i ./src/index.css -o ./dist/playground.css --minify",
     "build:theme": "bun ./scripts/copy-theme.ts",
     "dev": "bun run build:theme && tailwindcss -i ./src/index.css -o ./dist/playground.css --watch",
     "test": "bun run --filter @neoverse-ui/tokens build && bun run --filter @neoverse-ui/motion build && bun run build:theme && tailwindcss -i ./src/contract.css -o ./dist/contract.css --minify && bun ./scripts/assert-contract.ts && bun test src"

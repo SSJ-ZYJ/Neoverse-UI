@@ -10,6 +10,17 @@
 | Use semantic utilities in your own Tailwind CSS 4 build | Compile `@neoverse-ui/tailwind/theme.css` as shown below **instead of** loading `index.css`. |
 | Style article content only | `@neoverse-ui/tailwind/prose.css` targets `.neoverse-prose`. |
 
+## Check consumer code and CSS
+
+With `@neoverse-ui/tailwind` installed directly, run the local command from the application root. No checkout of Neoverse UI is required.
+
+```sh
+bun run neoverse-ui-boundary
+bun run neoverse-ui-boundary --source-only
+```
+
+The command scans `app` or `src` and reports the file, line and rule for each violation. The full check also verifies that the positive Disclosure feature query survives the application's production Nuxt PostCSS plugins. Without Nuxt, install PostCSS and Autoprefixer. Use `--source` to select another directory or `--css` to check a built stylesheet instead of the package's `index.css`.
+
 ## Tailwind CSS 4
 
 If your application already builds Tailwind CSS 4, add the theme package as a direct dependency alongside your framework adapter:

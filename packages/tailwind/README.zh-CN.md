@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/tailwind/README.md -->
-<!-- Source-SHA256: e7dc0f633e570ede04ca001c116d705adb813b5f7dcf788fe5fd2b2906838b34 -->
+<!-- Source-SHA256: e516b5f905143a35ae48469a8ba69bd8beb1715b7d6a1d942e88417a5af32870 -->
 
 ## 选择样式入口
 
@@ -12,6 +12,17 @@
 | 使用 Vue 或 React 组件，不自行编译 Tailwind | 引入一次 [Vue](../vue/README.zh-CN.md) 或 [React](../react/README.zh-CN.md) 的 `index.css`。两者都加载编译好的 `@neoverse-ui/tailwind/index.css`。 |
 | 在已有的 Tailwind CSS 4 项目中使用语义工具类 | 按下文编译 `@neoverse-ui/tailwind/theme.css`，**不要再引入 `index.css`**。 |
 | 只需要文章排版 | 使用 `@neoverse-ui/tailwind/prose.css`，给正文容器添加 `.neoverse-prose`。 |
+
+## 检查消费项目源码和样式
+
+将 `@neoverse-ui/tailwind` 作为直接依赖，在消费项目根目录运行以下命令，无需检出 Neoverse-UI 仓库。
+
+```sh
+bun run neoverse-ui-boundary
+bun run neoverse-ui-boundary --source-only
+```
+
+命令扫描 `app` 或 `src`，逐条报告违规文件、行号和规则名。完整检查还会验证 Disclosure 正向特性查询能否在 Nuxt 生产环境的 PostCSS 处理后保留。非 Nuxt 项目需安装 PostCSS 和 Autoprefixer。使用 `--source` 指定其他源码目录，或用 `--css` 指定构建后的样式表来替代包内的 `index.css`。
 
 ## Tailwind CSS 4
 

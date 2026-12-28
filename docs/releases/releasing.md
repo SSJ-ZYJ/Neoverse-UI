@@ -110,6 +110,9 @@ Registry packages at 0.3.1 or later must expose React parity, Vue `UiTerminalEch
 the React terminal header type, Glass material names and the new token-map entries.
 Tokens 0.4.0 and later additionally validate the three-material catalog and
 public surface selection.
+After Tailwind 0.6.0, the clean consumer also runs the installed `neoverse-ui-boundary`
+command. After Glass Runtime 0.4.0, the installed fragment shader must match the
+release source used for optical acceptance.
 Published 0.3.0 packages retain their older API baseline. Local tarballs always
 exercise the new assertions, including before manifest versioning. Both modes
 run the native Node, CSS, and TypeScript checks above. Published mode also
