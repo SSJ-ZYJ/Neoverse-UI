@@ -48,7 +48,7 @@ function removePreview() {
         type="button"
         surface="none"
         variant="ghost"
-        class="relative block h-auto min-h-0 w-full cursor-zoom-in overflow-hidden rounded-control p-0"
+        class="h-auto min-h-0 w-full cursor-zoom-in rounded-card border-0 p-0"
         :aria-label="props.triggerLabel"
         data-contract-image-preview-trigger
         @click="openPreview"
@@ -57,7 +57,7 @@ function removePreview() {
           ref="thumb"
           :src="props.preview.src"
           alt=""
-          class="block aspect-video w-full object-cover"
+          class="block aspect-video w-full rounded-card object-cover"
         >
       </UiButton>
     </UiSurface>

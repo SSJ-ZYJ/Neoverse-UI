@@ -11,19 +11,15 @@
     margin: 0;
     padding: 0;
     border: 0;
-    /* A flying zoomed image may extend outside the stage, but must not
-       introduce dialog scrollbars or shift the destination geometry. */
+    /* Clip zoom and thumbnail flights only at the viewport edge. */
     overflow: hidden;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    background: var(--neoverse-image-preview-scrim);
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    background: transparent;
     color: var(--neoverse-image-preview-caption-foreground);
-    opacity: 0;
-    transition: opacity var(--neoverse-image-preview-presence-timing);
   }
 
   .ui-image-preview::backdrop {
-    /* The full-viewport dialog paints the scrim so it fades with the content. */
+    /* The scrim inside the dialog owns the fade. */
     background: transparent;
     pointer-events: none;
   }
@@ -35,7 +31,6 @@
   .ui-image-preview[open]:not([data-neoverse-closing]) {
     --neoverse-image-preview-presence-timing: var(--neoverse-motion-enter-duration)
       var(--neoverse-motion-enter-easing);
-    opacity: 1;
   }
 
   .ui-image-preview:not([open]) {
@@ -43,60 +38,10 @@
   }
 
   .ui-image-preview__scrim {
-    display: none;
-  }
-
-  .ui-image-preview[open][data-neoverse-image-preview-shared] {
-    --neoverse-image-preview-presence-timing: var(--neoverse-motion-spatial-duration)
-      var(--neoverse-motion-spatial-easing);
-    background: transparent;
-    opacity: 1;
-    transition: none;
-
-    .ui-image-preview__image {
-      scale: 1;
-    }
-
-    .ui-image-preview__scrim {
-      display: block;
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: var(--neoverse-image-preview-scrim);
-    }
-
-    .ui-image-preview__footer {
-      position: relative;
-    }
-
-    :is(.ui-image-preview__scrim, .ui-image-preview__footer) {
-      opacity: 1;
-      transition: opacity var(--neoverse-image-preview-presence-timing);
-    }
-
-    &[data-neoverse-closing] :is(.ui-image-preview__scrim, .ui-image-preview__footer) {
-      opacity: 0;
-    }
-
-    @starting-style {
-      :is(.ui-image-preview__scrim, .ui-image-preview__footer) {
-        opacity: 0;
-      }
-    }
-  }
-
-  .ui-image-preview[data-neoverse-image-preview-moving] .ui-image-preview__stage {
-    overflow: visible;
-  }
-
-  /* Only the return flight may cross above the fading toolbar. */
-  .ui-image-preview[data-neoverse-image-preview-moving][data-neoverse-closing]
-    .ui-image-preview__stage {
-    z-index: 1;
-  }
-
-  .ui-image-preview[data-neoverse-image-preview-moving] .ui-image-preview__image {
-    transition: none;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: var(--neoverse-image-preview-scrim);
   }
 
   img[data-neoverse-image-preview-origin] {
@@ -107,9 +52,7 @@
     position: relative;
     display: grid;
     place-items: center;
-    min-inline-size: 0;
-    min-block-size: 0;
-    overflow: hidden;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     padding: var(--neoverse-image-preview-stage-padding);
     touch-action: none;
     cursor: zoom-out;
@@ -117,18 +60,6 @@
 
   .ui-image-preview__image {
     cursor: grab;
-  }
-
-  .ui-image-preview__stage[data-dragging],
-  .ui-image-preview__stage[data-dragging] .ui-image-preview__image {
-    cursor: grabbing;
-  }
-
-  .ui-image-preview__stage:is([data-dragging], [data-pinching]) {
-    --neoverse-image-preview-zoom-duration: 0s;
-  }
-
-  .ui-image-preview__image {
     max-inline-size: 100%;
     max-block-size: 100%;
     border-radius: var(--neoverse-image-preview-radius);
@@ -145,12 +76,53 @@
       scale var(--neoverse-image-preview-presence-timing);
   }
 
-  .ui-image-preview[open]:not([data-neoverse-closing]) .ui-image-preview__image {
+  .ui-image-preview__stage[data-dragging],
+  .ui-image-preview__stage[data-dragging] .ui-image-preview__image {
+    cursor: grabbing;
+  }
+
+  .ui-image-preview__stage:is([data-dragging], [data-pinching]) {
+    --neoverse-image-preview-zoom-duration: 0s;
+  }
+
+  .ui-image-preview[data-neoverse-image-preview-moving] .ui-image-preview__image {
+    transition: none;
+  }
+
+  .ui-image-preview[open][data-neoverse-image-preview-shared] {
+    --neoverse-image-preview-presence-timing: var(--neoverse-motion-spatial-duration)
+      var(--neoverse-motion-spatial-easing);
+  }
+
+  .ui-image-preview[open]:is([data-neoverse-image-preview-shared], :not([data-neoverse-closing]))
+    .ui-image-preview__image {
     scale: 1;
   }
 
+  /* Fading a toolbar ancestor isolates its backdrop until the last frame. */
+  .ui-image-preview__scrim,
+  .ui-image-preview__caption,
+  .ui-image-preview:not([data-neoverse-image-preview-shared]) .ui-image-preview__stage {
+    transition: opacity var(--neoverse-image-preview-presence-timing);
+  }
+
+  /* Only the return flight may cross above the fading toolbar. */
+  .ui-image-preview[data-neoverse-image-preview-moving][data-neoverse-closing]
+    .ui-image-preview__stage {
+    z-index: 1;
+  }
+
+  .ui-image-preview[data-neoverse-closing]
+    :is(.ui-image-preview__scrim, .ui-image-preview__toolbar, .ui-image-preview__caption),
+  .ui-image-preview[data-neoverse-closing]:not([data-neoverse-image-preview-shared])
+    .ui-image-preview__stage {
+    opacity: 0;
+  }
+
   @starting-style {
-    .ui-image-preview[open]:not([data-neoverse-closing], [data-neoverse-image-preview-shared]) {
+    .ui-image-preview[open]
+      :is(.ui-image-preview__scrim, .ui-image-preview__toolbar, .ui-image-preview__caption),
+    .ui-image-preview[open]:not([data-neoverse-image-preview-shared]) .ui-image-preview__stage {
       opacity: 0;
     }
 
@@ -161,13 +133,17 @@
   }
 
   .ui-image-preview__footer {
+    position: absolute;
+    inset-inline: 0;
+    bottom: max(var(--neoverse-space-3), env(safe-area-inset-bottom));
     display: grid;
     justify-items: center;
     gap: var(--neoverse-space-2);
-    padding-block: var(--neoverse-space-3);
+    pointer-events: none;
   }
 
   .ui-image-preview .ui-image-preview__toolbar {
+    pointer-events: auto;
     display: flex;
     align-items: center;
     gap: var(--neoverse-image-preview-toolbar-gap);
@@ -221,6 +197,9 @@
 
   @media (prefers-reduced-motion: reduce) {
     .ui-image-preview,
+    .ui-image-preview__scrim,
+    .ui-image-preview__caption,
+    .ui-image-preview:not([data-neoverse-image-preview-shared]) .ui-image-preview__stage,
     .ui-image-preview__image,
     .ui-image-preview__button,
     .ui-image-preview__glyph {
@@ -256,11 +235,10 @@
 
   @media (forced-colors: active) {
     .ui-image-preview {
-      background: Canvas;
       color: CanvasText;
     }
 
-    .ui-image-preview[open][data-neoverse-image-preview-shared] .ui-image-preview__scrim {
+    .ui-image-preview__scrim {
       background: Canvas;
     }
 
@@ -281,6 +259,14 @@
 @layer utilities {
   /* Keep the sampled Glass plane and tint it using the active theme. */
   .ui-image-preview .ui-image-preview__toolbar[data-surface='glass-elevated'] {
+    transition:
+      opacity var(--neoverse-image-preview-presence-timing),
+      var(--neoverse-material-transition);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+
     --neoverse-material-background: var(--neoverse-image-preview-toolbar-background);
     --neoverse-material-background-fallback: var(--neoverse-material-glass-base-tint);
     --neoverse-material-tier-shadow: var(--neoverse-overlay-shadow);

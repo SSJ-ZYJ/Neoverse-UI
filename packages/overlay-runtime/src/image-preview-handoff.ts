@@ -228,6 +228,7 @@ export function createImagePreviewHandoff() {
     open: boolean,
   ): (() => void) | undefined {
     if (!open && !dialog.open) return;
+    const scrim = dialog.querySelector<HTMLElement>('[data-neoverse-image-preview-scrim]');
     const opening = !dialog.open;
     const fresh = open && (opening || currentImage !== image);
     if (fresh) {
@@ -236,10 +237,9 @@ export function createImagePreviewHandoff() {
     } else if (!open && cancelLoad) {
       // Never expose a late photo in the middle of a return that has no image to animate.
       cancelLoad();
-      return closeModalWithMotion(dialog, dialog, undefined, clear);
+      return closeModalWithMotion(dialog, scrim ?? dialog, undefined, clear);
     }
     const view = dialog.ownerDocument.defaultView;
-    const scrim = dialog.querySelector<HTMLElement>('[data-neoverse-image-preview-scrim]');
     const stage = image.parentElement;
 
     const motion =
@@ -311,7 +311,7 @@ export function createImagePreviewHandoff() {
         clearFlight();
         return;
       }
-      return closeModalWithMotion(dialog, source && scrim ? scrim : dialog, undefined, clear);
+      return closeModalWithMotion(dialog, scrim ?? dialog, undefined, clear);
     }
 
     currentImage = image;
@@ -338,7 +338,7 @@ export function createImagePreviewHandoff() {
     image.style.setProperty('transform', transform, priority);
     if (!isVisibleRect(base) || !isVisibleRect(painted)) {
       clearFlight();
-      if (!open) return closeModalWithMotion(dialog, dialog, undefined, clear);
+      if (!open) return closeModalWithMotion(dialog, scrim ?? dialog, undefined, clear);
       return;
     }
     const photo = previewFrame(base, target.box, target.clip, target.radii);
@@ -357,7 +357,7 @@ export function createImagePreviewHandoff() {
     const duration = Number.parseFloat(durationValue) * (durationValue.endsWith('ms') ? 1 : 1000);
     if (!Number.isFinite(duration) || duration <= 1) {
       clearFlight();
-      if (!open) return closeModalWithMotion(dialog, dialog, undefined, clear);
+      if (!open) return closeModalWithMotion(dialog, scrim ?? dialog, undefined, clear);
       return;
     }
     source?.setAttribute(originAttribute, '');

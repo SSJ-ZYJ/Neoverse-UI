@@ -202,7 +202,9 @@ replacing the image, or unmounting invalidates the pending measurement. The
 native dialog occludes background Glass edges through the return transition;
 no caller-supplied occlusion marker is needed.
 
-The background document stays locked to its scroll position until the native dialog closes, including while the photo returns to the thumbnail. Scrolling over the stage still zooms the photo.
+The image is centered in the full viewport. The toolbar and caption float over the image, so a zoomed photo can extend to the bottom edge. Drag or scroll beside the toolbar to pan or zoom.
+
+The background document stays locked to its scroll position until the native dialog closes, including while the photo returns to the thumbnail.
 
 `UiImagePreview` uses a native modal dialog. Pass the rendered thumbnail element as `origin` to move the live preview image between the thumbnail and the modal in both directions, retaining the thumbnail crop at the handoff. The scrim and theme-aware Glass toolbar fade separately from the moving image. The toolbar uses the active theme's tint, foreground and control feedback without adding a second scrim. Click empty canvas to dismiss; image presses and drag gestures do not dismiss. With no visible thumbnail the preview keeps a centered fade and scale. Zoom steps from the toolbar, keyboard, wheel, and double click ease between scales; dragging and pinching track the pointer without easing. Enabled toolbar buttons show press feedback without changing their hit area. Reduced motion removes the transitions and press scaling but keeps the pressed color.
 

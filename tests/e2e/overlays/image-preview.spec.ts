@@ -183,7 +183,7 @@ for (const adapter of adapters) {
       const effects: string[] = [];
       element.addEventListener('transitionstart', (event) => {
         if (!(event instanceof TransitionEvent)) return;
-        if (event.target === element && event.propertyName === 'opacity') {
+        if (event.target === toolbar && event.propertyName === 'opacity') {
           effects.push('fade in');
         } else if (event.target instanceof HTMLImageElement) {
           if (event.propertyName === 'scale') effects.push('scale in');
@@ -191,10 +191,11 @@ for (const adapter of adapters) {
         }
       });
       const image = element.querySelector('img');
+      const toolbar = element.querySelector('.ui-image-preview__toolbar');
       new MutationObserver(() => {
         if (!element.matches(':modal[data-neoverse-closing]')) return;
         for (const [target, property, effect] of [
-          [element, 'opacity', 'fade out'],
+          [toolbar, 'opacity', 'fade out'],
           [image, 'scale', 'scale out'],
         ] as const) {
           const transitioning = target
@@ -211,7 +212,7 @@ for (const adapter of adapters) {
 
     await trigger.press('Enter');
     await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveCSS('opacity', '1');
+    await expect(dialog.locator('.ui-image-preview__toolbar')).toHaveCSS('opacity', '1');
     await expect(image).toHaveCSS('scale', '1');
     expect(await transitions.jsonValue()).toEqual(expect.arrayContaining(['fade in', 'scale in']));
 
@@ -252,6 +253,10 @@ for (const adapter of adapters) {
       'no-preference',
     );
     const origin = trigger.locator('img');
+    const card = page.locator('[data-contract-image-preview-card]');
+    const radius = await card.evaluate((node) => getComputedStyle(node).borderRadius);
+    await expect(origin).toHaveCSS('border-radius', radius);
+    expect(await origin.boundingBox()).toEqual(await trigger.boundingBox());
     await expect(dialog).not.toHaveAttribute(occluder, 'topmost');
     const measured = await origin.evaluateHandle((element) => {
       const result: { opening?: DOMRect; closing?: DOMRect; origin: Element } = {
@@ -283,6 +288,8 @@ for (const adapter of adapters) {
     const toolbar = dialog.locator('.ui-image-preview__toolbar');
     await expect(origin).toHaveCSS('opacity', '0');
     await expect(dialog).toHaveCSS('opacity', '1');
+    await expect(toolbar.locator('..')).toHaveCSS('transition-duration', '0s');
+    await expect(toolbar).toHaveCSS('transition-property', /opacity/);
     await expect(toolbar).toHaveCSS('background-color', /0\.68|68%/);
     await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(/);
 
@@ -486,6 +493,33 @@ for (const adapter of adapters) {
     await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(/);
   });
 
+  test(`${adapter.name}: a zoomed photo reaches the bottom edge and can be dragged beside the toolbar`, async ({
+    page,
+    hasTouch,
+  }) => {
+    const { trigger, dialog, image } = await imagePreview(page, url, 'reduce');
+    await trigger.press('Enter');
+    const stage = dialog.getByRole('application');
+    expect(await stage.boundingBox()).toEqual(await dialog.boundingBox());
+    for (let i = 0; i < 6; i++) await page.keyboard.press('+');
+    // Bring the landscape photo down to the bottom even on a portrait screen.
+    await page.keyboard.press('Shift+ArrowDown');
+    await page.keyboard.press('Shift+ArrowDown');
+    const toolbar = await dialog.locator('.ui-image-preview__toolbar').boundingBox();
+    if (!toolbar) throw new Error('The toolbar must be visible above the photo');
+    const x = toolbar.x - 24;
+    const y = toolbar.y + toolbar.height / 2;
+    const hit = await image.evaluate((el) => document.elementFromPoint(32, innerHeight - 2) === el);
+    expect(hit).toBe(true);
+    const top = await image.evaluate((img) => img.getBoundingClientRect().top);
+    await withPointerDrag(page, hasTouch, async (drag) => {
+      await drag.start({ x, y });
+      await drag.move({ x, y: y - 60 });
+      await drag.end();
+    });
+    await expect.poll(async () => (await image.boundingBox())?.y).toBeCloseTo(top - 60, 0);
+  });
+
   test(`${adapter.name}: reset restores the original scale, and tapping outside the image dismisses the preview`, async ({
     page,
   }) => {
@@ -508,23 +542,7 @@ for (const adapter of adapters) {
 
     await dialog.getByRole('button', { name: 'Reset zoom' }).click();
     await expect(image).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
-    await zoom.click();
-    await expect(image).toHaveCSS('transform', 'matrix(1.5, 0, 0, 1.5, 0, 0)');
-    const empty = await dialog.evaluate((element) => {
-      for (const canvas of element.querySelectorAll(
-        '.ui-image-preview__stage, .ui-image-preview__footer',
-      )) {
-        const bounds = canvas.getBoundingClientRect();
-        for (const y of [bounds.top + 2, bounds.bottom - 2]) {
-          for (const x of [bounds.left + 2, bounds.right - 2]) {
-            if (document.elementFromPoint(x, y) === canvas) return { x, y };
-          }
-        }
-      }
-      return null;
-    });
-    if (!empty) throw new Error('The preview must have an empty canvas around its image');
-    await page.mouse.click(empty.x, empty.y);
+    await dialog.getByRole('application').click({ position: { x: 2, y: 2 } });
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
   });

@@ -117,7 +117,7 @@ export default function ReadingSection() {
             type="button"
             surface="none"
             variant="ghost"
-            className="relative block h-auto min-h-0 w-full cursor-zoom-in overflow-hidden rounded-control p-0"
+            className="h-auto min-h-0 w-full cursor-zoom-in rounded-card border-0 p-0"
             aria-label="Open image preview"
             data-contract-image-preview-trigger
             onClick={() => {
@@ -129,7 +129,7 @@ export default function ReadingSection() {
               ref={setThumbnail}
               src={sampleImage}
               alt=""
-              className="block aspect-video w-full object-cover"
+              className="block aspect-video w-full rounded-card object-cover"
             />
           </UiButton>
         </UiSurface>
