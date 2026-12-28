@@ -315,8 +315,12 @@
       @supports (mask-composite: subtract) and
         ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) and
         (background-color: color-mix(in srgb, white 50%, transparent)) {
-        @media not (prefers-reduced-transparency: reduce) {
-          box-shadow: var(--neoverse-material-bloom), var(--neoverse-material-shadow);
+        box-shadow: var(--neoverse-material-bloom), var(--neoverse-material-shadow);
+
+        @media (prefers-reduced-transparency: reduce) {
+          box-shadow:
+            var(--neoverse-material-edge-highlight), var(--neoverse-material-bloom),
+            var(--neoverse-material-shadow);
         }
       }
     }

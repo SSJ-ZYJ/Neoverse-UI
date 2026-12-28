@@ -275,8 +275,10 @@
     @supports (mask-composite: subtract) and
       ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) and
       (background-color: color-mix(in srgb, white 50%, transparent)) {
-      @media not (prefers-reduced-transparency: reduce) {
-        --neoverse-material-tier-shadow: var(--neoverse-image-preview-toolbar-shadow);
+      --neoverse-material-tier-shadow: var(--neoverse-image-preview-toolbar-shadow);
+
+      @media (prefers-reduced-transparency: reduce) {
+        --neoverse-material-tier-shadow: var(--neoverse-overlay-shadow);
       }
     }
   }

@@ -90,7 +90,8 @@ test.describe('terminal', () => {
     const terminal = page.locator('.ui-terminal-surface');
     const transcript = terminal.locator('.ui-terminal-transcript');
     const input = terminal.locator('.ui-terminal-prompt__editor');
-    const before = await transcript.locator('.ui-terminal-echo').count();
+    const commands = transcript.locator('.ui-terminal-echo');
+    await expect(commands).toHaveCount(1);
 
     await input.fill('中文输入');
     await input.evaluate((element) => {
@@ -98,7 +99,7 @@ test.describe('terminal', () => {
         new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }),
       );
     });
-    await expect(transcript.locator('.ui-terminal-echo')).toHaveCount(before);
+    await expect(commands).toHaveCount(1);
     await expect(input).toHaveValue('中文输入');
   });
 

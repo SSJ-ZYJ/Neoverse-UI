@@ -2,6 +2,20 @@
   max-inline-size: 46rem;
 }
 
+/* Size the toolbar for both labels so it cannot wrap mid-reversal. */
+.layout-demo-board-action {
+  display: grid;
+  place-items: center;
+}
+
+.layout-demo-board-action > span {
+  grid-area: 1 / 1;
+}
+
+.layout-demo-board-action > [aria-hidden='true'] {
+  visibility: hidden;
+}
+
 .layout-demo-reflow {
   display: grid;
   min-inline-size: 0;

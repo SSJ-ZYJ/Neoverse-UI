@@ -493,7 +493,7 @@ test.describe('navigation', () => {
     const inspector = await showInspector(page, testInfo.project.name === 'mobile');
     for (const edge of ['Start', 'Bottom']) {
       const turn = () => chooseOption(inspector, 'indicatorPlacement', edge);
-      const frames = await sampleControlMotion(marker, turn);
+      const frames = await sampleControlMotion(marker, turn, '--neoverse-navigation-turn');
       for (const { width, height } of frames) {
         expect(Math.min(width, height)).toBeCloseTo(thickness, 1);
       }

@@ -292,37 +292,36 @@ test('a larger text button keeps its label on one line throughout resize', async
   const large = page.locator('[data-motion-size-control]').getByRole('radio', { name: 'Large' });
   await expect(sample).toHaveCSS('height', '28px');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  const [frame] = await Promise.all([
-    page.waitForFunction(
-      () => {
-        const button = document.querySelector('[data-motion-size-sample="text"]');
-        const label = button?.querySelector('.ui-button__content');
-        if (!button || !label) return;
-        const animation = button
-          .getAnimations()
-          .find(
-            (entry) =>
-              entry.effect instanceof KeyframeEffect &&
-              entry.effect.getKeyframes().some((keyframe) => 'height' in keyframe),
-          );
-        if (!animation) return;
-        animation.pause();
-        animation.currentTime = 24;
-        const height = button.getBoundingClientRect().height;
-        const range = document.createRange();
-        range.selectNodeContents(label);
-        const lines = range.getClientRects().length;
-        animation.finish();
-        return { height, lines };
-      },
-      undefined,
-      { timeout: 5000 },
-    ),
-    large.press('Enter'),
-  ]);
-
+  // The first WebKit paint after the keypress can outlast the entire resize.
+  const frame = await sample.evaluateHandle((button) => {
+    const label = button.querySelector('.ui-button__content');
+    if (!label) throw new Error('Missing button label');
+    const result: { height?: number; lines?: number } = {};
+    const capture = () => {
+      const animation = button
+        .getAnimations()
+        .find(
+          ({ effect }) =>
+            effect instanceof KeyframeEffect &&
+            effect.getKeyframes().some((key) => 'height' in key),
+        );
+      if (!animation) return;
+      document.removeEventListener('neoverse-motion-start', capture);
+      animation.pause();
+      animation.currentTime = 24;
+      result.height = button.getBoundingClientRect().height;
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      result.lines = range.getClientRects().length;
+      animation.finish();
+    };
+    document.addEventListener('neoverse-motion-start', capture);
+    return result;
+  });
+  await large.press('Enter');
+  await expect.poll(() => frame.evaluate((result) => result.height)).toBeDefined();
   const during = await frame.jsonValue();
-  if (!during) throw new Error('Text size transition did not start');
+  await frame.dispose();
   expect(during.height).toBeGreaterThan(28);
   expect(during.height).toBeLessThan(44);
   expect(during.lines).toBe(1);

@@ -234,24 +234,6 @@ test.describe('component material integration', () => {
   });
 
   for (const theme of themes) {
-    test(`Glass headers cover rows only when pinned (${theme})`, async ({ page }) => {
-      await page.goto(`/frame?theme=${theme}&material=glass#data-display-data-table`);
-      const table = page.locator('#data-display-data-table table');
-      const header = table.getByRole('columnheader').nth(1);
-      const band = table.locator('thead tr');
-      await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-      await expect(header).toHaveCSS('backdrop-filter', 'none');
-      await expect(header).toHaveCSS('background-color', /^(rgba\(.+, 0\.|color\(.+ \/ 0\.)/);
-      if (await page.evaluate(() => CSS.supports('container-type: scroll-state'))) {
-        await expect(band).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      }
-      await table.locator('..').evaluate((port) => {
-        port.style.maxHeight = '110px';
-        port.scrollTop = port.scrollHeight;
-      });
-      await expect(band).toHaveCSS('background-color', /^rgb\(/);
-    });
-
     test(`Prose keeps quotes distinct and keyboard labels consistent across materials (${theme})`, async ({
       page,
     }) => {

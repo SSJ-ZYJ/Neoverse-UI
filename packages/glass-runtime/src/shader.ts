@@ -275,7 +275,9 @@ export const glassFragmentShader = `
         // A bright crest and a softer inner shoulder share the same narrow bevel.
         float shoulder = min(9.0 * edgeGain, 1.0);
         float ridge = diagonalVolume * smoothstep(0.6, 0.84, edge);
-        float straight = min((0.12 + 0.1 * diagonalFocus) * edgeGain, 0.046);
+        // Keep weak tangents visible. Cap the proportional lift away from
+        // the catches instead of attenuating the quiet arcs a second time.
+        float straight = min(0.34 * edgeGain, 0.016 + 0.03 * diagonalFocus);
         float panelLift = mix(straight, 0.032 * shoulder, diagonalVolume);
         float peak = min(0.42 * edgeGain, 0.12);
         lift = mix(lift, mix(panelLift, peak, ridge * ridge), volumeScale);

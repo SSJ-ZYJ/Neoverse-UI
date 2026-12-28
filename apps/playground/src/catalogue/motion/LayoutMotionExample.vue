@@ -43,7 +43,10 @@ async function moveTicket() {
         data-contract-layout-motion-toggle
         @click="moveTicket"
       >
-        {{ t(inReview ? 'back' : 'forward') }}
+        <span class="layout-demo-board-action">
+          <span :aria-hidden="inReview">{{ t('forward') }}</span>
+          <span :aria-hidden="!inReview">{{ t('back') }}</span>
+        </span>
       </UiButton>
     </header>
     <div

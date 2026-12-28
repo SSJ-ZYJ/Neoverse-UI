@@ -1,4 +1,31 @@
-import { adapters, expect, test } from '../../support/e2e';
+import { adapters, expect, test, themes } from '../../support/e2e';
+
+for (const theme of themes) {
+  test(`Glass headers cover rows only when pinned (${theme})`, async ({ page }) => {
+    // Size the scrollport before mount so a resize animation cannot reset the scroll.
+    await page.addInitScript(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('#data-display-data-table [data-ui-table-region] { max-height: 110px; }');
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    });
+    await page.goto(`/frame?theme=${theme}&material=glass#data-display-data-table`);
+    const table = page.locator('#data-display-data-table table');
+    const header = table.getByRole('columnheader').nth(1);
+    const band = table.locator('thead tr');
+    await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await expect(header).toHaveCSS('backdrop-filter', 'none');
+    await expect(header).toHaveCSS('background-color', /^(rgba\(.+, 0\.|color\(.+ \/ 0\.)/);
+    if (await page.evaluate(() => CSS.supports('container-type: scroll-state'))) {
+      await expect(band).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
+    const port = table.locator('..');
+    await port.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    expect(await port.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    await expect(band).toHaveCSS('background-color', /^rgb\(/);
+  });
+}
 
 for (const adapter of adapters) {
   test(`${adapter.name}: readers can change columns and use actions as the table narrows and widens`, async ({

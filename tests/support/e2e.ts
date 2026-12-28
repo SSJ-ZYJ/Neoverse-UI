@@ -324,9 +324,11 @@ export async function sampleControlMotion(
         });
       };
       // WebKit can deliver transitionrun after a short transition has finished.
-      // Capture inline geometry at commit, and CSS-only switches on transitionrun.
+      // The marker's turn is committed by its navigation item's placement class.
       const changes = new MutationObserver(capture);
       changes.observe(element, { attributes: true, attributeFilter: ['style'] });
+      const item = element.closest('.ui-navigation-item');
+      if (item) changes.observe(item, { attributes: true, attributeFilter: ['class'] });
       listener.signal.addEventListener('abort', () => changes.disconnect(), { once: true });
       element.addEventListener('transitionrun', capture, { signal: listener.signal });
       return { frames, listener };

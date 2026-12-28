@@ -411,6 +411,12 @@
       .material-recipe-glass-immersive
     ) {
       --neoverse-material-hover-transparency: var(--neoverse-material-transparency);
+
+      /* Absolute positioning starts at the padding box. Cast the outer shadow
+         from the border box so it cannot darken the sampled bottom edge. */
+      &::after {
+        inset: calc(-1 * var(--neoverse-material-border-width));
+      }
     }
 
     /* Native displacement or the shared WebGL canvas owns refraction.
