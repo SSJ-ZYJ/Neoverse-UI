@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
 import { adapters, colorPixels, expect, test, themes } from '../../support/e2e';
+import { expectGlassRim } from '../../support/material';
 import { showInspector } from '../../support/playground';
 
 async function expectCurrentSlide(carousel: Locator, index: number) {
@@ -395,8 +396,9 @@ test.describe('Phase C expansion components and composition patterns', () => {
         await expect(drop).toHaveCSS('border-top-style', 'dashed');
         for (const part of parts) {
           const frosted = part === arrow ? /blur\(18px\)/ : /blur\(16px\)/;
-          const other = material === 'glass' && part === drop ? /blur\(/ : 'none';
+          const other = material === 'glass' ? /blur\(12px\)/ : 'none';
           await expect(part).toHaveCSS('backdrop-filter', material === 'frosted' ? frosted : other);
+          if (material === 'glass' && part !== drop) await expectGlassRim(part);
         }
         if (material === 'glass') {
           const fills = await page.evaluate(measureContrast, [
@@ -455,7 +457,10 @@ test.describe('Phase C expansion components and composition patterns', () => {
     const search = scene.locator('[data-filter-primary] input');
     const row = scene.locator('tbody tr').first();
     await row.getByRole('checkbox').check();
-    await scene.locator('.ui-data-table__pager button').last().click();
+    const next = scene.locator('.ui-data-table__pager button').last();
+    await expect(next).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await expectGlassRim(next);
+    await next.click();
     await expect(row).toContainText('UiCarousel');
     await search.fill('zzz');
     await expect(scene.getByRole('table')).toBeHidden();

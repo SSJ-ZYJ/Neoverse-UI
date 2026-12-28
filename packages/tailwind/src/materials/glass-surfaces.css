@@ -300,9 +300,7 @@
         }
       }
 
-      /* This field is a set of broad environmental catches, not a border.
-       Its gradients fade through the card while the backdrop filter samples
-       whatever is behind each catch, so there is no closed geometric loop. */
+      /* Anchor the local rim without changing positioned overlays. */
       :where(
         :is(
           .material-recipe-glass-subtle,
@@ -313,8 +311,7 @@
         position: relative;
       }
 
-      /* Keep the environmental refraction field behind the material content.
-       It should tint the surface, never wash out readable text or controls. */
+      /* Content stays above the local rim. */
       :is(
           .material-recipe-glass-subtle,
           .material-recipe-glass-elevated,
@@ -333,6 +330,9 @@
       }
 
       .ui-surface-rim::before {
+        --neoverse-material-edge-refraction-width: var(
+          --neoverse-material-glass-subtle-edge-refraction-width
+        );
         clip-path: inset(0 round var(--neoverse-radius-card));
       }
 
@@ -348,16 +348,9 @@
         border-radius: inherit;
         display: var(--neoverse-material-edge-display, block);
         background-color: transparent;
-        /* Coverage only: the filter brightens real backdrop pixels. */
-        mask-image: var(--neoverse-material-refraction-gradient);
-        mask-mode: alpha;
         content: '';
         opacity: var(--neoverse-material-edge-refraction-opacity);
         pointer-events: none;
-        filter: var(--neoverse-material-edge-refraction-softness);
-        mix-blend-mode: normal;
-        -webkit-backdrop-filter: var(--neoverse-material-edge-filter);
-        backdrop-filter: var(--neoverse-material-edge-filter);
       }
 
       /* Scrollports cannot carry outer shadows. Tabs and modal drawers use

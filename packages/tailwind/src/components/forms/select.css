@@ -108,13 +108,8 @@
         inset: 0;
         border-radius: inherit;
         background: transparent;
-        mask-image: var(--neoverse-material-glass-subtle-refraction-gradient);
-        mask-mode: alpha;
         opacity: var(--neoverse-material-glass-subtle-edge-refraction-opacity);
         pointer-events: none;
-        filter: var(--neoverse-material-glass-subtle-edge-refraction-softness);
-        -webkit-backdrop-filter: var(--neoverse-material-glass-subtle-edge-filter);
-        backdrop-filter: var(--neoverse-material-glass-subtle-edge-filter);
         content: '';
       }
 

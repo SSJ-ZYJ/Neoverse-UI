@@ -291,12 +291,18 @@ color-dodge signal. The compositor lifts the existing backdrop channels
 proportionally rather than lifting the weaker channels toward white. Dark
 surfaces use a higher exposure scale to keep the fine rim visible on dark
 backdrops. The upper-left and lower-right catches share one lighting profile.
-On large light surfaces, both catches roll off before the backdrop channels
-clip, with a softer shoulder on the largest surfaces. Only the light theme
-adds a saturation pass, with extra emphasis near the lower-right arc on large
-surfaces. Dark uses the proportional lift alone so it does not exaggerate the
-blue already present in a cool backdrop. Equal lighting does not require equal
-output on different underlying colors.
+The light follows each arc onto the adjoining straight edges without widening
+the rim. With matching radii and a uniform backdrop, the two catches have
+the same brightness and color response after a half turn. Different backdrops
+can still produce different colors.
+
+On light panels, coverage follows edge opacity, with a softer limit on large
+panels. Each channel gets the same proportional lift until it reaches its
+available headroom. A softer inner band preserves the backdrop color on pale
+surfaces. Only the light theme adds a saturation pass. Both corners use the
+same falloff, preserving the backdrop hue and limiting the change in RGB
+channel spread to six levels per stroke before lighting. Dark uses the
+proportional lift alone so it does not exaggerate blue on cool backdrops.
 
 Browsers without color dodge keep the overlay transfer in either theme, using
 equal channel gain in dark. CSS still owns the body tint, blur, and shadows.
@@ -312,15 +318,17 @@ create a second highlight. Dark surfaces share one moderate diagonal corner
 focus (`0.5`) across both wide panels and controls so straight button rims do
 not vanish and card corners remain legible. The catches use the same nominal
 diagonal reach (`shortSide * 0.36`, capped) and tangential normal easing as
-Light. The dark straight-edge shoulders taper farther along wide, shallow
-surfaces without changing the compact-control arcs. Covered-area lift stays
+Light. On dark compact controls the radius extends the taper onto the straight
+edge instead of ending the highlight at the tangent. Round buttons follow the
+normal alone. Covered-area lift stays
 restrained and scaled by surface size (`64..144px`). To recover the quiet
 straight-edge response of the 0.4 release on dark backdrops, large panels and
 wide, shallow rails apply a partial overlay-equivalent lift through the current
 compositor. The diagonal lighting profile still shapes the catches. Body blur and light
 transfer are unchanged, and both catches remain part of the continuous fine rim.
-Reduced transparency disables the renderer. The CSS fallback uses alpha-only
-gradient masks and backdrop brightness. The historical `backend: 'native'`
+Reduced transparency disables the renderer. The CSS fallback confines backdrop
+brightness to a thin, rounded rim. Its diagonal alpha mask eases into a nonzero
+minimum on the other two corners, including on wide surfaces. The historical `backend: 'native'`
 option remains available for compatibility, but must not be used as the repair
 approach prohibited below.
 
@@ -425,6 +433,10 @@ scene separately checks that both catches retain rather than oversaturate the
 backdrop's blue component. This baseline defines the rendering contract, not a
 golden screenshot; pixel appearance and interaction performance require remote
 rendering acceptance.
+
+On neutral and dark canvas probes, optical diagnostics also follow the perimeter
+from side to side through each rounded corner. They check for gaps and abrupt
+brightness steps at the joins using the same lit and unlit frames.
 
 ### Glass repair guardrails
 
@@ -573,15 +585,23 @@ Dock shadows live in shared `control-effects.css` roles. Compatibility component
 tokens reference those roles; they do not define optical recipes themselves.
 `cssVariables.effects.controls` exposes these roles for customization.
 
-In Aurora Glass, Badge uses a real thin border, a shared 10% semantic field in both themes,
-and the shared subtle edge highlight and inner glow. It has no outer bloom:
+DataTable page buttons, Carousel arrows, uploaded file rows and centered
+EmptyState icon tiles borrow an enclosing Aurora Glass blur or use the Light
+tier on their own. Their rims stay local to the control. Slider and linear
+Progress tracks keep the rim behind the fill. The enabled Slider thumb is
+translucent and keeps its keyboard focus ring. Drag targets, outlined empty
+states and validation feedback retain their functional boundaries.
+
+In Aurora Glass, Badge reserves a transparent border and uses a shared 10%
+semantic field in both themes. Badge and Notice share a directional rim and
+soft inner glow. Badge has no outer bloom:
 combining that shadow with backdrop blur can leave a dark strip at the rounded
 end when Chromium repaints the pill.
 Its background filter aliases the shared Light tier of Aurora Glass (12px blur); labels
 stay sharp. It adds no surface gradient or outline. Every variant uses
 the same border geometry; the existing `sm` / `md` / `lg` size classes and optical
 label alignment remain intact. Neutral uses secondary text as its tint source,
-with the same fill and border strengths as the four status variants, so its
+with the same fill and rim strengths as the four status variants, so its
 visible silhouette does not shrink into the backdrop. Both themes mix the semantic status color with
 transparency; no fixed white backing is added in light mode. Light labels use
 vivid midtone blue, mint, amber and red ink through the shared label effect roles,
@@ -781,9 +801,9 @@ Reduced motion commits the target geometry directly without a flight.
 
 SegmentedControl renders a translucent Aurora Glass outer shell with its tier-owned
 backdrop blur and shared WebGL/CSS outer glass edge, framing an embedded
-selection slider with its own Light-tier `12px` backdrop blur. The well keeps
-only inset shading in both themes, so repainting nearby content does not extend
-the sampled area beyond the rounded control. The control defaults to the `pill`
+selection slider with its own Light-tier `12px` backdrop blur. Neither theme
+adds a second inset highlight across the top of the well. Elevation stays
+outside the sampled layer. The control defaults to the `pill`
 shape and also supports `rounded` via `shape`, with its
 geometry and selection tokens decoupled from `ControlSurface`, `Tabs`,
 `Pagination`, and `NavigationItem`. `shape` is one geometry contract: the well,
@@ -849,7 +869,7 @@ rendering rules; Vue/React adapter sources are scanned separately.
 | Skeleton | Hardcoded 12px and independent pulse alpha | Light tier blur, shared neutral foreground tint for visible placeholders, shared loading/pulse roles | Fallback and inherited blur tests |
 | Input, Textarea, Select, Checkbox, RadioGroup, Switch, Disclosure, Table, Prose | Inset fill became denser on hover/focus/open | Light inset base; shared interaction shadow | Form/disclosure/inset tests |
 | Popover, Select panel, menus, Tooltip | Panel fill/filter tier mismatch; tooltip arrow denser than body | Standard panel; Light tooltip and matching arrow | Overlay/focus/fallback tests |
-| Badge | Borderless flat tint / added outline / fixed white backing / flashing outer bloom | Shared border, inset Aurora Glass highlights, Light-tier Aurora Glass blur and quiet semantic tint in both themes | Browser theme parity, geometry, backdrop pixels and semantic ink checks |
+| Badge | Borderless flat tint / added outline / fixed white backing / flashing outer bloom | Directional rim, Light-tier Aurora Glass blur and quiet semantic tint in both themes | Browser theme parity, geometry, backdrop pixels and semantic ink checks |
 | Notice | Per-status full-surface gradients | Shared semantic status tint at Light alpha | Status material checks |
 | Scrollbar | Per-component blend weights | Shared effect alpha vocabulary; semantic thumb states | Token and interaction checks |
 | StatusIndicator | Independent pulse/glow opacity | Shared pulse/glow vocabulary | Loading/reduced-motion checks |

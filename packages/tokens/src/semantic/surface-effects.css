@@ -66,10 +66,9 @@
     --neoverse-effect-label-success-foreground: var(--neoverse-color-status-success);
     --neoverse-effect-label-warning-foreground: var(--neoverse-color-status-warning);
     --neoverse-effect-label-danger-foreground: var(--neoverse-color-status-danger);
-    /* An outer bloom paired with backdrop blur can flash a darker cap on
-       compact pills in Chromium. Keep both lighting passes inside the edge. */
-    --neoverse-effect-label-edge:
-      var(--neoverse-material-edge-highlight-subtle), var(--neoverse-material-inner-glow-subtle);
+    /* The local rim owns the edge. Keep the soft interior, not a second bevel
+       or the outer bloom that flashes on compact pills in Chromium. */
+    --neoverse-effect-label-edge: var(--neoverse-material-inner-glow-subtle);
     --neoverse-effect-accent-foreground: color-mix(
       in srgb,
       var(--neoverse-color-text-primary) var(--neoverse-effect-strength-76),
@@ -98,10 +97,6 @@
       var(--neoverse-color-text-primary) 12%,
       var(--neoverse-material-glass-subtle-background)
     );
-    --neoverse-effect-meter-glass-edge:
-      inset 0 0 0 var(--neoverse-border-width-thin)
-      color-mix(in srgb, var(--neoverse-color-text-primary) 8%, transparent),
-      var(--neoverse-material-edge-highlight-subtle);
     --neoverse-effect-meter-fill-soft: color-mix(
       in srgb,
       var(--neoverse-effect-meter-fill) 32%,
@@ -116,6 +111,11 @@
       in srgb,
       var(--neoverse-switch-thumb-background) 88%,
       var(--neoverse-color-surface-canvas)
+    );
+    --neoverse-effect-slider-thumb-glass: color-mix(
+      in srgb,
+      var(--neoverse-effect-slider-thumb) 88%,
+      transparent
     );
     --neoverse-effect-slider-thumb-border: color-mix(
       in srgb,

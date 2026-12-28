@@ -108,29 +108,6 @@
     0 0.5rem 1.5rem -0.75rem
     color-mix(in srgb, var(--neoverse-color-accent-secondary) 8%, transparent);
 
-  --neoverse-material-refraction-gradient-subtle:
-    radial-gradient(72% 84% at 0% 0%, rgb(128 128 128 / 5%), transparent 72%),
-    radial-gradient(76% 82% at 100% 100%, rgb(128 128 128 / 2%), transparent 74%),
-    radial-gradient(52% 110% at 100% 0%, rgb(128 128 128 / 4%), transparent 78%),
-    radial-gradient(52% 110% at 0% 100%, rgb(128 128 128 / 3%), transparent 78%);
-  --neoverse-material-refraction-gradient-elevated:
-    linear-gradient(
-      125deg,
-      rgb(128 128 128 / 8%),
-      transparent 30%,
-      transparent 68%,
-      rgb(128 128 128 / 8%)
-    ),
-    radial-gradient(72% 84% at 0% 0%, rgb(128 128 128 / 6%), transparent 72%),
-    radial-gradient(76% 82% at 100% 100%, rgb(128 128 128 / 3%), transparent 74%),
-    radial-gradient(52% 110% at 100% 0%, rgb(128 128 128 / 5%), transparent 78%),
-    radial-gradient(52% 110% at 0% 100%, rgb(128 128 128 / 3%), transparent 78%);
-  --neoverse-material-refraction-gradient-immersive:
-    radial-gradient(72% 84% at 0% 0%, rgb(128 128 128 / 10%), transparent 72%),
-    radial-gradient(76% 82% at 100% 100%, rgb(128 128 128 / 18%), transparent 74%),
-    radial-gradient(52% 110% at 100% 0%, rgb(128 128 128 / 10%), transparent 78%),
-    radial-gradient(52% 110% at 0% 100%, rgb(128 128 128 / 12%), transparent 78%);
-
   --neoverse-material-glass-subtle-hover-transparency: var(
     --neoverse-material-glass-subtle-transparency
   );

@@ -289,7 +289,6 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
 
   // Saturation would exaggerate even a neutral dark backdrop's blue lead.
   const backdropChroma = isLight;
-  const boostLowerRight = isLight && colorDodge;
   if (chromaCanvas && chromaContext) {
     if (!chromaCanvas.isConnected && canvas.isConnected) canvas.before(chromaCanvas);
     const display = backdropChroma ? 'block' : 'none';
@@ -442,7 +441,7 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
     );
     uploadOccluders(occluders);
     if (backdropChroma && chromaContext) {
-      paintBackdropChroma(chromaContext, style, viewport, occluders, gain, boostLowerRight);
+      paintBackdropChroma(chromaContext, style, viewport, occluders, gain);
     }
     for (const strip of getEdgeScissors(
       style,

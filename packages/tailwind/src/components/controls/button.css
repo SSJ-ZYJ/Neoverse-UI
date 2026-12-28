@@ -274,13 +274,7 @@
         clip-path: border-box;
         pointer-events: none;
         content: '';
-        /* Coverage only: RGB in the gradient never paints an edge color. */
-        mask-image: var(--neoverse-material-refraction-gradient);
-        mask-mode: alpha;
         opacity: var(--neoverse-material-edge-refraction-opacity);
-        filter: var(--neoverse-material-edge-refraction-softness);
-        -webkit-backdrop-filter: var(--neoverse-material-edge-filter);
-        backdrop-filter: var(--neoverse-material-edge-filter);
       }
 
       :where([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])

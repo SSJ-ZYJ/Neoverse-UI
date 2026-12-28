@@ -3,20 +3,28 @@ import {
   attachOpticalFailure,
   installOpticsProbe,
   measureOptics,
+  type OpticsMetrics,
   opticsBackdrops,
   opticsThemes,
   opticsTiers,
 } from '../support/glass-optics';
 
+function expectContinuousRim({ contour }: OpticsMetrics) {
+  for (const [corner, { maximumGap, largestStep, peak }] of Object.entries(contour)) {
+    expect(maximumGap, `${corner} missing arc or tangent`).toBeLessThanOrEqual(3);
+    // A catch must spread beyond a single step, allowing two levels of rounding.
+    expect(largestStep, `${corner} abrupt catch`).toBeLessThanOrEqual(0.75 * peak + 2);
+  }
+}
+
 test.describe('Aurora Glass optical diagnostics', () => {
   for (const theme of opticsThemes) {
     for (const tier of opticsTiers) {
-      const backdrops =
-        theme === 'dark' ? ([...opticsBackdrops, 'dark-canvas'] as const) : opticsBackdrops;
-      for (const backdrop of backdrops) {
+      const extraBackdrop = theme === 'dark' ? 'dark-canvas' : 'muted-mauve';
+      for (const backdrop of [...opticsBackdrops, extraBackdrop] as const) {
         const paleStandard = theme === 'light' && tier === 'elevated' && backdrop === 'pale';
         const scope =
-          backdrop === 'neutral' || backdrop === 'dark-canvas' || paleStandard
+          backdrop === 'neutral' || backdrop === extraBackdrop || paleStandard
             ? '@optics-smoke'
             : '@optics-full';
         test(`${theme} ${tier} on ${backdrop} preserves a fine edge ${scope}`, async ({
@@ -43,7 +51,22 @@ test.describe('Aurora Glass optical diagnostics', () => {
             }
             const { upperLeft, upperRight, lowerLeft, lowerRight } = captures.metrics.corners;
             expect(upperLeft + lowerRight).toBeGreaterThan(upperRight + lowerLeft);
-            if (backdrop === 'neutral' || backdrop === 'dark-canvas') {
+            if (theme === 'light' && (backdrop === 'neutral' || backdrop === 'muted-mauve')) {
+              // Allow six levels of chroma plus proportional lighting and rounding.
+              // A pink fringe can raise red and blue together without changing their lead.
+              expect(captures.metrics.maximumChromaRise).toBeLessThanOrEqual(10);
+              // Color alone must not account for either highlight on a muted backdrop.
+              for (const peak of Object.values(captures.metrics.cornerPeakLift)) {
+                expect(peak, 'visible diagonal highlight').toBeGreaterThanOrEqual(10);
+              }
+            }
+            if (backdrop === 'neutral' || backdrop === extraBackdrop) {
+              expectContinuousRim(captures.metrics);
+              // Only uniform backdrops should mirror the full taper, not just its peak.
+              const { mirroredContourError, contour } = captures.metrics;
+              expect(mirroredContourError, 'mirrored arcs and tangents').toBeLessThanOrEqual(
+                2 + 0.05 * contour.upperLeft.peak,
+              );
               const { upperLeft: leftLift, lowerRight: rightLift } = captures.metrics.cornerLift;
               const weakerLift = Math.min(leftLift, rightLift);
               expect(weakerLift, 'both corners add light').toBeGreaterThan(0);
@@ -170,11 +193,31 @@ test.describe('Aurora Glass optical diagnostics', () => {
     );
     try {
       expect(captures.metrics.bodyFilter).toContain('blur(18px)');
+      expectContinuousRim(captures.metrics);
       for (const [side, edge] of Object.entries(captures.metrics.sides)) {
         expect(edge.p10, side).toBeGreaterThanOrEqual(4);
         expect(edge.widthP90, side).toBeLessThanOrEqual(6);
       }
       expect(captures.metrics.interior.p95).toBeLessThanOrEqual(3);
+    } catch (error) {
+      await attachOpticalFailure(testInfo, captures);
+      throw error;
+    }
+  });
+
+  test('a light panel lifts both cool and warm pastel corners @optics-smoke', async ({
+    page,
+  }, testInfo) => {
+    const graphics = await installOpticsProbe(page, 'light', 'elevated', 'pastel');
+    const captures = await measureOptics(page, testInfo, 'light', 'elevated', 'pastel', graphics);
+    try {
+      const { cornerPeakLift, cornerShoulders, maximumChromaRise } = captures.metrics;
+      for (const corner of ['upperLeft', 'lowerRight'] as const) {
+        expect(cornerPeakLift[corner], `${corner} lightness`).toBeGreaterThanOrEqual(18);
+        expect(cornerShoulders[corner], `${corner} taper`).toBeGreaterThanOrEqual(12);
+      }
+      expect(maximumChromaRise).toBeLessThanOrEqual(10);
+      expectContinuousRim(captures.metrics);
     } catch (error) {
       await attachOpticalFailure(testInfo, captures);
       throw error;
@@ -276,6 +319,7 @@ test.describe('Aurora Glass optical diagnostics', () => {
       'primary-button',
     );
     try {
+      expectContinuousRim(captures.metrics);
       const { sides, corners, cornerPeakLift } = captures.metrics;
       for (const side of Object.values(sides)) {
         expect(side.p10).toBeGreaterThanOrEqual(2);

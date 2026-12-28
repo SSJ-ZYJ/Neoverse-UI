@@ -290,12 +290,24 @@
       @scope (.material-glass-scope) {
         .ui-slider__rail {
           --neoverse-slider-track-background: var(--neoverse-material-glass-subtle-background);
-          --neoverse-slider-track-shadow: var(--neoverse-effect-meter-glass-edge);
+          z-index: 0;
         }
 
         .ui-slider__rail::before {
+          z-index: -1;
           -webkit-backdrop-filter: var(--neoverse-material-glass-subtle-filter);
           backdrop-filter: var(--neoverse-material-glass-subtle-filter);
+        }
+
+        /* The whole vertical control is rotated by a quarter turn. */
+        .ui-slider[data-orientation='vertical'] .ui-slider__rail::after {
+          transform: scaleY(-1);
+        }
+
+        .ui-slider__input:enabled {
+          --neoverse-slider-thumb-background: var(--neoverse-effect-slider-thumb-glass);
+          --neoverse-slider-thumb-press-background: var(--neoverse-slider-thumb-background);
+          --neoverse-slider-thumb-border-color: transparent;
         }
       }
     }

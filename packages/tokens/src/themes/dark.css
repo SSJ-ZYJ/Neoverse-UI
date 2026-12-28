@@ -376,7 +376,7 @@
     transparent
   );
   --neoverse-control-segmented-foreground: var(--neoverse-color-text-secondary);
-  /* The sampled rim and inset catch remain separate from the well tint. */
+  /* The shared rim supplies both catches independently of the well tint. */
   --neoverse-control-segmented-border: transparent;
   --neoverse-control-segmented-shadow: var(--neoverse-effect-choice-rest-shadow);
   --neoverse-control-segmented-edge-refraction-opacity: var(

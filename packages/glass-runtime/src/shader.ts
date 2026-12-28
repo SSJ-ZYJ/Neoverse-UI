@@ -99,7 +99,7 @@ export const glassFragmentShader = `
       - edgeDistance(point - vec2(sampleStep.x, 0.0), halfSize, u_radii);
     float distanceY = edgeDistance(point + vec2(0.0, sampleStep.y), halfSize, u_radii)
       - edgeDistance(point - vec2(0.0, sampleStep.y), halfSize, u_radii);
-    vec2 normal = normalize(vec2(distanceX, distanceY) + vec2(0.0001));
+    vec2 gradient = vec2(distanceX, distanceY) * (0.5 / sampleStep.x);
 
     float edgeLightLuminance = dot(u_edge_light, vec3(0.2126, 0.7152, 0.0722));
     float lightSurface = u_light_surface >= 0.0
@@ -109,42 +109,32 @@ export const glassFragmentShader = `
     float aspect = max(u_rect_size.x, u_rect_size.y) / max(shortSide, 1.0);
     float smallestRadius = min(min(u_radii.x, u_radii.y), min(u_radii.z, u_radii.w));
     float roundButton = step(shortSide * 0.45, smallestRadius) * (1.0 - smoothstep(1.02, 1.2, aspect));
-    float volumeScale = lightSurface > 0.5
-      ? smoothstep(64.0, 144.0, shortSide) * (1.0 - roundButton)
-      : 0.0;
     bool darkSurface = lightSurface <= 0.5;
-    float darkSurfaceScale = darkSurface
-      ? smoothstep(64.0, 144.0, shortSide) * (1.0 - roundButton)
-      : 0.0;
-    float surfaceEase = max(volumeScale, darkSurfaceScale);
-    if (surfaceEase > 0.0) {
-      // Ease the lighting normal near the axes so the catch leaves each
-      // straight edge tangentially, without a kink at the start of the arc.
-      normal = normalize(mix(normal, normal * abs(normal), surfaceEase));
-    }
+    float surfaceScale = smoothstep(64.0, 144.0, shortSide) * (1.0 - roundButton);
+    float volumeScale = darkSurface ? 0.0 : surfaceScale;
+    float darkSurfaceScale = darkSurface ? surfaceScale : 0.0;
+    // Ease only the tangent on tight arcs. Large surfaces retain the full
+    // squared normal; circles have no joins. Normalize once after easing.
+    vec2 slope = abs(gradient);
+    vec2 tangent = smoothstep(vec2(0.0), vec2(0.4), slope);
+    vec2 eased = mix(tangent, slope, surfaceScale);
+    // Guard a vanishing normal without biasing either end of the diagonal.
+    vec2 weighted = gradient * mix(eased, vec2(1.0), roundButton);
+    vec2 normal = weighted * inversesqrt(max(dot(weighted, weighted), 0.0001));
 
     float inside = 1.0 - smoothstep(-antiAlias, antiAlias, distance);
 
     vec2 keyDirection = normalize(vec2(0.63, 0.78));
     float lighting = dot(normal, keyDirection);
-    float topLeftLight = max(-lighting, 0.0);
-    float bottomRightScatter = max(lighting, 0.0);
-    float leftCatch = max(-normal.x, 0.0);
-    float rightCatch = max(normal.x, 0.0);
-    float topCatch = max(-normal.y, 0.0);
-    float bottomCatch = max(normal.y, 0.0);
-    // The opposing corners are orthogonal to both main light directions.
-    // Give them a small light bridge so the rounded silhouette never
-    // appears to have a missing piece.
-    float cornerCatch = abs(normal.x * normal.y);
-    // The top-right and bottom-left corners sit between the two directional
-    // catches. Keep a separate, neutral bridge for those opposing quadrants
-    // so low-opacity dark Aurora Glass does not visually lose either corner.
-    float opposingCornerCatch = max(
-      max(normal.x, 0.0) * max(-normal.y, 0.0),
-      max(-normal.x, 0.0) * max(normal.y, 0.0)
-    );
-    float diagonalArc = 2.0 * (cornerCatch - opposingCornerCatch);
+    // Fold both catches onto the upper-left profile through the tangents.
+    // Keep the signed normal for focus and the quieter connecting arcs.
+    float catchLight = abs(lighting);
+    vec2 axis = abs(normal);
+    // The sign separates the two catches from the quieter connecting arcs.
+    float diagonal = normal.x * normal.y;
+    float cornerCatch = abs(diagonal);
+    float opposingCornerCatch = max(-diagonal, 0.0);
+    float diagonalArc = 2.0 * max(diagonal, 0.0);
 
     // Let shallow rails share the panel transfer without changing compact controls.
     float darkPanelResponse = darkSurface ? max(darkSurfaceScale,
@@ -153,33 +143,20 @@ export const glassFragmentShader = `
     // Edge width controls light gain while the perimeter stays narrow.
     float thicknessScale = clamp(0.82 + (u_edge_width * 0.55), 0.9, 1.65);
     float chromaticStrength = clamp(0.9 + ((thicknessScale - 1.0) * 1.4), 0.9, 1.8);
-    float chromaticVisibility = mix(1.0, 1.34, lightSurface);
 
-    // Restore the established Aurora Glass chromatic edge field. The surface body
-    // still gets its transparency and blur from CSS; WebGL only supplies the
-    // directional refractive silhouette.
-    vec3 refractedBase = mix(u_primary, u_secondary, 0.48 + (bottomRightScatter * 0.2));
+    vec3 refractedBase = mix(u_primary, u_secondary, 0.48);
     refractedBase = mix(refractedBase, u_carrier, 0.015);
-    float edgeLightCatch = (0.003 + (topLeftLight * 0.012)) * (2.0 - thicknessScale) * mix(1.0, 0.24, lightSurface);
-    vec3 lightBlend = mix(refractedBase, u_edge_light, edgeLightCatch);
-    vec3 lowerBlend = mix(u_primary, u_secondary, 0.24 + (bottomRightScatter * 0.4));
-    float rightRefraction = clamp(rightCatch * 0.52 * chromaticStrength * chromaticVisibility, 0.0, 0.94);
-    lowerBlend = mix(lowerBlend, u_tertiary, rightRefraction);
-    vec3 color = mix(lightBlend, lowerBlend, bottomCatch * 0.5);
-    vec3 topLeftRefraction = mix(u_secondary, u_primary, 0.35);
-    color = mix(color, topLeftRefraction, topLeftLight * 0.24 * chromaticStrength);
-    color = mix(color, u_secondary, leftCatch * 0.46 * chromaticStrength);
-    color = mix(color, u_tertiary, rightRefraction);
-    float lowerRightRefraction = rightCatch * bottomCatch * lightSurface;
-    color = mix(color, u_tertiary, lowerRightRefraction * 0.2 * chromaticVisibility);
-    vec3 cornerBlend = mix(u_secondary, u_tertiary, 0.5 + (normal.y * 0.18));
+    float edgeLightCatch = (0.003 + catchLight * 0.012) * (2.0 - thicknessScale) * mix(1.0, 0.24, lightSurface);
+    vec3 color = mix(refractedBase, u_edge_light, edgeLightCatch);
+    vec3 refraction = mix(u_secondary, u_primary, 0.35);
+    color = mix(color, refraction, catchLight * 0.24 * chromaticStrength);
+    color = mix(color, u_secondary, axis.x * 0.46 * chromaticStrength);
+    vec3 cornerBlend = mix(u_secondary, u_tertiary, 0.5 - axis.y * 0.18);
     color = mix(color, cornerBlend, cornerCatch * 0.38 * chromaticStrength);
 
-    float coolFringe = ((rightCatch * 0.44) + (topCatch * 0.12)) * chromaticStrength;
-    float warmFringe = ((bottomCatch * 0.32) + (leftCatch * 0.1)) * chromaticStrength;
-    color.r += warmFringe * 0.045;
-    color.g += topLeftLight * 0.055 * chromaticStrength;
-    color.b += coolFringe * 0.2;
+    color.r += axis.x * 0.0045 * chromaticStrength;
+    color.g += catchLight * 0.055 * chromaticStrength;
+    color.b += axis.y * 0.024 * chromaticStrength;
     color = clamp(color, 0.0, 1.0);
     vec3 lightChromaticColor = color * vec3(0.9, 0.95, 1.0);
     color = mix(color, lightChromaticColor, lightSurface * 0.72);
@@ -189,9 +166,7 @@ export const glassFragmentShader = `
     float legacyChroma = mix(0.12, 1.0, smoothstep(0.3, 0.5, u_opacity));
     float chromaticEdgeStrength = lightSurface > 0.5 ? legacyChroma * u_chroma : u_chroma;
     color = mix(neutralEdgeColor, color, chromaticEdgeStrength);
-    // The indigo right catch is the one place light Glass reads as blue over
-    // pale backdrops. Keep the mint-to-indigo direction, but cap how far blue
-    // may pass the green/red content: 0 removes the cast, 1 keeps the release.
+    // Limit the palette's blue cast on pale backdrops in both catches.
     if (lightSurface > 0.5) {
       float coolExcess = max(color.b - max(color.r, color.g), 0.0);
       color.b -= coolExcess * 0.72;
@@ -200,53 +175,51 @@ export const glassFragmentShader = `
       // cyan band on top of it; the accent only tints the remaining mix.
       color = mix(color, u_edge_light, 0.7);
     }
-    // There is deliberately no uniform base alpha: these directional catches
-    // must break up instead of closing into a white outline around the card.
-    float directionalAlpha = smoothstep(0.16, 0.82, abs(lighting)) * 0.44
-      + (abs(normal.x) * 0.05)
-      + (abs(normal.y) * 0.034)
+    // Keep the quiet arcs legible on small controls without lifting whole sides.
+    float compact = 1.0 - smoothstep(40.0, 88.0, shortSide);
+    float directionalAlpha = smoothstep(0.16, 0.82, catchLight) * 0.44
+      + (axis.x * 0.05)
+      + (axis.y * 0.034)
       + (cornerCatch * 0.16)
-      + (opposingCornerCatch * 0.28);
+      + (opposingCornerCatch * (0.28 + 0.06 * compact));
     // Broader opposing catches extend along the adjacent edges. Round buttons
     // follow their normals instead of distances to absent bounding-box corners.
     float cornerReach = max(min(u_rect_size.x * 0.65, u_rect_size.y * 2.4), 16.0);
     float topLeftDistance = length(point + halfSize);
     float bottomRightDistance = length(point - halfSize);
+    float diagonalDistance = min(topLeftDistance, bottomRightDistance);
+    float reach = min(shortSide * 0.36, 96.0);
     float darkCorner = 0.0;
     if (darkSurface) {
-      // The extension travels along straight edges, so allow it on shallow
-      // panels before the large-surface normal easing reaches full strength.
-      // Compact controls keep just their rounded diagonal catches.
-      float reach = min(shortSide * 0.36, 96.0);
-      float distanceToCorner = min(topLeftDistance, bottomRightDistance);
-      float shoulderScale = smoothstep(40.0, 88.0, shortSide) * (1.0 - roundButton);
-      float extension =
-        (1.0 - smoothstep(reach * 0.25, reach * 1.25, distanceToCorner)) * shoulderScale;
-      darkCorner = mix(diagonalArc * diagonalArc, 1.0, extension * 0.85);
+      // On a pill the radius alone can exceed the panel's entire reach.
+      // Carry a fraction of the catch past the tangent, never past the far end.
+      float radius = topLeftDistance < bottomRightDistance ? u_radii.w : u_radii.y;
+      float end = reach * 1.375 + compact * max(radius - reach * 0.375, 0.0);
+      float shoulder = 1.0 - smoothstep(reach * 0.25, end, diagonalDistance);
+      shoulder *= mix(0.85, 0.55, compact) * (1.0 - roundButton);
+      darkCorner = mix(diagonalArc * diagonalArc, 1.0, shoulder);
     }
     float topLeftFocus = 1.0 - smoothstep(cornerReach * 0.3, cornerReach, topLeftDistance);
     float bottomRightFocus = 1.0 - smoothstep(cornerReach * 0.3, cornerReach, bottomRightDistance);
     // Keep a broad catch from reaching the opposite corners on short rectangles.
-    topLeftFocus *= 1.0 - smoothstep(0.65, 1.0, max(v_local.x, v_local.y));
-    bottomRightFocus *= 1.0 - smoothstep(0.65, 1.0, max(1.0 - v_local.x, 1.0 - v_local.y));
+    float panelY = u_pointer.z > 0.0 ? (point.y + halfSize.y) / u_rect_size.y : v_local.y;
+    topLeftFocus *= 1.0 - smoothstep(0.65, 1.0, max(v_local.x, panelY));
+    bottomRightFocus *= 1.0 - smoothstep(0.65, 1.0, max(1.0 - v_local.x, 1.0 - panelY));
     topLeftFocus = mix(topLeftFocus, 1.0, roundButton);
     bottomRightFocus = mix(bottomRightFocus, 1.0, roundButton);
-    float cornerAlpha = 0.75 * (pow(topLeftLight, 2.0) * topLeftFocus
-      + pow(bottomRightScatter, 2.0) * bottomRightFocus);
+    float focus = lighting < 0.0 ? topLeftFocus : bottomRightFocus;
+    float cornerAlpha = 0.75 * lighting * lighting * focus;
     // Preserve a quiet straight side between the two bright catches. Spatial
     // corner focus must not erase the middle of a button's vertical contour.
-    cornerAlpha += abs(normal.x) * 0.11;
+    cornerAlpha += axis.x * 0.11;
     directionalAlpha = mix(directionalAlpha, cornerAlpha, u_corner_focus);
     float diagonalVolume = 0.0;
     float diagonalFocus = max(topLeftFocus, bottomRightFocus);
     if (volumeScale > 0.0) {
       // Matching envelopes keep the catches equally fine as edge opacity rises.
-      float volumeReach = min(shortSide * 0.36, 96.0);
-      float diagonalDistance = min(topLeftDistance, bottomRightDistance);
-      diagonalVolume = volumeScale *
-        (1.0 - smoothstep(volumeReach * 0.25, volumeReach, diagonalDistance));
+      diagonalVolume = volumeScale * (1.0 - smoothstep(reach * 0.25, reach * 1.125, diagonalDistance));
       edgeFalloff += 0.61 * diagonalVolume;
-      directionalAlpha += 0.24 * abs(lighting) * diagonalVolume;
+      directionalAlpha += 0.24 * catchLight * diagonalVolume;
     }
     if (darkSurface) {
       directionalAlpha += 0.12 * darkSurfaceScale * darkCorner;
@@ -297,14 +270,23 @@ export const glassFragmentShader = `
       float lift = min(0.25 * edgeGain, 0.074);
       float coverage = min(4.0 * edgeGain, 0.67);
       if (volumeScale > 0.0) {
-        // Lift the stronger catches without a flat cutoff or a hotter
-        // straight middle. Keep part of the original color at clipping.
-        float peak = edgeGain * (0.25 + 0.23 * smoothstep(0.23, 0.50, edgeGain));
-        float shoulder = max(peak - 0.074, 0.0);
-        float softLift = peak - shoulder + 0.065 * shoulder / (0.065 + shoulder);
-        float remaining = 1.0 - min(edgeGain / 0.34, 1.0);
-        lift = mix(lift, softLift, volumeScale);
-        coverage = mix(coverage, 0.8 * (1.0 - remaining * remaining), volumeScale);
+        // A bright crest and a softer inner shoulder share the same narrow bevel.
+        float shoulder = min(9.0 * edgeGain, 1.0);
+        float ridge = diagonalVolume * smoothstep(0.6, 0.84, edge);
+        float straight = min((0.12 + 0.1 * diagonalFocus) * edgeGain, 0.046);
+        float panelLift = mix(straight, 0.032 * shoulder, diagonalVolume);
+        float peak = min(0.42 * edgeGain, 0.12);
+        lift = mix(lift, mix(panelLift, peak, ridge * ridge), volumeScale);
+
+        // Each channel gains min(lift * channel, coverage * (1 - channel)).
+        // Pale backdrops run out of coverage first. Let the material's opacity
+        // open that limit, retaining more backdrop on broad panels.
+        float broad = smoothstep(192.0, 384.0, shortSide);
+        float coverageLimit = mix(0.16, mix(0.92, 0.33, broad), smoothstep(0.2, 0.4, u_opacity));
+        float coreCoverage = min(2.1 * edgeGain, coverageLimit);
+        float panelCoverage = mix(coverage, shoulder, diagonalVolume);
+        float tail = (1.0 - ridge) * (1.0 - ridge);
+        coverage = mix(coverage, mix(coreCoverage, panelCoverage, tail * tail), volumeScale);
       }
       if (darkSurface) {
         // Keep dark diagonal catches restrained across both compact controls and
@@ -324,16 +306,6 @@ export const glassFragmentShader = `
       if (lift <= 0.0) discard;
       // Covered dodge yields lift = coverage * dodge / (1 - dodge) before clipping.
       float dodge = lift / (coverage + lift);
-      if (volumeScale > 0.0) {
-        // Both catches roll off before pale backdrop channels clip. Keep the
-        // softer, wider shoulder on large surfaces without applying it twice.
-        float excess = max(dodge - 0.036, 0.0);
-        float localRolloff = diagonalVolume * excess * excess / (0.011 + excess);
-        float paleExcess = max(dodge - 0.03, 0.0);
-        float largeRolloff = smoothstep(192.0, 384.0, shortSide) * volumeScale * diagonalFocus;
-        largeRolloff *= paleExcess * paleExcess / (0.006 + paleExcess);
-        dodge -= max(localRolloff, largeRolloff);
-      }
       gl_FragColor = vec4(vec3(dodge), coverage);
       return;
     }

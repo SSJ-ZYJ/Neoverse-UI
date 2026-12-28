@@ -34,6 +34,14 @@ export type ChromaOccluder = {
   rotated?: boolean;
 };
 
+// The saturation blend targets an absolute channel spread, not a multiplier.
+// A midrange target bounds the shift in either direction, even for a nearly
+// gray backdrop. Limit each stroke to six 8-bit levels before the WebGL lift.
+const chromaSignal = 128;
+const maxChromaOpacity = 6 / chromaSignal;
+const chromaStart = `rgb(${chromaSignal} 0 0)`;
+const chromaEnd = `rgb(${chromaSignal} 0 0 / 0%)`;
+
 // On a dark start the first light frame would otherwise compile both clip
 // paths during the reveal. Use the hidden plane, not a viewport-sized draw.
 // The first real frame resizes or clears it before it can be composited.
@@ -41,8 +49,8 @@ export function prepareChromaStrokes(context: CanvasRenderingContext2D): void {
   context.canvas.width = 64;
   context.canvas.height = 64;
   const gradient = context.createRadialGradient(1, 1, 0, 1, 1, 32);
-  gradient.addColorStop(0, 'rgb(255 0 0)');
-  gradient.addColorStop(1, 'rgb(255 0 0 / 0%)');
+  gradient.addColorStop(0, chromaStart);
+  gradient.addColorStop(1, chromaEnd);
   const path = new Path2D();
   path.roundRect(1, 1, 54, 38, 19);
   for (const offset of [0, 0.5]) {
@@ -64,9 +72,8 @@ export const paintBackdropChroma = (
   viewport: ChromaViewport,
   occluders: readonly ChromaOccluder[],
   gain: number,
-  boostLowerRight: boolean,
 ): void => {
-  const opacity = Math.min(style.opacity * 0.7 * gain, 0.55);
+  const opacity = Math.min(style.opacity * gain, 1) * maxChromaOpacity;
   if (opacity <= 0) return;
   const lineWidth = Math.max(style.edgeWidth, 0.75);
   // Canvas centers the stroke on this path. Magnification must not push its
@@ -162,15 +169,13 @@ export const paintBackdropChroma = (
   }
   // Only the saturation of this signal is used; its hue is never painted.
   context.lineWidth = lineWidth;
+  context.globalAlpha = opacity;
   const reach = Math.max(Math.min(width * 0.5, height * 1.25), 16);
-  const shortSide = Math.min(style.width, style.height);
-  const size = boostLowerRight ? Math.min(Math.max((shortSide - 64) / 80, 0), 1) : 0;
-  const cornerBoost = size * size * (3 - 2 * size) * 1.5;
-  const boostEnd = Math.min(shortSide * 0.36, 96) / reach;
   for (let corner = 0; corner < 2; corner += 1) {
     const lowerRight = corner === 1;
     const cx = lowerRight ? x + width : x;
-    const cy = lowerRight ? y + height + style.pointer[2] : y;
+    // The pointer extends the path, not the panel's bottom-right corner.
+    const cy = lowerRight ? y + height : y;
     if (!style.rotated) {
       const { left, top, right, bottom } = style.clipRect;
       const worldX = cx + viewport.left;
@@ -182,19 +187,8 @@ export const paintBackdropChroma = (
       if (dx * dx + dy * dy > (reach + 1) ** 2) continue;
     }
     const gradient = context.createRadialGradient(cx, cy, 0, cx, cy, reach);
-    gradient.addColorStop(0, 'rgb(255 0 0)');
-    if (lowerRight && cornerBoost > 0) {
-      // Return to the original gradient beyond the arc's lighting footprint.
-      const boostedOpacity = Math.min(opacity * (1 + cornerBoost), 0.68);
-      context.globalAlpha = boostedOpacity;
-      gradient.addColorStop(
-        boostEnd,
-        `rgb(255 0 0 / ${(opacity / boostedOpacity) * (1 - boostEnd)})`,
-      );
-    } else {
-      context.globalAlpha = opacity;
-    }
-    gradient.addColorStop(1, 'rgb(255 0 0 / 0%)');
+    gradient.addColorStop(0, chromaStart);
+    gradient.addColorStop(1, chromaEnd);
     context.strokeStyle = gradient;
     context.stroke(path);
   }

@@ -1,4 +1,5 @@
 import { canHover, colorPixels, expect, test, themes } from '../../support/e2e';
+import { expectGlassRim } from '../../support/material';
 
 test.describe('surfaces', () => {
   for (const adapter of ['Vue', 'React'] as const) {
@@ -367,7 +368,9 @@ test.describe('surfaces', () => {
       const icon = standard.locator('.ui-empty-state__icon');
       await expect(icon).toHaveCSS('border-top-width', '1px');
       await expect(icon).toHaveCSS('border-top-style', 'solid');
-      await expect(icon).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      await expect(icon).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      await expect(icon).toHaveCSS('backdrop-filter', 'none');
+      await expectGlassRim(icon);
       await expect(outlined).toHaveCSS('border-top-style', 'dashed');
       await expect(outlined).toHaveCSS('border-top-width', '2px');
       await expect(compact).toHaveCSS('min-height', '0px');

@@ -184,47 +184,23 @@
       );
 
     --neoverse-material-refraction-gradient-none: none;
-    /* Perimeter mask for local CSS edge passes; alpha only, with two directional catches. */
+    /* Corner keywords keep both quiet corners at the midpoint even on long rails.
+       Ease the alpha into a nonzero floor; these stops never paint a color. */
     --neoverse-material-edge-rim-coverage: linear-gradient(
-      135deg,
+      to bottom right,
       black,
+      rgb(0 0 0 / 91%) 7%,
+      rgb(0 0 0 / 71%) 14%,
+      rgb(0 0 0 / 51%) 21%,
       rgb(0 0 0 / 42%) 28% 72%,
+      rgb(0 0 0 / 51%) 79%,
+      rgb(0 0 0 / 71%) 86%,
+      rgb(0 0 0 / 91%) 93%,
       black
     );
-    /* Match the 0.2.0 directional catches when the optional renderer is absent. */
-    --neoverse-material-refraction-gradient-subtle:
-      radial-gradient(
-        110% 38% at 50% -4%,
-        rgb(128 128 128 / 26%),
-        rgb(128 128 128 / 10%) 42%,
-        transparent 72%
-      ),
-      radial-gradient(
-        110% 38% at 50% 104%,
-        rgb(128 128 128 / 13%),
-        rgb(128 128 128 / 8%) 44%,
-        transparent 72%
-      ),
-      radial-gradient(38% 82% at -4% 50%, rgb(128 128 128 / 10%), transparent 70%),
-      radial-gradient(38% 82% at 104% 50%, rgb(128 128 128 / 10%), transparent 70%);
-    --neoverse-material-refraction-gradient-elevated: var(
-      --neoverse-material-refraction-gradient-subtle
-    );
-    --neoverse-material-refraction-gradient-immersive:
-      radial-gradient(
-        110% 42% at 50% -4%,
-        rgb(128 128 128 / 19%),
-        rgb(128 128 128 / 8%) 42%,
-        transparent 72%
-      ),
-      radial-gradient(
-        110% 42% at 50% 104%,
-        rgb(128 128 128 / 10%),
-        rgb(128 128 128 / 7%) 44%,
-        transparent 72%
-      ),
-      radial-gradient(42% 86% at -4% 50%, rgb(128 128 128 / 7%), transparent 70%),
-      radial-gradient(42% 86% at 104% 50%, rgb(128 128 128 / 8%), transparent 70%);
+    --neoverse-material-refraction-gradient-subtle: var(--neoverse-material-edge-rim-coverage);
+    --neoverse-material-refraction-gradient-elevated: var(--neoverse-material-edge-rim-coverage);
+    --neoverse-material-refraction-gradient-immersive: var(--neoverse-material-edge-rim-coverage);
 
     --neoverse-material-surface-solid-background: var(--neoverse-color-surface-canvas);
     --neoverse-material-surface-solid-background-fallback: var(--neoverse-color-surface-canvas);

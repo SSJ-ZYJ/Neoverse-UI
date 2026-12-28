@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
 import { canHover, expectNoPageOverflow, test as interactionTest, themes } from '../../support/e2e';
+import { expectGlassRim } from '../../support/material';
 
 function toneOverCanvas(element: Element): number {
   const style = getComputedStyle(element);
@@ -80,6 +81,7 @@ test.describe('materials', () => {
       expect(theme === 'light' ? -difference : difference).toBeGreaterThanOrEqual(8);
       await expect(notice).toHaveCSS('backdrop-filter', /blur\(12px\)/);
       await expect(notice).toHaveCSS('border-top-width', '0px');
+      await expectGlassRim(notice);
     });
   }
 
@@ -92,12 +94,10 @@ test.describe('materials', () => {
 
       await expect(badge).toHaveCSS('backdrop-filter', /^blur\(12px\)/);
       await expect(badge).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-      const shadows = await badge.evaluate((element) =>
-        getComputedStyle(element)
-          .boxShadow.replace(/\([^()]*\)/g, '')
-          .split(','),
-      );
-      for (const shadow of shadows) expect(shadow).toMatch(/\binset\b/);
+      await expectGlassRim(badge);
+      const shadow = await badge.evaluate((el) => getComputedStyle(el).boxShadow);
+      const layers = shadow.replace(/\([^()]*\)/g, '').split(',');
+      for (const layer of layers) expect(layer).toMatch(/\binset\b/);
     });
 
     interactionTest(
@@ -124,6 +124,7 @@ test.describe('materials', () => {
           });
         const { feedback: rest, blur, shadow, fill, clip } = await readPaint();
         expect(blur).toContain('blur(');
+        expect(shadow).not.toContain('inset');
         expect(rest).toMatch(/^linear-gradient\(/);
         expect(clip).toBe('border-box');
 

@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
 import { disableWebGL, expect, test, themes } from '../../support/e2e';
+import { expectGlassRim } from '../../support/material';
 import { showInspector } from '../../support/playground';
 
 // Resolve the consumer's shadow tokens through the actual cascade and CSS engine.
@@ -313,7 +314,7 @@ for (const theme of themes) {
     for (const well of await wells.all()) {
       await expectBoundedBlur(well);
       await expectUnclippedShadow(well);
-      await expect(well).toHaveCSS('box-shadow', /inset/);
+      await expect(well).toHaveCSS('box-shadow', 'none');
       await expectBoundedBlur(well.locator('.ui-segmented-control__slider'));
     }
     await search.hover();
@@ -507,12 +508,9 @@ test('Glass keeps particle-capture CSS rims and steady hover shadows under WebGL
     document.body.append(group);
   });
 
-  await expect(page.locator('#probe-captured-card')).toHaveCSS('backdrop-filter', /blur\(/);
-  const capturedEdge = await page
-    .locator('#probe-captured-card')
-    .evaluate((el) => getComputedStyle(el, '::before'));
-  expect(capturedEdge.display).toBe('block');
-  expect(capturedEdge.backdropFilter).not.toBe('none');
+  const captured = page.locator('#probe-captured-card');
+  await expect(captured).toHaveCSS('backdrop-filter', /blur\(/);
+  await expectGlassRim(captured, '::before');
 
   const group = page.locator('#probe-group');
   await group.scrollIntoViewIfNeeded();

@@ -177,49 +177,28 @@
     --neoverse-effect-command-rest-shadow-light:
       0 3px 9px -5px rgb(14 34 44 / var(--neoverse-effect-strength-18)),
       var(--neoverse-shadow-control);
-    --neoverse-effect-command-rest-shadow-dark: inset 0 1px 0
-      rgb(255 255 255 / var(--neoverse-effect-strength-8));
+    --neoverse-effect-command-rest-shadow-dark: var(--neoverse-shadow-control);
     --neoverse-effect-command-hover-shadow-light:
       0 4px 12px -6px rgb(14 34 44 / var(--neoverse-effect-alpha-soft)),
       var(--neoverse-shadow-control);
-    --neoverse-effect-command-hover-shadow-dark: inset 0 1px 0
-      rgb(255 255 255 / var(--neoverse-effect-alpha-quiet));
+    --neoverse-effect-command-hover-shadow-dark: var(--neoverse-effect-command-rest-shadow-dark);
     --neoverse-effect-primary-rest-shadow-light: var(--neoverse-effect-command-rest-shadow);
-    --neoverse-effect-primary-rest-shadow-dark:
-      inset 0 1px 0
-      color-mix(
-        in srgb,
-        var(--neoverse-color-edge-light) var(--neoverse-effect-strength-24),
-        transparent
-      ),
-      0 8px 20px -16px
+    --neoverse-effect-primary-rest-shadow-dark: 0 8px 20px -16px
       color-mix(
         in srgb,
         var(--neoverse-color-text-muted) var(--neoverse-effect-strength-22),
         transparent
       );
     --neoverse-effect-primary-hover-shadow-light: var(--neoverse-effect-command-hover-shadow);
-    --neoverse-effect-primary-hover-shadow-dark:
-      inset 0 1px 0
-      color-mix(
-        in srgb,
-        var(--neoverse-color-edge-light) var(--neoverse-effect-strength-34),
-        transparent
-      ),
-      0 10px 24px -17px
+    --neoverse-effect-primary-hover-shadow-dark: 0 10px 24px -17px
       color-mix(
         in srgb,
         var(--neoverse-color-text-muted) var(--neoverse-effect-strength-28),
         transparent
       );
-    /* The sampled well owns only the inset catch; the tier owns elevation. */
-    --neoverse-effect-choice-rest-shadow-light: inset 0 1px 0
-      color-mix(
-        in srgb,
-        var(--neoverse-color-edge-light) var(--neoverse-effect-strength-46),
-        transparent
-      );
-    --neoverse-effect-choice-rest-shadow-dark: var(--neoverse-effect-compact-rest-shadow);
+    /* The well already has a directional rim and a separate elevation plane. */
+    --neoverse-effect-choice-rest-shadow-light: var(--neoverse-shadow-none);
+    --neoverse-effect-choice-rest-shadow-dark: var(--neoverse-shadow-none);
     --neoverse-effect-choice-selected-field-light: linear-gradient(
       155deg,
       color-mix(
@@ -349,8 +328,10 @@
       --neoverse-effect-choice-selected-inset-shadow-dark
     );
     --neoverse-effect-choice-selected-inset-shadow-light: var(--neoverse-shadow-none);
-    --neoverse-effect-choice-selected-inset-shadow-dark: inset 0 1px 1px -1px
-      color-mix(in srgb, var(--neoverse-color-blue-200) 14%, transparent);
+    /* Moving selections keep their own blur; no additional sampling layer. */
+    --neoverse-effect-choice-selected-inset-shadow-dark:
+      inset 1px 1px 2px -1px color-mix(in srgb, var(--neoverse-color-blue-200) 14%, transparent),
+      inset -1px -1px 2px -1px color-mix(in srgb, var(--neoverse-color-blue-200) 14%, transparent);
     /* Filled selection for compact checkboxes, radios and switch tracks. A
        selected control carries its own azure field over any backdrop. Light
        keeps 46% transparency and a deep azure mark; Dark keeps 36% and a white
@@ -426,24 +407,7 @@
     --neoverse-effect-choice-filled-shadow: var(--neoverse-effect-choice-filled-shadow-light);
     --neoverse-effect-command-edge-field-light: var(--neoverse-material-refraction-gradient-subtle);
     --neoverse-effect-command-edge-field-dark: var(--neoverse-material-refraction-gradient-subtle);
-    --neoverse-effect-button-edge-field:
-      radial-gradient(
-        110% 200% at 0% 0%,
-        rgb(128 128 128 / var(--neoverse-effect-strength-64)),
-        transparent 75%
-      ),
-      radial-gradient(
-        110% 200% at 100% 100%,
-        rgb(128 128 128 / var(--neoverse-effect-strength-54)),
-        transparent 75%
-      ),
-      linear-gradient(
-        90deg,
-        rgb(128 128 128 / var(--neoverse-effect-strength-14)),
-        transparent 25%,
-        transparent 75%,
-        rgb(128 128 128 / var(--neoverse-effect-strength-17))
-      );
+    --neoverse-effect-button-edge-field: var(--neoverse-material-edge-rim-coverage);
     --neoverse-effect-command-edge-carrier-light: color-mix(
       in srgb,
       var(--neoverse-color-border-interactive) var(--neoverse-effect-strength-14),

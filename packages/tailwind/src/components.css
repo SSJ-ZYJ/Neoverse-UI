@@ -1,5 +1,6 @@
 @import '@neoverse-ui/motion/css';
 @import './materials/scope.css';
+@import './materials/glass-edges.css';
 @import './materials/solid.css';
 @import './materials/frosted.css';
 @import './components/layout/layout.css';

@@ -920,8 +920,8 @@ when space runs out, and `subtle` uses the shared subtle Surface with actions
 below its text.
 Variants do not require an icon or action, and do not change the accessible name
 or description.
-The two centered variants use a thin neutral outline to distinguish their
-optional icon tile from the surrounding surface.
+The two centered variants distinguish their optional icon tile with a local
+directional rim in Aurora Glass or a thin neutral outline in other materials.
 
 The Empty State specimen and Data Display gallery compare onboarding, no
 results, passive activity, and restricted access. The Inspector's Content

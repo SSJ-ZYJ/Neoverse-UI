@@ -4,15 +4,18 @@ import { expect } from '@playwright/test';
 
 export type OpticsTheme = 'light' | 'dark';
 export type OpticsTier = 'subtle' | 'elevated' | 'immersive';
-export type OpticsBackdrop =
-  'neutral' | 'dark-canvas' | 'pale' | 'pale-blue' | 'terminal-pale' | 'cool' | 'warm';
+export type OpticsBackdrop = keyof typeof backgrounds;
 
 export const opticsThemes: readonly OpticsTheme[] = ['light', 'dark'];
 export const opticsTiers: readonly OpticsTier[] = ['subtle', 'elevated', 'immersive'];
 export const opticsBackdrops: readonly OpticsBackdrop[] = ['neutral', 'pale', 'cool', 'warm'];
 
-const backgrounds: Record<OpticsBackdrop, string> = {
+const backgrounds = {
   neutral: 'rgb(118 122 131)',
+  // Muted mountain shadow just outside the reported upper-left fringe.
+  'muted-mauve': 'rgb(170 160 173)',
+  // The two catches sit on different hues with the same channel range.
+  pastel: 'linear-gradient(135deg, rgb(188 225 218) 32%, rgb(225 218 188) 52%)',
   // Design Lab's dark Surface specimen backdrop.
   'dark-canvas': 'rgb(17 32 46)',
   pale: 'rgb(218 229 235)',
@@ -58,7 +61,13 @@ export type OpticsMetrics = {
   cornerLift: Record<'upperLeft' | 'lowerRight', number>;
   cornerPeakLift: Record<'upperLeft' | 'lowerRight', number>;
   cornerShoulders: Record<'upperLeft' | 'lowerRight', number>;
+  contour: Record<
+    'upperLeft' | 'upperRight' | 'lowerLeft' | 'lowerRight',
+    { maximumGap: number; largestStep: number; peak: number }
+  >;
   blueRetention: Record<'upperLeft' | 'lowerRight', number>;
+  mirroredContourError: number;
+  maximumChromaRise: number;
   interior: { mean: number; p95: number };
 };
 
@@ -123,7 +132,8 @@ export async function installOpticsProbe(
       surfaceTier: tier,
       background: backgrounds[backdrop],
       position: probeFor(backdrop, kind),
-      componentSurface: backdrop === 'terminal-pale' || backdrop === 'dark-canvas',
+      componentSurface:
+        backdrop === 'pastel' || backdrop === 'terminal-pale' || backdrop === 'dark-canvas',
       probeKind: kind,
     },
   );
@@ -229,6 +239,13 @@ export async function measureOptics(
       const [litPixels, unlitPixels] = await Promise.all([readPixels(first), readPixels(second)]);
       const strength = new Uint8Array(screenshotWidth * screenshotHeight);
       const signed = new Int16Array(screenshotWidth * screenshotHeight * 3);
+      const chroma = (pixels: Uint8ClampedArray, offset: number) => {
+        const r = pixels[offset] ?? 0;
+        const g = pixels[offset + 1] ?? 0;
+        const b = pixels[offset + 2] ?? 0;
+        return Math.max(r, g, b) - Math.min(r, g, b);
+      };
+      let maximumChromaRise = 0;
       for (let index = 0; index < strength.length; index += 1) {
         const offset = index * 4;
         const signedOffset = index * 3;
@@ -240,6 +257,10 @@ export async function measureOptics(
           maximum = Math.max(maximum, Math.abs(difference));
         }
         strength[index] = maximum;
+        if (maximum > 0) {
+          const rise = chroma(litPixels, offset) - chroma(unlitPixels, offset);
+          maximumChromaRise = Math.max(maximumChromaRise, rise);
+        }
       }
       const delta = (x: number, y: number) => strength[y * screenshotWidth + x] ?? 0;
       const percentile = (values: number[], proportion: number) => {
@@ -248,18 +269,7 @@ export async function measureOptics(
       };
       const average = (values: number[]) =>
         values.reduce((sum, value) => sum + value, 0) / Math.max(values.length, 1);
-      const sides = {} as Record<
-        'top' | 'bottom' | 'left' | 'right',
-        {
-          p10: number;
-          median: number;
-          maximumGap: number;
-          mean: number;
-          peak: number;
-          widthP90: number;
-          color: [number, number, number];
-        }
-      >;
+      const sides = {} as OpticsMetrics['sides'];
       for (const side of ['top', 'right', 'bottom', 'left'] as const) {
         const horizontal = side === 'top' || side === 'bottom';
         const total = horizontal ? position.width : position.height;
@@ -318,25 +328,18 @@ export async function measureOptics(
         };
       }
 
-      const cornerSignal = (xOrigin: number, yOrigin: number, sample = delta) => {
+      const cornerStats = (xOrigin: number, yOrigin: number, sample = delta) => {
         const size = position.radius + 8;
         let sum = 0;
-        for (let y = 0; y < size; y += 1) {
-          for (let x = 0; x < size; x += 1) {
-            sum += sample(xOrigin + x, yOrigin + y);
-          }
-        }
-        return sum / (size * size);
-      };
-      const cornerPeak = (xOrigin: number, yOrigin: number, sample = delta) => {
-        const size = position.radius + 8;
         let peak = 0;
         for (let y = 0; y < size; y += 1) {
           for (let x = 0; x < size; x += 1) {
-            peak = Math.max(peak, sample(xOrigin + x, yOrigin + y));
+            const value = sample(xOrigin + x, yOrigin + y);
+            sum += value;
+            peak = Math.max(peak, value);
           }
         }
-        return peak;
+        return { mean: sum / (size * size), peak };
       };
       const luminanceLift = (x: number, y: number) => {
         const offset = (y * screenshotWidth + x) * 3;
@@ -346,15 +349,9 @@ export async function measureOptics(
           0.0722 * (signed[offset + 2] ?? 0)
         );
       };
-      const cornerBlueRetention = (xOrigin: number, yOrigin: number) => {
+      const cornerBlueRetention = (xOrigin: number, yOrigin: number, peak: number) => {
         const endX = xOrigin + position.radius + 8;
         const endY = yOrigin + position.radius + 8;
-        let peak = 0;
-        for (let y = yOrigin; y < endY; y += 1) {
-          for (let x = xOrigin; x < endX; x += 1) {
-            peak = Math.max(peak, delta(x, y));
-          }
-        }
         const retention: number[] = [];
         for (let y = yOrigin; y < endY; y += 1) {
           for (let x = xOrigin; x < endX; x += 1) {
@@ -386,12 +383,64 @@ export async function measureOptics(
       const top = inset - 4;
       const right = inset + position.width - position.radius - 4;
       const bottom = inset + position.height - position.radius - 4;
+      const leftSignal = cornerStats(left, top);
+      const rightSignal = cornerStats(right, bottom);
+      const leftLift = cornerStats(left, top, luminanceLift);
+      const rightLift = cornerStats(right, bottom, luminanceLift);
       const corners = {
-        upperLeft: cornerSignal(left, top),
-        upperRight: cornerSignal(right, top),
-        lowerLeft: cornerSignal(left, bottom),
-        lowerRight: cornerSignal(right, bottom),
+        upperLeft: leftSignal.mean,
+        upperRight: cornerStats(right, top).mean,
+        lowerLeft: cornerStats(left, bottom).mean,
+        lowerRight: rightSignal.mean,
       };
+      // Walk from one side's midpoint through its two tangents to the next
+      // midpoint. The central side samples above miss both joins and the arc.
+      const contour = (flipX: boolean, flipY: boolean) => {
+        const { width, height, radius } = position;
+        const profile: number[] = [];
+        const sample = (x: number, y: number, nx: number, ny: number) => {
+          let peak = 0;
+          for (let offset = -2; offset <= 3; offset += 0.5) {
+            const col = Math.floor(x + offset * nx);
+            const row = Math.floor(y + offset * ny);
+            const px = inset + (flipX ? width - 1 - col : col);
+            const py = inset + (flipY ? height - 1 - row : row);
+            peak = Math.max(peak, delta(px, py));
+          }
+          profile.push(peak);
+        };
+        for (let y = height / 2 - 1; y >= radius; y--) sample(0, y + 0.5, 1, 0);
+        const steps = Math.ceil((Math.PI * radius) / 2);
+        for (let i = 0; i < steps; i++) {
+          const angle = ((i + 0.5) * Math.PI) / (2 * steps);
+          const x = Math.cos(angle);
+          const y = Math.sin(angle);
+          sample(radius * (1 - x), radius * (1 - y), x, y);
+        }
+        for (let x = radius; x < width / 2; x++) sample(x + 0.5, 0, 0, 1);
+        let gap = 0;
+        let maximumGap = 0;
+        let largestStep = 0;
+        // Compare adjacent three-pixel means rather than single antialiased pixels.
+        let change = 0;
+        for (const [i, value] of profile.entries()) {
+          gap = value < 2 ? gap + 1 : 0;
+          maximumGap = Math.max(maximumGap, gap);
+          change += value - 2 * (profile[i - 3] ?? 0) + (profile[i - 6] ?? 0);
+          if (i >= 5) largestStep = Math.max(largestStep, Math.abs(change) / 3);
+        }
+        return { metrics: { maximumGap, largestStep, peak: Math.max(...profile) }, profile };
+      };
+      const upperLeft = contour(false, false);
+      const lowerRight = contour(true, true);
+      // Match each arc and its tangents after a half turn, using three-pixel means.
+      let mirroredContourError = 0;
+      let difference = 0;
+      for (const [i, value] of upperLeft.profile.entries()) {
+        difference += value - (lowerRight.profile[i] ?? 0);
+        difference -= (upperLeft.profile[i - 3] ?? 0) - (lowerRight.profile[i - 3] ?? 0);
+        if (i >= 2) mirroredContourError = Math.max(mirroredContourError, Math.abs(difference) / 3);
+      }
       const interiorValues: number[] = [];
       for (let y = inset + 36; y < inset + position.height - 36; y += 4) {
         for (let x = inset + 36; x < inset + position.width - 36; x += 4) {
@@ -401,21 +450,23 @@ export async function measureOptics(
       return {
         sides,
         corners,
-        cornerLift: {
-          upperLeft: cornerSignal(left, top, luminanceLift),
-          lowerRight: cornerSignal(right, bottom, luminanceLift),
+        maximumChromaRise,
+        mirroredContourError,
+        contour: {
+          upperLeft: upperLeft.metrics,
+          upperRight: contour(true, false).metrics,
+          lowerLeft: contour(false, true).metrics,
+          lowerRight: lowerRight.metrics,
         },
-        cornerPeakLift: {
-          upperLeft: cornerPeak(left, top, luminanceLift),
-          lowerRight: cornerPeak(right, bottom, luminanceLift),
-        },
+        cornerLift: { upperLeft: leftLift.mean, lowerRight: rightLift.mean },
+        cornerPeakLift: { upperLeft: leftLift.peak, lowerRight: rightLift.peak },
         cornerShoulders: {
           upperLeft: horizontalShoulder(false),
           lowerRight: horizontalShoulder(true),
         },
         blueRetention: {
-          upperLeft: cornerBlueRetention(left, top),
-          lowerRight: cornerBlueRetention(right, bottom),
+          upperLeft: cornerBlueRetention(left, top, leftSignal.peak),
+          lowerRight: cornerBlueRetention(right, bottom, rightSignal.peak),
         },
         interior: { mean: average(interiorValues), p95: percentile(interiorValues, 0.95) },
       };

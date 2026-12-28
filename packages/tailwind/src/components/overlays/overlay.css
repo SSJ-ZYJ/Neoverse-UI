@@ -255,25 +255,6 @@
       --neoverse-material-shadow: var(--neoverse-shadow-modal);
     }
 
-    @supports (mask-composite: subtract) and
-      ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) {
-      .ui-overlay-panel:is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(.ui-button)::before {
-        display: block;
-        box-sizing: border-box;
-        padding: var(--neoverse-material-edge-refraction-width);
-        /* Subtract the inner rounded box from directional alpha coverage.
-         The mask does not paint color; the existing edge filter supplies it. */
-        mask-image: var(--neoverse-material-edge-rim-coverage), linear-gradient(black, black);
-        mask-clip: border-box, content-box;
-        mask-composite: subtract;
-        filter: none;
-      }
-    }
-
     @media (prefers-reduced-transparency: reduce) {
       .ui-overlay-panel:is(
         .material-recipe-glass-subtle,
