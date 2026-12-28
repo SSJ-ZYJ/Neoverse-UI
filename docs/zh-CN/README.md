@@ -45,6 +45,8 @@ Status: adopted
 
 ## 升级
 
+- [从 0.6.x 迁移到 0.7.0 候选版本](releases/migration-0.7.0.md) · [发布说明（英文，尚未发布）](../releases/release-0.7.0.md)
+- [0.6.1 补丁版本与发布记录（英文）](../releases/release-0.6.1.md)
 - [迁移到 0.6.0（布局、动效与组件扩展）](releases/migration-0.6.0.md)
 - [迁移到 0.5.0（三材质架构）](releases/migration-0.5.0.md)
 - [从 0.3.0 迁移到 0.3.1 / 0.4.0](releases/migration-0.3.1.md)

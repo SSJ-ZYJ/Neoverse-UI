@@ -15,14 +15,15 @@ Neoverse UI publishes the following public packages under the npm `@neoverse-ui`
 
 `apps/playground` is an internal workspace and is never published.
 
-The current published baseline is the [0.6.0 release](release-0.6.0.md) from
-2026-12-09: Tokens, Tailwind and Overlay Runtime at 0.5.0; Motion at 0.4.0; Glass
-Runtime at 0.3.1; Vue and React at 0.6.0; Giscus Theme at 0.2.1. Release labels are
-not shared versions, so read the coordinated table in that record instead of
-assigning one version to every dependency.
+The published baseline is [0.6.1](release-0.6.1.md). The
+[0.7.0 candidate](release-0.7.0.md) describes the pending Changesets, not
+versions available on npm. Release labels are not shared package versions.
+Review the coordinated versions against `bun changeset status` before versioning
+and the Version Packages PR before publication.
 
 Earlier baselines remain as dated records:
 
+- [0.6.0 release record](release-0.6.0.md), published 2026-12-09.
 - [0.5.0 release record](release-0.5.0.md), published 2026-12-05.
 - [0.3.1 / 0.4.0 coordinated release](../../.agents/notes/archives/release-0.3.1.md),
   published 2026-11-05.
@@ -60,7 +61,8 @@ It queries only the official npm registry for every public workspace package and
 Missing packages and unverifiable responses return a nonzero exit code. The report lists
 the local version and direct runtime dependents so a missing package cannot be hidden
 by the all-local package smoke test. This online check is deliberately separate from
-the offline-capable `release:check`; the automated `pack` job runs it before quality gates.
+the offline-capable `release:check`; the automated `pack` job runs it after browser
+verification and before packing.
 It does **not** verify npm permissions, Trusted Publisher configuration, or approve publication.
 
 On 2026-10-20 this check found seven registered packages and
@@ -222,14 +224,11 @@ Choose the affected packages and the appropriate SemVer bump. Commit the generat
 
 For the 0.2.0 line, breaking changes from 0.1.x use a `minor` bump because every public package is still pre-1.0. The migration contract is documented in [migration-0.2.0.md](../../.agents/notes/archives/migration-0.2.0.md).
 
-For migration to the latest published baseline, use [migration-0.6.0.md](migration-0.6.0.md); the
-0.5.0 guide stays in [migration-0.5.0.md](migration-0.5.0.md) and the
-0.3.0 → 0.3.1 / 0.4.0 guide stays in [migration-0.3.1.md](migration-0.3.1.md) for consumers on those lines.
+For the candidate, use [Migrating from 0.6.x to 0.7.0](migration-0.7.0.md).
+For the published line, use the [0.6.0 migration guide](migration-0.6.0.md)
+with the [0.6.1 patch record](release-0.6.1.md). Earlier upgrade paths are
+[0.5.0](migration-0.5.0.md) and [0.3.1 / 0.4.0](migration-0.3.1.md).
 Consumers from 0.2.x first apply the [0.3.0 migration requirements](../../.agents/notes/archives/migration-0.3.0.md).
-Packages are not fixed or linked as one version group: the 0.6.0 release used minor bumps
-for Tokens, Tailwind, Overlay Runtime, Motion, Vue and React, and patch bumps for Glass
-Runtime; Giscus Theme was unchanged. Pending Changesets describe later source changes;
-inspect their actual release plan rather than assigning one version to every dependency.
 
 When an internal runtime fix is required by its adapters, include the runtime
 and both adapters in the same release. The `updateInternalDependencies: "patch"`
@@ -367,8 +366,12 @@ authentication failures and incorrect package contents fail immediately.
 It checks official tarball origins and internal runtime ranges, then installs all eight packages from
 the official registry without local overrides. The existing JS/CSS/TypeScript smoke
 is reused, and resolved internal package versions must match the release plan.
-Check the seven new package tags and GitHub Releases as well. Do not rerun versioning
-to retry a failed publication: investigate the failed job and actual registry state.
+Check the tag and GitHub Release for each package in the publish plan. Only after
+registry verification succeeds, record the published versions, version PR and
+release run in the candidate's release record. Update the published baseline and
+remove candidate labels from the migration guide, its translation and their links.
+Do not rerun versioning to retry a failed publication: investigate the failed job
+and actual registry state.
 
 An npm package name being registered is not proof of publishing authorization, and
 a successful version-mode workflow is not proof that the publish job ran. Consumer

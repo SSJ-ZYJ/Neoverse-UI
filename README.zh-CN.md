@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: 2d512226785eb3ecd94e522e743bb3913ae00f170243f52711b999c5fcd6dde2 -->
+<!-- Source-SHA256: ce8a04fea028b5ed35a3311521d89f9b86924c3e9eb236dc9ae5bade09922af5 -->
 
 ## 快速开始
 
@@ -178,7 +178,9 @@ export default function App() {
 
 ## 升级与组件需求
 
-各包独立发布版本。升级时一起更新项目直接引用的包，不要把所有包都锁定到同一个版本。参见 [0.6.0 迁移指南](docs/zh-CN/releases/migration-0.6.0.md)。
+各包独立管理版本。升级时一起更新项目直接引用的包，分别指定对应版本。
+当前已发布版本见 [0.6.1 版本表](docs/releases/release-0.6.1.md)和 [0.6.0 迁移指南](docs/zh-CN/releases/migration-0.6.0.md)。
+**0.7.0 候选版本尚未发布**，请参阅[发布说明](docs/releases/release-0.7.0.md)和[迁移指南](docs/zh-CN/releases/migration-0.7.0.md)。
 
 如果现有组件缺少可复用的功能，请在[提交组件需求](docs/architecture/component-requests.md)时说明消费项目的具体使用场景。
 

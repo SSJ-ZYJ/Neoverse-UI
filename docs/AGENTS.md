@@ -25,9 +25,12 @@ docs/                          current state of the repository
     releasing.md               release process, gates and automation
     migration-0.3.1.md         upgrade path for 0.3.1 / 0.4.0
     migration-0.5.0.md         upgrade path for 0.5.0
-    migration-0.6.0.md         current v0.6.0 layout, motion and expansion upgrade guide
+    migration-0.6.0.md         layout, motion and expansion upgrade guide
+    migration-0.7.0.md         upgrade path from 0.6.x to the 0.7.0 candidate
     release-0.5.0.md           published 0.5.0 release record
-    release-0.6.0.md           latest published release record
+    release-0.6.0.md           published 0.6.0 release record
+    release-0.6.1.md           published 0.6.1 patch record
+    release-0.7.0.md           0.7.0 candidate scope and coordinated versions
   testing/
     README.md                  test layers, browser spec ownership and commands
   zh-CN/                       Chinese translations of consumer-facing documents
@@ -40,6 +43,7 @@ docs/                          current state of the repository
     releases/migration-0.3.1.md
     releases/migration-0.5.0.md
     releases/migration-0.6.0.md
+    releases/migration-0.7.0.md
   images/                      README artwork
 .agents/notes/
   audits/                      dated audits whose conclusion still governs current work
@@ -67,8 +71,9 @@ Process material belongs in `.agents/notes/` as `<type>-<date>.md`. An audit or 
 | Terminal composition contract | [terminal-composition.md](architecture/terminal-composition.md) |
 | Test layers, spec ownership and commands | [testing/README.md](testing/README.md) |
 | Release process, gates and automation | [releasing.md](releases/releasing.md) |
-| Upgrade steps between published versions | `releases/migration-*.md`, newest adopted |
-| What the latest release shipped | [release-0.6.0.md](releases/release-0.6.0.md) |
+| Consumer upgrade steps | `releases/migration-*.md` |
+| Published baseline | [release-0.6.1.md](releases/release-0.6.1.md) |
+| Candidate scope and package versions | [release-0.7.0.md](releases/release-0.7.0.md) |
 | What an older release shipped | `.agents/notes/archives/release-*.md` |
 
 ## Status metadata

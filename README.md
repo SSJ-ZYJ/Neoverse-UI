@@ -175,7 +175,9 @@ Browse the [full component list](docs/architecture/README.md#vue-components) sha
 
 ## Upgrading and requesting components
 
-The packages have independent versions. When upgrading, update the packages you import directly together rather than pinning them all to the same version. See the [0.6.0 migration guide](docs/releases/migration-0.6.0.md).
+Update the packages you import directly together, using each package's own version.
+For the published line, see the [0.6.1 versions](docs/releases/release-0.6.1.md) and [0.6.0 migration guide](docs/releases/migration-0.6.0.md).
+For the **unpublished 0.7.0 candidate**, see the [release notes](docs/releases/release-0.7.0.md) and [migration guide](docs/releases/migration-0.7.0.md).
 
 If an existing component lacks a reusable behavior, [submit a component request](docs/architecture/component-requests.md) with the consumer use case.
 
