@@ -134,6 +134,8 @@ test('keyboard users see each link treatment and a separate focus ring without m
   }
   const underline = () => inline.evaluate((node) => getComputedStyle(node).backgroundImage);
   const wash = () => row.evaluate((node) => getComputedStyle(node, '::after').backgroundColor);
+  // Headed Firefox can start with the pointer already over the row.
+  await page.mouse.move(0, 0);
   const restLine = await underline();
   const restWash = await wash();
   await inline.hover();

@@ -231,13 +231,15 @@ for (const adapter of adapters) {
       if (!box) throw new Error('The document thumb is missing');
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     };
+    // The React fixture starts with the native overlay rail above the custom thumb.
+    if (adapter.name === 'React') await page.locator('[data-parity-native]').click();
+    await expect(root).toHaveClass(/ui-scrollbar-target/);
     await expect(thumb).toBeAttached();
     await page.evaluate(async () => {
       await document.fonts.ready;
       window.scrollTo({ top: 100, behavior: 'instant' });
     });
     await expect.poll(scrollY).toBeGreaterThan(0);
-    const nativeHidden = await root.evaluate((el) => el.classList.contains('ui-scrollbar-target'));
     await root.evaluate((el) => el.style.setProperty('scroll-behavior', 'smooth', 'important'));
     const before = await scrollY();
     await withPointerDrag(page, hasTouch, async (drag) => {
@@ -291,9 +293,7 @@ for (const adapter of adapters) {
     await expect.poll(() => restored.evaluate((read) => read())).toBe(true);
     await restored.dispose();
     expect(await scrollY()).toBe(before);
-    expect(await root.evaluate((el) => el.classList.contains('ui-scrollbar-target'))).toBe(
-      nativeHidden,
-    );
+    await expect(root).toHaveClass(/ui-scrollbar-target/);
     await withPointerDrag(page, hasTouch, async (drag) => {
       const start = await grip();
       await drag.start(start);
