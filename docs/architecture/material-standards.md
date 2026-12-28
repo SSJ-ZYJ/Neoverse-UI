@@ -308,6 +308,10 @@ same falloff, preserving the backdrop hue and limiting the change in RGB
 channel spread to six levels per stroke before lighting. Dark uses the
 proportional lift alone so it does not exaggerate blue on cool backdrops.
 
+Tall panels keep a fine highlight along both vertical sides between the
+diagonal catches. It peaks just inside the silhouette and fades into the
+quieter arcs without widening the rim or changing the body tint and blur.
+
 Browsers without color dodge keep the overlay transfer in either theme, using
 equal channel gain in dark. CSS still owns the body tint, blur, and shadows.
 

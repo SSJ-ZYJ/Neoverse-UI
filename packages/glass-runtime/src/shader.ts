@@ -229,6 +229,17 @@ export const glassFragmentShader = `
       edgeFalloff += mix(0.08, 0.28, surfaceScale) * darkCorner;
     }
     float edge = 1.0 - smoothstep(0.0, u_edge_width + edgeFalloff, -distance);
+    float uprightCrest = 0.0;
+    if (u_rect_size.y > u_rect_size.x) {
+      // On tall panels most of each side lies beyond both diagonal catches.
+      // Place the crest just inside the antialiased silhouette, tapering into
+      // the quiet arcs without extending the tier's inward falloff.
+      float upright = smoothstep(1.0, 2.5, aspect) * smoothstep(40.0, 64.0, shortSide);
+      float side = upright * mix(axis.x * (0.64 - opposingCornerCatch), 1.0, focus);
+      float bevel = smoothstep(0.0, 0.4 * u_edge_width, -distance) * smoothstep(0.0, 0.36, edge);
+      edge = mix(edge, max(edge, bevel), side);
+      uprightCrest = side * bevel;
+    }
     float alpha = inside * edge * u_opacity * directionalAlpha * thicknessScale;
     alpha = clamp(alpha, 0.0, 0.34);
     if (alpha <= 0.0001) discard;
@@ -306,6 +317,12 @@ export const glassFragmentShader = `
         // in the current compositor, without adding a flat painted stroke.
         float shoulder = 1.0 - clamp(max(darkCorner, abs(diagonalArc)), 0.0, 1.0);
         lift = mix(lift, max(lift, 0.78 * edgeGain), darkPanelResponse * shoulder);
+      }
+      if (uprightCrest > 0.0) {
+        // Preserve the brighter corner response and the backdrop's channel headroom.
+        float sideLift = darkSurface ? min(2.4 * edgeGain, 0.75) : min(0.7 * edgeGain, 0.24);
+        lift = mix(lift, max(lift, sideLift), uprightCrest);
+        coverage = mix(coverage, max(coverage, min(3.0 * edgeGain, 0.72)), uprightCrest);
       }
       if (lift <= 0.0) discard;
       // Covered dodge yields lift = coverage * dodge / (1 - dodge) before clipping.

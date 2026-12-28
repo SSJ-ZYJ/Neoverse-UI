@@ -28,7 +28,7 @@ const backgrounds = {
 };
 
 type ButtonProbe = 'primary-button' | 'secondary-button';
-export type OpticsProbeKind = 'surface' | ButtonProbe | 'field' | 'dock' | 'toast';
+export type OpticsProbeKind = 'surface' | ButtonProbe | 'field' | 'dock' | 'toast' | 'rail';
 
 const probe = { left: 224, top: 208, width: 320, height: 180, radius: 24 };
 const padding = 12;
@@ -37,6 +37,7 @@ const probeFor = (backdrop: OpticsBackdrop, kind: OpticsProbeKind = 'surface') =
   if (kind === 'field') return { ...probe, width: 260, height: 40, radius: 10 };
   if (kind === 'dock') return { ...probe, width: 390, height: 50, radius: 15 };
   if (kind === 'toast') return { ...probe, width: 172, height: 36, radius: 18 };
+  if (kind === 'rail') return { ...probe, width: 208, height: 448 };
   if (backdrop === 'terminal-pale') return { ...probe, width: 640, height: 384, radius: 20 };
   if (backdrop === 'dark-canvas') return { ...probe, width: 640, height: 88, radius: 16 };
   return probe;
@@ -113,6 +114,7 @@ export async function installOpticsProbe(
         field: 'ui-input',
         dock: 'ui-control-surface ui-dock',
         toast: 'ui-toast__surface',
+        rail: 'ui-surface ui-surface-floating',
         surface: componentSurface ? 'ui-surface' : '',
       }[probeKind];
       const material =

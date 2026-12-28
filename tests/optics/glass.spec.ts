@@ -119,6 +119,31 @@ test.describe('Aurora Glass optical diagnostics', () => {
     }
   }
 
+  for (const theme of opticsThemes) {
+    test(`${theme} floating panel keeps both long sides visible between the corner catches @optics-smoke`, async ({
+      page,
+    }, testInfo) => {
+      const args = [theme, 'elevated', 'dark-canvas'] as const;
+      const graphics = await installOpticsProbe(page, ...args, 'rail');
+      const captures = await measureOptics(page, testInfo, ...args, graphics, 'rail');
+      try {
+        const { sides, corners, interior } = captures.metrics;
+        expectContinuousRim(captures.metrics);
+        for (const side of [sides.left, sides.right]) {
+          expect(side.p10).toBeGreaterThanOrEqual(9);
+          expect(side.widthP90).toBeLessThanOrEqual(3);
+        }
+        expect(Math.min(corners.upperLeft, corners.lowerRight)).toBeGreaterThan(
+          Math.max(corners.upperRight, corners.lowerLeft),
+        );
+        expect(interior.p95).toBeLessThanOrEqual(3);
+      } catch (error) {
+        await attachOpticalFailure(testInfo, captures);
+        throw error;
+      }
+    });
+  }
+
   for (const [red, green, blue] of [
     [61, 148, 230],
     [51, 201, 153],
