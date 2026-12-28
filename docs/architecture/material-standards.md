@@ -597,7 +597,7 @@ Progress tracks keep the rim behind the fill. The enabled Slider thumb is
 translucent and keeps its keyboard focus ring. Drag targets, outlined empty
 states and validation feedback retain their functional boundaries.
 
-In Aurora Glass, Badge reserves a transparent border and uses a shared 10%
+In Aurora Glass, Badge reserves a transparent border and uses a shared 14%
 semantic field in both themes. Badge and Notice share a directional rim and
 soft inner glow. Badge has no outer bloom:
 combining that shadow with backdrop blur can leave a dark strip at the rounded

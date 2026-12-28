@@ -147,7 +147,11 @@
       var(--neoverse-color-text-secondary) var(--neoverse-effect-label-fill-strength),
       var(--neoverse-effect-label-fill-base)
     );
-    --neoverse-badge-background: var(--neoverse-effect-label-neutral-background);
+    --neoverse-badge-background: color-mix(
+      in srgb,
+      var(--neoverse-color-text-secondary) var(--neoverse-effect-strength-14),
+      var(--neoverse-effect-label-fill-base)
+    );
     --neoverse-badge-backdrop-filter: var(--neoverse-material-glass-subtle-filter);
     /* Separate the whole neutral silhouette from a flat canvas without a stroke. */
     --neoverse-notice-neutral-background: color-mix(
@@ -182,10 +186,26 @@
       var(--neoverse-color-status-danger) var(--neoverse-effect-label-fill-strength),
       var(--neoverse-effect-label-fill-base)
     );
-    --neoverse-badge-info-background: var(--neoverse-effect-label-info-background);
-    --neoverse-badge-success-background: var(--neoverse-effect-label-success-background);
-    --neoverse-badge-warning-background: var(--neoverse-effect-label-warning-background);
-    --neoverse-badge-danger-background: var(--neoverse-effect-label-danger-background);
+    --neoverse-badge-info-background: color-mix(
+      in srgb,
+      var(--neoverse-color-status-info) var(--neoverse-effect-strength-14),
+      var(--neoverse-effect-label-fill-base)
+    );
+    --neoverse-badge-success-background: color-mix(
+      in srgb,
+      var(--neoverse-color-status-success) var(--neoverse-effect-strength-14),
+      var(--neoverse-effect-label-fill-base)
+    );
+    --neoverse-badge-warning-background: color-mix(
+      in srgb,
+      var(--neoverse-color-status-warning) var(--neoverse-effect-strength-14),
+      var(--neoverse-effect-label-fill-base)
+    );
+    --neoverse-badge-danger-background: color-mix(
+      in srgb,
+      var(--neoverse-color-status-danger) var(--neoverse-effect-strength-14),
+      var(--neoverse-effect-label-fill-base)
+    );
     --neoverse-badge-info-foreground: var(--neoverse-effect-label-info-foreground);
     --neoverse-badge-success-foreground: var(--neoverse-effect-label-success-foreground);
     --neoverse-badge-warning-foreground: var(--neoverse-effect-label-warning-foreground);
