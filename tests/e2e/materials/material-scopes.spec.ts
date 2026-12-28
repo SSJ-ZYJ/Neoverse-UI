@@ -1,9 +1,16 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
 import { colorPixels, test as interactionTest, type Theme, themes } from '../../support/e2e';
 
 const expected = { glass: /blur\(18px\)/, solid: 'none', frosted: /blur\(30px\)/ } as const;
 const materials = ['glass', 'solid', 'frosted'] as const;
+
+function setMaterial(target: Locator, material: string | null) {
+  return target.evaluate((element, value) => {
+    if (value === null) element.removeAttribute('data-neoverse-material');
+    else element.setAttribute('data-neoverse-material', value);
+  }, material);
+}
 
 async function openWithContrast(
   page: Page,
@@ -43,15 +50,9 @@ for (const [adapter, url] of [
     const outer = page.locator('#material-outer');
     const inner = page.locator('#material-inner');
     for (const parent of materials) {
-      await outer.evaluate(
-        (element, value) => element.setAttribute('data-neoverse-material', value),
-        parent,
-      );
+      await setMaterial(outer, parent);
       for (const child of materials) {
-        await inner.evaluate(
-          (element, value) => element.setAttribute('data-neoverse-material', value),
-          child,
-        );
+        await setMaterial(inner, child);
         await expect(card).toHaveCSS('backdrop-filter', expected[child]);
         if (child !== 'glass') {
           expect(
@@ -59,29 +60,46 @@ for (const [adapter, url] of [
           ).toBe('none');
         }
       }
-      await inner.evaluate((element) => element.removeAttribute('data-neoverse-material'));
+      await setMaterial(inner, null);
       await expect(card).toHaveCSS('backdrop-filter', expected[parent]);
     }
 
     // Exercise each directional switch with a painted surface already on screen.
-    for (const material of [
-      'glass',
-      'solid',
-      'glass',
-      'frosted',
-      'solid',
-      'frosted',
-      'glass',
-    ] as const) {
-      await inner.evaluate(
-        (element, value) => element.setAttribute('data-neoverse-material', value),
-        material,
-      );
+    const switches = ['glass', 'solid', 'glass', 'frosted', 'solid', 'frosted', 'glass'] as const;
+    for (const material of switches) {
+      await setMaterial(inner, material);
       await expect(card).toHaveCSS('backdrop-filter', expected[material]);
       await expect(card).toHaveAttribute('data-surface', 'auto');
     }
   });
 }
+
+test('Dock and Sidebar selections follow the closest material of the current link', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/react-fixture?lang=en&material=solid');
+  for (const selector of ['[data-parity-dock]', '[data-react-adapter="UiSidebar"]']) {
+    const host = page.locator(selector);
+    const plate = host.locator('.ui-navigation-selection');
+    const current = host.locator('a[aria-current]');
+    const next = host.getByRole('link').nth(1);
+    const scope = selector === '[data-parity-dock]' ? next : next.locator('..');
+    await expect(plate).toBeVisible();
+    const solid = await plate.evaluate((item) => getComputedStyle(item).backgroundColor);
+    await setMaterial(current, 'glass');
+    await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await expect(current).toHaveCSS('backdrop-filter', 'none');
+    await setMaterial(host, 'glass');
+    await setMaterial(scope, 'frosted');
+    await next.press('Enter');
+    await expect(plate).toHaveCSS('backdrop-filter', 'none');
+    await setMaterial(scope, 'solid');
+    await expect(plate).toHaveCSS('background-color', solid);
+    await setMaterial(scope, null);
+    await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+  }
+});
 
 interactionTest('dark Glass numbers preserve backdrop color and black levels', async ({ page }) => {
   await page.goto('/frame?theme=dark&material=glass&lang=en#forms-number-input');
@@ -220,33 +238,17 @@ for (const theme of themes) {
         await expect(active).toBeVisible();
         await expect(selection).toBeVisible();
         if (contrast === 'no-preference') {
-          const plate = await selection.evaluate((element) => {
-            const style = getComputedStyle(element);
-            const canvas = document.createElement('canvas');
-            canvas.width = 1;
-            canvas.height = 1;
-            const context = canvas.getContext('2d');
-            if (!context) throw new Error('2D canvas unavailable');
-            context.fillStyle = style.backgroundColor;
-            context.fillRect(0, 0, 1, 1);
-            const alpha = (context.getImageData(0, 0, 1, 1).data[3] ?? 0) / 255;
-            return {
-              alpha,
-              backgroundImage: style.backgroundImage,
-              boxShadow: style.boxShadow,
-              backdropFilter: style.backdropFilter,
-            };
-          });
-          expect(plate.backgroundImage, `${material} stays free of glossy gradients`).toBe('none');
-          expect(plate.boxShadow, `${material} stays free of inset bevels and shadows`).toBe(
-            'none',
-          );
-          expect(plate.backdropFilter, `${material} stays non-optical`).toBe('none');
+          await expect(selection).toHaveCSS('background-image', 'none');
+          await expect(selection).toHaveCSS('box-shadow', 'none');
+          await expect(selection).toHaveCSS('backdrop-filter', 'none');
+          const fill = await selection.evaluate((item) => getComputedStyle(item).backgroundColor);
+          const [pixel] = await colorPixels(page, [fill]);
+          const alpha = (pixel?.[3] ?? 0) / 255;
           if (material === 'solid') {
-            expect(plate.alpha, 'solid plate stays opaque').toBe(1);
+            expect(alpha, 'solid plate stays opaque').toBe(1);
           } else {
-            expect(plate.alpha, 'frosted plate stays translucent').toBeGreaterThan(0.25);
-            expect(plate.alpha, 'frosted plate stays translucent').toBeLessThan(0.7);
+            expect(alpha, 'frosted plate stays translucent').toBeGreaterThan(0.25);
+            expect(alpha, 'frosted plate stays translucent').toBeLessThan(0.7);
           }
         }
 

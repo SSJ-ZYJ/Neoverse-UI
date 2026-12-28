@@ -33,14 +33,6 @@
 
   .ui-dialog {
     --neoverse-dialog-inline-size: var(--neoverse-dialog-width);
-    /* Inputs seated directly on the modal plane use an inset bevel without an outer float drop shadow. */
-    --neoverse-form-control-shadow: var(--neoverse-shadow-inset);
-    --neoverse-form-control-hover-shadow:
-      var(--neoverse-shadow-inset), var(--neoverse-surface-inset-active-highlight);
-    --neoverse-form-control-focus-depth-shadow:
-      var(--neoverse-shadow-inset), var(--neoverse-surface-inset-active-highlight);
-    --neoverse-form-control-focus-shadow:
-      var(--neoverse-shadow-inset), var(--neoverse-surface-inset-active-highlight);
     flex-direction: column;
     width: min(var(--neoverse-dialog-inline-size), calc(100vw - 2 * var(--neoverse-space-4)));
     max-width: min(var(--neoverse-dialog-inline-size), calc(100vw - 2 * var(--neoverse-space-4)));

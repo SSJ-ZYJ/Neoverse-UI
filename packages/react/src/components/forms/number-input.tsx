@@ -10,13 +10,18 @@ import {
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import { InputEditor } from '../motion/input-editor.js';
-import { type FormControlValidation, resolveAriaInvalid } from './form-control.js';
+import {
+  type FormControlMaterialScope,
+  type FormControlValidation,
+  resolveAriaInvalid,
+} from './form-control.js';
 
 export interface UiNumberInputProps
   extends Omit<
-    ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'onChange' | 'type' | 'aria-label'
-  > {
+      ComponentPropsWithRef<'input'>,
+      'value' | 'defaultValue' | 'onChange' | 'type' | 'aria-label'
+    >,
+    FormControlMaterialScope {
   value?: number | null;
   /** Control the exact text and receive null for invalid edits instead of clamping */
   draft?: string;
@@ -65,6 +70,7 @@ export function UiNumberInput({
   onBlur,
   onKeyDown,
   onPointerDown,
+  'data-neoverse-material': material,
   ...rest
 }: UiNumberInputProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -180,6 +186,7 @@ export function UiNumberInput({
   return (
     <div
       className="ui-input-number"
+      data-neoverse-material={material}
       data-disabled={rest.disabled ? '' : undefined}
       data-readonly={rest.readOnly ? '' : undefined}
     >

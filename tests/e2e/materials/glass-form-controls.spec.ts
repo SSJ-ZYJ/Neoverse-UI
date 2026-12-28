@@ -40,6 +40,58 @@ async function expectBoundedBlur(plate: Locator) {
   }
 }
 
+async function expectNoLocalRim(host: Locator) {
+  expect(
+    await host.evaluate((node) => {
+      const rim = getComputedStyle(node, '::before');
+      return rim.display === 'none' || rim.content === 'none';
+    }),
+  ).toBe(true);
+}
+
+function uncheckedRadio(page: Page) {
+  return page
+    .locator('[data-react-adapter="UiRadioGroup"] input:not(:checked) + .ui-choice__control')
+    .first();
+}
+
+async function expectSoftRadio(plate: Locator, elevation: string) {
+  await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+  await expect(plate).not.toHaveCSS('box-shadow', /inset|0px 0px 0px [1-9][\d.]*px/);
+  expect(await plate.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(elevation);
+}
+
+async function expectFieldRims(page: Page, mode: 'css' | 'webgl') {
+  for (const selector of [
+    '[data-react-adapter="UiInput"]',
+    '[data-react-adapter="UiNumberInput"] .ui-input',
+    '.ui-otp__input',
+    '.ui-combobox__input',
+    '.ui-multiselect__field',
+    '[data-react-adapter="UiDatePicker"] .ui-date-picker__field',
+    '[data-react-adapter="UiInputGroup"] .ui-input-group',
+    '.ui-search-box__query',
+    '.ui-time-picker',
+  ]) {
+    const field = page.locator(selector).first();
+    await expectBoundedBlur(field);
+    await expect(field).not.toHaveCSS('box-shadow', /inset/);
+    const { native, compound } = await field.evaluate((el) => ({
+      native: el instanceof HTMLInputElement,
+      compound: el.matches('.ui-input-group, .ui-multiselect__field'),
+    }));
+    const host = native ? field.locator('..') : field;
+    if (mode === 'css') await expectGlassRim(host, '::before');
+    else await expectNoLocalRim(host);
+
+    if (compound) {
+      const editor = field.locator('.ui-input-editor').first();
+      await expectNoLocalRim(editor);
+      await expect(editor.locator('input')).toHaveCSS('backdrop-filter', 'none');
+    }
+  }
+}
+
 async function expectUnclippedShadow(frame: Locator) {
   await expect(frame).toHaveCSS('overflow', 'visible');
   const shadow = await frame.evaluate((element) => {
@@ -345,6 +397,10 @@ for (const theme of themes) {
     const track = toggle.locator('.ui-switch__control');
     const radios = page.locator('[data-react-adapter="UiRadioGroup"] .ui-choice__control');
     await expect(radios.first()).toBeVisible();
+    const radio = uncheckedRadio(page);
+    await expectSoftRadio(radio, shadows.choice);
+    await expectNoLocalRim(radio);
+    await expectFieldRims(page, 'webgl');
     const fields = [input, textarea, select];
     const choices = [choice, track, ...(await radios.all())];
     for (const plate of [...fields, ...choices]) {
@@ -388,12 +444,15 @@ for (const theme of themes) {
     await toggle.getByRole('switch').check();
     await expect(track).not.toHaveCSS('background-color', offFill);
     await toggle.getByRole('switch').uncheck();
+    await radio.evaluate((el) => el.setAttribute('data-neoverse-glass-edge-pass', 'css'));
+    await expectGlassRim(radio, '::before');
+    await expectSoftRadio(radio, shadows.choice);
     await track.evaluate((el) => el.setAttribute('data-neoverse-glass-edge-pass', 'css'));
     await expect(track).toHaveCSS('box-shadow', /inset/);
     await expect(track).toHaveCSS('backdrop-filter', /blur\(12px\)/);
   });
 
-  test(`Glass fields restore CSS shadows in the top layer and with reduced transparency (${theme})`, {
+  test(`Glass fields handle top-layer and reduced-transparency handoffs (${theme})`, {
     tag: '@desktop-baseline',
   }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -416,9 +475,12 @@ for (const theme of themes) {
     await expect(number).toHaveCSS('box-shadow', shadows.field);
     expect(validation).toContain('rgb(255, 0, 0) 0px 0px 0px 2px');
 
-    for (const [host, plate] of [
-      [form, input],
-      [checkbox, choice],
+    const editor = input.locator('..');
+    const radio = uncheckedRadio(page);
+    for (const [host, plate, rim] of [
+      [form, input, editor],
+      [checkbox, choice, choice],
+      [radio.locator('..'), radio, radio],
     ] as const) {
       await expect(plate).not.toHaveCSS('box-shadow', /inset/);
       await host.evaluate((el: HTMLElement) => {
@@ -426,11 +488,20 @@ for (const theme of themes) {
         el.showPopover();
       });
       await expect(plate).toBeVisible();
-      expect(await plate.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(shadows.inset);
+      await expectGlassRim(rim, '::before');
+      if (plate === radio) {
+        await expectSoftRadio(radio, shadows.choice);
+      } else if (plate === input) {
+        await expect(plate).not.toHaveCSS('box-shadow', /inset/);
+      } else {
+        const shadow = await choice.evaluate((el) => getComputedStyle(el).boxShadow);
+        expect(shadow).toContain(shadows.inset);
+      }
       await host.evaluate((el: HTMLElement) => {
         el.hidePopover();
         el.removeAttribute('popover');
       });
+      await expectNoLocalRim(rim);
       await expect(plate).not.toHaveCSS('box-shadow', /inset/);
     }
     await form.evaluate((el) =>
@@ -438,17 +509,22 @@ for (const theme of themes) {
     );
     await expect(input).toHaveCSS('box-shadow', /rgb\(128, 0, 128\) 0px 0px 5px/);
     await input.evaluate((el) => el.setAttribute('data-neoverse-glass-edge-pass', 'css'));
-    await expect(input).toHaveCSS('box-shadow', /inset/);
+    await expectGlassRim(editor, '::before');
+    await expect(input).not.toHaveCSS('box-shadow', /inset|rgb\(128, 0, 128\)/);
     await input.evaluate((el) => el.removeAttribute('data-neoverse-glass-edge-pass'));
-    await expect(input).not.toHaveCSS('box-shadow', /inset/);
+    await expectNoLocalRim(editor);
+    await expect(input).toHaveCSS('box-shadow', /rgb\(128, 0, 128\)/);
+    await form.evaluate((el) => el.setAttribute('data-neoverse-glass-edge-pass', 'css'));
+    await expectGlassRim(editor, '::before');
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
     });
-    for (const plate of [input, choice]) {
+    for (const plate of [input, choice, radio]) {
       await expect(plate).toHaveCSS('backdrop-filter', 'none');
       await expect(plate).toHaveCSS('box-shadow', /inset/);
     }
+    await expectNoLocalRim(editor);
   });
 
   test(`Glass controls retain CSS elevation and consumer overrides without WebGL (${theme})`, {
@@ -461,11 +537,12 @@ for (const theme of themes) {
     const input = form.locator('input[name="nativeText"]');
     await expect(input).toBeVisible();
     await expect(page.locator('html')).not.toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+    await expectFieldRims(page, 'css');
     const shadows = await readShadows(page);
-    const shadow = await input.evaluate((el) => getComputedStyle(el).boxShadow);
-    expect(shadow).toContain(shadows.inset);
-    await expectBoundedBlur(input);
     await expect(input.locator('..')).toHaveCSS('box-shadow', shadows.field);
+    const radio = uncheckedRadio(page);
+    await expectGlassRim(radio, '::before');
+    await expectSoftRadio(radio, shadows.choice);
     await form.evaluate((el) =>
       el.style.setProperty('--neoverse-form-control-shadow', '0 0 5px purple'),
     );
@@ -482,6 +559,38 @@ for (const theme of themes) {
     if (theme === 'light') await expect(slider).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
   });
 }
+
+test('open selection menus follow live field overrides and return to the page material', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/react-fixture?theme=dark&material=solid&lang=en&contract-fixtures=1');
+  for (const selector of ['.ui-combobox', '.ui-multiselect']) {
+    const shell = page.locator('[data-selection-fixture]').locator(selector);
+    const field = shell.locator('.ui-input');
+    const trigger = shell.getByRole('combobox');
+    const panel = page.locator('.ui-combobox__popover:visible');
+    await expect(field).toHaveCSS('backdrop-filter', 'none');
+    await shell.evaluate((el) => el.setAttribute('data-neoverse-material', 'glass'));
+    await expectBoundedBlur(field);
+    await trigger.press('ArrowDown');
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect(panel).not.toHaveCSS('box-shadow', /inset/);
+    await expectGlassRim(panel, '::before');
+
+    await shell.evaluate((el) => el.setAttribute('data-neoverse-material', 'frosted'));
+    await expect(panel).toHaveCSS('backdrop-filter', /blur\(36px\)/);
+    await expectNoLocalRim(panel);
+    await shell.evaluate((el) => el.removeAttribute('data-neoverse-material'));
+    for (const surface of [field, panel]) {
+      await expect(surface).toHaveCSS('backdrop-filter', 'none');
+    }
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+  }
+});
 
 test('Glass keeps particle-capture CSS rims and steady hover shadows under WebGL', {
   tag: '@desktop-baseline',

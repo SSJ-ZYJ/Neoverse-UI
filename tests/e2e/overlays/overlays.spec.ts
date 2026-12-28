@@ -8,6 +8,7 @@ import {
   expectPanelOpen,
   test,
 } from '../../support/e2e';
+import { expectGlassRim, observeGlassMasks } from '../../support/material';
 import { usesDrawers } from '../../support/playground';
 
 test.describe('modal dialogs', () => {
@@ -46,6 +47,31 @@ test.describe('modal dialogs', () => {
   });
 
   for (const adapter of adapters) {
+    test(`${adapter.name}: a stationary checklist masks page rims until dismissal`, {
+      tag: ['@chromium-materials', '@desktop-baseline'],
+    }, async ({ page }) => {
+      const covered = await observeGlassMasks(page, '[data-dialog-open-form]');
+      await page.setViewportSize({ width: 800, height: 640 });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(adapter.url('light', 'overlays'));
+      await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+      const trigger = page.locator('[data-dialog-open-scrollable]');
+      await trigger.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await expect.poll(covered).toBe(false);
+
+      await trigger.press('Enter');
+      const dialog = page.locator('dialog.ui-dialog[open]');
+      await expect(dialog).toHaveCSS('opacity', '1');
+      await expect.poll(covered).toBe(true);
+      await expectGlassPanel(dialog);
+      await expectGlassRim(dialog.locator('[data-dialog-confirm]'));
+
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+      await expect.poll(covered).toBe(false);
+    });
+
     test(`${adapter.name}: dialog examples have equally sized triggers that fit the viewport`, async ({
       page,
     }) => {
@@ -268,6 +294,26 @@ async function menuParts(page: Page, adapterName: string) {
   return { shell, trigger, panel: shell.locator('.ui-dropdown-menu__panel') };
 }
 
+async function expectGlassPanel(panel: Locator) {
+  await expect(panel).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+  await expect(panel).toHaveCSS('box-shadow', /^(?!.*inset).*px/);
+  const edge = await panel.evaluate((node) => {
+    const rim = getComputedStyle(node, '::before');
+    return {
+      display: rim.display,
+      filter: rim.backdropFilter,
+      mask: rim.maskComposite,
+      secondShadow: getComputedStyle(node, '::after').boxShadow,
+    };
+  });
+  expect(edge).toEqual({
+    display: 'block',
+    filter: expect.stringContaining('brightness('),
+    mask: expect.stringContaining('subtract'),
+    secondShadow: 'none',
+  });
+}
+
 async function readPanelFillAlpha(panel: Locator): Promise<number> {
   return panel.evaluate((element) => {
     const color = getComputedStyle(element).backgroundColor;
@@ -305,6 +351,7 @@ test.describe('overlays', () => {
 
         await popover.trigger.click();
         await expectPanelOpen(popover.panel);
+        await expectGlassPanel(popover.panel);
         await expect(popover.trigger).toHaveAttribute('aria-expanded', 'true');
 
         await page.keyboard.press('Escape');
@@ -552,6 +599,7 @@ test.describe('overlays', () => {
       await page.locator('[data-overlay-rich-dropdown] .ui-dropdown-menu__trigger').click();
       const richPanel = page.locator('[data-overlay-rich-dropdown] .ui-dropdown-menu__panel');
       await expectPanelOpen(richPanel);
+      await expectGlassPanel(richPanel);
       const richItem = richPanel.locator('.ui-dropdown-menu__item').first();
       await expect(richItem).toHaveCSS('font-size', '14px');
       await expect(richPanel.locator('.ui-dropdown-menu__shortcut').first()).toBeVisible();
@@ -566,6 +614,8 @@ test.describe('overlays', () => {
       await ctxPanel.locator('.ui-context-menu__item').filter({ hasText: 'Theme' }).hover();
       const submenu = page.locator('.ui-context-menu__submenu');
       await expect(submenu).toBeVisible();
+      await expectGlassPanel(ctxPanel);
+      await expectGlassPanel(submenu);
       const isSameShadow =
         (await submenu.evaluate((e) => getComputedStyle(e).boxShadow)) ===
         (await ctxPanel.evaluate((e) => getComputedStyle(e).boxShadow));
@@ -580,7 +630,7 @@ test.describe('overlays', () => {
       const dialogFillAlpha = await readPanelFillAlpha(dialog);
       expect(dialogFillAlpha).toBeGreaterThan(overlayFillAlpha);
       expect(dialogFillAlpha).toBeLessThan(1);
-      await expect(dialog).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+      await expectGlassPanel(dialog);
       expect(await dialog.evaluate((e) => e.matches(':modal'))).toBe(false);
       await expect(dialog.locator('input')).not.toBeFocused();
       expect(

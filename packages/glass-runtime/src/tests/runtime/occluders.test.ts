@@ -53,6 +53,64 @@ describe('Glass renderer occluders', () => {
     }
   });
 
+  it('updates masks when a stationary topmost panel fades, reopens and moves away', () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const button = document.createElement('button');
+    button.className = 'material-glass-elevated';
+    const panel = document.createElement('section');
+    panel.setAttribute('data-neoverse-glass-occluder', 'topmost');
+    panel.setAttribute('data-neoverse-glass-edge-pass', 'css');
+    setRect(button, { left: 100, top: 100, width: 80, height: 32 });
+    setRect(panel, { left: 50, top: 50, width: 300, height: 300 });
+    document.body.append(button, panel);
+
+    // CSS transitions change computed opacity without mutating the style attribute.
+    const computed = window.getComputedStyle.bind(window);
+    const panelStyle = document.createElement('section').style;
+    panelStyle.opacity = '0';
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) =>
+      element === panel ? panelStyle : computed(element),
+    );
+    const hitTest = vi.fn(() => [button]);
+    Reflect.defineProperty(document, 'elementsFromPoint', { configurable: true, value: hitTest });
+    try {
+      const renderer = createTestRenderer();
+      const expectMask = (count: number) => {
+        expect(gl.uniform1f).toHaveBeenCalledWith(
+          expect.objectContaining({ name: 'u_occluder_count' }),
+          count,
+        );
+        gl.uniform1f.mockClear();
+      };
+      renderer.mount();
+      expectMask(0);
+      panelStyle.opacity = '0.2';
+      renderer.refresh(false);
+      expectMask(1);
+      expect(hitTest).toHaveBeenCalled();
+      hitTest.mockClear();
+      panelStyle.opacity = '1';
+      renderer.refresh(false);
+      expect(gl.uniform1f).not.toHaveBeenCalled();
+      renderer.refresh(true);
+      expectMask(1);
+      expect(hitTest).not.toHaveBeenCalled();
+
+      panelStyle.opacity = '0';
+      renderer.refresh(false);
+      expectMask(0);
+      panelStyle.opacity = '1';
+      renderer.refresh(false);
+      expectMask(1);
+      setRect(panel, { left: 400, top: 50, width: 300, height: 300 });
+      renderer.refresh(false);
+      expectMask(0);
+    } finally {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+    }
+  });
+
   it('preserves overlapping edge masks in a scene with declared surfaces', () => {
     const region = document.createElement('section');
     for (const [name, value] of Object.entries(surfaceOcclusionProps)) {

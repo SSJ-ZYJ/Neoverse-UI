@@ -8,12 +8,12 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import { UiButton } from '../actions/button.js';
 import { UiPopover } from '../overlays/popover.js';
-import type { FormControlValidation } from './form-control.js';
+import type { FormControlMaterialScope, FormControlValidation } from './form-control.js';
 import { UiInput } from './input.js';
 import { UiInputGroup } from './input-group.js';
 
 /** Controlled 24-hour time entry with a localized wheel dialog. */
-export interface UiTimePickerProps {
+export interface UiTimePickerProps extends FormControlMaterialScope {
   value?: string;
   onValueChange?: (value: string) => void;
   name?: string;
@@ -48,6 +48,8 @@ export function UiTimePicker({
   disabled = false,
   validation = 'none',
   className,
+  'data-neoverse-material': material,
+  'data-neoverse-glass-edge-pass': edgePass,
 }: UiTimePickerProps) {
   const id = useId();
   const wheels = useRef<HTMLDivElement>(null);
@@ -93,6 +95,8 @@ export function UiTimePicker({
   return (
     <UiInputGroup
       className={mergeClassNames('ui-time-picker', className)}
+      data-neoverse-material={material}
+      data-neoverse-glass-edge-pass={edgePass}
       ariaLabel={ariaLabel}
       disabled={disabled}
       validation={state}

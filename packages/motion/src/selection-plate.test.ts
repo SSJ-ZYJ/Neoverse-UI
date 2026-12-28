@@ -155,6 +155,40 @@ describe('attachSelectionPlate', () => {
     detach();
   });
 
+  test('follows only local material boundaries as the active row moves or disappears', async () => {
+    const { win, track, indicator, first, second } = createTrack();
+    const material = 'data-neoverse-material';
+    indicator.className = 'ui-navigation-selection';
+    track.setAttribute(material, 'frosted');
+    first.parentElement?.setAttribute(material, 'solid');
+    first.setAttribute(material, 'glass');
+    const detach = attachSelectionPlate(track, indicator, '.active');
+    expect(indicator.getAttribute(material)).toBe('glass');
+
+    const update = async () => {
+      await Promise.resolve();
+      await frame(win);
+      await frame(win);
+    };
+    first.setAttribute(material, 'unknown');
+    await update();
+    expect(indicator.getAttribute(material)).toBe('solid');
+    second.parentElement?.append(first);
+    await update();
+    expect(indicator.hasAttribute(material)).toBe(false);
+    second.parentElement?.setAttribute(material, 'glass');
+    await update();
+    expect(indicator.getAttribute(material)).toBe('glass');
+    first.className = 'item';
+    await update();
+    expect(indicator.hasAttribute(material)).toBe(false);
+    second.className = 'item active';
+    await update();
+    expect(indicator.getAttribute(material)).toBe('glass');
+    detach();
+    expect(indicator.hasAttribute(material)).toBe(false);
+  });
+
   test('hides the plate when the selection disappears', async () => {
     const { win, track, indicator, first } = createTrack();
     const detach = attachSelectionPlate(track, indicator, '.active');

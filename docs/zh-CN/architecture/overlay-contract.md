@@ -9,7 +9,7 @@ Status: adopted
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: 39d05872d31ad32e7f80c8fee677ad38de2704f979e40aa53361c1306a8daadc -->
+<!-- Source-SHA256: 8437bb9feec81de79859762291d0c058b2949f9a1c33c995cd5b510ce6c47e3c -->
 
 Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、DropdownMenu 与锚定的表单面板共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 
@@ -100,6 +100,8 @@ Vue 的 `portalClass` 和 React 的 `portalClassName` 把类名加到单个对�
 将 `motionSource` 设为 `null` 即可使用面板的进出过渡，不从触发器起动。
 
 浅色极光玻璃模式下，打开模态浮层时，遮罩下的页面组件暂停背景采样以避免残影。模态浮层和其内的弹出面板保留自己的滤镜。最后一个模态浮层关闭后，页面恢复采样。
+
+对话框即使原地淡入，也要遮住下方控件的玻璃边缘。对话框内的控件保留局部光学边缘。关闭后，页面上不再受遮挡的边缘恢复显示。
 
 删除等破坏性操作的确认按钮使用 `UiButton variant="danger"`。普通确认保留 `primary`；对话框的 `alertdialog` 角色不会自动改变按钮颜色。
 

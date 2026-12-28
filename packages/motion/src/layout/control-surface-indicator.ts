@@ -1,7 +1,11 @@
 import { dockWidthMotionAttribute } from './dock-width-motion.js';
 import { attachNavigationDrag } from './navigation-drag.js';
 import type { DragFocusOptions } from './selection-drag.js';
-import { selectionPaint } from './selection-paint.js';
+import {
+  selectionMaterialAttribute,
+  selectionPaint,
+  trackSelectionMaterial,
+} from './selection-paint.js';
 import { setSelectionRebound, stopSelectionStretch } from './selection-rebound.js';
 
 /** Configure the shared marker and its optional Dock selection plate */
@@ -53,6 +57,7 @@ export function attachControlSurfaceIndicator(
   let releaseVelocity = 0;
   const style = indicator.style;
   const background = selection ? indicator.querySelector<HTMLElement>('.ui-dock__selection') : null;
+  const material = background && trackSelectionMaterial(track, background);
 
   const place = (rect: IndicatorRect) => {
     style.left = `${rect.left}px`;
@@ -89,6 +94,7 @@ export function attachControlSurfaceIndicator(
     const marker = track.querySelector<HTMLElement>(markerSelector);
     const item = marker?.closest(itemSelector);
     if (!marker || !item) {
+      material?.select(null);
       if (readyFrame) view.cancelAnimationFrame(readyFrame);
       readyFrame = 0;
       if (ready) onReady(false);
@@ -110,6 +116,7 @@ export function attachControlSurfaceIndicator(
         : 0;
     if (selection) {
       const plate = item.getBoundingClientRect();
+      material?.select(item);
       style.setProperty('--neoverse-selection-offset', `${(plate.left - rect.left) / scale}px`);
       style.setProperty('--neoverse-selection-block-offset', `${(plate.top - rect.top) / scale}px`);
       style.setProperty('--neoverse-selection-width', `${plate.width / scale}px`);
@@ -227,7 +234,8 @@ export function attachControlSurfaceIndicator(
   };
   observeItems();
   const changes = new view.MutationObserver((records) => {
-    if (records.every((record) => record.target === indicator)) return;
+    if (records.every(({ target }) => target === indicator || target === background)) return;
+    if (material && !material.layoutChanged(records)) return;
     if (records.some((record) => record.type === 'childList')) observeItems();
     refresh();
   });
@@ -236,7 +244,12 @@ export function attachControlSurfaceIndicator(
     childList: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ['class', 'aria-current', dockWidthMotionAttribute],
+    attributeFilter: [
+      'class',
+      'aria-current',
+      dockWidthMotionAttribute,
+      ...(material ? [selectionMaterialAttribute] : []),
+    ],
   });
   const detachDrag = selection
     ? attachNavigationDrag(track, indicator, {
@@ -267,6 +280,7 @@ export function attachControlSurfaceIndicator(
     delete indicator.dataset.dragging;
     resize?.disconnect();
     changes.disconnect();
+    material?.select(null);
     detachDrag?.();
     view.cancelAnimationFrame(frame);
     view.cancelAnimationFrame(readyFrame);

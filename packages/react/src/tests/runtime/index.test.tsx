@@ -11,18 +11,23 @@ import {
   UiButton,
   UiCard,
   UiCheckbox,
+  UiDatePicker,
   UiDisclosure,
   UiDock,
   UiField,
   UiIconButton,
   UiInput,
+  UiMultiSelect,
   UiNotice,
+  UiNumberInput,
   UiRadioGroup,
+  UiSearchBox,
   UiSelect,
   UiSurface,
   UiSwitch,
   UiTable,
   UiTextarea,
+  UiTimePicker,
   uiActionClassName,
 } from '../../index.js';
 
@@ -103,6 +108,37 @@ describe('server-rendered consumer markup', () => {
     expect(
       select?.querySelector('input[type="hidden"][name="runtime"]')?.getAttribute('value'),
     ).toBe('native');
+  });
+
+  test('a local glass pass covers the whole field, not just the editable text', () => {
+    const scope = {
+      'data-neoverse-material': 'glass',
+      'data-neoverse-glass-edge-pass': 'css',
+    } as const;
+    const host = render(
+      <section data-neoverse-material="solid">
+        <UiDatePicker {...scope} name="arrival" />
+        <UiTimePicker {...scope} name="start" />
+        <UiSearchBox {...scope} name="query" />
+        <UiMultiSelect {...scope} options={options} />
+        <UiNumberInput data-neoverse-material="glass" name="count" />
+      </section>,
+    );
+    for (const selector of [
+      '.ui-date-picker__field',
+      '.ui-time-picker',
+      '.ui-search-box__query',
+      '.ui-multiselect__field',
+    ]) {
+      const plate = host.querySelector(selector);
+      expect(plate?.closest('[data-neoverse-glass-edge-pass="css"]')).toBeTruthy();
+      const owner = plate?.closest('[data-neoverse-material]');
+      expect(owner?.getAttribute('data-neoverse-material')).toBe('glass');
+    }
+    const step = host.querySelector('.ui-input-number__step');
+    expect(step?.closest('[data-neoverse-material="glass"]')?.querySelector('input')?.name).toBe(
+      'count',
+    );
   });
 
   test('readonly choices and validation messages expose native and accessible state', () => {

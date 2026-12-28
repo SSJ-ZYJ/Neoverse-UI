@@ -189,6 +189,10 @@ Tabs follow the nearest material scope for Group and Selection paint. The
 An Overlay adds a separate scrim only for modal presentation. Tooltip pointers
 use their body's fill. A scope on a multi-element form component belongs to
 the shell that owns the native input and its painted siblings.
+Combobox and MultiSelect apply the same scope to the field and its open
+options panel. Removing the override restores the parent material on both.
+The shared selection in Dock and Sidebar follows the active NavigationItem's
+nearest valid material, even when the item has its own scope.
 
 TerminalSurface owns the outer plate; its internal header and body use Group
 and Inset in automatic Solid. Prompt, Echo, Line and Transcript retain their
@@ -385,8 +389,9 @@ frame, including `transform`/`translate` motion on fixed or sticky chrome and
 explicit `data-neoverse-glass-occluder` elements over stationary surfaces.
 Elements carrying `data-neoverse-glass-occluder` (any value) also join
 rectangle-based overlap tracking between the five hit-test sample points and
-invalidate cached occlusion when their boxes move. Ancestor `clip-path: inset(...)`
-intersects the canvas scissor, and `[data-neoverse-particle-capture]` clones paint
+invalidate cached occlusion when they move, appear or disappear, even if a
+fade leaves the box stationary. Ancestor `clip-path: inset(...)` intersects
+the canvas scissor, and `[data-neoverse-particle-capture]` clones paint
 local CSS glass rims because the fixed canvas cannot enter a capture texture.
 
 ### Elevation without decorative outlines
@@ -733,9 +738,12 @@ Dark Glass code blocks and quotes preserve changes in dark backgrounds at the
 same strength as Light. Syntax, comments and language labels stay readable
 over the brightest permitted background.
 File drop targets and unchecked checkboxes and radios use the same tint and
-backdrop filter as text fields. Checkboxes and radios keep a 1px functional
-outline, including when WebGL draws the edge. With reduced transparency, these
-controls and uploaded file rows use the opaque field fill.
+backdrop filter as text fields. Checkboxes keep their functional outline.
+In both themes, Glass radios use the optical rim and a soft shadow without a
+second fixed ring. Focus and validation remain visible. Increased contrast,
+forced colors and reduced transparency preserve the fallback boundary. With
+reduced transparency, these controls and uploaded file rows use the opaque
+field fill.
 The unchecked Switch thumb keeps its porcelain white fill in Light Aurora Glass
 and light neutral fill in Dark Aurora Glass, while Solid and Frosted use muted
 ink so the thumb stays distinct on opaque and frosted tracks;
@@ -883,7 +891,9 @@ stripes and immediate hover feedback keep rows readable without animation.
 Solid uses opaque tonal steps and a soft shadow. Frosted keeps its matte fill
 under hover and skips redundant backdrop sampling inside a Frosted panel.
 Selection stays distinct from hover. Captions sit outside the filter and shadow
-box, above the grid.
+box, above the grid. A sticky DataTable header uses the table's header tint.
+When pinned, it covers scrolling text without blurring each cell. Browsers
+without sticky scroll-state queries keep that backing at rest as well.
 
 A standalone Glass table samples the Light inset backdrop once. For a `UiTable`
 inside a card, set `glassNesting="inherit"` (Vue: `glass-nesting="inherit"`)
@@ -896,20 +906,23 @@ around spanning cells. Without WebGL, on a local CSS edge pass, or in the
 browser top layer, the table paints a neutral directional rim. Cells never
 repeat the rim or add their own blur or glow, including the final row and footer.
 
-The renderer also draws the Light edge around Input, Textarea, Select,
-Checkbox, RadioGroup, Switch and Disclosure. Form panels use the Standard edge
-on the shared CSS overlay surface. Select, choice controls and the Textarea
-shell use the CSS edge field when the shared canvas is unavailable. Native text
-inputs and disclosures retain their inset shadows without the optional renderer
-and in top-layer popovers and modals. Reduced transparency disables the added
-edge fields.
+Fields and choice controls use a Light edge. Without WebGL, in a local CSS
+pass or in the browser top layer, the field uses a masked CSS rim instead of
+a fixed bevel. Text editors draw it on the shell, once per code cell or once
+for the entire InputGroup, SearchBox or TimePicker. Inline queries never add
+another rim. Unsupported browsers keep the inset fallback. Disclosure retains
+its inset shadow without the renderer. Reduced transparency and forced colors
+disable the CSS rims.
+
+Glass menus, dialogs, form panels and the ImagePreview toolbar keep their
+outer elevation without a second fixed highlight over the optical edge.
 
 With the WebGL edge active in either theme, text inputs, Textarea, Select,
 Checkbox, RadioGroup and Switch leave perimeter shading to the canvas. CSS
 keeps shared floating elevation for text fields and compact elevation for
-choice plates. Unchecked Glass Switch tracks use a neutral tint for visibility. Switch tracks
-do not add a static outer ring over the canvas;
-Checkbox and RadioGroup retain their functional boundary. Text fields and Select
+choice plates. Unchecked Glass Switch tracks use a neutral tint for visibility.
+Switch tracks and radios add no static outer ring over the canvas at normal
+contrast. Checkboxes retain their functional boundary. Text fields and Select
 carry outer elevation on their unfiltered shells, not on the sampled controls.
 An InputGroup has one continuous plate without separate shadows around its
 children. Glass text fields and Select use the same subtle tint for hover and

@@ -68,6 +68,7 @@ const forwardedAttrs = computed(() => {
     id,
     name: _name,
     'aria-invalid': _ariaInvalid,
+    'data-neoverse-material': _material,
     ...rest
   } = attrs;
   return { ...rest, id: typeof id === 'string' ? id : undefined };
@@ -262,7 +263,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="ui-combobox" :class="attrs.class" :style="attrs.style">
+  <div
+    class="ui-combobox"
+    :class="attrs.class"
+    :style="attrs.style"
+    :data-neoverse-material="attrs['data-neoverse-material']"
+  >
     <div ref="controlRef" class="ui-combobox__control">
       <InputEditor v-slot="{ events }">
         <input

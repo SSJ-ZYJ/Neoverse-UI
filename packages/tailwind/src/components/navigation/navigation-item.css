@@ -29,7 +29,7 @@
   }
 
   @scope (.material-glass-scope) {
-    .ui-navigation-item.ui-button--ghost {
+    :where(:scope, :scope *).ui-navigation-item.ui-button--ghost {
       --button-foreground: var(
         --navigation-item-glass-foreground,
         var(--neoverse-control-ghost-foreground)

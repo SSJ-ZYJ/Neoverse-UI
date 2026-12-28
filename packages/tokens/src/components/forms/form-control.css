@@ -117,4 +117,17 @@
     --neoverse-select-check-color: var(--neoverse-color-text-muted);
     --neoverse-select-popover-layer: var(--neoverse-overlay-layer);
   }
+
+  /* Replace the fallback bevel, not the validation shadow or a consumer's
+     field-specific shadow, when the CSS rim can sample the backdrop. */
+  @supports (mask-composite: subtract) and
+    ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) {
+    @media not (prefers-reduced-transparency: reduce) {
+      @media (forced-colors: none) {
+        :root {
+          --neoverse-form-control-shadow: 0 0 transparent;
+        }
+      }
+    }
+  }
 }

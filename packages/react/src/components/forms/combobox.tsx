@@ -20,6 +20,7 @@ import {
 import { mergeClassNames } from '../../internal.js';
 import { InputEditor } from '../motion/input-editor.js';
 import {
+  type FormControlMaterialScope,
   type FormControlValidation,
   type FormControlValue,
   resolveAriaInvalid,
@@ -36,7 +37,8 @@ export interface UiComboboxOption {
 }
 
 export interface UiComboboxProps
-  extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'onChange' | 'children' | 'size'> {
+  extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'onChange' | 'children' | 'size'>,
+    FormControlMaterialScope {
   value?: FormControlValue | null;
   options: readonly UiComboboxOption[];
   filterOption?: (option: UiComboboxOption, query: string) => boolean;
@@ -69,6 +71,7 @@ export function UiCombobox({
   onFocus,
   onPointerDown,
   'aria-invalid': ariaInvalid,
+  'data-neoverse-material': material,
   ...props
 }: UiComboboxProps) {
   const [open, setOpen] = useState(false);
@@ -235,7 +238,7 @@ export function UiCombobox({
   }
 
   return (
-    <div className={mergeClassNames('ui-combobox', className)}>
+    <div className={mergeClassNames('ui-combobox', className)} data-neoverse-material={material}>
       <div ref={controlRef} className="ui-combobox__control">
         <InputEditor>
           <input

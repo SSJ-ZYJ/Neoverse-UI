@@ -1,6 +1,10 @@
 import { attachNavigationDrag } from './navigation-drag.js';
 import type { DragFocusOptions } from './selection-drag.js';
-import { selectionPaint } from './selection-paint.js';
+import {
+  selectionMaterialAttribute,
+  selectionPaint,
+  trackSelectionMaterial,
+} from './selection-paint.js';
 import { setSelectionRebound } from './selection-rebound.js';
 
 export interface SelectionPlateOptions extends DragFocusOptions {
@@ -87,8 +91,8 @@ function animatesReflow(animation: Animation): boolean {
 
 /**
  * Move a full selection plate between items that may sit inside different
- * layout wrappers. The plate keeps its component-owned paint; this runtime
- * only publishes geometry through the shared selection properties.
+ * layout wrappers. Navigation plates follow the selected item's local material
+ * scope while the component stylesheet owns the paint.
  */
 export function attachSelectionPlate(
   track: HTMLElement,
@@ -99,6 +103,9 @@ export function attachSelectionPlate(
   const view = track.ownerDocument.defaultView;
   if (!view) return () => undefined;
   const ownerView = view as Window & typeof globalThis;
+  const material = indicator?.classList.contains('ui-navigation-selection')
+    ? trackSelectionMaterial(track, indicator)
+    : undefined;
 
   let measureFrame = 0;
   let readyFrame = 0;
@@ -227,6 +234,7 @@ export function attachSelectionPlate(
 
   function clearSelection() {
     previousSelected = undefined;
+    material?.select(null);
     if (!indicator) return;
     ownerView.cancelAnimationFrame(readyFrame);
     ready = false;
@@ -281,6 +289,7 @@ export function attachSelectionPlate(
         setSelectionRebound(indicator);
       }
     }
+    material?.select(selected);
     blockOffset = top;
     write('--neoverse-selection-offset', `${offset}px`);
     write('--neoverse-selection-block-offset', `${blockOffset}px`);
@@ -324,6 +333,7 @@ export function attachSelectionPlate(
   const changes = new ownerView.MutationObserver((records) => {
     // The plate publishes its own inline geometry; that is not a track change.
     if (records.every((record) => record.target === indicator)) return;
+    if (material && !material.layoutChanged(records)) return;
     observeSizes();
     schedule();
   });
@@ -333,7 +343,14 @@ export function attachSelectionPlate(
     attributes: true,
     // Disclosure motion writes inline height/overflow before animating; that
     // first mutation starts the frame loop that follows the clipping region.
-    attributeFilter: ['class', 'aria-current', 'aria-selected', 'hidden', 'style'],
+    attributeFilter: [
+      'class',
+      'aria-current',
+      'aria-selected',
+      'hidden',
+      'style',
+      ...(material ? [selectionMaterialAttribute] : []),
+    ],
   });
   if (options.revealSelected && options.layoutOwner && options.layoutOwner !== track) {
     changes.observe(options.layoutOwner, { attributes: true, attributeFilter: ['data-collapsed'] });
@@ -363,6 +380,7 @@ export function attachSelectionPlate(
 
   return () => {
     changes.disconnect();
+    material?.select(null);
     resize?.disconnect();
     detachDrag?.();
     if (indicator) {

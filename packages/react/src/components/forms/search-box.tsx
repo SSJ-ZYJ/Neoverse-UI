@@ -49,6 +49,7 @@ export function UiSearchBox({
   style,
   'aria-invalid': ariaInvalid,
   'data-neoverse-material': material,
+  'data-neoverse-glass-edge-pass': edgePass,
   ...inputProps
 }: UiSearchBoxProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -96,6 +97,7 @@ export function UiSearchBox({
       className={mergeClassNames('ui-search-box', className)}
       style={style}
       data-neoverse-material={material}
+      data-neoverse-glass-edge-pass={edgePass}
       data-neoverse-size-motion=""
     >
       <UiInputGroup

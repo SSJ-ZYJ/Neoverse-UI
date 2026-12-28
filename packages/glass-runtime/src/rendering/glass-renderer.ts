@@ -103,6 +103,11 @@ class GlassRendererImpl implements GlassRenderer {
     this.scheduler.trackMotionEvent(event);
   };
 
+  private refreshOrProbe(uncapped: boolean): void {
+    if (this.active) this.scheduler.scheduleRefresh(uncapped);
+    else this.scheduler.queueActivationProbe();
+  }
+
   private readonly handleViewportResize = (): void => {
     if (this.suspended) {
       // The retained frame is in viewport coordinates, so even fixed chrome
@@ -113,11 +118,7 @@ class GlassRendererImpl implements GlassRenderer {
       return;
     }
     this.sceneSignature = 0;
-    if (!this.active) {
-      this.scheduler.queueActivationProbe();
-      return;
-    }
-    this.scheduler.scheduleRefresh(false);
+    this.refreshOrProbe(false);
   };
 
   private readonly handleElementResize: ResizeObserverCallback = (entries) => {
@@ -145,11 +146,7 @@ class GlassRendererImpl implements GlassRenderer {
 
   private readonly handleToggle = (): void => {
     this.invalidateScene();
-    if (!this.active) {
-      this.scheduler.queueActivationProbe();
-      return;
-    }
-    this.scheduler.scheduleRefresh(true);
+    this.refreshOrProbe(true);
   };
 
   private readonly handleSystemSchemeChange = (): void => {
@@ -165,11 +162,7 @@ class GlassRendererImpl implements GlassRenderer {
     }
     if (this.suspended) return;
     this.sceneSignature = 0;
-    if (!this.active) {
-      this.scheduler.queueActivationProbe();
-      return;
-    }
-    this.scheduler.scheduleRefresh(true);
+    this.refreshOrProbe(true);
   };
 
   private readonly handleMutations = (records: MutationRecord[]): void => {
@@ -203,11 +196,7 @@ class GlassRendererImpl implements GlassRenderer {
       return;
     }
     this.mutationRevision += 1;
-    if (!this.active) {
-      this.scheduler.queueActivationProbe();
-      return;
-    }
-    this.scheduler.scheduleRefresh(true);
+    this.refreshOrProbe(true);
   };
 
   private readonly handleTransparencyChange = (event: MediaQueryListEvent): void => {
@@ -426,7 +415,7 @@ class GlassRendererImpl implements GlassRenderer {
       const visibleCandidates = candidates
         .filter(({ rect }) => intersectsViewport(rect, viewport))
         .sort((first, second) => first.rect.top - second.rect.top);
-      const changedSurfaces = this.occlusionCache.updateSurfaceRects(candidates);
+      const changedSurfaces = this.occlusionCache.updateSurfaceRects(candidates, getStyle);
       const pixelRatio = resolveDevicePixelRatio(view, this.maxDevicePixelRatio);
       const sceneSignature = computeSceneSignature(
         this.mutationRevision,
@@ -435,7 +424,14 @@ class GlassRendererImpl implements GlassRenderer {
         candidates,
         elements,
       );
-      if (!force && this.paintedEdges && this.sceneSignature === sceneSignature) return;
+      if (
+        !force &&
+        this.paintedEdges &&
+        changedSurfaces.length === 0 &&
+        this.sceneSignature === sceneSignature
+      ) {
+        return;
+      }
       this.sceneSignature = sceneSignature;
 
       const { drawingWidth, drawingHeight } = syncCanvasDrawingSize(

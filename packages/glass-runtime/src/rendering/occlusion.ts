@@ -182,7 +182,10 @@ const intersectionArea = (rect: DOMRect, bounds: DOMRect): number => {
   return width > 0 && height > 0 ? width * height : 0;
 };
 
-const isVisibleOccluder = (candidate: OcclusionCandidate, getStyle: StyleGetter): boolean => {
+export const isVisibleOccluder = (
+  candidate: OcclusionCandidate,
+  getStyle: StyleGetter,
+): boolean => {
   if (candidate.visible !== undefined) return candidate.visible;
   for (let node: HTMLElement | null = candidate.element; node !== null; node = node.parentElement) {
     const style = getStyle(node);

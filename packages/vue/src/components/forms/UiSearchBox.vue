@@ -72,7 +72,13 @@ function toggleFilters(event: MouseEvent) {
 }
 
 function inputAttrs() {
-  const { class: _class, style: _style, 'data-neoverse-material': _material, ...rest } = attrs;
+  const {
+    class: _class,
+    style: _style,
+    'data-neoverse-material': _material,
+    'data-neoverse-glass-edge-pass': _edgePass,
+    ...rest
+  } = attrs;
   return rest;
 }
 
@@ -112,6 +118,7 @@ function handleKeyDown(event: KeyboardEvent) {
     :class="attrs.class"
     :style="attrs.style"
     :data-neoverse-material="attrs['data-neoverse-material']"
+    :data-neoverse-glass-edge-pass="attrs['data-neoverse-glass-edge-pass']"
     data-neoverse-size-motion
   >
     <UiInputGroup

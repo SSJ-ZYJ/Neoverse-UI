@@ -31,9 +31,26 @@
     @scope (.material-glass-scope) {
       @media not (prefers-reduced-transparency: reduce) {
         @media (forced-colors: none) {
+          /* The canvas or masked rim already defines the radio's circular edge. */
+          @media not (prefers-contrast: more) {
+            :where(.ui-radio > .ui-choice__control:not(.material-frosted)) {
+              box-shadow:
+                var(--neoverse-choice-control-webgl-shadow),
+                var(--neoverse-choice-validation-shadow);
+            }
+          }
+
           /* Static subparts stay local. Put both meter passes behind the moving
              fill, so dragging a thumb never changes the rim's backdrop. */
-          :is(.ui-select, .ui-choice__control, .ui-textarea-shell)::before,
+          :where(
+            .ui-select,
+            .ui-choice__control,
+            .ui-textarea-shell,
+            .ui-input-editor,
+            .ui-multiselect__field,
+            .ui-date-picker__field,
+            .ui-input-group
+          )::before,
           :is(
             .ui-data-table__page,
             .ui-carousel__control,
@@ -53,6 +70,74 @@
             mask-composite: subtract;
             -webkit-backdrop-filter: var(--neoverse-material-glass-subtle-edge-filter);
             backdrop-filter: var(--neoverse-material-glass-subtle-edge-filter);
+          }
+
+          /* Native inputs cannot host a pseudo-element. Only their editor owns a
+             rim; inline queries in MultiSelect and Command are not fields. */
+          :where(
+            .ui-select,
+            .ui-choice__control,
+            .ui-textarea-shell,
+            .ui-input-editor:has(> .ui-input),
+            .ui-multiselect__field,
+            .ui-date-picker__field,
+            .ui-input-group
+          ) {
+            &::before {
+              content: '';
+              position: absolute;
+              inset: 0;
+              z-index: 0;
+              pointer-events: none;
+              border-radius: inherit;
+              background: transparent;
+              opacity: var(--neoverse-material-glass-subtle-edge-refraction-opacity);
+            }
+
+            /* Native displacement reaches the browser top layer; the document
+               canvas does not. Neither renderer enters local passes or captures. */
+            &:where(
+              [data-neoverse-glass-renderer='webgl']
+                :not(:modal, :modal *, :popover-open, :popover-open *),
+              [data-neoverse-glass-renderer='native'] *
+            ):not(
+              :where(
+                [data-neoverse-glass-edge-pass='css'],
+                [data-neoverse-glass-edge-pass='css'] *,
+                [data-neoverse-particle-capture],
+                [data-neoverse-particle-capture] *
+              )
+            )::before {
+              display: none;
+            }
+          }
+
+          /* A local pass can also start on the native element inside its shell. */
+          :where(.ui-input-editor, .ui-textarea-shell):has(
+            > :is(.ui-input, .ui-textarea):is(
+                [data-neoverse-glass-edge-pass='css'],
+                [data-neoverse-particle-capture]
+              )
+          )::before {
+            display: block;
+          }
+
+          .ui-input-editor::before {
+            z-index: 1;
+            border-radius: var(--neoverse-form-control-radius);
+          }
+
+          .ui-otp > .ui-input-editor::before {
+            border-radius: var(--neoverse-otp-cell-radius);
+          }
+
+          :where(.ui-select, .ui-choice__control) > *,
+          .ui-textarea-shell > .ui-textarea {
+            z-index: 1;
+          }
+
+          .ui-textarea-shell::after {
+            z-index: 2;
           }
 
           :is(

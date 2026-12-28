@@ -1,4 +1,5 @@
-import type { Occluder, OcclusionCandidate } from './occlusion.js';
+import type { StyleGetter } from '../surface-geometry.js';
+import { isVisibleOccluder, type Occluder, type OcclusionCandidate } from './occlusion.js';
 
 interface Bounds {
   left: number;
@@ -18,37 +19,52 @@ interface OcclusionCacheEntry {
  * every animation frame made a Playground refresh cost seconds in WebKit. */
 export class OcclusionCache {
   private readonly entries = new WeakMap<HTMLElement, OcclusionCacheEntry>();
-  private surfaceRects = new Map<Element, DOMRect>();
+  private surfaces = new Map<Element, OcclusionCandidate>();
 
-  public updateSurfaceRects(candidates: readonly OcclusionCandidate[]): Set<Element> {
-    const changedSurfaces = new Set<Element>();
-    const nextRects = new Map<Element, DOMRect>();
-    for (const { element, rect } of candidates) {
-      nextRects.set(element, rect);
-      const previous = this.surfaceRects.get(element);
+  public updateSurfaceRects(
+    candidates: readonly OcclusionCandidate[],
+    getStyle: StyleGetter,
+  ): DOMRect[] {
+    const changed: DOMRect[] = [];
+    const next = new Map<Element, OcclusionCandidate>();
+    let remaining = this.surfaces.size;
+    for (const candidate of candidates) {
+      const { element, rect } = candidate;
+      // CSS fades can cross zero without a mutation or a geometry change.
       if (
-        previous === undefined ||
-        previous.left !== rect.left ||
-        previous.top !== rect.top ||
-        previous.width !== rect.width ||
-        previous.height !== rect.height
+        rect.width > 0 &&
+        rect.height > 0 &&
+        element.hasAttribute('data-neoverse-glass-occluder')
       ) {
-        changedSurfaces.add(element);
+        isVisibleOccluder(candidate, getStyle);
+      }
+      next.set(element, candidate);
+      const previous = this.surfaces.get(element);
+      if (previous) remaining--;
+      if (
+        !previous ||
+        previous.rect.left !== rect.left ||
+        previous.rect.top !== rect.top ||
+        previous.rect.width !== rect.width ||
+        previous.rect.height !== rect.height
+      ) {
+        if (previous) changed.push(previous.rect);
+        changed.push(rect);
+      } else if (candidate.visible !== undefined && candidate.visible !== previous.visible) {
+        changed.push(rect);
       }
     }
-    this.surfaceRects = nextRects;
-    return changedSurfaces;
+    if (remaining > 0) {
+      for (const [element, previous] of this.surfaces) {
+        if (!next.has(element)) changed.push(previous.rect);
+      }
+    }
+    this.surfaces = next;
+    return changed;
   }
 
-  private changedOverlaps(
-    bounds: Bounds,
-    changed: ReadonlySet<Element>,
-    self: HTMLElement,
-  ): boolean {
-    for (const element of changed) {
-      if (element === self) return true;
-      const rect = this.surfaceRects.get(element);
-      if (rect === undefined) return true;
+  private changedOverlaps(bounds: Bounds, changed: readonly DOMRect[]): boolean {
+    for (const rect of changed) {
       if (
         rect.left < bounds.left + bounds.width &&
         bounds.left < rect.left + rect.width &&
@@ -64,7 +80,7 @@ export class OcclusionCache {
   public collect(
     element: HTMLElement,
     bounds: Bounds,
-    changed: ReadonlySet<Element>,
+    changed: readonly DOMRect[],
     revision: number,
     compute: () => Occluder[],
   ): Occluder[] {
@@ -73,7 +89,7 @@ export class OcclusionCache {
     if (
       cached?.signature === signature &&
       cached.revision === revision &&
-      !this.changedOverlaps(bounds, changed, element)
+      !this.changedOverlaps(bounds, changed)
     ) {
       return cached.occluders;
     }

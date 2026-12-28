@@ -70,7 +70,13 @@ const popoverSurfaceClass = getSurfaceClass('auto', 'overlay');
 const blocked = computed(() => props.disabled || props.readonly);
 const ariaInvalid = computed(() => resolveAriaInvalid(attrs['aria-invalid'], props.validation));
 function forwardedAttrs() {
-  const { class: _class, style: _style, ...rest } = attrs;
+  const {
+    class: _class,
+    style: _style,
+    'data-neoverse-material': _material,
+    'data-neoverse-glass-edge-pass': _edgePass,
+    ...rest
+  } = attrs;
   if (props.readonly) rest['aria-disabled'] = true;
   return rest;
 }
@@ -345,7 +351,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="ui-date-picker">
+  <div
+    class="ui-date-picker"
+    :data-neoverse-material="attrs['data-neoverse-material']"
+    :data-neoverse-glass-edge-pass="attrs['data-neoverse-glass-edge-pass']"
+  >
     <button
       ref="fieldRef"
       v-bind="forwardedAttrs()"

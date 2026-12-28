@@ -231,7 +231,7 @@ export interface SurfacePassInput {
   elements: readonly HTMLElement[];
   measuredRects: ReadonlyMap<HTMLElement, DOMRect>;
   visibleCandidates: readonly OcclusionCandidate[];
-  changedSurfaces: ReadonlySet<Element>;
+  changedSurfaces: readonly DOMRect[];
   mutationRevision: number;
   viewport: CanvasViewport;
   pixelRatio: number;

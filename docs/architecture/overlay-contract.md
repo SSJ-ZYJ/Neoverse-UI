@@ -173,6 +173,8 @@ of movement from the trigger.
 
 In light Glass mode, opening a modal pauses backdrop sampling on dimmed page surfaces to avoid stale tiles. The modal and its popups keep their own filters. Closing the last modal restores page sampling.
 
+A visible dialog masks the Glass edges of controls behind it, even when the dialog fades in without moving. Its own controls retain local rims. Dismissal restores the uncovered page edges.
+
 Use `UiButton variant="danger"` for destructive confirmations such as Delete. Ordinary confirmations retain `primary`; a dialog's `alertdialog` role does not set action colors.
 
 ## Toast

@@ -78,11 +78,28 @@
     text-align: end;
   }
 
-  .ui-data-table[data-sticky] .ui-data-table__table thead th {
+  .ui-data-table[data-sticky] .ui-data-table__table > thead {
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
-    background: var(--neoverse-data-table-sticky-background);
+    container-type: scroll-state;
+
+    /* Back the band only when it covers rows. Engines without stuck queries
+       keep the backing for readability. The table remains the sole sampler. */
+    & > tr {
+      background-color: var(--neoverse-color-surface-canvas);
+
+      @container not scroll-state(stuck: top) {
+        background-color: transparent;
+      }
+    }
+
+    & > tr > th {
+      background: var(
+        --neoverse-data-table-sticky-background,
+        var(--neoverse-table-header-background)
+      );
+    }
   }
 
   .ui-data-table__empty {

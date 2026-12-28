@@ -44,6 +44,10 @@
       --neoverse-glass-tier: subtle;
     }
 
+    :where(.ui-input-group, .ui-multiselect__field, .ui-date-picker__field) {
+      position: relative;
+    }
+
     .ui-input-group,
     .ui-file-upload__dropzone {
       -webkit-backdrop-filter: var(--neoverse-field-recipe-filter, none);

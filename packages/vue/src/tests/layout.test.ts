@@ -157,10 +157,16 @@ describe('date picker', () => {
   it('keeps a read-only date linked to its field without opening the calendar', async () => {
     const wrapper = mount(UiDatePicker, {
       props: { id: 'arrival', name: 'arrival', readonly: true },
-      attrs: { 'aria-describedby': 'help warning' },
+      attrs: {
+        'aria-describedby': 'help warning',
+        'data-neoverse-material': 'glass',
+        'data-neoverse-glass-edge-pass': 'css',
+      },
       global: { stubs: { teleport: true } },
     });
     const trigger = wrapper.get('button#arrival');
+    expect(trigger.element.closest('[data-neoverse-material="glass"]')).toBe(wrapper.element);
+    expect(trigger.element.closest('[data-neoverse-glass-edge-pass="css"]')).toBe(wrapper.element);
     expect(wrapper.findAll('#arrival')).toHaveLength(1);
     expect(trigger.attributes('aria-describedby')).toBe('help warning');
     expect(trigger.attributes('aria-controls')).toBe(

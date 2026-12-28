@@ -74,6 +74,8 @@ const forwardedAttrs = computed(() => {
     id,
     name: _name,
     'aria-invalid': _ariaInvalid,
+    'data-neoverse-material': _material,
+    'data-neoverse-glass-edge-pass': _edgePass,
     ...rest
   } = attrs;
   return { ...rest, id: typeof id === 'string' ? id : undefined };
@@ -296,7 +298,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="ui-multiselect" :class="attrs.class" :style="attrs.style">
+  <div
+    class="ui-multiselect"
+    :class="attrs.class"
+    :style="attrs.style"
+    :data-neoverse-material="attrs['data-neoverse-material']"
+    :data-neoverse-glass-edge-pass="attrs['data-neoverse-glass-edge-pass']"
+  >
     <div
       ref="fieldRef"
       class="ui-input ui-multiselect__field"

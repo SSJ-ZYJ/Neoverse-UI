@@ -35,6 +35,7 @@
       .material-glass-elevated,
       .material-glass-immersive,
       .ui-input,
+      .ui-input-editor,
       .ui-textarea-shell,
       .ui-textarea,
       .ui-select,
@@ -295,6 +296,19 @@
       box-shadow:
         var(--neoverse-material-edge-highlight), var(--neoverse-material-bloom),
         var(--neoverse-material-shadow);
+
+      /* A scrollport clips ::after, so cast elevation once from the host. */
+      &::after {
+        box-shadow: none;
+      }
+
+      @supports (mask-composite: subtract) and
+        ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) and
+        (background-color: color-mix(in srgb, white 50%, transparent)) {
+        @media not (prefers-reduced-transparency: reduce) {
+          box-shadow: var(--neoverse-material-bloom), var(--neoverse-material-shadow);
+        }
+      }
     }
   }
 }

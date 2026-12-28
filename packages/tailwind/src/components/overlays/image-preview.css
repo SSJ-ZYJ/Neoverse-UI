@@ -283,6 +283,15 @@
   .ui-image-preview .ui-image-preview__toolbar[data-surface='glass-elevated'] {
     --neoverse-material-background: var(--neoverse-image-preview-toolbar-background);
     --neoverse-material-background-fallback: var(--neoverse-material-glass-base-tint);
-    --neoverse-material-tier-shadow: var(--neoverse-image-preview-toolbar-shadow);
+    --neoverse-material-tier-shadow: var(--neoverse-overlay-shadow);
+
+    /* The sampled surface already supplies the directional rim and bloom. */
+    @supports (mask-composite: subtract) and
+      ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) and
+      (background-color: color-mix(in srgb, white 50%, transparent)) {
+      @media not (prefers-reduced-transparency: reduce) {
+        --neoverse-material-tier-shadow: var(--neoverse-image-preview-toolbar-shadow);
+      }
+    }
   }
 }

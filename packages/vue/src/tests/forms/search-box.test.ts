@@ -6,12 +6,15 @@ it('UiSearchBox leaves Escape to the IME or a consumer that has handled it', asy
   const wrapper = mount(UiSearchBox, {
     props: { modelValue: 'Neoverse' },
     attrs: {
+      'data-neoverse-glass-edge-pass': 'css',
       onKeydown: (event: KeyboardEvent) => {
         if (event.shiftKey) event.preventDefault();
       },
     },
   });
   const input = wrapper.get('input');
+  const plate = wrapper.get('.ui-input-group');
+  expect(plate.element.closest('[data-neoverse-glass-edge-pass="css"]')).toBe(wrapper.element);
 
   await input.trigger('keydown', { key: 'Escape', isComposing: true });
   await input.trigger('keydown', { key: 'Escape', shiftKey: true });

@@ -63,6 +63,42 @@ function selectionInput(browser: Window) {
   };
 }
 
+test('selection fields and toggles inherit again after a material override', async () => {
+  await withSelectionDom(async (browser, root) => {
+    for (const material of ['solid', 'frosted', undefined]) {
+      const attrs = {
+        options,
+        'aria-describedby': 'hint',
+        ...(material === undefined ? {} : { 'data-neoverse-material': material }),
+      };
+      await act(async () => {
+        root.render(
+          <div data-neoverse-material="glass">
+            <UiCombobox {...attrs} name="single" value="design" />
+            <UiMultiSelect {...attrs} name="multiple" value={['design']} />
+          </div>,
+        );
+      });
+      for (const [selector, name] of [
+        ['.ui-combobox', 'single'],
+        ['.ui-multiselect', 'multiple'],
+      ] as const) {
+        const shell = browser.document.querySelector(selector);
+        if (!shell) throw new Error(`Missing selection field ${name}`);
+        const scope = material ? shell : shell.parentElement;
+        const input = shell.querySelector('input[role="combobox"]');
+        const toggle = shell.querySelector('.ui-combobox__toggle');
+        const hidden = shell.querySelector(`input[type="hidden"][name="${name}"]`);
+        expect(shell.getAttribute('data-neoverse-material')).toBe(material ?? null);
+        expect(input?.closest('[data-neoverse-material]')).toBe(scope);
+        expect(toggle?.closest('[data-neoverse-material]')).toBe(scope);
+        expect(input?.getAttribute('aria-describedby')).toBe('hint');
+        expect(hidden?.getAttribute('value')).toBe('design');
+      }
+    }
+  });
+});
+
 test('combobox exposes a labelled listbox and its selected value', () => {
   const html = renderToStaticMarkup(
     <UiCombobox

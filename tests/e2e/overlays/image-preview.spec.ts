@@ -6,6 +6,7 @@ import {
   test,
   withPointerDrag,
 } from '../../support/e2e';
+import { observeGlassMasks } from '../../support/material';
 
 async function imagePreview(page: Page, url: string, reducedMotion: 'no-preference' | 'reduce') {
   await page.emulateMedia({ reducedMotion });
@@ -41,40 +42,6 @@ async function coldPreview(page: Page, url: string) {
   const stage = preview.dialog.getByRole('application');
   await expect(stage).toHaveAttribute('aria-busy', 'true');
   return { ...preview, stage, release: response.resolve };
-}
-
-async function observeGlassMasks(page: Page) {
-  await page.addInitScript(() => {
-    const gl = WebGL2RenderingContext.prototype;
-    const { clear, getUniformLocation, uniform4fv } = gl;
-    const masks = new WeakSet<WebGLUniformLocation>();
-    const state = window as Window & { previewCovered?: boolean };
-    gl.getUniformLocation = function (program, name) {
-      const location = getUniformLocation.call(this, program, name);
-      if (location && name === 'u_occluders') masks.add(location);
-      return location;
-    };
-    gl.clear = function (mask) {
-      state.previewCovered = false;
-      clear.call(this, mask);
-    };
-    gl.uniform4fv = function (location, values, ...rest) {
-      if (
-        location &&
-        masks.has(location) &&
-        values instanceof Float32Array &&
-        Math.abs(values[0] ?? Infinity) < 1 &&
-        Math.abs(values[1] ?? Infinity) < 1 &&
-        Math.abs((values[2] ?? 0) - innerWidth) < 1 &&
-        Math.abs((values[3] ?? 0) - innerHeight) < 1
-      ) {
-        state.previewCovered = true;
-      }
-      uniform4fv.call(this, location, values, ...rest);
-    };
-  });
-  return () =>
-    page.evaluate(() => (window as Window & { previewCovered?: boolean }).previewCovered);
 }
 
 for (const adapter of adapters) {
@@ -179,10 +146,23 @@ for (const adapter of adapters) {
     await trigger.click();
     await expect.poll(covered).toBe(true);
     const toolbar = dialog.locator('.ui-image-preview__toolbar');
-    await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(/);
-    expect(await toolbar.evaluate((node) => getComputedStyle(node, '::before').display)).toBe(
-      'block',
-    );
+    await expect(toolbar).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect(toolbar).toHaveCSS('box-shadow', 'none');
+    const edge = await toolbar.evaluate((node) => {
+      const rim = getComputedStyle(node, '::before');
+      return {
+        display: rim.display,
+        filter: rim.backdropFilter,
+        mask: rim.maskComposite,
+        shadow: getComputedStyle(node, '::after').boxShadow,
+      };
+    });
+    expect(edge).toEqual({
+      display: 'block',
+      filter: expect.stringContaining('brightness('),
+      mask: expect.stringContaining('subtract'),
+      shadow: expect.stringMatching(/^(?!.*inset).*px/),
+    });
     await zoom.click();
     await expect(dialog.locator('.ui-image-preview__zoom')).toHaveText('150%');
     expect(await covered()).toBe(true);

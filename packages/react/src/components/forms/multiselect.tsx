@@ -25,6 +25,7 @@ import { InputEditor } from '../motion/input-editor.js';
 import { useUiPresence } from '../motion/presence.js';
 import type { UiComboboxOption } from './combobox.js';
 import {
+  type FormControlMaterialScope,
   type FormControlValidation,
   type FormControlValue,
   resolveAriaInvalid,
@@ -33,7 +34,8 @@ import { FormOverlayPortal } from './form-overlay-portal.js';
 import { useFormOverlayPortal } from './use-form-overlay-portal.js';
 
 export interface UiMultiSelectProps
-  extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'onChange' | 'children' | 'size'> {
+  extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'onChange' | 'children' | 'size'>,
+    FormControlMaterialScope {
   value?: readonly FormControlValue[];
   options: readonly UiComboboxOption[];
   placeholder?: string;
@@ -70,6 +72,8 @@ export function UiMultiSelect({
   onFocus,
   onPointerDown,
   'aria-invalid': ariaInvalid,
+  'data-neoverse-material': material,
+  'data-neoverse-glass-edge-pass': edgePass,
   ...props
 }: UiMultiSelectProps) {
   const [open, setOpen] = useState(false);
@@ -283,7 +287,11 @@ export function UiMultiSelect({
   }
 
   return (
-    <div className={mergeClassNames('ui-multiselect', className)}>
+    <div
+      className={mergeClassNames('ui-multiselect', className)}
+      data-neoverse-material={material}
+      data-neoverse-glass-edge-pass={edgePass}
+    >
       <div
         ref={fieldRef}
         className={mergeClassNames(

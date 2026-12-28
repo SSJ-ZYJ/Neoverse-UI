@@ -183,8 +183,11 @@
 
 @layer neoverse-material-mode {
   @scope (.material-solid-scope) {
-    .ui-navigation-item--active.ui-button--ghost:is(.material-recipe-auto, [data-surface='none']),
-    .ui-navigation-selection {
+    :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
+      .material-recipe-auto,
+      [data-surface='none']
+    ),
+    :where(:scope, :scope *).ui-navigation-selection {
       --neoverse-navigation-selection-hover-image: var(
         --neoverse-control-selection-neutral-hover-image
       );
@@ -193,7 +196,7 @@
       );
     }
 
-    .ui-navigation-selection {
+    :where(:scope, :scope *).ui-navigation-selection {
       background-image: var(--neoverse-navigation-selection-image, none);
       background-color: var(--neoverse-navigation-solid-selection-fill);
       box-shadow: none;
@@ -202,19 +205,19 @@
     }
 
     @media (prefers-contrast: more) {
-      .ui-navigation-selection {
+      :where(:scope, :scope *).ui-navigation-selection {
         background-color: var(--neoverse-control-selection-strong-fill);
       }
     }
   }
 
   @scope (.material-frosted-scope) {
-    .ui-navigation-item--active.ui-button--ghost:is(
+    :where(:scope, :scope *).ui-navigation-item--active.ui-button--ghost:is(
       .material-recipe-auto,
       .material-frosted,
       [data-surface='none']
     ),
-    .ui-navigation-selection {
+    :where(:scope, :scope *).ui-navigation-selection {
       --neoverse-navigation-selection-hover-image: var(
         --neoverse-control-selection-neutral-hover-image
       );
@@ -223,7 +226,7 @@
       );
     }
 
-    .ui-navigation-selection {
+    :where(:scope, :scope *).ui-navigation-selection {
       background-image: var(--neoverse-navigation-selection-image, none);
       background-color: var(--neoverse-navigation-frosted-selection-fallback);
       box-shadow: none;
@@ -236,13 +239,13 @@
     }
 
     @media (prefers-reduced-transparency: reduce) {
-      .ui-navigation-selection {
+      :where(:scope, :scope *).ui-navigation-selection {
         background-color: var(--neoverse-navigation-frosted-selection-fallback);
       }
     }
 
     @media (prefers-contrast: more) {
-      .ui-navigation-selection {
+      :where(:scope, :scope *).ui-navigation-selection {
         background-color: var(--neoverse-control-selection-strong-fill);
       }
     }

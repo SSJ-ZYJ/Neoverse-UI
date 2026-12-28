@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
+import { h, nextTick, ref } from 'vue';
 import UiCombobox from '../components/forms/UiCombobox.vue';
 import UiMultiSelect from '../components/forms/UiMultiSelect.vue';
 import UiCommand from '../components/overlays/UiCommand.vue';
@@ -14,6 +14,51 @@ const options = [
 afterEach(() => {
   vi.restoreAllMocks();
   document.body.innerHTML = '';
+});
+
+it('selection fields and toggles inherit again after a material override', async () => {
+  const material = ref<string | undefined>('solid');
+  const wrapper = mount({
+    render() {
+      const attrs = {
+        options,
+        'aria-describedby': 'hint',
+        'data-neoverse-material': material.value,
+      };
+      return h('div', { 'data-neoverse-material': 'glass' }, [
+        h(UiCombobox, { ...attrs, name: 'single', modelValue: 'design' }),
+        h(UiMultiSelect, {
+          ...attrs,
+          name: 'multiple',
+          modelValue: ['design'],
+          'data-neoverse-glass-edge-pass': 'css',
+        }),
+      ]);
+    },
+  });
+
+  for (const value of ['solid', 'frosted', undefined]) {
+    material.value = value;
+    await nextTick();
+    for (const [selector, name] of [
+      ['.ui-combobox', 'single'],
+      ['.ui-multiselect', 'multiple'],
+    ] as const) {
+      const shell = wrapper.get(selector);
+      const scope = value ? shell.element : wrapper.element;
+      const input = shell.get('input[role="combobox"]');
+      const toggle = shell.get('.ui-combobox__toggle');
+      expect(shell.attributes('data-neoverse-material')).toBe(value);
+      expect(input.element.closest('[data-neoverse-material]')).toBe(scope);
+      expect(toggle.element.closest('[data-neoverse-material]')).toBe(scope);
+      if (name === 'multiple') {
+        expect(toggle.element.closest('[data-neoverse-glass-edge-pass="css"]')).toBe(shell.element);
+      }
+      expect(input.attributes('aria-describedby')).toBe('hint');
+      expect(shell.get(`input[type="hidden"][name="${name}"]`).attributes('value')).toBe('design');
+    }
+  }
+  wrapper.unmount();
 });
 
 describe('combobox selection', () => {

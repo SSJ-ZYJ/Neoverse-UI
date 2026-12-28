@@ -139,6 +139,8 @@
     outline: none;
   }
 
+  .ui-input-group__control > .ui-input-shell::before,
+  .ui-input-group__control > .ui-input-number > .ui-input-editor::before,
   .ui-input-group__control > .ui-select-shell > .ui-select::before {
     content: none;
   }
