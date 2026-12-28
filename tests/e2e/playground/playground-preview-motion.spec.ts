@@ -1,4 +1,50 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
+
+interface FadeSample {
+  outgoing: number;
+  incoming: number;
+  app: number;
+  pointerEvents: string;
+  offset: number;
+  inert: boolean;
+}
+
+// Both handoffs make the skeleton inert before removing it. Sample the live
+// layers in that same browser task, before a slow Playwright round trip can miss them.
+async function observeFade(skeleton: Locator, incomingSelector: string) {
+  const observation = await skeleton.evaluateHandle((outgoing, selector) => {
+    let overlap: FadeSample | undefined;
+    const observer = new MutationObserver(() => {
+      observer.disconnect();
+      const incoming = document.querySelector(selector);
+      const app = incoming?.closest('#app');
+      const exit = outgoing.getAnimations()[0];
+      if (!app || !incoming || !exit?.effect) return;
+
+      const midpoint = Number(exit.effect.getComputedTiming().activeDuration) / 2;
+      exit.currentTime = midpoint;
+      const entrance = incoming.getAnimations().find((effect) => effect instanceof CSSAnimation);
+      if (entrance) entrance.currentTime = midpoint;
+
+      const before = outgoing.getBoundingClientRect();
+      const after = incoming.getBoundingClientRect();
+      overlap = {
+        outgoing: Number(getComputedStyle(outgoing).opacity),
+        incoming: Number(getComputedStyle(incoming).opacity),
+        app: Number(getComputedStyle(app).opacity),
+        pointerEvents: getComputedStyle(outgoing).pointerEvents,
+        offset: Math.hypot(before.left - after.left, before.top - after.top),
+        inert: outgoing.hasAttribute('inert'),
+      };
+    });
+    observer.observe(outgoing, { attributeFilter: ['inert'] });
+    return () => {
+      if (!overlap) throw new Error(`Missing skeleton fade over ${selector}`);
+      return overlap;
+    };
+  }, incomingSelector);
+  return () => observation.evaluate((read) => read());
+}
 
 test('the workspace and slow previews appear behind their fading skeletons', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -18,39 +64,33 @@ test('the workspace and slow previews appear behind their fading skeletons', asy
     const app = page.locator('#app');
     const shell = page.locator('[data-playground-startup]');
     await expect(shell).toHaveCSS('opacity', '1');
-    // Stretch the overlap so a busy browser can sample both layers together.
-    await page.addStyleTag({ content: ':root { --neoverse-motion-duration-standard: 800ms; }' });
-    const partial = /^0\.\d+$/;
-    startup.resolve();
-    await expect(shell).toHaveCSS('opacity', partial);
-    await expect(shell).toHaveCSS('pointer-events', 'none');
-    await expect(app).toHaveCSS('opacity', '1');
     const workspace = app.locator('[data-design-lab-workspace]');
-    await expect(workspace).toHaveCSS('opacity', '1');
+    const readStartup = await observeFade(shell, '[data-design-lab-workspace]');
+    startup.resolve();
     await expect(shell).toHaveCount(0);
+    const reveal = await readStartup();
+    expect(reveal.outgoing).toBeGreaterThan(0);
+    expect(reveal.outgoing).toBeLessThan(1);
+    expect(reveal.pointerEvents).toBe('none');
+    expect(reveal.app).toBe(1);
+    expect(reveal.incoming).toBe(1);
 
     const pending = workspace.locator('#layout-container-query > [aria-busy="true"]');
     await expect(pending.locator('.ui-skeleton').first()).toBeVisible();
+    const readPreview = await observeFade(
+      pending,
+      '#layout-container-query > [data-playground-preview-enter]',
+    );
     preview.resolve();
     const content = workspace.locator('[data-playground-preview-enter]');
-    await expect(content).toHaveCSS('opacity', partial);
-    const overlap = await pending.evaluate((outgoing) => {
-      const incoming = outgoing.parentElement?.querySelector('[data-playground-preview-enter]');
-      if (!incoming) throw new Error('Missing incoming preview');
-      const before = outgoing.getBoundingClientRect();
-      const after = incoming.getBoundingClientRect();
-      return {
-        opacity:
-          Number(getComputedStyle(outgoing).opacity) + Number(getComputedStyle(incoming).opacity),
-        offset: Math.hypot(before.left - after.left, before.top - after.top),
-        inert: outgoing.hasAttribute('inert'),
-      };
-    });
-    expect(overlap.opacity).toBeCloseTo(1, 2);
+    await expect(pending).toHaveCount(0);
+    const overlap = await readPreview();
+    expect(overlap.incoming).toBeGreaterThan(0);
+    expect(overlap.incoming).toBeLessThan(1);
+    expect(overlap.outgoing + overlap.incoming).toBeCloseTo(1, 2);
     expect(overlap.offset).toBeLessThan(1);
     expect(overlap.inert).toBe(true);
     await expect(content.locator('[data-contract-layout-query]')).toBeVisible();
-    await expect(pending).toHaveCount(0);
     await expect(content).toHaveCSS('opacity', '1');
   } finally {
     startup.resolve();

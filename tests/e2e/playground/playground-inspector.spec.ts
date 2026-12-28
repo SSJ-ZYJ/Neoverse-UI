@@ -302,6 +302,7 @@ test.describe('playground', () => {
     const disabled = tablist.getByRole('tab', { name: 'Disabled' });
     const panel = live.getByRole('tabpanel');
     await expect(disabled).toBeDisabled();
+    await expect(live).toBeFocused();
     await page.evaluate(() => document.fonts.ready);
     await overview.focus();
     const trackBox = await tablist.boundingBox();
