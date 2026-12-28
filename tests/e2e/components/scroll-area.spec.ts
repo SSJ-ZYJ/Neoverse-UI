@@ -185,6 +185,41 @@ for (const javaScriptEnabled of [true, false]) {
 }
 
 for (const adapter of ['Vue', 'React'] as const) {
+  for (const [host, native] of [
+    ['MicroMessenger/8.0', true],
+    ['QQ/9.0', true],
+    ['MQQBrowser/14.0', false],
+    ['Mozilla/5.0 (Linux; Android 14; wv) Chrome/121 Mobile Safari/537.36', true],
+    ['Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148', true],
+    ['Unknown/1.0', false],
+  ] as const) {
+    test.describe(`${adapter} ${host}`, () => {
+      test.use({ userAgent: host });
+      test('Readers see only the appropriate document rail while scrolling', async ({ page }) => {
+        await page.goto(
+          adapter === 'Vue'
+            ? '/frame?theme=light&lang=en#scrollbar'
+            : '/react-fixture?theme=light&lang=en&contract-fixtures=1',
+        );
+        const track = page.locator(
+          '[data-ui-scrollbar-fixture], [data-react-adapter="UiScrollbar"]',
+        );
+        await expect(track).toBeAttached();
+        await page.addStyleTag({ content: scrollbarCriticalCss });
+        if (adapter === 'React') await page.locator('[data-parity-native]').click();
+        await page.evaluate(() => window.scrollBy({ top: 150, behavior: 'instant' }));
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+        if (!native) {
+          await expect(track).toHaveAttribute('data-visible', 'true');
+        } else {
+          await expect(track).toBeHidden();
+          for (const selector of ['html', 'body']) {
+            await expect(page.locator(selector)).not.toHaveCSS('scrollbar-width', 'none');
+          }
+        }
+      });
+    });
+  }
   test(`${adapter}: the document rail returns at the correct position after content grows`, async ({
     page,
   }) => {

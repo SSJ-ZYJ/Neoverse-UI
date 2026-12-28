@@ -4,6 +4,7 @@ import {
   createAnchoredTooltip,
   hideAnchoredOverlay,
   positionAnchoredOverlay,
+  prefersNativeDocumentScrollbar,
   resolveAnchoredPosition,
   resolveOverlayViewportLayoutBounds,
   showAnchoredOverlay,
@@ -479,6 +480,38 @@ function withScrollbarDocument(
     else Reflect.deleteProperty(globalThis, 'document');
   }
 }
+
+test('document scrollbar distinguishes mobile hosts from standalone and unknown browsers', () => {
+  const ios = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605.1.15 Mobile/15E148';
+  expect(prefersNativeDocumentScrollbar(ios)).toBe(true);
+  for (const browser of ['Safari', 'CriOS', 'FxiOS', 'EdgiOS', 'MQQBrowser']) {
+    expect(prefersNativeDocumentScrollbar(`${ios} ${browser}/17`)).toBe(false);
+  }
+  const android = 'Mozilla/5.0 (Linux; Android 14; wv) Chrome/121 Mobile Safari/537.36';
+  expect(prefersNativeDocumentScrollbar(android)).toBe(true);
+  expect(prefersNativeDocumentScrollbar(android.replace('; wv', ''))).toBe(false);
+  expect(prefersNativeDocumentScrollbar('CustomHost/1')).toBe(false);
+  for (const app of [
+    'MicroMessenger',
+    'QQ',
+    'wxwork',
+    'aweme',
+    'Douyin',
+    'Kwai',
+    'Kuaishou',
+    'XiaoHongShu',
+    'BiliApp',
+    'bilibili',
+    'Weibo',
+    'ZhihuHybrid',
+    'AlipayClient',
+    'DingTalk',
+    'Lark',
+    'Feishu',
+  ]) {
+    expect(prefersNativeDocumentScrollbar(`${ios} MQQBrowser/14 ${app}/8`)).toBe(true);
+  }
+});
 
 test('native scrollbar hiding is reference-counted across overlapping owners', () => {
   withScrollbarDocument((root, body) => {

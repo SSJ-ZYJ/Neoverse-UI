@@ -362,4 +362,5 @@ export interface ScrollbarProps {
   minThumbRatio?: number;
   refreshKey?: string | number;
   hideNative?: boolean;
+  nativeOnly?: boolean;
 }

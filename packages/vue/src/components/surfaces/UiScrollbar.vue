@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { acquireNativeScrollbarHiding, observeScrollbarLayout } from '@neoverse-ui/overlay-runtime';
-import { computed, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
+import {
+  acquireNativeScrollbarHiding,
+  observeScrollbarLayout,
+  prefersNativeDocumentScrollbar,
+} from '@neoverse-ui/overlay-runtime';
+import { computed, onMounted, ref, useAttrs, watch } from 'vue';
 import type { ScrollbarProps } from '../../types';
 
 defineOptions({ inheritAttrs: false });
@@ -12,6 +16,8 @@ const props = withDefaults(defineProps<ScrollbarProps>(), {
 });
 
 const attrs = useAttrs();
+const embedded = ref(false);
+const nativeOnly = computed(() => props.nativeOnly || embedded.value);
 const trackElement = ref<HTMLElement | null>(null);
 const thumbElement = ref<HTMLElement | null>(null);
 const isVisible = ref(false);
@@ -262,7 +268,7 @@ function onTrackPointerDown(event: PointerEvent) {
 }
 
 function refresh() {
-  if (locked) return;
+  if (locked || nativeOnly.value) return;
   update();
   show();
 }
@@ -284,11 +290,11 @@ watch(() => props.refreshKey, refresh, { flush: 'post' });
 watch(
   () => props.hideNative,
   (hideNative) => {
-    setNativeScrollbarHidden(hideNative);
+    if (!nativeOnly.value) setNativeScrollbarHidden(hideNative);
   },
 );
 
-onMounted(() => {
+function startScrollbar() {
   scrollElement = resolveScrollElement();
   setNativeScrollbarHidden(props.hideNative);
   stopObservingLayout = observeScrollbarLayout(refresh, onLockChange);
@@ -296,10 +302,13 @@ onMounted(() => {
   window.addEventListener('scroll', refresh, { passive: true });
   window.addEventListener('resize', refresh);
   window.addEventListener('keydown', show);
-});
+}
 
-onBeforeUnmount(() => {
+function stopScrollbar() {
   releaseDrag();
+  locked = false;
+  hovering = false;
+  isVisible.value = false;
   if (hideTimer !== undefined) window.clearTimeout(hideTimer);
   stopObservingLayout?.();
   window.removeEventListener('scroll', refresh);
@@ -307,17 +316,31 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', show);
   setNativeScrollbarHidden(false);
   scrollElement = null;
+}
+
+onMounted(() => {
+  embedded.value = prefersNativeDocumentScrollbar();
+  watch(
+    nativeOnly,
+    (native, _, onCleanup) => {
+      if (native) return;
+      startScrollbar();
+      onCleanup(stopScrollbar);
+    },
+    { immediate: true, flush: 'post' },
+  );
 });
 </script>
 
 <template>
   <div
     ref="trackElement"
-    v-bind="forwardedAttrs"
+    v-bind="nativeOnly ? { ...forwardedAttrs, hidden: true } : forwardedAttrs"
     :class="[classes, attrs.class]"
     :style="[attrs.style, scrollbarStyle]"
     :data-visible="isVisible && hasScrollableContent ? 'true' : 'false'"
-    :data-hide-native="props.hideNative ? 'true' : 'false'"
+    :data-native-only="nativeOnly || undefined"
+    :data-hide-native="props.hideNative && !nativeOnly ? 'true' : 'false'"
     aria-hidden="true"
     @pointerdown="onTrackPointerDown"
     @pointerenter="onTrackPointerEnter"

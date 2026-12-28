@@ -11,6 +11,17 @@ afterEach(() => {
 });
 
 describe('UiScrollbar', () => {
+  it('releases and restores the document rail when native-only mode changes', async () => {
+    const wrapper = mount(UiScrollbar, { attachTo: document.body });
+    await wrapper.setProps({ nativeOnly: true });
+    expect(wrapper.isVisible()).toBe(false);
+    expect(document.documentElement.classList).not.toContain('ui-scrollbar-target');
+    await wrapper.setProps({ nativeOnly: false });
+    expect(document.documentElement.classList).toContain('ui-scrollbar-target');
+    wrapper.unmount();
+    expect(document.documentElement.classList).not.toContain('ui-scrollbar-target');
+  });
+
   it('publishes its native-hiding contract in server-rendered markup', async () => {
     const render = (hideNative: boolean) =>
       renderToString(createSSRApp({ render: () => h(UiScrollbar, { hideNative }) }));

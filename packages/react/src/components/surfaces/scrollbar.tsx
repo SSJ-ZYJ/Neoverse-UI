@@ -1,4 +1,8 @@
-import { acquireNativeScrollbarHiding, observeScrollbarLayout } from '@neoverse-ui/overlay-runtime';
+import {
+  acquireNativeScrollbarHiding,
+  observeScrollbarLayout,
+  prefersNativeDocumentScrollbar,
+} from '@neoverse-ui/overlay-runtime';
 import { type HTMLAttributes, useEffect, useRef, useState } from 'react';
 
 export interface UiScrollbarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -6,6 +10,7 @@ export interface UiScrollbarProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   minThumbRatio?: number;
   refreshKey?: string | number;
   hideNative?: boolean;
+  nativeOnly?: boolean;
 }
 
 export function UiScrollbar({
@@ -13,6 +18,7 @@ export function UiScrollbar({
   minThumbRatio = 0.1,
   refreshKey,
   hideNative = true,
+  nativeOnly: forceNative = false,
   className = '',
   style,
   ...rest
@@ -21,8 +27,15 @@ export function UiScrollbar({
   const thumb = useRef<HTMLDivElement>(null);
   const refresh = useRef<(() => void) | null>(null);
   const previousRefreshKey = useRef(refreshKey);
+  const [embedded, setEmbedded] = useState(false);
+  const nativeOnly = forceNative || embedded;
   const [state, setState] = useState({ visible: false, dragging: false, ratio: 1, progress: 0 });
   useEffect(() => {
+    if (forceNative) return;
+    if (prefersNativeDocumentScrollbar()) {
+      setEmbedded(true);
+      return;
+    }
     const trackNode = track.current;
     const thumbNode = thumb.current;
     if (!trackNode || !thumbNode) return;
@@ -213,7 +226,7 @@ export function UiScrollbar({
       thumbNode.removeEventListener('lostpointercapture', finish);
       refresh.current = null;
     };
-  }, [autoHideMs, minThumbRatio, hideNative]);
+  }, [autoHideMs, minThumbRatio, hideNative, forceNative]);
   useEffect(() => {
     if (previousRefreshKey.current === refreshKey) return;
     previousRefreshKey.current = refreshKey;
@@ -230,7 +243,9 @@ export function UiScrollbar({
         pointerEvents: state.visible ? 'auto' : 'none',
       }}
       data-visible={state.visible ? 'true' : 'false'}
-      data-hide-native={hideNative ? 'true' : 'false'}
+      hidden={nativeOnly || rest.hidden}
+      data-native-only={nativeOnly || undefined}
+      data-hide-native={hideNative && !nativeOnly ? 'true' : 'false'}
       aria-hidden="true"
     >
       <div
