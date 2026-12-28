@@ -3,11 +3,37 @@
 [English](README.md)
 
 <!-- Source: packages/react/README.md -->
-<!-- Source-SHA256: b848a63cc5415bb8809f960cda1f45812c5b650931f956e1b5c3de8c199ccaf0 -->
+<!-- Source-SHA256: a0f8f77d22cdf603ec0c0ee137d049b03a406ce7aec0b5d0baa8464c7cf652fb -->
 
-Neoverse-UI 的 React 适配器，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
+## 在 React 项目中安装
 
-此包提供与 Vue 包相同的公开组件，包括导航、表单、浮层、反馈、数据展示、布局、声明式动效、终端组合与文档滚动条。两套适配器复用共享的 Tokens、Tailwind、Material、Motion 与 Overlay Runtime。状态绑定与验证范围见[框架对应](../../docs/architecture/framework-parity.md)。
+`react` 和 `react-dom` 都需要 19.x 版本。React 与 Vue 提供相同的[公开组件](../../docs/architecture/README.md#vue-components)，[状态和事件绑定](../../docs/architecture/framework-parity.md)沿用 React 的写法。
+
+```sh
+bun add @neoverse-ui/react
+```
+
+在 `src/main.tsx` 或框架的根布局中引入一次编译好的样式：
+
+```ts
+import '@neoverse-ui/react/index.css';
+```
+
+在 `.tsx` 文件中按名称导入用到的组件：
+
+```tsx
+import { UiCard } from '@neoverse-ui/react';
+
+export default function Settings() {
+  return <UiCard>项目设置</UiCard>;
+}
+```
+
+样式表包含共享样式变量、动效、材质和组件所需的工具类。如果项目自行编译 [Tailwind CSS 4 主题](../tailwind/README.zh-CN.md#tailwind-css-4)，请省略 `index.css`。
+
+静态内容可以在服务端渲染。使用 React Server Components 时，在管理状态、使用 hook 或处理事件的模块顶部添加 `'use client';`。
+
+[交互式表单示例](../../README.zh-CN.md#react) · [主题与材质](../../README.zh-CN.md#主题与材质) · [极光玻璃层级的本地化名称](../tokens/README.zh-CN.md#极光玻璃)
 
 ## 布局与动效
 
@@ -133,8 +159,6 @@ import { UiPresence } from '@neoverse-ui/react';
 ```
 
 `UiPresence` 在共享出场动画期间保留子节点，并在动画结束时卸载，同时带基于变量的超时兜底。`useUiPresence(open)` 为消费项目自有标记暴露 `mounted`、`leaving` 与 `ref`；直接使用 hook 时绑定 Motion 的 `nv-appear` / `nv-vanish` 类与预设属性。Presence hook 与交互式消费项目属于客户端边界。预设与减少动效行为由 `@neoverse-ui/motion` 负责。
-
-没有自有 Tailwind 构建的消费项目可以导入 `@neoverse-ui/react/index.css`；它转发到编译后的 `@neoverse-ui/tailwind/index.css` 消费端样式包，包含 Tokens、Motion、Material、组件选择器以及适配器所需工具类。无需扫描包源码工具类。静态适配器支持服务端渲染，Presence hook 与事件处理器属于消费项目的客户端边界。
 
 ## 导航与分段选择
 

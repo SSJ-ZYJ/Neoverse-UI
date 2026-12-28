@@ -2,37 +2,68 @@
 
 [Chinese](README.zh-CN.md)
 
-Vue 3 components for the Neoverse UI design system, with Aurora Glass as the shared glass material. Light, Standard, and Immersive are its tiers, not separate styles. Use the [Tokens `glassMaterial` metadata](../tokens/README.md#aurora-glass) for localized display labels; `glass-*` surface identifiers remain stable. See [material standards](../../docs/architecture/material-standards.md).
+## Install in a Vue application
+
+Use Vue `>=3.5 <4`. Fields and choice controls use Vue 3.5's [`useId`](https://blog.vuejs.org/posts/vue-3-5#useid) to keep IDs stable across server rendering and hydration.
 
 ```sh
 bun add @neoverse-ui/vue
 ```
 
+Import the compiled stylesheet once in `src/main.ts`:
+
 ```ts
-import { UiButton, UiCard, UiDisclosure, UiDock, UiNotice, UiTable, UiTooltipSurface } from '@neoverse-ui/vue';
+import '@neoverse-ui/vue/index.css';
 ```
 
-Consumers without their own Tailwind build can import the packaged design-system styles. This entry forwards to the compiled shared consumer bundle, including Tokens, Motion, Material, component selectors, and the utilities required by the adapters:
+Import components by name in each `.vue` file. No global registration is required.
 
-```css
-@import '@neoverse-ui/vue/index.css';
+```vue
+<script setup lang="ts">
+import { UiCard } from '@neoverse-ui/vue';
+</script>
+
+<template>
+  <UiCard>Project settings</UiCard>
+</template>
 ```
 
-`UiDock` is a public floating-navigation shell built on the shared `UiControlSurface` contract. Consumers provide their own `UiNavigationItem` children, route state, icons, and optional `trailing` controls; the Dock owns chrome, scale, compact layout, divider geometry, and shared navigation-indicator behavior. `shape` is `rounded` (default) or `pill`, matching the shell, navigation items and moving selection; use `UiSidebar` for vertical navigation. `UiNavigationItem` also exposes a `suffix` slot inside its label for secondary text that must share the primary text baseline, and forwards a `decoration` slot alongside its built-in selection indicator.
+The stylesheet includes shared variables, motion, material styles and component utilities. If you compile your own [Tailwind CSS 4 theme](../tailwind/README.md#tailwind-css-4), omit `index.css`.
+
+[Interactive form example](../../README.md#vue) · [Theme and material](../../README.md#theme-and-material) · [Localized Glass tier names](../tokens/README.md#aurora-glass)
+
+### Nuxt
+
+For Nuxt 4.7 with Vite 8.4, load the stylesheet through `nuxt.config.ts` instead of `main.ts`:
+
+```ts
+import { neoverseUi } from '@neoverse-ui/vue/vite';
+
+export default defineNuxtConfig({
+  css: ['@neoverse-ui/vue/index.css'],
+  vite: { plugins: [neoverseUi()] },
+});
+```
+
+The plugin migrates the deprecated `css.devSourcemap` setting. Explicit `dev.sourcemap` choices win. Node loads the ESM packages directly; no UI transpilation, prebundle exclusion or Autoprefixer opt-out is required.
+
+## Dock
+
+Supply `UiNavigationItem` children, route state, icons and optional `trailing` controls. `UiDock` keeps its shell, links and moving selection in the same `shape`: `rounded` (default) or `pill`. Use `UiSidebar` for vertical navigation.
+
+The `suffix` slot in `UiNavigationItem` aligns secondary text with the label. The `decoration` slot renders alongside the selection indicator.
 
 For bottom navigation, set `layout="stacked"` on `UiDock` and pass the icon through the `UiNavigationItem` `icon` slot. Each link shows its icon above the label. Set the Dock width to fill a container or let it grow with the number of links. The default `inline` layout keeps the icon beside the label.
 
-Vue `>=3.5 <4` is required as a peer dependency. Field and choice-control IDs use the [SSR-stable `useId` API introduced in Vue 3.5](https://blog.vuejs.org/posts/vue-3-5#useid). The shared Tailwind, Motion, Tokens, and Overlay Runtime layers are installed through the package dependency graph.
-
-For Nuxt 4.7 with Vite 8.4, import `neoverseUi` from `@neoverse-ui/vue/vite` and add `neoverseUi()` to `vite.plugins` to migrate the host's deprecated `css.devSourcemap` setting. Explicit `dev.sourcemap` choices win. Node can load the ESM packages directly; no UI transpilation, prebundle exclusion or Autoprefixer opt-out is required.
-
 Use `const { selected, navigate } = useDockSelection(activeRoute)` with a ref or getter. Bind `selected` to item state and call `navigate(id, () => router.push(path))` for ordinary clicks. Only the latest request can clear pending feedback. Bind `:width-motion-key="locale"` on `UiDock` for inline label changes.
+
+## Document scrolling
 
 For a client-only `UiScrollbar`, inline `scrollbarCriticalCss` in the server head only when native rails are always hidden. Navigation and content growth refresh the rail without a route key.
 
 ## Public components
 
-`UiButton`, `UiIconButton`, `UiAction`, `UiBreadcrumb`, `UiNavigationItem`, `UiSegmentedControl`, `UiTableOfContents`, `UiSidebar`, `UiControlSurface`, `UiDock`, `UiSurface`, `UiCard`, `UiProse`, `UiCodeBlock`, `UiInput`, `UiSearchBox`, `UiTextarea`, `UiSelect`, `UiCheckbox`, `UiRadioGroup`, `UiSwitch`, `UiField`, `UiNumberInput`, `UiSlider`, `UiInputGroup`, `UiOTPInput`, `UiCombobox`, `UiMultiSelect`, `UiDatePicker`, `UiTimePicker`, `UiFileUpload`, `UiPopover`, `UiDialog`, `UiDrawer`, `UiToast`, `UiDropdownMenu`, `UiContextMenu`, `UiHoverCard`, `UiImagePreview`, `UiCommand`, `UiTable`, `UiDisclosure`, `UiTabs`, `UiAvatar`, `UiPagination`, `UiEmptyState`, `UiBadge`, `UiStatusIndicator`, `UiNotice`, `UiTooltipSurface`, `UiSkeleton`, `UiProgress`, `UiSpinner`, `UiTag`, `UiDivider`, `UiDataTable`, `UiTree`, `UiCarousel`, `UiScrollbar`, `UiScrollArea`, `UiPresence`, `UiReveal`, `UiStagger`, `UiCollapse`, `UiGrid`, `UiGridItem`, `UiSplitPane`, `UiStack`, `UiContainer`, `UiAppShell`, `UiTerminalSurface`, `UiTerminalLine`, `UiTerminalTranscript`, `UiTerminalPrompt`, `UiTerminalEcho`, `UiDistribution`, `UiProfileCard`, `UiDetailList`, `UiStatCard`, `UiTimeline` and `UiStepFlow` are exported from the package root.
+Import any component in the [component list](../../docs/architecture/README.md#vue-components) from `@neoverse-ui/vue`. See the [task guide](../../README.md#components) to choose one.
 
 `UiTimePicker` binds a 24-hour time string with `v-model`. See [time entry](../../docs/architecture/form-control-contract.md#time-entry).
 

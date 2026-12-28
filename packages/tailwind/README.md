@@ -2,38 +2,68 @@
 
 [Chinese](README.zh-CN.md)
 
-Tailwind CSS v4 semantic theme and component styles for Neoverse UI.
+## Choose a stylesheet
+
+| Goal | Entry |
+| --- | --- |
+| Use Vue or React components without compiling Tailwind | Import the [Vue](../vue/README.md) or [React](../react/README.md) `index.css` once. Both load the same compiled `@neoverse-ui/tailwind/index.css`. |
+| Use semantic utilities in your own Tailwind CSS 4 build | Compile `@neoverse-ui/tailwind/theme.css` as shown below **instead of** loading `index.css`. |
+| Style article content only | `@neoverse-ui/tailwind/prose.css` targets `.neoverse-prose`. |
+
+## Tailwind CSS 4
+
+If your application already builds Tailwind CSS 4, add the theme package as a direct dependency alongside your framework adapter:
 
 ```sh
 bun add @neoverse-ui/tailwind
 ```
 
-For a Tailwind build, import the shared theme and scan your application sources:
+In `src/app.css`, keep one Tailwind import and add the theme. The following example assumes `node_modules` is next to `src` and the application uses Vue:
 
 ```css
 @import 'tailwindcss';
 @import '@neoverse-ui/tailwind/theme.css';
 
-@source './src';
+@source '../node_modules/@neoverse-ui/vue/dist';
 ```
 
-The package also exposes `@neoverse-ui/tailwind/index.css` as a compiled consumer bundle, `@neoverse-ui/tailwind/components.css` as the component selector facade, and `@neoverse-ui/tailwind/prose.css` for the shared `.neoverse-prose` reading semantics.
+For React, **replace** the `@source` line with:
+
+```css
+@source '../node_modules/@neoverse-ui/react/dist';
+```
+
+Load `src/app.css` once from your application entry. Paths in `@source` are relative to this stylesheet. Adjust them for a different directory layout. Tailwind scans your application automatically, but skips `node_modules` unless you register the adapter directory.
+
+The theme already imports `components.css`, Motion and Tokens. Don't import them again. Compile the theme with Tailwind rather than linking it directly in HTML. To check utility generation, try `class="bg-surface-raised text-primary rounded-control"` on a native element (`className` in React).
+
+## Keyboard focus
 
 Native controls, links and `[tabindex]` targets share the keyboard ring with `UiButton`. Use `.ui-focus-ring` for other focusable elements. Set `--neoverse-focus-ring-width`, `--neoverse-focus-ring-offset` and `--neoverse-color-focus-ring` locally to customize it. Call `installFocusModality(document)` from `@neoverse-ui/overlay-runtime` to clear stale keyboard rings on pointer presses. Forced colors use `Highlight`.
 
 For extra keyboard-only decoration, use `ui-focus-visible:underline` or `@variant ui-focus-visible` with the Tailwind theme. In a scoped stylesheet, add `@reference "@neoverse-ui/tailwind/theme.css";` to use the variant without emitting the theme again.
 
-Surface recipes resolve automatically from the nearest `data-neoverse-material` scope (`solid`, `frosted`, or `glass`) across all seven `SurfaceRole`s (`control`, `panel`, `group`, `field`, `overlay`, `compactOverlay`, `table`) via symmetrical CSS `@scope` boundaries, with opaque fallbacks, nested blur suppression in Frosted, and reduced-transparency/forced-colors support. Use `.ui-surface-well` for recessed tracks or embedded preview frames that need clear contrast across all three materials.
+## Material and depth
+
+Set `data-neoverse-material="solid"`, `"frosted"` or `"glass"` on a container. Automatic surfaces use the nearest material. See [material selection](../../docs/architecture/material-standards.md#shared-material-selection) for scope and fallback rules. Use `.ui-surface-well` for recessed tracks or embedded preview frames.
 
 Use `.ui-surface-rim` on a preview frame for a soft Glass edge without a second blurred surface. `.ui-shadow-panel` applies only the current material's panel shadow. `.ui-bg-solid-canvas` paints a Solid comparison background without changing the material of its children.
 
 Set `data-neoverse-glass-edge-pass="css"` on a scrolling container to keep its nested surfaces on CSS Glass edges while other sections continue to use `@neoverse-ui/glass-runtime`; use matching Tailwind and Glass Runtime versions.
 
-Apply `.scrollbar-immersive` on `<html>` or a scroll container for the shared immersive scrollbar rail. Tracks automatically inset along the scroll axis via `--neoverse-scrollbar-immersive-track-margin` so thumbs never protrude past rounded corners (override on large `rounded-panel` scroll containers when needed). Keep any `scrollbar-width` / `scrollbar-color` fallbacks inside `@supports not selector(::-webkit-scrollbar)` so Chromium retains the custom rail.
+## Scrollbars
+
+Apply `.scrollbar-immersive` to `<html>` or a scroll container. Tracks leave room for rounded corners. For a larger radius, set `--neoverse-scrollbar-immersive-track-margin: var(--neoverse-radius-card)` on the scroll container.
+
+Keep `scrollbar-width` and `scrollbar-color` fallbacks inside `@supports not selector(::-webkit-scrollbar)` so Chromium retains the custom rail.
+
+## Prose and headings
 
 `.neoverse-prose` covers semantic headings, nested lists, definition lists, inline code, quotations, tables and captions, disclosures, media, keyboard hints, marks, and abbreviation states. The six heading levels share one weight and line height, then step down through `--neoverse-prose-heading-h1-size` through `--neoverse-prose-heading-h6-size`, so Markdown headings never collide with the interface title roles. Bold, italic, bold italic, inline code, strikethrough and links render from the same layer; bold or deleted text nested in a link keeps the link color. It intentionally does not own line length. Pair it with semantic layout roles such as `max-w-reading` or `max-w-reading-wide` so typography and page composition remain independent.
 
 Use `.ui-section-title` on a native heading or a metric label. Its leading SVG gets an icon plate; `.ui-section-title--success` and `.ui-section-title--neutral` change the plate without turning the heading into a control. Keep a related action in its own button or link.
+
+## Profile previews
 
 For a profile preview, wrap `UiAvatar` in `.ui-profile-avatar` with the same `data-tone` as the card. Loading states can reuse `.ui-profile-card[data-layout]`, `.ui-profile-card__body`, `.ui-profile-card__name`, `.ui-profile-card__description` and `.ui-profile-card__actions` with skeletons instead of account data.
 

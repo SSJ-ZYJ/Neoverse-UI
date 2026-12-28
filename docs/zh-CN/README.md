@@ -2,24 +2,30 @@
 
 Status: adopted
 
-[English architecture](../architecture/README.md)
-
-中文文档面向使用 Neoverse-UI 的开发者。英文规范仍是唯一依据；中文页与英文源文件成对维护，并在 `docs/translations.json` 中登记。英文源变化后，未同步的中文页会被 `bun run check:docs` 判为过期。
+[English](../../README.md) · [组件清单](../architecture/README.md#vue-components) · [迁移指南](#升级)
 
 ## 开始使用
 
-- [项目 README](../../README.zh-CN.md)：安装、Vue/React 使用、组件清单、主题与材质、样式定制。
-- [Vue 指南](../../packages/vue/README.zh-CN.md)：Vue 组件 API、表单、浮层、Presence 与布局宽度动效。
-- [React 指南](../../packages/react/README.zh-CN.md)：React 适配器、表单、浮层、Dock、提示与终端。
+第一次接入时，选用项目对应的框架。先运行输入框示例，再按需配置主题、材质或 Tailwind。
+
+| 项目 | 安装与示例 | 进一步配置 |
+| --- | --- | --- |
+| Vue 3.5 至 3.x | [Vue 快速接入](../../README.zh-CN.md#vue) | [Nuxt 配置](../../packages/vue/README.zh-CN.md#nuxt) · [Vue 组件指南](../../packages/vue/README.zh-CN.md) |
+| React 19 | [React 快速接入](../../README.zh-CN.md#react) | [服务端渲染与客户端交互](../../packages/react/README.zh-CN.md) · [表单与浮层](../../packages/react/README.zh-CN.md#表单与浮层) |
+
+- [检查接入结果](../../README.zh-CN.md#检查接入结果)：排查样式缺失、标签无法聚焦、输入状态不同步。
+- [主题与材质](../../README.zh-CN.md#主题与材质)：设置深浅色，为整页、局部区域或单个组件选择材质。
+- [Tailwind CSS 4](../../packages/tailwind/README.zh-CN.md#tailwind-css-4)：自行编译主题时，按框架配置扫描路径。
+- [按使用场景选组件](../../README.zh-CN.md#组件)：从布局、表单、导航或数据展示找到对应指南。
 
 ## 规范
 
 - [表单控件规范](architecture/form-control-contract.md)：状态模型、共享控件、框架绑定与 Field 组合。
 - [浮层行为规范](architecture/overlay-contract.md)：定位运行时、顶层行为、关闭与焦点、菜单与 Select。
 - [终端组合](architecture/terminal-composition.md)：Vue/React 示例、提示行、transcript、字体与验证边界。
-- [极光玻璃材质摘要](architecture/material-standards.md)：层级、光学、嵌套、减少透明度与 Glass 修复守则。
+- [共享材质与交互标准](architecture/material-standards.md)：实体、磨砂、极光玻璃的作用范围、嵌套和减少透明度行为。
 
-完整英文规范：
+架构与消费项目指南：
 
 - [架构与包边界](../architecture/README.md)
 - [组件成熟度矩阵](../architecture/component-contract-matrix.md)

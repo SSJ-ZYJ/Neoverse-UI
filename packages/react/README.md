@@ -2,9 +2,35 @@
 
 [Chinese](README.zh-CN.md)
 
-React adapters for Neoverse UI, with Aurora Glass as the shared glass material. Light, Standard, and Immersive are its tiers, not separate styles. Use the [Tokens `glassMaterial` metadata](../tokens/README.md#aurora-glass) for localized display labels; `glass-*` surface identifiers remain stable. See [material standards](../../docs/architecture/material-standards.md).
+## Install in a React application
 
-The package provides the same public components as the Vue package, including navigation, forms, overlays, feedback, data presentation, layout, declarative motion, terminal composition and document scrollbars. Both adapters use the shared Tokens, Tailwind, Material, Motion and Overlay Runtime. See [framework parity](../../docs/architecture/framework-parity.md) for state bindings and validation scope.
+Use `react` and `react-dom` 19.x. The adapter provides the same [public components](../../docs/architecture/README.md#vue-components) as Vue, with [React state and event bindings](../../docs/architecture/framework-parity.md).
+
+```sh
+bun add @neoverse-ui/react
+```
+
+Import the compiled stylesheet once in `src/main.tsx` or your framework's root layout:
+
+```ts
+import '@neoverse-ui/react/index.css';
+```
+
+Import components by name in your `.tsx` files:
+
+```tsx
+import { UiCard } from '@neoverse-ui/react';
+
+export default function Settings() {
+  return <UiCard>Project settings</UiCard>;
+}
+```
+
+The stylesheet includes shared variables, motion, material styles and component utilities. If you compile your own [Tailwind CSS 4 theme](../tailwind/README.md#tailwind-css-4), omit `index.css`.
+
+Static content can render on the server. In a React Server Components application, put `'use client';` at the top of the module that owns state, hooks or event handlers.
+
+[Interactive form example](../../README.md#react) · [Theme and material](../../README.md#theme-and-material) · [Localized Glass tier names](../tokens/README.md#aurora-glass)
 
 ## Layout and motion
 
@@ -128,8 +154,6 @@ import { UiPresence } from '@neoverse-ui/react';
 ```
 
 `UiPresence` retains children during the shared exit animation and unmounts when it finishes, with a token-based timeout fallback. `useUiPresence(open)` exposes `mounted`, `leaving`, and `ref` for consumer-owned markup; bind the Motion `nv-appear` / `nv-vanish` classes and preset attributes when using the hook directly. Presence hooks and interactive consumers belong in a client boundary. The presets and reduced-motion behavior are owned by `@neoverse-ui/motion`.
-
-Consumers without their own Tailwind build can import `@neoverse-ui/react/index.css`; it forwards to the compiled `@neoverse-ui/tailwind/index.css` consumer bundle, including Tokens, Motion, Material, component selectors, and the utilities required by the adapters. No package-source utility scanning is required. Static adapters support server rendering, while Presence hooks and event handlers belong in the consumer's client boundary.
 
 ## Navigation and segmented selection
 

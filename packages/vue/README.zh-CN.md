@@ -3,39 +3,70 @@
 [English](README.md)
 
 <!-- Source: packages/vue/README.md -->
-<!-- Source-SHA256: 7daf429d3797fae2db6a43d9000496190cd123738ee8816d657d2cb5a14aac1b -->
+<!-- Source-SHA256: fd9986014dc0213f7fc83ae74ab4d651c2e172db4ce882db3d18172cca20344e -->
 
-Neoverse-UI 设计系统的 Vue 3 组件，以极光玻璃作为共享玻璃材质。Light、Standard 与 Immersive 是它的层级，不是独立样式。展示标签使用 [Tokens 的 `glassMaterial` 元数据](../tokens/README.zh-CN.md#极光玻璃)；`glass-*` surface 标识保持稳定。详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。
+## 在 Vue 项目中安装
+
+需要 Vue `>=3.5 <4`。表单字段和选择控件使用 Vue 3.5 引入的 [`useId`](https://blog.vuejs.org/posts/vue-3-5#useid)，确保服务端渲染和客户端水合时使用相同的 ID。
 
 ```sh
 bun add @neoverse-ui/vue
 ```
 
+在 `src/main.ts` 中引入一次编译好的样式：
+
 ```ts
-import { UiButton, UiCard, UiDisclosure, UiDock, UiNotice, UiTable, UiTooltipSurface } from '@neoverse-ui/vue';
+import '@neoverse-ui/vue/index.css';
 ```
 
-没有自有 Tailwind 构建的消费项目可以导入打包好的设计系统样式。该入口转发到编译后的共享消费端样式包，包含 Tokens、Motion、Material、组件选择器以及适配器所需的工具类：
+在 `.vue` 文件中按名称导入用到的组件，无需全局注册：
 
-```css
-@import '@neoverse-ui/vue/index.css';
+```vue
+<script setup lang="ts">
+import { UiCard } from '@neoverse-ui/vue';
+</script>
+
+<template>
+  <UiCard>项目设置</UiCard>
+</template>
 ```
 
-`UiDock` 是构建在共享 `UiControlSurface` 行为上的公开浮动导航外壳。消费项目提供自己的 `UiNavigationItem` 子节点、路由状态、图标与可选 `trailing` 控件；Dock 负责外观、缩放、紧凑布局、分隔线几何与共享导航指示器行为。`shape` 为 `rounded`（默认）或 `pill`，外壳、导航项与移动中的选中底板保持同形；纵向导航使用 `UiSidebar`。`UiNavigationItem` 还在标签内提供 `suffix` 插槽，用于需要与主文字共用基线的次要文本；`decoration` 插槽会与内置的选中指示条一同渲染。
+样式表包含共享样式变量、动效、材质和组件所需的工具类。如果项目自行编译 [Tailwind CSS 4 主题](../tailwind/README.zh-CN.md#tailwind-css-4)，请省略 `index.css`。
+
+[交互式表单示例](../../README.zh-CN.md#vue) · [主题与材质](../../README.zh-CN.md#主题与材质) · [极光玻璃层级的本地化名称](../tokens/README.zh-CN.md#极光玻璃)
+
+### Nuxt
+
+使用 Nuxt 4.7 和 Vite 8.4 时，在 `nuxt.config.ts` 中加载样式，不再从 `main.ts` 引入：
+
+```ts
+import { neoverseUi } from '@neoverse-ui/vue/vite';
+
+export default defineNuxtConfig({
+  css: ['@neoverse-ui/vue/index.css'],
+  vite: { plugins: [neoverseUi()] },
+});
+```
+
+插件会迁移已弃用的 `css.devSourcemap` 设置。显式指定的 `dev.sourcemap` 优先。Node 可直接加载 ESM 包，无需为组件库单独转译、排除预构建或禁用 Autoprefixer。
+
+## Dock
+
+在 `UiDock` 中放入 `UiNavigationItem`，由项目提供路由状态、图标和可选的 `trailing` 控件。`shape` 同时控制外框、导航项和移动选中底板的形状，可选 `rounded`（默认）或 `pill`。纵向导航使用 `UiSidebar`。
+
+`UiNavigationItem` 的 `suffix` 插槽让辅助文字与标签共用基线，`decoration` 插槽在选中指示条旁显示额外内容。
 
 底部导航可在 `UiDock` 上设置 `layout="stacked"`，通过 `UiNavigationItem` 的 `icon` 插槽传入图标。各项等宽，图标在上、文字在下。可设置导航栏宽度来填满容器，也可让它随入口数量增宽。默认的 `inline` 布局保留图标与文字左右排列的方式。
 
-Vue `>=3.5 <4` 是必需的 peer dependency。Field 与选择控件的 ID 使用 [Vue 3.5 引入的 SSR 稳定 `useId` API](https://blog.vuejs.org/posts/vue-3-5#useid)。共享的 Tailwind、Motion、Tokens 与 Overlay Runtime 层通过包依赖图安装。
-
-Nuxt 4.7 配合 Vite 8.4 时，从 `@neoverse-ui/vue/vite` 导入 `neoverseUi`，在 `vite.plugins` 中加入 `neoverseUi()`，将宿主已弃用的 `css.devSourcemap` 设置迁移到新接口。显式指定的 `dev.sourcemap` 优先。Node 可直接加载 ESM 包，无需为 UI 单独转译、排除预构建或禁用 Autoprefixer。
-
 调用 `const { selected, navigate } = useDockSelection(activeRoute)`，传入响应式引用或取值函数。将 `selected` 绑定到选中项，普通点击调用 `navigate(id, () => router.push(path))`。只有最新请求能清除挂起反馈。为 `UiDock` 绑定 `:width-motion-key="locale"` 可在行内标签变化时平滑调整宽度。
+
+## 文档滚动
 
 仅在始终隐藏原生滚动条时，为客户端挂载的 `UiScrollbar` 在服务端页头内联 `scrollbarCriticalCss`。导航与内容增高会自动刷新滚动条，无需路由键。
 
 ## 公开组件
 
-`UiButton`、`UiIconButton`、`UiAction`、`UiBreadcrumb`、`UiNavigationItem`、`UiSegmentedControl`、`UiTableOfContents`、`UiSidebar`、`UiControlSurface`、`UiDock`、`UiSurface`、`UiCard`、`UiProse`、`UiCodeBlock`、`UiInput`、`UiSearchBox`、`UiTextarea`、`UiSelect`、`UiCheckbox`、`UiRadioGroup`、`UiSwitch`、`UiField`、`UiNumberInput`、`UiSlider`、`UiInputGroup`、`UiOTPInput`、`UiCombobox`、`UiMultiSelect`、`UiDatePicker`、`UiTimePicker`、`UiFileUpload`、`UiPopover`、`UiDialog`、`UiDrawer`、`UiToast`、`UiDropdownMenu`、`UiContextMenu`、`UiHoverCard`、`UiImagePreview`、`UiCommand`、`UiTable`、`UiDisclosure`、`UiTabs`、`UiAvatar`、`UiPagination`、`UiEmptyState`、`UiBadge`、`UiStatusIndicator`、`UiNotice`、`UiTooltipSurface`、`UiSkeleton`、`UiProgress`、`UiSpinner`、`UiTag`、`UiDivider`、`UiDataTable`、`UiTree`、`UiCarousel`、`UiScrollbar`、`UiScrollArea`、`UiPresence`、`UiReveal`、`UiStagger`、`UiCollapse`、`UiGrid`、`UiGridItem`、`UiSplitPane`、`UiStack`、`UiContainer`、`UiAppShell`、`UiTerminalSurface`、`UiTerminalLine`、`UiTerminalTranscript`、`UiTerminalPrompt`、`UiTerminalEcho`、`UiDistribution`、`UiProfileCard`、`UiDetailList`、`UiStatCard`、`UiTimeline` 与 `UiStepFlow` 从包根导出。
+[组件清单](../../docs/architecture/README.md#vue-components)中的组件均可从 `@neoverse-ui/vue` 导入。可按[使用场景](../../README.zh-CN.md#组件)选择组件。
 
 `UiTimePicker` 通过 `v-model` 绑定 24 小时制时间字符串。详见[时间输入](../../docs/zh-CN/architecture/form-control-contract.md#时间输入)。
 
