@@ -27,13 +27,14 @@ const backgrounds = {
   warm: 'linear-gradient(125deg, rgb(171 86 53), rgb(235 177 115))',
 };
 
-export type OpticsProbeKind = 'surface' | 'primary-button' | 'dock';
+export type OpticsProbeKind = 'surface' | 'primary-button' | 'dock' | 'toast';
 
 const probe = { left: 224, top: 208, width: 320, height: 180, radius: 24 };
 const padding = 12;
 const probeFor = (backdrop: OpticsBackdrop, kind: OpticsProbeKind = 'surface') => {
   if (kind === 'primary-button') return { left: 224, top: 208, width: 140, height: 36, radius: 10 };
   if (kind === 'dock') return { ...probe, width: 390, height: 50, radius: 15 };
+  if (kind === 'toast') return { ...probe, width: 172, height: 36, radius: 18 };
   if (backdrop === 'terminal-pale') return { ...probe, width: 640, height: 384, radius: 20 };
   if (backdrop === 'dark-canvas') return { ...probe, width: 640, height: 88, radius: 16 };
   return probe;
@@ -103,14 +104,12 @@ export async function installOpticsProbe(
       });
       const surface = document.createElement(probeKind === 'primary-button' ? 'button' : 'div');
       surface.dataset.neoverseOpticsProbe = '';
-      const component =
-        probeKind === 'primary-button'
-          ? 'ui-button ui-button--primary'
-          : probeKind === 'dock'
-            ? 'ui-control-surface ui-dock'
-            : componentSurface
-              ? 'ui-surface'
-              : '';
+      const component = {
+        'primary-button': 'ui-button ui-button--primary',
+        dock: 'ui-control-surface ui-dock',
+        toast: 'ui-toast__surface',
+        surface: componentSurface ? 'ui-surface' : '',
+      }[probeKind];
       surface.className = [component, `material-glass-${surfaceTier}`].filter(Boolean).join(' ');
       if (probeKind === 'primary-button') {
         surface.setAttribute('type', 'button');
@@ -442,8 +441,9 @@ export async function measureOptics(
         if (i >= 2) mirroredContourError = Math.max(mirroredContourError, Math.abs(difference) / 3);
       }
       const interiorValues: number[] = [];
-      for (let y = inset + 36; y < inset + position.height - 36; y += 4) {
-        for (let x = inset + 36; x < inset + position.width - 36; x += 4) {
+      const margin = Math.min(36, Math.floor(position.height / 3));
+      for (let y = inset + margin; y < inset + position.height - margin; y += 4) {
+        for (let x = inset + margin; x < inset + position.width - margin; x += 4) {
           interiorValues.push(delta(x, y));
         }
       }

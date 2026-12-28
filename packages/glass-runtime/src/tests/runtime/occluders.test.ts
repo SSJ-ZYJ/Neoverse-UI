@@ -319,6 +319,29 @@ describe('Glass renderer occluders', () => {
     ).toHaveLength(1);
   });
 
+  it('keeps the dismiss circle intact where it overlaps a topmost toast', () => {
+    const body = document.createElement('div');
+    const dismiss = document.createElement('button');
+    body.style.cssText = 'position: relative; border-radius: 18px';
+    dismiss.style.cssText = 'position: absolute; z-index: 2; border-radius: 50px';
+    setRect(body, { left: 100, top: 100, width: 172, height: 36 });
+    setRect(dismiss, { left: 256, top: 92, width: 24, height: 24 });
+    // The positive stacking level wins even if the badge comes first in the DOM.
+    document.body.append(dismiss, body);
+    const candidates = [body, dismiss].map((element) => {
+      element.setAttribute('data-neoverse-glass-occluder', 'topmost');
+      return { element, rect: element.getBoundingClientRect() };
+    });
+    const [bodyMasks, dismissMasks] = candidates.map(({ element, rect }) =>
+      collectOccluders(element, rect, document, window, candidates, false, {
+        hitTest: () => [element],
+      }),
+    );
+
+    expect(bodyMasks).toMatchObject([{ left: 256, top: 92, radius: 12 }]);
+    expect(dismissMasks).toEqual([]);
+  });
+
   it('uses an explicitly topmost pointer-transparent overlay as an occluder', () => {
     const card = document.createElement('article');
     const overlay = document.createElement('aside');

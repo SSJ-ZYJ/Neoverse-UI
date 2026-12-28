@@ -112,7 +112,9 @@ export const glassFragmentShader = `
     bool darkSurface = lightSurface <= 0.5;
     float surfaceScale = smoothstep(64.0, 144.0, shortSide) * (1.0 - roundButton);
     float volumeScale = darkSurface ? 0.0 : surfaceScale;
-    float darkSurfaceScale = darkSurface ? surfaceScale : 0.0;
+    // Stronger-than-tier rims can request panel lighting even on a short pill.
+    // Keep the geometric normal and width independent of this lighting curve.
+    float darkSurfaceScale = darkSurface ? max(surfaceScale, smoothstep(0.6, 0.8, u_opacity)) : 0.0;
     // Ease only the tangent on tight arcs. Large surfaces retain the full
     // squared normal; circles have no joins. Normalize once after easing.
     vec2 slope = abs(gradient);
@@ -224,7 +226,7 @@ export const glassFragmentShader = `
     if (darkSurface) {
       directionalAlpha += 0.12 * darkSurfaceScale * darkCorner;
       // Keep the dark catch inward falloff restrained to match Light's fine rim.
-      edgeFalloff += mix(0.08, 0.28, darkSurfaceScale) * darkCorner;
+      edgeFalloff += mix(0.08, 0.28, surfaceScale) * darkCorner;
     }
     float edge = 1.0 - smoothstep(0.0, u_edge_width + edgeFalloff, -distance);
     float alpha = inside * edge * u_opacity * directionalAlpha * thicknessScale;

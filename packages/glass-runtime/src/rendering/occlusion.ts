@@ -322,15 +322,22 @@ export const collectOccluders = (
     // A non-interactive topmost overlay is absent from elementsFromPoint. Its
     // owner may explicitly declare that it sits above ordinary page surfaces,
     // or a pointer-events: none Glass surface may stack above via CSS paint order.
-    if (entry.getAttribute('data-neoverse-glass-occluder') !== 'topmost') {
-      if (getStyle(entry).pointerEvents === 'none') {
-        if (!isStackedAbove(entry, element, getStyle)) continue;
-      } else {
-        const stack = hitTest((left + right) / 2, (top + bottom) / 2);
-        const targetIndex = stack.indexOf(element);
-        const candidateIndex = stack.findIndex((item) => item === entry || entry.contains(item));
-        if (targetIndex < 0 || candidateIndex < 0 || candidateIndex >= targetIndex) continue;
+    if (entry.getAttribute('data-neoverse-glass-occluder') === 'topmost') {
+      // Topmost is relative to the page. Two such planes (toast and dismiss
+      // badge) must not cut holes in each other at their overlap.
+      if (
+        element.getAttribute('data-neoverse-glass-occluder') === 'topmost' &&
+        !isStackedAbove(entry, element, getStyle)
+      ) {
+        continue;
       }
+    } else if (getStyle(entry).pointerEvents === 'none') {
+      if (!isStackedAbove(entry, element, getStyle)) continue;
+    } else {
+      const stack = hitTest((left + right) / 2, (top + bottom) / 2);
+      const targetIndex = stack.indexOf(element);
+      const candidateIndex = stack.findIndex((item) => item === entry || entry.contains(item));
+      if (targetIndex < 0 || candidateIndex < 0 || candidateIndex >= targetIndex) continue;
     }
     if (isVisibleOccluder(candidate, getStyle)) addOccluder(entry, rect);
   }

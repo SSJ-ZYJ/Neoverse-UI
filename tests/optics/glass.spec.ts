@@ -178,32 +178,42 @@ test.describe('Aurora Glass optical diagnostics', () => {
     });
   }
 
-  test('a shallow dark Glass Dock keeps its fine edge on all sides @optics-smoke', async ({
-    page,
-  }, testInfo) => {
-    const graphics = await installOpticsProbe(page, 'dark', 'elevated', 'dark-canvas', 'dock');
-    const captures = await measureOptics(
+  for (const kind of ['dock', 'toast'] as const) {
+    test(`a shallow dark Glass ${kind} keeps its fine edge on all sides @optics-smoke`, async ({
       page,
-      testInfo,
-      'dark',
-      'elevated',
-      'dark-canvas',
-      graphics,
-      'dock',
-    );
-    try {
-      expect(captures.metrics.bodyFilter).toContain('blur(18px)');
-      expectContinuousRim(captures.metrics);
-      for (const [side, edge] of Object.entries(captures.metrics.sides)) {
-        expect(edge.p10, side).toBeGreaterThanOrEqual(4);
-        expect(edge.widthP90, side).toBeLessThanOrEqual(6);
+    }, testInfo) => {
+      const graphics = await installOpticsProbe(page, 'dark', 'elevated', 'dark-canvas', kind);
+      const captures = await measureOptics(
+        page,
+        testInfo,
+        'dark',
+        'elevated',
+        'dark-canvas',
+        graphics,
+        kind,
+      );
+      try {
+        expect(captures.metrics.bodyFilter).toContain('blur(18px)');
+        expectContinuousRim(captures.metrics);
+        for (const [side, edge] of Object.entries(captures.metrics.sides)) {
+          expect(edge.p10, side).toBeGreaterThanOrEqual(4);
+          expect(edge.widthP90, side).toBeLessThanOrEqual(6);
+        }
+        if (kind === 'toast') {
+          const { corners, cornerPeakLift } = captures.metrics;
+          const quiet = Math.max(corners.upperRight, corners.lowerLeft);
+          for (const corner of ['upperLeft', 'lowerRight'] as const) {
+            expect(corners[corner], corner).toBeGreaterThan(quiet);
+            expect(cornerPeakLift[corner], corner).toBeGreaterThanOrEqual(7);
+          }
+        }
+        expect(captures.metrics.interior.p95).toBeLessThanOrEqual(3);
+      } catch (error) {
+        await attachOpticalFailure(testInfo, captures);
+        throw error;
       }
-      expect(captures.metrics.interior.p95).toBeLessThanOrEqual(3);
-    } catch (error) {
-      await attachOpticalFailure(testInfo, captures);
-      throw error;
-    }
-  });
+    });
+  }
 
   test('a light panel lifts both cool and warm pastel corners @optics-smoke', async ({
     page,

@@ -655,6 +655,10 @@ across the upper-right corner (`-size / 3` block-start and inline-end offset)
 with right-side content clearance. Keeping the body surface and dismiss badge as
 sibling material planes lets both run live backdrop blur and lets the shared
 edge renderer mask the toast corner rim cleanly beneath the circular button.
+On dark backgrounds, both the Toast and its dismiss button use stronger
+directional highlights without adding a border or increasing the Standard
+tier's edge width or body blur. The button's own rim stays continuous across
+the overlap. Light mode retains the standard edge response.
 `compact` shows a semantic icon and a brief message in a single-line pill,
 `action` uses a rounded card bar with an inline action beside the message, and
 `notification` wraps longer copy and moves any action below the message. Compact

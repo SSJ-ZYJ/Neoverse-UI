@@ -288,6 +288,19 @@
       --neoverse-material-background: var(--neoverse-toast-background);
     }
 
+    @media not (prefers-reduced-transparency: reduce) {
+      :is(.ui-toast__surface, .ui-toast__dismiss).material-recipe-glass-elevated {
+        --neoverse-material-edge-refraction-opacity: var(
+          --neoverse-surface-glass-feedback-edge-opacity,
+          var(--neoverse-material-glass-elevated-edge-refraction-opacity)
+        );
+        --neoverse-material-edge-filter: var(
+          --neoverse-surface-glass-feedback-edge-filter,
+          var(--neoverse-material-glass-elevated-edge-filter)
+        );
+      }
+    }
+
     .ui-toast__dismiss.material-recipe-glass-elevated {
       position: absolute;
       --neoverse-material-background: var(--neoverse-toast-dismiss-background);

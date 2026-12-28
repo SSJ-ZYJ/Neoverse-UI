@@ -1,8 +1,49 @@
 import type { Locator } from '@playwright/test';
-import { adapters, expect, test } from '../../support/e2e';
+import { adapters, disableWebGL, expect, test } from '../../support/e2e';
+import { expectGlassRim } from '../../support/material';
 
 test.describe('transient feedback', () => {
   for (const adapter of adapters) {
+    test(`${adapter.name}: dark feedback lifts both glass rims without WebGL or a fixed outline`, {
+      tag: ['@chromium-materials', '@desktop-baseline'],
+    }, async ({ page }) => {
+      await disableWebGL(page);
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+      await page.goto(adapter.url('light', 'status-feedback'));
+      await page.locator('[data-toast-open="compact"]').press('Enter');
+      const dismiss = page.locator('.ui-toast__dismiss');
+      await dismiss.focus();
+      const plates = [page.locator('.ui-toast__surface'), dismiss];
+      for (const theme of ['light', 'dark', 'system']) {
+        await page.locator('html').evaluate((root, value) => {
+          root.setAttribute('data-theme', value);
+        }, theme);
+        for (const plate of plates) {
+          await expectGlassRim(plate, '::before');
+          await expect(plate).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+          await expect(plate).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+          const { opacity, standard } = await plate.evaluate((el) => ({
+            opacity: Number(getComputedStyle(el, '::before').opacity),
+            standard: Number(
+              getComputedStyle(el).getPropertyValue(
+                '--neoverse-material-glass-elevated-edge-refraction-opacity',
+              ),
+            ),
+          }));
+          if (theme === 'light') expect(opacity).toBeCloseTo(standard);
+          else expect(opacity).toBeGreaterThan(standard);
+        }
+      }
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+      });
+      for (const plate of plates) {
+        await expect(plate).toHaveCSS('backdrop-filter', 'none');
+        expect(await plate.evaluate((el) => getComputedStyle(el, '::before').display)).toBe('none');
+      }
+    });
+
     test(`${adapter.name}: repeated feedback keeps its surface and gets a full delay after focus leaves`, {
       tag: '@desktop-baseline',
     }, async ({ page }) => {

@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/material-standards.md)
 
 <!-- Source: docs/architecture/material-standards.md -->
-<!-- Source-SHA256: ae5cc66a3a79a2f21e941b223252c5c6bc81e46ebbf79f5f6784362c7c4f6d4c -->
+<!-- Source-SHA256: c464c90d6897c50de9d0c17ea16b7bdbe62dfa38edb672615e44994be2bdbda6 -->
 
 本文是[英文材质标准](../../architecture/material-standards.md)的中文摘要，覆盖消费项目最常用的材质、层级、嵌套与修复边界。具体光学数值、逐组件审计与历史验收记录以英文原文为准。
 
@@ -160,7 +160,7 @@ Playground、Frame 路由与 React 测试页面共用一个框架无关的材质
 - 独立标签在原有位置保留占位，轻微上移、缩小并淡出后触发 `remove` / `onRemove`。错峰入场不会跳过这段退场。像 MultiSelect 这样自行管理退场的列表，在标签上设置 `data-neoverse-managed-exit` 即可立即收到移除请求，避免重复动画。SearchBox 和 MultiSelect 清空时立即更新值并恢复焦点，清空按钮单独淡出。减少动效时不等待退场动画。
 - TooltipSurface 的中性样式用淡蓝色，强调样式用更浓的主题强调色。两种样式的主体与箭头在纯色背景上仍可辨认，均保留轻薄层级的填充透明度、背景模糊和共享玻璃边缘。减少透明度时保留着色，改用不透明底色。
 - 中性 Notice 用随主题变化的浅淡底色与纯色背景分隔，保留轻薄层级的填充透明度、背景模糊和内阴影，不加描边。其他状态样式的语义色不变。
-- Toast 共用标准层级的极光玻璃。消息类布局在右上角放置同级的圆形关闭按钮（由 `--neoverse-toast-dismiss-*` 控制，块起边与行尾边均偏移 `-size / 3`），右侧预留避让内边距。正文与关闭按钮各自采样背景，边缘渲染器在圆形按钮下裁切正文转角。`compact` 是包含语义图标与短文案的单行胶囊；`action` 将行内操作放在文案右侧；`notification` 支持多行文案并将操作放在文案下方。前两种默认四秒后自动关闭。`action-only` 胶囊居中显示唯一的操作按钮，不为图标或关闭按钮占位。关闭规则见[提示条](overlay-contract.md#提示条)。
+- Toast 共用标准层级的极光玻璃。消息类布局在右上角放置同级的圆形关闭按钮（由 `--neoverse-toast-dismiss-*` 控制，块起边与行尾边均偏移 `-size / 3`），右侧预留避让内边距。正文与关闭按钮各自采样背景，重叠处只裁切下方的正文边缘，保留按钮的完整圆弧。深色模式增强两者的方向性高光，不加描边，不改变边缘宽度或正文模糊；浅色模式保留标准强度。`compact` 是包含语义图标与短文案的单行胶囊；`action` 将行内操作放在文案右侧；`notification` 支持多行文案并将操作放在文案下方。前两种默认四秒后自动关闭。`action-only` 胶囊居中显示唯一的操作按钮，不为图标或关闭按钮占位。关闭规则见[提示条](overlay-contract.md#提示条)。
 - Skeleton 占位面保留共享高光与 pulse，不再叠加顶部深色边缘；pulse 示例只播放 pulse，不生成 shimmer 扫光。
 - 导航表面只拥有一个强调色：改了指示条的表面，必须用同一强调色同时改左侧竖条与底部横条；朝向别名在条目上解析，而不是在文档根上解析。浅色把冰蓝透明选中底板与主色蔚蓝指示条（`--neoverse-color-accent-primary`）配成一对；深色蓝底板搭配天蓝指示条（`--neoverse-color-blue-300`）。
 - 底部指示条占导航项宽度的 33%，紧凑项为 30%；起始侧指示条占导航项高度的 56%，资源浏览器也使用该比例。Dock 和 ControlSurface 的共享指示条先采用目标项长度，再平移到位。

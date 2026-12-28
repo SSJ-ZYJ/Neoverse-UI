@@ -46,6 +46,9 @@
   --neoverse-material-edge-refraction-opacity-subtle: 0.5;
   --neoverse-material-edge-refraction-opacity-elevated: 0.54;
   --neoverse-material-edge-refraction-opacity-immersive: 0.58;
+  /* Small floating feedback needs panel-strength catches on a dark canvas. */
+  --neoverse-surface-glass-feedback-edge-opacity: 0.8;
+  --neoverse-surface-glass-feedback-edge-filter: var(--neoverse-material-glass-immersive-edge-filter);
   --neoverse-material-edge-refraction-chroma-subtle: 0.12;
   --neoverse-material-edge-refraction-chroma-elevated: 0.12;
   --neoverse-material-edge-refraction-chroma-immersive: 0.14464;
