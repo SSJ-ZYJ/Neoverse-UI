@@ -442,7 +442,11 @@ The `dark-canvas` probe in [Glass optics fixtures](../../tests/support/glass-opt
 is the reference scene for dark wide surfaces. Across all three tiers, both
 diagonal catches stay visible on a flat, dark backdrop. They continue beyond
 the rounded arcs onto the nearby top-left and bottom-right edge ends, then
-fade into the quieter straight middle. All four sides and the other two
+fade into the quieter straight middle. On the near-black `night-sky` backdrop,
+broad cards lift the brightness of all four edges, not just the strongest
+color channel. On brighter backgrounds, limited coverage keeps the straight
+edges quieter than the two diagonal catches. Compact controls and tall rails
+keep their own light response. All four sides and the other two
 corners remain visible, the outer contour stays fixed, and the glass body
 retains its tier-owned blur. The dark catches lift the live backdrop without
 a separate saturation pass or a painted accent. Their direction matches

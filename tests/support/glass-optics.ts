@@ -18,6 +18,8 @@ const backgrounds = {
   pastel: 'linear-gradient(135deg, rgb(188 225 218) 32%, rgb(225 218 188) 52%)',
   // Design Lab's dark Surface specimen backdrop.
   'dark-canvas': 'rgb(17 32 46)',
+  // Night skyline behind a standard card, before its translucent tint.
+  'night-sky': 'rgb(4 7 14)',
   pale: 'rgb(218 229 235)',
   // Sampled from just inside the reported lower-right Glass rim.
   'pale-blue': 'rgb(233 241 251)',
@@ -40,6 +42,7 @@ const probeFor = (backdrop: OpticsBackdrop, kind: OpticsProbeKind = 'surface') =
   if (kind === 'rail') return { ...probe, width: 208, height: 448 };
   if (backdrop === 'terminal-pale') return { ...probe, width: 640, height: 384, radius: 20 };
   if (backdrop === 'dark-canvas') return { ...probe, width: 640, height: 88, radius: 16 };
+  if (backdrop === 'night-sky') return { ...probe, width: 372, height: 242, radius: 16 };
   return probe;
 };
 
@@ -140,8 +143,7 @@ export async function installOpticsProbe(
       surfaceTier: tier,
       background: backgrounds[backdrop],
       position: probeFor(backdrop, kind),
-      componentSurface:
-        backdrop === 'pastel' || backdrop === 'terminal-pale' || backdrop === 'dark-canvas',
+      componentSurface: ['pastel', 'terminal-pale', 'dark-canvas', 'night-sky'].includes(backdrop),
       probeKind: kind,
       button: kind.endsWith('-button'),
     },
@@ -165,15 +167,9 @@ export async function installOpticsProbe(
     const probeElement = document.querySelector<HTMLElement>('[data-neoverse-optics-probe]');
     if (probeElement === null) throw new Error('The optical probe is missing');
     const extension = gl.getExtension('WEBGL_debug_renderer_info');
-    const renderer = extension
-      ? String(gl.getParameter(extension.UNMASKED_RENDERER_WEBGL))
-      : String(gl.getParameter(gl.RENDERER));
-    const vendor = extension
-      ? String(gl.getParameter(extension.UNMASKED_VENDOR_WEBGL))
-      : String(gl.getParameter(gl.VENDOR));
     return {
-      renderer,
-      vendor,
+      renderer: String(gl.getParameter(extension?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)),
+      vendor: String(gl.getParameter(extension?.UNMASKED_VENDOR_WEBGL ?? gl.VENDOR)),
       bodyFilter: getComputedStyle(probeElement).backdropFilter,
     };
   });

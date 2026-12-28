@@ -119,6 +119,34 @@ test.describe('Aurora Glass optical diagnostics', () => {
     }
   }
 
+  for (const tier of opticsTiers) {
+    test(`dark ${tier} card keeps a fine luminous rim over a night sky @optics-smoke`, async ({
+      page,
+    }, testInfo) => {
+      const args = ['dark', tier, 'night-sky'] as const;
+      const graphics = await installOpticsProbe(page, ...args);
+      const captures = await measureOptics(page, testInfo, ...args, graphics);
+      try {
+        expectContinuousRim(captures.metrics);
+        const { sides, corners, interior } = captures.metrics;
+        for (const side of Object.values(sides)) {
+          // A blue-only change can pass the strongest-channel check yet look unlit.
+          const [r, g, b] = side.color;
+          expect(0.2126 * r + 0.7152 * g + 0.0722 * b).toBeGreaterThanOrEqual(3);
+          expect(side.p10).toBeGreaterThanOrEqual(5);
+          expect(side.widthP90).toBeLessThanOrEqual(3);
+        }
+        expect(Math.min(corners.upperLeft, corners.lowerRight)).toBeGreaterThan(
+          Math.max(corners.upperRight, corners.lowerLeft),
+        );
+        expect(interior.p95).toBeLessThanOrEqual(3);
+      } catch (error) {
+        await attachOpticalFailure(testInfo, captures);
+        throw error;
+      }
+    });
+  }
+
   for (const theme of opticsThemes) {
     test(`${theme} floating panel keeps both long sides visible between the corner catches @optics-smoke`, async ({
       page,

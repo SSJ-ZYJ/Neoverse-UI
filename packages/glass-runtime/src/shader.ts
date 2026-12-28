@@ -317,6 +317,16 @@ export const glassFragmentShader = `
         // in the current compositor, without adding a flat painted stroke.
         float shoulder = 1.0 - clamp(max(darkCorner, abs(diagonalArc)), 0.0, 1.0);
         lift = mix(lift, max(lift, 0.78 * edgeGain), darkPanelResponse * shoulder);
+
+        // Dodge adds min(lift * channel, coverage * remaining headroom).
+        // Steepen the response near black, but limit the area lit on brighter
+        // backdrops. Only the diagonal catches need the extra headroom.
+        float panel = smoothstep(88.0, 144.0, shortSide) * (1.0 - roundButton);
+        if (u_rect_size.y > u_rect_size.x) panel *= 1.0 - smoothstep(1.0, 2.0, aspect);
+        float panelLift = min(4.2 * edgeGain, 0.56 + 0.14 * darkCorner);
+        float panelCoverage = edgeGain * (0.74 + 1.2 * darkCorner);
+        lift = mix(lift, max(lift, panelLift), panel);
+        coverage = mix(coverage, min(coverage, panelCoverage), panel);
       }
       if (uprightCrest > 0.0) {
         // Preserve the brighter corner response and the backdrop's channel headroom.
