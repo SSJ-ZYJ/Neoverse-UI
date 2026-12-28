@@ -1,5 +1,25 @@
 # @neoverse-ui/glass-runtime
 
+## 0.4.0
+
+### Minor Changes
+
+- 30a8f28: Expose `surfaceOcclusionProps` for Vue and React containers where only tracked surfaces and occluders can cover Glass edges. The renderer skips hit tests for disjoint surfaces and keeps normal edge masking on overlap.
+
+### Patch Changes
+
+- 7dea1b8: Keep the faint sides and corners of light Aurora Glass panels visible. Cast card and surface shadows outside the frame so they no longer dim the lower rim.
+- 27e6879: Match the lower-right Aurora Glass highlight to the upper-left from the rounded corner onto both adjoining edges. Make both highlights more visible across pale and muted light-mode backdrops without exaggerating their colors. Keep the CSS fallback on the rim and use the same directional lighting on compact controls, feedback surfaces and meter tracks without adding them to the WebGL tracking list.
+- da3b96a: Make the Glass Toast and its dismiss button easier to distinguish on dark backgrounds. Keep the circular edge visible where it overlaps the message, without adding a border or changing the background blur.
+- 5a447b1: Prevent the edges of background controls from showing through a Glass dialog as it fades in or lingering after it closes. Remove the extra fixed outline around Glass radio buttons while preserving the optical edge, keyboard focus and validation feedback.
+- d08bfe0: Fix intermittent stray divider lines and seams on Aurora Glass during hover and page transitions without changing tier body blur. Native page View Transitions now hide the viewport WebGL and chroma canvases from snapshots and repaint on completion. Explicit `data-neoverse-glass-occluder` elements join rectangle tracking between sample points and invalidate cached occlusion on movement; fixed/sticky chrome transform transitions repaint edges, ancestor `clip-path: inset(...)` bounds intersect canvas scissors, and particle-capture clones keep local CSS glass rims. Sampled Glass surfaces no longer toggle outer bloom or inset highlight stacks on hover over live backdrop filters. Pure transform animations on non-surface, non-occluding descendants inside Glass (such as track pucks) no longer keep per-frame edge repaints running; WebGL edge passes only track surface, occluder, and layout-changing motion. Sampled Aurora Glass surfaces now paint outer drop shadows on a `::after` shadow carrier (`inset: 0`, `z-index: -1`) while keeping `inset` hairlines on the frame and tier `backdrop-filter` blur unchanged, preventing Chromium partial-damage strips caused by combining outer box-shadow blur with backdrop blur in one filter pass.
+- 269521b: Theme reveals accept viewport coordinates as well as elements. Root-attribute size motion tracks newly mounted targets without animating content updates.
+  
+  A page-only snapshot can keep stationary Glass edges visible with `suspend({ exclude: page })`. Set `data-neoverse-glass-sampling="paused"` on an individual Glass surface to temporarily use its opaque fallback during capture.
+- 3679ac4: Give Table, DataTable and prose tables clearer headers, stripes and selection states across all materials. Fine horizontal dividers replace the cell grid. Glass now paints the rim once, removing the tinted lower line and the need to measure and redraw cell borders during scrolling.
+- 4232242: Reduce style matching on theme and language changes. Keep Glass layers stable during appearance snapshots and prepare light edge drawing during idle time after a dark start.
+- 7f8135a: Keep the long edges of tall Aurora Glass panels visible between corner highlights in both themes without changing the panel tint or blur.
+
 ## 0.3.2
 
 ### Patch Changes

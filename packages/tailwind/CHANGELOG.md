@@ -1,5 +1,147 @@
 # @neoverse-ui/tailwind
 
+## 0.6.0
+
+### Minor Changes
+
+- ea68108: Bind `UiTooltipSurface` to one or more triggers with `useAnchoredTooltip` in Vue and React. Tooltips follow focus, scrolling and layout changes, fit the available space and point back to the trigger without consumer positioning code.
+- 269521b: Tabs can fill a row, name external panels and keep touch targets within the track. Sidebar reveals the current item without scrolling the page. Date fields keep their label and description, terminal prompts support a busy state, and tables can borrow a card's surface.
+  
+  Reserve viewport insets for context menus and their submenus. Right-clicking another region hands off the menu without pulling focus back. Use `getOverlayPhase` and `waitForOverlayExit` before capturing a page. Image previews wait for image dimensions before leaving the thumbnail and cover background Glass edges until they close.
+  
+  Use `closeLabel` for a Dialog title action, `resetKey` for a fresh Toast timeout and `presentation="action-only"` for one compact Toast action.
+- 6895012: Use `ui-hover-link` for wrapping footer links, `ui-hover-underline` for inline reading links, and `ui-hover-wash` for custom rows. These classes share the library's hover, keyboard focus and press feedback without requiring component markup.
+  
+  Built-in controls now share hover and press feedback across pickers, code blocks, table navigation, tree rows and other quiet actions. Touch input no longer leaves a hover highlight, and pressing a selected date preserves its selection. File drop targets use the surrounding field material instead of a Glass-only hover fill.
+- b6431f1: Use `ui-surface-floating` for soft shadows on Aurora Glass toolbars and side panels in both themes. Scroll fades and segmented controls no longer clip these shadows during startup. Glass panels, drawers, cards, docks, reading blocks, badges and selection plates no longer draw decorative outlines. Keyboard focus, validation and forced-color cues remain visible.
+- 0d28c82: Reserve space for a standard bordered inline `UiDock` before hydration with `--neoverse-dock-inline-height-md` or `--neoverse-dock-inline-height-lg`. Both values include the Dock scale and track the root font size. Stacked Docks still grow with their labels.
+- fe7c2c5: Use `stretch` on SegmentedControl to fill a row with equal-width options and `wrapLabel` on NavigationItem to display long labels across lines. Navigation tracks can opt into a soft accent selection with `ui-navigation-selection-track--accent`. Hidden selection plates no longer extend the scroll range, and default size motion leaves Sidebar and wrapping rows to their own layout.
+  
+  ImagePreview returns focus to the thumbnail button when the browser does not focus it on pointer activation.
+- 269521b: Theme reveals accept viewport coordinates as well as elements. Root-attribute size motion tracks newly mounted targets without animating content updates.
+  
+  A page-only snapshot can keep stationary Glass edges visible with `suspend({ exclude: page })`. Set `data-neoverse-glass-sampling="paused"` on an individual Glass surface to temporarily use its opaque fallback during capture.
+- 7f49a66: Add `UiDistribution`, `UiProfileCard` and `UiDetailList` to Vue and React. Compare category counts as a ring or independent bars, compose profile status and actions without making the card clickable, and display rich values in rows or an inset grid. Use `ui-section-title` for an icon and heading at any level, and `ui-profile-avatar` to preview a profile tone outside the card.
+- 269521b: File uploads can reject a whole batch before selection and display translated errors. Number inputs can preserve invalid drafts. Vue input fields now pick up change-only autofill, and terminal prompts expose their native editor.
+  
+  Segmented controls can pair icons with responsive labels and report the selected button. Tables can stack labeled cells in narrow containers, pagination can use previous and next actions without a total, and dialogs can share custom timing with their own backdrop.
+- ea68108: Share keyboard focus rings across native controls, custom focus targets and actions, and use the `ui-focus-visible` Tailwind variant for additional decoration. Keep Disclosure feature queries compatible with PostCSS and offer an optional `@neoverse-ui/vue/vite` entry for Nuxt CSS sourcemap settings.
+- 445aaaa: Choose `dots`, `bars`, `ripple`, or `orbit` with the new `UiSpinner` `variant` prop in Vue and React. The `orbit` style rotates the Neoverse split ring around a blue core. The default remains `ring`. All five styles keep the same size and status label and stay visible without animation under reduced motion.
+  
+  Set `color`, `labelColor`, and `duration` (milliseconds per cycle) to customize the indicator without replacing its styles.
+  
+  Keep the glyph and label centered while switching from full width back to inline sizing.
+- 5732b79: Use `layout="stacked"` on `UiDock` for equal-width links with icons above their labels. The selection plate moves without an underline and keeps horizontal drag navigation. The default inline layout is unchanged.
+- 9608c66: Add UiTimePicker for Vue and React with 24-hour text input, keyboard navigation and explicit confirmation. The hour and minute columns wrap independently and glide to each new target as the user clicks or scrolls.
+
+### Patch Changes
+
+- 4232242: Keep selection indicators aligned as translated labels resize segmented controls, tabs, pagination, and code block language tabs. Changing the selection still slides the indicator.
+- 7dea1b8: Keep the faint sides and corners of light Aurora Glass panels visible. Cast card and surface shadows outside the frame so they no longer dim the lower rim.
+- 4891772: Restore soft outer shadows on Glass cards and surfaces and remove the extra gray tint on automatic panels. Glass panels now allow overflow by default. Set `contentOverflow="clip"` on Surface to crop content and the shadow. Floating Glass toolbars and side panels cast lighter shadows.
+- b5e6566: Align Disclosure with compact controls and keep the summary on the same surface when expanded. Keep dark Glass disclosures distinct from the canvas without losing backdrop detail. Center the chevron, preserve larger touch targets, and prevent article paragraph margins from doubling the space around expanded content.
+- f867c07: Make dark Aurora Glass controls, status indicators and floating panels easier to distinguish without adding outlines or changing the body blur. Keep the tooltip edge around its pointer and the rims of menus and tabs in place as their contents scroll.
+- 9ef3b67: Keep the inline Dock selection aligned when switching compact mode, and clip navigation labels to the available width without a separate fade or ellipsis. Animate terminal spacing and empty-state icon sizing, and let Grid and Stack opt into gap transitions with `data-density`. Respect reduced motion throughout.
+- 197e969: Keep screen-reader labels out of button layout across material changes and size Popover and DropdownMenu wrappers to their triggers instead of the surrounding line height.
+- d39be0b: Match file drop targets and unchecked checkboxes and radio buttons to Glass text fields. Keep these controls and uploaded file rows opaque when transparency is reduced, even inside other panels.
+- 27e6879: Match the lower-right Aurora Glass highlight to the upper-left from the rounded corner onto both adjoining edges. Make both highlights more visible across pale and muted light-mode backdrops without exaggerating their colors. Keep the CSS fallback on the rim and use the same directional lighting on compact controls, feedback surfaces and meter tracks without adding them to the WebGL tracking list.
+- 435813a: Smooth loading icons, avatar changes, copy confirmation, validation messages, file lists and selection marks. Filtered results, calendar months and data table rows now move within the existing surface. Collapsing a sidebar shifts adjacent content in sync, and split panes ease into a reset or endpoint without slowing pointer dragging. Reduced motion keeps state changes immediate.
+- 7dea1b8: Restore Glass edges on notices, badges, empty state icons and floating panels in browsers without a transparency preference. Keep the opaque fallback when reduced transparency is requested.
+- 9de5716: Match dark Aurora Glass Tabs selection plates to SegmentedControl, Pagination, and Dock. Show panel content immediately without replaying entrance fades or animating the entire group. Keep keyboard destinations visible within the tab track.
+- da3b96a: Make the Glass Toast and its dismiss button easier to distinguish on dark backgrounds. Keep the circular edge visible where it overlaps the message, without adding a border or changing the background blur.
+- 5a447b1: Prevent the edges of background controls from showing through a Glass dialog as it fades in or lingering after it closes. Remove the extra fixed outline around Glass radio buttons while preserving the optical edge, keyboard focus and validation feedback.
+- 0d28c82: Expose foreground reveal markers on navigation labels, the shared Dock underline and segmented options. Nested markers fade once, without dimming the selection plate or its glass surface.
+- 21848d3: Use the same blinking caret as a text field in Combobox, MultiSelect, NumberInput, OTPInput and Command search. Code cells keep the caret centered as focus advances. Long queries and terminal commands keep the caret visible at the end.
+  
+  Password fields and terminal prompts now share the same blink while keeping native masking. Only mask dots enter the caret overlay.
+  
+  Email fields share the same blinking caret while retaining native email validation, autocomplete and mobile keyboard behavior.
+  
+  Native number fields use the same caret during numeric entry and stepping, including unfinished decimal values. Native constraints and keyboard controls are unchanged.
+  
+  Form fields and terminal prompts share the same caret movement when typing, deleting, clicking or navigating with the keyboard. Each edit redirects the current animation without waiting for it to finish. Scrolling and reduced motion place the caret immediately. Verification codes still advance one cell at a time.
+- 435813a: Improve the separation of form fields, code cells, secondary controls, panels and selected items in light and dark themes without adding decorative outlines. Make field hints and keyboard focus easier to see while keeping Frosted and Aurora Glass translucent.
+- cac26e2: Restore Frosted table blur and translucent row fills in Firefox, including tables in Prose. Tables still use opaque fills when reduced transparency is enabled.
+- 6add0ed: Center Image Preview in the full viewport and float its toolbar and caption above the photo. Zoomed photos now reach the bottom edge and can be dragged beside the toolbar. Keep the Glass toolbar sampling its backdrop throughout the opening and closing fades.
+- 663dcf6: Keep blurred outer shadows off Aurora Glass segmented wells and text fields to prevent stray lines during partial repaints in Chromium. Text fields and Select keep their elevation on the surrounding shell, with focus and validation feedback on the control. Fixed-header scroll panels keep their bottom fade at the end of the list instead of behind the header.
+- d08bfe0: Fix intermittent stray divider lines and seams on Aurora Glass during hover and page transitions without changing tier body blur. Native page View Transitions now hide the viewport WebGL and chroma canvases from snapshots and repaint on completion. Explicit `data-neoverse-glass-occluder` elements join rectangle tracking between sample points and invalidate cached occlusion on movement; fixed/sticky chrome transform transitions repaint edges, ancestor `clip-path: inset(...)` bounds intersect canvas scissors, and particle-capture clones keep local CSS glass rims. Sampled Glass surfaces no longer toggle outer bloom or inset highlight stacks on hover over live backdrop filters. Pure transform animations on non-surface, non-occluding descendants inside Glass (such as track pucks) no longer keep per-frame edge repaints running; WebGL edge passes only track surface, occluder, and layout-changing motion. Sampled Aurora Glass surfaces now paint outer drop shadows on a `::after` shadow carrier (`inset: 0`, `z-index: -1`) while keeping `inset` hairlines on the frame and tier `backdrop-filter` blur unchanged, preventing Chromium partial-damage strips caused by combining outer box-shadow blur with backdrop blur in one filter pass.
+- 8b918e2: Keep the selected segment distinct from its Frosted track on hover in the light theme.
+  Restore the matching toolbar shadow on floating Glass drawers.
+- 41f6f5f: Use light gray fills for neutral buttons, form fields, and grouped controls in the light theme. Keep the existing canvas, panels, and floating surfaces across Solid, Frosted, and Aurora Glass.
+- 4232242: Reduce stutter when dragging sliders, moving segmented selections and tabs, or switching themes and languages. Keep the numeric slider readout in sync without rebuilding its text on every input.
+- 0b44c2e: Hide `UiScrollbar` and cancel active drags while a dialog, modal drawer or image preview locks the document. The rail resumes at the current page position after the last lock closes or unmounts, without changing native scrollbar preferences or scrolling inside the overlay.
+- 435813a: Separate uploaded files with tonal fills instead of outlines. Frosted upload areas and carousel controls now use their own field and control fills without blurring a parent panel twice, and stop sampling in forced colors.
+- e24d3be: Portaled overlays keep the material of the control that opened them. Image preview controls stay clickable while the photo opens, and Toast actions keep a 44-pixel minimum touch target even with smaller root text. Wrapping labels keep their final line breaks during width changes in Firefox.
+- 4a0b4c8: Keep the background still until `UiImagePreview` finishes returning to its thumbnail. Center `UiBadge` labels using the font's cap height without resizing the badge. The optional `--neoverse-badge-label-optical-offset` now defaults to zero.
+- 435813a: Add a soft Glass rim for preview frames without a second blur layer, a material-aware panel shadow and a Solid canvas background that preserves nested material choices.
+- 3679ac4: Give Table, DataTable and prose tables clearer headers, stripes and selection states across all materials. Fine horizontal dividers replace the cell grid. Glass now paints the rim once, removing the tinted lower line and the need to measure and redraw cell borders during scrolling.
+- 4891772: Restore outer shadows on Glass control surfaces, docks, avatars, carousels, input groups, search boxes, tabs, command panels and modal drawers. Tab lists and drawers retain their scrolling behavior. Terminal actions wrap inside narrow headers instead of extending past the panel.
+- 5a447b1: Keep the active navigation item, composite fields and their open menus in the requested material. Give sticky table headers the table's tint without letting scrolled rows show through. Remove duplicate highlights on Glass overlays and the image preview toolbar. When the shared renderer cannot draw a field, use one directional CSS rim per plate, including grouped inputs and individual code cells.
+- 336a6d5: Keep the ScrollArea header backdrop inside the rounded top corners without clipping the glass frame's shadow.
+- 9793612: Mark `UiSegmentedControl` text option labels with `data-neoverse-size-motion-label` (`.ui-segmented-control__label`) so layout size motion keeps labels on one line without height jumps during locale or label width changes, while preserving narrow-container wrapping at rest.
+- ab89672: Dock, SegmentedControl, Tabs and Sidebar stretch only the selection background as it moves. The glide takes 10% longer than a spatial transition and releases stretch gently, even when the slider is already on target. Compact Dock selections stay within the outermost links while dragging and reversing direction. Rapid switches continue from the visible position and size under CSS zoom. Reduced motion still lands immediately. Use `selectionReboundEasing` for the same gentle return, limited to 2% of the travel and 1.2 pixels.
+- fb4bb98: Unify blinking carets across text fields and terminal prompts. Light text fields now use the terminal's higher-contrast caret color.
+- 9ef3b67: Keep segmented labels on one line as their widths change. Moving selection indicators no longer restart the surrounding control's size transition during a language switch.
+- d1dac8f: Keep two full-width initials clear of the edge of small avatars in Vue and React.
+- 435813a: Give tags a rounded fill and matching semantic text instead of a hard outline. Selection smoothly shifts the label and reveals a dot without moving nearby tags. Reduced motion switches states immediately. Keyboard focus and forced-color cues remain visible.
+  
+  Standalone tags lift, shrink and fade before firing the remove callback, even inside a staggered entrance. If a parent already handles the exit, set `data-neoverse-managed-exit` on the tag to keep immediate removal requests. SearchBox and MultiSelect fade their clear buttons without delaying value changes or focus restoration.
+- d39be0b: Keep field and dropdown backgrounds consistent when Glass or Frosted panels gain or lose scroll fades.
+- 4232242: Reduce style matching on theme and language changes. Keep Glass layers stable during appearance snapshots and prepare light edge drawing during idle time after a dark start.
+- 4891772: Stop in-progress Aurora Glass shadow transitions immediately when reduced motion is enabled.
+- 9ef3b67: Reveal translated control labels without temporary wrapping or ellipses. Descriptions keep their final line breaks while their containers resize, and tables keep their column layout during the transition.
+- a5b37e2: Keep language controls and live navigation visible throughout locale crossfades, including when a fixed sidebar extends outside its header.
+- Updated dependencies [4232242]
+- Updated dependencies [4891772]
+- Updated dependencies [b5e6566]
+- Updated dependencies [f867c07]
+- Updated dependencies [d39be0b]
+- Updated dependencies [27e6879]
+- Updated dependencies [336a6d5]
+- Updated dependencies [bd9acd8]
+- Updated dependencies [9de5716]
+- Updated dependencies [da3b96a]
+- Updated dependencies [0d28c82]
+- Updated dependencies [ea68108]
+- Updated dependencies [ea68108]
+- Updated dependencies [21848d3]
+- Updated dependencies [435813a]
+- Updated dependencies [b7db5e8]
+- Updated dependencies [663dcf6]
+- Updated dependencies [b6431f1]
+- Updated dependencies [d08bfe0]
+- Updated dependencies [30a8f28]
+- Updated dependencies [0d28c82]
+- Updated dependencies [8b918e2]
+- Updated dependencies [bd9acd8]
+- Updated dependencies [41f6f5f]
+- Updated dependencies [4232242]
+- Updated dependencies [9ef3b67]
+- Updated dependencies [fe7c2c5]
+- Updated dependencies [e24d3be]
+- Updated dependencies [56ba72e]
+- Updated dependencies [269521b]
+- Updated dependencies [ea68108]
+- Updated dependencies [4a0b4c8]
+- Updated dependencies [7f49a66]
+- Updated dependencies [3679ac4]
+- Updated dependencies [269521b]
+- Updated dependencies [4232242]
+- Updated dependencies [5a447b1]
+- Updated dependencies [ab89672]
+- Updated dependencies [fb4bb98]
+- Updated dependencies [9ef3b67]
+- Updated dependencies [ea68108]
+- Updated dependencies [2db14b8]
+- Updated dependencies [5732b79]
+- Updated dependencies [197e969]
+- Updated dependencies [197e969]
+- Updated dependencies [9608c66]
+- Updated dependencies [9ef3b67]
+- Updated dependencies [a5b37e2]
+  - @neoverse-ui/motion@0.5.0
+  - @neoverse-ui/tokens@0.6.0
+
 ## 0.5.1
 
 ### Patch Changes

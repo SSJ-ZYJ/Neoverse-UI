@@ -1,5 +1,141 @@
 # @neoverse-ui/react
 
+## 0.7.0
+
+### Minor Changes
+
+- ea68108: Bind `UiTooltipSurface` to one or more triggers with `useAnchoredTooltip` in Vue and React. Tooltips follow focus, scrolling and layout changes, fit the available space and point back to the trigger without consumer positioning code.
+- 269521b: Tabs can fill a row, name external panels and keep touch targets within the track. Sidebar reveals the current item without scrolling the page. Date fields keep their label and description, terminal prompts support a busy state, and tables can borrow a card's surface.
+  
+  Reserve viewport insets for context menus and their submenus. Right-clicking another region hands off the menu without pulling focus back. Use `getOverlayPhase` and `waitForOverlayExit` before capturing a page. Image previews wait for image dimensions before leaving the thumbnail and cover background Glass edges until they close.
+  
+  Use `closeLabel` for a Dialog title action, `resetKey` for a fresh Toast timeout and `presentation="action-only"` for one compact Toast action.
+- ea68108: Use `useDockSelection` to highlight the latest pending destination without letting a canceled navigation clear a newer selection. Set `UiDock`'s `widthMotionKey` to a locale or label revision to resize inline links together while the selection follows their widths. Reduced motion switches labels immediately.
+- ea68108: Inline `scrollbarCriticalCss` in the server-rendered head to hide the native document rail before a client-only `UiScrollbar` mounts. The overlay now updates its thumb and visibility after navigation and document height changes without a route-specific `refreshKey`.
+- fe7c2c5: Use `stretch` on SegmentedControl to fill a row with equal-width options and `wrapLabel` on NavigationItem to display long labels across lines. Navigation tracks can opt into a soft accent selection with `ui-navigation-selection-track--accent`. Hidden selection plates no longer extend the scroll range, and default size motion leaves Sidebar and wrapping rows to their own layout.
+  
+  ImagePreview returns focus to the thumbnail button when the browser does not focus it on pointer activation.
+- ea68108: Keep leaving presence branches inert and restore interaction on reversal. Vue and React `UiPresence` now settle hidden or reduced-motion exits immediately, accept a `failsafeMs` deadline, and support `contentReveal` to fade marked foreground content without dimming its surface. `UiEmptyState` marks its icon, text and action automatically. Vue `presence()` also guards native transition branches and supports foreground-only motion.
+- 7f49a66: Add `UiDistribution`, `UiProfileCard` and `UiDetailList` to Vue and React. Compare category counts as a ring or independent bars, compose profile status and actions without making the card clickable, and display rich values in rows or an inset grid. Use `ui-section-title` for an icon and heading at any level, and `ui-profile-avatar` to preview a profile tone outside the card.
+- 269521b: File uploads can reject a whole batch before selection and display translated errors. Number inputs can preserve invalid drafts. Vue input fields now pick up change-only autofill, and terminal prompts expose their native editor.
+  
+  Segmented controls can pair icons with responsive labels and report the selected button. Tables can stack labeled cells in narrow containers, pagination can use previous and next actions without a total, and dialogs can share custom timing with their own backdrop.
+- 445aaaa: Choose `dots`, `bars`, `ripple`, or `orbit` with the new `UiSpinner` `variant` prop in Vue and React. The `orbit` style rotates the Neoverse split ring around a blue core. The default remains `ring`. All five styles keep the same size and status label and stay visible without animation under reduced motion.
+  
+  Set `color`, `labelColor`, and `duration` (milliseconds per cycle) to customize the indicator without replacing its styles.
+  
+  Keep the glyph and label centered while switching from full width back to inline sizing.
+- 5732b79: Use `layout="stacked"` on `UiDock` for equal-width links with icons above their labels. The selection plate moves without an underline and keeps horizontal drag navigation. The default inline layout is unchanged.
+- 9608c66: Add UiTimePicker for Vue and React with 24-hour text input, keyboard navigation and explicit confirmation. The hour and minute columns wrap independently and glide to each new target as the user clicks or scrolls.
+- f5b8ebe: Use the host document scrollbar in recognized in-app browsers and mobile WebViews. Set `nativeOnly` on `UiScrollbar` for custom hosts that cannot be identified automatically.
+
+### Patch Changes
+
+- 0d58922: Keep `UiCarousel` aligned with the requested slide when fonts load or the carousel changes size during navigation. Touch and wheel input still take over immediately.
+- 4891772: Restore soft outer shadows on Glass cards and surfaces and remove the extra gray tint on automatic panels. Glass panels now allow overflow by default. Set `contentOverflow="clip"` on Surface to crop content and the shadow. Floating Glass toolbars and side panels cast lighter shadows.
+- 9ef3b67: Keep the inline Dock selection aligned when switching compact mode, and clip navigation labels to the available width without a separate fade or ellipsis. Animate terminal spacing and empty-state icon sizing, and let Grid and Stack opt into gap transitions with `data-density`. Respect reduced motion throughout.
+- 435813a: Smooth loading icons, avatar changes, copy confirmation, validation messages, file lists and selection marks. Filtered results, calendar months and data table rows now move within the existing surface. Collapsing a sidebar shifts adjacent content in sync, and split panes ease into a reset or endpoint without slowing pointer dragging. Reduced motion keeps state changes immediate.
+- 9de5716: Match dark Aurora Glass Tabs selection plates to SegmentedControl, Pagination, and Dock. Show panel content immediately without replaying entrance fades or animating the entire group. Keep keyboard destinations visible within the tab track.
+- 0d28c82: Expose foreground reveal markers on navigation labels, the shared Dock underline and segmented options. Nested markers fade once, without dimming the selection plate or its glass surface.
+- 21848d3: Use the same blinking caret as a text field in Combobox, MultiSelect, NumberInput, OTPInput and Command search. Code cells keep the caret centered as focus advances. Long queries and terminal commands keep the caret visible at the end.
+  
+  Password fields and terminal prompts now share the same blink while keeping native masking. Only mask dots enter the caret overlay.
+  
+  Email fields share the same blinking caret while retaining native email validation, autocomplete and mobile keyboard behavior.
+  
+  Native number fields use the same caret during numeric entry and stepping, including unfinished decimal values. Native constraints and keyboard controls are unchanged.
+  
+  Form fields and terminal prompts share the same caret movement when typing, deleting, clicking or navigating with the keyboard. Each edit redirects the current animation without waiting for it to finish. Scrolling and reduced motion place the caret immediately. Verification codes still advance one cell at a time.
+- b6431f1: Use `ui-surface-floating` for soft shadows on Aurora Glass toolbars and side panels in both themes. Scroll fades and segmented controls no longer clip these shadows during startup. Glass panels, drawers, cards, docks, reading blocks, badges and selection plates no longer draw decorative outlines. Keyboard focus, validation and forced-color cues remain visible.
+- 0b44c2e: Hide `UiScrollbar` and cancel active drags while a dialog, modal drawer or image preview locks the document. The rail resumes at the current page position after the last lock closes or unmounts, without changing native scrollbar preferences or scrolling inside the overlay.
+- 4891772: Restore outer shadows on Glass control surfaces, docks, avatars, carousels, input groups, search boxes, tabs, command panels and modal drawers. Tab lists and drawers retain their scrolling behavior. Terminal actions wrap inside narrow headers instead of extending past the panel.
+- 2f52c6b: Restore keyboard focus rings on DropdownMenu and Popover triggers after pointer opening and keyboard navigation in browsers that do not focus buttons on click.
+- 5a447b1: Keep the active navigation item, composite fields and their open menus in the requested material. Give sticky table headers the table's tint without letting scrolled rows show through. Remove duplicate highlights on Glass overlays and the image preview toolbar. When the shared renderer cannot draw a field, use one directional CSS rim per plate, including grouped inputs and individual code cells.
+- 9793612: Mark `UiSegmentedControl` text option labels with `data-neoverse-size-motion-label` (`.ui-segmented-control__label`) so layout size motion keeps labels on one line without height jumps during locale or label width changes, while preserving narrow-container wrapping at rest.
+- 435813a: Give tags a rounded fill and matching semantic text instead of a hard outline. Selection smoothly shifts the label and reveals a dot without moving nearby tags. Reduced motion switches states immediately. Keyboard focus and forced-color cues remain visible.
+  
+  Standalone tags lift, shrink and fade before firing the remove callback, even inside a staggered entrance. If a parent already handles the exit, set `data-neoverse-managed-exit` on the tag to keep immediate removal requests. SearchBox and MultiSelect fade their clear buttons without delaying value changes or focus restoration.
+- 9ef3b67: Reveal translated control labels without temporary wrapping or ellipses. Descriptions keep their final line breaks while their containers resize, and tables keep their column layout during the transition.
+- Updated dependencies [4232242]
+- Updated dependencies [ea68108]
+- Updated dependencies [7dea1b8]
+- Updated dependencies [4891772]
+- Updated dependencies [b5e6566]
+- Updated dependencies [f867c07]
+- Updated dependencies [9ef3b67]
+- Updated dependencies [197e969]
+- Updated dependencies [d39be0b]
+- Updated dependencies [269521b]
+- Updated dependencies [6895012]
+- Updated dependencies [27e6879]
+- Updated dependencies [435813a]
+- Updated dependencies [7dea1b8]
+- Updated dependencies [336a6d5]
+- Updated dependencies [bd9acd8]
+- Updated dependencies [9de5716]
+- Updated dependencies [da3b96a]
+- Updated dependencies [5a447b1]
+- Updated dependencies [0d28c82]
+- Updated dependencies [ea68108]
+- Updated dependencies [ea68108]
+- Updated dependencies [21848d3]
+- Updated dependencies [435813a]
+- Updated dependencies [ea68108]
+- Updated dependencies [cac26e2]
+- Updated dependencies [6add0ed]
+- Updated dependencies [b7db5e8]
+- Updated dependencies [663dcf6]
+- Updated dependencies [b6431f1]
+- Updated dependencies [d08bfe0]
+- Updated dependencies [30a8f28]
+- Updated dependencies [0d28c82]
+- Updated dependencies [8b918e2]
+- Updated dependencies [bd9acd8]
+- Updated dependencies [41f6f5f]
+- Updated dependencies [4232242]
+- Updated dependencies [9ef3b67]
+- Updated dependencies [0b44c2e]
+- Updated dependencies [fe7c2c5]
+- Updated dependencies [435813a]
+- Updated dependencies [e24d3be]
+- Updated dependencies [56ba72e]
+- Updated dependencies [269521b]
+- Updated dependencies [ea68108]
+- Updated dependencies [4a0b4c8]
+- Updated dependencies [435813a]
+- Updated dependencies [7f49a66]
+- Updated dependencies [3679ac4]
+- Updated dependencies [269521b]
+- Updated dependencies [4891772]
+- Updated dependencies [4232242]
+- Updated dependencies [5a447b1]
+- Updated dependencies [336a6d5]
+- Updated dependencies [9793612]
+- Updated dependencies [ab89672]
+- Updated dependencies [fb4bb98]
+- Updated dependencies [ea68108]
+- Updated dependencies [9ef3b67]
+- Updated dependencies [d1dac8f]
+- Updated dependencies [ea68108]
+- Updated dependencies [435813a]
+- Updated dependencies [2db14b8]
+- Updated dependencies [445aaaa]
+- Updated dependencies [d39be0b]
+- Updated dependencies [5732b79]
+- Updated dependencies [4232242]
+- Updated dependencies [197e969]
+- Updated dependencies [197e969]
+- Updated dependencies [4891772]
+- Updated dependencies [9608c66]
+- Updated dependencies [9ef3b67]
+- Updated dependencies [ea68108]
+- Updated dependencies [a5b37e2]
+- Updated dependencies [f5b8ebe]
+  - @neoverse-ui/motion@0.5.0
+  - @neoverse-ui/tailwind@0.6.0
+  - @neoverse-ui/overlay-runtime@0.6.0
+  - @neoverse-ui/tokens@0.6.0
+
 ## 0.6.1
 
 ### Patch Changes

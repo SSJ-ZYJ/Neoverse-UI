@@ -1,5 +1,29 @@
 # @neoverse-ui/overlay-runtime
 
+## 0.6.0
+
+### Minor Changes
+
+- ea68108: Bind `UiTooltipSurface` to one or more triggers with `useAnchoredTooltip` in Vue and React. Tooltips follow focus, scrolling and layout changes, fit the available space and point back to the trigger without consumer positioning code.
+- 269521b: Tabs can fill a row, name external panels and keep touch targets within the track. Sidebar reveals the current item without scrolling the page. Date fields keep their label and description, terminal prompts support a busy state, and tables can borrow a card's surface.
+  
+  Reserve viewport insets for context menus and their submenus. Right-clicking another region hands off the menu without pulling focus back. Use `getOverlayPhase` and `waitForOverlayExit` before capturing a page. Image previews wait for image dimensions before leaving the thumbnail and cover background Glass edges until they close.
+  
+  Use `closeLabel` for a Dialog title action, `resetKey` for a fresh Toast timeout and `presentation="action-only"` for one compact Toast action.
+- ea68108: Inline `scrollbarCriticalCss` in the server-rendered head to hide the native document rail before a client-only `UiScrollbar` mounts. The overlay now updates its thumb and visibility after navigation and document height changes without a route-specific `refreshKey`.
+- 9608c66: Add UiTimePicker for Vue and React with 24-hour text input, keyboard navigation and explicit confirmation. The hour and minute columns wrap independently and glide to each new target as the user clicks or scrolls.
+- ea68108: Call `installCssZoomGeometry()` before mounting controls in embedded Chromium to align zoomed navigation, anchored panels and pointer hit targets. Standard engines keep their native geometry methods.
+
+### Patch Changes
+
+- f867c07: Make dark Aurora Glass controls, status indicators and floating panels easier to distinguish without adding outlines or changing the body blur. Keep the tooltip edge around its pointer and the rims of menus and tabs in place as their contents scroll.
+- 6add0ed: Center Image Preview in the full viewport and float its toolbar and caption above the photo. Zoomed photos now reach the bottom edge and can be dragged beside the toolbar. Keep the Glass toolbar sampling its backdrop throughout the opening and closing fades.
+- 0b44c2e: Hide `UiScrollbar` and cancel active drags while a dialog, modal drawer or image preview locks the document. The rail resumes at the current page position after the last lock closes or unmounts, without changing native scrollbar preferences or scrolling inside the overlay.
+- fe7c2c5: Use `stretch` on SegmentedControl to fill a row with equal-width options and `wrapLabel` on NavigationItem to display long labels across lines. Navigation tracks can opt into a soft accent selection with `ui-navigation-selection-track--accent`. Hidden selection plates no longer extend the scroll range, and default size motion leaves Sidebar and wrapping rows to their own layout.
+  
+  ImagePreview returns focus to the thumbnail button when the browser does not focus it on pointer activation.
+- f5b8ebe: Use the host document scrollbar in recognized in-app browsers and mobile WebViews. Set `nativeOnly` on `UiScrollbar` for custom hosts that cannot be identified automatically.
+
 ## 0.5.1
 
 ### Patch Changes

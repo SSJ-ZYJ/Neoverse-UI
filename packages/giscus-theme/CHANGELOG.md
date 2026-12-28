@@ -1,5 +1,11 @@
 # @neoverse-ui/giscus-theme
 
+## 0.2.2
+
+### Patch Changes
+
+- 4163f60: Giscus buttons and reactions now highlight in place instead of shifting upward. Both themes use the widget palette and omit hover effects on touch-only devices and disabled controls.
+
 ## 0.2.1
 
 ### Patch Changes
