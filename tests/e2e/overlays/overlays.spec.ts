@@ -1,50 +1,109 @@
 import type { Locator, Page } from '@playwright/test';
 import {
   adapters,
+  canHover,
   disablePopoverApi,
   expect,
   expectPanelClosed,
   expectPanelOpen,
   test,
 } from '../../support/e2e';
+import { expectGlassRim, observeGlassMasks } from '../../support/material';
+import { usesDrawers } from '../../support/playground';
 
-test.describe('modal and transient feedback', () => {
+for (const adapter of adapters) {
+  for (const layer of ['popover', 'document']) {
+    test(`${adapter.name}: the dark ${layer} tooltip has a single contour around its pointer`, {
+      tag: ['@chromium-materials', '@desktop-baseline'],
+    }, async ({ page }) => {
+      if (layer === 'document') await disablePopoverApi(page);
+      await page.goto(adapter.url('dark', 'status-feedback'));
+      const trigger = page.locator('[data-contract-tooltip-trigger="export"]');
+      await trigger.scrollIntoViewIfNeeded();
+      await trigger.focus();
+      const tooltip = page.locator('[data-neoverse-anchored-tooltip]');
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toHaveCSS('backdrop-filter', 'none');
+      const body = await tooltip.evaluate((el) => getComputedStyle(el, '::before').backdropFilter);
+      expect(body).toContain('blur(12px)');
+      const label = tooltip.locator('.ui-tooltip-surface__content');
+      const rim = await label.evaluate((el) => {
+        const { backdropFilter, content, clipPath, maskImage, opacity } = getComputedStyle(
+          el,
+          '::before',
+        );
+        return { backdropFilter, content, clipPath, maskImage, opacity };
+      });
+      expect(rim.backdropFilter).toContain('brightness(');
+      expect(rim.content).not.toBe('none');
+      expect(rim.clipPath).toContain('evenodd');
+      expect(rim.maskImage).toContain('linear-gradient');
+      expect(Number(rim.opacity)).toBeGreaterThan(0);
+    });
+  }
+}
+
+test.describe('modal dialogs', () => {
   test('a Light Glass dialog stops sampling the dimmed shell without moving its actions', async ({
     page,
-  }, testInfo) => {
-    test.skip(
-      Boolean(testInfo.project.use.hasTouch),
-      'The affected shell has a persistent Inspector and hover',
-    );
+  }) => {
+    const persistent = !usesDrawers(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?theme=light&material=glass&lang=zh#overlays-dialog');
-    const shell = page.locator('.playground-shell[data-persistent]');
     const inspector = page.locator('#design-lab-inspector');
     const stageSegment = page.locator('[data-design-lab-workspace] .ui-segmented-control').first();
     const trigger = page.locator('[data-dialog-open-scrollable]');
-    await expect(inspector).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    if (persistent) await expect(inspector).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     await trigger.press('Enter');
 
     const dialog = page.locator('dialog.ui-dialog[open]');
     const footer = dialog.locator('.ui-dialog__footer');
     const cancel = footer.getByRole('button').first();
-    await expect(shell).toBeVisible();
-    await expect(inspector).toHaveCSS('backdrop-filter', 'none');
+    if (persistent) {
+      await expect(page.locator('.playground-shell[data-persistent]')).toBeVisible();
+      await expect(inspector).toHaveCSS('backdrop-filter', 'none');
+    }
     await expect(stageSegment).toHaveCSS('backdrop-filter', 'none');
     await expect(dialog).toHaveCSS('backdrop-filter', /blur\(18px\)/);
     await expect(page.locator('.ui-dialog__backdrop[data-open="true"]')).toHaveCSS('opacity', '1');
-    const before = await footer.boundingBox();
-    await cancel.hover();
-    await expect(cancel).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    expect(await footer.boundingBox()).toEqual(before);
-
+    if (await canHover(page)) {
+      const before = await footer.boundingBox();
+      await cancel.hover();
+      await expect(cancel).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      expect(await footer.boundingBox()).toEqual(before);
+    }
     await cancel.click();
     await expect(dialog).toBeHidden();
-    await expect(inspector).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    if (persistent) await expect(inspector).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     await expect(trigger).toBeFocused();
   });
 
   for (const adapter of adapters) {
+    test(`${adapter.name}: a stationary checklist masks page rims until dismissal`, {
+      tag: ['@chromium-materials', '@desktop-baseline'],
+    }, async ({ page }) => {
+      const covered = await observeGlassMasks(page, '[data-dialog-open-form]');
+      await page.setViewportSize({ width: 800, height: 640 });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(adapter.url('light', 'overlays'));
+      await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+      const trigger = page.locator('[data-dialog-open-scrollable]');
+      await trigger.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await expect.poll(covered).toBe(false);
+
+      await trigger.press('Enter');
+      const dialog = page.locator('dialog.ui-dialog[open]');
+      await expect(dialog).toHaveCSS('opacity', '1');
+      await expect.poll(covered).toBe(true);
+      await expectGlassPanel(dialog);
+      await expectGlassRim(dialog.locator('[data-dialog-confirm]'));
+
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+      await expect.poll(covered).toBe(false);
+    });
+
     test(`${adapter.name}: dialog examples have equally sized triggers that fit the viewport`, async ({
       page,
     }) => {
@@ -54,9 +113,9 @@ test.describe('modal and transient feedback', () => {
       );
       const specimen = page.locator(vue ? '#overlays-dialog' : '[data-react-adapter="UiDialog"]');
       const triggers = specimen.locator(
-        '[data-dialog-open], [data-dialog-open-form], [data-dialog-open-destructive], [data-dialog-open-scrollable]',
+        '[data-dialog-open], [data-dialog-open-form], [data-dialog-open-destructive], [data-dialog-open-scrollable], [data-dialog-open-details]',
       );
-      await expect(triggers).toHaveCount(4);
+      await expect(triggers).toHaveCount(5);
       await expect(triggers.first()).toBeVisible();
       const { boxes, viewportWidth } = await triggers.evaluateAll((buttons) => ({
         boxes: buttons.map((button) => {
@@ -89,6 +148,8 @@ test.describe('modal and transient feedback', () => {
       const dialog = page.locator('dialog.ui-dialog');
       await expect(dialog).toBeVisible();
       await expect(dialog).toHaveAttribute('aria-labelledby', /dialog-title|title/);
+      await expect(dialog.locator('header').getByRole('button')).toHaveCount(0);
+      await expect(dialog.locator('footer')).toBeVisible();
       const title = dialog.locator('.ui-dialog__title');
       await expect(title).toHaveCSS('font-size', '18px');
       await title.evaluate((element) =>
@@ -142,194 +203,107 @@ test.describe('modal and transient feedback', () => {
       await expect(trigger).toBeFocused();
     });
 
-    for (const theme of ['light', 'dark'] as const) {
-      test(`${adapter.name}: feedback stays compact, exposes its action and top-right dismiss button, and fits long notifications / ${theme}`, async ({
-        page,
-      }) => {
-        const readDismissGeometry = (toast: Locator) =>
-          toast.evaluate((element) => {
-            const surface = element.querySelector<HTMLElement>('.ui-toast__surface');
-            const dismiss = element.querySelector<HTMLElement>('.ui-toast__dismiss');
-            if (!surface || !dismiss) throw new Error('Missing toast surface or dismiss button');
-            const message = element.querySelector<HTMLElement>('.ui-toast__message');
-            const action = element.querySelector<HTMLElement>('[data-toast-action]');
-            const toastRect = surface.getBoundingClientRect();
-            const dismissRect = dismiss.getBoundingClientRect();
-            const messageRect = message?.getBoundingClientRect() ?? null;
-            const actionRect = action?.getBoundingClientRect() ?? null;
-            const style = getComputedStyle(dismiss);
-            const alphaMatch =
-              style.backgroundColor.match(/\/\s*([\d.]+)\s*\)/) ??
-              style.backgroundColor.match(/^rgba\(.*,\s*([\d.]+)\s*\)/);
-            return {
-              hasIcon: dismiss.querySelector('svg') !== null,
-              width: dismissRect.width,
-              height: dismissRect.height,
-              radius: Number.parseFloat(style.borderTopLeftRadius),
-              alpha: alphaMatch?.[1] === undefined ? 1 : Number(alphaMatch[1]),
-              topOutset: toastRect.top - dismissRect.top,
-              rightOutset: dismissRect.right - toastRect.right,
-              messageRight: messageRect?.right ?? null,
-              actionRight: actionRect?.right ?? null,
-              dismissLeft: dismissRect.left,
-              toastHeight: toastRect.height,
-            };
-          });
-
-        await page.goto(adapter.url(theme, 'status-feedback'));
-        const fixture = page.locator(
-          adapter.name === 'Vue' ? '#status-feedback-toast' : '[data-react-adapter="UiToast"]',
-        );
-        await fixture.locator('[data-toast-open="compact"]').click();
-        const toast = page.locator('.ui-toast[role="status"]');
-        const surface = toast.locator('.ui-toast__surface');
-        const compactDismissButton = toast.getByRole('button', { name: 'Dismiss notification' });
-        await expect(toast.getByRole('button')).toHaveCount(1);
-        await expect(compactDismissButton).toBeVisible();
-        await expect(surface).toHaveCSS('backdrop-filter', /blur\(18px\)/);
-        await expect(compactDismissButton).toHaveCSS('backdrop-filter', /blur\(18px\)/);
-        const { alpha, width, height } = await surface.evaluate((element) => {
-          const { backgroundColor } = getComputedStyle(element);
-          const match =
-            backgroundColor.match(/\/\s*([\d.]+)\s*\)/) ??
-            backgroundColor.match(/^rgba\(.*,\s*([\d.]+)\s*\)/);
-          const rect = element.getBoundingClientRect();
-          return {
-            alpha: match?.[1] === undefined ? 1 : Number(match[1]),
-            width: rect.width,
-            height: rect.height,
-          };
-        });
-        expect(alpha).toBeCloseTo(0.2);
-        expect(width).toBeLessThan(230);
-        expect(height).toBeLessThanOrEqual(42);
-        const compactDismiss = await readDismissGeometry(toast);
-        expect(compactDismiss.hasIcon).toBe(true);
-        expect(compactDismiss.alpha).toBeCloseTo(0.2);
-        expect(compactDismiss.width).toBeGreaterThanOrEqual(24);
-        expect(compactDismiss.height).toBeCloseTo(compactDismiss.width, 0);
-        expect(compactDismiss.radius).toBeGreaterThanOrEqual(compactDismiss.width / 2);
-        expect(compactDismiss.topOutset).toBeGreaterThan(0);
-        expect(compactDismiss.topOutset).toBeLessThan(compactDismiss.width / 2);
-        expect(compactDismiss.rightOutset).toBeGreaterThan(0);
-        expect(compactDismiss.rightOutset).toBeLessThan(compactDismiss.width / 2);
-        expect(compactDismiss.topOutset).toBeCloseTo(compactDismiss.rightOutset, 1);
-        expect(compactDismiss.messageRight ?? 0).toBeLessThanOrEqual(compactDismiss.dismissLeft);
-        await compactDismissButton.click();
-        await expect(toast).toBeHidden();
-
-        await fixture.locator('[data-toast-open="action"]').click();
-        const action = toast.locator('[data-toast-action]');
-        const actionDismissButton = toast.getByRole('button', { name: 'Dismiss notification' });
-        await expect(action).toBeVisible();
-        await expect(actionDismissButton).toBeVisible();
-        await expect(toast.getByRole('button')).toHaveCount(2);
-        const actionDismiss = await readDismissGeometry(toast);
-        expect(actionDismiss.hasIcon).toBe(true);
-        expect(actionDismiss.width).toBeCloseTo(compactDismiss.width, 0);
-        expect(actionDismiss.height).toBeCloseTo(compactDismiss.height, 0);
-        expect(actionDismiss.radius).toBeGreaterThanOrEqual(actionDismiss.width / 2);
-        expect(actionDismiss.topOutset).toBeGreaterThan(0);
-        expect(actionDismiss.topOutset).toBeLessThan(actionDismiss.width / 2);
-        expect(actionDismiss.rightOutset).toBeGreaterThan(0);
-        expect(actionDismiss.rightOutset).toBeLessThan(actionDismiss.width / 2);
-        expect(actionDismiss.topOutset).toBeCloseTo(actionDismiss.rightOutset, 1);
-        expect(actionDismiss.topOutset).toBeCloseTo(compactDismiss.topOutset, 1);
-        expect(actionDismiss.actionRight ?? 0).toBeLessThanOrEqual(actionDismiss.dismissLeft);
-        await actionDismissButton.click();
-        await expect(toast).toBeHidden();
-        await expect(fixture.locator('[data-toast-details]')).toBeHidden();
-
-        await fixture.locator('[data-toast-open="action"]').click();
-        await action.click();
-        await expect(fixture.locator('[data-toast-details]')).toBeVisible();
-        await expect(toast).toBeHidden();
-
-        await fixture.locator('[data-toast-open="notification"]').click();
-        const notificationDismissButton = toast.getByRole('button', {
-          name: 'Dismiss notification',
-        });
-        await expect(notificationDismissButton).toBeVisible();
-        const notification = await toast.evaluate((el) => {
-          const { left, right, height: h } = el.getBoundingClientRect();
-          return { left, right, height: h, viewport: document.documentElement.clientWidth };
-        });
-        expect(notification.height).toBeGreaterThan(height);
-        expect(notification.left > 0 && notification.right < notification.viewport).toBe(true);
-        const notificationDismiss = await readDismissGeometry(toast);
-        expect(notificationDismiss.hasIcon).toBe(true);
-        expect(notificationDismiss.width).toBeCloseTo(compactDismiss.width, 0);
-        expect(notificationDismiss.height).toBeCloseTo(compactDismiss.height, 0);
-        expect(notificationDismiss.radius).toBeGreaterThanOrEqual(notificationDismiss.width / 2);
-        expect(notificationDismiss.topOutset).toBeGreaterThan(0);
-        expect(notificationDismiss.topOutset).toBeLessThan(notificationDismiss.width / 2);
-        expect(notificationDismiss.rightOutset).toBeGreaterThan(0);
-        expect(notificationDismiss.rightOutset).toBeLessThan(notificationDismiss.width / 2);
-        expect(notificationDismiss.topOutset).toBeCloseTo(notificationDismiss.rightOutset, 1);
-        expect(notificationDismiss.topOutset).toBeCloseTo(actionDismiss.topOutset, 1);
-        expect(notificationDismiss.messageRight ?? 0).toBeLessThanOrEqual(
-          notificationDismiss.dismissLeft,
-        );
-        await notificationDismissButton.click();
-        await expect(toast).toBeHidden();
-      });
-    }
-
-    test(`${adapter.name}: system dark mode keeps toast info accent and action legible`, async ({
+    test(`${adapter.name}: a second dialog and its backdrop move together without retiming the first`, async ({
       page,
     }) => {
-      await page.emulateMedia({ colorScheme: 'dark' });
-      await page.goto(adapter.url('dark', 'status-feedback'));
-      await page.evaluate(() => {
-        document.documentElement.removeAttribute('data-theme');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(adapter.url('light', 'overlays'));
+      await page.addStyleTag({
+        content: `
+          .workspace-motion {
+            --neoverse-motion-enter-duration: 310ms;
+            --neoverse-motion-enter-easing: ease-out;
+            --neoverse-motion-exit-duration: 190ms;
+            --neoverse-motion-exit-easing: ease-in;
+          }
+          @media (max-width: 38rem) {
+            .workspace-motion { --neoverse-motion-enter-duration: 370ms; }
+            .workspace-panel { --neoverse-motion-from-translate: 0 17px; }
+          }`,
       });
-      const fixture = page.locator(
-        adapter.name === 'Vue' ? '#status-feedback-toast' : '[data-react-adapter="UiToast"]',
+      const trigger = page.locator('[data-dialog-open-details]');
+      const workspace = page.locator('[data-dialog-workspace]');
+      const panel = page.locator('dialog.workspace-panel');
+      const mask = page.locator('.workspace-motion .ui-dialog__backdrop');
+      const first = page.locator('dialog[open]:not(.workspace-panel)');
+      const root = page.locator('html');
+      const duration = '--neoverse-motion-enter-duration';
+      const original = await root.evaluate(
+        (node, key) => getComputedStyle(node).getPropertyValue(key),
+        duration,
       );
-      await fixture.locator('[data-toast-open="action"]').click();
-      const toast = page.locator('.ui-toast[role="status"]');
-      const action = toast.locator('[data-toast-action]');
-      await expect(action).toBeVisible();
-      const { actionLuminance, infoAccentLuminance, actionMatchesProseLink } = await toast.evaluate(
-        (element) => {
-          // A detached DOM canvas works even when OffscreenCanvas is unavailable.
-          const canvas = document.createElement('canvas');
-          canvas.width = canvas.height = 1;
-          const context = canvas.getContext('2d');
-          if (!context) throw new Error('A 2D canvas context is required');
-          const resolveRgba = (color: string) => {
-            context.clearRect(0, 0, 1, 1);
-            context.fillStyle = color;
-            context.fillRect(0, 0, 1, 1);
-            return Array.from(context.getImageData(0, 0, 1, 1).data);
-          };
-          const readLuminance = (color: string) => {
-            const [r = 0, g = 0, b = 0] = resolveRgba(color);
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-          };
-          const actionEl = element.querySelector<HTMLElement>('[data-toast-action]');
-          if (!actionEl) throw new Error('Missing toast action');
-          const rootStyle = getComputedStyle(document.documentElement);
-          const infoText = rootStyle.getPropertyValue('--neoverse-effect-status-info-text').trim();
-          const proseLinkColor = rootStyle
-            .getPropertyValue('--neoverse-prose-link-foreground')
-            .trim();
-          const actionStyle = getComputedStyle(actionEl);
-          return {
-            actionLuminance: readLuminance(actionStyle.color),
-            infoAccentLuminance: readLuminance(infoText),
-            actionMatchesProseLink:
-              actionEl.classList.contains('ui-button') ||
-              (resolveRgba(actionStyle.color).join(',') === resolveRgba(proseLinkColor).join(',') &&
-                actionStyle.backgroundImage.includes('linear-gradient')),
-          };
-        },
+      await trigger.press('Enter');
+      await expect(first).toHaveCSS('opacity', '1');
+      const firstDuration = await first.evaluate(
+        (node) => getComputedStyle(node).transitionDuration,
       );
-      expect(actionLuminance).toBeGreaterThan(120);
-      expect(infoAccentLuminance).toBeGreaterThan(120);
-      expect(actionMatchesProseLink).toBe(true);
-      await toast.getByRole('button', { name: 'Dismiss notification' }).click();
-      await expect(toast).toBeHidden();
+      await workspace.press('Enter');
+      await expect(panel).toBeFocused();
+      const narrow = await page.evaluate(() => matchMedia('(max-width: 38rem)').matches);
+      for (const part of [panel, mask]) {
+        await expect(part).toHaveCSS('transition-duration', narrow ? /^0\.37s/ : /^0\.31s/);
+        await expect(part).toHaveCSS('transition-timing-function', /^ease-out/);
+      }
+      await expect(first).toHaveCSS('transition-duration', firstDuration);
+      await expect(root).toHaveCSS(duration, original);
+      await expect(mask).toHaveCSS('translate', 'none');
+      await expect(mask).toHaveCSS('opacity', '1');
+      await mask.click({ position: { x: 5, y: 5 } });
+      await expect(workspace).toBeFocused();
+      for (const part of [panel, mask]) {
+        await expect(part).toHaveCSS('transition-duration', /^0\.19s/);
+        await expect(part).toHaveCSS('transition-timing-function', /^ease-in/);
+      }
+      if (narrow) await expect(panel).toHaveCSS('translate', '0px 17px');
+      await expect(mask).toBeHidden();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await workspace.press('Enter');
+      await expect(panel).toBeFocused();
+      for (const part of [panel, mask]) {
+        await expect(part).toHaveCSS('transition-duration', /^0\.001s/);
+      }
+      await panel.locator('header').getByRole('button').click();
+      await expect(workspace).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(trigger).toBeFocused();
+    });
+
+    test(`${adapter.name}: readers close a scrolling dialog beside a wrapped title and return to the trigger`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(adapter.url('light', 'overlays'));
+      const trigger = page.locator('[data-dialog-open-details]');
+      const dialog = page.locator('dialog.ui-dialog[open]');
+      const close = dialog.locator('header').getByRole('button');
+      await trigger.press('Enter');
+      await expect(close).toHaveAccessibleName(/\S/);
+      await expect(dialog.locator('footer')).toHaveCount(0);
+      const title = dialog.getByRole('heading');
+      const titleBox = await title.evaluate((element) => {
+        element.style.setProperty('--neoverse-typography-title-md-size', '28px');
+        const { right, height } = element.getBoundingClientRect();
+        return { right, height, overflow: element.scrollWidth - element.clientWidth };
+      });
+      const before = await close.boundingBox();
+      if (!before) throw new Error('Missing title close button');
+      expect(titleBox.height).toBeGreaterThan(28);
+      expect(titleBox.right).toBeLessThanOrEqual(before.x);
+      expect(titleBox.overflow).toBeLessThanOrEqual(1);
+      const scroll = await dialog.locator('.ui-dialog__body').evaluate((body) => {
+        body.scrollTop = body.scrollHeight;
+        return body.scrollTop;
+      });
+      expect(scroll).toBeGreaterThan(0);
+      await expect(close).toBeInViewport({ ratio: 1 });
+      expect(await close.boundingBox()).toEqual(before);
+      await close.press('Enter');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+      await trigger.press('Enter');
+      await close.click();
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
     });
   }
 });
@@ -352,6 +326,26 @@ async function menuParts(page: Page, adapterName: string) {
   return { shell, trigger, panel: shell.locator('.ui-dropdown-menu__panel') };
 }
 
+async function expectGlassPanel(panel: Locator) {
+  await expect(panel).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+  await expect(panel).toHaveCSS('box-shadow', /^(?!.*inset).*px/);
+  const edge = await panel.evaluate((node) => {
+    const rim = getComputedStyle(node, '::before');
+    return {
+      display: rim.display,
+      filter: rim.backdropFilter,
+      mask: rim.maskComposite,
+      secondShadow: getComputedStyle(node, '::after').boxShadow,
+    };
+  });
+  expect(edge).toEqual({
+    display: 'block',
+    filter: expect.stringContaining('brightness('),
+    mask: expect.stringContaining('subtract'),
+    secondShadow: 'none',
+  });
+}
+
 async function readPanelFillAlpha(panel: Locator): Promise<number> {
   return panel.evaluate((element) => {
     const color = getComputedStyle(element).backgroundColor;
@@ -360,6 +354,24 @@ async function readPanelFillAlpha(panel: Locator): Promise<number> {
 }
 
 test.describe('overlays', () => {
+  test('a hidden label and surrounding line height do not enlarge toolbar triggers', async ({
+    page,
+  }) => {
+    await page.goto('/frame?theme=light&material=glass&lang=en#overlays-popover');
+    const { trigger } = await popoverParts(page, 'Vue');
+    const sizes = await trigger.evaluate((button) => {
+      const host = button.parentElement as HTMLElement;
+      host.style.lineHeight = '3';
+      const before = button.getBoundingClientRect();
+      const label = document.createElement('span');
+      label.className = 'sr-only';
+      label.textContent = 'Details';
+      button.prepend(label);
+      const after = button.getBoundingClientRect();
+      return [after.width - before.width, host.getBoundingClientRect().height - after.height];
+    });
+    expect(sizes).toEqual([0, 0]);
+  });
   for (const adapter of adapters) {
     for (const mode of ['native', 'fallback'] as const) {
       test(`${adapter.name}: popover returns focus after Escape and yields to a menu / ${mode}`, async ({
@@ -371,6 +383,7 @@ test.describe('overlays', () => {
 
         await popover.trigger.click();
         await expectPanelOpen(popover.panel);
+        await expectGlassPanel(popover.panel);
         await expect(popover.trigger).toHaveAttribute('aria-expanded', 'true');
 
         await page.keyboard.press('Escape');
@@ -618,6 +631,7 @@ test.describe('overlays', () => {
       await page.locator('[data-overlay-rich-dropdown] .ui-dropdown-menu__trigger').click();
       const richPanel = page.locator('[data-overlay-rich-dropdown] .ui-dropdown-menu__panel');
       await expectPanelOpen(richPanel);
+      await expectGlassPanel(richPanel);
       const richItem = richPanel.locator('.ui-dropdown-menu__item').first();
       await expect(richItem).toHaveCSS('font-size', '14px');
       await expect(richPanel.locator('.ui-dropdown-menu__shortcut').first()).toBeVisible();
@@ -632,6 +646,8 @@ test.describe('overlays', () => {
       await ctxPanel.locator('.ui-context-menu__item').filter({ hasText: 'Theme' }).hover();
       const submenu = page.locator('.ui-context-menu__submenu');
       await expect(submenu).toBeVisible();
+      await expectGlassPanel(ctxPanel);
+      await expectGlassPanel(submenu);
       const isSameShadow =
         (await submenu.evaluate((e) => getComputedStyle(e).boxShadow)) ===
         (await ctxPanel.evaluate((e) => getComputedStyle(e).boxShadow));
@@ -646,7 +662,7 @@ test.describe('overlays', () => {
       const dialogFillAlpha = await readPanelFillAlpha(dialog);
       expect(dialogFillAlpha).toBeGreaterThan(overlayFillAlpha);
       expect(dialogFillAlpha).toBeLessThan(1);
-      await expect(dialog).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+      await expectGlassPanel(dialog);
       expect(await dialog.evaluate((e) => e.matches(':modal'))).toBe(false);
       await expect(dialog.locator('input')).not.toBeFocused();
       expect(

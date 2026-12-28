@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test';
 import {
   acquireNativeScrollbarHiding,
+  createAnchoredTooltip,
   hideAnchoredOverlay,
   positionAnchoredOverlay,
-  resolveAnchoredPosition,
+  prefersNativeDocumentScrollbar,
   resolveOverlayViewportLayoutBounds,
   showAnchoredOverlay,
 } from './index';
@@ -176,124 +177,100 @@ test('clamps to its document viewport and keeps following it after a resize', ()
   }
 });
 
-test('keeps a bottom-start overlay aligned to the trigger when space is available', () => {
-  expect(
-    resolveAnchoredPosition({
-      trigger: { top: 100, right: 340, bottom: 140, left: 240, width: 100, height: 40 },
-      overlayWidth: 240,
-      overlayHeight: 180,
-      viewport,
-      gap: 8,
+test('a tooltip flips at the scrollport edge and its pointer follows the zoomed trigger', () => {
+  const values = new Map<string, string>();
+  const document = layoutDocument(() => ({
+    zoom: '1.25',
+    transformOrigin: '0px 0px',
+    overflowX: 'auto',
+    overflowY: 'hidden',
+    getPropertyValue: () => '8px',
+  }));
+  const scrollport = {
+    parentElement: null,
+    offsetWidth: 300,
+    offsetHeight: 180,
+    clientWidth: 296,
+    clientHeight: 176,
+    clientLeft: 2,
+    clientTop: 2,
+    getBoundingClientRect: () => ({ left: 100, top: 50, width: 300, height: 180 }),
+  };
+  const rect = { left: 350, right: 390, top: 60, bottom: 80, width: 40, height: 20 };
+  const trigger = {
+    ownerDocument: document,
+    parentElement: scrollport,
+    getBoundingClientRect: () => rect,
+  } as unknown as HTMLElement;
+  const overlay = {
+    ownerDocument: document,
+    parentElement: null,
+    classList: { contains: () => true },
+    offsetWidth: 160,
+    offsetHeight: 32,
+    dataset: {},
+    style: { setProperty: (name: string, value: string) => values.set(name, value) },
+    getBoundingClientRect: () => ({
+      left: Number.parseFloat(values.get('--left') ?? '') * 1.25,
+      top: Number.parseFloat(values.get('--top') ?? '') * 1.25,
+      width: 200,
+      height: 40,
     }),
-  ).toEqual({ left: 240, top: 148, opensAbove: false });
+  } as unknown as HTMLElement;
+  let hidden = false;
+  const options = {
+    trigger,
+    overlay,
+    gapVariable: '--gap',
+    leftVariable: '--left',
+    topVariable: '--top',
+    fallbackOpenClass: 'open',
+    tooltip: {
+      onHidden: () => {
+        hidden = true;
+      },
+    },
+  };
+  positionAnchoredOverlay(options);
+  expect(overlay.dataset.neoverseOverlaySide).toBe('bottom');
+  expect(overlay.getBoundingClientRect().top).toBeCloseTo(90);
+  expect(overlay.getBoundingClientRect().left).toBeCloseTo(188);
+  expect(values.get('--neoverse-tooltip-max-width')).toBe('220.8px');
+  expect(values.get('--neoverse-tooltip-anchor-x')).toBe('145.6px');
+
+  Object.assign(rect, { left: 105, right: 145, top: 170, bottom: 190 });
+  positionAnchoredOverlay(options);
+  expect(overlay.dataset.neoverseOverlaySide).toBe('top');
+  expect(overlay.getBoundingClientRect().top).toBeCloseTo(120);
+  expect(overlay.getBoundingClientRect().left).toBeCloseTo(112);
+  expect(values.get('--neoverse-tooltip-anchor-x')).toBe('10.4px');
+  expect(hidden).toBe(false);
+
+  Object.assign(rect, { left: 40, right: 80 });
+  positionAnchoredOverlay(options);
+  expect(hidden).toBe(true);
 });
 
-test('flips auto placement above when the lower viewport cannot fit the overlay', () => {
-  expect(
-    resolveAnchoredPosition({
-      trigger: { top: 700, right: 340, bottom: 740, left: 240, width: 100, height: 40 },
-      overlayWidth: 240,
-      overlayHeight: 220,
-      viewport,
-      gap: 8,
-    }),
-  ).toEqual({ left: 240, top: 472, opensAbove: true });
-});
-
-test('bottom-end placement aligns to the trigger end edge and clamps to the viewport', () => {
-  expect(
-    resolveAnchoredPosition({
-      trigger: { top: 120, right: 1180, bottom: 160, left: 1080, width: 100, height: 40 },
-      overlayWidth: 260,
-      overlayHeight: 160,
-      viewport,
-      gap: 12,
-      placement: 'bottom-end',
-    }),
-  ).toEqual({ left: 920, top: 172, opensAbove: false });
-});
-
-test('clamps an oversized overlay to the viewport gap instead of producing negative coordinates', () => {
-  expect(
-    resolveAnchoredPosition({
-      trigger: { top: 120, right: 180, bottom: 160, left: 80, width: 100, height: 40 },
-      overlayWidth: 1400,
-      overlayHeight: 900,
-      viewport,
-      gap: 12,
-    }),
-  ).toEqual({ left: 12, top: 12, opensAbove: false });
-});
-
-test('keeps explicit bottom placement below even when auto placement would flip', () => {
-  expect(
-    resolveAnchoredPosition({
-      trigger: { top: 700, right: 340, bottom: 740, left: 240, width: 100, height: 40 },
-      overlayWidth: 240,
-      overlayHeight: 220,
-      viewport,
-      gap: 8,
-      placement: 'bottom-start',
-    }),
-  ).toEqual({ left: 240, top: 572, opensAbove: false });
-});
-
-test('supports centered, top, left and right anchored placements with viewport clamping', () => {
-  const trigger = { top: 300, right: 500, bottom: 340, left: 400, width: 100, height: 40 };
-  expect(
-    resolveAnchoredPosition({
-      trigger,
-      overlayWidth: 200,
-      overlayHeight: 120,
-      viewport,
-      gap: 8,
-      placement: 'top-start',
-    }),
-  ).toEqual({ left: 400, top: 172, opensAbove: true });
-
-  expect(
-    resolveAnchoredPosition({
-      trigger,
-      overlayWidth: 200,
-      overlayHeight: 120,
-      viewport,
-      gap: 8,
-      placement: 'top',
-    }),
-  ).toEqual({ left: 350, top: 172, opensAbove: true });
-
-  expect(
-    resolveAnchoredPosition({
-      trigger,
-      overlayWidth: 200,
-      overlayHeight: 120,
-      viewport,
-      gap: 8,
-      placement: 'bottom',
-    }),
-  ).toEqual({ left: 350, top: 348, opensAbove: false });
-
-  expect(
-    resolveAnchoredPosition({
-      trigger,
-      overlayWidth: 200,
-      overlayHeight: 120,
-      viewport,
-      gap: 8,
-      placement: 'right-start',
-    }),
-  ).toEqual({ left: 508, top: 300, opensAbove: false });
-
-  expect(
-    resolveAnchoredPosition({
-      trigger,
-      overlayWidth: 200,
-      overlayHeight: 120,
-      viewport,
-      gap: 8,
-      placement: 'left-end',
-    }),
-  ).toEqual({ left: 192, top: 220, opensAbove: false });
+test('late blur and pointer leave cannot dismiss a different focused tooltip', () => {
+  const state: { active: HTMLElement | null } = { active: null };
+  const tooltip = createAnchoredTooltip('hint', (update) => {
+    state.active = update(state.active);
+  });
+  const document = { activeElement: null as HTMLElement | null };
+  const first = { ownerDocument: document, matches: () => false } as unknown as HTMLElement;
+  const second = { ownerDocument: document, matches: () => false } as unknown as HTMLElement;
+  tooltip.show({ currentTarget: first, pointerType: 'touch' });
+  expect(state.active).toBeNull();
+  tooltip.show({ currentTarget: first, pointerType: 'mouse' });
+  expect(state.active).toBe(first);
+  document.activeElement = second;
+  tooltip.show({ currentTarget: second });
+  tooltip.blur({ currentTarget: first });
+  tooltip.leave({ currentTarget: second });
+  expect(state.active).toBe(second);
+  document.activeElement = null;
+  tooltip.blur({ currentTarget: second });
+  expect(state.active).toBeNull();
 });
 
 test('positions a point-anchored overlay from the cursor and flips above when needed', () => {
@@ -382,6 +359,38 @@ function withScrollbarDocument(
     else Reflect.deleteProperty(globalThis, 'document');
   }
 }
+
+test('document scrollbar distinguishes mobile hosts from standalone and unknown browsers', () => {
+  const ios = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605.1.15 Mobile/15E148';
+  expect(prefersNativeDocumentScrollbar(ios)).toBe(true);
+  for (const browser of ['Safari', 'CriOS', 'FxiOS', 'EdgiOS', 'MQQBrowser']) {
+    expect(prefersNativeDocumentScrollbar(`${ios} ${browser}/17`)).toBe(false);
+  }
+  const android = 'Mozilla/5.0 (Linux; Android 14; wv) Chrome/121 Mobile Safari/537.36';
+  expect(prefersNativeDocumentScrollbar(android)).toBe(true);
+  expect(prefersNativeDocumentScrollbar(android.replace('; wv', ''))).toBe(false);
+  expect(prefersNativeDocumentScrollbar('CustomHost/1')).toBe(false);
+  for (const app of [
+    'MicroMessenger',
+    'QQ',
+    'wxwork',
+    'aweme',
+    'Douyin',
+    'Kwai',
+    'Kuaishou',
+    'XiaoHongShu',
+    'BiliApp',
+    'bilibili',
+    'Weibo',
+    'ZhihuHybrid',
+    'AlipayClient',
+    'DingTalk',
+    'Lark',
+    'Feishu',
+  ]) {
+    expect(prefersNativeDocumentScrollbar(`${ios} MQQBrowser/14 ${app}/8`)).toBe(true);
+  }
+});
 
 test('native scrollbar hiding is reference-counted across overlapping owners', () => {
   withScrollbarDocument((root, body) => {

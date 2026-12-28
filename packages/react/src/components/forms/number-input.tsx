@@ -9,14 +9,25 @@ import {
   useState,
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
-import { type FormControlValidation, resolveAriaInvalid } from './form-control.js';
+import { InputEditor } from '../motion/input-editor.js';
+import {
+  type FormControlMaterialScope,
+  type FormControlValidation,
+  resolveAriaInvalid,
+} from './form-control.js';
 
 export interface UiNumberInputProps
   extends Omit<
-    ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'onChange' | 'type' | 'aria-label'
-  > {
+      ComponentPropsWithRef<'input'>,
+      'value' | 'defaultValue' | 'onChange' | 'type' | 'aria-label'
+    >,
+    FormControlMaterialScope {
   value?: number | null;
+  /** Control the exact text and receive null for invalid edits instead of clamping */
+  draft?: string;
+  /** Restrict the spelling or value of a finite, in-range controlled draft */
+  validateDraft?: (raw: string, value: number) => boolean;
+  onDraftChange?: (raw: string) => void;
   min?: number;
   max?: number;
   step?: number;
@@ -28,8 +39,23 @@ export interface UiNumberInputProps
   onValueChange?: (value: number | null) => void;
 }
 
+function format(candidate: number | null, precision?: number) {
+  if (candidate === null || !Number.isFinite(candidate)) return '';
+  return precision === undefined ? String(candidate) : candidate.toFixed(precision);
+}
+
+function parse(text: string): number | null {
+  const trimmed = text.trim();
+  if (trimmed === '' || trimmed === '-' || trimmed.endsWith('.')) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function UiNumberInput({
   value = null,
+  draft: controlledDraft,
+  validateDraft,
+  onDraftChange,
   min,
   max,
   step = 1,
@@ -44,32 +70,40 @@ export function UiNumberInput({
   onBlur,
   onKeyDown,
   onPointerDown,
+  'data-neoverse-material': material,
   ...rest
 }: UiNumberInputProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   useImperativeHandle(forwardedRef, () => inputRef.current as HTMLInputElement);
 
-  const format = (candidate: number | null | undefined) => {
-    if (candidate === null || candidate === undefined || !Number.isFinite(candidate)) return '';
-    return precision === undefined ? String(candidate) : candidate.toFixed(precision);
-  };
-  const [draft, setDraft] = useState(() => format(value));
-  const [invalid, setInvalid] = useState(false);
+  const controlled = controlledDraft !== undefined;
+  const [localDraft, setLocalDraft] = useState(() => (controlled ? '' : format(value, precision)));
+  const [compositionDraft, setCompositionDraft] = useState<string | null>(null);
+  const draft = compositionDraft ?? controlledDraft ?? localDraft;
   const composing = useRef(false);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: value and precision are the only model inputs that rewrite the draft.
   useEffect(() => {
-    if (composing.current) return;
-    setDraft(format(value));
-    setInvalid(false);
-  }, [value, precision]);
+    if (!controlled && !composing.current) setLocalDraft(format(value, precision));
+  }, [controlled, value, precision]);
 
-  const parse = (text: string): number | null => {
-    const trimmed = text.trim();
-    if (trimmed === '' || trimmed === '-' || trimmed.endsWith('.')) return null;
-    const parsed = Number(trimmed);
-    return Number.isFinite(parsed) ? parsed : null;
-  };
+  function validate(raw: string) {
+    const candidate = parse(raw);
+    if (
+      candidate === null ||
+      (min !== undefined && candidate < min) ||
+      (max !== undefined && candidate > max) ||
+      validateDraft?.(raw, candidate) === false
+    ) {
+      return null;
+    }
+    return candidate;
+  }
+
+  function updateDraft(raw: string) {
+    onDraftChange?.(raw);
+    onValueChange?.(validate(raw));
+  }
+
   const round = (candidate: number) =>
     precision === undefined ? candidate : Number(candidate.toFixed(precision));
   const clamp = (candidate: number) => {
@@ -79,29 +113,32 @@ export function UiNumberInput({
     return round(next);
   };
 
-  const parsedDraft = parse(draft);
-  const ariaInvalid = invalid || resolveAriaInvalid(undefined, validation) === 'true';
+  const parsedDraft = controlled ? validate(draft) : parse(draft);
+  const invalid = parsedDraft === null && (controlled || draft.trim() !== '');
 
   function handleInput(event: ChangeEvent<HTMLInputElement>) {
-    if (composing.current) return;
     const next = event.currentTarget.value;
-    setDraft(next);
+    if (composing.current) {
+      if (controlled) setCompositionDraft(next);
+      return;
+    }
+    if (controlled) {
+      if (!rest.disabled && !rest.readOnly) updateDraft(next);
+      return;
+    }
+    setLocalDraft(next);
     const parsed = parse(next);
-    setInvalid(parsed === null && next.trim() !== '');
     if (parsed !== null && !rest.disabled && !rest.readOnly) onValueChange?.(parsed);
   }
 
   function commit() {
-    if (rest.disabled || rest.readOnly) return;
-    const parsed = parse(draft);
-    if (parsed === null) {
-      setDraft(format(value));
-      setInvalid(false);
+    if (controlled || rest.disabled || rest.readOnly) return;
+    if (parsedDraft === null) {
+      setLocalDraft(format(value, precision));
       return;
     }
-    const next = clamp(parsed);
-    setDraft(format(next));
-    setInvalid(false);
+    const next = clamp(parsedDraft);
+    setLocalDraft(format(next, precision));
     if (next !== value) onValueChange?.(next);
   }
 
@@ -109,9 +146,13 @@ export function UiNumberInput({
     if (rest.disabled || rest.readOnly) return;
     const base = parse(draft) ?? value ?? min ?? 0;
     const next = clamp(base + direction * step);
-    setDraft(format(next));
-    setInvalid(false);
-    if (next !== value) onValueChange?.(next);
+    const raw = format(next, precision);
+    if (controlled) {
+      if (raw !== draft) updateDraft(raw);
+    } else {
+      setLocalDraft(raw);
+      if (next !== value) onValueChange?.(next);
+    }
     inputRef.current?.focus({ preventScroll: true });
   }
 
@@ -122,7 +163,7 @@ export function UiNumberInput({
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (rest.disabled) {
+    if (rest.disabled || event.nativeEvent.isComposing || composing.current) {
       onKeyDown?.(event);
       return;
     }
@@ -134,8 +175,9 @@ export function UiNumberInput({
       event.preventDefault();
       commit();
     } else if (event.key === 'Escape' && !rest.readOnly) {
-      setDraft(format(value));
-      setInvalid(false);
+      const raw = format(value, precision);
+      if (!controlled) setLocalDraft(raw);
+      else if (raw !== draft) updateDraft(raw);
     } else {
       onKeyDown?.(event);
     }
@@ -144,45 +186,54 @@ export function UiNumberInput({
   return (
     <div
       className="ui-input-number"
+      data-neoverse-material={material}
       data-disabled={rest.disabled ? '' : undefined}
       data-readonly={rest.readOnly ? '' : undefined}
     >
-      <input
-        {...rest}
-        ref={inputRef}
-        data-neoverse-size-motion=""
-        className={mergeClassNames('ui-input', getSurfaceClass('auto', 'field'), className)}
-        type="text"
-        inputMode="decimal"
-        autoComplete="off"
-        role="spinbutton"
-        value={draft}
-        aria-label={ariaLabel}
-        aria-valuenow={parsedDraft ?? undefined}
-        aria-valuemin={Number.isFinite(min) ? min : undefined}
-        aria-valuemax={Number.isFinite(max) ? max : undefined}
-        aria-invalid={ariaInvalid || undefined}
-        data-validation={validation}
-        onChange={handleInput}
-        onPointerDown={(event) => {
-          event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
-          onPointerDown?.(event);
-        }}
-        onBlur={(event) => {
-          delete event.currentTarget.dataset.neoverseFocusOrigin;
-          commit();
-          onBlur?.(event);
-        }}
-        onKeyDown={handleKeyDown}
-        onCompositionStart={(event) => {
-          composing.current = true;
-          rest.onCompositionStart?.(event);
-        }}
-        onCompositionEnd={(event) => {
-          composing.current = false;
-          rest.onCompositionEnd?.(event);
-        }}
-      />
+      <InputEditor>
+        <input
+          {...rest}
+          ref={inputRef}
+          data-neoverse-size-motion=""
+          className={mergeClassNames('ui-input', getSurfaceClass('auto', 'field'), className)}
+          type="text"
+          inputMode={rest.inputMode ?? 'decimal'}
+          autoComplete="off"
+          role="spinbutton"
+          value={draft}
+          aria-label={ariaLabel}
+          aria-valuenow={parsedDraft ?? undefined}
+          aria-valuemin={Number.isFinite(min) ? min : undefined}
+          aria-valuemax={Number.isFinite(max) ? max : undefined}
+          aria-invalid={
+            resolveAriaInvalid(rest['aria-invalid'], validation) ?? (invalid || undefined)
+          }
+          data-validation={validation}
+          onChange={handleInput}
+          onPointerDown={(event) => {
+            event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
+            onPointerDown?.(event);
+          }}
+          onBlur={(event) => {
+            delete event.currentTarget.dataset.neoverseFocusOrigin;
+            commit();
+            onBlur?.(event);
+          }}
+          onKeyDown={handleKeyDown}
+          onCompositionStart={(event) => {
+            composing.current = true;
+            rest.onCompositionStart?.(event);
+          }}
+          onCompositionEnd={(event) => {
+            composing.current = false;
+            if (controlled) {
+              setCompositionDraft(null);
+              if (!rest.disabled && !rest.readOnly) updateDraft(event.currentTarget.value);
+            }
+            rest.onCompositionEnd?.(event);
+          }}
+        />
+      </InputEditor>
       <span className="ui-input-number__steps">
         {[1, -1].map((direction) => (
           <button

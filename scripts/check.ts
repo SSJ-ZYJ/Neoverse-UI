@@ -10,6 +10,10 @@ const checks = [
   { name: 'Documentation standards', args: ['check:docs'] },
   { name: 'Stylelint', args: ['lint:style'] },
   { name: 'Tailwind usage', args: ['lint:tailwind'] },
+  {
+    name: 'Playground consumer boundaries',
+    args: ['check:ui-boundary', '--consumer', 'apps/playground', '--source-only'],
+  },
   { name: 'Material standards', args: ['check:materials'] },
   { name: 'Component contracts', args: ['scripts/gates/check-component-contracts.ts'] },
   { name: 'Component layout', args: ['check:component-layout'] },

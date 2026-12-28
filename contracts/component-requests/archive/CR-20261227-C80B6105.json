@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-C80B6105",
+  "kind": "enhancement",
+  "target": "UiTable",
+  "summary": "为玻璃卡片内嵌表格统一关闭重复的背景采样和外阴影",
+  "expected": "为内嵌表格提供统一的材质选择，让外层卡片独占模糊与外阴影，避免分别修改表格及祖先的样式变量。",
+  "acceptanceCriteria": [
+    "卡片内的管理表格和考勤表格不重复采样或投影，滚动、悬停和焦点移动时检查横带；卡片本身保留玻璃效果。",
+    "保留表头、条纹、选中、分隔线、横滚和独立表格默认表现，不影响同一卡片外其他表格。参见 tests/e2e/site/admin-access.spec.ts:451。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/admin/admin.css",
+      "framework": "vue",
+      "scenario": "第 35–40、92–95 行在卡片、表格两层分别禁用阴影和滤镜，避免 Chromium 重绘横带；ActivityAttendanceTable.vue:48 同样禁用滤镜。UiTable.vue 将 class/style 传给 table，而 display/table.css 在外层滚动区绘制阴影、内层玻璃表格采样。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:15.062Z",
+  "updatedAt": "2026-12-27T08:16:13.612Z",
+  "resolution": "UiTable glassNesting=\"inherit\" leaves blur and outer elevation to its card while preserving table details. Browser checks: tests/e2e/materials/material-switching.spec.ts, tests/e2e/components/surfaces.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: AuditEvents.vue and ActivityAttendanceTable.vue removed duplicate sampling overrides. admin-access.spec.ts and activity-checkpoints.spec.ts checked Glass paint and record interaction."
+}

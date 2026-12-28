@@ -78,6 +78,8 @@ function onChange(event: Event) {
         <path class="ui-checkbox__check-mark" d="m5 12 4 4L19 6" pathLength="1" />
       </svg>
     </span>
-    <span :id="labelId" class="ui-choice__content"><slot /></span>
+    <span :id="labelId" class="ui-choice__content" data-neoverse-size-motion-label="flow">
+      <span><slot /></span>
+    </span>
   </span>
 </template>

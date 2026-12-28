@@ -94,10 +94,11 @@ const copy = {
               v-for="item in layoutItems.slice(0, 2)"
               :key="item.en"
               class="layout-demo-chip"
-              >{{
-                localize(item, props.locale)
-              }}</UiSurface
             >
+              <span class="block" data-neoverse-size-motion-label>{{
+                localize(item, props.locale)
+              }}</span>
+            </UiSurface>
           </UiStack>
 
           <details class="layout-demo-more" data-query-details>
@@ -180,10 +181,11 @@ const copy = {
               v-for="item in layoutItems.slice(0, 2)"
               :key="item.en"
               class="layout-demo-chip"
-              >{{
-                localize(item, props.locale)
-              }}</UiSurface
             >
+              <span class="block" data-neoverse-size-motion-label>{{
+                localize(item, props.locale)
+              }}</span>
+            </UiSurface>
           </UiStack>
         </UiContainer>
       </div>

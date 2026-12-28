@@ -14,6 +14,24 @@
       var(--neoverse-form-control-current-shadow), var(--neoverse-form-control-validation-shadow);
   }
 
+  @scope (.material-glass-scope) {
+    /* The single filtered plate has no field shell to carry its shadow. */
+    .ui-input-group:not(:where(.ui-dialog *)) {
+      position: relative;
+      isolation: isolate;
+    }
+
+    .ui-input-group:not(:where(.ui-dialog *))::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow: var(--neoverse-surface-inset-ambient-shadow);
+    }
+  }
+
   .ui-input-group:has(
     .ui-input-group__control :focus-visible:not([data-neoverse-focus-origin='pointer'])
   ) {
@@ -109,7 +127,8 @@
   .ui-input-group
     :is(
       .ui-input-group__control,
-      .ui-input-group__control > :is(.ui-input-shell, .ui-input-number, .ui-select-shell)
+      .ui-input-group__control > :is(.ui-input-shell, .ui-input-number, .ui-select-shell),
+      .ui-input-group__control > .ui-input-number > .ui-input-editor
     )
     > :is(.ui-input, .ui-select) {
     --neoverse-glass-tier: initial;
@@ -120,6 +139,8 @@
     outline: none;
   }
 
+  .ui-input-group__control > .ui-input-shell::before,
+  .ui-input-group__control > .ui-input-number > .ui-input-editor::before,
   .ui-input-group__control > .ui-select-shell > .ui-select::before {
     content: none;
   }

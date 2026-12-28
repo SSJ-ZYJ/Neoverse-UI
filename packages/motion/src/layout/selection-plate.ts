@@ -1,9 +1,17 @@
 import { attachNavigationDrag } from './navigation-drag.js';
 import type { DragFocusOptions } from './selection-drag.js';
+import {
+  selectionMaterialAttribute,
+  selectionPaint,
+  trackSelectionMaterial,
+} from './selection-paint.js';
+import { setSelectionRebound } from './selection-rebound.js';
 
 export interface SelectionPlateOptions extends DragFocusOptions {
   /** A layout owner whose own transitions resize the selection track. */
   layoutOwner?: HTMLElement;
+  /** Reveal the selected row at the nearest edge of this track only */
+  revealSelected?: boolean;
   /**
    * Elements that form independent selection groups. Moving between groups
    * resets the plate at the destination instead of travelling across the
@@ -83,25 +91,32 @@ function animatesReflow(animation: Animation): boolean {
 
 /**
  * Move a full selection plate between items that may sit inside different
- * layout wrappers. The plate keeps its component-owned paint; this runtime
- * only publishes geometry through the shared selection properties.
+ * layout wrappers. Navigation plates follow the selected item's local material
+ * scope while the component stylesheet owns the paint.
  */
 export function attachSelectionPlate(
   track: HTMLElement,
-  indicator: HTMLElement,
+  indicator: HTMLElement | null,
   selectedSelector: string,
   options: SelectionPlateOptions = {},
 ): () => void {
   const view = track.ownerDocument.defaultView;
   if (!view) return () => undefined;
   const ownerView = view as Window & typeof globalThis;
+  const material = indicator?.classList.contains('ui-navigation-selection')
+    ? trackSelectionMaterial(track, indicator)
+    : undefined;
 
   let measureFrame = 0;
   let readyFrame = 0;
   let ready = false;
   let previousSelected: HTMLElement | undefined;
   let blockOffset = 0;
-  let dragOffset: number | undefined;
+  let viewportHeight = 0;
+  let selectedHeight = 0;
+  let collapsed = false;
+  let dragging = false;
+  let releaseVelocity = 0;
 
   // The measured rect includes every rendered scale above the track. CSS zoom
   // and ancestor scale transforms multiply, so both are divided out before the
@@ -163,7 +178,7 @@ export function attachSelectionPlate(
   }
 
   function write(name: string, value: string): void {
-    if (indicator.style.getPropertyValue(name) !== value) {
+    if (indicator && indicator.style.getPropertyValue(name) !== value) {
       indicator.style.setProperty(name, value);
     }
   }
@@ -192,32 +207,61 @@ export function attachSelectionPlate(
     );
   }
 
+  // Compare layout coordinates rather than viewport rectangles: a manual
+  // scroll must survive an unrelated mutation or observer notification.
+  function revealRow(selected: HTMLElement, top: number, height: number): boolean {
+    const size = track.clientHeight;
+    const compact = options.layoutOwner?.hasAttribute('data-collapsed') ?? false;
+    const changed =
+      previousSelected !== selected ||
+      compact !== collapsed ||
+      viewportHeight === 0 ||
+      size < viewportHeight ||
+      Math.abs(top - blockOffset) > 0.5 ||
+      Math.abs(height - selectedHeight) > 0.5;
+    collapsed = compact;
+    viewportHeight = size;
+    selectedHeight = height;
+    if (!changed || size <= 0) return false;
+    const start = track.scrollTop;
+    const end = top + height;
+    if (top < start && end > start + size) return false;
+    if (top < start) track.scrollTop = Math.floor(top);
+    else if (end > start + size) track.scrollTop = Math.ceil(end - size);
+    else return false;
+    return true;
+  }
+
+  function clearSelection() {
+    previousSelected = undefined;
+    material?.select(null);
+    if (!indicator) return;
+    ownerView.cancelAnimationFrame(readyFrame);
+    ready = false;
+    indicator.dataset.ready = 'false';
+    delete indicator.dataset.instant;
+  }
+
   const measure = () => {
     measureFrame = 0;
-    indicator.toggleAttribute('data-dragging', dragOffset !== undefined);
-    if (dragOffset !== undefined) {
-      write('--neoverse-selection-block-offset', `${blockOffset + dragOffset}px`);
-      return;
-    }
+    if (dragging) return;
+    const wasDragging = indicator?.hasAttribute('data-dragging');
+    if (wasDragging) indicator?.removeAttribute('data-dragging');
     const selected = track.querySelector<HTMLElement>(selectedSelector);
-    if (!selected) {
-      previousSelected = undefined;
-      ownerView.cancelAnimationFrame(readyFrame);
-      ready = false;
-      indicator.dataset.ready = 'false';
-      delete indicator.dataset.instant;
-      return;
-    }
+    if (!selected) return clearSelection();
     const trackRect = track.getBoundingClientRect();
     const selectedRect = visibleSelectionRect(selected);
     const width = selectedRect.right - selectedRect.left;
     const height = selectedRect.bottom - selectedRect.top;
-    if (width <= 0 || height <= 0) {
-      previousSelected = undefined;
-      ownerView.cancelAnimationFrame(readyFrame);
-      ready = false;
-      indicator.dataset.ready = 'false';
-      delete indicator.dataset.instant;
+    if (width <= 0 || height <= 0) return clearSelection();
+    const { scale } = selectedRect;
+    const top = (selectedRect.top - trackRect.top) / scale - track.clientTop + track.scrollTop;
+    const revealed = options.revealSelected && revealRow(selected, top, height / scale);
+    const following = layoutInMotion();
+    if (!indicator) {
+      previousSelected = selected;
+      blockOffset = top;
+      if (following) schedule();
       return;
     }
     const groupSelector = options.groupSelector;
@@ -225,12 +269,28 @@ export function attachSelectionPlate(
       groupSelector !== undefined &&
       previousSelected !== undefined &&
       previousSelected.closest(groupSelector) !== selected.closest(groupSelector);
-    const following = layoutInMotion();
-    const { scale } = selectedRect;
     const offset =
       (selectedRect.left - trackRect.left) / scale - track.clientLeft + track.scrollLeft;
-    blockOffset = (selectedRect.top - trackRect.top) / scale - track.clientTop + track.scrollTop;
-    if (following || crossesGroup) indicator.dataset.instant = '';
+    const instant = following || crossesGroup || revealed;
+    if (instant) indicator.dataset.instant = '';
+    if (options.draggable && (wasDragging || top !== blockOffset)) {
+      if (ready && !instant && (wasDragging || selected !== previousSelected)) {
+        const travel = selectedRect.top - indicator.getBoundingClientRect().top;
+        // A plate past the last visible row would extend the native scroll range.
+        const clearance =
+          travel > 0 ? trackRect.bottom - selectedRect.bottom : selectedRect.top - trackRect.top;
+        setSelectionRebound(indicator, travel, {
+          axis: 'y',
+          targetSize: height / scale,
+          clearance,
+          velocity: wasDragging ? releaseVelocity : 0,
+        });
+      } else {
+        setSelectionRebound(indicator);
+      }
+    }
+    material?.select(selected);
+    blockOffset = top;
     write('--neoverse-selection-offset', `${offset}px`);
     write('--neoverse-selection-block-offset', `${blockOffset}px`);
     write('--neoverse-selection-width', `${width / scale}px`);
@@ -273,6 +333,7 @@ export function attachSelectionPlate(
   const changes = new ownerView.MutationObserver((records) => {
     // The plate publishes its own inline geometry; that is not a track change.
     if (records.every((record) => record.target === indicator)) return;
+    if (material && !material.layoutChanged(records)) return;
     observeSizes();
     schedule();
   });
@@ -282,31 +343,51 @@ export function attachSelectionPlate(
     attributes: true,
     // Disclosure motion writes inline height/overflow before animating; that
     // first mutation starts the frame loop that follows the clipping region.
-    attributeFilter: ['class', 'aria-current', 'aria-selected', 'hidden', 'style'],
+    attributeFilter: [
+      'class',
+      'aria-current',
+      'aria-selected',
+      'hidden',
+      'style',
+      ...(material ? [selectionMaterialAttribute] : []),
+    ],
   });
-  const detachDrag = options.draggable
+  if (options.revealSelected && options.layoutOwner && options.layoutOwner !== track) {
+    changes.observe(options.layoutOwner, { attributes: true, attributeFilter: ['data-collapsed'] });
+  }
+  const draggable = indicator && options.draggable;
+  const detachDrag = draggable
     ? attachNavigationDrag(track, indicator, {
         axis: 'y',
         ...(options.focusOnRelease ? { focusOnRelease: options.focusOnRelease } : {}),
         ...(options.groupSelector ? { groupSelector: options.groupSelector } : {}),
         onPreview: (offset) => {
-          dragOffset = offset;
-          schedule();
+          if (!dragging) indicator.setAttribute('data-dragging', '');
+          dragging = true;
+          write('--neoverse-selection-block-offset', `${blockOffset + offset}px`);
+          return indicator;
         },
-        onEnd: () => {
-          dragOffset = undefined;
+        onEnd: (velocity) => {
+          dragging = false;
+          releaseVelocity = velocity;
           schedule();
         },
       })
     : undefined;
+  if (indicator) selectionPaint.add(indicator);
   observeSizes();
   measure();
 
   return () => {
     changes.disconnect();
+    material?.select(null);
     resize?.disconnect();
     detachDrag?.();
-    delete indicator.dataset.dragging;
+    if (indicator) {
+      selectionPaint.delete(indicator);
+      delete indicator.dataset.dragging;
+      if (options.draggable) setSelectionRebound(indicator);
+    }
     ownerView.cancelAnimationFrame(measureFrame);
     ownerView.cancelAnimationFrame(readyFrame);
   };

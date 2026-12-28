@@ -15,6 +15,7 @@
     --neoverse-motion-state-easing: var(--neoverse-motion-easing-standard);
     --neoverse-motion-spatial-duration: var(--neoverse-motion-duration-expressive);
     --neoverse-motion-spatial-easing: var(--neoverse-motion-easing-emphasized);
+    --neoverse-motion-selection-duration: calc(var(--neoverse-motion-spatial-duration) * 1.1);
     --neoverse-motion-shape-duration: var(--neoverse-motion-duration-standard);
     --neoverse-motion-shape-easing: var(--neoverse-motion-easing-emphasized);
     --neoverse-motion-shape-transition: border-radius var(--neoverse-motion-shape-duration)
@@ -46,6 +47,7 @@
       --neoverse-motion-feedback-duration: 1ms;
       --neoverse-motion-state-duration: 1ms;
       --neoverse-motion-spatial-duration: 1ms;
+      --neoverse-motion-selection-duration: 1ms;
       --neoverse-motion-shape-duration: 1ms;
       --neoverse-motion-enter-duration: 1ms;
       --neoverse-motion-exit-duration: 1ms;
@@ -84,6 +86,13 @@
     .nv-scroll-smooth {
       scroll-behavior: smooth;
     }
+  }
+
+  /* Firefox drops display from keyframes. Keep the grid local to the
+     animated viewport and restore its normal layout when the lock ends. */
+  :where([data-neoverse-size-motion-label='flow']) {
+    --nv-flow-display: initial;
+    display: var(--nv-flow-display, revert-layer);
   }
 
   /* Shared blink for every mirrored caret: short soft ramps keep it calm while
@@ -251,8 +260,7 @@
     pointer-events: none;
   }
 
-  .nv-enter-from,
-  .nv-leave-to {
+  :is(.nv-enter-from, .nv-leave-to):where(:not([data-neoverse-motion-content])) {
     opacity: 0;
     translate: var(--neoverse-motion-from-translate, 0 0);
     scale: var(--neoverse-motion-from-scale, 1);
@@ -269,13 +277,9 @@
       scale var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing);
   }
 
-  /* Mount-time entrance. The animation plays the moment the element is first
-     rendered, so components that conditionally render their own content stay
-     animated with zero JavaScript and zero framework coupling. The `from`
-     frame reads the same preset variables as the transition engine, so
-     data-neoverse-motion picks the choreography and exits (when the consumer
-     wraps the element in a Transition) return along the same path. */
-  .nv-appear {
+  /* Keyframe adapters start at mount, with the same preset variables as
+     Vue transitions. Foreground-only branches leave the surface alone. */
+  .nv-appear:where(:not([data-neoverse-motion-content])) {
     animation: nv-appear var(--neoverse-motion-enter-duration) var(--neoverse-motion-enter-easing)
       var(--neoverse-motion-enter-delay) both;
   }
@@ -296,7 +300,7 @@
      when both classes are present. */
   .nv-vanish {
     animation: nv-vanish var(--neoverse-motion-exit-duration) var(--neoverse-motion-exit-easing)
-      both;
+      var(--neoverse-motion-exit-delay) both;
     pointer-events: none;
   }
 
@@ -432,12 +436,15 @@
       transition-duration: 1ms;
     }
 
-    .nv-appear {
-      animation-duration: 1ms;
+    .nv-enter-active,
+    .nv-leave-active {
+      transition-delay: 0ms;
     }
 
+    .nv-appear,
     .nv-vanish {
       animation-duration: 1ms;
+      animation-delay: 0ms;
     }
   }
 }
@@ -584,15 +591,4 @@
   syntax: '<color>';
   inherits: true;
   initial-value: transparent;
-}
-
-:root[data-neoverse-theme-transitioning] {
-  transition-property:
-    --neoverse-color-surface-canvas, --neoverse-color-text-primary, --neoverse-color-text-secondary,
-    --neoverse-color-text-muted, --neoverse-color-text-disabled, --neoverse-color-text-inverse,
-    --neoverse-color-text-on-accent, --neoverse-color-accent-primary,
-    --neoverse-color-accent-tertiary;
-  transition-duration: var(--neoverse-motion-theme-fallback-duration);
-  transition-timing-function: var(--neoverse-motion-theme-easing);
-  transition-delay: 0ms;
 }

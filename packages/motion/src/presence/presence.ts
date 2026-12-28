@@ -58,6 +58,9 @@ export const presenceDataAttribute = 'data-neoverse-motion';
 /** Attribute pointing the growth origin at the edge that launched the element. */
 export const presenceOriginAttribute = 'data-neoverse-motion-origin';
 
+/** Keep the surface opaque and animate only marked foreground descendants. */
+export const presenceContentAttribute = 'data-neoverse-motion-content';
+
 /** Class names applied by the presence engine; adapters never invent their own. */
 export const presenceClassNames = {
   enterFrom: 'nv-enter-from',
@@ -112,23 +115,40 @@ export const presenceAppearClassName = 'nv-appear';
  */
 export const presenceVanishClassName = 'nv-vanish';
 
+export interface PresenceExitOptions {
+  /** Maximum exit wait in milliseconds. Defaults to the longest applied exit plus grace. */
+  failsafeMs?: number | undefined;
+}
+
 /**
- * Observe the registered exits after the vanish class has been committed.
- * Missing or already finished animations complete immediately. The returned
- * cleanup, when present, stops observing without changing the animation.
+ * Retire the branch after the vanish class commits. Missing animations, hidden
+ * documents and reduced motion settle immediately. Dispose on interruption to
+ * restore interaction without letting a stale finished promise retire a new run.
  */
 export function observePresenceExit(
   element: Element | null,
   onExit: () => void,
+  { failsafeMs }: PresenceExitOptions = {},
 ): (() => void) | undefined {
-  // getAnimations resolves the applied CSS, including scoped timing, without
-  // mistaking a declaration with missing keyframes for a registered animation.
+  if (!element || element.ownerDocument.hidden || failsafeMs === 0) {
+    onExit();
+    return;
+  }
+  const document = element.ownerDocument;
+  const reduced = document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
+  if (reduced?.matches) {
+    onExit();
+    return;
+  }
+
+  // Ignore unrelated and descendant animations, including indefinite spinners.
   const pending = element
-    ?.getAnimations?.()
+    .getAnimations?.()
     .filter(
       (animation) =>
         'animationName' in animation &&
-        animation.animationName === presenceVanishClassName &&
+        (animation.animationName === presenceVanishClassName ||
+          animation.animationName === 'nv-content-vanish') &&
         animation.playState !== 'idle' &&
         animation.playState !== 'finished',
     );
@@ -137,42 +157,58 @@ export function observePresenceExit(
     return;
   }
 
-  let remaining = pending.length;
-  const settled = new Set<Animation>();
+  const inert = element.hasAttribute('inert');
+  if (!inert) element.setAttribute('inert', '');
+  const remaining = new Set(pending);
+  let disposed = false;
+  function dispose(): void {
+    if (disposed) return;
+    disposed = true;
+    clearTimeout(timeout);
+    document.removeEventListener('visibilitychange', finish);
+    reduced?.removeEventListener('change', finish);
+    for (const animation of remaining) {
+      animation.removeEventListener('finish', onSettlement);
+      animation.removeEventListener('cancel', onSettlement);
+    }
+    remaining.clear();
+    if (!inert) element?.removeAttribute('inert');
+  }
+  function finish(): void {
+    if (disposed) return;
+    dispose();
+    onExit();
+  }
   function settle(animation: Animation): void {
-    if (settled.has(animation)) return;
-    settled.add(animation);
-    animation.removeEventListener('finish', onFinish);
-    animation.removeEventListener('cancel', onCancel);
-    if (--remaining === 0) onExit();
+    if (!remaining.delete(animation)) return;
+    animation.removeEventListener('finish', onSettlement);
+    animation.removeEventListener('cancel', onSettlement);
+    if (remaining.size === 0) finish();
   }
-  function onFinish(event: Event): void {
-    settle(event.currentTarget as Animation);
-  }
-  function onCancel(event: Event): void {
+  function onSettlement(event: Event): void {
     settle(event.currentTarget as Animation);
   }
 
+  let duration = 0;
   for (const animation of pending) {
-    animation.addEventListener('finish', onFinish);
-    animation.addEventListener('cancel', onCancel);
-    // WebKit can omit the cancel event for CSS animations; the finished promise
-    // rejects on cancellation and settles the same way.
-    // Test doubles omit the promise; real DOM animations always provide it.
-    const finishedPromise = (animation as Partial<Animation>).finished;
-    if (finishedPromise !== undefined) {
-      void finishedPromise.then(
-        () => settle(animation),
-        () => settle(animation),
-      );
+    animation.addEventListener('finish', onSettlement);
+    animation.addEventListener('cancel', onSettlement);
+    // WebKit can omit the cancel event; finished rejects on cancellation.
+    void animation.finished?.then(
+      () => settle(animation),
+      () => settle(animation),
+    );
+    if (failsafeMs === undefined) {
+      const end = animation.effect?.getComputedTiming().endTime;
+      if (typeof end === 'number' && Number.isFinite(end)) {
+        duration = Math.max(duration, end / Math.abs(animation.playbackRate || 1));
+      }
     }
   }
-  return () => {
-    for (const animation of pending) {
-      animation.removeEventListener('finish', onFinish);
-      animation.removeEventListener('cancel', onCancel);
-    }
-  };
+  document.addEventListener('visibilitychange', finish);
+  reduced?.addEventListener('change', finish);
+  const timeout = setTimeout(finish, failsafeMs ?? duration + 100);
+  return dispose;
 }
 
 /**

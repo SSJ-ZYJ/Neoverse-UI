@@ -25,6 +25,7 @@ import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId } from 'vue';
 import type { DatePickerProps } from '../../types';
 import DatePickerChoices from './DatePickerChoices.vue';
+import DatePickerGrid from './DatePickerGrid.vue';
 import DatePickerPeriod from './DatePickerPeriod.vue';
 import { resolveAriaInvalid } from './form-control';
 import { useFormOverlayPortal } from './form-overlay-portal';
@@ -68,10 +69,17 @@ const popoverSurfaceClass = getSurfaceClass('auto', 'overlay');
 
 const blocked = computed(() => props.disabled || props.readonly);
 const ariaInvalid = computed(() => resolveAriaInvalid(attrs['aria-invalid'], props.validation));
-const forwardedAttrs = computed(() => {
-  const { class: _class, style: _style, id: _id, ...rest } = attrs;
+function forwardedAttrs() {
+  const {
+    class: _class,
+    style: _style,
+    'data-neoverse-material': _material,
+    'data-neoverse-glass-edge-pass': _edgePass,
+    ...rest
+  } = attrs;
+  if (props.readonly) rest['aria-disabled'] = true;
   return rest;
-});
+}
 
 const todayParts = () => partsFromDate(new Date());
 const selectedParts = computed(() => parseIso(props.modelValue));
@@ -192,7 +200,7 @@ function clearTriggerFocusOrigin(event: FocusEvent) {
 }
 
 function openCalendar() {
-  if (props.disabled || open.value) return;
+  if (blocked.value || open.value) return;
   const base = clampCalendarDate(selectedParts.value ?? todayParts(), props.min, props.max);
   view.value = { year: base.year, month: base.month };
   activeIso.value = toIso(base);
@@ -222,7 +230,10 @@ function select(iso: string) {
 
 function setView(parts: CalendarDateParts, focus = true) {
   parts = clampCalendarDate(parts, props.min, props.max);
-  view.value = { year: parts.year, month: parts.month };
+  if (view.value.year !== parts.year || view.value.month !== parts.month) {
+    if (part.value === null) stopDepthTransition(depthLayer.value);
+    view.value = { year: parts.year, month: parts.month };
+  }
   activeIso.value = toIso(parts);
   if (focus) focusDay(activeIso.value);
 }
@@ -276,9 +287,11 @@ function onGridKeydown(event: KeyboardEvent) {
 }
 
 function changeMonth(delta: number) {
-  part.value = null;
+  const journey = part.value ? captureDepthTransition(viewRef.value, depthLayer.value) : undefined;
   const first = new Date(view.value.year, view.value.month + delta, 1);
   setView(partsFromDate(first));
+  part.value = null;
+  playJourney(journey);
 }
 
 const choices = computed(() => ({
@@ -338,10 +351,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="ui-date-picker">
+  <div
+    class="ui-date-picker"
+    :data-neoverse-material="attrs['data-neoverse-material']"
+    :data-neoverse-glass-edge-pass="attrs['data-neoverse-glass-edge-pass']"
+  >
     <button
       ref="fieldRef"
-      v-bind="forwardedAttrs"
+      v-bind="forwardedAttrs()"
+      :id="props.id"
       class="ui-input ui-date-picker__field"
       data-neoverse-size-motion
       :class="fieldSurfaceClass"
@@ -409,43 +427,18 @@ onBeforeUnmount(() => {
                 v-bind="choices[part]"
                 @choice="choosePart"
               />
-              <table v-else class="ui-date-picker__grid" @keydown="onGridKeydown">
-                <thead>
-                  <tr>
-                    <th
-                      v-for="(label, index) in weekdayLabels"
-                      :key="`${label}-${index}`"
-                      class="ui-date-picker__weekday"
-                      scope="col"
-                    >
-                      {{ label }}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="week in 6" :key="cells[(week - 1) * 7]?.iso ?? week">
-                    <td v-for="cell in cells.slice((week - 1) * 7, week * 7)" :key="cell.iso">
-                      <button
-                        :id="`${dialogId}-day-${cell.iso}`"
-                        class="ui-date-picker__day"
-                        type="button"
-                        :tabindex="cell.iso === activeIso ? 0 : -1"
-                        :aria-label="cell.label"
-                        :aria-pressed="cell.selected"
-                        :aria-current="cell.today ? 'date' : undefined"
-                        :data-outside="cell.outside ? '' : undefined"
-                        :data-today="cell.today ? '' : undefined"
-                        :data-selected="cell.selected ? '' : undefined"
-                        :disabled="cell.disabled"
-                        @click="select(cell.iso)"
-                        @focus="activeIso = cell.iso"
-                      >
-                        {{ cell.day }}
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <DatePickerGrid
+                v-else
+                :dialog-id="dialogId"
+                :active-iso="activeIso"
+                :open="open"
+                :month-index="view.year * 12 + view.month"
+                :weekday-labels="weekdayLabels"
+                :cells="cells"
+                @grid-keydown="onGridKeydown"
+                @select="select"
+                @focus-day="activeIso = $event"
+              />
             </div>
             <div ref="depthLayer" class="ui-date-picker__depth-layer" aria-hidden="true" />
           </div>

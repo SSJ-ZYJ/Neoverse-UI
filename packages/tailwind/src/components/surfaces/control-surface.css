@@ -17,6 +17,15 @@
         var(--neoverse-motion-spatial-easing);
       transition: var(--neoverse-control-surface-scale-transition);
     }
+
+    .ui-control-surface__group--primary:has(> .ui-navigation-item) {
+      transition: gap var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing);
+    }
+
+    .ui-control-surface__group--trailing .ui-segmented-control__label {
+      transition: font-size var(--neoverse-motion-spatial-duration)
+        var(--neoverse-motion-spatial-easing);
+    }
   }
 
   .ui-control-surface[data-surface='none'] {
@@ -109,7 +118,7 @@
 
   .ui-control-surface__indicator[data-ready='true'] {
     transition: transform var(--neoverse-control-surface-indicator-duration)
-      var(--neoverse-control-surface-indicator-easing);
+      var(--neoverse-selection-travel-easing, var(--neoverse-control-surface-indicator-easing));
   }
 
   .ui-control-surface__indicator[data-dragging] {
@@ -254,7 +263,7 @@
     }
 
     .ui-control-surface.material-recipe-auto > .ui-control-surface__group--trailing {
-      --neoverse-control-surface-trailing-background: var(--neoverse-material-solid-group);
+      --neoverse-control-surface-trailing-background: var(--neoverse-control-group-fill);
       --neoverse-control-surface-trailing-shadow: none;
     }
   }
@@ -268,7 +277,7 @@
     .ui-control-surface:is(.material-recipe-frosted-group, .material-recipe-frosted-panel)
       > .ui-control-surface__group--trailing {
       --neoverse-control-surface-trailing-background: var(
-        --neoverse-material-frosted-group-nested-fill
+        --neoverse-control-frosted-group-nested-fill
       );
       --neoverse-control-surface-trailing-shadow: none;
     }

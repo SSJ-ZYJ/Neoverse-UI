@@ -178,15 +178,15 @@ export const foundationsModuleCopy = {
   motion: {
     primitive: {
       description: localized(
-        'Base values define fast, standard, and expressive durations; linear, standard, emphasized, and accelerate easings; plus the shared travel distances.',
-        '基础值定义 fast、standard、expressive 时长，linear、standard、emphasized、accelerate 缓动，以及共享行程距离。',
+        'Compare durations, easing curves and travel distances on the same track.',
+        '在相同的轨道上对比时长、缓动曲线和移动距离。',
       ),
     },
     presence: {
-      label: localized('Presence presets', '出场入场预设'),
+      label: localized('Presence presets', '进出场预设'),
       description: localized(
-        'One enter/exit contract for the whole library: pick a preset, and elements arrive and leave along the same path. Blur, tilt, and spring presets extend the base set, and every preset has a declared fallback you can switch to below.',
-        '全库唯一的出场入场契约：选择一个预设，元素沿同一路径出现与离开。模糊、倾斜与弹簧预设扩展了基础集合，每个预设都有可直接切换的回退档位。',
+        'Show or hide the examples together, or replay an individual entrance.',
+        '同时显示或隐藏所有示例，也可单独重播某个入场动效。',
       ),
       replay: localized('Replay', '重播'),
       visible: localized('Show', '显示'),
@@ -201,10 +201,10 @@ export const foundationsModuleCopy = {
       fallbackLabel: localized('Fallback profile', '回退档位'),
       fallbackFull: localized('Full motion', '完整动效'),
       fallbackNoFilter: localized('No filter', '无滤镜'),
-      fallbackFadeOnly: localized('Fade only', '仅淡入'),
+      fallbackFadeOnly: localized('Fade only', '仅淡入淡出'),
       fallbackHint: localized(
-        'Switching the profile replays the entrance. No filter drops the blur pass and keeps the arrival through scale; Fade only reproduces an engine without individual transform properties.',
-        '切换档位会重播入场。无滤镜跳过模糊通道，改由缩放完成入场；仅淡入复现不具备独立变换属性的引擎。',
+        'Replay without blur or limit the transition to opacity changes.',
+        '重播时可移除模糊效果，或只改变透明度。',
       ),
     },
     disclosure: {
@@ -216,8 +216,8 @@ export const foundationsModuleCopy = {
       expand: localized('Expand list', '展开列表'),
       collapse: localized('Collapse list', '收起列表'),
       hint: localized(
-        'The Design Lab uses this primitive for the Explorer specimen leaves. The list stays mounted, so reversing the toggle never remounts its links.',
-        '设计实验室用它播放资源浏览中的示例叶子。列表保持挂载，因此反向切换不会重建其中的链接。',
+        'The Explorer keeps its links mounted. Reverse the animation to continue from the current height.',
+        '资源浏览器中的链接始终保持挂载。中途反向切换时，动画会从当前高度继续。',
       ),
       items: {
         overview: localized('Overview', '总览'),
@@ -228,8 +228,8 @@ export const foundationsModuleCopy = {
     page: {
       label: localized('Page transitions', '页面切换'),
       description: localized(
-        'Standard page-change choreography driven by View Transitions with scoped region snapshots and directional motion, plus the experimental WebGL particle dissolve.',
-        '由 View Transitions 驱动的标准页面切换编排，支持局部区域快照与方向感知动效，并附带实验性 WebGL 粒子消散。',
+        'Compare page presets, follow a shared element into a detail view, or try a particle dissolve.',
+        '对比页面切换预设，观察共享元素如何进入详情页，或体验粒子消散。',
       ),
       replay: localized('Swap panel', '切换面板'),
       pipeline: localized('Active pipeline', '当前管线'),
@@ -243,10 +243,10 @@ export const foundationsModuleCopy = {
       ),
       pipelineCrossfadeFallback: localized('Crossfade fallback', '淡入淡出回退'),
       pipelineLabel: {
-        auto: localized('Auto (capture → dust → crossfade)', '自动（捕获 → 尘埃 → 淡入淡出）'),
-        capture: localized('Forced HTML capture', '强制 HTML 捕获'),
-        synthetic: localized('Forced synthetic dust', '强制合成尘埃'),
-        crossfade: localized('Forced crossfade', '强制淡入淡出'),
+        auto: localized('Auto', '自动'),
+        capture: localized('Capture', '捕获'),
+        synthetic: localized('Synthetic', '合成'),
+        crossfade: localized('Crossfade', '淡入淡出'),
       },
       panelAlpha: localized('Panel Alpha', '面板 Alpha'),
       panelBeta: localized('Panel Beta', '面板 Beta'),

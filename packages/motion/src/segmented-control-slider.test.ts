@@ -159,6 +159,37 @@ describe('attachSegmentedControlSlider', () => {
     detach();
   });
 
+  for (const kind of ['theme-reveal', 'material-fade']) {
+    test(`${kind} keeps the pressed destination through capture and delayed radio commit`, async () => {
+      const { win, track, slider, buttons } = createTrack([
+        { width: 32, left: 0, height: 32 },
+        { width: 32, left: 35, height: 32 },
+      ]);
+      const detach = attachSegmentedControlSlider(track);
+      const root = win.document.documentElement;
+      const offset = () => slider.style.getPropertyValue('--segment-active-offset');
+      const frame = () =>
+        new Promise<void>((resolve) => win.requestAnimationFrame(() => resolve()));
+      const pointer = { isPrimary: true, button: 0, pointerId: 1, bubbles: true };
+      buttons[1]?.dispatchEvent(new win.PointerEvent('pointerdown', pointer));
+      await frame();
+      expect(offset()).toBe('35px');
+      win.dispatchEvent(new win.PointerEvent('pointerup', pointer));
+      root.setAttribute('data-neoverse-appearance-motion', kind);
+      root.setAttribute('data-neoverse-theme-view-transitioning', '');
+      await frame();
+      expect(offset()).toBe('35px');
+      root.removeAttribute('data-neoverse-theme-view-transitioning');
+      await Promise.resolve();
+      expect(offset()).toBe('35px');
+      buttons[0]?.setAttribute('aria-checked', 'false');
+      buttons[1]?.setAttribute('aria-checked', 'true');
+      await frame();
+      expect(offset()).toBe('35px');
+      expect(slider.hasAttribute('data-pressed')).toBe(false);
+      detach();
+    });
+  }
   test('commits the destination immediately while an appearance snapshot is active', async () => {
     const { win, track, slider, buttons } = createTrack([
       { width: 32, left: 0, height: 32 },

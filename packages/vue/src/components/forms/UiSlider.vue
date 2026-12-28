@@ -80,9 +80,6 @@ const fillWidth = computed(() =>
     ? percent(rangeValues.value[1]) - percent(rangeValues.value[0])
     : percent(singleValue.value),
 );
-const displayValue = computed(() =>
-  isRange.value ? `${rangeValues.value[0]} – ${rangeValues.value[1]}` : String(singleValue.value),
-);
 const ticks = computed(() => {
   if (!props.showTicks || stepSize.value === 'any') return [];
   const intervals = Math.floor((upperBound.value - lowerBound.value) / stepSize.value);
@@ -147,7 +144,11 @@ function onKeyDown(event: KeyboardEvent) {
   >
     <div v-if="props.label || props.showValue" class="ui-slider__header">
       <span v-if="props.label" class="ui-slider__label">{{ props.label }}</span>
-      <span v-if="props.showValue" class="ui-slider__readout">{{ displayValue }}</span>
+      <!-- Patch a text node while dragging instead of replacing the span's children. -->
+      <span v-if="props.showValue" class="ui-slider__readout">
+        <template v-if="isRange">{{ rangeValues[0] }} – {{ rangeValues[1] }}</template>
+        <template v-else>{{ singleValue }}</template>
+      </span>
     </div>
 
     <div class="ui-slider__body">

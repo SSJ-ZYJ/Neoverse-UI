@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-D9130B74",
+  "kind": "enhancement",
+  "target": "UiDialog",
+  "summary": "为标题行提供不占用底部操作栏的关闭操作位置",
+  "expected": "支持可访问的标题尾部操作，标题与操作共同参与布局，关闭行为沿用对话框受控状态。",
+  "acceptanceCriteria": [
+    "长标题、窄屏和放大文字下操作不挡标题，正文滚动时关闭按钮始终可见，无空 footer 留白。",
+    "按键与指针均可关闭且焦点回到触发器；未配置时不增加关闭入口，不影响既有 footer。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/activity/ActivityCenterView.vue",
+      "framework": "vue",
+      "scenario": "第 156–169 行把扫码关闭按钮放入 footer，再由 activity-center.css:20–28 绝对定位到标题右侧并给 header 手工留白。UiDialog.vue 只提供正文与 footer 插槽，标题为固定结构。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:15.208Z",
+  "updatedAt": "2026-12-27T08:08:41.714Z",
+  "resolution": "UiDialog closeLabel opts into a localized title action outside the scrolling body. Existing footer and dismissal semantics remain unchanged. Browser checks: tests/e2e/overlays/overlays.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: ActivityCenterView.vue replaced the scanner footer with the title action. activities.spec.ts checked dismissal and focus return."
+}

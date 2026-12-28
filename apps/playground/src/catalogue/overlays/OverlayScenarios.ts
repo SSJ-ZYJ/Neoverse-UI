@@ -53,6 +53,12 @@ const copy = {
   ),
   deleteAction: localized('Delete snapshot', '确认删除'),
   openScrollDialog: localized('Long notes modal (lg)', '长文本弹窗 (lg)'),
+  openDetailsDialog: localized('Release details', '发布详情'),
+  closeDetailsDialog: localized('Close details', '关闭详情'),
+  detailsDialogTitle: localized(
+    'Release checklist for the shared workspace and all connected projects',
+    '共享工作区及所有关联项目的发布前检查清单与注意事项',
+  ),
   scrollDialogTitle: localized('Release checklist', '发布清单详情'),
   scrollDialogDesc: localized(
     'Header and action footer stay pinned while body scrolls.',
@@ -210,13 +216,14 @@ export const OverlayScenarios = defineComponent(
   { props: ['locale'] },
 );
 
-/** A single modal host cycling across confirm, form, alert and scrollable scenarios */
+/** Preview controlled dialogs with footer actions or a title-row close button */
 export const DialogPreview = defineComponent(
   (props: { locale: Locale }) => {
     const open = ref(false);
     const motionSource = ref<HTMLElement | null>(null);
-    const mode = ref<'confirm' | 'form' | 'destructive' | 'scrollable'>('confirm');
+    const mode = ref<'confirm' | 'form' | 'destructive' | 'scrollable' | 'details'>('confirm');
     const workspaceName = ref('Aurora Glass');
+    const workspaceOpen = ref(false);
     const close = () => {
       open.value = false;
     };
@@ -230,6 +237,7 @@ export const DialogPreview = defineComponent(
       const isAlert = mode.value === 'destructive';
       const isForm = mode.value === 'form';
       const isScrollable = mode.value === 'scrollable';
+      const isDetails = mode.value === 'details';
       const size: DialogSize = isAlert ? 'sm' : isScrollable ? 'lg' : 'md';
       const role: DialogRole = isAlert ? 'alertdialog' : 'dialog';
       const title = isForm
@@ -238,7 +246,7 @@ export const DialogPreview = defineComponent(
           ? localize(copy.alertDialogTitle, locale)
           : isScrollable
             ? localize(copy.scrollDialogTitle, locale)
-            : localize(copy.dialogTitle, locale);
+            : localize(isDetails ? copy.detailsDialogTitle : copy.dialogTitle, locale);
       const description = isForm
         ? localize(copy.formDialogDesc, locale)
         : isAlert
@@ -252,7 +260,7 @@ export const DialogPreview = defineComponent(
             'div',
             {
               class:
-                'mx-auto grid w-fit max-w-full auto-rows-fr grid-cols-1 gap-2 @xs:grid-cols-2 @3xl:grid-cols-4',
+                'mx-auto grid w-fit max-w-full auto-rows-fr grid-cols-1 gap-2 @md:grid-cols-2 @3xl:grid-cols-4',
             },
             [
               h(
@@ -294,6 +302,16 @@ export const DialogPreview = defineComponent(
                 },
                 () => localize(copy.openScrollDialog, locale),
               ),
+              h(
+                UiButton,
+                {
+                  variant: 'ghost',
+                  stretch: true,
+                  'data-dialog-open-details': '',
+                  onClick: (event: MouseEvent) => launch('details', event),
+                },
+                () => localize(copy.openDetailsDialog, locale),
+              ),
             ],
           ),
         ]),
@@ -304,6 +322,7 @@ export const DialogPreview = defineComponent(
             motionSource: motionSource.value,
             title,
             ...(description ? { description } : {}),
+            ...(isDetails ? { closeLabel: localize(copy.closeDetailsDialog, locale) } : {}),
             size,
             role,
             closeOnBackdrop: isForm || isScrollable,
@@ -323,38 +342,67 @@ export const DialogPreview = defineComponent(
                   }),
                 );
               }
-              if (isScrollable) {
-                return h(
-                  'div',
-                  { class: 'grid gap-3' },
-                  Array.from({ length: 12 }, (_, index) =>
-                    h(
-                      'p',
-                      { key: index, class: 'm-0 text-secondary' },
-                      `${index + 1}. ${localize(copy.dialogBody, locale)} — ${workspaceName.value}`,
-                    ),
+              if (isScrollable || isDetails) {
+                const rows = Array.from({ length: isDetails ? 40 : 12 }, (_, index) =>
+                  h(
+                    'p',
+                    { key: index, class: 'm-0 text-secondary' },
+                    `${index + 1}. ${localize(copy.dialogBody, locale)} — ${workspaceName.value}`,
                   ),
                 );
+                if (isDetails) {
+                  rows.unshift(
+                    h(
+                      UiButton,
+                      {
+                        'data-dialog-workspace': '',
+                        onClick: () => {
+                          workspaceOpen.value = true;
+                        },
+                      },
+                      () => localize(copy.workspaceName, locale),
+                    ),
+                  );
+                }
+                return h('div', { class: 'grid gap-3' }, rows);
               }
               return h('p', { class: 'm-0' }, localize(copy.dialogBody, locale));
             },
-            footer: () => [
-              h(UiButton, { variant: 'ghost', onClick: close }, () =>
-                localize(copy.cancel, locale),
-              ),
-              h(
-                UiButton,
-                {
-                  variant: isAlert ? 'danger' : 'primary',
-                  'data-dialog-confirm': '',
-                  onClick: close,
-                },
-                () =>
-                  isAlert ? localize(copy.deleteAction, locale) : localize(copy.confirm, locale),
-              ),
-            ],
+            footer: isDetails
+              ? undefined
+              : () => [
+                  h(UiButton, { variant: 'ghost', onClick: close }, () =>
+                    localize(copy.cancel, locale),
+                  ),
+                  h(
+                    UiButton,
+                    {
+                      variant: isAlert ? 'danger' : 'primary',
+                      'data-dialog-confirm': '',
+                      onClick: close,
+                    },
+                    () => localize(isAlert ? copy.deleteAction : copy.confirm, locale),
+                  ),
+                ],
           },
         ),
+        isDetails &&
+          h(
+            UiDialog,
+            {
+              open: workspaceOpen.value,
+              title: localize(copy.workspaceName, locale),
+              class: 'workspace-panel',
+              portalClass: 'workspace-motion',
+              motionSource: null,
+              closeLabel: localize(copy.closeDetailsDialog, locale),
+              closeOnBackdrop: true,
+              'onUpdate:open': (value: boolean) => {
+                workspaceOpen.value = value;
+              },
+            },
+            () => workspaceName.value,
+          ),
       ];
     };
   },

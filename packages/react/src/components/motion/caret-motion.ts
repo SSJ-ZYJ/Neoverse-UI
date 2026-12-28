@@ -1,4 +1,4 @@
-import { prefersReducedMotion, syncCaretFlight } from '@neoverse-ui/motion';
+import { syncCaretFlight } from '@neoverse-ui/motion';
 import type * as React from 'react';
 import {
   type RefObject,
@@ -18,79 +18,7 @@ export function finishCaretComposition(setComposing: (active: boolean) => void, 
   });
 }
 
-// The terminal keeps a narrow, fixed-width bar while it glides.
-function caretFrame(glyph: HTMLElement): { left: number; scaleX: number } {
-  const frame = glyph.closest?.<HTMLElement>('.ui-terminal-prompt__caret');
-  if (!frame) return { left: 0, scaleX: 1 };
-  const rect = frame.getBoundingClientRect();
-  const scaleX = frame.offsetWidth > 0 && rect.width > 0 ? rect.width / frame.offsetWidth : 1;
-  return { left: rect.left, scaleX };
-}
-
-const holdTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
-const shortestGlide = 80;
-
 export const useCaretLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-
-function holdBlink(glyph: HTMLElement, duration: number): void {
-  const pending = holdTimers.get(glyph);
-  if (pending !== undefined) clearTimeout(pending);
-  glyph.style.animationName = 'none';
-  holdTimers.set(
-    glyph,
-    setTimeout(() => {
-      glyph.style.animationName = '';
-      holdTimers.delete(glyph);
-    }, duration + 60),
-  );
-}
-
-function glideCap(glyph: HTMLElement): number {
-  const raw = getComputedStyle(glyph)
-    .getPropertyValue('--neoverse-motion-caret-glide-duration')
-    .trim();
-  const parsed = Number.parseFloat(raw);
-  if (!Number.isFinite(parsed) || parsed <= 0) return 320;
-  return raw.endsWith('ms') ? parsed : parsed * 1000;
-}
-
-function applyGlide(glyph: HTMLElement, dx: number): void {
-  const distance = Math.abs(dx);
-  if (distance > 0.5) {
-    const limit = glideCap(glyph);
-    const duration = Math.round(Math.min(limit, Math.max(shortestGlide, distance * 1.8)));
-    glyph.style.transform = `translateX(${dx}px)`;
-    void glyph.offsetWidth;
-    glyph.style.transition = '';
-    glyph.style.transitionDuration = `${duration}ms`;
-    holdBlink(glyph, duration);
-    glyph.style.transform = '';
-  } else {
-    glyph.style.transition = '';
-    glyph.style.transitionDuration = '';
-    glyph.style.transform = '';
-  }
-}
-
-export function slideCaret(
-  glyph: HTMLElement | null | undefined,
-  previousLeft: number | null,
-  scrolled: boolean,
-): number | null {
-  if (!glyph) return null;
-  const origin = caretFrame(glyph);
-  const renderedLeft = (glyph.getBoundingClientRect().left - origin.left) / origin.scaleX;
-  glyph.style.transition = 'none';
-  glyph.style.transform = 'none';
-  glyph.style.width = '';
-  const left = (glyph.getBoundingClientRect().left - origin.left) / origin.scaleX;
-  const activeOffset = renderedLeft - left;
-  const visualPrevious = previousLeft === null ? null : previousLeft + activeOffset;
-  const dx =
-    visualPrevious === null || scrolled || prefersReducedMotion() ? 0 : visualPrevious - left;
-  applyGlide(glyph, dx);
-  return left;
-}
 
 /**
  * Sync the mirrored caret whenever the active text box's native selection or
@@ -144,7 +72,6 @@ export function useCaretMotion(
   scrollLeft: number,
   text: string,
   onSync: () => void,
-  mode: 'form' | 'terminal' = 'form',
   scrollTop = 0,
   width = 0,
 ) {
@@ -178,7 +105,6 @@ export function useCaretMotion(
       },
     );
   }, [focused, control]);
-  const left = useRef<number | null>(null);
   const lastScrollLeft = useRef(0);
   const lastScrollTop = useRef(0);
   const lastWidth = useRef(0);
@@ -187,15 +113,11 @@ export function useCaretMotion(
       scrollLeft !== lastScrollLeft.current ||
       scrollTop !== lastScrollTop.current ||
       width !== lastWidth.current;
-    if (mode === 'terminal') {
-      left.current = slideCaret(glyph.current, left.current, reset);
-    } else {
-      syncCaretFlight(glyph.current, text, reset);
-    }
+    syncCaretFlight(glyph.current, text, reset);
     lastScrollLeft.current = scrollLeft;
     lastScrollTop.current = scrollTop;
     lastWidth.current = width;
-  }, [active, mode, prefix, scrollLeft, scrollTop, text, width]);
+  }, [active, prefix, scrollLeft, scrollTop, text, width]);
   return {
     holding,
     hold: (canHold: boolean) => {
@@ -296,7 +218,6 @@ export function useTextareaCaret(
     caret?.scrollLeft ?? 0,
     caret?.text ?? '',
     sync,
-    'form',
     caret?.scrollTop ?? 0,
     caret?.width ?? 0,
   );

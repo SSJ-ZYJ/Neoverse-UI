@@ -23,6 +23,7 @@ import {
   replayPresence,
   startViewTransition,
   syncCaretFlight,
+  syncInputCaret,
 } from './index.js';
 
 test('exposes the canonical Motion durations and easings', () => {
@@ -96,7 +97,8 @@ test('exposes the shared presence contract', () => {
   expect(presenceLayerClassName).toBe('nv-presence');
 });
 
-test('presence exits finish only after all current vanish animations settle', () => {
+test('presence exits finish only after all current vanish animations settle', async () => {
+  const browser = new Window();
   const short = Object.assign(new EventTarget(), {
     animationName: presenceVanishClassName,
     playState: 'running',
@@ -106,15 +108,48 @@ test('presence exits finish only after all current vanish animations settle', ()
     playState: 'running',
   });
   const finished = { animationName: presenceVanishClassName, playState: 'finished' };
-  const element = { getAnimations: () => [short, long, finished] } as unknown as Element;
+  const element = browser.document.createElement('div') as unknown as Element;
+  Object.defineProperty(element, 'getAnimations', { value: () => [short, long, finished] });
   let exits = 0;
   observePresenceExit(element, () => exits++);
 
   short.dispatchEvent(new Event('finish'));
   short.dispatchEvent(new Event('cancel'));
   expect(exits).toBe(0);
+  expect(element.hasAttribute('inert')).toBe(true);
   long.dispatchEvent(new Event('cancel'));
   expect(exits).toBe(1);
+  expect(element.hasAttribute('inert')).toBe(false);
+  await browser.happyDOM.close();
+});
+
+test('presence skips hidden and reduced-motion exits without touching existing inert', async () => {
+  const browser = new Window();
+  const element = browser.document.createElement('div') as unknown as Element;
+  element.setAttribute('inert', '');
+  const exit = Object.assign(new EventTarget(), {
+    animationName: presenceVanishClassName,
+    playState: 'running',
+  });
+  Object.defineProperty(element, 'getAnimations', { value: () => [exit] });
+  let exits = 0;
+  try {
+    const dispose = observePresenceExit(element, () => exits++);
+    dispose?.();
+    expect(element.hasAttribute('inert')).toBe(true);
+    let reduced = true;
+    Object.defineProperty(browser, 'matchMedia', { value: () => ({ matches: reduced }) });
+    observePresenceExit(element, () => exits++);
+    expect(exits).toBe(1);
+    reduced = false;
+    Object.defineProperty(browser.document, 'hidden', { value: true });
+    observePresenceExit(element, () => exits++);
+    expect(exits).toBe(2);
+    exit.dispatchEvent(new Event('finish'));
+    expect(exits).toBe(2);
+  } finally {
+    await browser.happyDOM.close();
+  }
 });
 
 test('exposes the travel distance tokens', () => {
@@ -297,6 +332,73 @@ test('replayPresence does nothing without a browsing context', () => {
   expect(() => replayPresence(element)).not.toThrow();
 });
 
+test('a closed menu reveals at its saved viewport point without mounting another trigger', async () => {
+  const win = new Window();
+  try {
+    const doc = win.document as unknown as Document;
+    const root = doc.documentElement;
+    const menu = doc.createElement('button');
+    doc.body.append(menu);
+    const point = { x: 0, y: 75.625 };
+    menu.remove();
+    let reduced = false;
+    let masks = true;
+    Object.defineProperties(win, {
+      scrollY: { value: 450 },
+      CSS: { value: { registerProperty: () => undefined, supports: () => masks } },
+      matchMedia: { value: () => Object.assign(new win.EventTarget(), { matches: reduced }) },
+    });
+    let modified = false;
+    const added = new win.MutationObserver(() => {
+      modified = true;
+    });
+    added.observe(win.document.body, { childList: true, subtree: true });
+    let captures = 0;
+    (doc as unknown as FakeGlobal).getAnimations = () => [];
+    (doc as unknown as FakeGlobal).startViewTransition = (commit: () => Promise<void>) => {
+      captures++;
+      const finished = commit();
+      return { ready: finished, finished };
+    };
+    const reveal = async (origin: Element | typeof point) => {
+      const snapshots: (string | null)[][] = [];
+      await animateAppearanceChange(
+        () => {
+          snapshots.push([
+            root.getAttribute('data-neoverse-appearance-motion'),
+            root.style.getPropertyValue('--neoverse-appearance-reveal-center'),
+            root.style.getPropertyValue('--neoverse-appearance-reveal-radius'),
+          ]);
+        },
+        { kind: 'theme-reveal', origin, document: doc },
+      );
+      expect(root.style.getPropertyValue('--neoverse-appearance-reveal-center')).toBe('');
+      expect(root.style.getPropertyValue('--neoverse-appearance-reveal-radius')).toBe('');
+      return snapshots;
+    };
+    const radius = Math.ceil(Math.hypot(win.innerWidth, win.innerHeight - point.y));
+    expect(await reveal(point)).toEqual([['theme-reveal', '0px 75.625px', `${radius}px`]]);
+    expect(modified).toBe(false);
+    expect(added.takeRecords()).toEqual([]);
+    added.disconnect();
+    const fade = [['theme-fade', '', '']];
+    expect(await reveal(menu)).toEqual(fade);
+    doc.body.append(menu);
+    menu.getBoundingClientRect = () => new win.DOMRect(10, 10, 40, 24);
+    menu.style.visibility = 'hidden';
+    expect(await reveal(menu)).toEqual(fade);
+    expect(await reveal({ x: Number.NaN, y: 1 })).toEqual(fade);
+    masks = false;
+    expect(await reveal(point)).toEqual(fade);
+    const before = captures;
+    reduced = true;
+    expect(await reveal(point)).toEqual([[null, '', '']]);
+    expect(captures).toBe(before);
+  } finally {
+    win.close();
+  }
+});
+
 test('animateAppearanceChange expands from the origin center and cuts out a retargeted segmented control', async () => {
   const win = new Window();
   try {
@@ -443,6 +545,80 @@ test('animateAppearanceChange expands from the origin center and cuts out a reta
     expect(doc.querySelector('[data-neoverse-appearance-mirror]')).toBeNull();
     expect(root.style.getPropertyValue('--neoverse-appearance-cutout-mask')).toBe('');
     expect(root.style.getPropertyValue('--neoverse-appearance-reveal-center')).toBe('');
+  } finally {
+    win.close();
+  }
+});
+
+test('number caret keeps a displayed decimal point without changing the submitted value', () => {
+  const win = new Window();
+  try {
+    const doc = win.document as unknown as Document;
+    const input = doc.body.appendChild(doc.createElement('input'));
+    input.type = 'number';
+    input.value = '12';
+    input.focus();
+    const start = syncInputCaret(input);
+    const dot = new win.InputEvent('input', { inputType: 'insertText', data: '.' });
+    const draft = syncInputCaret(input, start, dot as unknown as InputEvent);
+    expect(draft?.text).toBe('12.');
+    expect(draft?.index).toBe(3);
+    expect(input.value).toBe('12');
+    expect(syncInputCaret(input, draft)?.text).toBe('12.');
+    input.value = '13';
+    const step = syncInputCaret(input, draft, new win.Event('input') as unknown as Event);
+    expect(step?.text).toBe('13');
+    expect(step?.index).toBe(2);
+  } finally {
+    win.close();
+  }
+});
+
+test('email caret handles repeated letters, forward delete and a canceled navigation key', () => {
+  const win = new Window();
+  try {
+    const doc = win.document as unknown as Document;
+    const input = doc.body.appendChild(doc.createElement('input'));
+    input.type = 'email';
+    input.value = 'aaa@example.org';
+    input.focus();
+    const home = new win.KeyboardEvent('keydown', { key: 'Home' });
+    syncInputCaret(input, null, home as unknown as KeyboardEvent);
+    expect(syncInputCaret(input)?.index).toBe(0);
+    const move = new win.KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
+    syncInputCaret(input, null, move as unknown as KeyboardEvent);
+    expect(syncInputCaret(input)?.index).toBe(1);
+    syncInputCaret(input, null, move as unknown as KeyboardEvent);
+    move.preventDefault();
+    expect(syncInputCaret(input)?.index).toBe(1);
+    input.value = 'aaaa@example.org';
+    const insert = new win.InputEvent('input', { inputType: 'insertText', data: 'a' });
+    expect(syncInputCaret(input, null, insert as unknown as InputEvent)?.index).toBe(2);
+    input.value = 'aaa@example.org';
+    const remove = new win.InputEvent('input', { inputType: 'deleteContentForward' });
+    expect(syncInputCaret(input, null, remove as unknown as InputEvent)?.index).toBe(2);
+    expect(input.type).toBe('email');
+  } finally {
+    win.close();
+  }
+});
+
+test('password caret snapshots never retain the native value or an earlier clear prefix', () => {
+  const win = new Window();
+  try {
+    const doc = win.document as unknown as Document;
+    const input = doc.createElement('input');
+    input.value = 'example';
+    input.setSelectionRange(3, 3);
+    const plain = syncInputCaret(input);
+    input.type = 'password';
+    const masked = syncInputCaret(input, plain);
+    expect(masked?.text).toMatch(/^[\u2022\u25cf]{7}$/);
+    expect(masked?.index).toBe(3);
+    expect(JSON.stringify(masked)).not.toContain('example');
+    input.setSelectionRange(1, 4);
+    expect(syncInputCaret(input, masked)).toBeNull();
+    expect(input.value).toBe('example');
   } finally {
     win.close();
   }

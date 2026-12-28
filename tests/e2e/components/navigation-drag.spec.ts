@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test, withPointerDrag } from '../../support/e2e';
+import { expect, sampleControlMotion, test, withPointerDrag } from '../../support/e2e';
+import { expectDragAt, expectSelectionRebound } from '../../support/motion';
 
 type Axis = 'x' | 'y';
 
@@ -52,10 +53,7 @@ async function expectNavigationDrag(
     }
     await drag.start(start);
     await expect(plate).not.toHaveCSS('background-image', rest);
-    await drag.move(held, 5);
-    await expect
-      .poll(async () => Math.abs((await center(plate))[axis] - held[axis]))
-      .toBeLessThanOrEqual(3);
+    await expectDragAt(plate, () => drag.move(held, 5), held[axis], axis);
     await expect(plate).not.toHaveCSS('background-image', rest);
     await expect(destination).not.toHaveAttribute('aria-current');
     expect(page.url()).toBe(url);
@@ -75,7 +73,11 @@ async function expectNavigationDrag(
           : { ...held, x: box.x + box.width + 16 };
       await drag.move(outside);
     }
-    await drag.end();
+    if (axis === 'x' && !cancel) {
+      await expectSelectionRebound(track.locator('.ui-control-surface__indicator'), drag.end);
+    } else {
+      await drag.end();
+    }
   });
 
   if (hasTouch) await expect(plate).toHaveCSS('background-image', rest);
@@ -100,6 +102,7 @@ for (const [adapter, path, selector] of [
     '#dock-component[data-design-lab-region="specimen"] nav',
   ],
   ['React', '/react-fixture?lang=en&material=solid', '[data-parity-dock]'],
+  ['React stacked', '/react-fixture?lang=en&material=solid', '[data-stacked-dock]'],
 ] as const) {
   test(`${adapter} Dock follows a drag and opens the destination on release`, async ({
     page,
@@ -116,8 +119,108 @@ for (const [adapter, path, selector] of [
     await expectNavigationDrag(page, hasTouch, track, plate, track.getByRole('link').nth(1), {
       axis: 'x',
     });
+    if (adapter === 'React stacked') {
+      // Pull past the first item. The resting marker must still commit its final box.
+      const first = track.getByRole('link').first();
+      const start = await center(track.locator('a[aria-current]'));
+      const end = await center(first);
+      await withPointerDrag(page, hasTouch, async (drag) => {
+        await drag.start(start);
+        await drag.move({ x: end.x - 8, y: end.y });
+        await expectSelectionOn(plate, first, 'x');
+        await drag.end();
+      });
+      await expect(first).toHaveAttribute('aria-current', 'page');
+      await expect(track.locator('.ui-control-surface__indicator')).toHaveCSS('transform', 'none');
+      await expectSelectionOn(plate, first, 'x');
+    }
   });
 }
+
+test('stacked Dock stretches the plate farther on a long glide and settles the leading edge first', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/frame?theme=light&material=glass&lang=zh#dock');
+  const dock = page.locator('[data-dock-specimen="stacked"] nav');
+  await page.locator('[data-dock-profile-toggle]').click();
+  const links = dock.getByRole('link');
+  await expect(links).toHaveCount(5);
+  const anchor = dock.locator('.ui-control-surface__indicator');
+  await expect(anchor).toHaveAttribute('data-ready', 'true');
+  await page.evaluate(() => document.fonts.ready);
+  const switchTo = async (target: Locator) => {
+    await expect(anchor).toHaveCSS('transform', 'none');
+    await target.focus();
+    await dock.evaluate((node) =>
+      Promise.allSettled(
+        node.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      ),
+    );
+    const frames = await sampleControlMotion(anchor, () => target.press('Enter'), 'transform');
+    const [start, growing, closing, landing, rest] = frames;
+    if (!start || !growing || !closing || !landing || !rest) throw new Error('Missing Dock flight');
+    expect(frames.every((frame) => frame.visible)).toBe(true);
+    for (const frame of frames) expect(Math.abs(frame.height - rest.height)).toBeLessThan(0.5);
+    const direction = Math.sign(rest.x - start.x);
+    const lead = (frame: typeof rest) => frame.x + (direction * frame.width) / 2;
+    expect(growing.width).toBeGreaterThan(closing.width);
+    expect(landing.width).toBeLessThan(rest.width);
+    expect(Math.abs(lead(landing) - lead(rest))).toBeLessThan(1);
+    expect(Math.abs(rest.x - (await center(target)).x)).toBeLessThan(1);
+    return growing.width / rest.width;
+  };
+  const long = await switchTo(links.last());
+  const short = await switchTo(links.nth(3));
+  expect(short).toBeGreaterThan(1.08);
+  expect(long).toBeGreaterThan(short + 0.2);
+  expect(long).toBeLessThan(1.6);
+});
+
+test('a mouse drag responds to small movements and reverses at the Dock edge @desktop-baseline', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/react-fixture?lang=en&material=solid');
+  const dock = page.locator('[data-parity-dock]');
+  const first = dock.getByRole('link').first();
+  const plate = dock.locator('.ui-dock__selection');
+  await page.evaluate(() => document.fonts.ready);
+  await first.scrollIntoViewIfNeeded();
+  await expectSelectionOn(plate, first, 'x');
+  const start = await center(first);
+  await withPointerDrag(page, false, async (drag) => {
+    await drag.start(start);
+    await drag.move({ ...start, x: start.x + 3 });
+    expect((await center(plate)).x - start.x).toBeGreaterThan(2);
+    await drag.move({ ...start, x: start.x - 18 });
+    const pulled = (await center(plate)).x;
+    expect(start.x - pulled).toBeGreaterThan(0.5);
+    expect(start.x - pulled).toBeLessThan(1.5);
+    await drag.move({ ...start, x: start.x - 15 });
+    expect((await center(plate)).x - pulled).toBeGreaterThan(0.5);
+    await expectDragAt(plate, () => drag.move({ ...start, x: start.x + 8 }), start.x + 8);
+    await drag.end();
+  });
+  await expect(first).toHaveAttribute('aria-current', 'page');
+  await expectSelectionOn(plate, first, 'x');
+});
+
+test('stacked Dock keeps keyboard navigation and a distinct current link when forced colors hide the plate', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/react-fixture?theme=light&material=glass&lang=en');
+  const dock = page.locator('[data-stacked-dock]');
+  const links = dock.getByRole('link');
+  await expect(dock.locator('.ui-dock__selection')).toBeHidden();
+  await expect(links.first()).toHaveCSS('border-top-width', '2px');
+  await links.last().press('Enter');
+  await expect(links.last()).toHaveAttribute('aria-current', 'page');
+  await expect(links.last()).toHaveCSS('outline-style', 'solid');
+  await expect(links.last()).toHaveCSS('border-top-width', '2px');
+  await expect(links.first()).toHaveCSS('border-top-width', '1px');
+});
 
 test('a Dock drag released away from the navigation returns to its current destination', async ({
   page,
@@ -152,6 +255,64 @@ for (const [adapter, path, selector] of [
     '[data-react-adapter="UiSidebar"] .ui-sidebar__nav',
   ],
 ] as const) {
+  test(`${adapter} Sidebar reveals deep links and group changes without moving focus or the page`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(path.replace('?', '?sidebar=audit&'));
+    const track = page.locator(selector);
+    const plate = track.locator('.ui-navigation-selection');
+    const current = track.locator('a[aria-current]');
+    const toggle = track.locator('..').getByRole('button', { expanded: true });
+    await expect(plate).toHaveAttribute('data-ready', 'true');
+    await expect(current).toHaveAttribute('href', /sidebar=audit/);
+    await page.evaluate(() => document.fonts.ready);
+    const visible = async () => {
+      await expectSelectionOn(plate, current, 'y');
+      await expect
+        .poll(() =>
+          track.evaluate((node) => {
+            const bounds = node.getBoundingClientRect();
+            const row = node.querySelector('a[aria-current]')?.getBoundingClientRect();
+            const marker = node.querySelector('.ui-navigation-selection')?.getBoundingClientRect();
+            if (!row || !marker) return Infinity;
+            return Math.max(
+              bounds.top - Math.min(row.top, marker.top),
+              Math.max(row.bottom, marker.bottom) - bounds.bottom,
+            );
+          }),
+        )
+        .toBeLessThanOrEqual(1);
+    };
+    await visible();
+    const start = await track.evaluate((node) => node.scrollTop);
+    expect(start).toBeGreaterThan(0);
+    const scroll = await toggle.evaluate((button) => {
+      button.focus({ preventScroll: true });
+      return window.scrollY;
+    });
+    await track.locator('..').evaluate((sidebar) => {
+      sidebar.style.blockSize = '230px';
+    });
+    await visible();
+    expect(await track.evaluate((node) => node.scrollTop)).toBeGreaterThan(start);
+    for (const link of [track.getByRole('link').first(), track.getByRole('link').last()]) {
+      await link.dispatchEvent('click');
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      await visible();
+      await expect(toggle).toBeFocused();
+    }
+    for (const expanded of [false, true]) {
+      await track.evaluate((node) => {
+        node.scrollTop = 0;
+      });
+      await page.keyboard.press('Enter');
+      await expect(track.locator('..').getByRole('button', { expanded })).toBeFocused();
+      await visible();
+    }
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+  });
+
   test(`${adapter} Sidebar drags between links without crossing into another group`, async ({
     page,
     hasTouch,
@@ -192,35 +353,183 @@ test('Sidebar leaves paint room around a brand avatar and keeps the toggle reach
   }
 });
 
+/** Interrupt the actual slide before a second activation can overtake it. */
+async function holdSelection(plate: Locator, activate: () => Promise<void>, progress: number) {
+  const held = await plate.evaluateHandle((node, progress) => {
+    const state = { ready: false };
+    const hold = new MutationObserver(async () => {
+      const motions = node
+        .getAnimations({ subtree: true })
+        .filter(
+          (motion) =>
+            motion.id === 'selection-glide' ||
+            (motion instanceof CSSTransition && !motion.transitionProperty.endsWith('color')),
+        );
+      if (
+        !motions.some((motion) => motion.id === 'selection-glide' && motion.playState === 'running')
+      )
+        return;
+      hold.disconnect();
+      for (const motion of motions) motion.pause();
+      await Promise.all(motions.map((motion) => motion.ready));
+      for (const motion of motions) {
+        motion.currentTime = Number(motion.effect?.getTiming().duration) * progress;
+      }
+      state.ready = true;
+    });
+    hold.observe(node, { attributes: true, attributeFilter: ['style'] });
+    return { state, hold };
+  }, progress);
+  try {
+    await activate();
+    await expect.poll(() => held.evaluate(({ state }) => state.ready)).toBe(true);
+  } finally {
+    await held.evaluate(({ hold }) => hold.disconnect());
+    await held.dispose();
+  }
+}
+
+test('compact Dock keeps the plate inside both ends during edge pulls and rapid reversals', async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/frame?theme=light&material=glass&lang=zh#dock');
+  const track = page.locator('[data-dock-specimen="compact"] .ui-control-surface__group--primary');
+  const first = track.getByRole('link').first();
+  const last = track.getByRole('link').last();
+  const anchor = track.locator('.ui-control-surface__indicator');
+  const plate = track.locator('.ui-dock__selection');
+  await first.scrollIntoViewIfNeeded();
+  await expect(anchor).toHaveAttribute('data-ready', 'true');
+  await page.evaluate(() => document.fonts.ready);
+  await holdSelection(anchor, () => last.press('Enter'), 0.25);
+  await holdSelection(anchor, () => first.press('Enter'), 0.35);
+  const frames = await sampleControlMotion(
+    anchor,
+    () => last.press('Enter'),
+    'transform',
+    [0, 0.25, 0.5, 0.65, 0.75, 0.85, 0.95, 0.99, 1],
+  );
+  const bounds = await track.boundingBox();
+  if (!bounds) throw new Error('Missing compact Dock track');
+  for (const { x, width } of frames) {
+    expect(x - width / 2).toBeGreaterThanOrEqual(bounds.x - 0.5);
+    expect(x + width / 2).toBeLessThanOrEqual(bounds.x + bounds.width + 0.5);
+  }
+  await expect(anchor).toHaveCSS('transform', 'none');
+  await expectSelectionOn(plate, last, 'x');
+  const start = await center(last);
+  const end = await center(first);
+  await withPointerDrag(page, hasTouch, async (drag) => {
+    await drag.start(start);
+    await drag.move({ ...start, x: start.x + 30 });
+    await expect(anchor).toHaveAttribute('data-dragging', '');
+    expect(Math.abs((await center(plate)).x - start.x)).toBeLessThan(0.5);
+    await drag.move({ ...end, x: end.x - 30 }, 5);
+    await expect.poll(async () => Math.abs((await center(plate)).x - end.x)).toBeLessThan(0.5);
+    await drag.end();
+  });
+  await expect(first).toHaveAttribute('aria-current', 'page');
+  await expectSelectionOn(plate, first, 'x');
+});
+
+test('a reversed selection continues from the visible thumb without flashing the old value', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/react-fixture?lang=en&material=glass&contract-fixtures=1');
+  const group = page.locator('[data-react-adapter="UiSegmentedControl"]');
+  const first = group.getByRole('radio').first();
+  const last = group.getByRole('radio').last();
+  const thumb = group.locator('.ui-segmented-control__slider');
+  await page.evaluate(() => document.fonts.ready);
+  await first.scrollIntoViewIfNeeded();
+  await expect(thumb).toHaveAttribute('data-ready', 'true');
+  await holdSelection(thumb, () => first.press('End'), 0.25);
+  await expect(last).toBeChecked();
+  const current = await center(thumb);
+  expect(current.x).toBeGreaterThan((await center(first)).x + 1);
+  expect(current.x).toBeLessThan((await center(last)).x - 1);
+  const length = await thumb.evaluate((node) => node.getBoundingClientRect().width);
+  const [resumed, next, later] = await expectSelectionRebound(
+    thumb,
+    () => last.press('Home'),
+    'x',
+    'translate',
+  );
+  if (!resumed || !next || !later) throw new Error('Missing frames of the reversed slide');
+  expect(Math.abs(resumed.width - length)).toBeLessThan(1);
+  expect(next.width).toBeGreaterThan(Math.min(resumed.width, later.width) - 0.5);
+  await expect(first).toBeChecked();
+  await expectSelectionOn(thumb, first, 'x');
+});
+
 test('a narrow segmented track keeps translated labels inside their own buttons', async ({
   page,
 }) => {
   await page.goto('/frame?theme=light&lang=en#controls-segmented-control');
   const group = page.locator('#controls-segmented-control .ui-segmented-control').first();
-  await group.evaluate((element) => element.style.setProperty('inline-size', '11rem'));
   const options = group.getByRole('radio');
   await expect(options).toHaveCount(3);
-  // Touch hit targets deliberately extend outside the painted buttons.
-  // Measure the label and button boxes, not scrollWidth (which includes ::before).
   await page.evaluate(() => document.fonts.ready);
-  const fits = await group.evaluate((node) => {
+  await group.evaluate((element) => element.style.setProperty('inline-size', '11rem'));
+  const labels = await group.evaluate(async (node) => {
+    const buttons = Array.from(node.querySelectorAll('[role="radio"]'));
+    const layout = [node, ...buttons].flatMap((element) =>
+      element
+        .getAnimations()
+        .filter(
+          ({ effect }) =>
+            effect instanceof KeyframeEffect &&
+            Number.isFinite(effect.getComputedTiming().endTime) &&
+            effect.getKeyframes().some((frame) => 'width' in frame || 'height' in frame),
+        ),
+    );
+    await Promise.allSettled(layout.map((animation) => animation.finished));
     const track = node.getBoundingClientRect();
     const range = document.createRange();
-    return Array.from(node.querySelectorAll('[role="radio"]')).every((option) => {
+    return buttons.map((option) => {
       const box = option.getBoundingClientRect();
-      range.selectNodeContents(option);
-      const label = range.getBoundingClientRect();
-      return (
-        box.left >= track.left &&
-        box.right <= track.right &&
-        label.left >= box.left &&
-        label.right <= box.right &&
-        label.top >= box.top &&
-        label.bottom <= box.bottom
-      );
+      const text = option.querySelector('.ui-segmented-control__label');
+      if (!text) throw new Error('Missing segmented option label');
+      // Range includes unpainted glyphs when a wide fallback font needs clipping.
+      // Measure the label viewport, not the button's expanded touch target.
+      const viewport = text.getBoundingClientRect();
+      range.selectNodeContents(text);
+      const line = range.getBoundingClientRect();
+      return {
+        name: range.toString(),
+        lines: range.getClientRects().length,
+        insideTrack: box.left >= track.left && box.right <= track.right,
+        insideButton: viewport.left >= box.left && viewport.right <= box.right,
+        verticalFit: line.top >= box.top && line.bottom <= box.bottom,
+        startVisible: line.left >= viewport.left && line.left < viewport.right,
+        endVisible: line.right <= viewport.right,
+        textWidth: line.width,
+        visibleWidth: viewport.width,
+        overflow: getComputedStyle(text).overflowX,
+        padding: Number.parseFloat(getComputedStyle(option).paddingInlineStart),
+        inset: Math.max(viewport.left - box.left, box.right - viewport.right),
+      };
     });
   });
-  expect(fits).toBe(true);
+  for (const label of labels) {
+    expect(label).toMatchObject({
+      lines: 1,
+      insideTrack: true,
+      insideButton: true,
+      verticalFit: true,
+      startVisible: true,
+    });
+    if (label.textWidth <= label.visibleWidth) {
+      expect(label.endVisible, label.name).toBe(true);
+    } else {
+      // A constrained label must use the side padding before clipping.
+      expect(label.inset, label.name).toBeLessThan(label.padding);
+      expect(label.overflow, label.name).toBe('clip');
+    }
+  }
   await options.last().click();
   await expect(options.last()).toBeChecked();
   await expectSelectionOn(group.locator('.ui-segmented-control__slider'), options.last(), 'x');

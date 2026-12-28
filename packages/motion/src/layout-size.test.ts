@@ -73,6 +73,10 @@ class FakeElement {
     }
   }
 
+  getAttribute(name: string): string | null {
+    return this.attributes.get(name) ?? null;
+  }
+
   hasAttribute(name: string): boolean {
     return this.attributes.has(name);
   }
@@ -91,6 +95,9 @@ class FakeElement {
   }
 
   matches(selector: string): boolean {
+    if (selector.startsWith('.')) {
+      return this.attributes.get('class')?.split(' ').includes(selector.slice(1)) ?? false;
+    }
     const match = /^\[([^\]]+)\]$/.exec(selector);
     return Boolean(match?.[1] && this.hasAttribute(match[1]));
   }
@@ -142,6 +149,7 @@ class FakeWindow {
   reducedMotion = false;
   resizeCallback?: ResizeObserverCallback;
   mutationCallback?: MutationCallback;
+  membershipCallback: MutationCallback | undefined;
   readonly observed = new Set<Element>();
   private readonly resizeListeners = new Set<() => void>();
   private readonly mediaListeners = new Set<() => void>();
@@ -162,14 +170,19 @@ class FakeWindow {
   };
 
   readonly MutationObserver = class {
-    constructor(callback: MutationCallback) {
-      currentWindow.mutationCallback = callback;
-    }
-    observe() {
-      // Intentional no-op stub for MutationObserver.
+    constructor(private readonly callback: MutationCallback) {}
+    observe(_element: Element, options: MutationObserverInit) {
+      if (options.childList && !options.attributes) {
+        currentWindow.membershipCallback = this.callback;
+      } else {
+        currentWindow.mutationCallback = this.callback;
+      }
     }
     disconnect() {
-      // Intentional no-op stub for MutationObserver.
+      if (currentWindow.membershipCallback === this.callback) {
+        currentWindow.membershipCallback = undefined;
+      }
+      if (currentWindow.mutationCallback === this.callback) delete currentWindow.mutationCallback;
     }
   };
 
@@ -185,9 +198,15 @@ class FakeWindow {
   }
 
   getComputedStyle(element: FakeElement) {
+    // Until the observer cancels a fill, it reads the displayed frame, not
+    // the new natural size supplied by the next mutation.
+    const animation = element.animations.at(-1);
+    const frame = animation?.canceled === 0 ? animation.keyframes[0] : undefined;
+    const width = frame?.width ?? `${element.offsetWidth}px`;
     return {
-      width: `${element.offsetWidth}px`,
-      height: `${element.offsetHeight}px`,
+      width,
+      inlineSize: width,
+      height: frame?.height ?? `${element.offsetHeight}px`,
       getPropertyValue(name: string) {
         if (name === '--neoverse-motion-spatial-duration') return '420ms';
         if (name === '--neoverse-motion-spatial-easing') return 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -214,6 +233,13 @@ class FakeWindow {
           }) as unknown as ResizeObserverEntry,
       ),
       {} as ResizeObserver,
+    );
+  }
+
+  emitChildren(addedNodes: FakeElement[], removedNodes: FakeElement[] = []) {
+    this.membershipCallback?.(
+      [{ type: 'childList', addedNodes, removedNodes } as unknown as MutationRecord],
+      {} as MutationObserver,
     );
   }
 
@@ -289,6 +315,79 @@ describe('attachLayoutSizeMotion', () => {
     detach();
   });
 
+  test('late cards resize on the first language change without restarting retained cards', () => {
+    const { view, root, card } = setupTree();
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement, {
+      rootAttributesOnly: true,
+      attributes: ['lang'],
+      exclude: '.static',
+    });
+
+    const section = new FakeHTMLElement(320, 320, {}, view);
+    const marker = { 'data-neoverse-size-motion': '' };
+    const late = new FakeHTMLElement(210, 150, marker, view);
+    const excluded = new FakeHTMLElement(100, 80, { ...marker, class: 'static' }, view);
+    section.append(late, excluded);
+    root.append(section);
+    view.emitChildren([section]);
+    expect(root.events).toEqual([]);
+    expect(view.observed.has(excluded as unknown as Element)).toBe(false);
+
+    late.offsetWidth = 300;
+    late.offsetHeight = 180;
+    card.offsetWidth = 350;
+    view.emitMutation(root);
+    expect(late.animations[0]?.keyframes.map(({ width, height }) => [width, height])).toEqual([
+      ['210px', '150px'],
+      ['300px', '180px'],
+    ]);
+    const next = new FakeHTMLElement(210, 150, marker, view);
+    root.children.pop();
+    root.append(next);
+    view.emitChildren([next], [section]);
+    expect(late.animations[0]?.canceled).toBe(1);
+    expect(view.observed.has(next as unknown as Element)).toBe(true);
+    expect(card.animations[0]?.canceled).toBe(0);
+    expect(root.events).toEqual(['neoverse-motion-start']);
+
+    view.reducedMotion = true;
+    next.offsetWidth = 280;
+    view.emitMutation(root);
+    expect(next.animations).toEqual([]);
+    detach();
+    expect(card.animations[0]?.canceled).toBe(1);
+    expect(view.observed.size).toBe(0);
+    view.emitChildren([next]);
+    expect(view.observed.size).toBe(0);
+  });
+
+  test('a wrapping viewport follows each new endpoint and releases on interruption', async () => {
+    const { view, root, button, label } = setupTree();
+    label.setAttribute('data-neoverse-size-motion-label', 'flow');
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement);
+    view.emitResize([button]);
+    button.offsetHeight = 64;
+    view.emitMutation(button);
+    expect(label.animations).toHaveLength(0);
+
+    button.offsetWidth = 240;
+    label.offsetWidth = 220;
+    view.emitMutation(button);
+    expect(label.animations[0]?.keyframes[0]?.gridTemplateColumns).toBe('220px');
+    expect(label.animations[0]?.keyframes[0]?.whiteSpace).toBeUndefined();
+
+    button.offsetWidth = 150;
+    label.offsetWidth = 130;
+    view.emitMutation(button);
+    expect(label.animations[0]?.canceled).toBe(1);
+    expect(label.animations[1]?.keyframes[0]?.gridTemplateColumns).toBe('130px');
+    button.animations.at(-1)?.cancel();
+    await Promise.resolve();
+    expect(label.animations[1]?.canceled).toBe(1);
+    expect(view.observed.has(button as unknown as Element)).toBe(true);
+    detach();
+  });
+
   test('scopes single-line label locks to each label owning target', async () => {
     const { view, root, card, button, label } = setupTree();
     const detach = attachLayoutSizeMotion(root as unknown as HTMLElement);
@@ -312,6 +411,97 @@ describe('attachLayoutSizeMotion', () => {
     expect(card.animations).toHaveLength(2);
     expect(button.animations).toHaveLength(1);
     expect(label.animations).toHaveLength(1);
+    detach();
+  });
+
+  test('grouped sidebar links follow their rail while a nested card can still resize', () => {
+    const { view, root, card, button, label } = setupTree();
+    root.setAttribute('class', 'ui-sidebar__nav');
+    button.setAttribute('class', 'ui-navigation-item');
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement, {
+      exclude: '[data-size-motion-ignore]',
+    });
+    view.emitResize([card, button]);
+    card.offsetHeight = 240;
+    button.offsetWidth = 32;
+    view.emitMutation(root);
+    expect(card.animations).toHaveLength(1);
+    expect(button.animations).toHaveLength(0);
+    expect(label.animations).toHaveLength(0);
+    detach();
+  });
+
+  test('switching a link to wrapping releases its width and label until it is compact again', () => {
+    const { view, root, card, button, label } = setupTree();
+    button.setAttribute('class', 'ui-navigation-item');
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement);
+    view.emitResize([card, button]);
+    button.offsetWidth = 140;
+    view.emitMutation(button);
+
+    button.setAttribute('class', 'ui-navigation-item ui-navigation-item--wrap');
+    card.offsetHeight = 240;
+    view.emitMutation(button);
+    expect(button.animations[0]?.canceled).toBe(1);
+    expect(label.animations[0]?.canceled).toBe(1);
+    expect(label.animations).toHaveLength(1);
+    expect(card.animations).toHaveLength(1);
+
+    button.setAttribute('class', 'ui-navigation-item');
+    view.emitMutation(button);
+    view.emitResize([button]);
+    button.offsetWidth = 180;
+    view.emitMutation(button);
+    expect(button.animations[1]?.keyframes.map(({ width }) => width)).toEqual(['140px', '180px']);
+    expect(label.animations).toHaveLength(2);
+    detach();
+  });
+
+  test('an ignored subtree neither resizes its parent nor locks labels on an outer resize', () => {
+    const { view, root, card, button, label } = setupTree();
+    button.setAttribute('data-size-motion-ignore', '');
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement, {
+      exclude: '[data-size-motion-ignore]',
+    });
+    view.emitResize([card, button]);
+
+    card.offsetHeight = 260;
+    button.offsetWidth = 140;
+    view.emitMutation(label);
+    expect(card.animations).toHaveLength(0);
+    view.emitMutation(root);
+    expect(card.animations).toHaveLength(1);
+    expect(button.animations).toHaveLength(0);
+    expect(label.animations).toHaveLength(0);
+    detach();
+  });
+
+  test('an opt-out during a resize releases the whole subtree and its labels', () => {
+    const { view, root, card, button, label } = setupTree();
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement, {
+      exclude: '[data-compact]',
+    });
+    view.emitResize([card, button]);
+    button.offsetWidth = 140;
+    view.emitMutation(button);
+    card.setAttribute('data-compact', '');
+    view.emitMutation(card);
+    expect(button.animations[0]?.canceled).toBe(1);
+    expect(label.animations[0]?.canceled).toBe(1);
+    detach();
+  });
+
+  test('root-only changes resize controls but leave excluded labels alone', () => {
+    const { view, root, button, label } = setupTree();
+    label.setAttribute('data-size-motion-ignore', '');
+    const detach = attachLayoutSizeMotion(root as unknown as HTMLElement, {
+      rootAttributesOnly: true,
+      exclude: '[data-size-motion-ignore]',
+    });
+    button.offsetWidth = 140;
+    view.emitMutation(root);
+    expect(button.animations).toHaveLength(1);
+    expect(label.animations).toHaveLength(0);
     detach();
   });
 

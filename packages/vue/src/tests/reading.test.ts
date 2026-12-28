@@ -227,6 +227,47 @@ describe('overlay reading components', () => {
     expect(wrapper.emitted('update:open')).toEqual([[true]]);
   });
 
+  it.each(['thumbnail', 'other button', 'keyboard', 'cancelled press', 'no origin'])(
+    'UiImagePreview preserves the native opener for activation by %s',
+    async (input) => {
+      const button = document.createElement('button');
+      const thumbnail = document.createElement('img');
+      button.append(thumbnail);
+      const other = document.createElement('button');
+      document.body.append(button, other);
+      const origin = input === 'no origin' ? null : thumbnail;
+      const wrapper = mount(UiImagePreview, {
+        attachTo: document.body,
+        props: { src: 'photo.jpg', alt: 'Sample', origin, open: false },
+      });
+      const dialog = wrapper.get('dialog').element;
+      const focused: Element[] = [];
+      button.addEventListener('focus', () => {
+        if (!dialog.open) focused.push(button);
+      });
+      try {
+        other.focus();
+        const target = input === 'other button' ? other : thumbnail;
+        target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        if (input === 'cancelled press') {
+          target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+        }
+        if (input === 'keyboard') {
+          other.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        }
+        expect(focused).toEqual([]);
+        await wrapper.setProps({ open: true });
+        const expected = input === 'thumbnail' ? [button] : [];
+        expect(focused).toEqual(expected);
+        await wrapper.setProps({ src: 'next.jpg', origin: null });
+        expect(dialog.open).toBe(true);
+        expect(focused).toEqual(expected);
+      } finally {
+        wrapper.unmount();
+      }
+    },
+  );
+
   it('UiImagePreview exposes zoom controls and emits close', async () => {
     const wrapper = mount(UiImagePreview, {
       props: {

@@ -58,6 +58,10 @@
 
     :where(.material-recipe-auto.material-role-group) {
       --neoverse-solid-plate-fill: var(--neoverse-material-solid-group);
+
+      &:where(.ui-tabs__list, .ui-segmented-control, .ui-control-surface) {
+        --neoverse-solid-plate-fill: var(--neoverse-control-group-fill);
+      }
     }
 
     :where(.material-recipe-auto.material-role-field) {
@@ -89,6 +93,7 @@
       .ui-input-group,
       .ui-select,
       .ui-textarea,
+      .ui-file-upload__dropzone,
       .ui-choice__control
     ) {
       --neoverse-solid-hover-wash: linear-gradient(

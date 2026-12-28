@@ -35,15 +35,27 @@ describe('expansion display controls', () => {
     expect(decorative.attributes('aria-hidden')).toBe('true');
   });
 
-  it('UiSpinner announces its label and hides the visible copy from duplicate reading', () => {
+  it('UiSpinner keeps one status announcement when the glyph and label change', async () => {
     const wrapper = mount(UiSpinner, { props: { size: 'lg', label: 'Loading projects' } });
     expect(wrapper.attributes('role')).toBe('status');
     expect(wrapper.classes()).toContain('ui-spinner--lg');
     expect(wrapper.get('.ui-spinner__label').text()).toBe('Loading projects');
     expect(wrapper.find('.ui-spinner__label--hidden').exists()).toBe(false);
 
-    const unlabeled = mount(UiSpinner, { props: { ariaLabel: 'Loading' } });
-    expect(unlabeled.get('.ui-spinner__label--hidden').text()).toBe('Loading');
+    await wrapper.setProps({ color: 'teal', labelColor: 'navy', duration: 1250 });
+    const { style } = wrapper.get<HTMLSpanElement>('[role="status"]').element;
+    expect(style.color).toBe('teal');
+    expect(wrapper.get('.ui-spinner__label').attributes('style')).toContain('navy');
+    expect(style.getPropertyValue('--neoverse-spinner-duration')).toBe('1250ms');
+    await wrapper.setProps({ duration: 0 });
+    expect(style.getPropertyValue('--neoverse-spinner-duration')).toBe('');
+
+    await wrapper.setProps({ variant: 'bars', label: '', ariaLabel: 'Refreshing' });
+    expect(wrapper.get('svg').attributes('aria-hidden')).toBe('true');
+    expect(wrapper.findAll('rect')).toHaveLength(3);
+    expect(wrapper.find('circle').exists()).toBe(false);
+    expect(wrapper.get('.ui-spinner__label--hidden').text()).toBe('Refreshing');
+    expect(wrapper.text()).toBe('Refreshing');
   });
 
   it('UiProgress clamps values and omits the current value while indeterminate', () => {
@@ -101,13 +113,20 @@ describe('expansion form controls', () => {
     expect(wrapper.emitted('change')).toEqual([[[20, 40]]]);
   });
 
-  it('UiSlider renders ticks and reflects a single value readout', () => {
+  it('UiSlider keeps the readout in sync across single and range updates', async () => {
     const wrapper = mount(UiSlider, {
       props: { modelValue: 30, min: 0, max: 100, step: 25, showTicks: true, showValue: true },
     });
     expect(wrapper.findAll('.ui-slider__tick')).toHaveLength(5);
-    expect(wrapper.get('.ui-slider__readout').text()).toBe('30');
+    const readout = wrapper.get('.ui-slider__readout');
+    expect(readout.text()).toBe('30');
     expect(wrapper.find('input[type="range"]').attributes('aria-label')).toBe('Value');
+    await wrapper.setProps({ modelValue: 75 });
+    expect(readout.text()).toBe('75');
+    await wrapper.setProps({ modelValue: [80, 20] });
+    expect(readout.text()).toBe('20 – 80');
+    await wrapper.setProps({ modelValue: [20, 100] });
+    expect(readout.text()).toBe('20 – 100');
   });
 
   it('UiSlider preserves fractional input and allows Tab to leave a readonly slider', async () => {
@@ -149,6 +168,63 @@ describe('expansion form controls', () => {
     await input.setValue('not a number');
     await input.trigger('blur');
     expect((input.element as HTMLInputElement).value).toBe('3.0');
+  });
+
+  it('UiNumberInput reports each invalid spelling without restoring the last number', async () => {
+    const wrapper = mount(UiNumberInput, {
+      attrs: { id: 'interval', 'aria-describedby': 'interval-help', required: true },
+      props: {
+        modelValue: 30,
+        draft: '30',
+        min: 8,
+        max: 120,
+        validateDraft: (raw: string) => /^\d+$/.test(raw),
+        'onUpdate:draft': (draft: string) => {
+          void wrapper.setProps({ draft });
+        },
+      },
+    });
+    const input = wrapper.get('input');
+    expect(input.attributes('id')).toBe('interval');
+    expect(input.attributes('aria-describedby')).toBe('interval-help');
+    expect(input.element.required).toBe(true);
+    for (const raw of ['', '0', '7', '8.5', '1e2', '121', '30.']) {
+      await input.setValue(raw);
+      expect(wrapper.emitted('update:draft')?.at(-1)).toEqual([raw]);
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([null]);
+      expect(input.attributes('aria-invalid')).toBe('true');
+      expect(input.attributes('aria-valuenow')).toBeUndefined();
+      await input.trigger('blur');
+      expect(input.element.value).toBe(raw);
+    }
+
+    await wrapper.setProps({ draft: '30' });
+    expect(input.element.value).toBe('30');
+    expect(input.attributes('aria-invalid')).not.toBe('true');
+    for (const raw of ['8', '014', '120']) {
+      await input.setValue(raw);
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([Number(raw)]);
+      await input.trigger('keydown', { key: 'Enter' });
+      expect(input.element.value).toBe(raw);
+    }
+  });
+
+  it('UiNumberInput respects a rejected draft and validates steps before reporting numbers', async () => {
+    const wrapper = mount(UiNumberInput, {
+      props: {
+        draft: '2',
+        validateDraft: (_raw: string, value: number) => value % 2 === 0,
+      },
+    });
+    const input = wrapper.get('input');
+    await input.setValue('4');
+    expect(input.element.value).toBe('2');
+    await input.trigger('keydown', { key: 'ArrowUp' });
+    expect(wrapper.emitted('update:draft')).toEqual([['4'], ['3']]);
+    expect(wrapper.emitted('update:modelValue')).toEqual([[4], [null]]);
+    await wrapper.setProps({ readonly: true });
+    await input.trigger('keydown', { key: 'ArrowDown' });
+    expect(wrapper.emitted('update:draft')).toHaveLength(2);
   });
 
   it('UiNumberInput steps from the current draft with the arrow keys', async () => {

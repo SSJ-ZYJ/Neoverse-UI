@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { surfaceOcclusionProps } from '@neoverse-ui/glass-runtime';
 import { defaultMaterial, getSurfaceClass, type Material, materials } from '@neoverse-ui/tokens';
 import { UiIconButton, UiSegmentedControl } from '@neoverse-ui/vue';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { appCopy, type Locale, localize, localized } from '../../content/playground-content';
 import type { ThemeMode } from '../../runtime/playground-types';
 import {
@@ -31,7 +32,6 @@ const emit = defineEmits<{
   panel: [panel: 'explorer' | 'inspector', event: MouseEvent];
 }>();
 
-const actions = ref<HTMLElement | null>(null);
 const themeOptions = computed(() => themeSegments(themeModes, props.locale));
 const languageOptions = computed(() => languageSegments(props.locale));
 const materialOptions = computed(() => materialSegments(props.locale));
@@ -59,22 +59,16 @@ function cycleTheme(event: MouseEvent): void {
 function cycleMaterial(): void {
   emit('material', nextMaterial.value);
 }
-
-function selectTheme(value: string): void {
-  const index = themeOptions.value.findIndex((option) => option.value === value);
-  const origin = actions.value?.querySelectorAll(
-    '[data-playground-theme-control="segments"] [role="radio"]',
-  )[index];
-  emit('theme', value, origin);
-}
 </script>
 
 <template>
   <header
-    class="playground-shell__toolbar ui-surface"
+    class="playground-shell__toolbar ui-surface ui-surface-floating"
+    v-bind="surfaceOcclusionProps"
     :class="toolbarMaterialClasses"
     data-surface="auto"
     data-neoverse-surface-hover="static"
+    data-neoverse-surface-overflow="visible"
   >
     <div class="playground-shell__identity">
       <UiIconButton
@@ -96,11 +90,11 @@ function selectTheme(value: string): void {
         :aria-label="localize(appCopy.brand, locale)"
         class="playground-shell__brand-wordmark text-primary"
       />
-      <h1 class="playground-shell__name text-label-lg font-label text-secondary">
+      <h1 class="playground-shell__name text-label-sm font-label text-secondary sm:text-label-lg">
         {{ localize(appCopy.designLab, locale) }}
       </h1>
     </div>
-    <div ref="actions" class="playground-shell__toolbar-actions">
+    <div class="playground-shell__toolbar-actions">
       <FpsIndicator v-if="showFps" />
       <UiIconButton
         data-playground-theme-control="cycle"
@@ -137,13 +131,14 @@ function selectTheme(value: string): void {
       </UiIconButton>
       <UiSegmentedControl
         data-playground-theme-control="segments"
+        data-neoverse-appearance-chrome
         data-neoverse-layout-handoff="toolbar-theme"
         class="hidden sm:inline-flex"
         :aria-label="localize(appCopy.theme.label, locale)"
         :options="themeOptions"
         :model-value="theme"
         variant="icon"
-        @update:model-value="selectTheme"
+        @option-select="(value, button) => emit('theme', value, button)"
       />
       <UiSegmentedControl
         data-playground-material-control="segments"

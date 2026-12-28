@@ -98,6 +98,57 @@ describe('Phase C expansion components (Vue)', () => {
     wrapper.unmount();
   });
 
+  it('UiFileUpload rejects a whole oversized drop and reformats its alert without selecting', async () => {
+    const wrapper = mount(UiFileUpload, {
+      props: {
+        modelValue: [{ id: 'original', name: 'original.png', size: 3 }],
+        accept: 'image/png',
+        maxSize: 4,
+        maxFiles: 9,
+        rejectBatchOnOverflow: true,
+        formatRejection: ({ reason }, { maxFiles }) => `${reason}: ${maxFiles}`,
+      },
+    });
+    const image = new File(['ok'], 'new.png', { type: 'image/png' });
+    const text = new File(['bad'], 'notes.txt', { type: 'text/plain' });
+    const large = new File(['large'], 'large.png', { type: 'image/png' });
+    const drop = (...files: File[]) =>
+      wrapper.get('button.ui-file-upload__dropzone').trigger('drop', { dataTransfer: { files } });
+    for (const other of [image, text]) {
+      await drop(image, other);
+      expect(wrapper.get('[role="alert"]').text()).toBe('count: 1');
+      expect(wrapper.emitted('reject')?.at(-1)?.[0]).toEqual([
+        expect.objectContaining({ file: image, reason: 'count' }),
+        expect.objectContaining({ file: other, reason: 'count' }),
+      ]);
+    }
+    await wrapper.setProps({
+      formatRejection: ({ reason }, limits) => {
+        if (reason === 'count') return `limit ${limits.maxFiles}`;
+        return reason === 'type' ? (limits.accept ?? '') : `${limits.maxSize} B`;
+      },
+    });
+    expect(wrapper.get('[role="alert"]').text()).toBe('limit 1');
+    expect(wrapper.emitted('reject')).toHaveLength(2);
+    await drop(text);
+    expect(wrapper.get('[role="alert"]').text()).toBe('image/png');
+    await drop(large);
+    expect(wrapper.get('[role="alert"]').text()).toBe('4 B');
+    await wrapper.setProps({ formatRejection: () => '' });
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    await wrapper.get('input').trigger('change');
+    expect(wrapper.emitted('select')).toBeUndefined();
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    expect(wrapper.text()).toContain('original.png');
+    await drop(image);
+    expect(wrapper.emitted('select')).toEqual([[[image]]]);
+    expect(wrapper.emitted('update:modelValue')).toEqual([
+      [[expect.objectContaining({ file: image })]],
+    ]);
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('UiFileUpload validates incoming files, shows progress/errors, and emits remove/retry', async () => {
     const initialItems: FileUploadItem[] = [
       { id: 'f1', name: 'spec.pdf', size: 2048, status: 'uploading', progress: 45 },

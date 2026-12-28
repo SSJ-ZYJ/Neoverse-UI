@@ -58,7 +58,7 @@ function submit(event: KeyboardEvent) {
 - `UiTerminalSurface` composes an existing Aurora Glass surface with accessible title and action slots.
 - `UiTerminalLine` renders strings as text, preserving copy/selection; `preformatted` handles ASCII banners separately.
 - `UiTerminalTranscript` has a native scroll region and nested live log; it auto-follows only while at bottom, reusing `scrollbar-immersive`.
-- `UiTerminalPrompt` owns a transparent **native** `<input>` that looks indistinguishable from inline terminal text. Do not use `UiInput` here. The prompt draws its own blinking caret in `--neoverse-terminal-cursor`; selection, IME composition, password masking, `readonly`/`disabled` and forced-colors hand the caret back to the browser. It glides from its previous position to the new one across cursor movement, typing and deletion with a duration that grows with the distance travelled up to the glide token, keeping its width so it never covers the line it crosses; horizontal scrolling and `prefers-reduced-motion` place the caret directly while the opacity blink stays. The bar stays solid while it travels and blinks again once it settles. The prompt has a composable `segments` array (host, path, branch, runtime, time) or `#context` slot; `#segment="{ segment }"` customizes each segment's content while preserving the shared shape and colors. A text/password/search type, disabled, readonly, error, and native attrs remain available. Focus is exposed to consumers via `ref.focus()`. Enter handling and IME composition are consumer responsibilities.
+- `UiTerminalPrompt` owns a transparent **native** `<input>` that looks indistinguishable from inline terminal text. Do not use `UiInput` here. The prompt draws its own blinking caret in `--neoverse-terminal-cursor`. Password prompts keep native masking and position the caret with mask dots only. Selection, IME composition, `readonly`/`disabled` and forced colors hand the caret back to the browser. The prompt shares [form caret movement](form-control-contract.md): typing, deletion, clicks and keyboard navigation stretch the bar toward the new position, then the trailing edge catches up. Horizontal scrolling and `prefers-reduced-motion` place it directly at the insertion point. The prompt has a composable `segments` array (host, path, branch, runtime, time) or `#context` slot; `#segment="{ segment }"` customizes each segment's content while preserving the shared shape and colors. A text/password/search type, disabled, readonly, error and native attrs remain available. Focus is exposed to consumers via `ref.focus()`. Enter handling and IME composition are consumer responsibilities.
 - `UiTerminalEcho` renders a recorded command as selectable, escaped text with no input, label or tab stop. Its `text`, `segments`, `symbol` and `error` reuse the live prompt's internal segment renderer, geometry and tokens; Vue `#segment` and React `renderSegment` customize the same chrome. Empty segments omit the context row. Preserve segment values when committing history rather than binding old entries to the current working directory. `UiTerminalPrompt readonly` remains a native input, not a transcript echo.
 - Both light and dark themes expose all segment colors through `cssVariables.components.terminal`. The layered context colors derive from `--neoverse-color-accent-primary` and the theme's neutral/text roles; the caret follows the theme's primary accent in both themes, while the command marker keeps the brighter secondary accent in Dark and the existing `mint-700` palette role in Light for adequate contrast against the pale canvas. Light uses pale opaque context fills and dark uses deeper opaque fills, preserving flush rounded transitions without overlapping translucent colors. Branch, runtime and time foregrounds have separate semantic roles. Changing theme colors does not change the geometry or typography. No third-party fonts are bundled.
 - Three full-height shade bands lead into flush, overlapping round caps. The context and next-line editor share the same monospace text size; the last cap stays inside the horizontally scrollable context on narrow screens. All shapes use CSS geometry, not Nerd Font private glyphs. Optional host, branch or runtime segments can be omitted without changing the join geometry.
@@ -112,6 +112,25 @@ To use an existing icon library, keep the segment data and override the segment 
 ```
 
 Here `icons` is a consumer-owned mapping from segment IDs to imported icon components. For an Iconify-based project, install `@iconify/vue` or `@iconify/react` in the consumer (not Neoverse-UI), import `Icon` and use an icon-name mapping such as `{ host: 'mdi:linux', path: 'mdi:folder-outline' }`. In the Vue slot render `<Icon :icon="iconNames[segment.id]" aria-hidden="true" />` when a mapping exists; in React use `<Icon icon={iconNames[segment.id]} aria-hidden="true" />` with the same guard. Supply local icon data when offline or server-rendered icons are required. Use the same rendering function for live prompts and recorded echoes. Both adapters export `detectTerminalEnvironment`, `resolveTerminalTitlebar`, `matchTerminalSegmentIcon`, `resolveTerminalSegmentIcon`, `terminalSegmentIconNames` and `terminalSegmentGlyphs`. Environment information is presentation-only; it does not identify the actual remote shell or grant capabilities.
+
+### Native editing and suggestions
+
+In Vue, bind `ref="prompt"` to `UiTerminalPrompt` and use `prompt.value?.focus()`
+to focus it. `prompt.value?.inputElement` gives you that instance's native
+`HTMLInputElement`, not a shared editor. The element reference clears to `null`
+on unmount. In React, pass a `ref` directly to the prompt to receive the input.
+
+Read `selectionStart` and `selectionEnd` from the current editor to copy a range.
+For a Vue paste action, call `setRangeText(text, start, end, 'end')` on the editable
+input, then dispatch a bubbling `input` event on it to update `v-model`, the caret
+and the suggestion. The consumer manages clipboard permissions and command rules.
+
+Set `busy` while a command runs. The same input keeps focus and its value, becomes
+read-only and exposes `aria-busy`. Use `label` or `aria-describedby` for the command
+status. A decorative spinner sits at the start of the editor, centered on the line,
+regardless of symbol width. Both carets and the suggestion disappear until `busy`
+clears. A separate `readonly` / `readOnly` setting remains in effect and does not
+show a spinner by itself.
 
 The optional `suggestion` prop is a full proposed value. The shared prompt displays only its
 matching suffix in muted italic text, without changing the input value. It appears only while
@@ -178,7 +197,7 @@ The design is **inspired by** the [Starship Tokyo Night preset](https://starship
 
 ## Scope and validation
 
-The terminal primitives handle presentation only. Shell parsing, authentication, command history, completion and XCA Boot → Dock animation remain in consumer projects. The prompt caret is a presentation overlay, not a simulated cursor engine: it renders only for a collapsed caret in an editable prompt and yields to the native caret for selection, IME composition, password masking, `readonly`/`disabled` and forced-colors. Its cadence comes from the shared motion tokens, the breath animates opacity only so it keeps running under `prefers-reduced-motion` exactly like the native caret, and it stays solid while the visitor is typing.
+The terminal primitives handle presentation only. Shell parsing, authentication, command history, completion and XCA Boot → Dock animation remain in consumer projects. The prompt caret is a presentation overlay, not a simulated cursor engine: it renders only for a collapsed caret in an editable prompt and yields to the native caret for selection, IME composition, `readonly`/`disabled` and forced colors. Its cadence comes from the shared motion tokens, the breath animates opacity only so it keeps running under `prefers-reduced-motion` exactly like the native caret, and it stays solid while the visitor is typing.
 
 XCA validates `UiTerminalPrompt` through its real command input, including ghost suggestions,
 native selection/IME and existing Tab cycling (`tests/e2e/components/terminal.spec.ts`).

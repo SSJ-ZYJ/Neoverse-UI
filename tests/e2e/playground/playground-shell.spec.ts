@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseOption, showInspector } from '../../support/playground';
+import { chooseOption, compactToolbar, showInspector } from '../../support/playground';
 
 test.describe('playground shell navigation and links', () => {
   test('the Explorer and Inspector soften their top and bottom as content scrolls', async ({
@@ -20,15 +20,29 @@ test.describe('playground shell navigation and links', () => {
         await page.locator(`[${trigger}]`).click();
       }
       const pane = page.locator(`#design-lab-${name}`);
+      const scroll = pane.locator('.ui-scroll-top');
       const heading = pane.getByRole('heading', { level: 2 }).first();
       const header = pane.locator('.playground-shell__panel-header');
       const body = pane.locator('.playground-shell__panel-body');
       await expect(heading).toBeVisible();
       const initialTop = await heading.evaluate((element) => element.getBoundingClientRect().top);
       await expect(body).toHaveCSS('mask-image', /linear-gradient/);
+      // The Glass frame must not turn the bottom fade into a shadow behind the header.
+      const bottomInset = await body.evaluate(
+        (element) => getComputedStyle(element).marginBlockEnd,
+      );
       await expect
-        .poll(() => pane.evaluate((element) => getComputedStyle(element, '::after').backdropFilter))
-        .toMatch(/blur\(/);
+        .poll(() =>
+          scroll.evaluate((element) => {
+            const fade = getComputedStyle(element, '::after');
+            return {
+              blur: fade.backdropFilter,
+              bottom: fade.insetBlockEnd,
+              shadow: fade.boxShadow,
+            };
+          }),
+        )
+        .toEqual({ blur: expect.stringMatching(/blur\(/), bottom: bottomInset, shadow: 'none' });
       await body.evaluate((element) => element.scrollTo(0, 100));
       await expect(body).toHaveCSS('mask-image', /linear-gradient/);
       await expect
@@ -65,7 +79,7 @@ test.describe('playground shell navigation and links', () => {
       await expect(body).toHaveCSS('mask-image', /linear-gradient/);
       await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
       await expect
-        .poll(() => pane.evaluate((element) => getComputedStyle(element, '::after').content))
+        .poll(() => scroll.evaluate((element) => getComputedStyle(element, '::after').content))
         .toBe('none');
       await body.evaluate((element) => element.scrollTo(0, 0));
       await expect
@@ -296,10 +310,8 @@ test.describe('playground shell navigation and links', () => {
     expect(await stage.boundingBox()).toEqual(original);
   });
 
-  test('the mobile toolbar cycles the theme and switches the language', async ({
-    page,
-  }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile', 'The compact toolbar only renders on mobile.');
+  test('the compact toolbar cycles the theme and switches the language', async ({ page }) => {
+    test.skip(!compactToolbar(page), 'The compact toolbar only appears below the sm breakpoint.');
     await page.goto('/?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
     const themeButton = page.getByRole('button', { name: /Cycle theme/ });
     const languageButton = page.getByRole('button', { name: /Switch language/ });
@@ -320,10 +332,12 @@ test.describe('playground shell navigation and links', () => {
     await expect(page).toHaveURL(/lang=zh/);
   });
 
-  test('the Giscus module previews both widget themes with the shipped CSS', async ({ page }) => {
+  test('the Giscus module previews both widget themes with the shipped CSS', async ({
+    page,
+    hasTouch,
+  }) => {
     await page.goto('/frame?theme=light&lang=en#giscus', { waitUntil: 'domcontentloaded' });
-    const section = page.locator('#giscus-themes');
-    await expect(section).toBeVisible();
+    await expect(page.locator('#giscus-themes')).toBeVisible();
     await expect(page.locator('iframe[data-giscus-preview]')).toHaveCount(2);
 
     const canvases: string[] = [];
@@ -332,12 +346,13 @@ test.describe('playground shell navigation and links', () => {
       await expect(frame.locator('.gsc-comment')).toBeVisible();
       await expect(frame.locator('.gsc-comment-box')).toBeVisible();
       await expect(frame.locator('.gsc-comment-box-textarea')).toBeVisible();
-      // The theme paints a frosted plate; an unstyled document reports `none`.
-      expect(
-        await frame
-          .locator('.gsc-comment')
-          .evaluate((element) => getComputedStyle(element).backdropFilter),
-      ).toContain('blur(');
+      const reaction = frame.locator('.gsc-reactions-button');
+      const fill = () => reaction.evaluate((node) => getComputedStyle(node).backgroundColor);
+      const rest = await fill();
+      await reaction.hover();
+      expect((await fill()) === rest).toBe(hasTouch);
+      await expect(reaction).toHaveCSS('transform', 'none');
+      await expect(frame.locator('.gsc-comment')).toHaveCSS('backdrop-filter', /blur\(/);
       canvases.push(
         await frame
           .locator('.giscus-preview-surface')

@@ -66,6 +66,17 @@ invocation scope without a provider. See [material selection](material-standards
 
 The foundation provides semantic utilities such as `bg-surface-raised`, `text-primary`, `border-subtle`, `rounded-control`, `shadow-card`, and `ring-focus`. Business source is checked for accidental primitive color, radius, and shadow utilities.
 
+The [hover feedback classes](../../packages/tailwind/README.md#hover-feedback) expose the
+same link plate as Breadcrumb, underline as Prose, and quiet wash as menu rows
+without requiring component markup. These are CSS behaviors, not adapters.
+Quiet controls share hover capability, disabled and press rules with custom
+rows. A control can paint the resulting color directly or place it behind
+its content to preserve a material fill. Selected dates, tabs and tree rows
+keep their selection instead of replacing it with a transient wash.
+The Hover feedback page (`foundation-hover`) in Motion demonstrates all three
+on native elements without navigating away. The copyable HTML, Nuxt and
+React examples retain normal link navigation.
+
 ### Package entries
 
 | Entry | Contents |
@@ -111,6 +122,7 @@ UiOTPInput
 UiCombobox
 UiMultiSelect
 UiDatePicker
+UiTimePicker
 UiFileUpload
 UiPopover
 UiDialog
@@ -157,6 +169,9 @@ UiTerminalTranscript
 UiTerminalPrompt
 UiTerminalEcho
 UiStatCard
+UiDistribution
+UiProfileCard
+UiDetailList
 UiTimeline
 UiStepFlow
 ```
@@ -167,17 +182,51 @@ The adapters compose Tailwind classes and preserve native interaction.
 state; its default `surface="none"` lets the surrounding chrome own the plane.
 Its marker follows the bottom and start edges around the corner, keeping its
 stroke thin when placement changes.
+Set `wrapLabel` to let a long label wrap and grow the row beyond its minimum
+height. The default truncates the label; compact items keep their accessible
+text without displaying it. Add `ui-navigation-selection-track--accent` to a
+`ui-navigation-selection-track` for a soft accent fill shared by its links
+and moving plate. A hidden plate does not extend the scroll range.
 `UiSurface` is the generic material primitive; `UiCard` adds standard card
 radius and padding. Button, Card, ControlSurface, SegmentedControl, and Dock
 default to `surface="auto"`; see their [shared recipes](material-standards.md#solid-material).
 
+`UiProfileCard` places custom status and actions beside profile text. In `responsive`
+mode it switches to a portrait layout at the `lg` layout container breakpoint.
+Use `ui-profile-avatar` with `data-tone` for a matching avatar preview.
+`UiDetailList` accepts native term/value groups in rows or a grid. Apply
+`ui-section-title` to the heading itself to give a leading SVG an icon plate;
+`ui-section-title--success` and `ui-section-title--neutral` change its tone
+without changing the heading level. `UiDistribution` renders named counts
+as a ring for parts of one total or bars for overlapping categories.
 `UiTable` updates row highlights immediately when a pointer crosses rows.
 Data can wrap in a narrow column. Place a compact `UiButton` or `UiAction`
 directly in a cell to keep its label on one line.
+Inside a card, set `glassNesting="inherit"` on `UiTable` to leave backdrop
+sampling and the outer shadow to the card. Headers, striping, selection, and
+horizontal scrolling stay local to the table.
+
+For a simple table, `stacked` switches to a list of labeled rows when the
+table container is at most 48rem wide. Supply a localized `data-label` on each
+cell and keep the corresponding `<th scope="col">` in the table header for
+assistive technology. Mark an optional trailing action cell with
+`data-table-action`. Without `stacked`, narrow tables scroll horizontally.
+
+When the server returns a cursor rather than a total, omit `totalPages` on
+`UiPagination`. Set `page`, `hasPrevious` and `hasNext` from the response.
+Only the two adjacent actions and the current page label appear. The caller
+maps page changes to cursors and resets the page when filters change. Pass
+`totalPages` for direct access to numbered pages.
 
 SegmentedControl keeps its roving tab stop on the checked option while focus
-is outside the group. Text options share the available width and can wrap
-long labels. The thumb glides to each label's width without overshooting it.
+is outside the group. Text options share the available width and stay on one
+line, using the side padding before clipping. Put long groups in a horizontal
+scroll strip to keep every label readable. Set `stretch` to fill the container
+with equal-width options.
+The thumb adjusts to each option's width without stretching past it.
+When translated labels resize the row, SegmentedControl and Tabs keep the
+selection aligned with the same option. Choosing another option still slides
+the selection to its new position.
 On press, all thumb shapes scale uniformly around their center. The pill
 press token controls both axes. Selection and keyboard interaction remain
 available with `surface="none"`. ControlSurface owns grouped chrome and trailing separation.
@@ -197,12 +246,25 @@ announcements to the caller.
 horizontal row. `shape="rounded"` (default) gives the shell, navigation items,
 and moving selection rounded rectangles; `shape="pill"` makes all three
 capsules. Tab navigation follows DOM order. For static output, set
-`navigationIndicator` to `false` to use each navigation item's own active marker.
+`navigationIndicator` to `false` to keep each item's own active styling.
 Use `UiSidebar` for vertical navigation.
+
+With `layout="inline"` (default), the icon sits beside the label.
+Pass `compact` to both Dock and its navigation items to collapse the row
+around the icons. The active plate follows the links as their widths change.
+Pass `widthMotionKey` for other label changes such as a language switch.
+Use `layout="stacked"` for bottom navigation. Each `UiNavigationItem` shows
+its icon above its label, and a single plate marks the current item without
+an underline. Keep the label visible by leaving the item's `compact` off.
+Stacked links use the same density at both scales and grow together when text wraps.
+The row fits its container up to the preferred width of all links and gaps.
+Set a width on the Dock to divide the available space equally, or set
+`--neoverse-dock-stacked-item-width` to budget for an extra destination.
+The page owns positioning, breakpoints, safe-area padding and scroll clearance.
 
 ## React components
 
-The current source of `@neoverse-ui/react` provides the same components listed above, including consumer-driven navigation, feedback, terminal, presentation and scrollbar adapters. This is a source inventory, not an assertion that every adapter has real React product acceptance; see [framework parity](framework-parity.md) and the [published baseline](../releases/release-0.6.0.md).
+The current source of `@neoverse-ui/react` provides the same components listed above, including consumer-driven navigation, feedback, terminal, presentation and scrollbar adapters. This is a source inventory, not an assertion that every adapter has real React product acceptance; see [framework parity](framework-parity.md) and the [published baseline](../releases/release-0.6.1.md).
 
 React adapters share the same Tailwind component selectors, Surface presets, native interaction semantics, and accessibility expectations as Vue. Canonical Shared and Consumer Driven remain distinct maturity tracks even where both adapters now exist. `UiAction` supports `asChild` routing composition, `UiBreadcrumb` exposes a custom item renderer seam, and `UiDock` shares ControlSurface's navigation indicator while leaving navigation content and active state to the consumer. Native controls preserve refs and platform attributes. Form controls share the state and accessibility rules documented in [`form-control-contract.md`](./form-control-contract.md). Top-layer controls share the positioning and dismiss rules documented in [`overlay-contract.md`](./overlay-contract.md).
 
@@ -225,6 +287,12 @@ Customize row feedback through the shared navigation item tokens.
 
 - Use `UiSegmentedControl` to set one value, such as choosing a list or grid for
   the same collection. Its checked state belongs to a radio group, not a panel.
+  With `variant="icon-label"`, icons and text appear side by side when they
+  fit. In narrower groups the icons keep their accessible names, and options
+  without an icon keep their text. For an animation that starts at the selected
+  button, use `@option-select` in Vue or `onOptionSelect` in React. It receives
+  `(value, button)` on user selection; the value binding still receives only
+  the value.
 - Use `UiTabs` to switch between named content panels on the current page.
   Each tab controls a panel and participates in arrow-key navigation.
 - Use `UiDock` for a horizontal row of direct destinations and optional
@@ -237,11 +305,18 @@ Customize row feedback through the shared navigation item tokens.
 Mouse and touch drags move the selection with the pointer. SegmentedControl,
 Tabs, and Dock drag horizontally; Sidebar drags vertically. Start a navigation
 drag on the current item with the shared indicator enabled. The nearest
-enabled option activates once on release, with
-one glide that stops at its position without overshoot. Releasing off the side
-of the track or canceling restores the committed selection. Reduced motion
-keeps direct dragging and immediate press feedback but skips the settling
-glide. Underline Tabs thicken the marker during a press or drag. A drag
+enabled option activates once on release. Unequal tabs and segments change
+their painted width without resizing the layout box during a drag. The plate
+lengthens along the direction of travel and relaxes when the pointer stops.
+On release it carries forward motion toward the destination, or eases in from
+rest after a pause. The leading edge settles first and the trailing edge
+catches up in one small rebound, bounded by travel and edge clearance.
+The track, labels, icons and Dock marker do not stretch.
+In a compact Dock, dragging stops at the outermost links. An interrupted
+glide stays within the same bounds even when the Dock is scaled.
+Releasing off the side of the track or canceling restores the committed
+selection. Reduced motion keeps direct dragging and immediate press feedback
+but skips the settling glide. Underline Tabs thicken the marker during a press or drag. A drag
 moves focus to the destination without showing a keyboard ring. Keyboard
 navigation restores visible focus and remains available without dragging.
 
@@ -258,6 +333,23 @@ adapters share the same layout and preserve the static selection under reduced
 motion or forced colors.
 Dragging stays within the current group and its visible rows. Touch scrolling
 can start on inactive rows and other parts of the navigation area.
+When the active item changes or the navigation area shrinks, Sidebar scrolls
+its own list just enough to expose the current row. This does not move focus
+or scroll the document. An ordinary render does not undo manual scrolling.
+
+### Loading indicators
+
+In Vue and React, `UiSpinner` accepts `variant="ring"` (default), `dots`,
+`bars`, `ripple`, or `orbit`. The glyph and optional `label` stay together
+inline. Set `block` to center them across the available width. Without a
+visible label, use `ariaLabel` for the status announcement. Reduced motion
+keeps each glyph visible without animation.
+
+Set `color` and `labelColor` independently with CSS colors, including `var()`
+references. Omit them for theme defaults. `duration` sets one animation cycle
+in milliseconds; omitted or nonpositive values use `--neoverse-spinner-duration`
+(900 ms by default). For example, `<UiSpinner variant="orbit" color="teal" label="Syncing" />`
+works in both adapters.
 
 ### Tabs appearance
 
@@ -278,7 +370,19 @@ and material hairline instead of a flat component border, so the track stays
 visible without replacing the surface's optical rim.
 
 Changing the variant or the local material preserves the selected value,
-keyboard navigation, and tab-to-panel associations.
+keyboard navigation, and tab-to-panel associations. Switching a tab replaces
+the panel content in place without replaying an entrance fade or animating the
+Tabs root box size. Arrow keys reveal off-screen tabs within the track.
+
+Use `stretch` to fill the row and share space according to label width. Labels
+keep their text when the row is too narrow; the track then scrolls horizontally.
+On touch screens, the extra hit area ends within the gap or track padding.
+
+With no panel content, Tabs omits the empty panel. For a panel outside Tabs,
+give each option a unique `id` and pass the external panel's ID as `panelId`.
+Set `role="tabpanel"` on that panel and bind `aria-labelledby` to the active
+option's ID. Derive both IDs from a per-instance `useId()` prefix for stable
+server rendering. With internal content, Tabs manages the association itself.
 
 ### Tree, carousel, file upload, and content folding
 
@@ -296,16 +400,23 @@ keyboard navigation, and tab-to-panel associations.
   hover, focus, hidden documents, and `prefers-reduced-motion: reduce`.
   With `loop`, Next on the last page returns to the first page and Previous
   on the first returns to the last. Intermediate scroll positions do not
-  replace the requested page during navigation.
+  replace the requested page during navigation. If the viewport resizes during
+  a transition, the carousel follows the requested slide to its new position.
+  Swiping or using the wheel takes control back from programmatic navigation.
   Page indicators keep fixed hit areas while the active mark fades between them.
 - `UiFileUpload` handles native file selection, drag-and-drop, client-side
   validation (`accept`, `maxSize`, `maxFiles`), and status/progress rendering
   (reusing `UiProgress`) while leaving network upload transport to the consumer.
+  Set `rejectBatchOnOverflow` to reject an oversized drop before selecting
+  any files, and `formatRejection` to translate the feedback as the locale changes.
 - Independent content folding reuses `UiDisclosure` (native `<details>/<summary>`
   with `::details-content` motion, a grid track in browsers without intrinsic
   size interpolation, and native `<details name>` grouping) and `UiCollapse`
   (controlled `animateDisclosure()` region); no duplicate accordion primitive is added.
-- Secondary expansion candidates (`UiCalendar`, `UiTimePicker`, `UiVirtualList`,
+- [`UiTimePicker`](form-control-contract.md#time-entry) combines a grouped text input
+  with a popover for adjusting hours and minutes. Both adapters share the
+  parsing and scroll-snap behavior in Overlay Runtime.
+- Secondary expansion candidates (`UiCalendar`, `UiVirtualList`,
   `UiColorPicker`) remain deferred until real consumer requests establish their
   boundaries; range slider needs are already covered by `UiSlider`'s dual-thumb
   `[number, number]` mode.
@@ -371,8 +482,9 @@ React `children`. The plain `code` prop renders one unstyled line per source
 line, while a slot or `children` value bypasses line generation entirely.
 
 The language badge, title, variant tabs and copy control belong to the
-non-scrolling header. A successful copy draws a check at its final size. With
-reduced motion, the check appears immediately. Structured blocks scroll their `pre` content; bare
+non-scrolling header. A successful copy draws a check at its final size and
+eases back to the copy icon when confirmation ends. Reduced motion switches
+both icons immediately. Structured blocks scroll their `pre` content; bare
 Markdown `pre[data-language]` fences keep the generated language row outside
 the horizontal scrollport by scrolling the direct `code` child instead.
 
@@ -438,7 +550,9 @@ mobile-first breakpoints before hydration and after resize.
 - UiStack accepts a direction of row or column (defaulting to column) plus
   responsive `align`, `justify`, and `wrap` (`nowrap`, `wrap`, `wrap-reverse`).
   Both UiGrid and UiStack accept gap as a space token from 0 through 32,
-  defaulting to token 4. Responsive objects accept `base`, `sm`, `md`, `lg`,
+  defaulting to token 4. Add `data-density` to opt a group into spatial gap
+  transitions when switching density. Reduced motion keeps the change instant.
+  Responsive objects accept `base`, `sm`, `md`, `lg`,
   `xl`, and `2xl`; missing keys retain the previous value and unknown keys are
   rejected.
 - UiContainer accepts the shared width roles sm through 2xl, reading, wide or
@@ -449,7 +563,8 @@ mobile-first breakpoints before hydration and after resize.
   `PageUp`/`PageDown`, `Home`/`End` bounds, and `Enter` or double-click layout
   restore to `defaultSize`). Minimum percentages (`minPrimary`, `minSecondary`)
   clamp both pointer and keyboard input using complementary `fr` tracks so the
-  handle never causes overflow. Setting `stackBelow` (with viewport or
+  handle never causes overflow. Jumps to a bound and restores ease into place;
+  dragging follows the pointer directly. Setting `stackBelow` (with viewport or
   `responsiveTo="container"` queries) stacks horizontal panes on narrow widths
   and restores the saved split ratio when space returns. Vertical panes need a
   definite block size from their parent (for example `block-size: 22rem` or a
@@ -514,6 +629,9 @@ regions reserve no column. `gap` is a shared space token (default 4)
 between the body regions. Desktop side columns use the existing sidebar
 width token. Size the shell for the page rather than embedding it in a
 narrow preview inside a wide window.
+
+When a `UiSidebar` collapses in a side column, the adjacent content follows
+the changing column width. Reduced motion places both regions immediately.
 
 The shell does not set page height, start a scroll container, add
 containment, choose a material, animate window resizing, or operate an
@@ -604,9 +722,13 @@ one component per React file, and re-export-only TypeScript package entries.
 
 Display-only semantic primitives do not gain a `surface` prop merely for API symmetry. `UiBadge` owns status/semantic color, `UiStatusIndicator` owns presence language, `UiSkeleton` owns loading geometry/effect, and `UiScrollbar` owns document-scroll runtime. Consumers should wrap those primitives in `UiSurface`, `UiCard`, or `UiControlSurface` when a material plane is needed instead of making every primitive an Aurora Glass surface.
 
-`UiAvatar` paints either an image, derived initials, or a neutral person glyph. `placeholder="icon"` selects the glyph for a source-less identity and accepts a consumer `icon` slot or prop to replace it; the default remains `initials`, so a named person still shows their letters. Both placeholders centre on a 1:1 line box rather than a normal line height, which keeps capitals and the glyph optically centred at every size.
+`UiAvatar` shows an image, initials or a neutral person glyph. The default placeholder is `initials`. With `placeholder="icon"`, consumers can replace the glyph through the `icon` slot or prop. Both placeholders use a centered line box with a line height of 1. Small avatars cap initials at the `2xs` font size and reset letter spacing so two full-width characters fit inside the circle. The accessible name retains the full identity.
 
-`UiScrollbar` owns the document-level immersive scrollbar runtime: geometry measurement, auto-hide, thumb dragging, track jumps, route/layout refreshes, and native-scrollbar visibility through the `hideNative` prop. Consumers may pass a `refreshKey` when a route transition changes the scrollable document.
+`UiScrollbar` owns document geometry, auto-hide, thumb dragging, track jumps and native rail visibility through `hideNative`. Layout and navigation changes refresh the rail automatically; `refreshKey` is an optional explicit invalidation. For a client-only rail, shells that always hide the native rail can inline `scrollbarCriticalCss` in the server head. It leaves scrolling native and does not hide the rail with scripting disabled.
+
+`UiScrollbar` leaves the document rail to the host in recognized in-app browsers, Android WebViews with the `wv` marker and iOS WebViews with a mobile WebKit signature without browser branding. Detection runs after mount and is heuristic. Standalone browsers and unknown user agents keep the overlay. For a custom host, set `nativeOnly` on every document rail to disable the overlay even during SSR. This takes precedence over `hideNative`; setting `hideNative` to false alone still allows the overlay.
+
+When a dialog, modal drawer or image preview locks the document, `UiScrollbar` hides immediately and cancels any thumb drag. Scrollable content inside the overlay remains usable. Closing or unmounting the last lock restores the rail at the current document position and resumes auto-hide without changing `hideNative`.
 
 Scrolling containers use the `scrollbar-immersive` utility instead of a second rail instance. Both layers draw one rail: the utility keeps the `UiScrollbar` lane width, thumb widths, neutral ink ladder, and inset edge highlight from the shared `--neoverse-scrollbar-*` tokens, so a container and the document read the same. Accent enters the grip only while dragging, and neither layer paints an outer shadow: a wide bloom hazes the canvas, and an outer shadow on the native thumb paints a stray arc around its cap. Because Chromium disables `::-webkit-scrollbar` styling as soon as `scrollbar-width` or `scrollbar-color` is set, the standard properties are scoped to `@supports not selector(::-webkit-scrollbar)` and only engines without the pseudo-elements receive the platform "thin" fallback.
 
@@ -639,7 +761,7 @@ refresh. The contract and recommended wiring live in the
 
 Unit tests verify runtime ownership, composition, scheduling and accessibility
 transitions. Chromium integration tests check tier blur, shared canvas placement,
-painted strokes and the CSS fallback when WebGL is absent. A separate Linux
+shadow separation and the CSS fallback when WebGL is absent. A separate Linux
 Chromium + SwiftShader suite measures lit/unlit pixel deltas, edge continuity,
 corner emphasis and interior leakage in fixed diagnostic scenes. This is an
 optical regression signal, not proof of spatial refraction or final appearance:
@@ -648,18 +770,32 @@ real-device performance remain subject to manual acceptance.
 
 ## Motion
 
+`UiDataTable` moves retained rows when sorting and transitions page and empty
+state changes without moving the table header. `UiAvatar` transitions between
+the image and its fallback when the source changes, loads or fails. These
+effects run on the content rather than the material surface. Reduced motion
+shows the final state directly.
+
 `@neoverse-ui/motion` is framework-agnostic. It owns the base duration/easing scale plus `feedback`, `state`, and `spatial` semantic roles. Shared component CSS consumes those roles directly, and the same stylesheet ships the presence engine: the `data-neoverse-motion` presets, the `.nv-*` enter/exit classes and top-layer `.nv-presence`. Every preset resolves to the same frame variables, so an exit returns along the path the entrance took. Declared fallback profiles (`data-neoverse-motion-fallback`) cover engines without the filter pass or individual transform properties, and `@supports not (filter: blur(1px))` applies the filter fallback automatically. It also owns the DOM behavior that CSS cannot express: page-change choreography in `startViewTransition` (eight standard View Transition presets with scoped `nv-page` region snapshots and WAAPI fallbacks, plus the optional WebGL particle `dissolve`), and the layout width primitives `captureLayoutWidths` / `animateLayoutWidths`, which reconcile a group of boxes whose content changes size. The width primitives sample every rendered box before the update, resolve all natural endpoints before the first animation starts, animate on the `spatial` role, and let an interrupted run continue from the frame it reached because the sample reads the animated style. Boxes that grow temporarily lock their copy to one line (`white-space: nowrap`, `overflow: clip`, restored on finish or cancellation); otherwise the longer replacement text wraps inside the still-narrow box and its height jumps mid-animation. Endpoint measurement assumes fonts have finished loading. Framework adapters stay in the component packages: Vue exposes `useLayoutWidthMotion`, which owns the pre/post update phases, viewport-resize and reduced-motion termination, and unmount cleanup. Reduced motion removes spatial distance and collapses durations so component state remains predictable.
 
-Motion owns the shared caret blink keyframes and the form caret glide. The
-Tailwind component styles apply the blink to form and terminal caret bars and
-own their appearance. The component stylesheet imports Motion CSS before its
-component rules, including when imported directly.
+Motion owns the shared blink and stretch animation for form and terminal carets.
+Tailwind component styles apply the blink and define the caret appearance.
+The component stylesheet imports Motion CSS before its component rules,
+including when imported directly.
 
 Mounted disclosure regions use the reusable `animateDisclosure()` primitive. It animates one region between zero and its natural height on the `state` role, applies `hidden`/`inert`/`aria-hidden` while closed, continues from the visible frame when reversed, and restores the consumer's inline `height` and `overflow` when it settles. The Motion Disclosure specimen, `UiCollapse`, and the Explorer family lists use it.
 
 Scroll-triggered reveals and sequential list/card staggers build on the same presence presets without adding a second animation engine. `attachScrollReveal()` and `applyMotionStagger()` (exposed declaratively in Vue and React as `UiReveal` and `UiStagger`) leave content visible in SSR and without JavaScript, observe the viewport or nearest `[data-neoverse-scroll-root]` container, reveal immediately on descendant `focusin` or `prefers-reduced-motion`, and release transitional styles on settle so Aurora Glass surfaces keep uninterrupted backdrop sampling. Vue and React also expose lifecycle wrappers `useScopedLayoutReflow`, `useSharedElementTransition` (with `sharedElementAttrs`), and `useLayoutWidthMotion`. JS-driven scroll-linked parallax is intentionally omitted from 0.6.0 because per-frame scroll transforms conflict with Aurora Glass backdrop/edge stability and cross-browser CSS scroll-driven animations remain uneven.
 
 Cross-replacement handoffs (such as replacing a pre-paint startup shell or skeleton subtree with mounted content) use `captureLayoutHandoff()` and `reconcileLayoutHandoff()` keyed by `data-neoverse-layout-handoff`. Regions marked `data-neoverse-layout-handoff-resize` animate their block size on the `spatial` role first so flow siblings ride along without double displacement, while residual position deltas FLIP-glide with additive transforms and no opacity layers.
+
+Use `attachLayoutHandoff()` for a replaceable handoff: the incoming root owns one run until settlement or `cancelLayoutHandoff()`. For persistent nodes, `attachLayoutSizeMotion()` observes component size attributes by default and excludes independent motion subtrees through `exclude`. See [Motion](../../packages/motion/README.md#layout-handoff-motion).
+With `rootAttributesOnly`, newly inserted targets register without starting
+a transition. Only a watched root attribute starts size motion.
+
+For theme reveals, `animateAppearanceChange()` accepts an element or an
+`origin` in viewport CSS pixels (`{ x: event.clientX, y: event.clientY }`).
+A dismissed menu can pass the saved pointer position without a DOM anchor.
 
 In the Motion specimen, spacing that leaves with the list is inside the animated
 region, so applying `hidden` at the end of the exit does not shift the hint.
@@ -686,6 +822,12 @@ Design Lab 2.0 keeps its toolbar fixed above an Explorer and one centre canvas. 
 
 Explorer family rows share a leading label inset and align their counts and chevrons in the same trailing columns. In the Chinese interface, family names display English below Chinese in smaller, muted text, with wrapping instead of truncation. Page names retain a compact inline English suffix. The reading aid is hidden from the accessible name; the English interface shows the English name alone. Family rows expand directly into their component pages; only the active family is open by default, a search expands every match, and an aggregate QA fixture never becomes a third level in the tree.
 
+In Aurora Glass, the toolbar and side panels use soft outer shadows in both
+themes, without decorative outlines. The Explorer and Inspector clip only
+their scrolling content and fades, leaving room for the shadow outside each
+panel. The startup skeleton uses the same surface, field and segmented control
+recipes, with localized labels reserving space.
+
 The shell scroll containers and the isolated frame document keep native
 scrolling without promoting their contents through a scroll-position hint.
 Offscreen rendering containment is confined to passive gallery content;
@@ -696,7 +838,19 @@ stops sampling `backdrop-filter`. The dimmed Inspector and Stage would otherwise
 tiles under the translucent scrim on Chromium. The portaled Dialog keeps its
 own body blur and optical edge.
 
-The ordinary Design Lab shell and its Stage use a flat semantic canvas by default. A persisted stage-background control repaints only the centre column with the existing Playground field tokens — solid, tint, gradient or optical — so a component can be judged against a coloured or textured backdrop without opening the isolated frame; every other shell contract keeps the flat default. Docs entries always paint the flat canvas: the background picker, zoom, move handle and Inspector belong to component inspection and are absent from the reading canvas. The centre column keeps its heading and description and scrolls as one document. The overview's Preview material choice uses the same preference record, so a reload keeps the selected tier. A stage specimen route mounts exactly the preview declared by that catalogue entry. The keyed Stage section owns the deep-link anchor and focus target; leaving the route unmounts the instance. A preview may be a single Vue adapter or a deliberately composed scene. It does not select children from a gallery or use CSS to hide sibling specimens.
+The Design Lab uses a flat semantic canvas by default. The Stage and Docs
+background pickers share one saved choice — solid, tint, gradient or optical.
+Only the centre column changes, starting with the first paint of the skeleton.
+Docs omit zoom, the move handle and the Inspector. The centre column keeps
+its heading and description and scrolls as one document. The overview's
+Preview material choice uses the same preference record, so a reload keeps
+the selected tier.
+
+A stage specimen route mounts exactly the preview declared by that catalogue
+entry. The keyed Stage section owns the deep-link anchor and focus target;
+leaving the route unmounts the instance. A preview may be a single Vue adapter
+or a deliberately composed scene. It does not select children from a gallery
+or use CSS to hide sibling specimens.
 
 The startup skeleton fades over the mounted workspace without dimming the
 canvas. A slow stage or docs preview crossfades its skeleton and content in
@@ -706,8 +860,8 @@ duration and symmetric easing, then release opacity so nested Glass can sample
 the backdrop. Direct and cached previews keep their spatial entrance. Reduced
 motion skips the handoffs and the entrance.
 
-The Stage background picker uses the shared SegmentedControl with
-`surface="glass-elevated"`. The Playground defines the backdrop presets, not
+The background pickers use the shared SegmentedControl with
+`surface="auto"`. The Playground defines the backdrop presets, not
 the selector's casing, selection plate, or interaction styles.
 
 Focus still moves to the stage for deep links and history, but the shell paints the visible ring only after keyboard input; pointer navigation and the initial load stay ring-free, and the page heading receives the same designed ring as a specimen title. Composition specimens frame their scene at a declared measure — the reading width by default, a narrower measure for sidebar scenes — and start below the heading, while single-component specimens remain centered on the stage.
@@ -719,8 +873,8 @@ and Action preview sessions let the Inspector switch corners without adding
 a corner prop to their public API.
 
 Discrete appearance choices in the Inspector use Motion's live region fade; no
-snapshot can cover the shell or Inspector. Live geometry changes, such as
-Divider label alignment, use the component's spatial motion instead. Reduced
+snapshot can cover the shell or Inspector. Compact layout, density and Divider
+label alignment use the component's spatial motion instead of fading the preview. Reduced
 motion applies both kinds of edit without a visible transition.
 
 A focused specimen exposes a move handle in the stage header: drag it, or use the arrow keys with Shift for a larger step, to place the component anywhere inside the stage; Home or a double-click recenters it. Movement translates the preview directly, so it never joins the specimen's tab order, never wraps the component in a shrink-to-fit container, and never creates a backdrop root around nested Aurora Glass. The isolated `/frame` route paints its comparison stages with the same optical field, so a specimen keeps one backdrop language between the shell and its isolated render.
@@ -768,8 +922,8 @@ when space runs out, and `subtle` uses the shared subtle Surface with actions
 below its text.
 Variants do not require an icon or action, and do not change the accessible name
 or description.
-The two centered variants use a thin neutral outline to distinguish their
-optional icon tile from the surrounding surface.
+The two centered variants distinguish their optional icon tile with a local
+directional rim in Aurora Glass or a thin neutral outline in other materials.
 
 The Empty State specimen and Data Display gallery compare onboarding, no
 results, passive activity, and restricted access. The Inspector's Content
@@ -785,8 +939,15 @@ ControlSurface previews and gallery specimens use automatic Aurora Glass edge
 rendering. Only the edge-mode comparison requests the local CSS edge explicitly.
 
 Focused compositions may reuse individual scenes from QA, but do not mount the
-gallery containing them. Aurora Glass mode shows one Atlas workspace composed
-of the control cluster and project card. The older `#foundation-layout-shape`
+gallery containing them. The project workspace shares the selected view between
+its control group and project card. Each view keeps its own checklist; the
+archive is read-only. Toolbars use the group recipe, cards use the panel recipe,
+and tables own their surface. They all follow the selected material unless the
+Inspector explicitly overrides a surface. The reduced-transparency comparison
+shows one project at the same level of detail in all three material scopes.
+The isolated frame also checks the explicit Immersive tier.
+
+The older `#foundation-layout-shape`
 link remains a read-only overview of the three focused geometry groups; the
 independent spacing, radius, and border pages expose the full token sets.
 
@@ -886,22 +1047,26 @@ their configuration changes.
 | Composition | Built-in presets (default first) | Editable fields |
 | --- | --- | --- |
 | Control Cluster | Default Workspace, Compact Workspace | Density, surface, status visibility, Focus / Review / Archive |
-| Floating Toolbar | Standard Toolbar, Compact Toolbar | Density, surface, Share / Publish group visibility, Canvas / Inspect / History |
+| Floating Toolbar | Standard Toolbar, Compact Toolbar | Density, surface, first artwork and download action visibility, Canvas / Inspect / History |
 | Project Card | Detailed Card, Overview Card | Content detail, card surface, status badge, delivery progress (0–100) |
 | Docs Toolbar | Reading Toolbar, Editing Toolbar | Density, surface, Copy link visibility, Read / Edit / Preview |
 
 Modes are controlled by the focused composition session; the isolated scenes
 use their default configuration and own their mode locally without an
 Inspector. Project Card binds one value to its percent label and `UiProgress`.
-Compact layouts use token spacing and the same component sizes. The padding
-transition uses the spatial motion role and is disabled when reduced motion is
+Compact layouts use token spacing and the same component sizes. Padding and
+gap transitions use the spatial motion role and are disabled when reduced motion is
 requested.
 
 Composition scenes compose public components and shared primitives instead of
 rebuilding their DOM. The Reading composition uses `UiProse`, `UiCodeBlock`
 with stacked language variants, a `UiSurface` table plate, and `UiDisclosure`.
-Docs Navigation Group mounts `UiSidebar`, so the selection plate and the active
-state stay component-owned. A scene may choose its content and layout; it does
+Docs Navigation Group mounts `UiSidebar`. Chapter selection and previous/next
+actions share one reading position. The Docs Toolbar keeps drafts separate from
+saved text for each language until the page closes. Workspace settings preview
+density, language, motion, and alert thresholds locally; importing a saved JSON
+file replaces those preferences only after validation.
+A scene may choose its content and layout; it does
 not own a second code-block header, progress bar, or navigation plate.
 
 A configuration change moves focus only when it removes the control that owns
@@ -925,8 +1090,10 @@ Changing the shell language fades the outgoing snapshot over the live UI with
 the `state` role. The live UI keeps its DOM, focus, route, and specimen session.
 The outgoing capture excludes the viewport Glass canvases, as the theme
 transition does.
-Without the View Transition API or with reduced motion, the copy changes
-immediately.
+A `data-neoverse-locale-group` row joins the same update: retained children
+resize together and reconcile remaining position changes on the `spatial`
+role. Without the View Transition API the copy changes immediately but the row
+still moves. Reduced motion skips both effects.
 
 The shell, isolated frame, and React Runtime Fixture animate the width and
 height of existing controls when DOM updates change their natural size. This
@@ -937,6 +1104,9 @@ native resize gestures, and viewport resizing are not animated.
 Language changes use the same size motion beneath the outgoing snapshot.
 Compact labels, including StatusIndicator labels during Inspector status changes,
 stay on one line and reveal their full text as space becomes available.
+Language and compact-mode changes use the same clipping behavior: no
+intermediate ellipsis, separate label fade or extra copy. The page crossfade
+is independent of this label treatment.
 Intentional multiline Explorer labels are not constrained. The overview hero's
 glass sample is also a size-motion target: translation changes its copy length,
 so its height animates on the `spatial` role instead of jumping between layouts.
@@ -951,29 +1121,31 @@ navigation containers, and inline overlay triggers, so observers can watch one
 marker selector instead of an enumerated list of component classes. Compact-label
 locking scopes to each label's owning target (`label.closest(targets) === element`),
 so resizing an outer card or surface never clips descendant control labels.
+Wrapping text uses `data-neoverse-size-motion-label="flow"` to retain its
+destination line breaks while the viewport expands or contracts. A scrollport
+can mark its single inner box with `data-neoverse-size-motion-label="content"`
+to keep the destination layout without animating individual cells.
 Layout-only `UiSurface surface="none"` containers omit the marker unless
 opted in, and scoped owners such as `UiTerminalSurface` explicitly opt out of
 root surface tracking. The shell group excludes marked elements owned by
-narrower observers and still excludes the multiline Explorer rows, width-motion
-specimen, and page-transition stages.
+narrower observers, Explorer rows, width-motion and page-transition stages,
+and layout preset panels. The preset animation alone sizes the live cards,
+including when the visitor reverses a transition.
 
 `@neoverse-ui/motion` exposes the appearance transition and size observer
 independently of the Playground. The [Motion package guide](../../packages/motion/README.md#appearance-and-control-size-transitions)
 describes consumer setup and the single-line translated-label strategy used by
 the Inspector's isolated preview link.
 
-ControlSurface and Dock also transition their `scale` through shared CSS in
+ControlSurface and inline Dock also transition their `scale` through shared CSS in
 consumer applications. The zoom transition is disabled when reduced motion
 is requested.
 
-The Motion Page transitions page (`foundation-motion-playground`) exposes the live
-theme reveal and crossfade side by side, the language crossfade with the layout
-width motion on the brand, navigation, and preference boxes, and a shared size
-control for a text button and an icon button. The width group stacks its boxes
-below the `md` breakpoint so a width change cannot switch the flex-wrap row
-count mid-animation. It runs in the shell and
-isolated frame. Appearance changes in the isolated frame do not overwrite
-shell preferences.
+The Transitions specimen (`foundation-motion-playground`) compares the theme
+reveal and crossfade, groups the brand, navigation and preference boxes into a
+single language transition, resizes text and icon buttons together and demonstrates
+horizontal edge scrolling. It runs in the shell and isolated frame. Appearance
+changes in the isolated frame do not overwrite shell preferences.
 
 Navigation fades the Stage heading with the `state` role and gives the focused
 specimen a short `spatial` offset. Route changes do not snapshot the Stage
@@ -1016,7 +1188,9 @@ feathered circular mask follows a 640ms symmetric curve. Pointer and keyboard
 activation use the same origin. `?theme-motion=fade` selects the original toolbar
 crossfade, also used for changes without a control origin. If view
 transitions are unavailable, the theme uses the existing token color
-transition. Reduced motion applies the palette immediately. The outgoing
+transition. `data-neoverse-system-theme-motion` enables this transition before
+a system palette change reaches JavaScript. Reduced motion applies the
+palette immediately. The outgoing
 snapshot does not block pointer input. A new appearance request interrupts the
 previous effect without dropping its pending preference update.
 When switching back between the two palettes during a reveal or fade, the

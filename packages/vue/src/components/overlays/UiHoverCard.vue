@@ -165,7 +165,9 @@ watch(
     @focusin="openNow"
     @click="openNow"
   >
-    <slot name="trigger" />
+    <span class="ui-overlay-trigger__content" data-neoverse-size-motion-label="flow">
+      <span><slot name="trigger" /></span>
+    </span>
   </button>
 
   <Teleport :to="portalTarget ?? 'body'" :disabled="portalTarget === null">

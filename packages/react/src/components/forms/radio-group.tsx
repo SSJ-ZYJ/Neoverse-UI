@@ -88,9 +88,13 @@ export function UiRadioGroup({
               <span className="ui-choice__indicator" />
             </span>
             <span className="ui-choice__content">
-              <span className="ui-choice__label">{option.label}</span>
+              <span className="ui-choice__label" data-neoverse-size-motion-label="flow">
+                <span>{option.label}</span>
+              </span>
               {option.description !== undefined && option.description !== null ? (
-                <span className="ui-choice__description">{option.description}</span>
+                <span className="ui-choice__description" data-neoverse-size-motion-label="flow">
+                  <span>{option.description}</span>
+                </span>
               ) : null}
             </span>
           </label>

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-5C7C6EA8",
+  "kind": "enhancement",
+  "target": "UiImagePreview",
+  "summary": "首次打开时等待预览图具备有效尺寸再测量缩略图交接",
+  "expected": "组件负责首次打开和切换图片时的尺寸准备，避免冷加载丢失交接或用错误尺寸起飞。",
+  "acceptanceCriteria": [
+    "缩略图已就绪、预览图延迟加载时，单次设置 src 和 open 即能完成正确交接；缓存命中不增加固定等待。",
+    "等待时关闭、切图、卸载不会被旧加载回调重新打开；加载失败、无来源或减少动效时仍可关闭并恢复焦点。",
+    "消费端去掉 $el 查询和逐帧轮询。参见 tests/e2e/site/about-layout-reveal.spec.ts 的横幅预览。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/about/AboutSection.vue",
+      "framework": "vue",
+      "scenario": "第 166–188 行先挂载关闭的预览，再从 $el 查询 img 并逐帧轮询最多 30 帧。UiImagePreview.vue 挂载或 open 变化就调用 handoff.sync，加载回调仅 clampOffset；image-preview-handoff.ts 遇到无效目标矩形会 clear，图片加载后不再测量。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:15.882Z",
+  "updatedAt": "2026-12-27T08:08:40.240Z",
+  "resolution": "Image preview handoff follows the current image readiness and cancels obsolete loads on close, replacement and unmount. Browser checks: tests/e2e/overlays/image-preview.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: AboutSection.vue set src, origin and open in a single update without polling. about-layout-reveal.spec.ts checked thumbnail handoff and focus return."
+}

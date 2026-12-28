@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-BBFE9C06",
+  "kind": "enhancement",
+  "target": "UiContextMenu",
+  "summary": "主菜单和传送子菜单共同避让视口内的固定区域",
+  "expected": "提供可选的可用视口边界或边缘留白，统一用于主菜单和子菜单的翻转、限高及定位；具体安全区和固定栏尺寸由应用提供。",
+  "acceptanceCriteria": [
+    "在窄屏底部和左右角打开菜单及二级菜单，进出场和尺寸变化期间均不覆盖预留区域，长菜单可滚动。",
+    "验证原生 Popover 和回退路径、键盘打开和焦点恢复；无边界参数时原行为不变。参见 tests/e2e/site/mobile-dock.spec.ts:335。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/site/site-navigation.css",
+      "framework": "vue",
+      "scenario": "第 90–103 行通过私有子菜单类、max-block-size 和 translateY 避让底部 Dock。overlay-runtime 的 positioning.ts 仅为 tooltip 读取边界，Vue useContextMenu.ts 的子菜单另按 window.innerHeight 和固定 8px 夹紧。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:15.478Z",
+  "updatedAt": "2026-12-27T08:18:26.011Z",
+  "resolution": "UiContextMenu viewportInsets constrains both menu levels across resize and animation. Both adapters escape transformed fallback containers and clamp before the next resize callback. Browser checks: tests/e2e/overlays/context-menu.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: ContextMenuHost.vue reserved the bottom navigation. mobile-dock.spec.ts sampled menu motion above the Dock in a short viewport."
+}

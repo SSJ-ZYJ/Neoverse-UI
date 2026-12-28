@@ -9,6 +9,33 @@
  * before the first owner mounted keeps it.
  */
 
+/** Inline in the SSR head for shells that always hide native rails, even with a client-only UiScrollbar */
+export const scrollbarCriticalCss = `@media (scripting: enabled) {
+  html:not(:has(.ui-scrollbar[data-native-only])),
+  body:not(:has(.ui-scrollbar[data-native-only])) { scrollbar-width: none; }
+  html:not(:has(.ui-scrollbar[data-native-only]))::-webkit-scrollbar,
+  body:not(:has(.ui-scrollbar[data-native-only]))::-webkit-scrollbar { display: none; width: 0; height: 0; }
+}`;
+
+// Host indicators are outside the DOM. In-app tokens can coexist with browser branding.
+const embeddedApp =
+  /\b(?:MicroMessenger|wxwork|QQ|aweme|Douyin|Kwai|Kuaishou|XiaoHongShu|BiliApp|bilibili|Weibo|ZhihuHybrid|AlipayClient|DingTalk|Lark|Feishu)\b/i;
+const standaloneBrowser =
+  /\b(?:MQQBrowser|CriOS|FxiOS|EdgiOS|OPiOS|Firefox|EdgA|SamsungBrowser)\//i;
+
+export function prefersNativeDocumentScrollbar(userAgent = navigator.userAgent): boolean {
+  if (embeddedApp.test(userAgent)) return true;
+  if (standaloneBrowser.test(userAgent)) return false;
+  if (/\bAndroid\b/i.test(userAgent)) return /;\s*wv\b/i.test(userAgent);
+  // A bare WebKit string is ambiguous. Require the mobile Apple device signature too.
+  return (
+    /\b(?:iPhone|iPad|iPod)\b/i.test(userAgent) &&
+    /AppleWebKit\//i.test(userAgent) &&
+    /\bMobile\//i.test(userAgent) &&
+    !/\b(?:Safari|Version|Chrome)\//i.test(userAgent)
+  );
+}
+
 const owners = new Map<HTMLElement, { count: number; original: boolean }>();
 
 function resolveTargets(): HTMLElement[] {

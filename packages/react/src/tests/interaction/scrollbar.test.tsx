@@ -61,6 +61,19 @@ test('document scrollbar stays visible while hovered or dragged and hides afterw
     expect(track.getAttribute('data-visible')).toBe('false');
 
     await act(async () => {
+      Object.defineProperty(browser.document.documentElement, 'scrollHeight', {
+        configurable: true,
+        value: 3200,
+      });
+      browser.dispatchEvent(new browser.Event('popstate'));
+      const { promise, resolve } = Promise.withResolvers<void>();
+      browser.requestAnimationFrame(() => resolve());
+      await promise;
+    });
+    expect(track.getAttribute('data-visible')).toBe('true');
+    expect(thumb.getAttribute('style')).toMatch(/height:\s*25%/);
+
+    await act(async () => {
       browser.dispatchEvent(new browser.Event('scroll'));
       thumb.dispatchEvent(
         new browser.PointerEvent('pointerdown', { button: 0, clientY: 20, pointerId: 1 }),
@@ -78,6 +91,15 @@ test('document scrollbar stays visible while hovered or dragged and hides afterw
       await waitForHide();
     });
     expect(track.getAttribute('data-visible')).toBe('false');
+    await act(async () => root?.render(<UiScrollbar />));
+    const html = browser.document.documentElement;
+    expect(html.classList.contains('ui-scrollbar-target')).toBe(true);
+    await act(async () => root?.render(<UiScrollbar nativeOnly />));
+    expect(track.hasAttribute('hidden')).toBe(true);
+    expect(html.classList.contains('ui-scrollbar-target')).toBe(false);
+    await act(async () => root?.render(<UiScrollbar />));
+    expect(track.hasAttribute('hidden')).toBe(false);
+    expect(html.classList.contains('ui-scrollbar-target')).toBe(true);
   } finally {
     if (root) await act(async () => root?.unmount());
     await browser.happyDOM.close();

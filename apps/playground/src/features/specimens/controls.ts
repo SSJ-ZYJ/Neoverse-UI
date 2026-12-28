@@ -132,6 +132,7 @@ const localizedSegments = { en: segmentOptions('en'), zh: segmentOptions('zh') }
 const segmentVariantOptions = [
   { value: 'text', label: localized('Text', '文字') },
   { value: 'icon', label: localized('Icons', '图标') },
+  { value: 'icon-label', label: localized('Icons and labels', '图标与文字') },
   { value: 'language', label: localized('Language', '语言') },
 ] as const;
 const segmentThemes = themeModes.map((value) => ({
@@ -148,19 +149,26 @@ const layoutFiles = [
 
 /** The editable SegmentedControl specimen */
 export const segmented = defineSpecimen<
-  Pick<SegmentedControlProps, 'shape' | 'variant' | 'disabled' | 'surface'>,
+  Pick<SegmentedControlProps, 'shape' | 'variant' | 'disabled' | 'surface' | 'stretch'>,
   {
     modelValue: SegmentValue;
     theme: (typeof themeModes)[number];
     language: (typeof languageCodes)[number];
   }
 >()({
-  initialProps: { shape: 'pill', variant: 'text', surface: 'auto', disabled: false },
+  initialProps: {
+    shape: 'pill',
+    variant: 'text',
+    surface: 'auto',
+    disabled: false,
+    stretch: false,
+  },
   initialState: () => ({ modelValue: 'list', theme: 'light', language: 'en' }),
   controls: {
     props: {
       shape: { kind: 'select', label: shapeLabel, options: shapeOptions },
       variant: { kind: 'select', label: variantLabel, options: segmentVariantOptions },
+      stretch: { kind: 'boolean', label: localized('Equal widths', '等宽填充') },
       disabled,
       surface: { kind: 'select', label: surfaceLabel, options: glassOptions },
     },
@@ -179,10 +187,10 @@ export const segmented = defineSpecimen<
     key === 'modelValue'
       ? variant === 'text'
       : key === 'theme'
-        ? variant === 'icon'
+        ? variant === 'icon' || variant === 'icon-label'
         : variant === 'language',
   render: ({ props, state, setState, locale }) => {
-    if (props.variant === 'icon') {
+    if (props.variant === 'icon' || props.variant === 'icon-label') {
       return h(UiSegmentedControl, {
         ...props,
         ariaLabel: localize(appCopy.theme.label, locale),
@@ -206,7 +214,9 @@ export const segmented = defineSpecimen<
         },
       });
     }
-    return h('div', { class: 'grid justify-items-start gap-3' }, [
+    // Both arrangements reserve the same space so the centered stage keeps
+    // the control under the pointer as the selected layout changes.
+    return h('div', { class: 'grid w-full max-w-72 justify-items-center gap-3' }, [
       h(UiSegmentedControl, {
         ...props,
         ariaLabel: localize(localized('Display layout', '显示布局'), locale),
@@ -220,12 +230,18 @@ export const segmented = defineSpecimen<
       h(
         'ul',
         {
-          class: ['grid w-full list-none gap-2 p-0', state.modelValue === 'grid' && 'grid-cols-2'],
+          class: [
+            'grid min-h-20 w-full list-none gap-2 p-0',
+            state.modelValue === 'grid' && 'grid-cols-2',
+          ],
         },
         layoutFiles.map((name) =>
           h(
             'li',
-            { class: 'rounded-control border border-subtle px-2 py-1 text-body-sm text-secondary' },
+            {
+              class:
+                'flex items-center rounded-control border border-subtle px-2 py-1 text-body-sm text-secondary',
+            },
             localize(name, locale),
           ),
         ),
@@ -318,6 +334,7 @@ export const navigationItem = defineSpecimen<NavigationItemProps>()({
     active: true,
     size: 'md',
     compact: false,
+    wrapLabel: false,
     disabled: false,
     surface: 'none',
     indicatorPlacement: 'bottom',
@@ -327,6 +344,7 @@ export const navigationItem = defineSpecimen<NavigationItemProps>()({
     props: {
       active: { kind: 'boolean', label: localized('Active', '当前项') },
       compact: { kind: 'boolean', label: localized('Compact', '紧凑') },
+      wrapLabel: { kind: 'boolean', label: localized('Wrap label', '标签换行') },
       size: { kind: 'select', label: sizeLabel, options: sizeOptions },
       indicatorPlacement: {
         kind: 'select',

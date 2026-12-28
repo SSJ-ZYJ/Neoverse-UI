@@ -1,3 +1,5 @@
+import { observeOverlayExit, pendingOverlayExit } from './overlay-exit.js';
+import { supportsPopover } from './popover-state.js';
 import { measureOverlayViewport, resolveEffectiveScale } from './positioning.js';
 import type { OverlayPoint } from './types.js';
 
@@ -5,7 +7,6 @@ type MotionSource = HTMLElement | OverlayPoint;
 type SourceRect = Pick<DOMRectReadOnly, 'left' | 'top' | 'width' | 'height'>;
 const sources = new WeakMap<HTMLElement, MotionSource>();
 const slides = new WeakMap<HTMLElement, Animation>();
-const pendingExits = new WeakMap<HTMLElement, () => void>();
 
 function readSource(overlay: HTMLElement, source: MotionSource): SourceRect | undefined {
   if (!('getBoundingClientRect' in source)) {
@@ -95,36 +96,16 @@ function needsExitFallback(overlay: HTMLElement): boolean {
   );
 }
 
-/** The transition itself owns completion. A reopen revokes that exit's cleanup. */
-function finishAfterFade(overlay: HTMLElement, restore: () => void, close?: () => void) {
-  function finish() {
-    if (pendingExits.get(overlay) !== restore) return;
-    close?.();
-    restore();
-  }
-  const fade = overlay
-    .getAnimations?.()
-    .find(
-      (animation) =>
-        'transitionProperty' in animation && animation.transitionProperty === 'opacity',
-    );
-  if (fade) void fade.finished.then(finish, finish);
-  else finish();
-}
-
 /** Keep the box, not the open state, until the document panel has faded. */
 function retainDisplay(overlay: HTMLElement) {
   const display = overlay.style.display;
   const manageInert = !overlay.inert && overlay.dataset.neoverseOverlayLayer !== 'document';
   overlay.style.display = getComputedStyle(overlay).display;
   if (manageInert) overlay.inert = true;
-  function restore() {
-    pendingExits.delete(overlay);
+  return () => {
     overlay.style.display = display;
     if (manageInert) overlay.inert = false;
-  }
-  pendingExits.set(overlay, restore);
-  return restore;
+  };
 }
 
 export function closeDocumentOverlayWithMotion(overlay: HTMLElement, openClass: string): void {
@@ -134,7 +115,7 @@ export function closeDocumentOverlayWithMotion(overlay: HTMLElement, openClass: 
       ? retainDisplay(overlay)
       : undefined;
   overlay.classList.remove(openClass);
-  if (restore) finishAfterFade(overlay, restore);
+  observeOverlayExit(overlay, restore);
 }
 
 /** A native light dismiss cannot be canceled once beforetoggle fires. On engines
@@ -153,39 +134,41 @@ export function showPopoverWithMotion(overlay: HTMLElement): void {
 }
 
 export function hidePopoverWithMotion(overlay: HTMLElement): void {
-  if (!overlay.matches(':popover-open') || pendingExits.has(overlay)) return;
+  if (!overlay.matches(':popover-open') || pendingOverlayExit(overlay)) return;
   if (!needsExitFallback(overlay)) {
     overlay.hidePopover();
+    if (!pendingOverlayExit(overlay)) observeOverlayExit(overlay);
     return;
   }
   refreshOverlayExit(overlay);
   const manageInert = !overlay.inert;
   function restore() {
-    pendingExits.delete(overlay);
     overlay.removeAttribute('data-neoverse-overlay-exit');
     if (manageInert) overlay.inert = false;
   }
-  pendingExits.set(overlay, restore);
   overlay.setAttribute('data-neoverse-overlay-exit', '');
   if (manageInert) overlay.inert = true;
-  finishAfterFade(overlay, restore, () => {
+  observeOverlayExit(overlay, restore, () => {
     if (overlay.matches(':popover-open')) overlay.hidePopover();
   });
 }
 
 function onBeforeToggle(event: Event) {
-  if ((event as ToggleEvent).newState !== 'closed') return;
   const overlay = event.currentTarget as HTMLElement;
-  if (pendingExits.has(overlay)) return;
+  if ((event as ToggleEvent).newState === 'open') {
+    pendingOverlayExit(overlay)?.();
+    return;
+  }
+  if (pendingOverlayExit(overlay)) return;
   refreshOverlayExit(overlay);
-  if (overlay.localName !== 'dialog' || !needsExitFallback(overlay)) return;
 
-  // A nonmodal dialog closes synchronously. Preserve its layout across the
-  // native open-attribute removal without delaying focus return.
-  const restore = retainDisplay(overlay);
-  queueMicrotask(() => {
-    if (pendingExits.get(overlay) === restore) finishAfterFade(overlay, restore);
-  });
+  // Preserve nonmodal dialog layout across native open-attribute removal
+  // without delaying focus return.
+  const restore =
+    overlay.localName === 'dialog' && needsExitFallback(overlay)
+      ? retainDisplay(overlay)
+      : undefined;
+  observeOverlayExit(overlay, restore);
 }
 
 /** Reposition without replaying presence. Retarget an active slide from its painted position. */
@@ -255,23 +238,25 @@ export function openOverlayWithMotion(
     !overlay.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches
       ? readSource(overlay, source)
       : undefined;
+  if (overlay.localName === 'dialog' || supportsPopover(overlay)) {
+    overlay.addEventListener('beforetoggle', onBeforeToggle);
+  }
   if (rect === undefined || source == null) {
-    if (overlay.localName === 'dialog') overlay.addEventListener('beforetoggle', onBeforeToggle);
     if (sources.has(overlay)) clearMotion(overlay);
-    pendingExits.get(overlay)?.();
+    pendingOverlayExit(overlay)?.();
     reveal();
     return;
   }
 
   // A panel still departing already has a rendered frame to reverse from.
   const seed = replay || overlay.getClientRects().length === 0;
+  pendingOverlayExit(overlay)?.();
   // Repositioning an already settled submenu should not install a new clip.
   if (!seed && !overlay.dataset.neoverseOverlayMotion && sources.get(overlay) === source) {
     reveal();
     return;
   }
   overlay.dataset.neoverseOverlayMotion = seed ? 'prepare' : 'shared';
-  pendingExits.get(overlay)?.();
   reveal();
   if (!setEndpoint(overlay, rect)) {
     clearMotion(overlay);
@@ -284,6 +269,5 @@ export function openOverlayWithMotion(
     overlay.dataset.neoverseOverlayMotion = 'shared';
   }
   sources.set(overlay, source);
-  overlay.addEventListener('beforetoggle', onBeforeToggle);
   overlay.addEventListener('transitionend', releaseReveal);
 }

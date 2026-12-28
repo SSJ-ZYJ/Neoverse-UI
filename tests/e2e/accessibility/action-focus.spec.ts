@@ -1,4 +1,212 @@
-import { expect, test } from '@playwright/test';
+import type { Locator } from '@playwright/test';
+import { expect, test } from '../../support/e2e';
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`custom ${theme} controls use the shared ring with keyboard and forced colors @desktop-baseline`, async ({
+    page,
+  }) => {
+    await page.goto(`/?theme=${theme}&lang=en&fps=0#controls-button`);
+    const toggle = page.locator('.playground-explorer__section-toggle').first();
+    await expect(toggle).toBeVisible();
+    await page.keyboard.press('Tab');
+    await toggle.focus();
+    await expect(toggle).toHaveCSS('outline-style', 'solid');
+    const geometry = await toggle.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { width: style.outlineWidth, offset: style.outlineOffset };
+    });
+    expect(Number.parseFloat(geometry.width)).toBeGreaterThan(0);
+    await toggle.click();
+    await expect(toggle).toHaveCSS('outline-style', 'none');
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.keyboard.press('Tab');
+    await toggle.focus();
+    await expect(toggle).toHaveCSS('outline-style', 'solid');
+    await expect(toggle).toHaveCSS('outline-width', geometry.width);
+    await expect(toggle).toHaveCSS('outline-offset', geometry.offset);
+  });
+}
+
+test('footer links keep their spacing when the pointer enters the padding and presses', async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/frame?theme=light&material=glass&lang=en#foundation-hover');
+  const footer = page.locator('[data-contract-hover="footer"]');
+  const link = footer.getByRole('link').first();
+  await expect(link).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await link.scrollIntoViewIfNeeded();
+  const ink = await footer.evaluate((node) => getComputedStyle(node).color);
+  const rest = await link.evaluate((node) => {
+    const style = getComputedStyle(node);
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return {
+      box: { x, y, width, height },
+      inset: Number.parseFloat(style.paddingInlineStart),
+      margin: Number.parseFloat(style.marginInlineStart),
+    };
+  });
+  expect(rest.inset).toBeGreaterThan(0);
+  expect(rest.margin).toBeCloseTo(-rest.inset);
+  await expect(link).toHaveCSS('color', ink);
+  const opacity = () => link.evaluate((node) => getComputedStyle(node, '::after').opacity);
+  expect(await opacity()).toBe('0');
+  const position = { x: rest.inset / 2, y: rest.box.height / 2 };
+  await link.hover({ position });
+  if (hasTouch) {
+    expect(await opacity()).toBe('0');
+  } else {
+    await expect.poll(opacity).toBe('1');
+    await expect(link).not.toHaveCSS('color', ink);
+  }
+
+  // Chromium commits :active at the compatibility mousedown, not touchstart.
+  const [press] = await Promise.all([
+    link.evaluate(async (node) => {
+      const { promise, resolve } = Promise.withResolvers<Event>();
+      node.addEventListener('mousedown', resolve, { once: true });
+      await promise;
+      const plate = getComputedStyle(node, '::after');
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return {
+        box: { x, y, width, height },
+        opacity: plate.opacity,
+        background: plate.backgroundColor,
+        image: plate.backgroundImage,
+      };
+    }),
+    hasTouch ? link.tap({ position }) : link.click({ position }),
+  ]);
+  expect(press.opacity).toBe('1');
+  expect(press.background).not.toBe('rgba(0, 0, 0, 0)');
+  expect(press.image).not.toBe('none');
+  expect(press.box).toEqual(rest.box);
+  await expect(page).toHaveURL(/#foundation-hover$/);
+});
+
+test('activating a hover example keeps the page and selected code language', async ({
+  page,
+  hasTouch,
+}) => {
+  await page.goto('/?lang=en&fps=0#foundation-hover');
+  const specimen = page.locator('[data-specimen-hover]');
+  const language = specimen.getByRole('tab').nth(1);
+  await language.click();
+  await expect(language).toHaveAttribute('aria-selected', 'true');
+  const url = page.url();
+  const examples = specimen.getByRole('link');
+  await expect(examples.first()).toBeVisible();
+  for (const link of await examples.all()) {
+    if (hasTouch) await link.tap();
+    else await link.click();
+    await expect(page).toHaveURL(url);
+    await link.press('Enter');
+    await expect(page).toHaveURL(url);
+  }
+  if (!hasTouch) {
+    await examples.last().click({ button: 'middle' });
+    await examples.first().click({ modifiers: ['ControlOrMeta'] });
+  }
+  await expect(language).toHaveAttribute('aria-selected', 'true');
+  expect(page.context().pages()).toHaveLength(1);
+});
+
+test('keyboard users see each link treatment and a separate focus ring without motion', async ({
+  page,
+  hasTouch,
+  browserName,
+}) => {
+  if (hasTouch) await page.setViewportSize({ width: 320, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?theme=dark&material=solid&lang=en&fps=0#foundation-hover');
+  const link = page.locator('[data-contract-hover="footer"]').getByRole('link').last();
+  const inline = page.locator('[data-contract-hover="underline"]');
+  const row = page.locator('[data-contract-hover="wash"]');
+  await expect(link).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const workspace = page.locator('[data-design-lab-workspace]');
+  for (const target of [workspace, link]) {
+    expect(
+      await target.evaluate((node) => node.scrollWidth - node.clientWidth),
+    ).toBeLessThanOrEqual(1);
+  }
+  const underline = () => inline.evaluate((node) => getComputedStyle(node).backgroundImage);
+  const wash = () => row.evaluate((node) => getComputedStyle(node, '::after').backgroundColor);
+  // Headed Firefox can start with the pointer already over the row.
+  await page.mouse.move(0, 0);
+  const restLine = await underline();
+  const restWash = await wash();
+  await inline.hover();
+  expect((await underline()) === restLine).toBe(hasTouch);
+  await row.hover();
+  expect((await wash()) === restWash).toBe(hasTouch);
+  await page.mouse.move(0, 0);
+
+  await page.keyboard.press('Tab');
+  await link.focus();
+  await expect(link).toHaveCSS('outline-style', 'solid');
+  const focused = await link.evaluate((node) => {
+    const plate = getComputedStyle(node, '::after');
+    return { opacity: plate.opacity, duration: plate.transitionDuration };
+  });
+  expect(focused).toEqual({ opacity: '1', duration: '0s' });
+  await inline.focus();
+  await expect(inline).toHaveCSS('outline-style', 'solid');
+  expect(await link.evaluate((node) => getComputedStyle(node, '::after').opacity)).toBe('0');
+  expect(await underline()).not.toBe(restLine);
+  await row.focus();
+  await expect(row).toHaveCSS('outline-style', 'solid');
+  expect(await underline()).toBe(restLine);
+  expect(await wash()).not.toBe(restWash);
+  if (browserName === 'chromium') {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(row).toHaveCSS('outline-style', 'solid');
+    await expect(link).toHaveCSS('text-decoration-line', 'underline');
+    await expect(inline).toHaveCSS('text-decoration-line', 'underline');
+  }
+});
+
+for (const material of ['solid', 'frosted', 'glass']) {
+  test(`custom rows and code tabs share ${material} feedback without changing the selection`, async ({
+    page,
+    hasTouch,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`/frame?material=${material}&theme=light&lang=en#foundation-hover`);
+    const specimen = page.locator('[data-specimen-hover]');
+    const row = specimen.locator('[data-contract-hover="wash"]');
+    const tab = specimen.getByRole('tab', { selected: false }).first();
+    const selected = specimen.getByRole('tab', { selected: true });
+    await expect(tab).toBeVisible();
+
+    async function feedback(target: Locator, pseudo: string | null) {
+      const fill = () =>
+        target.evaluate((node, part) => getComputedStyle(node, part).backgroundColor, pseudo);
+      await page.mouse.move(0, 0);
+      const rest = await fill();
+      await target.hover();
+      const hover = await fill();
+      await page.mouse.down();
+      const press = await fill();
+      await page.mouse.move(0, 0);
+      // Moving off a pressed link starts a native drag in Firefox.
+      if (target === row) await page.keyboard.press('Escape');
+      await page.mouse.up();
+      expect(await fill()).toBe(rest);
+      return { rest, hover, press };
+    }
+
+    const wash = await feedback(row, '::after');
+    expect(wash.hover === wash.rest).toBe(hasTouch);
+    expect(wash.press).not.toBe(wash.hover);
+    expect(await feedback(tab, null)).toEqual(wash);
+    const stable = await feedback(selected, null);
+    expect(stable.hover).toBe(stable.rest);
+    expect(stable.press).toBe(stable.rest);
+  });
+}
 
 const controls = [
   ['Vue button', '/?theme=light&lang=en&fps=0#controls-button', '#controls-button button'],
@@ -28,6 +236,9 @@ for (const [name, url, selector] of controls) {
     await page.goto(url);
     const control = page.locator(selector).first();
     await expect(control).toBeVisible();
+    // Deep links focus the specimen on the next frame, after its controls mount.
+    const { hash } = new URL(page.url());
+    if (hash) await expect(page.locator(hash)).toBeFocused();
 
     // Establish keyboard modality first. Tabbing away from the target and back
     // can land in browser chrome in Firefox and WebKit, where document focus

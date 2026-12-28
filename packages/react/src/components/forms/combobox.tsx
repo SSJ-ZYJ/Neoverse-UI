@@ -18,7 +18,9 @@ import {
   useState,
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { InputEditor } from '../motion/input-editor.js';
 import {
+  type FormControlMaterialScope,
   type FormControlValidation,
   type FormControlValue,
   resolveAriaInvalid,
@@ -35,7 +37,8 @@ export interface UiComboboxOption {
 }
 
 export interface UiComboboxProps
-  extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'onChange' | 'children' | 'size'> {
+  extends Omit<ComponentPropsWithRef<'input'>, 'value' | 'onChange' | 'children' | 'size'>,
+    FormControlMaterialScope {
   value?: FormControlValue | null;
   options: readonly UiComboboxOption[];
   filterOption?: (option: UiComboboxOption, query: string) => boolean;
@@ -68,6 +71,7 @@ export function UiCombobox({
   onFocus,
   onPointerDown,
   'aria-invalid': ariaInvalid,
+  'data-neoverse-material': material,
   ...props
 }: UiComboboxProps) {
   const [open, setOpen] = useState(false);
@@ -234,51 +238,53 @@ export function UiCombobox({
   }
 
   return (
-    <div className={mergeClassNames('ui-combobox', className)}>
+    <div className={mergeClassNames('ui-combobox', className)} data-neoverse-material={material}>
       <div ref={controlRef} className="ui-combobox__control">
-        <input
-          {...props}
-          ref={inputRef}
-          id={id}
-          data-neoverse-size-motion=""
-          className={mergeClassNames(
-            'ui-input ui-combobox__input',
-            getSurfaceClass('auto', 'field'),
-          )}
-          type="text"
-          role="combobox"
-          autoComplete="off"
-          value={open ? query : (selected?.label ?? '')}
-          placeholder={placeholder}
-          disabled={disabled}
-          readOnly={readOnly}
-          aria-label={ariaLabel}
-          aria-expanded={open}
-          aria-controls={listboxId}
-          aria-activedescendant={activeId}
-          aria-autocomplete="list"
-          aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
-          data-validation={validation}
-          onFocus={(event) => {
-            onFocus?.(event);
-            if (!restoringInputFocus.current) openList();
-          }}
-          onBlur={(event) => {
-            delete event.currentTarget.dataset.neoverseFocusOrigin;
-            onBlur?.(event);
-          }}
-          onPointerDown={(event) => {
-            event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
-            markPointerModality(event.currentTarget.ownerDocument);
-            onPointerDown?.(event);
-          }}
-          onInput={(event) => {
-            setQuery(event.currentTarget.value);
-            if (!open) setOpen(true);
-            setActiveIndex(null);
-          }}
-          onKeyDown={onKeyDown}
-        />
+        <InputEditor>
+          <input
+            {...props}
+            ref={inputRef}
+            id={id}
+            data-neoverse-size-motion=""
+            className={mergeClassNames(
+              'ui-input ui-combobox__input',
+              getSurfaceClass('auto', 'field'),
+            )}
+            type="text"
+            role="combobox"
+            autoComplete="off"
+            value={open ? query : (selected?.label ?? '')}
+            placeholder={placeholder}
+            disabled={disabled}
+            readOnly={readOnly}
+            aria-label={ariaLabel}
+            aria-expanded={open}
+            aria-controls={listboxId}
+            aria-activedescendant={activeId}
+            aria-autocomplete="list"
+            aria-invalid={resolveAriaInvalid(ariaInvalid, validation)}
+            data-validation={validation}
+            onFocus={(event) => {
+              onFocus?.(event);
+              if (!restoringInputFocus.current) openList();
+            }}
+            onBlur={(event) => {
+              delete event.currentTarget.dataset.neoverseFocusOrigin;
+              onBlur?.(event);
+            }}
+            onPointerDown={(event) => {
+              event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
+              markPointerModality(event.currentTarget.ownerDocument);
+              onPointerDown?.(event);
+            }}
+            onInput={(event) => {
+              setQuery(event.currentTarget.value);
+              if (!open) setOpen(true);
+              setActiveIndex(null);
+            }}
+            onKeyDown={onKeyDown}
+          />
+        </InputEditor>
         <button
           className="ui-combobox__toggle"
           type="button"
@@ -332,11 +338,9 @@ export function UiCombobox({
                   <span className="ui-combobox__option-description">{option.description}</span>
                 ) : null}
               </span>
-              {String(option.value) === String(value ?? '') ? (
-                <svg className="ui-combobox__check" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="m5 12 4 4L19 6" />
-                </svg>
-              ) : null}
+              <svg className="ui-combobox__check" viewBox="0 0 24 24" aria-hidden="true">
+                <path pathLength="1" d="m5 12 4 4L19 6" />
+              </svg>
             </button>
           ))}
           {filtered.length === 0 ? (

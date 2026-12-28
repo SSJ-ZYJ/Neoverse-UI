@@ -59,6 +59,8 @@ export interface TerminalPromptProps {
   segments?: readonly TerminalPromptSegment[];
   disabled?: boolean;
   readonly?: boolean;
+  /** Keep the editor focused and read-only while a command runs */
+  busy?: boolean;
   error?: boolean;
 }
 

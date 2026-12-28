@@ -66,6 +66,19 @@ strokes. Component dividers, explicit outlined variants, functional control boun
 rings, validation, and forced-colors affordances are independent of surface paint.
 Brand and status colors remain available for semantic roles.
 
+In Light, text fields, control groups and tab strips use a pale ice blue
+rather than a gray fill. Glass docks and disclosure controls share the field
+tint. The page, surrounding panels and reading surfaces retain their own colors.
+With reduced transparency, fields, groups and switch tracks still have a fill
+distinct from the panel.
+
+In Dark, neutral controls separate from the canvas and from the panel or group
+behind them. Check the composited fill, not just the text or the shadow.
+Glass panels and floating chrome stay dark. Give control groups, docks, and
+table cells their own lighter tint rather than lifting every Glass surface.
+The tier opacity and blur stay the same. Ghost actions and surfaces set to
+`none` still borrow their background.
+
 ## Material runtime and switching
 
 The Playground, the frame route and the React fixture resolve material through
@@ -145,7 +158,7 @@ of Aurora Glass. `cssVariables.material.solid` exposes the theme-owned palette,
 nested panel stepping (`raised-nested`, `nested-shadow`), grouped control
 elevation (`control-in-group`), disabled plate, filled semantic button tones
 (`primary`, `danger`, `success`, `warning`, `accent`), and status plates.
-Controls lift off panels with opaque neutral fills and short contact shadows;
+Controls lift off panels with opaque fills and short contact shadows;
 controls inside a `group` lift onto a dedicated fill. Nested panels step by
 tone with a softer shadow, recessed surfaces use a distinct fill, and floating
 overlays use broader shadows. Set the Canvas role on an application-owned
@@ -176,6 +189,10 @@ Tabs follow the nearest material scope for Group and Selection paint. The
 An Overlay adds a separate scrim only for modal presentation. Tooltip pointers
 use their body's fill. A scope on a multi-element form component belongs to
 the shell that owns the native input and its painted siblings.
+Combobox and MultiSelect apply the same scope to the field and its open
+options panel. Removing the override restores the parent material on both.
+The shared selection in Dock and Sidebar follows the active NavigationItem's
+nearest valid material, even when the item has its own scope.
 
 TerminalSurface owns the outer plate; its internal header and body use Group
 and Inset in automatic Solid. Prompt, Echo, Line and Transcript retain their
@@ -209,6 +226,8 @@ ownership are separate mechanisms:
   and keep their own optical tier; layouts that deliberately borrow a parent
   plane opt in with `glassNesting="inherit"` (which also works in Solid and
   Frosted scopes).
+- In Glass and Frosted scroll areas, nested fields sample the same backdrop
+  whether the content fits or scrolls. Only the edges with hidden content fade.
 - Component-specific WebGL edge/shadow overrides (inputs, choices, tables) stay
   scoped strictly inside Glass boundaries so activating the optional Glass
   renderer for one explicit Glass surface never alters Solid or Frosted siblings.
@@ -276,12 +295,22 @@ color-dodge signal. The compositor lifts the existing backdrop channels
 proportionally rather than lifting the weaker channels toward white. Dark
 surfaces use a higher exposure scale to keep the fine rim visible on dark
 backdrops. The upper-left and lower-right catches share one lighting profile.
-On large light surfaces, both catches roll off before the backdrop channels
-clip, with a softer shoulder on the largest surfaces. Only the light theme
-adds a saturation pass, with extra emphasis near the lower-right arc on large
-surfaces. Dark uses the proportional lift alone so it does not exaggerate the
-blue already present in a cool backdrop. Equal lighting does not require equal
-output on different underlying colors.
+The light follows each arc onto the adjoining straight edges without widening
+the rim. With matching radii and a uniform backdrop, the two catches have
+the same brightness and color response after a half turn. Different backdrops
+can still produce different colors.
+
+On light panels, coverage follows edge opacity, with a softer limit on large
+panels. Each channel gets the same proportional lift until it reaches its
+available headroom. A softer inner band preserves the backdrop color on pale
+surfaces. Only the light theme adds a saturation pass. Both corners use the
+same falloff, preserving the backdrop hue and limiting the change in RGB
+channel spread to six levels per stroke before lighting. Dark uses the
+proportional lift alone so it does not exaggerate blue on cool backdrops.
+
+Tall panels keep a fine highlight along both vertical sides between the
+diagonal catches. It peaks just inside the silhouette and fades into the
+quieter arcs without widening the rim or changing the body tint and blur.
 
 Browsers without color dodge keep the overlay transfer in either theme, using
 equal channel gain in dark. CSS still owns the body tint, blur, and shadows.
@@ -297,15 +326,17 @@ create a second highlight. Dark surfaces share one moderate diagonal corner
 focus (`0.5`) across both wide panels and controls so straight button rims do
 not vanish and card corners remain legible. The catches use the same nominal
 diagonal reach (`shortSide * 0.36`, capped) and tangential normal easing as
-Light. The dark straight-edge shoulders taper farther along wide, shallow
-surfaces without changing the compact-control arcs. Covered-area lift stays
+Light. On dark compact controls the radius extends the taper onto the straight
+edge instead of ending the highlight at the tangent. Round buttons follow the
+normal alone. Covered-area lift stays
 restrained and scaled by surface size (`64..144px`). To recover the quiet
 straight-edge response of the 0.4 release on dark backdrops, large panels and
 wide, shallow rails apply a partial overlay-equivalent lift through the current
 compositor. The diagonal lighting profile still shapes the catches. Body blur and light
 transfer are unchanged, and both catches remain part of the continuous fine rim.
-Reduced transparency disables the renderer. The CSS fallback uses alpha-only
-gradient masks and backdrop brightness. The historical `backend: 'native'`
+Reduced transparency disables the renderer. The CSS fallback confines backdrop
+brightness to a thin, rounded rim. Its diagonal alpha mask eases into a nonzero
+minimum on the other two corners, including on wide surfaces. The historical `backend: 'native'`
 option remains available for compatibility, but must not be used as the repair
 approach prohibited below.
 
@@ -341,24 +372,46 @@ enumeration and occlusion probes until one full refresh on resume;
 see the [glass-runtime README](../../packages/glass-runtime/README.md#pausing-edge-repaints-for-page-transitions)
 for the safety boundary.
 
-### Painted stroke for window-anchored chrome
+Native View Transitions marked with `data-neoverse-view-transitioning` on
+`<html>` hide both viewport canvases by default. For a page-only snapshot, keep
+`view-transition-name: none` on `<html>` and `<body>`, name only the outlet,
+and call `renderer.suspend({ exclude: outlet })` before capture. The WebGL and
+chroma passes then show only the uncaptured surfaces. If the header moves,
+start with `suspend()` and switch to `suspend({ exclude: outlet })` when it
+settles, even during the fade. Clear the transition marker and call `resume()`
+on completion or cancellation. Full-document, appearance and item snapshots
+still exclude both canvases. Use matching Glass Runtime and Motion versions.
 
-The runtime rim cannot add light where the backdrop provides no color signal.
-Surfaces anchored to the window edge can opt into a painted stroke with
-`data-neoverse-glass-edge-stroke`. The stroke comes from
-`--neoverse-material-edge-stroke`, which is `0 0 transparent` by default and
-therefore inert for every other surface; dark themes resolve it to one uniform
-strong-border ring. The renderer path keeps the stroke ahead of the
-runtime shadow, and the reduced-transparency fallback keeps it ahead of the
-material highlights. The stroke is geometry, not refraction: it does not track
-backdrop color, which is what keeps a nav bar's silhouette readable while it
-scrolls over both empty and content-heavy areas.
+Edge suspension does not change body blur. To pause a single Glass surface
+during capture, set `data-neoverse-glass-sampling="paused"` directly on that
+surface. Tailwind applies the tier's opaque fallback without pausing its edges
+or its children's samples. Remove the attribute on completion or cancellation;
+the current theme, material and transparency preference apply immediately.
 
-Glass Card, Surface, and Dock share a softly painted inset hairline in normal
-transparency, keeping rounded corners smooth at fractional zoom. The hairline
-does not affect layout or replace the backdrop-dependent rim or body blur. The
-Dock keeps the same boundary on hover instead of adding a decorative edge wash.
-Forced colors and reduced transparency retain the native border.
+WAAPI fallback transitions without a native snapshot keep tracking geometry per
+frame, including `transform`/`translate` motion on fixed or sticky chrome and
+explicit `data-neoverse-glass-occluder` elements over stationary surfaces.
+Elements carrying `data-neoverse-glass-occluder` (any value) also join
+rectangle-based overlap tracking between the five hit-test sample points and
+invalidate cached occlusion when they move, appear or disappear, even if a
+fade leaves the box stationary. Ancestor `clip-path: inset(...)` intersects
+the canvas scissor, and `[data-neoverse-particle-capture]` clones paint
+local CSS glass rims because the fixed canvas cannot enter a capture texture.
+
+### Elevation without decorative outlines
+
+Do not use borders, outlines or uniform inset shadow rings to separate surfaces
+in either theme. This includes Card, Surface, Dock, Drawer, reading plates and
+their loading states. Preserve the backdrop-dependent Glass rim and directional
+lighting. Keyboard focus, validation, state indicators and forced-color
+boundaries are functional cues, not decoration.
+
+Use `ui-surface-floating` on window-anchored Glass toolbars and side panels.
+The tint and soft outer shadow separate them from a flat canvas. Allow visible
+overflow on the surface and clip scrolling content inside it. The shadow paints
+on `::after` before and after renderer startup. Reduced transparency moves the
+same shadow onto the opaque surface without adding a stroke. Solid and Frosted
+keep their own recipes.
 
 Token and runtime tests guard tier optics, shader composition, frame scheduling,
 canvas ownership and reduced-transparency transitions. Chromium integration tests
@@ -368,6 +421,20 @@ pixels across both themes, three tiers, the shared backdrops and targeted
 diagnostic scenes. The short CI suite checks measurable edge regressions.
 Historical 0.2.0 color-reference matching and overall appearance still
 require manual rendering acceptance.
+
+### Compact Glass edges
+
+On a dark canvas, fields, secondary actions, group wells, avatars, markers,
+anchored panels and the image preview toolbar need more edge contrast than a
+reading surface. Small filled icons and local details such as badges, carousel
+controls and meter tracks use a gentler lift. Keep primary text buttons and
+Toast on their own curves. Do not brighten the fill, widen the rim or add an
+edge to a quiet action. Light mode keeps its existing tier and control strengths.
+
+The tooltip outline follows the pointer on either side without a line across
+its base. A top-layer tooltip needs its own local edge because the document
+canvas cannot reach it. Tabs and scrolling menus keep one stationary perimeter
+while their contents move. Scrolling the menu itself must not reposition it.
 
 ### Dark wide-surface baseline
 
@@ -383,12 +450,17 @@ light mode; their absolute color and brightness need not match it.
 
 [The optical smoke cases](../../tests/optics/glass.spec.ts) own the fixture
 tolerances for both catches, the adjacent edge ends, edge continuity, and
-interior leakage, plus a dark compact primary button check keeping corner
-brightness restrained without losing the straight top edge. The dark neutral
+interior leakage. Dark fields and secondary buttons must keep visible sides
+and both catches, while compact primary buttons restrain corner brightness
+without losing the straight top edge. The dark neutral
 scene separately checks that both catches retain rather than oversaturate the
 backdrop's blue component. This baseline defines the rendering contract, not a
 golden screenshot; pixel appearance and interaction performance require remote
 rendering acceptance.
+
+On neutral and dark canvas probes, optical diagnostics also follow the perimeter
+from side to side through each rounded corner. They check for gaps and abrupt
+brightness steps at the joins using the same lit and unlit frames.
 
 ### Glass repair guardrails
 
@@ -458,9 +530,9 @@ and their TypeScript exports are removed. Customize the selected Aurora Glass ti
 material and `--neoverse-control-surface-*` for grouping geometry instead.
 The `inset` preset on Surface and Card keeps the Light-tier filter and soft
 inset shadow. A translucent, theme-aware fill separates it from the canvas
-without a border. In Dark Glass, top-level prose quotes, code blocks, and
-disclosures use a blue-gray reading tint at the same Light-tier fill opacity
-as Light. Glass quotes and code blocks keep the Light-tier blur, optional
+without a border. In Dark Glass, top-level prose quotes and code blocks use a
+blue-gray reading tint. Interactive disclosures use the field tint instead,
+retaining the same Light-tier fill opacity and blur. Glass quotes and code blocks keep the Light-tier blur, optional
 optical edge renderer, and CSS fallback. All three materials identify the outer quote with an
 inset rounded vertical rail inside the card and body-sized secondary prose text,
 avoiding curved leading borders on rounded corners. Nested quotes share their
@@ -499,7 +571,20 @@ overriding `backdrop-filter`. `cssVariables.material.glass` exposes the public n
   change the Aurora Glass base alpha or filter.
   Filled Button, Action, IconButton, and overlay triggers paint feedback on the
   same border box as the tier tint. The CSS-only rim clips its own blur without
-  clipping the control's focus ring or expanded touch target.
+  clipping the control's focus ring or expanded touch target. Under WebGL, sampled
+  Glass surfaces keep their resting shadow geometry on hover and `--neoverse-material-hover-shadow`
+  remains honored. On shared Aurora Glass surface recipes (excluding Button and Tooltip),
+  outer drop shadows
+  (`--neoverse-material-tier-shadow`, `--neoverse-material-bloom`, and outer hover
+  shadows) paint on an `inset: 0` `::after` (`z-index: -1`, same `border-radius`),
+  outside the element's `backdrop-filter` pass; painting outer blur shadows in the
+  same pass caused shifted horizontal or vertical partial-damage strips in Chromium.
+  A scroll panel with a fixed header reserves `::after` for its bottom fade. This
+  masked blur stays at the end of the list and must never carry a frame shadow.
+  The Design Lab groups the Glass workspace at the document root. The zero-radius
+  foreground filter keeps Chromium's partial redraw boundary outside the sampled
+  panels without blurring their content or changing any tier's backdrop blur.
+  Reduced transparency paints its fallback shadow directly on the frame.
 - Press takes precedence over hover and restores hover or rest on release.
   It does not select an option until native activation.
 - Selected, checked, and expanded states persist independently of transient press.
@@ -524,15 +609,23 @@ Dock shadows live in shared `control-effects.css` roles. Compatibility component
 tokens reference those roles; they do not define optical recipes themselves.
 `cssVariables.effects.controls` exposes these roles for customization.
 
-In Aurora Glass, Badge uses a real thin border, a shared 10% semantic field in both themes,
-and the shared subtle edge highlight and inner glow. It has no outer bloom:
+DataTable page buttons, Carousel arrows, uploaded file rows and centered
+EmptyState icon tiles borrow an enclosing Aurora Glass blur or use the Light
+tier on their own. Their rims stay local to the control. Slider and linear
+Progress tracks keep the rim behind the fill. The enabled Slider thumb is
+translucent and keeps its keyboard focus ring. Drag targets, outlined empty
+states and validation feedback retain their functional boundaries.
+
+In Aurora Glass, Badge reserves a transparent border and uses a shared 14%
+semantic field in both themes. Badge and Notice share a directional rim and
+soft inner glow. Badge has no outer bloom:
 combining that shadow with backdrop blur can leave a dark strip at the rounded
 end when Chromium repaints the pill.
 Its background filter aliases the shared Light tier of Aurora Glass (12px blur); labels
 stay sharp. It adds no surface gradient or outline. Every variant uses
 the same border geometry; the existing `sm` / `md` / `lg` size classes and optical
 label alignment remain intact. Neutral uses secondary text as its tint source,
-with the same fill and border strengths as the four status variants, so its
+with the same fill and rim strengths as the four status variants, so its
 visible silhouette does not shrink into the backdrop. Both themes mix the semantic status color with
 transparency; no fixed white backing is added in light mode. Light labels use
 vivid midtone blue, mint, amber and red ink through the shared label effect roles,
@@ -542,11 +635,22 @@ through the per-variant `--neoverse-badge-*-foreground` tokens. The shared
 Reduced transparency, forced colors, and browsers without backdrop-filter use
 an opaque semantic field with no background filter.
 
-Tag reuses the quiet status fields but not Badge's semantic ink: every variant
-keeps secondary text, and info, success, warning and danger move their hue to
-the 1px outer frame through the `--neoverse-tag-*-border` roles. Selecting a
-semantic tag deepens that same frame instead of replacing it with the accent;
-the neutral variant keeps the accent selection ring.
+Tag uses a single rounded fill and medium-weight text. The `--neoverse-tag-*-border`
+colors tint both the fill and the text rather than drawing a frame. Each
+variant mixes its hue with the theme's primary text color for legibility.
+Selection strengthens the fill and moves the text closer to the theme's
+primary text color. Neutral tags use
+`--neoverse-tag-selected-ring` as their selection accent. Interactive tags
+slide the label aside as the dot grows into view, without changing width.
+Reduced motion switches states immediately. Keyboard focus and forced-color
+boundaries remain independent of the fill.
+
+Standalone tags keep their layout slot while lifting, shrinking and fading
+before `remove` / `onRemove` fires. A staggered entrance does not skip this exit.
+A list that handles its own exit, such as MultiSelect, sets `data-neoverse-managed-exit`
+on the tag to receive the removal request immediately and animate only once.
+SearchBox and MultiSelect clear values and return focus immediately while
+the clear control fades out. Reduced motion skips the exit wait.
 
 Light semantic status colors are pale blue, mint, yellow and pink across the
 library, not Badge-only overrides. Their `*-foreground` roles provide contrasting
@@ -564,23 +668,29 @@ visible on a flat backdrop. It retains the Light-tier fill alpha, backdrop
 blur, and inset shadows without adding a border. Status variants retain their
 semantic tints.
 
-Toast uses the Standard tier in all three `presentation` modes and anchors a
+Toast uses the Standard tier. Message presentations anchor a
 sibling Standard-tier circular dismiss badge (`--neoverse-toast-dismiss-*`)
 across the upper-right corner (`-size / 3` block-start and inline-end offset)
 with right-side content clearance. Keeping the body surface and dismiss badge as
 sibling material planes lets both run live backdrop blur and lets the shared
 edge renderer mask the toast corner rim cleanly beneath the circular button.
+On dark backgrounds, both the Toast and its dismiss button use stronger
+directional highlights without adding a border or increasing the Standard
+tier's edge width or body blur. The button's own rim stays continuous across
+the overlap. Light mode retains the standard edge response.
 `compact` shows a semantic icon and a brief message in a single-line pill,
 `action` uses a rounded card bar with an inline action beside the message, and
 `notification` wraps longer copy and moves any action below the message. Compact
 and action toasts auto-dismiss after four seconds by default unless dismissed
-earlier; `notification` and `duration` zero keep any Toast open.
+earlier. The `action-only` pill centers a single button without reserving room
+for a badge or icon. See [Toast](overlay-contract.md#toast) for dismissal.
 
 Disclosure hover and open state change only the summary chevron color.
 Pressing adds no separate color or shadow. Hover requires a hover-capable
 pointer; hovering expanded content does not affect the chevron. Keyboard focus
-remains visible. Glass panels keep their translucent reading plate and
-Light-tier backdrop blur: WebGL paints the rim and CSS paints the ambient shadow.
+remains visible. Dark Glass disclosures preserve dark backdrop changes and
+limit bright backgrounds like input fields, so the panel stays distinct on a
+plain canvas. WebGL paints the rim and CSS paints the ambient shadow.
 Without WebGL, including in browser top layers and on explicit CSS edge
 passes, the panel retains its directional inset catches. Vue, React and
 prose `details` share this treatment.
@@ -588,9 +698,8 @@ prose `details` share this treatment.
 Inline code and keyboard keys in prose share a monospace treatment and a
 theme-aware chip, including inside bold text. Code blocks retain their own
 material. In Glass, the code block keeps its backdrop blur and uses a single
-directional inset edge. The shared renderer owns a Glass table's perimeter
-even inside a local material scope; the last row paints its local catch only
-when the table uses CSS edges.
+directional inset edge. A Glass table has one perimeter, even inside a local
+material scope. Row separators never carry an optical edge.
 
 Timeline and StepFlow use `UiSurface` with the Light tier of Aurora Glass for their markers and content.
 Timeline dates precede each title; thin rails remain continuous between markers.
@@ -602,12 +711,12 @@ list/date semantics and consumer-owned state remain unchanged.
 
 In Aurora Glass, SegmentedControl, Tabs, Pagination, and NavigationItem use a
 28% resting selection tint in both themes. Light uses the ice-azure plate and
-Primary-matched feedback. In Dark, Pagination and SegmentedControl share the
-Dock selection's deep blue tint, directional gradient, pale blue text, and
-backdrop tone so the selection stays visible even on a near-black canvas.
-Dark Tabs keep the shared Glass blur and use the blue-gray tint without an
-additional brightness filter on the indicator. Dark navigation items retain
-their azure indicator and soft shadow without a border.
+Primary-matched feedback. In Dark, Tabs, Pagination, and SegmentedControl
+share the Dock selection's deep blue tint, directional gradient, pale blue
+text, and backdrop tone so the selection stays visible even on a near-black
+canvas. Dark selection plates preserve more shadow detail while limiting
+bright backdrops for label contrast. Dark navigation items retain their azure indicator and soft shadow
+without a border.
 Hover visibly brightens the selected tint without replacing the Dark
 gradient; press or drag deepens it. Reduced transparency preserves the state
 distinction with opaque fills. Solid and Frosted share a neutral wash for
@@ -639,7 +748,7 @@ Current-page, checked, open and selected indicators remain visible, and
 activation rather than press commits selection.
 
 Checkbox, RadioGroup and Switch paint an azure selected field in both themes.
-Light keeps 46% transparency with a deep azure mark; Dark keeps 28% with a white
+Light keeps 46% transparency with a deep azure mark; Dark keeps 36% with a white
 mark. The field carries its own colour over any backdrop while the plate still
 shows through, and every mark keeps at least 3:1 non-text contrast on the fill.
 Dark uses a deeper azure and keeps the fine illuminated edge. Reduced
@@ -647,9 +756,17 @@ transparency restores the fully opaque field. A quiet top catch adds depth.
 The Switch keeps the same outer footprint, with a smaller thumb and even inset.
 Dark input and select plates use a shared blue-gray tint at the Light-tier fill
 opacity to separate them from passive inset surfaces. Inputs and reading plates
-retain their tier blur and dim the sampled backdrop without adding a gray veil.
-Unchecked checkboxes and radios use the same field tint and a 1px functional
-outline, including when WebGL draws the edge. Opaque fallbacks remain available.
+retain their tier blur and limit bright backdrops without adding a gray veil.
+Dark Glass code blocks and quotes preserve changes in dark backgrounds at the
+same strength as Light. Syntax, comments and language labels stay readable
+over the brightest permitted background.
+File drop targets and unchecked checkboxes and radios use the same tint and
+backdrop filter as text fields. Checkboxes keep their functional outline.
+In both themes, Glass radios use the optical rim and a soft shadow without a
+second fixed ring. Focus and validation remain visible. Increased contrast,
+forced colors and reduced transparency preserve the fallback boundary. With
+reduced transparency, these controls and uploaded file rows use the opaque
+field fill.
 The unchecked Switch thumb keeps its porcelain white fill in Light Aurora Glass
 and light neutral fill in Dark Aurora Glass, while Solid and Frosted use muted
 ink so the thumb stays distinct on opaque and frosted tracks;
@@ -670,7 +787,8 @@ wash sits over this fill without changing the current destination.
 
 Button, Action, and IconButton share one compact Aurora Glass plate and one
 translucent command tint. Primary uses a clear blue tint in both themes, with
-deep blue ink in Light and near-black ink in Dark. Secondary uses a neutral tint.
+deep blue ink in Light and near-black ink in Dark. Secondary uses a pale blue
+wash in Light and a slate tint in Dark.
 Press uses a deeper shade of the hover tint without changing the shadow,
 silhouette, text, or blur. Neither state uses the selected field or a
 pointer-positioned light.
@@ -678,6 +796,8 @@ The tint sits over the sampled plate without adding another filter, layout geome
 or hit testing. Disabled and loading controls keep the resting tint and dim only
 their content. Ghost and `surface="none"` do not own a material plate; they
 paint only a local neutral wash on hover or press.
+Button and IconButton switch between the icon and the loading indicator
+without fading the plate. The disabled state takes effect immediately.
 
 Button, Action, IconButton and overlay triggers share one foreground per variant
 and theme across materials. Hover, press and loading keep the resting label and
@@ -703,15 +823,19 @@ override to `md` and removal of the large type factor were reverted.
 
 The shared Dock/ControlSurface selection indicator adopts the destination
 length before translating on the compositor and commits its final position
-on settle. A selection adds no per-frame layout inside the glass plate.
+on settle. Only the Dock background stretches along the path; the thin
+marker keeps its destination length. A selection adds no per-frame layout
+inside the glass plate.
 The runtime treats selection indicators as edge-neutral content and does not
 reserve edge frames for their motion.
 Reduced motion commits the target geometry directly without a flight.
 
 SegmentedControl renders a translucent Aurora Glass outer shell with its tier-owned
 backdrop blur and shared WebGL/CSS outer glass edge, framing an embedded
-selection slider with its own Light-tier `12px` backdrop blur. The control
-defaults to the `pill` shape and also supports `rounded` via `shape`, with its
+selection slider with its own Light-tier `12px` backdrop blur. Neither theme
+adds a second inset highlight across the top of the well. Elevation stays
+outside the sampled layer. The control defaults to the `pill`
+shape and also supports `rounded` via `shape`, with its
 geometry and selection tokens decoupled from `ControlSurface`, `Tabs`,
 `Pagination`, and `NavigationItem`. `shape` is one geometry contract: the well,
 options and slider switch together. A rounded well must not contain pill
@@ -724,11 +848,13 @@ In dark mode, a low-opacity directional tint gives the Aurora Glass well tonal
 separation from plain dark backgrounds without adding an outline or replacing
 the sampled edge.
 
-On pointer down, the selection plate glides toward the pressed option, briefly
-stretches in transit, and compresses while held: capsule (`pill`) plates squish
-vertically, while circular (`icon` or equal-aspect) and `rounded` plates shrink
-uniformly around their center. During a horizontal drag, the plate follows the
-pointer; releasing it selects the nearest enabled option.
+On pointer down, the selection plate glides toward the pressed option.
+A stationary press shrinks all shapes uniformly around their center. During a
+horizontal drag, the plate follows the pointer and lengthens with speed.
+Releasing it selects the nearest enabled option. During the
+[selection rebound](README.md#selection-and-navigation-responsibilities)
+the leading edge settles first and the plate returns to the option's width.
+Neither the well nor its labels stretch.
 A canceled drag or rejected activation returns the plate to the committed
 selection. Touch input still permits vertical scrolling. Keyboard and
 programmatic changes glide directly to the new selection. Reduced motion
@@ -774,7 +900,7 @@ rendering rules; Vue/React adapter sources are scanned separately.
 | Skeleton | Hardcoded 12px and independent pulse alpha | Light tier blur, shared neutral foreground tint for visible placeholders, shared loading/pulse roles | Fallback and inherited blur tests |
 | Input, Textarea, Select, Checkbox, RadioGroup, Switch, Disclosure, Table, Prose | Inset fill became denser on hover/focus/open | Light inset base; shared interaction shadow | Form/disclosure/inset tests |
 | Popover, Select panel, menus, Tooltip | Panel fill/filter tier mismatch; tooltip arrow denser than body | Standard panel; Light tooltip and matching arrow | Overlay/focus/fallback tests |
-| Badge | Borderless flat tint / added outline / fixed white backing / flashing outer bloom | Shared border, inset Aurora Glass highlights, Light-tier Aurora Glass blur and quiet semantic tint in both themes | Browser theme parity, geometry, backdrop pixels and semantic ink checks |
+| Badge | Borderless flat tint / added outline / fixed white backing / flashing outer bloom | Directional rim, Light-tier Aurora Glass blur and quiet semantic tint in both themes | Browser theme parity, geometry, backdrop pixels and semantic ink checks |
 | Notice | Per-status full-surface gradients | Shared semantic status tint at Light alpha | Status material checks |
 | Scrollbar | Per-component blend weights | Shared effect alpha vocabulary; semantic thumb states | Token and interaction checks |
 | StatusIndicator | Independent pulse/glow opacity | Shared pulse/glow vocabulary | Loading/reduced-motion checks |
@@ -782,39 +908,47 @@ rendering rules; Vue/React adapter sources are scanned separately.
 | Breadcrumb, Field, Presence | No independent material plate | Shared foreground, focus/press and presence roles; 0/1 visibility endpoints | Adapter/unit/native behavior tests |
 | Playground | Local material overrides and unlabeled samples | Shared tiers; live per-sample computed annotations | Annotation/customization tests |
 
-Glass tables sample the Light inset backdrop once on the table, including prose tables.
-Cells retain their semantic fills, grid lines, and interaction shadows without
-separate backdrop filters, so long tables keep continuous frost across cell boundaries.
-Prose captions leave the table's filter and shadow box; the layout reserves the
-caption band above the grid so the label sits on the page instead of on a
-filtered strip of the plate.
-Cells in the final table row also reuse the lower directional material catch,
-which remains above their fills without adding a dark outer border.
-The optional WebGL renderer also draws the Light edge around Input, Textarea,
-Select, Checkbox, RadioGroup, Switch and Disclosure, and around tables and their
-existing internal grid lines. Table grid geometry follows visible cell borders, including
-spanning cells and horizontal clipping; captions remain outside the table rim.
-Form panels use the Standard edge on the shared CSS overlay surface. Select,
-choice controls and the Textarea shell use the CSS edge field when the shared
-canvas is unavailable.
-Native text inputs and disclosures retain their existing inset shadows without
-the optional renderer; tables retain their grid lines and cell fills. While the
-shared renderer owns the table perimeter, CSS retains the table's outer shadow
-and the final row's upper cell glow, but leaves the lower edge to the renderer.
-The CSS edge path retains the directional rim and full cell shadows. The shared
-canvas also cannot reach native text inputs, tables or disclosures inside a browser
-top-layer popover or modal, so those retain their CSS material there. Reduced
-transparency disables the added edge fields. None of these paths adds per-cell
-background blur.
+`UiTable`, `UiDataTable` and prose tables separate rows with fine horizontal
+rules, not a grid of outlined cells. A stronger header band, quieter optional
+stripes and immediate hover feedback keep rows readable without animation.
+Solid uses opaque tonal steps and a soft shadow. Frosted keeps its matte fill
+under hover and skips redundant backdrop sampling inside a Frosted panel.
+Selection stays distinct from hover. Captions sit outside the filter and shadow
+box, above the grid. A sticky DataTable header uses the table's header tint.
+When pinned, it covers scrolling text without blurring each cell. Browsers
+without sticky scroll-state queries keep that backing at rest as well.
+
+A standalone Glass table samples the Light inset backdrop once. For a `UiTable`
+inside a card, set `glassNesting="inherit"` (Vue: `glass-nesting="inherit"`)
+to leave backdrop sampling and elevation to the card. This keeps the caption,
+horizontal scrollport, header, dividers and row feedback intact. The default
+`local` keeps independent tables unchanged.
+
+The optional WebGL renderer draws only the perimeter; CSS owns row dividers, including
+around spanning cells. Without WebGL, on a local CSS edge pass, or in the
+browser top layer, the table paints a neutral directional rim. Cells never
+repeat the rim or add their own blur or glow, including the final row and footer.
+
+Fields and choice controls use a Light edge. Without WebGL, in a local CSS
+pass or in the browser top layer, the field uses a masked CSS rim instead of
+a fixed bevel. Text editors draw it on the shell, once per code cell or once
+for the entire InputGroup, SearchBox or TimePicker. Inline queries never add
+another rim. Unsupported browsers keep the inset fallback. Disclosure retains
+its inset shadow without the renderer. Reduced transparency and forced colors
+disable the CSS rims.
+
+Glass menus, dialogs, form panels and the ImagePreview toolbar keep their
+outer elevation without a second fixed highlight over the optical edge.
 
 With the WebGL edge active in either theme, text inputs, Textarea, Select,
 Checkbox, RadioGroup and Switch leave perimeter shading to the canvas. CSS
 keeps shared floating elevation for text fields and compact elevation for
-choice plates. Unchecked Glass Switch tracks use a neutral tint for visibility. Switch tracks
-do not add a static outer ring over the canvas;
-Checkbox and RadioGroup retain their functional boundary. A resizable Textarea
-carries outer elevation on its clipping
-shell. Glass text fields and Select use the same subtle tint for hover and
+choice plates. Unchecked Glass Switch tracks use a neutral tint for visibility.
+Switch tracks and radios add no static outer ring over the canvas at normal
+contrast. Checkboxes retain their functional boundary. Text fields and Select
+carry outer elevation on their unfiltered shells, not on the sampled controls.
+An InputGroup has one continuous plate without separate shadows around its
+children. Glass text fields and Select use the same subtle tint for hover and
 focus. Moving the pointer away while focused leaves the fill unchanged. The
 fill transitions back to rest only when the control is neither hovered nor focused.
 Pressing adds no tint. The editing caret or open options list provides

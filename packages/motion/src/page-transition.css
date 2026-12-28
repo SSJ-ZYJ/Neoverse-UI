@@ -359,6 +359,22 @@
   }
 }
 
+/* Without a separate content slot the outgoing root IS the shared canvas.
+   Leave it in place behind the incoming page, including reverse depth travel. */
+:root[data-neoverse-page-background='shared'][data-neoverse-page-transition]::view-transition-old(
+  root
+) {
+  z-index: 1;
+  animation: none;
+}
+
+:root[data-neoverse-page-background='shared'][data-neoverse-page-transition]::view-transition-new(
+  root
+) {
+  z-index: 2;
+  animation-delay: 0ms;
+}
+
 /* Distinct surface transitions cross-composite opaque layers directly so outgoing
    backdrops never vanish to an empty canvas hole before the incoming surface arrives. */
 :root[data-neoverse-page-background='surface'][data-neoverse-page-transition='fade']::view-transition-old(

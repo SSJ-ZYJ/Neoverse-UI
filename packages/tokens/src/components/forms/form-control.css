@@ -8,7 +8,7 @@
     --neoverse-form-control-font-size: var(--neoverse-typography-body-sm-size);
     --neoverse-form-control-line-height: var(--neoverse-typography-body-sm-line-height);
     --neoverse-form-control-foreground: var(--neoverse-color-text-primary);
-    --neoverse-form-control-placeholder: var(--neoverse-color-text-muted);
+    --neoverse-form-control-placeholder: var(--neoverse-effect-field-hint);
     --neoverse-form-control-disabled-foreground: var(--neoverse-effect-disabled-foreground);
     --neoverse-form-control-readonly-foreground: var(--neoverse-color-text-secondary);
     --neoverse-form-control-background: var(--neoverse-surface-inset-rest-background);
@@ -16,15 +16,13 @@
     --neoverse-form-control-focus-background: var(--neoverse-surface-inset-strong-background);
     --neoverse-form-control-disabled-background: var(--neoverse-surface-inset-disabled-background);
     --neoverse-form-control-readonly-background: var(--neoverse-surface-inset-rest-background);
-    /* A contact shadow and subtle-tier bloom give full-size fields a quiet lift. */
-    --neoverse-form-control-shadow:
-      var(--neoverse-shadow-inset), var(--neoverse-shadow-float),
-      var(--neoverse-material-glass-subtle-bloom);
+    /* Unfiltered shells own elevation. Keep only the fallback bevel on the field. */
+    --neoverse-form-control-shadow: var(--neoverse-shadow-inset);
     --neoverse-form-control-hover-shadow: var(--neoverse-form-control-shadow);
     --neoverse-form-control-focus-depth-shadow: var(--neoverse-form-control-shadow);
     --neoverse-form-control-focus-shadow: var(--neoverse-form-control-focus-depth-shadow);
-    /* The shared renderer owns the rim; CSS keeps only the ambient depth. */
-    --neoverse-form-control-webgl-shadow: var(--neoverse-surface-inset-ambient-shadow);
+    /* The canvas owns the rim. A zero shadow composes with the validation ring. */
+    --neoverse-form-control-webgl-shadow: 0 0 transparent;
     --neoverse-form-control-webgl-hover-shadow: var(--neoverse-form-control-webgl-shadow);
     --neoverse-form-control-webgl-focus-depth-shadow: var(--neoverse-form-control-webgl-shadow);
     --neoverse-form-control-webgl-focus-shadow: var(
@@ -118,5 +116,18 @@
     --neoverse-select-check-stroke-width: var(--neoverse-border-width-strong);
     --neoverse-select-check-color: var(--neoverse-color-text-muted);
     --neoverse-select-popover-layer: var(--neoverse-overlay-layer);
+  }
+
+  /* Replace the fallback bevel, not the validation shadow or a consumer's
+     field-specific shadow, when the CSS rim can sample the backdrop. */
+  @supports (mask-composite: subtract) and
+    ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) {
+    @media not (prefers-reduced-transparency: reduce) {
+      @media (forced-colors: none) {
+        :root {
+          --neoverse-form-control-shadow: 0 0 transparent;
+        }
+      }
+    }
   }
 }

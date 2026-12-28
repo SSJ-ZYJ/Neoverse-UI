@@ -1,5 +1,22 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { layoutBreakpoints } from '../../packages/tokens/src/semantic/layout';
 import { controlledPanel } from './e2e';
+
+function viewportWidth(page: Page): number {
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('The Design Lab tests require a fixed viewport');
+  return viewport.width;
+}
+
+/** Match the toolbar breakpoint independently of the pointer type. */
+export function compactToolbar(page: Page): boolean {
+  return viewportWidth(page) < layoutBreakpoints.sm;
+}
+
+/** Match the Explorer and Inspector drawer breakpoint. */
+export function usesDrawers(page: Page): boolean {
+  return viewportWidth(page) < layoutBreakpoints.xl;
+}
 
 /** Open the Inspector through its mobile trigger and return its region. */
 export async function showInspector(page: Page, mobile: boolean): Promise<Locator> {

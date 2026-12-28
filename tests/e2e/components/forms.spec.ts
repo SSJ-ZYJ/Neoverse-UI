@@ -12,6 +12,7 @@ import {
   searchFilterButton,
   test,
 } from '../../support/e2e';
+import { expectEditingCaret } from '../../support/motion';
 
 test.describe('forms', () => {
   for (const adapter of adapters) {
@@ -294,7 +295,7 @@ test.describe('forms', () => {
     await expect(input).toBeChecked();
   });
 
-  test('Vue: IME composition is not committed until composition ends', {
+  test('Vue: IME composition waits for commit and change-only autofill survives blur', {
     tag: '@desktop-baseline',
   }, async ({ page }) => {
     await page.goto(adapters[0]?.url('light') ?? '/');
@@ -320,6 +321,14 @@ test.describe('forms', () => {
       );
     });
     await expect(output).toHaveText('你好');
+    await editor.evaluate((element: HTMLInputElement) => {
+      element.value = '012345';
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(output).toHaveText('012345');
+    await editor.blur();
+    await form.locator('[data-text-toggle-hints]').click();
+    await expect(editor).toHaveValue('012345');
   });
 
   test('React: controlled text fields retain committed edits across renders', {
@@ -357,14 +366,13 @@ test.describe('forms', () => {
     await page.goto('/frame?theme=light&lang=zh#controls');
     const input = page.locator('[data-custom-blur]');
     const shell = page.locator('.ui-input-number').filter({ has: input });
-
     await input.fill('18');
     await shell.getByRole('button', { name: '增加模糊', exact: true }).click();
     await expect(input).toHaveValue('19');
-    await expect(input).toBeFocused();
+    await expectEditingCaret(input);
+    await expect(shell.locator('.ui-input-caret__prefix')).toHaveText('19');
     await shell.getByRole('button', { name: '减少模糊', exact: true }).click();
     await expect(input).toHaveValue('18');
-
     await input.fill('64');
     await shell.getByRole('button', { name: '增加模糊', exact: true }).click();
     await expect(input).toHaveValue('64');
@@ -377,23 +385,23 @@ test.describe('forms', () => {
     await page.goto('/react-fixture?lang=en&contract-fixtures=1');
     const input = page.getByRole('spinbutton', { name: 'Amount', exact: true });
     const shell = page.locator('.ui-input-number').filter({ has: input });
-
     await shell.getByRole('button', { name: 'Increase value', exact: true }).click();
     await expect(input).toHaveValue('2');
     await shell.getByRole('button', { name: 'Increase value', exact: true }).click();
     await expect(input).toHaveValue('2');
     await shell.getByRole('button', { name: 'Decrease value', exact: true }).click();
     await expect(input).toHaveValue('1.5');
+    await expectEditingCaret(input);
+    await input.press('ArrowLeft');
+    await expect(shell.locator('.ui-input-caret__prefix')).toHaveText('1.');
     await input.fill('0');
     await shell.getByRole('button', { name: 'Decrease value', exact: true }).click();
     await expect(input).toHaveValue('0');
 
     for (const name of ['Disabled number', 'Readonly number']) {
       const locked = page.getByRole('spinbutton', { name, exact: true });
-      const lockedShell = page.locator('.ui-input-number').filter({ has: locked });
-      for (const button of await lockedShell.getByRole('button').all()) {
-        await expect(button).toBeDisabled();
-      }
+      const buttons = page.locator('.ui-input-number').filter({ has: locked }).getByRole('button');
+      for (const button of await buttons.all()) await expect(button).toBeDisabled();
     }
   });
 
@@ -592,8 +600,10 @@ test.describe('forms', () => {
       await expect(filters).toHaveAttribute('aria-expanded', 'true');
       await expect(panel).toBeVisible();
       await query.dispatchEvent('compositionstart');
+      await expect(query).not.toHaveCSS('caret-color', 'rgba(0, 0, 0, 0)');
       await query.dispatchEvent('keydown', { key: 'Escape', isComposing: true });
       await query.dispatchEvent('compositionend');
+      await expect(query).toHaveCSS('caret-color', 'rgba(0, 0, 0, 0)');
       await expect(filters).toHaveAttribute('aria-expanded', 'true');
       await expect(submitted).toHaveCount(0);
       await expect(query).toHaveValue('atlas');

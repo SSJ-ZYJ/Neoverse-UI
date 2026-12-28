@@ -1,8 +1,8 @@
-import { paintBackdropChroma } from '../backdrop-chroma.js';
+import { paintBackdropChroma, prepareChromaStrokes } from '../backdrop-chroma.js';
 import { createProgram, type GlassGl } from '../gl-program.js';
 import type { OverflowClipCache } from '../overflow-clip.js';
 import type { Mat2, StyleGetter, SurfaceVisualState } from '../surface-geometry.js';
-import { getTableGridEdges, getTableOuterRect } from '../table-edges.js';
+import { getTableOuterRect } from '../table-edges.js';
 import {
   collectOccluders,
   maxOccluders,
@@ -144,11 +144,10 @@ export const createWebGLPassResources = (
   return { canvas, gl, program, locations, buffer, colorProbe };
 };
 
-export const createChromaCanvasResources = (
+export const createChromaCanvas = (
   ownerDocument: Document,
   view: Window & { CSS?: Pick<typeof CSS, 'supports'> },
-  mainCanvas: HTMLCanvasElement,
-): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D } | undefined => {
+): HTMLCanvasElement | undefined => {
   if (
     typeof Path2D !== 'function' ||
     typeof Path2D.prototype.roundRect !== 'function' ||
@@ -169,15 +168,29 @@ export const createChromaCanvasResources = (
   canvas.style.pointerEvents = 'none';
   canvas.style.zIndex = '2147483646';
   canvas.style.mixBlendMode = 'saturation';
-  let context: CanvasRenderingContext2D | null = null;
+  canvas.width = 0;
+  canvas.height = 0;
+  view.requestIdleCallback?.(() => {
+    // A light frame may already own the buffer, or the renderer may have
+    // detached while waiting for idle time. Never resize a live plane.
+    if (canvas.width || !canvas.isConnected || ownerDocument.hidden) return;
+    const context = getChromaContext(canvas);
+    if (context) prepareChromaStrokes(context);
+  });
+  return canvas;
+};
+
+export const getChromaContext = (
+  canvas: HTMLCanvasElement,
+): CanvasRenderingContext2D | undefined => {
   try {
-    context = canvas.getContext('2d');
+    const context = canvas.getContext('2d');
+    if (context && typeof context.roundRect === 'function') return context;
   } catch {
-    // Keep the established edge if the optional color field is unavailable.
+    // The optional saturation plane must not prevent the WebGL edge pass.
   }
-  if (!context || typeof context.roundRect !== 'function') return undefined;
-  mainCanvas.before(canvas);
-  return { canvas, context };
+  canvas.remove();
+  return undefined;
 };
 
 export const syncChromaCanvasVisibility = (
@@ -218,7 +231,7 @@ export interface SurfacePassInput {
   elements: readonly HTMLElement[];
   measuredRects: ReadonlyMap<HTMLElement, DOMRect>;
   visibleCandidates: readonly OcclusionCandidate[];
-  changedSurfaces: ReadonlySet<Element>;
+  changedSurfaces: readonly DOMRect[];
   mutationRevision: number;
   viewport: CanvasViewport;
   pixelRatio: number;
@@ -232,7 +245,7 @@ export interface SurfacePassInput {
   occluderRadii: Float32Array;
 }
 
-export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement> => {
+export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
   const {
     ownerDocument,
     view,
@@ -276,7 +289,6 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
 
   // Saturation would exaggerate even a neutral dark backdrop's blue lead.
   const backdropChroma = isLight;
-  const boostLowerRight = isLight && colorDodge;
   if (chromaCanvas && chromaContext) {
     if (!chromaCanvas.isConnected && canvas.isConnected) canvas.before(chromaCanvas);
     const display = backdropChroma ? 'block' : 'none';
@@ -324,7 +336,6 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
 
   gl.enable(gl.SCISSOR_TEST);
   const overflowClips: OverflowClipCache = new Map();
-  const visibleTableCells = new Set<HTMLElement>();
   const uploadOccluders = (occluders: readonly Occluder[]): void => {
     if (locations.occluders === null || locations.occluderCount === null) return;
     gl.uniform1f(locations.occluderCount, occluders.length);
@@ -350,9 +361,11 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
   };
 
   for (const element of elements) {
-    const table = element.matches(tableGlassSelector) ? (element as HTMLTableElement) : undefined;
     const measuredRect = measuredRects.get(element) ?? element.getBoundingClientRect();
-    const rect = table ? getTableOuterRect(table, measuredRect) : measuredRect;
+    const rect =
+      element.localName === 'table' && element.matches(tableGlassSelector)
+        ? getTableOuterRect(element as HTMLTableElement, measuredRect)
+        : measuredRect;
     // Skip surfaces the fixed canvas cannot show before reading their style:
     // a document-wide refresh otherwise resolves computed style and the
     // ancestor opacity chain for every offscreen control.
@@ -413,7 +426,6 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
     const occluders = occlusionCache.collect(
       element,
       style.rect,
-      false,
       changedSurfaces,
       mutationRevision,
       () =>
@@ -429,7 +441,7 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
     );
     uploadOccluders(occluders);
     if (backdropChroma && chromaContext) {
-      paintBackdropChroma(chromaContext, style, viewport, occluders, gain, boostLowerRight);
+      paintBackdropChroma(chromaContext, style, viewport, occluders, gain);
     }
     for (const strip of getEdgeScissors(
       style,
@@ -442,56 +454,9 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): Set<HTMLElement>
       gl.scissor(strip.x, strip.y, strip.width, strip.height);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
-
-    if (!table) continue;
-    const grid = getTableGridEdges(
-      table,
-      style.rect,
-      style.clipRect,
-      viewport,
-      style.edgeWidth,
-      view,
-    );
-    if (grid.length === 0) continue;
-    // Unlike the outer rim, a grid can be covered by an overlay entirely
-    // inside the table. Share one interior occlusion pass across its cells.
-    uploadOccluders(
-      occlusionCache.collect(element, style.rect, true, changedSurfaces, mutationRevision, () =>
-        collectOccluders(
-          element,
-          style.rect,
-          ownerDocument,
-          view,
-          visibleCandidates,
-          true,
-          occlusionContext,
-        ),
-      ),
-    );
-    gl.uniform4f(locations.basis, 1, 0, 0, 1);
-    gl.uniform4f(locations.radii, 0, 0, 0, 0);
-    gl.uniform3f(locations.pointer, 0, 0, 0);
-    for (const { cell, rect: cellRect, strips } of grid) {
-      visibleTableCells.add(cell);
-      gl.uniform4f(
-        locations.rect,
-        cellRect.left - viewport.left,
-        cellRect.top - viewport.top,
-        cellRect.width,
-        cellRect.height,
-      );
-      gl.uniform2f(locations.rectSize, cellRect.width, cellRect.height);
-      for (const strip of strips) {
-        const area = getScissorRect(strip, viewport, pixelRatio, drawingWidth, drawingHeight);
-        if (area.width === 0 || area.height === 0) continue;
-        gl.scissor(area.x, area.y, area.width, area.height);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      }
-    }
   }
 
   gl.disable(gl.SCISSOR_TEST);
-  return visibleTableCells;
 };
 
 export { maxOccluders };

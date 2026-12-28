@@ -1,12 +1,14 @@
-import { attachControlSurfaceIndicator } from '@neoverse-ui/motion';
+import { attachControlSurfaceIndicator, createDockWidthMotion } from '@neoverse-ui/motion';
 import { focusElement } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass, type SurfacePreset, type SurfaceRole } from '@neoverse-ui/tokens';
 import {
+  Component,
   type CSSProperties,
   createElement,
   type ElementType,
   type HTMLAttributes,
   type ReactNode,
+  type RefObject,
   useEffect,
   useRef,
   useState,
@@ -31,7 +33,37 @@ type ControlSurfaceCompositionProps = UiControlSurfaceProps & {
   surfaceRole?: SurfaceRole;
   /** Move the active item background with the shared indicator in Dock. */
   navigationSelection?: boolean;
+  /** Boolean density keys cannot collide with a caller's string or number label key. */
+  navigationWidthKey?: string | number | boolean | undefined;
 };
+
+type DockWidthProps = {
+  group: RefObject<HTMLDivElement | null>;
+  motionKey: NonNullable<ControlSurfaceCompositionProps['navigationWidthKey']>;
+};
+
+// Only the snapshot lifecycle can sample the previous committed DOM before React edits labels.
+class DockWidthSnapshot extends Component<DockWidthProps> {
+  private widths = createDockWidthMotion();
+
+  getSnapshotBeforeUpdate(previous: DockWidthProps) {
+    const { motionKey, group } = this.props;
+    if (previous.motionKey !== motionKey && group.current) this.widths.capture(group.current);
+    return null;
+  }
+
+  componentDidUpdate() {
+    this.widths.animate();
+  }
+
+  componentWillUnmount() {
+    this.widths.cancel();
+  }
+
+  render() {
+    return null;
+  }
+}
 
 // A stable style object keeps React from rewriting the visibility the
 // measurement writes imperatively on every re-render.
@@ -46,6 +78,7 @@ export function UiControlSurface({
   edgeMode = 'auto',
   navigationIndicator = false,
   navigationSelection = false,
+  navigationWidthKey,
   trailing,
   children,
   className = '',
@@ -92,11 +125,17 @@ export function UiControlSurface({
             aria-hidden="true"
           >
             {navigationSelection ? (
-              <span className="ui-navigation-selection ui-dock__selection" />
+              <>
+                <span className="ui-navigation-selection ui-dock__selection" />
+                <span className="ui-dock__indicator-line" data-neoverse-content-reveal="" />
+              </>
             ) : null}
           </span>
         ) : null}
       </div>
+      {navigationWidthKey !== undefined ? (
+        <DockWidthSnapshot group={primary} motionKey={navigationWidthKey} />
+      ) : null}
       {trailing != null ? (
         <>
           <span className="ui-control-surface__divider" aria-hidden="true" />

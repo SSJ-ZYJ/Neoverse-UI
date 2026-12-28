@@ -1,5 +1,5 @@
 import { measureContrast } from '../../support/contrast';
-import { expect, test } from '../../support/e2e';
+import { colorPixels, expect, test } from '../../support/e2e';
 
 test('dark Glass code cells transmit dark backdrop changes without losing digit contrast', {
   tag: '@desktop-baseline',
@@ -90,6 +90,56 @@ test.describe('search form contrast', () => {
 
 for (const theme of ['light', 'dark'] as const) {
   for (const material of ['solid', 'frosted', 'glass'] as const) {
+    test(`${theme} ${material}: empty fields and code cells remain visible without strokes`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      for (const [id, target, count] of [
+        ['forms-textarea', 'textarea:placeholder-shown', 1],
+        ['forms-otp-input', '.ui-otp__input', 6],
+      ] as const) {
+        await page.goto(`/?theme=${theme}&material=${material}&lang=zh#${id}`);
+        const selector = `#${id} ${target}`;
+        const control = page.locator(selector).first();
+        await expect(control).toBeVisible();
+        await expect(control).toHaveCSS('border-width', '0px');
+        await expect(control).toHaveCSS('outline-style', 'none');
+        if (id === 'forms-textarea') {
+          const [hint] = await page.evaluate(measureContrast, [{ placeholder: selector }]);
+          expect(hint?.ratio).toBeGreaterThanOrEqual(4.5);
+        }
+        // The pale blue canvas is closer to the field fill than a white backdrop.
+        const measurePlates = () => page.evaluate(measureContrast, [{ fill: selector }]);
+        const plates = await measurePlates();
+        expect(plates).toHaveLength(count);
+        for (const plate of plates) {
+          expect(plate.ratio, selector).toBeGreaterThanOrEqual(theme === 'light' ? 1.05 : 1.2);
+        }
+        if (theme === 'dark') continue;
+
+        // Isolate the tint from the backdrop that shows through translucent fields.
+        await page.locator(`#${id}`).evaluate((node) => {
+          node.style.backgroundColor = 'white';
+        });
+        const onWhite = await measurePlates();
+        expect(onWhite).toHaveLength(count);
+        for (const plate of onWhite) {
+          expect(plate.ratio, selector).toBeGreaterThanOrEqual(1.1);
+          expect(plate.ratio, selector).toBeLessThanOrEqual(1.15);
+        }
+        const fills = await colorPixels(
+          page,
+          onWhite.map((plate) => plate.foreground),
+        );
+        for (const [red, green, blue] of fills) {
+          // A gray wash can pass the contrast check while losing the field's ice blue.
+          expect(green, selector).toBeGreaterThan(Number(red));
+          expect(blue, selector).toBeGreaterThan(Number(green));
+          expect(Number(blue) - Number(red), selector).toBeGreaterThanOrEqual(10);
+        }
+      }
+    });
+
     test(`${theme} ${material}: grouped and standalone inputs paint the same field surface`, {
       tag: '@desktop-baseline',
     }, async ({ page }) => {

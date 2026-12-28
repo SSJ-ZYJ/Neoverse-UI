@@ -3,7 +3,7 @@ import { attachSelectionIndicator } from '@neoverse-ui/motion';
 import { focusElement } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import type { ComponentPublicInstance } from 'vue';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import type { TabsProps } from '../../types';
 
 const props = withDefaults(defineProps<TabsProps>(), {
@@ -52,7 +52,7 @@ const tabStop = computed(() =>
     : selectedIndex.value,
 );
 function tabId(index: number): string {
-  return `${id}-tab-${index}`;
+  return props.options[index]?.id ?? `${id}-tab-${index}`;
 }
 function select(index: number, shouldFocus = false): void {
   const option = props.options[index];
@@ -63,7 +63,17 @@ function select(index: number, shouldFocus = false): void {
   if (changed) {
     emit('update:modelValue', option.value);
   }
-  if (shouldFocus) void nextTick().then(() => tabRefs.value[index]?.focus());
+  if (shouldFocus) {
+    const target = tabRefs.value[index];
+    focusElement(target, { modality: 'keyboard' });
+    const list = track.value;
+    if (target && list && list.scrollWidth > list.clientWidth) {
+      const left = target.offsetLeft - list.scrollLeft;
+      const right = left + target.offsetWidth - list.clientWidth;
+      if (left < 0) list.scrollLeft += left;
+      else if (right > 0) list.scrollLeft += right;
+    }
+  }
 }
 function handleKeydown(event: KeyboardEvent, index: number): void {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -85,46 +95,50 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
 </script>
 
 <template>
-  <div class="ui-tabs" :data-variant="variant" data-neoverse-size-motion>
-    <div
-      ref="track"
-      class="ui-tabs__list"
-      :class="getSurfaceClass('auto', 'group')"
-      data-neoverse-surface-hover="static"
-      role="tablist"
-      :aria-label="ariaLabel"
-      aria-orientation="horizontal"
-    >
-      <span ref="indicator" class="ui-tabs__indicator" aria-hidden="true" data-ready="false" />
-      <button
-        v-for="(option, index) in options"
-        :id="tabId(index)"
-        :key="option.value"
-        :ref="(element) => setRef(element, index)"
-        type="button"
-        role="tab"
-        class="ui-tabs__tab"
-        data-neoverse-size-motion
-        :class="{ 'ui-tabs__tab--active': selected === option.value }"
-        :aria-selected="selected === option.value"
-        :aria-controls="`${id}-panel`"
-        :tabindex="tabStop === index ? 0 : -1"
-        :disabled="option.disabled"
-        @focus="focusedIndex = index"
-        @click="select(index)"
-        @keydown="handleKeydown($event, index)"
+  <div class="ui-tabs" :class="{ 'ui-tabs--stretch': stretch }" :data-variant="variant">
+    <div class="ui-tabs__rail">
+      <div
+        ref="track"
+        class="ui-tabs__list"
+        :class="getSurfaceClass('auto', 'group')"
+        data-neoverse-surface-hover="static"
+        role="tablist"
+        :aria-label="ariaLabel"
+        aria-orientation="horizontal"
       >
-        {{ option.label }}
-      </button>
+        <span ref="indicator" class="ui-tabs__indicator" aria-hidden="true" data-ready="false" />
+        <button
+          v-for="(option, index) in options"
+          :id="tabId(index)"
+          :key="option.value"
+          :ref="(element) => setRef(element, index)"
+          type="button"
+          role="tab"
+          class="ui-tabs__tab"
+          data-neoverse-size-motion
+          :class="{ 'ui-tabs__tab--active': selected === option.value }"
+          :aria-selected="selected === option.value"
+          :aria-controls="
+            panelId ?? ($slots.default && selected !== undefined ? `${id}-panel` : undefined)
+          "
+          :tabindex="tabStop === index ? 0 : -1"
+          :disabled="option.disabled"
+          @focus="focusedIndex = index"
+          @click="select(index)"
+          @keydown="handleKeydown($event, index)"
+        >
+          <span data-neoverse-size-motion-label>{{ option.label }}</span>
+        </button>
+      </div>
     </div>
     <div
-      v-if="selected !== undefined"
+      v-if="panelId === undefined && selected !== undefined && $slots.default"
       :id="`${id}-panel`"
       class="ui-tabs__panel"
       role="tabpanel"
       :aria-labelledby="tabId(selectedIndex)"
     >
-      <div :key="selected" class="nv-appear" data-neoverse-motion="fade">
+      <div :key="selected">
         <slot :value="selected" />
       </div>
     </div>

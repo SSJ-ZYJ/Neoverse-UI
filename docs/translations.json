@@ -46,6 +46,10 @@
     {
       "source": "docs/releases/migration-0.6.0.md",
       "translation": "docs/zh-CN/releases/migration-0.6.0.md"
+    },
+    {
+      "source": "docs/releases/migration-0.7.0.md",
+      "translation": "docs/zh-CN/releases/migration-0.7.0.md"
     }
   ]
 }

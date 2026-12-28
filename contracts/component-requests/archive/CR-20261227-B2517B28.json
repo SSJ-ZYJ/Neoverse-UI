@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-B2517B28",
+  "kind": "enhancement",
+  "target": "UiSidebar",
+  "summary": "让独立滚动的侧栏在激活项变化或视口缩小时露出当前项",
+  "expected": "侧栏支持仅在自身导航滚动区内按最近边缘显示当前项，避免消费端查询子节点并滚动整个祖先链。",
+  "acceptanceCriteria": [
+    "短视口深链进入靠后的管理项、切换分组、折叠展开和缩小高度后，当前项与选中底板完整可见。",
+    "已可见或无激活项不滚动，不移动文档、不抢焦点，普通重渲染不重置手动滚动。参见 tests/e2e/site/account-permissions.spec.ts:53。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/account/AccountNavigation.vue",
+      "framework": "vue",
+      "scenario": "第 67–81 行在挂载、更新和窗口 resize 后查询 a[aria-current] 并 scrollIntoView。UiSidebar.vue 给滚动区绑定选中底板，selection-plate.ts 读取滚动偏移但不负责显示当前项。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:14.920Z",
+  "updatedAt": "2026-12-27T08:08:41.183Z",
+  "resolution": "UiSidebar reveals the active item within its local scroll area during initial selection, group changes and resize without moving focus or the page. Browser checks: tests/e2e/components/navigation-drag.spec.ts, tests/e2e/components/navigation.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: AccountNavigation.vue omitted its own scrollIntoView. account-permissions.spec.ts checked a deep-linked admin page, groups, history and resizing."
+}

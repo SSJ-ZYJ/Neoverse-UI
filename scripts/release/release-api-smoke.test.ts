@@ -10,7 +10,9 @@ afterEach(async () => {
 });
 
 function versions(version: string): Map<string, string> {
-  return new Map(['react', 'vue', 'tokens'].map((name) => [`@neoverse-ui/${name}`, version]));
+  return new Map(
+    ['react', 'vue', 'tokens', 'glass-runtime'].map((name) => [`@neoverse-ui/${name}`, version]),
+  );
 }
 
 const reactExports = [
@@ -39,11 +41,15 @@ async function execute(
     missingVueEcho?: boolean;
     missingToken?: boolean;
     missingMaterial?: boolean;
+    missingOcclusion?: boolean;
   } = {},
 ) {
   const directory = await mkdtemp(join(tmpdir(), 'neoverse-release-api-'));
   directories.push(directory);
   const modules = {
+    'glass-runtime': options.missingOcclusion
+      ? 'export const surfaceOcclusionProps = {};'
+      : `export const surfaceOcclusionProps = { 'data-neoverse-glass-occlusion': 'surfaces' };`,
     react: reactExports
       .filter((name) => name !== options.missingReact)
       .map((name) => `export function ${name}() {}`)
@@ -156,6 +162,19 @@ describe('release API verification', () => {
     const incomplete = await execute(smoke, { missingMaterial: true });
     expect(incomplete.exitCode).not.toBe(0);
     expect(incomplete.stderr).toContain('public material catalog is incomplete');
+  });
+
+  test('requires the surface binding only from Glass Runtime 0.4 and local builds', async () => {
+    const mixed = versions('0.3.2');
+    const missing = { missingOcclusion: true };
+    expect((await execute(releaseApiSmoke(mixed, true), missing)).exitCode).toBe(0);
+    expect((await execute(releaseApiSmoke(mixed, false), missing)).exitCode).not.toBe(0);
+    mixed.set('@neoverse-ui/glass-runtime', '0.4.0');
+    const smoke = releaseApiSmoke(mixed, true);
+    expect((await execute(smoke)).exitCode).toBe(0);
+    const incomplete = await execute(smoke, missing);
+    expect(incomplete.exitCode).not.toBe(0);
+    expect(incomplete.stderr).toContain('invalid Glass surface occlusion binding');
   });
 
   test('does not silently skip a package with a missing release version', () => {

@@ -1,9 +1,12 @@
 import {
   appearanceMotionAttribute,
   appearanceSnapshotAttribute,
+  pendingThumbAttribute,
 } from '../transitions/appearance-transition.js';
-import type { Drag, DragFocusOptions } from './selection-drag.js';
-import { activateDragTarget, attachPointerDrag, dragWidth } from './selection-drag.js';
+import type { DragFocusOptions } from './selection-drag.js';
+import { activateDragTarget, attachPointerDrag, createDragPreview } from './selection-drag.js';
+import { selectionPaint } from './selection-paint.js';
+import { selectionTravel, setSelectionRebound } from './selection-rebound.js';
 
 /** Move the segmented thumb independently of the committed radio selection */
 export function attachSegmentedControlSlider(
@@ -16,35 +19,89 @@ export function attachSegmentedControlSlider(
   const root = track.ownerDocument.documentElement;
   const reducedMotion = view.matchMedia('(prefers-reduced-motion: reduce)');
   let slider: HTMLElement | null = null;
+  let sliderTrack: HTMLElement | null = null;
   let target: HTMLButtonElement | null = null;
   let pressed: HTMLButtonElement | null = null;
-  let drag: Drag | undefined;
+  let dragging = false;
+  let releaseVelocity = 0;
+  let height = 0;
   let frame = 0;
   let readyFrame = 0;
 
+  const setSlider = (next: HTMLElement | null) => {
+    if (next === slider) return;
+    view.cancelAnimationFrame(readyFrame);
+    if (slider) {
+      selectionPaint.delete(slider);
+      setSelectionRebound(slider);
+    }
+    if (sliderTrack) selectionPaint.delete(sliderTrack);
+    slider = next;
+    sliderTrack = next?.parentElement ?? null;
+    if (slider) selectionPaint.add(slider);
+    if (sliderTrack) selectionPaint.add(sliderTrack);
+    target = null;
+  };
+
+  const paint = (thumb: HTMLElement, left: number, width: number) => {
+    const offset = `${left}px`;
+    if (offset !== thumb.style.getPropertyValue('--segment-active-offset')) {
+      thumb.style.setProperty('--segment-active-offset', offset);
+    }
+    const inlineSize = `${width}px`;
+    if (inlineSize !== thumb.style.getPropertyValue('--segment-active-width')) {
+      thumb.style.setProperty('--segment-active-width', inlineSize);
+    }
+    if (height > 0) {
+      const circular = width <= Math.max(height + 1, height * 1.05) ? 'true' : 'false';
+      if (thumb.dataset.circular !== circular) thumb.dataset.circular = circular;
+    } else {
+      thumb.removeAttribute('data-circular');
+    }
+  };
+
   const measure = () => {
     frame = 0;
-    const nextSlider = track.querySelector<HTMLElement>('.ui-segmented-control__slider');
-    if (nextSlider !== slider) {
-      view.cancelAnimationFrame(readyFrame);
-      slider = nextSlider;
-      target = null;
-    }
+    if (dragging) return;
+    setSlider(track.querySelector<HTMLElement>('.ui-segmented-control__slider'));
     if (!slider) return;
 
-    // Palette reveals need the destination geometry underneath the snapshot.
-    // A locale crossfade keeps the language thumb live: wait until the old
-    // snapshot capture hands off so the glide plays in full view.
-    const appearanceKind = root.getAttribute(appearanceMotionAttribute);
+    // Pointer release ends the preview before a controlled radio commits.
+    // Never paint the old checked value back into the outgoing snapshot.
+    const control = track.parentElement;
     if (
-      appearanceKind === 'locale' &&
-      root.hasAttribute(appearanceSnapshotAttribute) &&
-      target !== null
-    ) {
+      target &&
+      (root.hasAttribute(appearanceSnapshotAttribute) ||
+        control?.hasAttribute(pendingThumbAttribute))
+    )
       return;
-    }
-    const instant = appearanceKind !== null && appearanceKind !== 'locale';
-    slider.toggleAttribute('data-instant', instant);
+    const appearanceKind = root.getAttribute(appearanceMotionAttribute);
+    const chrome = control?.hasAttribute('data-neoverse-appearance-chrome');
+    const liveTheme =
+      chrome && (appearanceKind === 'theme-reveal' || appearanceKind === 'theme-fade');
+    const instant = appearanceKind !== null && appearanceKind !== 'locale' && !liveTheme;
+    // A tentative press must not start a flight that capture would freeze.
+    const preview =
+      !reducedMotion.matches &&
+      pressed?.parentElement === track &&
+      !pressed.disabled &&
+      (!chrome || liveTheme || pressed === target);
+    const next = preview
+      ? pressed
+      : track.querySelector<HTMLButtonElement>('button[aria-checked="true"]');
+    const width = next?.offsetWidth;
+    if (!next || !width) return;
+    const left = next.offsetLeft;
+    height = slider.offsetHeight;
+    const wasDragging = slider.hasAttribute('data-dragging');
+    if (wasDragging) slider.removeAttribute('data-dragging');
+    const moved = `${left}px` !== slider.style.getPropertyValue('--segment-active-offset');
+    // The option already owns the layout curve. Only a new target or drag release glides.
+    const following =
+      !wasDragging &&
+      target === next &&
+      (moved || `${width}px` !== slider.style.getPropertyValue('--segment-active-width'));
+    slider.toggleAttribute('data-instant', instant || following);
     if (instant && typeof slider.getAnimations === 'function') {
       for (const animation of slider.getAnimations()) {
         if (!('transitionProperty' in animation)) continue;
@@ -55,30 +112,20 @@ export function attachSegmentedControlSlider(
       }
     }
 
-    const preview = !reducedMotion.matches && pressed?.parentElement === track && !pressed.disabled;
-    const next = preview
-      ? pressed
-      : track.querySelector<HTMLButtonElement>('button[aria-checked="true"]');
-    const width = drag ? dragWidth(drag) : next?.offsetWidth;
-    const height = slider.offsetHeight;
-    if (!next || !width) return;
-
-    const offset = `${drag ? drag.center - width / 2 : next.offsetLeft}px`;
-    const inlineSize = `${width}px`;
-    slider.toggleAttribute('data-dragging', Boolean(drag));
-    if (offset !== slider.style.getPropertyValue('--segment-active-offset')) {
-      slider.style.setProperty('--segment-active-offset', offset);
+    if (following || instant || reducedMotion.matches) {
+      setSelectionRebound(slider);
+    } else if (wasDragging || moved) {
+      const travel =
+        target && (appearanceKind === null || liveTheme) ? selectionTravel(slider, next) : 0;
+      setSelectionRebound(slider, travel, {
+        targetSize: width,
+        clearance: 1,
+        velocity: wasDragging ? releaseVelocity : 0,
+      });
     }
-    if (inlineSize !== slider.style.getPropertyValue('--segment-active-width')) {
-      slider.style.setProperty('--segment-active-width', inlineSize);
-    }
-    if (!target) slider.parentElement?.style.setProperty('--segment-active-column', '1 / -1');
-    if (height > 0) {
-      slider.dataset.circular = width <= Math.max(height + 1, height * 1.05) ? 'true' : 'false';
-    } else {
-      slider.removeAttribute('data-circular');
-    }
-    slider.toggleAttribute('data-pressed', !reducedMotion.matches && Boolean(preview || drag));
+    paint(slider, left, width);
+    if (!target) sliderTrack?.style.setProperty('--segment-active-column', '1 / -1');
+    slider.toggleAttribute('data-pressed', preview);
     if (!target) {
       readyFrame = view.requestAnimationFrame(() => {
         if (slider) slider.dataset.ready = 'true';
@@ -90,44 +137,83 @@ export function attachSegmentedControlSlider(
   const schedule = () => {
     if (!frame) frame = view.requestAnimationFrame(measure);
   };
-  const endPress = () => {
+  const dragPreview = createDragPreview(paint);
+  const endPress = (velocity = 0) => {
+    dragPreview.finish();
     pressed = null;
-    drag = undefined;
+    dragging = false;
+    releaseVelocity = velocity;
     schedule();
   };
   const detachDrag = attachPointerDrag(track, {
     optionSelector: 'button[role="radio"]:not(:disabled)',
     onPress: (button) => {
       pressed = button;
-      drag = undefined;
       schedule();
     },
-    onMove: (next) => {
-      if (!drag) {
-        // A release may arrive before the first drag frame paints.
-        slider?.setAttribute('data-dragging', '');
+    onMove: (drag) => {
+      if (!slider) return;
+      if (!dragging) {
+        dragging = true;
+        slider.setAttribute('data-dragging', '');
+        slider.toggleAttribute('data-pressed', !reducedMotion.matches);
       }
-      drag = next;
-      schedule();
+      dragPreview.move(slider, drag);
+      return slider;
     },
-    onRelease: (nearest) => {
-      endPress();
+    onRelease: (nearest, _origin, velocity) => {
+      endPress(velocity);
       if (nearest?.parentElement === track) activateDragTarget(nearest, options);
     },
     onEnd: endPress,
   });
 
-  const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(schedule);
+  // Collapse the group together; text-only fallbacks must remain visible.
+  let labels: NodeListOf<HTMLElement> | undefined;
+  const fitLabels = () => {
+    if (!labels) return;
+    for (const label of labels) {
+      if (label.scrollWidth > label.clientWidth) {
+        track.toggleAttribute('data-neoverse-labels-collapsed', true);
+        return;
+      }
+    }
+    track.removeAttribute('data-neoverse-labels-collapsed');
+  };
+  const onResize = () => {
+    fitLabels();
+    // ResizeObserver runs after animation frames, but still before paint.
+    if (frame) view.cancelAnimationFrame(frame);
+    measure();
+  };
+  const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(onResize);
   const observeSizes = () => {
     resize?.disconnect();
     resize?.observe(track);
     for (const button of track.querySelectorAll('button')) {
       if (button.parentElement === track) resize?.observe(button);
     }
+    if (track.parentElement?.dataset.variant === 'icon-label') {
+      labels = track.querySelectorAll<HTMLElement>(
+        '.ui-segmented-control__icon + .ui-segmented-control__label',
+      );
+      for (const label of labels) resize?.observe(label);
+      fitLabels();
+    } else if (labels) {
+      labels = undefined;
+      track.removeAttribute('data-neoverse-labels-collapsed');
+    }
   };
   const changes = new MutationObserver((records) => {
-    if (records.some((record) => record.type === 'childList' && record.target === track)) {
+    if (
+      records.some(
+        ({ type, target }) =>
+          type === 'childList' && (target === track || target.parentNode === track),
+      )
+    ) {
       observeSizes();
+    } else if (labels && records.some(({ type }) => type !== 'attributes')) {
+      fitLabels();
     }
     const appearanceKind = root.getAttribute(appearanceMotionAttribute);
     if (appearanceKind !== null && appearanceKind !== 'locale') {
@@ -143,27 +229,21 @@ export function attachSegmentedControlSlider(
   changes.observe(track, {
     subtree: true,
     childList: true,
+    characterData: true,
     attributes: true,
     attributeFilter: ['aria-checked', 'disabled'],
   });
-  // Release the instant commit as soon as the appearance snapshot is gone so
-  // later selections animate normally again.
-  const appearance = new MutationObserver(() => {
-    const appearanceKind = root.getAttribute(appearanceMotionAttribute);
-    if (appearanceKind !== null && appearanceKind !== 'locale') {
-      if (frame) {
-        view.cancelAnimationFrame(frame);
-        frame = 0;
-      }
-      measure();
-      return;
-    }
-    schedule();
-  });
+  // The snapshot releases before the adapter commits aria-checked. The radio
+  // observer measures that commit immediately; reconcile unchanged values at paint.
+  const appearance = new MutationObserver(schedule);
   appearance.observe(root, {
     attributes: true,
     attributeFilter: [appearanceMotionAttribute, appearanceSnapshotAttribute],
   });
+  if (track.parentElement?.hasAttribute('data-neoverse-appearance-chrome')) {
+    // Release the thumb in the same rendering update as the live cutout.
+    changes.observe(track.parentElement, { attributeFilter: [pendingThumbAttribute] });
+  }
   reducedMotion.addEventListener('change', schedule);
   observeSizes();
   measure();
@@ -173,13 +253,15 @@ export function attachSegmentedControlSlider(
     changes.disconnect();
     appearance.disconnect();
     resize?.disconnect();
+    track.removeAttribute('data-neoverse-labels-collapsed');
     detachDrag();
+    dragPreview.finish();
     slider?.removeAttribute('data-ready');
     slider?.removeAttribute('data-pressed');
     slider?.removeAttribute('data-dragging');
     slider?.removeAttribute('data-instant');
     slider?.removeAttribute('data-circular');
     view.cancelAnimationFrame(frame);
-    view.cancelAnimationFrame(readyFrame);
+    setSlider(null);
   };
 }

@@ -30,12 +30,47 @@
     --neoverse-avatar-icon-size: var(--neoverse-avatar-icon-size-lg);
   }
   .ui-avatar__image {
-    position: relative;
-    z-index: 1;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
     display: block;
     width: 100%;
     height: 100%;
+    border-radius: inherit;
     object-fit: cover;
+    opacity: 0;
+  }
+  .ui-avatar__image[data-ready] {
+    opacity: 1;
+  }
+  .ui-avatar__image[data-ready] + :is(.ui-avatar__fallback, .ui-avatar__icon) {
+    opacity: 0;
+  }
+  /* Reveal only a confirmed image. A new source immediately restores the
+     current identity underneath, even if the previous reveal was interrupted. */
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-avatar__image[data-ready] {
+      transition: opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+    }
+
+    .ui-avatar__fallback,
+    .ui-avatar__icon {
+      transition: scale var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+    }
+
+    .ui-avatar__image[data-ready] + :is(.ui-avatar__fallback, .ui-avatar__icon) {
+      scale: var(--neoverse-motion-scale-far);
+      transition:
+        opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+        scale var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+    }
+
+    @starting-style {
+      .ui-avatar__fallback,
+      .ui-avatar__icon {
+        scale: var(--neoverse-motion-scale-far);
+      }
+    }
   }
   .ui-avatar__fallback {
     position: relative;
@@ -47,6 +82,11 @@
        text block itself in every size. */
     line-height: 1;
     user-select: none;
+  }
+  .ui-avatar--sm > .ui-avatar__fallback {
+    /* Leave room for the outer corners of two full-width initials. */
+    font-size: min(var(--neoverse-avatar-font-size), var(--neoverse-font-size-2xs));
+    letter-spacing: var(--neoverse-letter-spacing-normal);
   }
   /* The default placeholder avatar: a neutral person glyph on the same plate. */
   .ui-avatar__icon {

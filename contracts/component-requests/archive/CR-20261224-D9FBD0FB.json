@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261224-D9FBD0FB",
+  "kind": "enhancement",
+  "target": "UiDock",
+  "summary": "为导航切换提供选中态竞态保护与标签宽度过渡辅助",
+  "expected": "UiDock 或配套 composable 提供选中挂起（pending selection）与标签宽度变化动画的公开辅助，使被取消的异步路由不会清空较新的选中项，并在语言或标签宽度变化时按捕获的宽度平滑过渡；断点、底部定位、安全区、路由与显隐仍由消费端决定，与 CR-20261224-743004D1 的边界保持一致。",
+  "acceptanceCriteria": [
+    "快速连续导航或导航被取消时，选中态不会回退到旧项",
+    "标签宽度变化时可按捕获宽度平滑过渡，减少动态效果模式下直接切换",
+    "过渡期间共享选中指示器不产生跳变，必要时可临时关闭指示器动画",
+    "消费端 BottomDock.vue 可删除 pendingView / dockNavigationId 及宽度采样与两阶段 watch 编排"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "app/components/navigation/BottomDock.vue",
+      "framework": "vue",
+      "scenario": "多语言切换与快速路由跳转时，消费端自行维护选中挂起状态、标签宽度采样与 animateLayoutWidths 编排以避免 Dock 选中态闪烁"
+    }
+  ],
+  "createdAt": "2026-12-24T09:33:50.438Z",
+  "updatedAt": "2026-12-24T10:04:19.357Z",
+  "resolution": "Vue/React 提供 useDockSelection 与 UiDock widthMotionKey。导航并发单测和 layout-size.spec.ts 的双端语言切换、减弱动效与指示器对齐通过。Neoverse 隔离副本移除 BottomDock 本地待定项与宽度编排，连续在 projects、pulse、focus 间导航并切换中英文，当前页选中态正确。"
+}

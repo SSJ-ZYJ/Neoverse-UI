@@ -7,14 +7,9 @@
     --neoverse-field-interaction-fill: initial;
   }
 
-  :where(.ui-textarea-shell) {
-    --neoverse-textarea-recipe-shadow: initial;
-  }
-
   @scope (.material-glass-scope) {
     /* These inset controls own Light optics even inside a different Glass tier. */
     :where(.ui-input, .ui-textarea, .ui-select, .ui-choice__control, .ui-input-group) {
-      --neoverse-field-recipe-filter: var(--neoverse-surface-inset-filter);
       --neoverse-material-edge-refraction-width: var(
         --neoverse-material-glass-subtle-edge-refraction-width
       );
@@ -22,7 +17,8 @@
         --neoverse-material-glass-subtle-edge-refraction-softness
       );
       --neoverse-material-edge-refraction-opacity: var(
-        --neoverse-material-glass-subtle-edge-refraction-opacity
+        --neoverse-surface-glass-control-edge-opacity,
+        var(--neoverse-material-glass-subtle-edge-refraction-opacity)
       );
       --neoverse-material-edge-refraction-carrier: var(
         --neoverse-material-glass-subtle-edge-refraction-carrier
@@ -32,21 +28,48 @@
       );
     }
 
-    :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group) {
+    .ui-choice__control {
+      --neoverse-field-recipe-filter: var(
+        --choice-rest-filter,
+        var(--neoverse-surface-inset-filter)
+      );
+    }
+
+    :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group, .ui-file-upload__dropzone) {
       --neoverse-field-recipe-filter: var(--neoverse-form-control-filter);
       --neoverse-field-interaction-fill: var(--neoverse-glass-field-interaction-fill);
+      --neoverse-form-control-placeholder: var(--neoverse-glass-readable-secondary);
     }
 
     .ui-input-group {
       --neoverse-glass-tier: subtle;
+    }
+
+    :where(.ui-input-group, .ui-multiselect__field, .ui-date-picker__field) {
+      position: relative;
+    }
+
+    .ui-input-group,
+    .ui-file-upload__dropzone {
       -webkit-backdrop-filter: var(--neoverse-field-recipe-filter, none);
       backdrop-filter: var(--neoverse-field-recipe-filter, none);
     }
 
-    :where(.ui-textarea-shell) {
-      --neoverse-textarea-recipe-shadow:
-        var(--neoverse-shadow-float), var(--neoverse-material-glass-subtle-bloom);
+    /* Keep the ambient shadow outside the native control's backdrop pass.
+       Grouped controls share one plate and modal fields are inset. */
+    :where(:scope, :scope *):is(
+      .ui-input-shell,
+      .ui-input-number,
+      .ui-textarea-shell,
+      .ui-select-shell,
+      .ui-combobox__control,
+      .ui-date-picker,
+      .ui-multiselect
+    ):not(:where(.ui-input-group__control > *, .ui-dialog *)) {
+      border-radius: var(--neoverse-form-control-radius);
+      box-shadow: var(--neoverse-surface-inset-ambient-shadow);
     }
+
     .ui-select__popover,
     .ui-overlay-panel.ui-select__popover {
       --neoverse-material-edge-refraction-width: var(
@@ -91,7 +114,6 @@
     font: inherit;
     font-size: var(--neoverse-form-control-font-size);
     line-height: var(--neoverse-form-control-line-height);
-    caret-color: var(--neoverse-color-accent-primary);
     -webkit-backdrop-filter: var(--neoverse-field-recipe-filter, none);
     backdrop-filter: var(--neoverse-field-recipe-filter, none);
     outline: none;
@@ -102,18 +124,25 @@
       var(--neoverse-motion-shape-transition);
   }
 
+  :where(.ui-input, .ui-textarea, .ui-input-editor > input) {
+    caret-color: var(--neoverse-color-accent-caret, var(--neoverse-color-accent-primary));
+  }
+
   :where(.ui-input, .ui-textarea)::placeholder {
     color: var(--neoverse-form-control-placeholder);
     opacity: 1;
   }
 
   @media (hover: hover) {
-    :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):not(
+    :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group, .ui-file-upload__dropzone):not(
       :disabled,
       [data-disabled],
       [aria-disabled='true'],
       [readonly],
-      [aria-readonly='true']
+      [data-readonly],
+      [aria-readonly='true'],
+      [data-dragging='true'],
+      :where(.ui-input-group :is(.ui-input, .ui-select))
     ):hover {
       background: var(
         --neoverse-field-interaction-fill,
@@ -143,7 +172,7 @@
   }
 
   .ui-multiselect__field:has(
-    > .ui-multiselect__input:focus-visible:not([data-neoverse-focus-origin='pointer'])
+    .ui-multiselect__input:focus-visible:not([data-neoverse-focus-origin='pointer'])
   ) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
@@ -167,7 +196,7 @@
   }
 
   /* Locked fields keep selection but never paint an insertion caret. */
-  :where(.ui-input, .ui-textarea):is(:disabled, [readonly]) {
+  :where(.ui-input, .ui-textarea, .ui-input-editor > input):is(:disabled, [readonly]) {
     caret-color: transparent;
   }
 
@@ -207,7 +236,12 @@
   @scope (.material-glass-scope) {
     :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):is(
       [data-neoverse-glass-renderer='webgl'] *
-    ):not([data-neoverse-glass-edge-pass='css'], [data-neoverse-glass-edge-pass='css'] *) {
+    ):not(
+      [data-neoverse-glass-edge-pass='css'],
+      [data-neoverse-glass-edge-pass='css'] *,
+      [data-neoverse-particle-capture],
+      [data-neoverse-particle-capture] *
+    ) {
       --neoverse-form-control-effective-shadow: var(
         --neoverse-form-control-webgl-shadow,
         var(--neoverse-form-control-shadow)
@@ -228,7 +262,9 @@
 
     :where(.ui-choice__control):is([data-neoverse-glass-renderer='webgl'] *):not(
       [data-neoverse-glass-edge-pass='css'],
-      [data-neoverse-glass-edge-pass='css'] *
+      [data-neoverse-glass-edge-pass='css'] *,
+      [data-neoverse-particle-capture],
+      [data-neoverse-particle-capture] *
     ) {
       --neoverse-choice-control-effective-shadow: var(
         --neoverse-choice-control-webgl-shadow,
@@ -246,7 +282,9 @@
     @media (forced-colors: none) {
       :where(.ui-switch .ui-switch__control):is([data-neoverse-glass-renderer='webgl'] *):not(
         [data-neoverse-glass-edge-pass='css'],
-        [data-neoverse-glass-edge-pass='css'] *
+        [data-neoverse-glass-edge-pass='css'] *,
+        [data-neoverse-particle-capture],
+        [data-neoverse-particle-capture] *
       ) {
         /* The Glass canvas alone defines the switch track's perimeter. */
         --neoverse-choice-control-silhouette-shadow: 0 0 transparent;
@@ -276,7 +314,12 @@
     @media (prefers-reduced-transparency: reduce) {
       :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group):is(
         [data-neoverse-glass-renderer='webgl'] *
-      ):not([data-neoverse-glass-edge-pass='css'], [data-neoverse-glass-edge-pass='css'] *) {
+      ):not(
+        [data-neoverse-glass-edge-pass='css'],
+        [data-neoverse-glass-edge-pass='css'] *,
+        [data-neoverse-particle-capture],
+        [data-neoverse-particle-capture] *
+      ) {
         --neoverse-form-control-effective-shadow: var(--neoverse-form-control-shadow);
         --neoverse-form-control-effective-hover-shadow: var(--neoverse-form-control-hover-shadow);
         --neoverse-form-control-effective-focus-depth-shadow: var(
@@ -287,7 +330,9 @@
 
       :where(.ui-choice__control):is([data-neoverse-glass-renderer='webgl'] *):not(
         [data-neoverse-glass-edge-pass='css'],
-        [data-neoverse-glass-edge-pass='css'] *
+        [data-neoverse-glass-edge-pass='css'] *,
+        [data-neoverse-particle-capture],
+        [data-neoverse-particle-capture] *
       ) {
         --neoverse-choice-control-effective-shadow: var(--neoverse-choice-control-shadow);
         --neoverse-choice-control-silhouette-shadow: var(--neoverse-choice-control-css-silhouette);
@@ -301,8 +346,55 @@
 
   .ui-field {
     display: grid;
-    gap: var(--neoverse-field-gap);
     min-width: 0;
+  }
+
+  .ui-field__label-row,
+  .ui-field__description {
+    margin-block-end: var(--neoverse-field-gap);
+  }
+
+  /* Keep the gap inside the folding track; the live control never clips or fades. */
+  .ui-field__feedback {
+    display: grid;
+    grid-template-rows: minmax(0, 0fr);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .ui-field__feedback[data-open] {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .ui-field__feedback > div {
+    min-block-size: 0;
+    overflow: clip;
+  }
+
+  .ui-field__feedback > div:focus-within {
+    overflow: visible;
+  }
+
+  .ui-field__message {
+    margin: 0;
+    padding-block-start: var(--neoverse-field-gap);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-field__feedback {
+      transition: grid-template-rows var(--neoverse-motion-exit-duration)
+        var(--neoverse-motion-exit-easing);
+    }
+
+    .ui-field__feedback[data-open] {
+      transition: grid-template-rows var(--neoverse-motion-state-duration)
+        var(--neoverse-motion-state-easing);
+    }
+
+    .ui-field__required,
+    .ui-field__message {
+      transition: color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+    }
   }
 
   .ui-field__control {
@@ -311,8 +403,19 @@
 
   .ui-field__label-row {
     display: flex;
+    min-width: 0;
     align-items: baseline;
     gap: var(--neoverse-field-label-gap);
+  }
+
+  .ui-field__label-content {
+    display: block;
+  }
+
+  .ui-field__label,
+  .ui-field__description {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .ui-field__label {

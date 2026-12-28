@@ -129,6 +129,28 @@ test('validates file uploads and formats byte sizes cleanly', () => {
   ]);
 });
 
+test('batch overflow counts the original drop before validating individual files', () => {
+  const cover = { name: 'cover.png', size: 512, type: 'image/png' };
+  const text = { name: 'notes.txt', size: 1024, type: 'text/plain' };
+  const options = { accept: 'image/*', maxFiles: 1, rejectBatchOnOverflow: true };
+  for (const files of [
+    [cover, cover],
+    [cover, text],
+    [text, cover],
+  ]) {
+    const result = validateUploadFiles(files, options);
+    expect(result.accepted).toEqual([]);
+    expect(result.rejections).toEqual(
+      files.map((file) => ({ file, reason: 'count', message: 'At most 1 file can be selected.' })),
+    );
+  }
+
+  const multiple = { ...options, maxFiles: 3, existingCount: 1 };
+  expect(validateUploadFiles([cover, text], multiple).accepted).toEqual([cover]);
+  expect(validateUploadFiles([cover, text, cover], multiple).accepted).toEqual([]);
+  expect(validateUploadFiles([], multiple)).toEqual({ accepted: [], rejections: [] });
+});
+
 test('registers tree, carousel, and fileUpload token maps in cssVariables', () => {
   expect(cssVariables.components.tree.indent).toBe('--neoverse-tree-indent');
   expect(cssVariables.components.carousel.radius).toBe('--neoverse-carousel-radius');

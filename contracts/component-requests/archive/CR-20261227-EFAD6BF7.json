@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-EFAD6BF7",
+  "kind": "enhancement",
+  "target": "UiContextMenu",
+  "summary": "在菜单内部处理再次右击，跨实例切换时只保留新菜单",
+  "expected": "由菜单处理自身及子菜单内的二次右击，并提供同文档上下文菜单间的互斥交接，不干预其他菜单和原生菜单区域。",
+  "acceptanceCriteria": [
+    "在父菜单和传送子菜单内右击不打开浏览器菜单、不触发条目、不重开父级；不依赖文档级通配拦截。",
+    "连续在两个区域右击，即便新区域取消默认行为且不接管焦点，也只保留新菜单；旧菜单关闭不抢回焦点。",
+    "保留显式原生菜单放行、同实例重新定位、Escape 和外部关闭。参见 tests/e2e/site/context-menu-panel.spec.ts:61、context-menu.spec.ts:30。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/features/context-menu/presentation/interaction/menu-surface.ts",
+      "framework": "vue",
+      "scenario": "门户对文档内所有 [popover][role=menu] 捕获 contextmenu，另在 presentation/useContextMenu.ts 维护 openMenuClosers。UiContextMenu.vue 的主面板和传送子菜单没有拦截右击；light-dismiss.ts 在次键按下时等待 contextmenu，而另一区域 preventDefault 后不会关闭旧菜单。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:15.344Z",
+  "updatedAt": "2026-12-27T08:18:26.160Z",
+  "resolution": "UiContextMenu suppresses context clicks on its own surfaces and replaces document-local peers without old focus restoration. Browser checks: tests/e2e/overlays/context-menu.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: ContextMenuHost.vue removed document-wide suppression and useContextMenu.ts removed the registry. context-menu-panel.spec.ts and context-menu.spec.ts covered both levels, peer replacement and native passthrough."
+}

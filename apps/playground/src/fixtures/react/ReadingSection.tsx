@@ -4,10 +4,14 @@ import {
   UiHoverCard,
   UiImagePreview,
   UiProse,
+  UiSurface,
   UiTableOfContents,
 } from '@neoverse-ui/react';
 import { useState } from 'react';
 import sampleImage from '../../assets/image-preview-sample.svg';
+import fullImage from '../../assets/image-preview-sample.svg?no-inline';
+
+const cold = new URLSearchParams(location.search).has('preview-fixture');
 
 const code = [
   'export function Article() {',
@@ -36,6 +40,7 @@ const sections = [
 
 export default function ReadingSection() {
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [source, setSource] = useState<string | undefined>(cold ? undefined : sampleImage);
   const [thumbnail, setThumbnail] = useState<HTMLImageElement | null>(null);
 
   return (
@@ -78,34 +83,66 @@ export default function ReadingSection() {
       </div>
 
       <div data-react-adapter="UiImagePreview" className="grid justify-items-start gap-3">
-        <UiButton
-          type="button"
-          surface="none"
-          variant="ghost"
-          className="relative block h-auto min-h-0 w-full max-w-64 cursor-zoom-in overflow-hidden rounded-control p-0"
-          aria-label="Open image preview"
-          data-contract-image-preview-trigger
-          onClick={(event) => {
-            // Keep the native focus return aligned with the thumbnail in WebKit.
-            event.currentTarget.focus({ preventScroll: true });
-            setPreviewOpen(true);
-          }}
+        {cold && (
+          <UiSurface
+            surface="glass-elevated"
+            className="fixed inset-x-4 top-4 flex justify-center gap-2"
+            data-contract-image-preview-header
+          >
+            <UiButton
+              type="button"
+              data-contract-image-preview-switch
+              onClick={() => setSource(sampleImage)}
+            >
+              Use thumbnail
+            </UiButton>
+            <UiButton
+              type="button"
+              data-contract-image-preview-remove
+              onClick={() => {
+                setSource(undefined);
+                setPreviewOpen(false);
+              }}
+            >
+              Remove preview
+            </UiButton>
+          </UiSurface>
+        )}
+        <UiSurface
+          surface="glass-elevated"
+          className="grid w-full max-w-64"
+          data-contract-image-preview-card
         >
-          <img
-            ref={setThumbnail}
-            src={sampleImage}
-            alt=""
-            className="block aspect-video w-full object-cover"
+          <UiButton
+            type="button"
+            surface="none"
+            variant="ghost"
+            className="h-auto min-h-0 w-full cursor-zoom-in rounded-card border-0 p-0"
+            aria-label="Open image preview"
+            data-contract-image-preview-trigger
+            onClick={() => {
+              setSource(cold ? `${fullImage}?preview-full` : sampleImage);
+              setPreviewOpen(true);
+            }}
+          >
+            <img
+              ref={setThumbnail}
+              src={sampleImage}
+              alt=""
+              className="block aspect-video w-full rounded-card object-cover"
+            />
+          </UiButton>
+        </UiSurface>
+        {source && (
+          <UiImagePreview
+            src={source}
+            origin={thumbnail}
+            alt="Aurora over a calm mountain lake"
+            caption="Aurora over a calm mountain lake"
+            open={previewOpen}
+            onOpenChange={setPreviewOpen}
           />
-        </UiButton>
-        <UiImagePreview
-          src={sampleImage}
-          origin={thumbnail}
-          alt="Aurora over a calm mountain lake"
-          caption="Aurora over a calm mountain lake"
-          open={previewOpen}
-          onOpenChange={setPreviewOpen}
-        />
+        )}
       </div>
     </section>
   );

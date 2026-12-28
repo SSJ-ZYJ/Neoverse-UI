@@ -101,7 +101,7 @@ describe('Glass renderer lifecycle and observers', () => {
     }
   });
 
-  it('tracks only visible table cells with grid edges and releases them when removed', () => {
+  it('observes table resizes without tracking individual cells during scrolling', () => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });
     const observe = vi.fn();
@@ -128,12 +128,12 @@ describe('Glass renderer lifecycle and observers', () => {
       const renderer = createTestRenderer();
       renderer.mount();
       expect(observe).toHaveBeenCalledWith(table);
-      expect(observe).toHaveBeenCalledWith(first);
+      expect(observe).not.toHaveBeenCalledWith(first);
       expect(observe).not.toHaveBeenCalledWith(second);
 
-      first.style.borderRight = 'none';
+      table.remove();
       renderer.refresh();
-      expect(unobserve).toHaveBeenCalledWith(first);
+      expect(unobserve).toHaveBeenCalledWith(table);
     } finally {
       window.ResizeObserver = originalResizeObserver;
     }

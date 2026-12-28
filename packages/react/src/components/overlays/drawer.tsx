@@ -104,7 +104,6 @@ export function UiDrawer({
       data-side={side}
       data-modal={modal ? 'true' : 'false'}
       data-surface="auto"
-      data-neoverse-glass-edge-stroke=""
       data-neoverse-surface-hover="static"
       data-neoverse-glass-occluder={modal ? 'topmost' : undefined}
       data-neoverse-glass-edge-pass={modal ? 'css' : undefined}

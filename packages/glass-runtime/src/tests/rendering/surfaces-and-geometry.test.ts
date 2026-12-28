@@ -15,7 +15,7 @@ describe('Glass renderer surfaces and geometry', () => {
     ['ui-table', 'dark'],
     ['prose', 'light'],
     ['prose', 'dark'],
-  ])('draws a %s table outline and its actual internal borders in %s mode', (kind, theme) => {
+  ])('keeps the %s rim independent of cell borders in %s mode', (kind, theme) => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });
     document.documentElement.style.colorScheme = theme;
@@ -44,7 +44,10 @@ describe('Glass renderer surfaces and geometry', () => {
 
     createTestRenderer().mount();
 
-    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    expect(row.getBoundingClientRect).not.toHaveBeenCalled();
+    expect(first.getBoundingClientRect).not.toHaveBeenCalled();
+    expect(second.getBoundingClientRect).not.toHaveBeenCalled();
     expect(gl.uniform1f).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'u_opacity' }),
       theme === 'dark' ? 0.5 : 0.16,
@@ -55,13 +58,6 @@ describe('Glass renderer surfaces and geometry', () => {
       20,
       30,
       200,
-      40,
-    );
-    expect(gl.uniform4f).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'u_rect' }),
-      20,
-      30,
-      100,
       40,
     );
   });

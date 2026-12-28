@@ -77,10 +77,16 @@ function onOptionChange(value: FormControlValue, event: Event) {
         <span class="ui-choice__indicator" />
       </span>
       <span class="ui-choice__content">
-        <span class="ui-choice__label">{{ option.label }}</span>
-        <span v-if="option.description" class="ui-choice__description">{{
-          option.description
-        }}</span>
+        <span class="ui-choice__label" data-neoverse-size-motion-label="flow">
+          {{ option.label }}
+        </span>
+        <span
+          v-if="option.description"
+          class="ui-choice__description"
+          data-neoverse-size-motion-label="flow"
+        >
+          {{ option.description }}
+        </span>
       </span>
     </label>
   </div>

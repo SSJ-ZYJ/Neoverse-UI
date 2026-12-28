@@ -10,6 +10,7 @@ import {
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch, watchPostEffect } from 'vue';
 import type { DialogProps, DialogRole, DialogSize } from '../../types';
+import UiIconButton from '../actions/UiIconButton.vue';
 
 defineOptions({ inheritAttrs: false });
 const dialogSurfaceClass = getSurfaceClass('auto', 'overlay');
@@ -152,7 +153,7 @@ onBeforeUnmount(() => {
 <template>
   <span v-if="mounted" ref="materialSource" hidden />
   <Teleport v-if="mounted" to="body">
-    <div class="ui-overlay-portal">
+    <div class="ui-overlay-portal" :class="props.portalClass">
       <div
         class="ui-dialog__backdrop"
         :data-open="props.open ? 'true' : undefined"
@@ -179,6 +180,24 @@ onBeforeUnmount(() => {
       >
         <header class="ui-dialog__header">
           <h2 :id="titleId" class="ui-dialog__title">{{ title }}</h2>
+          <UiIconButton
+            v-if="closeLabel"
+            class="ui-dialog__close"
+            variant="ghost"
+            :label="closeLabel"
+            @click="requestClose"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </UiIconButton>
           <p v-if="description" :id="descriptionId" class="ui-dialog__description">
             {{ description }}
           </p>

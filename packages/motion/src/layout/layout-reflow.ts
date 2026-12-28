@@ -1,3 +1,4 @@
+import { cssTimeToMilliseconds } from '../foundation/css-time.js';
 import { motionRoles } from '../foundation/motion-tokens.js';
 
 interface Position {
@@ -82,8 +83,7 @@ export function attachLayoutReflow(
     if (view.matchMedia(reducedMotionQuery).matches) return;
 
     const style = view.getComputedStyle(root);
-    const time = style.getPropertyValue(motionRoles.spatial.duration).trim();
-    const duration = Number.parseFloat(time) * (time.endsWith('ms') ? 1 : 1000);
+    const duration = cssTimeToMilliseconds(style.getPropertyValue(motionRoles.spatial.duration));
     if (!Number.isFinite(duration) || duration <= 1) return;
     const timing: KeyframeAnimationOptions = {
       duration,

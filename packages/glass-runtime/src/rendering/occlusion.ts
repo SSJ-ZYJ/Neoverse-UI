@@ -7,6 +7,11 @@ import {
   type StyleGetter,
 } from '../surface-geometry.js';
 
+const occlusionAttribute = 'data-neoverse-glass-occlusion';
+/** Bind to a region where only tracked surfaces and occluders can cover Glass edges. */
+export const surfaceOcclusionProps = Object.freeze({ [occlusionAttribute]: 'surfaces' });
+const surfaceOcclusionSelector = `[${occlusionAttribute}="${surfaceOcclusionProps[occlusionAttribute]}"]`;
+
 export const occluderSelector = '[data-neoverse-glass-occluder]';
 export const maxOccluders = 6;
 const occlusionSampleInset = 2;
@@ -177,7 +182,10 @@ const intersectionArea = (rect: DOMRect, bounds: DOMRect): number => {
   return width > 0 && height > 0 ? width * height : 0;
 };
 
-const isVisibleOccluder = (candidate: OcclusionCandidate, getStyle: StyleGetter): boolean => {
+export const isVisibleOccluder = (
+  candidate: OcclusionCandidate,
+  getStyle: StyleGetter,
+): boolean => {
   if (candidate.visible !== undefined) return candidate.visible;
   for (let node: HTMLElement | null = candidate.element; node !== null; node = node.parentElement) {
     const style = getStyle(node);
@@ -220,7 +228,7 @@ export const collectOccluders = (
   // In an authored scene, disjoint surfaces cannot hide an edge. When any
   // overlap exists, keep the original probes for rounded corners and content.
   const isolated =
-    element.closest('[data-neoverse-glass-occlusion="surfaces"]') &&
+    element.closest(surfaceOcclusionSelector) &&
     !candidates.some(
       ({ element: candidate, rect }) =>
         candidate !== element &&
@@ -314,15 +322,22 @@ export const collectOccluders = (
     // A non-interactive topmost overlay is absent from elementsFromPoint. Its
     // owner may explicitly declare that it sits above ordinary page surfaces,
     // or a pointer-events: none Glass surface may stack above via CSS paint order.
-    if (entry.getAttribute('data-neoverse-glass-occluder') !== 'topmost') {
-      if (getStyle(entry).pointerEvents === 'none') {
-        if (!isStackedAbove(entry, element, getStyle)) continue;
-      } else {
-        const stack = hitTest((left + right) / 2, (top + bottom) / 2);
-        const targetIndex = stack.indexOf(element);
-        const candidateIndex = stack.findIndex((item) => item === entry || entry.contains(item));
-        if (targetIndex < 0 || candidateIndex < 0 || candidateIndex >= targetIndex) continue;
+    if (entry.getAttribute('data-neoverse-glass-occluder') === 'topmost') {
+      // Topmost is relative to the page. Two such planes (toast and dismiss
+      // badge) must not cut holes in each other at their overlap.
+      if (
+        element.getAttribute('data-neoverse-glass-occluder') === 'topmost' &&
+        !isStackedAbove(entry, element, getStyle)
+      ) {
+        continue;
       }
+    } else if (getStyle(entry).pointerEvents === 'none') {
+      if (!isStackedAbove(entry, element, getStyle)) continue;
+    } else {
+      const stack = hitTest((left + right) / 2, (top + bottom) / 2);
+      const targetIndex = stack.indexOf(element);
+      const candidateIndex = stack.findIndex((item) => item === entry || entry.contains(item));
+      if (targetIndex < 0 || candidateIndex < 0 || candidateIndex >= targetIndex) continue;
     }
     if (isVisibleOccluder(candidate, getStyle)) addOccluder(entry, rect);
   }

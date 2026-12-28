@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261224-6C2D2E71",
+  "kind": "enhancement",
+  "target": "scripts/gates/ui-boundary",
+  "summary": "向消费端提供可复用的 UI 边界与发布 CSS 门禁规则",
+  "expected": "在 UI 仓库提供可复用的消费端边界检查命令或规则集，覆盖已移除组件 API、内部 material token/class、手写 backdrop-filter、内部控件 token 覆盖与发布 CSS 的生产 PostCSS 校验，供各消费项目直接调用，而非每个项目复制正则脚本。",
+  "acceptanceCriteria": [
+    "覆盖消费端现有 11 条 UI 边界规则与发布 CSS 的 Disclosure 特性查询校验",
+    "可由消费端通过单一命令执行并输出精确的违规文件与行号",
+    "规则随 UI 库版本统一升级，消费端 scripts/check-ui-boundary.ts 与 check-ui-css.ts 可替换为共享命令"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "scripts/check-ui-boundary.ts",
+      "framework": "vue",
+      "scenario": "消费端自行维护 125 行 UI 边界检查与 35 行发布 CSS 检查脚本，库升级时规则需人工同步"
+    }
+  ],
+  "createdAt": "2026-12-24T09:33:52.200Z",
+  "updatedAt": "2026-12-24T10:04:18.724Z",
+  "resolution": "scripts/gates/check-ui-boundary.ts 合并 11 条源码边界与生产 CSS 特性查询检查，check-ui-boundary.test.ts 覆盖违规定位。bun run check:ui-boundary --consumer ../Neoverse 通过 33 个文件和生产 CSS，迁移后的隔离副本通过 29 个文件和生产 CSS。"
+}

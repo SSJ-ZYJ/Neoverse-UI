@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { waitForOverlayExit } from '@neoverse-ui/overlay-runtime';
 import { UiButton, UiContextMenu } from '@neoverse-ui/vue';
 import { computed, ref } from 'vue';
 import { localize, localized } from '../../content/playground-content';
@@ -16,6 +17,13 @@ const contextShowDetails = ref(true);
 const contextMenuTarget = ref<'canvas' | 'asset'>('canvas');
 const assetLocked = ref(false);
 const contextMenuFocusReturn = ref<HTMLElement>();
+const bounded = new URLSearchParams(window.location.search).has('menu-bounds');
+const clearance = ref(116);
+const viewportInsets = computed(() =>
+  bounded ? { left: 16, top: 24, right: 32, bottom: clearance.value } : undefined,
+);
+const peerOpen = ref(false);
+const peerPoint = ref({ x: 0, y: 0 });
 
 function openContextMenu(event: MouseEvent, target: 'canvas' | 'asset' = 'canvas') {
   event.preventDefault();
@@ -57,6 +65,7 @@ const copy = {
   chinese: localized('Chinese', '中文'),
   selected: localized('Selected action', '已选择操作'),
   assetZone: localized('Right-click asset item', '右键资源卡片操作'),
+  dock: localized('Dock', '快捷导航'),
   assetTitle: localized('glass-surface-spec.fig', 'glass-surface-spec.fig'),
   assetMeta: localized('Layer preset · Shared Glass', '图层预设 · 共享玻璃材质'),
   openAssetMenu: localized('Asset menu', '资源菜单'),
@@ -143,11 +152,13 @@ const entries = computed(() =>
 );
 
 /** Applies the specimen's own state so checkable rows and submenus stay observable. */
-function applySelection(id: string) {
+async function applySelection(id: string) {
   if (id === 'details') contextShowDetails.value = !contextShowDetails.value;
   else if (id === 'lock') assetLocked.value = !assetLocked.value;
-  else if (id.startsWith('theme:')) contextTheme.value = id.slice(6);
-  else if (id.startsWith('locale:')) contextLocale.value = id.slice(7);
+  else if (id.startsWith('theme:')) {
+    await waitForOverlayExit(document);
+    contextTheme.value = id.slice(6);
+  } else if (id.startsWith('locale:')) contextLocale.value = id.slice(7);
   else selectedAction.value = id;
 }
 </script>
@@ -158,6 +169,7 @@ function applySelection(id: string) {
       <section
         class="rounded-control border border-subtle p-4 text-caption text-secondary"
         data-context-menu-zone
+        :data-context-theme="contextTheme"
         :aria-label="localize(copy.zone, props.locale)"
         @contextmenu="openContextMenu($event, 'canvas')"
       >
@@ -209,6 +221,7 @@ function applySelection(id: string) {
       :open="contextMenuOpen"
       v-bind="{ ariaLabel: localize(copy.label, props.locale) }"
       :point="contextMenuPoint"
+      :viewport-insets="viewportInsets"
       :focus-return="contextMenuFocusReturn"
       :auto-focus="contextMenuAutoFocus"
       :entries="entries"
@@ -216,6 +229,34 @@ function applySelection(id: string) {
       @update:open="contextMenuOpen = $event"
       @select="applySelection($event.id)"
     />
+
+    <template v-if="bounded">
+      <label class="text-caption">
+        {{ localize(copy.dock, props.locale) }}: {{ clearance }}px
+        <input v-model.number="clearance" type="range" min="0" max="240" data-menu-clearance>
+      </label>
+      <section
+        class="rounded-control border border-subtle p-4 text-caption"
+        data-context-menu-peer
+        :aria-label="localize(copy.assetZone, props.locale)"
+        @contextmenu.prevent="
+          peerPoint = { x: $event.clientX, y: $event.clientY };
+          peerOpen = true;
+        "
+      >
+        {{ localize(copy.assetZone, props.locale) }}
+        <UiContextMenu
+          v-model:open="peerOpen"
+          v-bind="{ ariaLabel: localize(copy.assetZone, props.locale) }"
+          :point="peerPoint"
+          :viewport-insets="viewportInsets"
+          :auto-focus="false"
+          :entries="assetEntries"
+          data-context-menu-peer-panel
+          @select="applySelection($event.id)"
+        />
+      </section>
+    </template>
 
     <output class="text-caption text-secondary" aria-live="polite" data-overlay-selection>
       {{ localize(copy.selected, props.locale) }}: {{ selectedAction || '—' }}

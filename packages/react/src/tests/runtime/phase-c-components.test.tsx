@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import {
   type CarouselItem,
   type FileUploadItem,
+  type FileUploadRejection,
   type TreeNode,
   UiCarousel,
   UiFileUpload,
@@ -197,6 +198,76 @@ test('UiCarousel renders SSR markup and navigates via buttons, dots, and keyboar
       nextBtn?.click();
     });
     expect(changes).toEqual([1, 2, 0]);
+  } finally {
+    await restore(root);
+  }
+});
+
+test('UiFileUpload keeps the previous file and translates one live alert for a refused batch', async () => {
+  const { browser, container, restore } = installBrowser();
+  const selected: File[][] = [];
+  const updates: FileUploadItem[][] = [];
+  const rejected: FileUploadRejection[][] = [];
+  const image = new File(['ok'], 'new.png', { type: 'image/png' });
+  const text = new File(['bad'], 'notes.txt', { type: 'text/plain' });
+  const large = new File(['large'], 'large.png', { type: 'image/png' });
+  const root = createRoot(container);
+  const render = (label: string) =>
+    act(async () => {
+      root.render(
+        <UiFileUpload
+          value={[{ id: 'original', name: 'original.png', size: 3 }]}
+          accept="image/png"
+          maxSize={4}
+          maxFiles={9}
+          rejectBatchOnOverflow
+          formatRejection={({ reason }, { accept, maxSize, maxFiles }) => {
+            if (!label) return '';
+            const limit = reason === 'count' ? maxFiles : reason === 'size' ? maxSize : accept;
+            return `${label}: ${limit}`;
+          }}
+          onReject={(files) => rejected.push(files)}
+          onSelect={(files) => selected.push(files)}
+          onValueChange={(items) => updates.push(items)}
+        />,
+      );
+    });
+  const drop = (...files: File[]) =>
+    act(async () => {
+      const event = new browser.Event('drop', { bubbles: true });
+      Object.defineProperty(event, 'dataTransfer', { value: { files } });
+      container
+        .querySelector('.ui-file-upload__dropzone')
+        ?.dispatchEvent(event as unknown as Event);
+    });
+  const message = () => container.querySelector('[role="alert"]')?.textContent;
+  try {
+    await render('maximum');
+    for (const other of [image, text]) {
+      await drop(image, other);
+      expect(message()).toBe('maximum: 1');
+      expect(rejected.at(-1)?.map(({ file, reason }) => [file, reason])).toEqual([
+        [image, 'count'],
+        [other, 'count'],
+      ]);
+    }
+    await render('limit');
+    expect(message()).toBe('limit: 1');
+    expect(rejected).toHaveLength(2);
+    await drop(text);
+    expect(message()).toBe('limit: image/png');
+    await drop(large);
+    expect(message()).toBe('limit: 4');
+    await render('');
+    expect(message()).toBeUndefined();
+    await drop();
+    expect(selected).toEqual([]);
+    expect(updates).toEqual([]);
+    expect(container.textContent).toContain('original.png');
+    await drop(image);
+    expect(selected).toEqual([[image]]);
+    expect(updates).toEqual([[expect.objectContaining({ file: image })]]);
+    expect(message()).toBeUndefined();
   } finally {
     await restore(root);
   }

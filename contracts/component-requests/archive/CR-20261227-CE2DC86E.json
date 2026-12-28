@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-CE2DC86E",
+  "kind": "framework-gap",
+  "target": "UiTerminalPrompt",
+  "summary": "Vue 端提供与 React 对等的原生编辑器引用以操作选区",
+  "expected": "Vue 提供与当前实例绑定的原生输入引用或等效的公开选区操作入口，消费方无需通过 DOM 结构或全局 ID 定位编辑器。",
+  "acceptanceCriteria": [
+    "并存多个提示行时能分别取得对应编辑器，卸载后不会继续指向旧节点；已有 focus 能力不变。",
+    "参照 tests/e2e/site/context-menu.spec.ts，在光标处粘贴和复制选区操作针对当前输入框；文本编辑后模型、光标和补全后缀保持一致。剪贴板权限与命令规则不由组件接管。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/features/terminal/components/TerminalHost.vue",
+      "framework": "vue",
+      "scenario": "终端补全和菜单粘贴要按 #xca-command-input 查找原生输入框，调用 setSelectionRange、setRangeText 并通知输入更新。packages/vue/src/components/terminal/UiTerminalPrompt.vue 仅公开 focus，React 的 terminal-prompt.tsx 已把外部 ref 连接到真实 input。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:37:08.149Z",
+  "updatedAt": "2026-12-27T08:08:41.356Z",
+  "resolution": "Vue UiTerminalPrompt exposes the current native inputElement alongside focus(), matching the React input ref. Browser checks: tests/e2e/components/terminal.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: TerminalHost.vue used the instance editor rather than a global ID. context-menu.spec.ts tested caret paste and copying the editor selection."
+}

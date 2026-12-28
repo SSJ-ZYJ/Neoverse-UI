@@ -24,7 +24,8 @@ describe('Glass renderer optics and theme profiles', () => {
     expect(gl.drawArrays).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the saturation catch inside a magnified rounded control', () => {
+  it('keeps both saturation catches balanced and inside a magnified rounded control', () => {
+    const strengths: number[] = [];
     const roundRect =
       vi.fn<(x: number, y: number, width: number, height: number, radii: number[]) => void>();
     vi.stubGlobal(
@@ -39,7 +40,10 @@ describe('Glass renderer optics and theme profiles', () => {
       beginPath: vi.fn(),
       rect: vi.fn(),
       clip: vi.fn(),
-      stroke: vi.fn(),
+      globalAlpha: 1,
+      stroke() {
+        strengths.push(this.globalAlpha);
+      },
       createRadialGradient: () => ({ addColorStop: vi.fn() }),
       lineWidth: 0,
     };
@@ -62,7 +66,6 @@ describe('Glass renderer optics and theme profiles', () => {
         { left: 0, top: 0, width: 960, height: 600 },
         [],
         1,
-        true,
       );
     } finally {
       vi.unstubAllGlobals();
@@ -76,6 +79,8 @@ describe('Glass renderer optics and theme profiles', () => {
     expect(left + topLeft).toBeCloseTo(72);
     expect(top + topLeft).toBeCloseTo(72);
     expect(outerStrokeRadius).toBeLessThanOrEqual(32);
+    expect(strengths[0]).toBeGreaterThan(0);
+    expect(strengths[1]).toBe(strengths[0]);
   });
 
   it('applies a consumer edge gain and refreshes it on the same canvas', () => {

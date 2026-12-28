@@ -1,4 +1,8 @@
-import { acquireNativeScrollbarHiding } from '@neoverse-ui/overlay-runtime';
+import {
+  acquireNativeScrollbarHiding,
+  observeScrollbarLayout,
+  prefersNativeDocumentScrollbar,
+} from '@neoverse-ui/overlay-runtime';
 import { type HTMLAttributes, useEffect, useRef, useState } from 'react';
 
 export interface UiScrollbarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -6,6 +10,7 @@ export interface UiScrollbarProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   minThumbRatio?: number;
   refreshKey?: string | number;
   hideNative?: boolean;
+  nativeOnly?: boolean;
 }
 
 export function UiScrollbar({
@@ -13,15 +18,24 @@ export function UiScrollbar({
   minThumbRatio = 0.1,
   refreshKey,
   hideNative = true,
+  nativeOnly: forceNative = false,
   className = '',
   style,
   ...rest
 }: UiScrollbarProps) {
   const track = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
-  const refresh = useRef<() => void>(() => undefined);
+  const refresh = useRef<(() => void) | null>(null);
+  const previousRefreshKey = useRef(refreshKey);
+  const [embedded, setEmbedded] = useState(false);
+  const nativeOnly = forceNative || embedded;
   const [state, setState] = useState({ visible: false, dragging: false, ratio: 1, progress: 0 });
   useEffect(() => {
+    if (forceNative) return;
+    if (prefersNativeDocumentScrollbar()) {
+      setEmbedded(true);
+      return;
+    }
     const trackNode = track.current;
     const thumbNode = thumb.current;
     if (!trackNode || !thumbNode) return;
@@ -30,6 +44,7 @@ export function UiScrollbar({
     const minimum = Number.isFinite(minThumbRatio)
       ? Math.min(1, Math.max(0.05, minThumbRatio))
       : 0.1;
+    let locked = false;
     let dragging = false;
     let hovering = false;
     let dragOffset = 0;
@@ -37,8 +52,6 @@ export function UiScrollbar({
     let previousBehavior: string | undefined;
     let behaviorPriority = '';
     let hideTimer: ReturnType<typeof setTimeout> | undefined;
-    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
-    let frame = 0;
     let visible = false;
     const releaseNative = hideNative ? acquireNativeScrollbarHiding() : () => undefined;
     const metrics = () => {
@@ -82,6 +95,7 @@ export function UiScrollbar({
       );
     };
     const show = () => {
+      if (locked) return;
       visible = true;
       clearTimeout(hideTimer);
       update();
@@ -92,7 +106,7 @@ export function UiScrollbar({
         }, autoHide);
     };
     const enter = (event: PointerEvent) => {
-      if (event.pointerType === 'touch') return;
+      if (locked || event.pointerType === 'touch') return;
       hovering = true;
       show();
     };
@@ -113,7 +127,7 @@ export function UiScrollbar({
       previousBehavior = undefined;
     };
     const down = (event: PointerEvent) => {
-      if (event.button !== 0 || dragging) return;
+      if (locked || event.button !== 0 || dragging) return;
       event.stopPropagation();
       const rect = thumbNode.getBoundingClientRect();
       if (event.clientY < rect.top || event.clientY > rect.bottom) return;
@@ -139,17 +153,21 @@ export function UiScrollbar({
       );
       show();
     };
-    const finish = (event: PointerEvent) => {
-      if (!dragging || event.pointerId !== activePointer) return;
-      dragging = false;
-      if (thumbNode.hasPointerCapture?.(event.pointerId))
-        thumbNode.releasePointerCapture(event.pointerId);
+    const releaseDrag = () => {
+      if (activePointer === undefined) return;
+      const pointer = activePointer;
       activePointer = undefined;
+      dragging = false;
       restoreBehavior();
+      if (thumbNode.hasPointerCapture?.(pointer)) thumbNode.releasePointerCapture(pointer);
+    };
+    const finish = (event: PointerEvent) => {
+      if (event.pointerId !== activePointer) return;
+      releaseDrag();
       show();
     };
     const trackDown = (event: PointerEvent) => {
-      if (event.button !== 0) return;
+      if (locked || event.button !== 0) return;
       const measurement = metrics();
       if (measurement.travel <= 0) return;
       event.preventDefault();
@@ -165,15 +183,19 @@ export function UiScrollbar({
       );
       show();
     };
-    const queueUpdate = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(update);
-    };
-    refresh.current = () => {
-      clearTimeout(refreshTimer);
-      show();
-      refreshTimer = setTimeout(show, 1200);
-    };
+    refresh.current = show;
+    const stopObservingLayout = observeScrollbarLayout(show, (next) => {
+      locked = next;
+      if (!locked) {
+        show();
+        return;
+      }
+      releaseDrag();
+      clearTimeout(hideTimer);
+      hovering = false;
+      visible = false;
+      setState((previous) => ({ ...previous, visible: false, dragging: false }));
+    });
     show();
     window.addEventListener('scroll', show, { passive: true });
     window.addEventListener('resize', show);
@@ -186,19 +208,10 @@ export function UiScrollbar({
     thumbNode.addEventListener('pointerup', finish);
     thumbNode.addEventListener('pointercancel', finish);
     thumbNode.addEventListener('lostpointercapture', finish);
-    const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
-    resize?.observe(document.documentElement);
-    if (document.body) resize?.observe(document.body);
-    const mutation =
-      typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(queueUpdate);
-    if (document.body) mutation?.observe(document.body, { childList: true, subtree: true });
     return () => {
       clearTimeout(hideTimer);
-      clearTimeout(refreshTimer);
-      cancelAnimationFrame(frame);
-      resize?.disconnect();
-      mutation?.disconnect();
-      restoreBehavior();
+      stopObservingLayout();
+      releaseDrag();
       releaseNative();
       window.removeEventListener('scroll', show);
       window.removeEventListener('resize', show);
@@ -211,14 +224,13 @@ export function UiScrollbar({
       thumbNode.removeEventListener('pointerup', finish);
       thumbNode.removeEventListener('pointercancel', finish);
       thumbNode.removeEventListener('lostpointercapture', finish);
-      if (activePointer !== undefined && thumbNode.hasPointerCapture?.(activePointer))
-        thumbNode.releasePointerCapture(activePointer);
-      refresh.current = () => undefined;
+      refresh.current = null;
     };
-  }, [autoHideMs, minThumbRatio, hideNative]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey is the consumer's explicit request to remeasure document layout.
+  }, [autoHideMs, minThumbRatio, hideNative, forceNative]);
   useEffect(() => {
-    refresh.current();
+    if (previousRefreshKey.current === refreshKey) return;
+    previousRefreshKey.current = refreshKey;
+    refresh.current?.();
   }, [refreshKey]);
   return (
     <div
@@ -231,7 +243,9 @@ export function UiScrollbar({
         pointerEvents: state.visible ? 'auto' : 'none',
       }}
       data-visible={state.visible ? 'true' : 'false'}
-      data-hide-native={hideNative ? 'true' : 'false'}
+      hidden={nativeOnly || rest.hidden}
+      data-native-only={nativeOnly || undefined}
+      data-hide-native={hideNative && !nativeOnly ? 'true' : 'false'}
       aria-hidden="true"
     >
       <div

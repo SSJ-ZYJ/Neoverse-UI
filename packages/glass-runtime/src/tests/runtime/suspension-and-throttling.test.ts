@@ -216,6 +216,35 @@ describe('Glass renderer suspension and frame throttling', () => {
     expect(frames.size()).toBe(1);
   });
 
+  it('skips hidden capture frames and draws the new geometry on release', async () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const glass = document.createElement('article');
+    glass.className = 'material-glass-elevated';
+    setRect(glass, { left: 20 });
+    document.body.append(glass);
+    const frames = installFrameQueue();
+    const renderer = createTestRenderer();
+    renderer.mount();
+    gl.drawArrays.mockClear();
+
+    window.dispatchEvent(new Event('scroll'));
+    document.documentElement.setAttribute('data-neoverse-theme-view-transitioning', '');
+    try {
+      setRect(glass, { left: 200 });
+      await flushMutations();
+      frames.flush(16);
+      expect(gl.drawArrays).not.toHaveBeenCalled();
+    } finally {
+      document.documentElement.removeAttribute('data-neoverse-theme-view-transitioning');
+    }
+    await flushMutations();
+    frames.flush(32);
+    const rect = expect.objectContaining({ name: 'u_rect' });
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, 200, 0, 240, 120);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+  });
+
   it('suspend clears the painted frame and resume repaints the settled scene once', async () => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });
@@ -341,6 +370,40 @@ describe('Glass renderer suspension and frame throttling', () => {
       180,
     );
     Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
+
+  it('a returning header can regain its edge while the captured page remains omitted', () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const header = document.createElement('header');
+    const page = document.createElement('main');
+    header.className = 'material-glass-elevated';
+    page.className = 'material-glass-elevated';
+    setRect(header, { left: 40, width: 180, height: 50 });
+    setRect(page, { top: 140, width: 360 });
+    document.body.append(header, page);
+    const renderer = createTestRenderer();
+    renderer.mount();
+    renderer.suspend();
+    gl.drawArrays.mockClear();
+    gl.uniform4f.mockClear();
+    setRect(header, { left: 0, width: 360, height: 50 });
+    renderer.suspend({ exclude: page });
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    expect(gl.uniform4f).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'u_rect' }),
+      0,
+      0,
+      360,
+      50,
+    );
+
+    gl.clear.mockClear();
+    renderer.suspend({ exclude: null });
+    expect(gl.clear).toHaveBeenCalledTimes(1);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    renderer.resume();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(3);
   });
 
   it('suspend({ exclude }) keeps the canvas mounted when every surface is excluded', () => {

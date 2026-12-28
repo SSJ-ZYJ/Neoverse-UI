@@ -24,6 +24,9 @@ const copy = {
   decrease: localized('Decrease value', '减少数值'),
 };
 const label = computed(() => localize(props.field.label, props.locale));
+const inlineStatus = computed(
+  () => props.field.kind === 'select' || (props.field.kind === 'number' && !props.field.inherits),
+);
 const options = computed(() => {
   const { field, locale } = props;
   if (field.kind !== 'select') return [];
@@ -52,13 +55,13 @@ function choose(value: FormControlValue): void {
       {{ label }}
     </UiSwitch>
     <template v-else>
-      <div
-        v-if="field.kind === 'number' && !field.inherits"
-        class="playground-inspector__numeric-label"
-      >
-        <span class="min-w-0 truncate text-body-sm text-primary">{{ label }}</span>
+      <div v-if="inlineStatus" class="playground-inspector__field-header">
+        <label v-if="field.kind === 'select'" :for="id" class="min-w-0 text-body-sm text-primary">
+          {{ label }}
+        </label>
+        <span v-else class="min-w-0 truncate text-body-sm text-primary">{{ label }}</span>
         <span
-          class="playground-inspector__numeric-status text-caption text-secondary"
+          class="playground-inspector__field-status text-caption text-secondary"
           data-neoverse-static-readout
           >{{
             field.edited ? localize(copy.modified, locale) : '\u00a0'
@@ -111,10 +114,7 @@ function choose(value: FormControlValue): void {
         @update:model-value="typeof $event === 'number' && emit('edit', $event)"
       />
     </template>
-    <p
-      v-if="field.edited && (field.kind !== 'number' || field.inherits)"
-      class="text-caption text-secondary"
-    >
+    <p v-if="field.edited && !inlineStatus" class="text-caption text-secondary">
       {{ localize(copy.modified, locale) }}
     </p>
     <template v-if="field.inherits && field.kind !== 'select'">

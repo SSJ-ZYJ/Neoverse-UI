@@ -1,9 +1,4 @@
 @layer components {
-  /* Modal interaction keeps the background inert visually/by backdrop; block document scrolling too. */
-  html:has(.ui-dialog[open]) {
-    overflow: hidden;
-  }
-
   .ui-dialog__backdrop {
     position: fixed;
     inset: 0;
@@ -38,14 +33,6 @@
 
   .ui-dialog {
     --neoverse-dialog-inline-size: var(--neoverse-dialog-width);
-    /* Inputs seated directly on the modal plane use an inset bevel without an outer float drop shadow. */
-    --neoverse-form-control-shadow: var(--neoverse-shadow-inset);
-    --neoverse-form-control-hover-shadow:
-      var(--neoverse-shadow-inset), var(--neoverse-surface-inset-active-highlight);
-    --neoverse-form-control-focus-depth-shadow:
-      var(--neoverse-shadow-inset), var(--neoverse-surface-inset-active-highlight);
-    --neoverse-form-control-focus-shadow:
-      var(--neoverse-shadow-inset), var(--neoverse-surface-inset-active-highlight);
     flex-direction: column;
     width: min(var(--neoverse-dialog-inline-size), calc(100vw - 2 * var(--neoverse-space-4)));
     max-width: min(var(--neoverse-dialog-inline-size), calc(100vw - 2 * var(--neoverse-space-4)));
@@ -110,6 +97,11 @@
     margin-bottom: var(--neoverse-space-4);
   }
 
+  .ui-dialog__header:has(.ui-dialog__close) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
   .ui-dialog__title {
     margin: 0;
     font-family: var(--neoverse-typography-title-font-family);
@@ -119,7 +111,15 @@
     letter-spacing: var(--neoverse-typography-title-md-letter-spacing);
   }
 
+  .ui-dialog__header:has(.ui-dialog__close) .ui-dialog__title {
+    align-self: center;
+    max-block-size: 35dvh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+  }
+
   .ui-dialog__description {
+    grid-column: 1 / -1;
     margin: 0;
     color: var(--neoverse-color-text-secondary);
     font-size: var(--neoverse-font-size-sm);

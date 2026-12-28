@@ -7,6 +7,7 @@ export interface UiNavigationItemProps
   label: string;
   active?: boolean;
   compact?: boolean;
+  wrapLabel?: boolean;
   indicatorPlacement?: NavigationIndicatorPlacement;
   icon?: ReactNode;
   /** Content inside the label, also included in its compact accessible text */
@@ -18,6 +19,7 @@ export function UiNavigationItem({
   label,
   active = false,
   compact = false,
+  wrapLabel = false,
   stretch = false,
   surface = 'none',
   indicatorPlacement = 'bottom',
@@ -35,6 +37,7 @@ export function UiNavigationItem({
     <span
       className={`ui-navigation-item__label${compact ? ' sr-only' : ''}`}
       data-neoverse-size-motion-label
+      data-neoverse-content-reveal=""
     >
       {label}
       {suffix}
@@ -49,7 +52,7 @@ export function UiNavigationItem({
       stretch={stretch}
       surface={surface}
       aria-current={rest['aria-current'] ?? (active ? 'page' : undefined)}
-      className={`ui-navigation-item${active ? ' ui-navigation-item--active' : ''}${compact ? ' ui-navigation-item--compact' : ''}${stretch ? ' ui-navigation-item--stretch' : ''}${indicatorPlacement === 'start' ? ' ui-navigation-item--indicator-start' : ''} ${className}`}
+      className={`ui-navigation-item${active ? ' ui-navigation-item--active' : ''}${compact ? ' ui-navigation-item--compact' : wrapLabel ? ' ui-navigation-item--wrap' : ''}${stretch ? ' ui-navigation-item--stretch' : ''}${indicatorPlacement === 'start' ? ' ui-navigation-item--indicator-start' : ''} ${className}`}
       leading={icon}
       decoration={
         decoration == null ? (

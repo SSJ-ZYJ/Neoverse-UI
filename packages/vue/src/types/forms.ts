@@ -43,6 +43,10 @@ export interface SliderProps extends FormControlStateProps {
 
 export interface NumberInputProps extends FormControlStateProps {
   modelValue?: number | null;
+  /** Control the exact text and receive null for invalid edits instead of clamping */
+  draft?: string;
+  /** Restrict the spelling or value of a finite, in-range controlled draft */
+  validateDraft?: (raw: string, value: number) => boolean;
   min?: number;
   max?: number;
   step?: number;
@@ -77,7 +81,22 @@ export interface TextareaProps extends FormControlStateProps {
   modelValue?: string;
 }
 
+/** Controlled 24-hour time entry with a localized wheel dialog. */
+export interface TimePickerProps extends FormControlStateProps {
+  modelValue?: string;
+  name?: string;
+  inputId?: string;
+  placeholder?: string;
+  ariaLabel?: string;
+  adjustLabel?: string;
+  hourLabel?: string;
+  minuteLabel?: string;
+  cancelLabel?: string;
+  confirmLabel?: string;
+}
+
 export interface DatePickerProps extends FormControlStateProps {
+  id?: string;
   yearLabel?: string;
   monthLabel?: string;
   modelValue?: string | null;

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  attachLayoutHandoff,
+  cancelLayoutHandoff,
   captureLayoutHandoff,
   layoutHandoffAttribute,
   layoutHandoffResizeAttribute,
@@ -16,24 +18,22 @@ interface RectBox {
 class FakeAnimation {
   readonly keyframes: Keyframe[];
   readonly options: KeyframeAnimationOptions | undefined;
-  canceled = false;
-  private resolveFinished!: () => void;
-  readonly finished: Promise<void>;
+  canceled = 0;
+  private readonly completion = Promise.withResolvers<void>();
+  readonly finished = this.completion.promise;
 
   constructor(keyframes: Keyframe[], options?: KeyframeAnimationOptions) {
     this.keyframes = keyframes;
     this.options = options;
-    this.finished = new Promise<void>((resolve) => {
-      this.resolveFinished = resolve;
-    });
   }
 
   finish(): void {
-    this.resolveFinished();
+    this.completion.resolve();
   }
 
   cancel(): void {
-    this.canceled = true;
+    this.canceled += 1;
+    this.completion.reject(new Error('canceled'));
   }
 }
 
@@ -228,8 +228,42 @@ describe('layout handoff primitive', () => {
       expect(explorer.animations).toHaveLength(0);
 
       view.triggerResize();
-      expect(material.animations[0]?.canceled).toBe(true);
+      expect(material.animations[0]?.canceled).toBe(1);
     });
+  });
+
+  test('replacing a handoff cannot cancel another root or lose the replacement on settle', async () => {
+    const view = new FakeWindow();
+    const box = { left: 0, top: 0, width: 120, height: 60 };
+    const previous = new Map([['title', box]]);
+    const panel = () => {
+      const root = new FakeElement(box, view);
+      const title = new FakeElement({ ...box, top: 12 }, view, { 'data-key': 'title' });
+      root.children.push(title);
+      return { root: root as unknown as HTMLElement, animations: title.animations };
+    };
+    const first = panel();
+    const second = panel();
+    const options = { attribute: 'data-key' };
+    const { original, concurrent, replacement } = withFakeGlobals(view, () => ({
+      original: attachLayoutHandoff(first.root, previous, options),
+      concurrent: attachLayoutHandoff(second.root, previous, options),
+      replacement: attachLayoutHandoff(first.root, previous, options),
+    }));
+
+    expect(first.animations[0]?.canceled).toBe(1);
+    await original.finished;
+    expect(first.animations[1]?.canceled).toBe(0);
+    cancelLayoutHandoff(first.root);
+    await replacement.finished;
+    expect(first.animations[1]?.canceled).toBe(1);
+    expect(second.animations[0]?.canceled).toBe(0);
+
+    second.animations[0]?.finish();
+    await concurrent.finished;
+    cancelLayoutHandoff(second.root);
+    expect(second.animations[0]?.canceled).toBe(1);
+    expect(view.listeners.get('resize')?.size).toBe(0);
   });
 
   test('skips animation under prefers-reduced-motion', () => {

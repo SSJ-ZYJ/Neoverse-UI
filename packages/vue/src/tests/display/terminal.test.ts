@@ -101,6 +101,43 @@ describe('Terminal composition', () => {
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['你好']);
   });
 
+  it('exposes each prompt editor independently and clears it on unmount', async () => {
+    const first = ref<InstanceType<typeof UiTerminalPrompt> | null>(null);
+    const second = ref<InstanceType<typeof UiTerminalPrompt> | null>(null);
+    const command = ref('cx');
+    const wrapper = mount(
+      {
+        render: () => [
+          h(UiTerminalPrompt, { ref: first, label: 'First', modelValue: 'echo' }),
+          h(UiTerminalPrompt, {
+            ref: second,
+            label: 'Second',
+            modelValue: command.value,
+            suggestion: 'clear',
+            'onUpdate:modelValue': (text: string) => {
+              command.value = text;
+            },
+          }),
+        ],
+      },
+      { attachTo: document.body },
+    );
+    const prompt = second.value;
+    if (!prompt?.inputElement) throw new Error('Missing second editor');
+    const editor = prompt.inputElement;
+    prompt.focus();
+    expect(document.activeElement).toBe(editor);
+    editor.setRangeText('l', 1, 2, 'end');
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+    expect(command.value).toBe('cl');
+    expect([editor.selectionStart, editor.selectionEnd]).toEqual([2, 2]);
+    expect(wrapper.get('.ui-terminal-prompt__ghost-suffix').text()).toBe('ear');
+    expect(first.value?.inputElement?.value).toBe('echo');
+    wrapper.unmount();
+    expect(prompt.inputElement).toBeNull();
+  });
+
   it('keeps native password, readonly, disabled and error states', () => {
     const wrapper = mount(UiTerminalPrompt, {
       props: {
@@ -146,8 +183,9 @@ describe('Terminal composition', () => {
     await input.trigger('compositionend');
     expect(wrapper.attributes('data-caret')).toBe('overlay');
     await wrapper.setProps({ type: 'password' });
-    expect(wrapper.attributes('data-caret')).toBe('native');
-    expect(wrapper.find('.ui-terminal-prompt__caret').exists()).toBe(false);
+    expect(wrapper.attributes('data-caret')).toBe('overlay');
+    expect(wrapper.get('.ui-terminal-prompt__caret').text()).toMatch(/^[\u2022\u25cf]+$/);
+    expect(input.element.value).toBe('clear');
     await wrapper.setProps({ type: 'text', disabled: true });
     expect(wrapper.attributes('data-caret')).toBe('native');
     await wrapper.setProps({ disabled: false, readonly: true });
@@ -175,6 +213,34 @@ describe('Terminal composition', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('pauses completion without replacing a focused editor while a command runs', async () => {
+    const wrapper = mount(UiTerminalPrompt, {
+      attachTo: document.body,
+      props: { label: 'Command', modelValue: 'c', suggestion: 'clear' },
+      attrs: { 'aria-describedby': 'status' },
+    });
+    const input = wrapper.get('input');
+    input.element.setSelectionRange(1, 1);
+    input.element.focus();
+    await wrapper.setProps({ busy: true, label: 'Running command' });
+    expect(document.activeElement).toBe(input.element);
+    expect(input.element.readOnly).toBe(true);
+    expect(input.attributes('aria-label')).toBe('Running command');
+    expect(input.attributes('aria-describedby')).toBe('status');
+    expect(input.attributes('aria-busy')).toBe('true');
+    expect(wrapper.get('.ui-terminal-prompt__busy').attributes('aria-hidden')).toBe('true');
+    expect(wrapper.find('.ui-terminal-prompt__ghost').exists()).toBe(false);
+    expect(wrapper.find('.ui-terminal-prompt__caret').exists()).toBe(false);
+    await wrapper.setProps({ busy: false });
+    expect(document.activeElement).toBe(input.element);
+    expect(input.element.readOnly).toBe(false);
+    expect(wrapper.get('.ui-terminal-prompt__ghost-suffix').text()).toBe('lear');
+    await wrapper.setProps({ readonly: true });
+    expect(input.attributes('aria-busy')).toBeUndefined();
+    expect(wrapper.find('.ui-terminal-prompt__busy').exists()).toBe(false);
+    wrapper.unmount();
   });
 
   it('shows a ghost suffix only during native editing at the end', async () => {

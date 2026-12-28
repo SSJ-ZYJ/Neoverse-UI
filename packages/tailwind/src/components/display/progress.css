@@ -177,7 +177,6 @@
       @scope (.material-glass-scope) {
         .ui-progress__track {
           --neoverse-progress-track-background: var(--neoverse-effect-meter-glass-track);
-          --neoverse-progress-track-shadow: var(--neoverse-effect-meter-glass-edge);
           --ui-progress-fill-sheen: var(--neoverse-effect-meter-fill-sheen);
           -webkit-backdrop-filter: var(--neoverse-material-glass-subtle-filter);
           backdrop-filter: var(--neoverse-material-glass-subtle-filter);

@@ -2,6 +2,7 @@ import { markControlPointerFocus } from '@neoverse-ui/overlay-runtime';
 import { type ControlSurfacePreset, getSurfaceClass } from '@neoverse-ui/tokens';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { useUiPresence } from '../motion/presence.js';
 import type { ActionSize } from './action-size.js';
 import { type ButtonVariant, buttonVariantClasses } from './button-variants.js';
 import { loadingIndicatorClass } from './loading-indicator.js';
@@ -45,6 +46,7 @@ export function UiButton({
   onPointerDown,
   ...rest
 }: UiButtonProps) {
+  const spinner = useUiPresence(loading);
   return (
     <button
       {...rest}
@@ -66,16 +68,12 @@ export function UiButton({
         className,
       )}
     >
-      {leading || loading ? (
+      {leading || spinner.mounted ? (
         <span className="ui-button__leading">
-          {loading && leading ? (
-            <span className="ui-button__leading-placeholder" aria-hidden="true">
-              {leading}
-            </span>
-          ) : null}
-          {loading && (
+          {spinner.mounted && (
             <span
-              className="ui-button__spinner nv-appear"
+              ref={spinner.ref}
+              className={`ui-button__spinner ${spinner.leaving ? 'nv-vanish' : 'nv-appear'}`}
               data-neoverse-motion="pop"
               aria-hidden="true"
             >
@@ -97,7 +95,11 @@ export function UiButton({
               </svg>
             </span>
           )}
-          {!loading ? leading : null}
+          {leading ? (
+            <span className="ui-button__leading-placeholder" aria-hidden={loading || undefined}>
+              {leading}
+            </span>
+          ) : null}
         </span>
       ) : null}
       <span className="ui-button__content" data-neoverse-size-motion-label>

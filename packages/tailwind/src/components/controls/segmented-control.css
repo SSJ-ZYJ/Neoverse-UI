@@ -51,20 +51,16 @@
     gap: var(--neoverse-control-segmented-gap);
   }
 
-  /* Text tracks share the available width when a toolbar shrinks. Keep the
-     compact height until a translated label actually needs a second line. */
+  /* The track can shrink; its labels never change the row height. */
   .ui-segmented-control[data-variant='text'] .ui-segmented-control__options {
     flex: 1 1 auto;
   }
 
-  .ui-segmented-control[data-variant='text'] .ui-segmented-control__option {
-    height: auto;
-    min-height: var(--neoverse-control-segmented-option-height-sm);
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .ui-segmented-control:is([data-variant='icon'], [data-variant='language'])
+  .ui-segmented-control:is(
+      [data-variant='icon'],
+      [data-variant='icon-label'],
+      [data-variant='language']
+    )
     .ui-segmented-control__options {
     grid-template-columns: repeat(var(--segment-count), 1fr);
   }
@@ -134,26 +130,28 @@
     }
   }
 
+  .ui-segmented-control__options .ui-segmented-control__slider:is([data-pressed], [data-dragging]),
   .ui-segmented-control__options:has(
       .ui-segmented-control__option--active:is(:active, [data-neoverse-selection-pressed]):not(
         :disabled
       )
     )
-    .ui-segmented-control__slider,
-  .ui-segmented-control__options .ui-segmented-control__slider:is([data-pressed], [data-dragging]) {
+    .ui-segmented-control__slider {
     background-image: var(--neoverse-control-segmented-active-press-background);
     background-color: var(--neoverse-control-segmented-active-press-fill);
     --segment-feedback: var(--neoverse-control-segmented-active-press-wash);
   }
 
   .ui-segmented-control__slider[data-ready='true'] {
+    /* Keep the center on its own curve as the measured width settles. */
+    translate: calc(var(--segment-active-offset) + var(--segment-active-width) / 2 - 50%);
     transition:
-      translate var(--neoverse-control-segmented-slider-duration)
-      var(--neoverse-control-segmented-slider-easing),
-      width var(--neoverse-control-segmented-slider-duration)
-      var(--neoverse-control-segmented-slider-easing),
+      translate var(--neoverse-motion-selection-duration)
+      var(--neoverse-selection-travel-easing, var(--neoverse-control-segmented-slider-easing)),
+      width var(--neoverse-motion-selection-duration)
+      var(--neoverse-selection-size-easing, var(--neoverse-control-segmented-slider-easing)),
       scale var(--neoverse-control-segmented-slider-duration)
-      var(--neoverse-control-segmented-slider-easing),
+      var(--neoverse-motion-easing-symmetric),
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing),
       var(--neoverse-motion-shape-transition);
@@ -162,9 +160,9 @@
   .ui-segmented-control__slider[data-pressed] {
     scale: var(--neoverse-control-segmented-press-scale);
     transition-duration:
-      var(--neoverse-control-segmented-slider-duration),
-      var(--neoverse-control-segmented-slider-duration), var(--neoverse-motion-duration-fast),
-      var(--neoverse-motion-feedback-duration), var(--neoverse-motion-shape-duration);
+      var(--neoverse-motion-selection-duration), var(--neoverse-motion-selection-duration),
+      var(--neoverse-motion-duration-fast), var(--neoverse-motion-feedback-duration),
+      var(--neoverse-motion-shape-duration);
   }
 
   /* The public pill token controls both axes so custom press feedback
@@ -182,6 +180,8 @@
   }
 
   .ui-segmented-control__slider[data-dragging] {
+    transform: scaleX(var(--neoverse-selection-drag-scale, 1));
+    will-change: translate, transform;
     transition-duration:
       0s, 0s, var(--neoverse-motion-duration-fast), var(--neoverse-motion-feedback-duration),
       var(--neoverse-motion-shape-duration);
@@ -223,20 +223,54 @@
       var(--neoverse-motion-shape-transition);
   }
 
-  /* An active gesture paints one plate, not another full-size wash under the button. */
-  .ui-segmented-control .ui-segmented-control__option--active,
-  .ui-segmented-control__options:has(
-      .ui-segmented-control__option:active:not(:disabled),
-      .ui-segmented-control__slider:is([data-pressed], [data-dragging])
-    )
-    .ui-segmented-control__option {
-    --neoverse-quiet-control-feedback: transparent;
-    transition-property: color;
+  .ui-segmented-control__option:disabled {
+    cursor: not-allowed;
+    opacity: var(--neoverse-control-segmented-disabled-opacity);
   }
 
   .ui-segmented-control[data-variant='icon'] .ui-segmented-control__option {
     min-width: var(--neoverse-control-segmented-option-height-sm);
     padding-inline: var(--neoverse-space-1);
+  }
+
+  .ui-segmented-control[data-variant='icon-label'] {
+    .ui-segmented-control__option:has(> .ui-segmented-control__icon) {
+      display: inline-grid;
+      grid-template-columns: var(--neoverse-icon-size-md) minmax(0, max-content);
+      column-gap: var(--neoverse-space-1);
+      padding-inline: var(--neoverse-space-1);
+    }
+
+    /* Reserve both columns even when collapsed. The label's available width
+       remains measurable without resizing the buttons or moving the thumb. */
+    .ui-segmented-control__icon + .ui-segmented-control__label {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    [data-neoverse-labels-collapsed] .ui-segmented-control__icon {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+    }
+
+    [data-neoverse-labels-collapsed] .ui-segmented-control__icon + .ui-segmented-control__label {
+      visibility: hidden;
+    }
+  }
+
+  .ui-segmented-control.ui-segmented-control--stretch {
+    box-sizing: border-box;
+    inline-size: 100%;
+
+    .ui-segmented-control__options {
+      flex: 1 1 auto;
+      grid-template-columns: repeat(var(--segment-count), minmax(0, 1fr));
+    }
+
+    .ui-segmented-control__option {
+      min-inline-size: 0;
+    }
   }
 
   .ui-segmented-control__icon {
@@ -253,6 +287,26 @@
     height: 100%;
   }
 
+  .ui-segmented-control__label {
+    min-width: 0;
+    max-width: 100%;
+    overflow: clip;
+  }
+
+  .ui-segmented-control[data-variant='text'] .ui-segmented-control__label {
+    /* Use available padding before clipping a constrained label. */
+    flex: none;
+    max-width: calc(
+      100% +
+      2 *
+      max(
+        var(--neoverse-space-0),
+        var(--neoverse-control-segmented-option-padding-inline-sm) -
+        var(--neoverse-space-1)
+      )
+    );
+  }
+
   .ui-segmented-control[data-variant='language'] .ui-segmented-control__option {
     padding-inline: var(--neoverse-space-2);
     font-size: var(--neoverse-font-size-xs);
@@ -266,9 +320,27 @@
     outline-offset: var(--neoverse-focus-ring-offset);
   }
 
-  .ui-segmented-control__option:disabled {
-    cursor: not-allowed;
-    opacity: var(--neoverse-control-segmented-disabled-opacity);
+  /* An active gesture paints one plate, not another full-size wash under the button. */
+  .ui-segmented-control .ui-segmented-control__option--active,
+  .ui-segmented-control__options:has(
+      .ui-segmented-control__option:active:not(:disabled),
+      .ui-segmented-control__slider:is([data-pressed], [data-dragging])
+    )
+    .ui-segmented-control__option {
+    --neoverse-quiet-control-feedback: transparent;
+    transition-property: color;
+  }
+
+  /* Grid places the unmeasured thumb in its exact SSR column. Once the
+     thumb uses track coordinates, shrink by content width rather than
+     assigning a long translation the same space as a short neighbour. */
+  .ui-segmented-control[data-variant='text']:not(.ui-segmented-control--stretch)
+    .ui-segmented-control__options:not(:has(.ui-segmented-control__slider:not([data-ready]))) {
+    display: flex;
+
+    & > .ui-segmented-control__option {
+      flex: 1 1 auto;
+    }
   }
 
   .ui-segmented-control[aria-disabled='true'] {
@@ -326,71 +398,38 @@
 
   @media (prefers-reduced-transparency: reduce) {
     .ui-segmented-control__slider {
-      background-color: var(
+      --neoverse-control-segmented-active-fill: var(
         --neoverse-control-segmented-active-opaque-fill,
         var(--neoverse-effect-choice-selected-fill-opaque)
       );
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-
-    @media (hover: hover) {
-      .ui-segmented-control__options:has(
-          .ui-segmented-control__option--active:hover:not(:active, :disabled)
-        )
-        .ui-segmented-control__slider:not([data-pressed], [data-dragging]) {
-        background-color: var(
-          --neoverse-control-segmented-active-opaque-fill,
-          var(--neoverse-effect-choice-selected-hover-fill-opaque)
-        );
-      }
-    }
-
-    .ui-segmented-control__options:has(
-        .ui-segmented-control__option--active:is(:active, [data-neoverse-selection-pressed]):not(
-          :disabled
-        )
-      )
-      .ui-segmented-control__slider,
-    .ui-segmented-control__options
-      .ui-segmented-control__slider:is([data-pressed], [data-dragging]) {
-      background-color: var(
+      --neoverse-control-segmented-active-hover-fill: var(
+        --neoverse-control-segmented-active-opaque-fill,
+        var(--neoverse-effect-choice-selected-hover-fill-opaque)
+      );
+      --neoverse-control-segmented-active-press-fill: var(
         --neoverse-control-segmented-active-opaque-fill,
         var(--neoverse-effect-choice-selected-press-fill-opaque)
       );
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
   }
 }
 
 @layer utilities {
   @scope (.material-scopes) {
-    /* Tier optics sample the backdrop, edge refraction and bloom for the well,
-     while the recessed tint and inset cavity shadow carve the track behind
-     the embedded thumb. */
+    /* The slider track clips the moving thumb. Keep the well's outer shadow visible. */
     .ui-segmented-control:is(
       .material-recipe-glass-subtle,
       .material-recipe-glass-elevated,
       .material-recipe-glass-immersive
     )[data-surface] {
-      --neoverse-material-shadow: var(--neoverse-control-segmented-shadow);
+      --neoverse-material-inset-shadow: var(--neoverse-control-segmented-shadow);
+      --neoverse-material-outer-shadow: var(--neoverse-material-tier-shadow);
+      overflow: visible;
       border-color: var(--neoverse-control-segmented-border);
       background-image: var(--neoverse-control-segmented-background-image);
-      box-shadow: var(--neoverse-material-bloom), var(--neoverse-control-segmented-shadow);
       transition: var(--neoverse-material-transition), var(--neoverse-motion-shape-transition);
-    }
-  }
-}
-
-@layer utilities {
-  @scope (.material-scopes) {
-    @media (pointer: coarse) {
-      .ui-segmented-control:is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ) {
-        overflow: visible;
-      }
     }
   }
 }

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-7206BE16",
+  "kind": "enhancement",
+  "target": "UiTabs",
+  "summary": "限制触屏标签热区，避免侵入邻项和撑出横向滚动范围",
+  "expected": "让触屏扩展区不截获邻项可见区域的点击，首尾不因伪元素超出列表内边距产生额外滚动。",
+  "acceptanceCriteria": [
+    "在 coarse pointer 下，内容本能放下时 scrollWidth 不大于 clientWidth，点击每项左右内沿均选中本项；禁用项不误触。",
+    "放大文字、切换语言后再次验证；确实溢出时仍能通过键盘到达末项并看到焦点。",
+    "保留滑块横拖、纵向页面滚动和双指缩放，移除门户对 .ui-tabs__tab::before 的覆盖。参见 tests/e2e/site/mobile-header.spec.ts。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/site/site-navigation.css",
+      "framework": "vue",
+      "scenario": "第 15–25 行为顶栏重写列表溢出和粗指针伪元素的横向外扩。共享 navigation/tabs.css 使用 8px 热区外扩，而 tokens 默认列表内边距和项间距各 0.25rem（16px 根字号时为 4px）。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:14.483Z",
+  "updatedAt": "2026-12-27T08:08:40.617Z",
+  "resolution": "UiTabs keeps coarse targets within their own horizontal bounds, with keyboard scrolling for genuinely oversized rows. Browser checks: tests/e2e/components/tabs.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: Site navigation removed the pseudo-element override. mobile-header.spec.ts and activities.spec.ts tapped inner edges after locale and text-size changes."
+}

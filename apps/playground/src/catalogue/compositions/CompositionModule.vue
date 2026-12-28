@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { UiDivider, UiStack } from '@neoverse-ui/vue';
+import { glassMaterial } from '@neoverse-ui/tokens';
+import { UiCard, UiDivider, UiStack } from '@neoverse-ui/vue';
 import { localize, moduleCopy } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
 import MaterialLegend from '../materials/MaterialLegend.vue';
@@ -39,6 +40,16 @@ const modes = [
       </UiStack>
       <UiDivider class="my-0" />
       <component :is="mode.scene" :locale="props.locale" />
+      <div
+        v-if="mode.id === 'composition-accessibility-mode'"
+        class="playground-reduced-transparency-preview"
+        data-neoverse-material="glass"
+      >
+        <UiCard surface="glass-immersive" data-accessibility-surface="glass-immersive">
+          {{ localize(glassMaterial.name, props.locale) }} ·
+          {{ localize(glassMaterial.tiers.immersive, props.locale) }}
+        </UiCard>
+      </div>
       <MaterialLegend :locale="props.locale" />
     </UiStack>
   </UiStack>

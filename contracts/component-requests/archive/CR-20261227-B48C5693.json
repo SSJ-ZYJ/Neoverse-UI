@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-B48C5693",
+  "kind": "new-component",
+  "target": "UiDetailList",
+  "summary": "支持行列布局的键值详情与带图标的区块标题样式",
+  "expected": "复用原生描述列表与标题语义，适配紧凑行和多列内嵌信息组；标题图标底色随主题切换",
+  "acceptanceCriteria": [
+    "保留富内容、长标识换行和独立操作热区，窄屏不横向溢出",
+    "标题样式适用于原生标题，图标装饰不引入额外按钮"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/account/AccountOverview.vue",
+      "framework": "vue",
+      "scenario": "个人中心和管理后台的标题、字段和长标识重复使用相同样式"
+    }
+  ],
+  "createdAt": "2026-12-27T09:32:00.243Z",
+  "updatedAt": "2026-12-27T09:46:29.645Z",
+  "resolution": "Vue 与 React 共享 UiDetailList 和 ui-section-title。Design Lab 桌面与触屏验证长标识换行及独立按钮。在 XCA-Portal 隔离副本验证个人中心与管理后台 16 个视图的中英文、明暗主题和 320 至 1440 像素布局，角色标签、计数与空隙不触发详情，23 个相关端到端用例通过。"
+}

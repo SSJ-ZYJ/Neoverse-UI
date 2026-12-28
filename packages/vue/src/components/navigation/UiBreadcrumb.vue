@@ -58,7 +58,7 @@ const isCurrent = (_item: BreadcrumbItem, index: number): boolean =>
             :href="item.href"
             :title="item.label"
           >
-            {{ item.label }}
+            <span class="ui-breadcrumb__label">{{ item.label }}</span>
           </a>
           <span v-else class="ui-breadcrumb__label" :title="item.label">
             {{ item.label }}

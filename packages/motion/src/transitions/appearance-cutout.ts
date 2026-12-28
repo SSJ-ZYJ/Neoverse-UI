@@ -6,6 +6,10 @@ const cutoutMask = '--neoverse-appearance-cutout-mask';
 const cutoutPosition = '--neoverse-appearance-cutout-position';
 const cutoutSize = '--neoverse-appearance-cutout-size';
 const mirrorCenter = '--neoverse-appearance-mirror-center';
+const returnFill = '--neoverse-appearance-return-fill';
+const returnInk = '--neoverse-appearance-return-ink';
+const returnSelected = '--neoverse-appearance-return-selected';
+const returnThumb = '--neoverse-appearance-return-thumb';
 const inheritedSegmentedTokens = [
   '--neoverse-control-segmented-option-height-sm',
   '--neoverse-control-segmented-option-min-width',
@@ -162,11 +166,47 @@ function stripInteractiveAttributes(root: Element): void {
   }
 }
 
-/**
- * Keep a retargeted theme segmented control free of stale-button flash-back AND
- * theme-color flicker by punching out its exact pill from `::view-transition-old(root)`
- * and rendering an outgoing-palette mirror inside the cutout synced to the reveal wave.
- */
+// Removing a named region from the capture still leaves an opaque background
+// over its live controls. Subtract their viewport boxes from the snapshot instead.
+function captureLocaleCutouts(document: Document, view: Window, root: HTMLElement) {
+  const layers: string[] = [];
+  const selector =
+    "[data-neoverse-appearance-chrome], .ui-segmented-control[data-variant='language']";
+  for (const element of document.querySelectorAll(selector)) {
+    const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
+    if (!width || !height || right <= 0 || bottom <= 0) continue;
+    if (left >= view.innerWidth || top >= view.innerHeight) continue;
+    layers.push(
+      `linear-gradient(black, black) ${left}px ${top}px / ${width}px ${height}px no-repeat`,
+    );
+  }
+  if (layers.length) {
+    root.style.setProperty(cutoutMask, layers.join(', '));
+    root.setAttribute(cutoutAttribute, '');
+  }
+}
+
+// Only the local well needs a backing color. Keep the moving thumb and all
+// interactive buttons in the live tree rather than mirroring their positions.
+function prepareReturnColors(control: HTMLElement, palette: OutgoingControlTheme): void {
+  const layers: string[] = [];
+  const add = (color: string, image?: string) => {
+    if (isOpaqueOrVisible(color)) layers.unshift(`linear-gradient(${color}, ${color})`);
+    if (image && image !== 'none') layers.unshift(image);
+  };
+  for (const color of palette.backdropLayers) add(color);
+  add(palette.controlBackgroundColor, palette.controlBackgroundImage);
+  control.style.setProperty(returnFill, layers.join(', '));
+  control.style.setProperty(returnInk, palette.uncheckedColor);
+  control.style.setProperty(returnSelected, palette.checkedColor);
+  // The incoming Glass filter may darken even a light fill. Crossfade the
+  // outgoing paint on the moving thumb rather than animating its filter.
+  layers.length = 0;
+  add(palette.sliderBackgroundColor, palette.sliderBackgroundImage);
+  control.style.setProperty(returnThumb, layers.join(', '));
+}
+
+/** Open the snapshot over the real switch or a synchronized outgoing mirror. */
 export function createAppearanceCutout(
   document: Document,
   view: Window,
@@ -175,11 +215,15 @@ export function createAppearanceCutout(
   initialControl: HTMLElement | undefined,
   revealOrigin?: { readonly x: number; readonly y: number },
 ): AppearanceCutout {
+  if (kind === 'locale') captureLocaleCutouts(document, view, root);
   const capturedTheme =
     initialControl && (kind === 'theme-reveal' || kind === 'theme-fade')
       ? captureOutgoingTheme(document, view, initialControl)
       : undefined;
 
+  const live = initialControl?.hasAttribute('data-neoverse-appearance-chrome')
+    ? initialControl
+    : undefined;
   let mirror: HTMLElement | undefined;
   let mirrorAnimation: Animation | undefined;
   let pendingTime: number | undefined;
@@ -214,6 +258,13 @@ export function createAppearanceCutout(
 
   const clear = () => {
     removeMirror();
+    if (live) {
+      live.removeAttribute('data-neoverse-appearance-returning');
+      live.style.removeProperty(returnFill);
+      live.style.removeProperty(returnInk);
+      live.style.removeProperty(returnSelected);
+      live.style.removeProperty(returnThumb);
+    }
     root.removeAttribute(cutoutAttribute);
     root.style.removeProperty(cutoutMask);
     root.style.removeProperty(cutoutPosition);
@@ -257,6 +308,10 @@ export function createAppearanceCutout(
     root.setAttribute(cutoutAttribute, '');
 
     if (!capturedTheme) return;
+    if (live) {
+      prepareReturnColors(live, capturedTheme);
+      return;
+    }
 
     const liveButtons = Array.from(
       control.querySelectorAll<HTMLButtonElement>('button[role="radio"]'),
@@ -294,6 +349,8 @@ export function createAppearanceCutout(
     container.style.pointerEvents = 'none';
     container.style.zIndex = '2147483647';
     if (kind === 'theme-reveal' && revealOrigin) {
+      const radiusProperty = '--neoverse-appearance-reveal-radius';
+      container.style.setProperty(radiusProperty, root.style.getPropertyValue(radiusProperty));
       container.style.setProperty(
         mirrorCenter,
         `${revealOrigin.x - (box.left - bleed)}px ${revealOrigin.y - (box.top - bleed)}px`,

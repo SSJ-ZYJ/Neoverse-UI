@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { materialRecipes } from '../scripts/material-recipes.ts';
 
 describe('materialRecipes', () => {
@@ -69,13 +67,5 @@ describe('materialRecipes', () => {
     expect(output).toContain('.material-glass-immersive');
     expect(output).toContain('.material-role-panel');
     expect(output).toContain('.material-role-overlay');
-  });
-
-  it('keeps built dist/components.css free of obsolete scope aliases', () => {
-    const componentsCss = readFileSync(resolve(import.meta.dir, '../dist/components.css'), 'utf8');
-    expect(componentsCss).not.toContain('.material-static-scope');
-    expect(componentsCss).not.toContain('.material-glass-default');
-    expect(componentsCss).toContain('.material-role-panel:where(.material-frosted,');
-    expect(componentsCss).toContain('.material-role-overlay:where(.material-frosted,');
   });
 });

@@ -135,7 +135,7 @@ const copy = {
             :key="item.en"
             class="layout-demo-tile"
           >
-            {{ localize(item, props.locale) }}
+            <span data-neoverse-size-motion-label>{{ localize(item, props.locale) }}</span>
           </UiSurface>
         </UiStack>
       </section>

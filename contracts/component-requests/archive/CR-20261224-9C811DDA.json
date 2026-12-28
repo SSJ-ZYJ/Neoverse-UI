@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261224-9C811DDA",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/motion",
+  "summary": "提供横向滚动的惯性滑行与边缘弹性物理原语",
+  "expected": "在 @neoverse-ui/motion 导出类似 attachEdgeSpringScroll 的原语，封装拖拽方向判定、惯性滑行、边缘阻尼与临界阻尼回弹；支持通过公开 CSS 变量或 options 配置 edgeResistance、edgeMax、inertiaFriction、springFrequency，并返回取消函数；只变换内层内容，不改动原生滚动范围。",
+  "acceptanceCriteria": [
+    "拖拽阈值、惯性摩擦、边缘阻力与弹簧频率可通过公开 token 或参数配置，无需消费端硬编码物理常量",
+    "释放后按临界阻尼回弹，无振荡；不同刷新率与掉帧条件下回弹曲线一致",
+    "长距离拖拽产生边缘弹性但不改变 scroller.scrollWidth / clientWidth；支持 prefers-reduced-motion 与彻底清理监听",
+    "消费端 ContributionLandscape 可删除约 140 行指针会话、惯性与弹簧状态机并复用该原语"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "app/components/pulse/ContributionLandscape.vue",
+      "framework": "vue",
+      "scenario": "贡献热力图横向滚动需要原生滚动配合惯性滑行与边缘回弹手感，目前在消费端自实现完整 rAF 物理计算"
+    }
+  ],
+  "createdAt": "2026-12-24T09:33:48.849Z",
+  "updatedAt": "2026-12-24T10:04:19.113Z",
+  "resolution": "Motion 公开 attachEdgeSpringScroll。edge-spring-scroll.test.ts 和 motion.spec.ts 验证拖拽、惯性、回弹、减少动态效果与清理。在 Neoverse 隔离副本替换 ContributionLandscape 本地状态机，使用公开数据的 365 日热力图，390px 视口实测回弹前、中、后 scrollWidth/clientWidth 均为 710/329，释放后位移归零。"
+}

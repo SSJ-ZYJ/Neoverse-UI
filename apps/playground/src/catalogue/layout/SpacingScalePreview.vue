@@ -30,7 +30,7 @@ onBeforeUnmount(() => {
     <div
       v-for="{ step, variable } in primitiveSpacingTokens"
       :key="variable"
-      class="spacing-scale__row"
+      class="spacing-scale__row ui-hover-wash"
       data-token-preview="space"
     >
       <dt><code class="text-code text-primary" :title="variable">space-{{ step }}</code></dt>
@@ -66,12 +66,6 @@ onBeforeUnmount(() => {
   padding-block: var(--neoverse-space-1);
   border-radius: var(--neoverse-radius-xs);
   font-variant-numeric: tabular-nums;
-  transition: background-color var(--neoverse-motion-feedback-duration)
-    var(--neoverse-motion-feedback-easing);
-}
-
-.spacing-scale__row:hover {
-  background: color-mix(in srgb, var(--neoverse-color-accent-primary) 6%, transparent);
 }
 
 .spacing-scale__row > dd:last-child {

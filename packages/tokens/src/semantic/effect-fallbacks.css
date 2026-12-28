@@ -1,6 +1,22 @@
 /* Failure-mode overrides for missing backdrop filters and reduced
    transparency or forced colors. These stay after the material effects. */
 @layer neoverse.tokens {
+  /* Without sampling, a control and its parent cannot share one opaque fill. */
+  :where(
+    .material-role-group,
+    .material-role-field,
+    .ui-input-group,
+    .ui-choice__control,
+    .ui-file-upload,
+    .ui-disclosure
+  ) {
+    --neoverse-material-glass-subtle-background-fallback: var(--neoverse-glass-control-fallback);
+  }
+
+  :where(.ui-dock) {
+    --neoverse-material-glass-elevated-background-fallback: var(--neoverse-glass-dock-fallback);
+  }
+
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     :where(.ui-badge) {
       --neoverse-badge-backdrop-filter: none;
@@ -12,6 +28,7 @@
       .ui-input,
       .ui-textarea,
       .ui-input-group,
+      .ui-file-upload,
       .ui-select,
       .ui-select__popover,
       .ui-overlay-panel,
@@ -30,13 +47,17 @@
       .neoverse-prose [data-callout],
       .neoverse-prose :is(code, kbd):not(pre *)
     ) {
-      --neoverse-material-glass-subtle-background: var(--neoverse-material-glass-base-tint);
+      --neoverse-material-glass-subtle-background: var(
+        --neoverse-material-glass-subtle-background-fallback
+      );
       --neoverse-material-glass-elevated-background: var(--neoverse-material-glass-base-tint);
       --neoverse-material-glass-subtle-filter: none;
       --neoverse-material-glass-elevated-filter: none;
       --neoverse-glass-readable-filter: none;
-      --neoverse-form-control-filter: none;
-      --neoverse-form-control-rest-fill: var(--neoverse-material-glass-base-tint);
+      --neoverse-reading-plate-filter: none;
+      --neoverse-glass-field-filter: none;
+      --neoverse-glass-field-fill: var(--neoverse-material-glass-subtle-background-fallback);
+      --neoverse-form-control-rest-fill: var(--neoverse-material-glass-subtle-background-fallback);
       --neoverse-reading-plate-glass-fill: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-neutral-base: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-info-background: var(--neoverse-material-glass-base-tint);
@@ -57,6 +78,7 @@
       .ui-input,
       .ui-textarea,
       .ui-input-group,
+      .ui-file-upload,
       .ui-select,
       .ui-select__popover,
       .ui-overlay-panel,
@@ -75,13 +97,17 @@
       .neoverse-prose [data-callout],
       .neoverse-prose :is(code, kbd):not(pre *)
     ) {
-      --neoverse-material-glass-subtle-background: var(--neoverse-material-glass-base-tint);
+      --neoverse-material-glass-subtle-background: var(
+        --neoverse-material-glass-subtle-background-fallback
+      );
       --neoverse-material-glass-elevated-background: var(--neoverse-material-glass-base-tint);
       --neoverse-material-glass-subtle-filter: none;
       --neoverse-material-glass-elevated-filter: none;
       --neoverse-glass-readable-filter: none;
-      --neoverse-form-control-filter: none;
-      --neoverse-form-control-rest-fill: var(--neoverse-material-glass-base-tint);
+      --neoverse-reading-plate-filter: none;
+      --neoverse-glass-field-filter: none;
+      --neoverse-glass-field-fill: var(--neoverse-material-glass-subtle-background-fallback);
+      --neoverse-form-control-rest-fill: var(--neoverse-material-glass-subtle-background-fallback);
       --neoverse-reading-plate-glass-fill: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-neutral-base: var(--neoverse-material-glass-base-tint);
       --neoverse-notice-info-background: var(--neoverse-material-glass-base-tint);

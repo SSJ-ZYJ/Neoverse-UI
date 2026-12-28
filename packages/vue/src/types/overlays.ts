@@ -1,4 +1,8 @@
-import type { OverlayPlacement, OverlayPoint } from '@neoverse-ui/overlay-runtime';
+import type {
+  OverlayPlacement,
+  OverlayPoint,
+  OverlayViewportInsets,
+} from '@neoverse-ui/overlay-runtime';
 import type { ButtonSize, ButtonVariant } from './controls';
 
 export interface PopoverProps {
@@ -140,6 +144,8 @@ export interface ContextMenuProps {
   ariaLabel: string;
   /** Viewport pointer coordinates in CSS pixels. */
   point?: OverlayPoint | undefined;
+  /** Reserve physical viewport edges in CSS pixels for both menu levels */
+  viewportInsets?: OverlayViewportInsets | undefined;
   /** Element that receives focus when the menu closes; defaults to the open-time focus owner. */
   focusReturn?: HTMLElement | undefined;
   /**

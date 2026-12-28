@@ -24,6 +24,21 @@
       var(--neoverse-color-status-danger) var(--neoverse-effect-alpha-soft),
       var(--neoverse-material-solid-group)
     );
+    --neoverse-material-solid-table-stripe: color-mix(
+      in srgb,
+      var(--neoverse-material-solid-group) var(--neoverse-effect-alpha-strong),
+      var(--neoverse-material-solid-raised)
+    );
+    --neoverse-material-solid-table-divider: color-mix(
+      in srgb,
+      var(--neoverse-material-solid-divider) var(--neoverse-effect-alpha-intense),
+      var(--neoverse-material-solid-raised)
+    );
+    --neoverse-material-solid-table-hover: color-mix(
+      in srgb,
+      var(--neoverse-material-solid-selection) var(--neoverse-effect-alpha-intense),
+      var(--neoverse-material-solid-raised)
+    );
     --neoverse-material-solid-well: color-mix(
       in srgb,
       var(--neoverse-color-text-primary) 9%,

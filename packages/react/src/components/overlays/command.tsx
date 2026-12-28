@@ -1,6 +1,8 @@
+import { attachLayoutReflow } from '@neoverse-ui/motion';
 import { closeModalWithMotion, filterCommandItems } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import {
+  Fragment,
   type KeyboardEvent,
   type MouseEvent,
   useEffect,
@@ -11,6 +13,7 @@ import {
   useState,
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { InputEditor } from '../motion/input-editor.js';
 
 export interface UiCommandItem {
   id: string;
@@ -56,6 +59,8 @@ export function UiCommand({
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const stopReflow = useRef<(() => void) | undefined>(undefined);
   const listboxId = `${useId()}-command-listbox`;
 
   const filtered = useMemo(
@@ -63,20 +68,6 @@ export function UiCommand({
     [items, query, filterItem],
   );
   const activeIndex = activeOverride ?? filtered.findIndex((item) => !item.disabled);
-  const groups = useMemo(() => {
-    const result: Array<{ name: string; items: Array<{ item: UiCommandItem; index: number }> }> =
-      [];
-    filtered.forEach((item, index) => {
-      const name = item.group ?? '';
-      let group = result.at(-1);
-      if (group === undefined || group.name !== name) {
-        group = { name, items: [] };
-        result.push(group);
-      }
-      group.items.push({ item, index });
-    });
-    return result;
-  }, [filtered]);
   const activeId = activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined;
 
   function setOpen(value: boolean) {
@@ -90,7 +81,11 @@ export function UiCommand({
   }
 
   function onNativeClose() {
-    if (!dialogRef.current?.open && resolvedOpen) setOpen(false);
+    if (dialogRef.current?.open) return;
+    stopReflow.current?.();
+    stopReflow.current = undefined;
+    setQuery('');
+    if (resolvedOpen) setOpen(false);
   }
 
   function select(item: UiCommandItem) {
@@ -156,6 +151,12 @@ export function UiCommand({
         setActiveIndex(items.findIndex((item) => !item.disabled));
         if (typeof dialog.showModal === 'function') dialog.showModal();
         else dialog.setAttribute('open', '');
+        const list = listRef.current;
+        if (list) {
+          stopReflow.current?.();
+          list.scrollTop = 0;
+          stopReflow.current = attachLayoutReflow(list, list, '*');
+        }
       }
       if (!dialog.contains(dialog.ownerDocument.activeElement)) {
         inputRef.current?.focus({ preventScroll: true });
@@ -167,6 +168,7 @@ export function UiCommand({
 
   useEffect(
     () => () => {
+      stopReflow.current?.();
       const dialog = dialogRef.current;
       if (dialog?.open) dialog.close();
     },
@@ -204,25 +206,28 @@ export function UiCommand({
             <circle cx="11" cy="11" r="6" />
             <path d="m16 16 4 4" />
           </svg>
-          <input
-            ref={inputRef}
-            className="ui-command__input"
-            type="text"
-            role="combobox"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={placeholder}
-            value={query}
-            aria-expanded={resolvedOpen}
-            aria-controls={listboxId}
-            aria-activedescendant={activeId}
-            aria-autocomplete="list"
-            onInput={(event) => {
-              setQuery(event.currentTarget.value);
-              setActiveIndex(null);
-            }}
-            onKeyDown={onKeyDown}
-          />
+          <InputEditor>
+            <input
+              ref={inputRef}
+              className="ui-command__input"
+              type="text"
+              role="combobox"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={placeholder}
+              value={query}
+              aria-expanded={resolvedOpen}
+              aria-controls={listboxId}
+              aria-activedescendant={activeId}
+              aria-autocomplete="list"
+              onInput={(event) => {
+                if (listRef.current) listRef.current.scrollTop = 0;
+                setQuery(event.currentTarget.value);
+                setActiveIndex(null);
+              }}
+              onKeyDown={onKeyDown}
+            />
+          </InputEditor>
           <button
             className="ui-command__close"
             type="button"
@@ -236,42 +241,38 @@ export function UiCommand({
           </button>
         </div>
 
-        <div id={listboxId} className="ui-command__list" role="listbox">
-          {groups.map((group) => (
-            <div key={`${group.name}-${group.items[0]?.index ?? 0}`} className="ui-command__group">
-              {group.name ? (
+        <div ref={listRef} id={listboxId} className="ui-command__list" role="listbox">
+          {filtered.map((item, index) => (
+            <Fragment key={item.id}>
+              {item.group && item.group !== filtered[index - 1]?.group ? (
                 <div className="ui-command__group-label" aria-hidden="true">
-                  {group.name}
+                  {item.group}
                 </div>
               ) : null}
-              {group.items.map((entry) => (
-                <button
-                  key={entry.item.id}
-                  id={`${listboxId}-option-${entry.index}`}
-                  className="ui-command__option"
-                  type="button"
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={entry.index === activeIndex}
-                  data-active={entry.index === activeIndex ? '' : undefined}
-                  disabled={entry.item.disabled}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => select(entry.item)}
-                >
-                  <span className="ui-command__option-copy">
-                    <span className="ui-command__option-label">{entry.item.label}</span>
-                    {entry.item.description ? (
-                      <span className="ui-command__option-description">
-                        {entry.item.description}
-                      </span>
-                    ) : null}
-                  </span>
-                  {entry.item.shortcut ? (
-                    <span className="ui-command__shortcut">{entry.item.shortcut}</span>
+              <button
+                id={`${listboxId}-option-${index}`}
+                className="ui-command__option"
+                type="button"
+                role="option"
+                tabIndex={-1}
+                aria-selected={index === activeIndex}
+                data-active={index === activeIndex ? '' : undefined}
+                data-group-start={!item.group && filtered[index - 1]?.group ? '' : undefined}
+                disabled={item.disabled}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => select(item)}
+              >
+                <span className="ui-command__option-copy">
+                  <span className="ui-command__option-label">{item.label}</span>
+                  {item.description ? (
+                    <span className="ui-command__option-description">{item.description}</span>
                   ) : null}
-                </button>
-              ))}
-            </div>
+                </span>
+                {item.shortcut ? (
+                  <span className="ui-command__shortcut">{item.shortcut}</span>
+                ) : null}
+              </button>
+            </Fragment>
           ))}
           {filtered.length === 0 ? <p className="ui-command__empty">{emptyLabel}</p> : null}
         </div>

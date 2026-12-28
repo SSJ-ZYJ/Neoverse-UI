@@ -17,20 +17,8 @@
       .ui-button--warning,
       .ui-button--accent
     ) {
-      --neoverse-button-tone-color: transparent;
       --neoverse-button-hover-tone: var(--neoverse-material-solid-hover);
       --neoverse-button-press-tone: var(--neoverse-material-solid-press);
-
-      @media (hover: hover) {
-        &:hover:not(:active, :disabled, [aria-disabled='true']) {
-          --neoverse-button-tone-color: var(--neoverse-button-hover-tone);
-        }
-      }
-
-      &:active:not(:disabled, [aria-disabled='true']) {
-        --neoverse-button-tone-color: var(--neoverse-button-press-tone);
-        transition: none;
-      }
     }
 
     :where(:scope, :scope *).material-recipe-auto.ui-button--primary {
@@ -100,7 +88,6 @@
 
   @scope (.material-scopes) {
     .material-recipe-frosted-control.ui-button {
-      --neoverse-button-tone-color: transparent;
       --neoverse-button-hover-tone: var(--neoverse-material-frosted-hover);
       --neoverse-button-press-tone: var(--neoverse-material-frosted-press);
       background-image: linear-gradient(
@@ -109,17 +96,6 @@
       );
       background-origin: border-box;
       background-clip: border-box;
-
-      @media (hover: hover) {
-        &:hover:not(:active, :disabled, [aria-disabled='true']) {
-          --neoverse-button-tone-color: var(--neoverse-button-hover-tone);
-        }
-      }
-
-      &:active:not(:disabled, [aria-disabled='true']) {
-        --neoverse-button-tone-color: var(--neoverse-button-press-tone);
-        transition: none;
-      }
 
       &.ui-button--primary {
         --neoverse-frosted-plate-fill: var(--neoverse-material-frosted-primary);

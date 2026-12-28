@@ -69,6 +69,67 @@
     flex: 0 0 auto;
   }
 
+  /* The stacked layout uses its own density at both scales. Let the container
+     constrain the row and let larger text increase the height of every item. */
+  .ui-dock.ui-dock--stacked {
+    --neoverse-control-surface-navigation-edge-inset: var(--neoverse-dock-stacked-inset);
+    --neoverse-control-surface-padding-block: var(--neoverse-dock-stacked-inset);
+    width: fit-content;
+    zoom: 1;
+    align-items: center;
+
+    & > .ui-control-surface__group--primary {
+      height: auto;
+      flex: 1 1 auto;
+      align-items: stretch;
+    }
+
+    & > .ui-control-surface__group--primary > .ui-navigation-item {
+      --ui-action-icon-size: var(--neoverse-dock-stacked-icon-size);
+      flex: 1 1 auto;
+      flex-direction: column;
+      width: var(--neoverse-dock-stacked-item-width);
+      height: auto;
+      min-height: var(--neoverse-dock-stacked-min-height);
+      padding: 0;
+      gap: var(--neoverse-dock-stacked-gap);
+      font-size: var(--neoverse-dock-stacked-font-size);
+      line-height: var(--neoverse-line-height-snug);
+      text-align: center;
+
+      @media (pointer: coarse) {
+        /* Expand into the shell padding, never past the outer edge. */
+        --neoverse-control-hit-area: min(
+          var(--neoverse-control-touch-hit-area),
+          var(--neoverse-dock-stacked-inset)
+        );
+      }
+
+      & > .ui-action__content {
+        max-width: 100%;
+      }
+
+      & .ui-navigation-item__label:not(.sr-only) {
+        overflow: visible;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      /* Keep the marker measurable as the shared plate's motion anchor. */
+      & > .ui-navigation-item__indicator {
+        visibility: hidden;
+      }
+
+      /* Forced colors hide the moving plate. Keep selection distinct from focus. */
+      @media (forced-colors: active) {
+        &.ui-navigation-item--active {
+          border-width: var(--neoverse-border-width-strong);
+          border-color: Highlight;
+        }
+      }
+    }
+  }
+
   .ui-dock
     > .ui-control-surface__group--primary:has(> .ui-control-surface__indicator--selection)
     .ui-navigation-item {
@@ -78,28 +139,40 @@
   /* A center anchor keeps the selection from jumping sideways when the new
      destination has a different width. One transform carries both paints. */
   .ui-control-surface__indicator--selection {
+    --neoverse-control-surface-indicator-duration: var(--neoverse-motion-selection-duration);
     z-index: 0;
     translate: -50% -50%;
     background: none;
 
-    &::after {
+    /* Fade only the line, never the parent of the backdrop-filtered plate. */
+    & > .ui-dock__indicator-line {
       position: absolute;
       inset: 0;
       z-index: 1;
       border-radius: inherit;
       background: var(--neoverse-navigation-item-indicator-color);
-      content: '';
     }
+  }
+
+  .ui-dock--stacked
+    > .ui-control-surface__group--primary
+    > .ui-control-surface__indicator--selection
+    > .ui-dock__indicator-line {
+    display: none;
   }
 
   .ui-control-surface__indicator--selection > .ui-dock__selection {
     --neoverse-navigation-selection-radius: var(--neoverse-control-surface-inner-radius);
     inset: var(--neoverse-selection-block-offset) auto auto var(--neoverse-selection-offset);
     opacity: 1;
-    transform: none;
+    translate: none;
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .ui-control-surface__indicator--selection[data-dragging] > .ui-dock__selection {
+      will-change: transform;
+    }
+
     .ui-control-surface__indicator--selection[data-ready='true'] > .ui-dock__selection {
       transition: background-color var(--neoverse-motion-feedback-duration)
         var(--neoverse-motion-feedback-easing);
@@ -119,7 +192,7 @@
       border-color: transparent;
 
       & > .ui-control-surface__group--trailing {
-        --neoverse-control-surface-trailing-background: var(--neoverse-material-solid-group);
+        --neoverse-control-surface-trailing-background: var(--neoverse-control-group-fill);
         --neoverse-control-surface-trailing-shadow: none;
       }
     }
@@ -152,7 +225,7 @@
     .ui-dock.material-recipe-frosted-panel {
       & > .ui-control-surface__group--trailing {
         --neoverse-control-surface-trailing-background: var(
-          --neoverse-material-frosted-group-nested-fill
+          --neoverse-control-frosted-group-nested-fill
         );
         --neoverse-control-surface-trailing-shadow: none;
       }

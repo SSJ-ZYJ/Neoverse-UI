@@ -58,5 +58,12 @@ export function releaseApiSmoke(versions: ReadonlyMap<string, string>, published
     );
   }
 
+  if (includesReleaseApi('@neoverse-ui/glass-runtime', '>=0.4.0')) {
+    checks.push(
+      `import { surfaceOcclusionProps } from '@neoverse-ui/glass-runtime';\n` +
+        `if (surfaceOcclusionProps['data-neoverse-glass-occlusion'] !== 'surfaces') throw new Error('invalid Glass surface occlusion binding');\n`,
+    );
+  }
+
   return checks.join('');
 }

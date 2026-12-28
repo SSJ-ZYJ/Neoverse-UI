@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-56949DA5",
+  "kind": "enhancement",
+  "target": "UiImagePreview",
+  "summary": "全屏原生预览自行声明对背景玻璃边缘的遮挡",
+  "expected": "由全屏预览统一处理玻璃遮挡，覆盖原生模态框实际打开至回程结束的生命周期。与已交付的锁滚和缩略图裁剪分开验证。",
+  "acceptanceCriteria": [
+    "两处预览移除手写遮挡标记后，在 WebGL 玻璃顶栏和卡片背景下检查打开、缩放及收回，背景轮廓不穿过预览，工具栏本地边缘正常。",
+    "关闭结束、快速重开或卸载后不残留遮挡，未打开的预挂载实例不影响背景。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/about/AboutSection.vue",
+      "framework": "vue",
+      "scenario": "横幅预览第 370–380 行与 app/features/media/CoverPicker.vue:326 均手动传 data-neoverse-glass-occluder=\"topmost\"。UiImagePreview.vue 只为工具栏设置本地边缘；glass-runtime 的 occlusion.ts 在原表面不在命中栈时跳过该采样，不能靠常规命中判定全屏遮挡。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:16.020Z",
+  "updatedAt": "2026-12-27T08:08:39.907Z",
+  "resolution": "UiImagePreview owns Glass occlusion while its modal is visible, including the return flight. Browser checks: tests/e2e/overlays/image-preview.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: AboutSection.vue and CoverPicker.vue removed manual occlusion markers. about-layout-reveal.spec.ts and vibe-cover.spec.ts opened and closed previews with Glass chrome."
+}

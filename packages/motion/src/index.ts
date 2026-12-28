@@ -7,6 +7,7 @@
  * preset they need, and this package decides how it moves.
  */
 
+export { cssTimeToMilliseconds } from './foundation/css-time.js';
 export type {
   MotionDistance,
   MotionDuration,
@@ -23,12 +24,20 @@ export { prefersReducedMotion } from './foundation/reduced-motion.js';
 export { syncCaretFlight } from './layout/caret-flight.js';
 export type { ControlSurfaceIndicatorOptions } from './layout/control-surface-indicator.js';
 export { attachControlSurfaceIndicator } from './layout/control-surface-indicator.js';
+export type { DockWidthMotion } from './layout/dock-width-motion.js';
+export { createDockWidthMotion } from './layout/dock-width-motion.js';
+export type { EdgeSpringScrollOptions } from './layout/edge-spring-scroll.js';
+export { attachEdgeSpringScroll } from './layout/edge-spring-scroll.js';
+export type { InputCaret } from './layout/input-caret.js';
+export { syncInputCaret } from './layout/input-caret.js';
 export type {
   LayoutHandoffHandle,
   LayoutHandoffOptions,
   LayoutHandoffRect,
 } from './layout/layout-handoff.js';
 export {
+  attachLayoutHandoff,
+  cancelLayoutHandoff,
   captureLayoutHandoff,
   layoutHandoffAttribute,
   layoutHandoffResizeAttribute,
@@ -65,6 +74,7 @@ export type { SelectionIndicatorOptions } from './layout/selection-indicator.js'
 export { attachSelectionIndicator } from './layout/selection-indicator.js';
 export type { SelectionPlateOptions } from './layout/selection-plate.js';
 export { attachSelectionPlate } from './layout/selection-plate.js';
+export { selectionReboundEasing } from './layout/selection-rebound.js';
 export type {
   ParticleDissolveDebugState,
   ParticleDissolveHandle,
@@ -82,11 +92,17 @@ export {
 } from './particles/particle-dissolve.js';
 export type { DisclosureAnimation, DisclosureMotionOptions } from './presence/disclosure.js';
 export { animateDisclosure } from './presence/disclosure.js';
-export type { PresenceFallback, PresenceOrigin, PresenceVariant } from './presence/presence.js';
+export type {
+  PresenceExitOptions,
+  PresenceFallback,
+  PresenceOrigin,
+  PresenceVariant,
+} from './presence/presence.js';
 export {
   observePresenceExit,
   presenceAppearClassName,
   presenceClassNames,
+  presenceContentAttribute,
   presenceDataAttribute,
   presenceFallbackAttribute,
   presenceFallbacks,
@@ -129,6 +145,7 @@ export {
 } from './transitions/appearance-transition.js';
 export type { DepthTransitionOptions } from './transitions/depth-transition.js';
 export { captureDepthTransition, stopDepthTransition } from './transitions/depth-transition.js';
+export { localeGroupAttribute } from './transitions/locale-layout.js';
 export type {
   PageTransitionBackgroundMode,
   PageTransitionDirection,

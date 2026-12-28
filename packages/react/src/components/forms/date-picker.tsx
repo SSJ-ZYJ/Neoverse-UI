@@ -34,11 +34,17 @@ import { mergeClassNames } from '../../internal.js';
 import { DatePickerChoices } from './date-picker-choices.js';
 import { DatePickerGrid } from './date-picker-grid.js';
 import { DatePickerPeriod } from './date-picker-period.js';
-import { type FormControlValidation, resolveAriaInvalid } from './form-control.js';
+import {
+  type FormControlMaterialScope,
+  type FormControlValidation,
+  resolveAriaInvalid,
+} from './form-control.js';
 import { FormOverlayPortal } from './form-overlay-portal.js';
 import { useFormOverlayPortal } from './use-form-overlay-portal.js';
 
-export interface UiDatePickerProps {
+export interface UiDatePickerProps extends FormControlMaterialScope {
+  id?: string;
+  'aria-describedby'?: string;
   yearLabel?: string;
   monthLabel?: string;
   value?: string | null;
@@ -62,6 +68,10 @@ export interface UiDatePickerProps {
 }
 
 export function UiDatePicker({
+  id,
+  'aria-describedby': describedBy,
+  'data-neoverse-material': material,
+  'data-neoverse-glass-edge-pass': edgePass,
   value = null,
   min,
   max,
@@ -220,7 +230,7 @@ export function UiDatePicker({
   });
 
   function openCalendar() {
-    if (disabled || open) return;
+    if (blocked || open) return;
     const base = clampCalendarDate(selectedParts ?? partsFromDate(new Date()), min, max);
     setViewState({ year: base.year, month: base.month });
     setActiveIso(toIso(base));
@@ -243,7 +253,10 @@ export function UiDatePicker({
 
   function setView(parts: CalendarDateParts, focus = true) {
     parts = clampCalendarDate(parts, min, max);
-    setViewState({ year: parts.year, month: parts.month });
+    if (view.year !== parts.year || view.month !== parts.month) {
+      if (part === null) stopDepthTransition(depthLayer.current);
+      setViewState({ year: parts.year, month: parts.month });
+    }
     setActiveIso(toIso(parts));
     if (focus) pendingDayFocus.current = toIso(parts);
   }
@@ -293,8 +306,9 @@ export function UiDatePicker({
   }
 
   function changeMonth(delta: number) {
-    setPart(null);
+    if (part) journey.current = captureDepthTransition(viewRef.current, depthLayer.current);
     setView(partsFromDate(new Date(view.year, view.month + delta, 1)));
+    setPart(null);
   }
 
   const choice = {
@@ -336,7 +350,11 @@ export function UiDatePicker({
   }
 
   return (
-    <div className={mergeClassNames('ui-date-picker', className)}>
+    <div
+      className={mergeClassNames('ui-date-picker', className)}
+      data-neoverse-material={material}
+      data-neoverse-glass-edge-pass={edgePass}
+    >
       <button
         ref={fieldRef}
         data-neoverse-size-motion=""
@@ -345,6 +363,9 @@ export function UiDatePicker({
           getSurfaceClass('auto', 'field'),
         )}
         type="button"
+        id={id}
+        aria-describedby={describedBy}
+        aria-disabled={readOnly || undefined}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={dialogId}
@@ -422,6 +443,8 @@ export function UiDatePicker({
                 <DatePickerGrid
                   dialogId={dialogId}
                   activeIso={activeIso}
+                  open={open}
+                  monthIndex={view.year * 12 + view.month}
                   weekdayLabels={weekdayLabels}
                   cells={cells}
                   onGridKeyDown={onGridKeyDown}

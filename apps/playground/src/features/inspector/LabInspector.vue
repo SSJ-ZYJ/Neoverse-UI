@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { surfaceOcclusionProps } from '@neoverse-ui/glass-runtime';
 import { defaultMaterial, type Material } from '@neoverse-ui/tokens';
 import {
   type FormControlValue,
@@ -9,7 +10,13 @@ import {
 } from '@neoverse-ui/vue';
 import { computed } from 'vue';
 import { componentContracts } from '../../catalogue/compositions/contract-lab';
-import { appCopy, type Locale, localize, localized } from '../../content/playground-content';
+import {
+  adapterPackageNames,
+  appCopy,
+  type Locale,
+  localize,
+  localized,
+} from '../../content/playground-content';
 import { readMaterialFromSearch } from '../../runtime/material-runtime';
 import { materialScopeOptions } from '../../runtime/preference-segments';
 import { vScrollEdges } from '../../runtime/scroll-edges';
@@ -29,26 +36,17 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: []; editPreview: [update: () => void, fade: boolean] }>();
 const copy = {
-  information: localized('Information', '信息'),
+  ...appCopy.inspector,
   overview: localized(
     'Select a component page in the Explorer to inspect its details.',
     '在资源浏览中选择组件页面，即可查看详细信息。',
   ),
-  family: localized('Family', '分类'),
-  selectionId: localized('Selection ID', '所选项目 ID'),
-  apis: localized('Component APIs', '组件 API'),
-  packages: localized('Packages', '所属包'),
   frame: localized('Open isolated preview', '打开独立预览'),
-  properties: localized('Properties', '属性'),
   materialScope: localized('Material scope', '局部材质作用域'),
   modified: localized('Modified', '已修改'),
   fixedSpecimen: localized(
     'This page is read-only. Use the stage to interact with it.',
     '此页面为只读。可在预览区中体验实际交互。',
-  ),
-  editable: localized(
-    'Only the listed fields can be edited. Other parameters stay as provided by the page or component.',
-    '仅可编辑下列字段。其余参数由页面或组件决定。',
   ),
   reset: localized('Reset specimen', '重置示例'),
   states: localized('Variants and states', '变体与状态'),
@@ -85,8 +83,8 @@ const packages = computed(() => {
   for (const name of props.specimen?.apiNames ?? []) {
     const contract = componentContracts.find((entry) => entry.name === name);
     if (contract === undefined) continue;
-    if (contract.vue !== 'none') ownership.add('@neoverse-ui/vue');
-    if (contract.react !== 'none') ownership.add('@neoverse-ui/react');
+    if (contract.vue !== 'none') ownership.add(adapterPackageNames.vue);
+    if (contract.react !== 'none') ownership.add(adapterPackageNames.react);
   }
   return [...ownership];
 });
@@ -109,7 +107,6 @@ const frameHref = computed(() => {
 const visualChoices = new Set([
   'appearance',
   'corner',
-  'density',
   'measure',
   'orientation',
   'placeholder',
@@ -122,7 +119,7 @@ function usesPreviewFade(field: SpecimenField): boolean {
   return (
     field.source === 'props' &&
     (field.kind === 'select' || field.kind === 'boolean') &&
-    (field.group === 'appearance' || field.group === 'layout' || visualChoices.has(field.key))
+    (field.group === 'appearance' || visualChoices.has(field.key))
   );
 }
 
@@ -166,6 +163,7 @@ function selectMaterialScope(value: FormControlValue): void {
   <div
     v-scroll-edges
     class="playground-shell__panel-body playground-inspector scrollbar-immersive ui-scroll-top__viewport"
+    v-bind="surfaceOcclusionProps"
   >
     <section
       aria-labelledby="inspector-information"

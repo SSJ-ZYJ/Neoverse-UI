@@ -44,6 +44,8 @@ const classes = computed(() => [
     :aria-orientation="props.decorative ? undefined : props.orientation"
     :aria-hidden="props.decorative ? 'true' : undefined"
   >
-    <slot>{{ hasLabel ? props.label : '' }}</slot>
+    <span v-if="hasLabel" data-neoverse-size-motion-label="flow">
+      <span><slot>{{ props.label }}</slot></span>
+    </span>
   </div>
 </template>

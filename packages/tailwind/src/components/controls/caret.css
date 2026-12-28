@@ -1,0 +1,62 @@
+@layer components {
+  /* Leave room for the full bar when a flush editor scrolls to the end. */
+  .ui-multiselect__input,
+  .ui-command__input,
+  .ui-terminal-prompt__editor {
+    padding-block: 0;
+    padding-inline: 0 var(--neoverse-space-1);
+  }
+
+  .ui-input-caret__glyph,
+  .ui-textarea-caret__glyph,
+  .ui-terminal-prompt__caret-glyph {
+    display: inline-block;
+    width: calc(var(--neoverse-border-width-thin) * 2);
+    height: 1.25em;
+    border-radius: var(--neoverse-radius-pill);
+    background: currentColor;
+    animation: ui-caret-breathe var(--neoverse-motion-caret-duration)
+      var(--neoverse-motion-caret-easing) infinite;
+  }
+
+  .ui-caret-flight {
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-input-caret__glyph[data-neoverse-caret-moving],
+    .ui-textarea-caret__glyph[data-neoverse-caret-moving],
+    .ui-terminal-prompt__caret-glyph[data-neoverse-caret-moving] {
+      visibility: hidden;
+      animation: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-caret-flight {
+      display: none;
+    }
+  }
+
+  /* Center the bar on the mask boundary rather than painting over the
+     browser's Caps Lock marker when the last dot reaches the scroll edge. */
+  :where(input[type='password'])
+    ~ .ui-input-caret
+    .ui-input-caret__prefix:not(:empty)
+    + .ui-input-caret__glyph,
+  :where(input[type='password'])
+    ~ .ui-terminal-prompt__caret
+    .ui-terminal-prompt__caret-prefix:not(:empty)
+    + .ui-terminal-prompt__caret-glyph {
+    translate: -50% 0;
+  }
+
+  .ui-input-caret--holding .ui-input-caret__glyph,
+  .ui-textarea-caret--holding .ui-textarea-caret__glyph,
+  .ui-terminal-prompt__caret--holding .ui-terminal-prompt__caret-glyph {
+    animation: none;
+    opacity: 1;
+  }
+}

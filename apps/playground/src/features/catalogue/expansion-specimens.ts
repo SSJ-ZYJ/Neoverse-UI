@@ -20,8 +20,8 @@ export const expansionSpecimens = [
     preview: interactive.numberInput,
     label: localized('Number input', '数值输入'),
     description: localized(
-      'Stepped numeric entry with precision, bounds, and invalid draft recovery on commit.',
-      '带步进、精度、上下限与非法草稿回退的数值输入。',
+      'Enter a whole seat count from 0 to 24. Invalid drafts stay visible until corrected or reset.',
+      '输入 0 至 24 之间的整数席位数。无效草稿会保留到修正或重置为止。',
     ),
     apiNames: ['UiNumberInput'],
     tags: ['form', 'number', 'stepper', 'precision', 'control'],
@@ -68,8 +68,8 @@ export const expansionSpecimens = [
     preview: interactive.spinner,
     label: localized('Spinner', '加载指示'),
     description: localized(
-      'Inline and block loading indicator with size control and an announced status label.',
-      '内联与块级加载指示，支持尺寸控制与可播报状态标签。',
+      'Five loading styles with inline or block layout, adjustable size and an announced label.',
+      '五种加载样式，支持行内或块级布局、尺寸调整和状态播报。',
     ),
     apiNames: ['UiSpinner'],
     tags: ['feedback', 'loading', 'spinner', 'status'],

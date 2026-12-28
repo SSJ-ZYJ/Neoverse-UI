@@ -3,6 +3,38 @@
     min-width: 0;
   }
 
+  .ui-surface-rim {
+    position: relative;
+    border-radius: var(--neoverse-radius-card);
+    box-shadow: var(--neoverse-material-glass-subtle-shadow);
+  }
+
+  .ui-surface-rim > * {
+    position: relative;
+  }
+
+  .ui-bg-solid-canvas {
+    background: var(--neoverse-material-solid-canvas);
+  }
+
+  @scope (.material-glass-scope) {
+    .ui-shadow-panel {
+      box-shadow: var(--neoverse-material-glass-elevated-shadow);
+    }
+  }
+
+  @scope (.material-solid-scope) {
+    .ui-shadow-panel {
+      box-shadow: var(--neoverse-material-solid-raised-shadow);
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    .ui-shadow-panel {
+      box-shadow: var(--neoverse-material-frosted-panel-shadow);
+    }
+  }
+
   /* Any UiSurface that owns visible chrome gets the shared card geometry by
      default. Consumers can still opt into a tighter semantic radius through
      the existing radius utilities; surface="none" remains layout-only. */

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { collectOccluders } from '../../index';
+import { collectOccluders, surfaceOcclusionProps } from '../../index';
 import { createFakeGl, installCanvasContext } from '../fake-webgl.test-support';
 import {
   createTestRenderer,
@@ -53,9 +53,69 @@ describe('Glass renderer occluders', () => {
     }
   });
 
+  it('updates masks when a stationary topmost panel fades, reopens and moves away', () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const button = document.createElement('button');
+    button.className = 'material-glass-elevated';
+    const panel = document.createElement('section');
+    panel.setAttribute('data-neoverse-glass-occluder', 'topmost');
+    panel.setAttribute('data-neoverse-glass-edge-pass', 'css');
+    setRect(button, { left: 100, top: 100, width: 80, height: 32 });
+    setRect(panel, { left: 50, top: 50, width: 300, height: 300 });
+    document.body.append(button, panel);
+
+    // CSS transitions change computed opacity without mutating the style attribute.
+    const computed = window.getComputedStyle.bind(window);
+    const panelStyle = document.createElement('section').style;
+    panelStyle.opacity = '0';
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) =>
+      element === panel ? panelStyle : computed(element),
+    );
+    const hitTest = vi.fn(() => [button]);
+    Reflect.defineProperty(document, 'elementsFromPoint', { configurable: true, value: hitTest });
+    try {
+      const renderer = createTestRenderer();
+      const expectMask = (count: number) => {
+        expect(gl.uniform1f).toHaveBeenCalledWith(
+          expect.objectContaining({ name: 'u_occluder_count' }),
+          count,
+        );
+        gl.uniform1f.mockClear();
+      };
+      renderer.mount();
+      expectMask(0);
+      panelStyle.opacity = '0.2';
+      renderer.refresh(false);
+      expectMask(1);
+      expect(hitTest).toHaveBeenCalled();
+      hitTest.mockClear();
+      panelStyle.opacity = '1';
+      renderer.refresh(false);
+      expect(gl.uniform1f).not.toHaveBeenCalled();
+      renderer.refresh(true);
+      expectMask(1);
+      expect(hitTest).not.toHaveBeenCalled();
+
+      panelStyle.opacity = '0';
+      renderer.refresh(false);
+      expectMask(0);
+      panelStyle.opacity = '1';
+      renderer.refresh(false);
+      expectMask(1);
+      setRect(panel, { left: 400, top: 50, width: 300, height: 300 });
+      renderer.refresh(false);
+      expectMask(0);
+    } finally {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+    }
+  });
+
   it('preserves overlapping edge masks in a scene with declared surfaces', () => {
     const region = document.createElement('section');
-    region.setAttribute('data-neoverse-glass-occlusion', 'surfaces');
+    for (const [name, value] of Object.entries(surfaceOcclusionProps)) {
+      region.setAttribute(name, value);
+    }
     const card = document.createElement('article');
     const breakout = document.createElement('aside');
     region.append(card, breakout);
@@ -257,6 +317,29 @@ describe('Glass renderer occluders', () => {
         true,
       ),
     ).toHaveLength(1);
+  });
+
+  it('keeps the dismiss circle intact where it overlaps a topmost toast', () => {
+    const body = document.createElement('div');
+    const dismiss = document.createElement('button');
+    body.style.cssText = 'position: relative; border-radius: 18px';
+    dismiss.style.cssText = 'position: absolute; z-index: 2; border-radius: 50px';
+    setRect(body, { left: 100, top: 100, width: 172, height: 36 });
+    setRect(dismiss, { left: 256, top: 92, width: 24, height: 24 });
+    // The positive stacking level wins even if the badge comes first in the DOM.
+    document.body.append(dismiss, body);
+    const candidates = [body, dismiss].map((element) => {
+      element.setAttribute('data-neoverse-glass-occluder', 'topmost');
+      return { element, rect: element.getBoundingClientRect() };
+    });
+    const [bodyMasks, dismissMasks] = candidates.map(({ element, rect }) =>
+      collectOccluders(element, rect, document, window, candidates, false, {
+        hitTest: () => [element],
+      }),
+    );
+
+    expect(bodyMasks).toMatchObject([{ left: 256, top: 92, radius: 12 }]);
+    expect(dismissMasks).toEqual([]);
   });
 
   it('uses an explicitly topmost pointer-transparent overlay as an occluder', () => {

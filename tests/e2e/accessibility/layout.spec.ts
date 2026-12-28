@@ -91,6 +91,47 @@ test.describe('layout', () => {
     expect(new Set(typography.map((entry) => entry.family)).size).toBe(1);
   });
 
+  test('badge labels stay centered across scripts, sizes and page languages', async ({ page }) => {
+    await page.goto('/frame?theme=light&lang=zh#status-feedback');
+    const badges = page.locator('[data-contract-badge-label]');
+    await page.addStyleTag({
+      content: `:root { --neoverse-badge-font-family: 'Noto Sans SC Variable', 'Noto Sans SC', sans-serif }`,
+    });
+    await expect(badges.first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const measure = () =>
+      badges.evaluateAll((elements) =>
+        elements.map((badge) => {
+          const label = badge.firstElementChild;
+          if (!label) throw new Error('Missing badge label');
+          const cap = document.createElement('span');
+          cap.style.cssText = 'display:inline-block;width:0;height:1cap';
+          label.append(cap);
+          const { top, bottom, height } = badge.getBoundingClientRect();
+          const ink = cap.getBoundingClientRect();
+          cap.remove();
+          const style = getComputedStyle(badge);
+          const inset = parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth);
+          return {
+            height,
+            expected: parseFloat(style.lineHeight) + 2 * inset,
+            offset: (ink.top + ink.bottom - top - bottom) / 2,
+          };
+        }),
+      );
+    const initial = await measure();
+    for (const sample of initial) {
+      expect(Math.abs(sample.height - sample.expected)).toBeLessThan(0.1);
+      expect(Math.abs(sample.offset)).toBeLessThan(0.75);
+    }
+    await page.locator('html').evaluate((root) => root.setAttribute('lang', 'en'));
+    expect(await measure()).toEqual(initial);
+    await badges.first().evaluate((badge) => {
+      badge.style.setProperty('--neoverse-badge-label-optical-offset', '2px');
+    });
+    expect((await measure())[0]?.offset).toBeCloseTo((initial[0]?.offset ?? 0) + 2);
+  });
+
   test('interface title roles stay ordered and distinct at every width', async ({ page }) => {
     for (const width of [390, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -170,6 +211,54 @@ test.describe('layout', () => {
       expect(scale.zoom, `${pageId} must not scale its specimen`).toBe('1');
       expect(Number.parseFloat(scale.fontSize), `${pageId} root size`).toBeCloseTo(16, 1);
     }
+  });
+
+  test('narrow tables scroll inside the port before short labels stack vertically', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    for (const lang of ['zh', 'en']) {
+      await page.goto(`/frame?theme=light&lang=${lang}#data-display-table`);
+      const table = page.locator('[data-data-display-table]').first();
+      const team = table.locator('tbody tr').nth(1).locator('td').nth(1);
+      await expect(team).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const lines = await team.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+      });
+      expect(lines).toBe(1);
+      const port = page.locator('.ui-table-region').first();
+      await table.getByRole('button').first().scrollIntoViewIfNeeded();
+      expect(await port.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        390,
+      );
+    }
+  });
+
+  test('React table corners follow the last row group rather than each body', async ({ page }) => {
+    await page.goto('/react-fixture?theme=light&material=solid&lang=en&contract-fixtures=1');
+    const table = page.locator('table[data-react-adapter="UiTable"]');
+    const radius = await table.evaluate((node: HTMLTableElement) => {
+      const row = node.createTBody().insertRow();
+      row.insertCell().textContent = 'Review';
+      const total = node.createTFoot().insertRow().insertCell();
+      total.colSpan = node.rows[0]?.cells.length ?? 1;
+      total.textContent = 'Total';
+      return getComputedStyle(node).borderEndStartRadius;
+    });
+    expect(radius).not.toBe('0px');
+    await expect(table.locator('tbody td:first-child').last()).toHaveCSS(
+      'border-end-start-radius',
+      '0px',
+    );
+    const footer = table.locator('tfoot td');
+    await expect(footer).toHaveCSS('border-end-start-radius', radius);
+    await expect(footer).toHaveCSS('border-end-end-radius', radius);
+    await expect(footer).toHaveCSS('border-block-end-width', '0px');
+    await expect(footer).toHaveCSS('box-shadow', 'none');
   });
 
   test('prose table captions stay outside the filtered plate', async ({ page }) => {
@@ -496,16 +585,13 @@ for (const fixture of [
     await page.keyboard.press('Enter');
     await expect(separator).toHaveAttribute('aria-valuenow', '38');
 
+    // Enter updates the ratio before the grid transition finishes moving the separator.
+    await separator.hover();
     const rootBox = await splitRoot.boundingBox();
-    const sepBox = await separator.boundingBox();
     expect(rootBox).not.toBeNull();
-    expect(sepBox).not.toBeNull();
-    if (rootBox && sepBox) {
-      const startX = sepBox.x + sepBox.width / 2;
-      const startY = sepBox.y + sepBox.height / 2;
-      await page.mouse.move(startX, startY);
+    if (rootBox) {
       await page.mouse.down();
-      await page.mouse.move(rootBox.x + rootBox.width * 0.62, startY);
+      await page.mouse.move(rootBox.x + rootBox.width * 0.62, rootBox.y + rootBox.height / 2);
       await page.mouse.up();
       const afterDrag = Number(await separator.getAttribute('aria-valuenow'));
       expect(afterDrag).toBeGreaterThanOrEqual(55);

@@ -31,6 +31,28 @@ describe('UiSegmentedControl', () => {
     expect(html).not.toContain('--segment-active-column');
   });
 
+  it('keeps the selection and keyboard focus when switching to equal-width options', async () => {
+    const wrapper = mount(UiSegmentedControl, {
+      attachTo: document.body,
+      props: { options, defaultValue: 'activity' },
+    });
+    const selected = wrapper.get<HTMLButtonElement>('[aria-checked="true"]');
+    selected.element.focus();
+    expect(wrapper.classes()).not.toContain('ui-segmented-control--stretch');
+
+    await wrapper.setProps({ stretch: true });
+    expect(wrapper.classes()).toContain('ui-segmented-control--stretch');
+    expect(wrapper.attributes('stretch')).toBeUndefined();
+    expect(document.activeElement).toBe(selected.element);
+    expect(selected.attributes('aria-checked')).toBe('true');
+    await selected.trigger('keydown', { key: 'ArrowLeft' });
+    await wrapper.setProps({ stretch: false });
+    expect(wrapper.classes()).not.toContain('ui-segmented-control--stretch');
+    expect(wrapper.get('[aria-checked="true"]').text()).toBe('Overview');
+    expect(wrapper.emitted('update:modelValue')).toEqual([['overview']]);
+    wrapper.unmount();
+  });
+
   it('uses an automatic group surface and can opt out of outer chrome', () => {
     const automatic = mount(UiSegmentedControl, { props: { options } });
     expect(automatic.classes()).toContain('material-role-group');
@@ -77,6 +99,38 @@ describe('UiSegmentedControl', () => {
     expect(buttons[2]?.attributes('tabindex')).toBe('0');
     expect(document.activeElement).toBe(buttons[2]?.element);
     expect(wrapper.emitted('update:modelValue')).toEqual([['activity']]);
+  });
+
+  it('reports the local radio once for icon and keyboard selection after reordering', async () => {
+    const items = options.map((option) => ({ ...option, icon: () => h('svg') }));
+    const other = mount(UiSegmentedControl, {
+      attachTo: document.body,
+      props: { options: items, variant: 'icon-label' },
+    });
+    const group = mount(UiSegmentedControl, {
+      attachTo: document.body,
+      props: { options: items, variant: 'icon-label' },
+    });
+    const overview = group.get('[aria-label="Overview"]');
+    const activity = group.get('[aria-label="Activity"]');
+    await group.setProps({ options: [...items].reverse() });
+    expect(group.findAll('button')[0]?.element).toBe(activity.element);
+    await activity.get('svg').trigger('click');
+    await activity.trigger('click');
+    await group.get('[aria-label="Details"]').trigger('click');
+    await activity.trigger('keydown', { key: 'ArrowRight' });
+    await group.setProps({ disabled: true });
+    await overview.trigger('keydown', { key: 'ArrowRight' });
+
+    const selections = group.emitted('option-select');
+    expect(selections?.map(([value]) => value)).toEqual(['activity', 'overview']);
+    expect(selections?.[0]?.[1]).toBe(activity.element);
+    expect(selections?.[1]?.[1]).toBe(overview.element);
+    expect(group.emitted('update:modelValue')).toEqual([['activity'], ['overview']]);
+    expect(other.emitted('option-select')).toBeUndefined();
+    expect(other.get('[aria-checked="true"]').text()).toBe('Overview');
+    group.unmount();
+    other.unmount();
   });
 
   it('keeps controlled values authoritative until the parent updates them', async () => {

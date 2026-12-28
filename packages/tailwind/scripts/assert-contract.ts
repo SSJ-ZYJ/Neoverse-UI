@@ -44,7 +44,7 @@ try {
     import.meta.url,
   );
   const componentSourceDirectory = fileURLToPath(new URL('../src/components/', import.meta.url));
-  const { malformedComponentSelectors, hardcodedGeometryLiterals } =
+  const { malformedComponentSelectors, hardcodedGeometryLiterals, recipeIssues } =
     await collectComponentCssIssues(componentSourceDirectory);
 
   const missingSelectors = expectedSelectors.filter((selector) => !css.includes(selector));
@@ -74,6 +74,16 @@ try {
   );
 
   const details = [
+    ...recipeIssues,
+    ...['.material-static-scope', '.material-glass-default']
+      .filter((alias) => flattenedComponentsCss.includes(alias))
+      .map((alias) => `Obsolete component material alias: ${alias}`),
+    ...['panel', 'overlay']
+      .filter(
+        (role) =>
+          !flattenedComponentsCss.includes(`.material-role-${role}:where(.material-frosted,`),
+      )
+      .map((role) => `Missing Frosted component role: ${role}`),
     missingSelectors.length > 0 ? `Missing selectors: ${missingSelectors.join(', ')}` : '',
     emittedForbiddenSelectors.length > 0
       ? `Forbidden selectors emitted: ${emittedForbiddenSelectors.join(', ')}`

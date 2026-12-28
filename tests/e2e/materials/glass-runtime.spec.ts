@@ -1,8 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { disablePopoverApi, expectNoPageOverflow } from '../../support/e2e';
+import { disablePopoverApi, disableWebGL, expectNoPageOverflow } from '../../support/e2e';
+import { preparePartialCapture, requireViewTransition } from '../../support/motion';
 
 const glassPage = '/frame?theme=light&lang=en#materials';
 const canvasSelector = '[data-neoverse-glass-renderer-canvas]';
+const getRenderer = () =>
+  Reflect.get(window, '__neoverseGlassRenderer') as {
+    suspend(options?: { exclude: Element | null }): void;
+    resume(): void;
+    refresh(): void;
+  };
 
 test.describe('Aurora Glass runtime', () => {
   test('the shared renderer mounts one fixed noninteractive canvas', async ({ page }) => {
@@ -55,19 +62,7 @@ test.describe('Aurora Glass runtime', () => {
   });
 
   test('the CSS edge and backdrop blur remain when WebGL is unavailable', async ({ page }) => {
-    await page.addInitScript(() => {
-      const getContext = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (
-        this: HTMLCanvasElement,
-        kind,
-        ...arguments_
-      ) {
-        if (kind === 'webgl' || kind === 'webgl2' || kind === 'experimental-webgl') {
-          return null;
-        }
-        return Reflect.apply(getContext, this, [kind, ...arguments_]);
-      } as typeof HTMLCanvasElement.prototype.getContext;
-    });
+    await disableWebGL(page);
     await page.goto(glassPage, { waitUntil: 'domcontentloaded' });
     const surface = page.locator('[data-surface="glass-elevated"]').first();
     await expect(surface).toBeVisible();
@@ -101,7 +96,7 @@ test.describe('Aurora Glass runtime', () => {
     expect(fallback.edgeFilter).toContain('brightness(');
   });
 
-  test('painted strokes affect opted-in dark surfaces without altering the body blur', async ({
+  test('dark Glass panels retain body blur and elevation without a painted ring', async ({
     page,
   }) => {
     await page.goto('/frame?theme=dark&lang=en#materials', {
@@ -110,21 +105,13 @@ test.describe('Aurora Glass runtime', () => {
     const surface = page.locator('[data-surface="glass-elevated"]').first();
     await expect(surface).toBeVisible();
 
-    const original = await surface.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { shadow: style.boxShadow, filter: style.backdropFilter };
-    });
-    await surface.evaluate((element) =>
-      element.setAttribute('data-neoverse-glass-edge-stroke', ''),
-    );
-    const optedIn = await surface.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return { shadow: style.boxShadow, filter: style.backdropFilter };
-    });
-    expect(optedIn.shadow).not.toBe(original.shadow);
-    expect(optedIn.shadow).not.toBe('none');
-    expect(optedIn.filter).toBe(original.filter);
-    expect(optedIn.filter).toContain('blur(18px)');
+    await expect(surface).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect(surface).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await expect(surface).toHaveCSS('overflow', 'visible');
+    await expect(surface).toHaveCSS('box-shadow', 'none');
+    const elevation = await surface.evaluate((el) => getComputedStyle(el, '::after').boxShadow);
+    expect(elevation).not.toBe('none');
+    expect(elevation).not.toContain('inset');
   });
 
   test('suspend clears or filters the edge canvas through a page translation and resume realigns it', async ({
@@ -185,28 +172,12 @@ test.describe('Aurora Glass runtime', () => {
 
     const before = await readCanvas();
     expect(before.length).toBeGreaterThan(1000);
-    const callRenderer = (action: 'exclude' | 'suspend' | 'resume' | 'refresh') =>
-      page.evaluate((mode) => {
-        const api = Reflect.get(window, '__neoverseGlassRenderer') as
-          | {
-              suspend(options?: { exclude?: Element | null }): void;
-              resume(): void;
-              refresh(force?: boolean): void;
-            }
-          | undefined;
-        if (!api) return;
-        if (mode === 'exclude')
-          api.suspend({ exclude: document.querySelector('[data-surface="glass-elevated"]') });
-        else if (mode === 'suspend') api.suspend();
-        else if (mode === 'resume') api.resume();
-        else api.refresh(true);
-      }, action);
-
-    await callRenderer('exclude');
+    const renderer = await page.evaluateHandle(getRenderer);
+    await surface.evaluate((exclude, api) => api.suspend({ exclude }), renderer);
     const excludedFrame = await readCanvas();
     expect(excludedFrame).not.toBe(before);
 
-    await callRenderer('suspend');
+    await renderer.evaluate((api) => api.suspend());
     const cleared = await readCanvas();
     expect(cleared).not.toBe(before);
     expect(cleared).not.toBe(excludedFrame);
@@ -218,37 +189,81 @@ test.describe('Aurora Glass runtime', () => {
     expect(await probes()).toBe(probesAtSuspend);
     expect(await readCanvas()).toBe(cleared);
 
-    await callRenderer('resume');
+    await renderer.evaluate((api) => api.resume());
     const after = await readCanvas();
     expect(after).not.toBe(before);
     expect(after).not.toBe(cleared);
     expect(await probes()).toBeGreaterThan(probesAtSuspend);
-    await callRenderer('refresh');
+    await renderer.evaluate((api) => api.refresh());
     expect(await readCanvas()).toBe(after);
   });
 });
 
-test('a theme switch keeps the shared renderer canvas', { tag: '@desktop-baseline' }, async ({
-  page,
-}) => {
+test('a partial capture restores live header edges before the page fade ends', async ({ page }) => {
   await page.goto(glassPage, { waitUntil: 'domcontentloaded' });
+  await requireViewTransition(page, 'snapshot');
+  const { header, records } = await preparePartialCapture(page);
+  await expect(header).toBeInViewport({ ratio: 1 });
+  await expect(header.getByRole('button')).toBeInViewport({ ratio: 1 });
+  const renderer = await page.evaluateHandle(getRenderer);
   const canvas = page.locator(canvasSelector);
-  await expect(canvas).toHaveCount(1);
-
-  await page.evaluate(() => {
-    const current = document.querySelector('[data-neoverse-glass-renderer-canvas]');
-    (window as Window & { __glassCanvas?: Element | null }).__glassCanvas = current;
-    document.documentElement.dataset.theme = 'dark';
+  await expect(canvas).toBeVisible();
+  const transition = await records.evaluateHandle(async (exclude, api) => {
+    document.documentElement.setAttribute('data-neoverse-view-transitioning', '');
+    api.suspend({ exclude });
+    const capture = document.startViewTransition(() => {
+      exclude.querySelector('button')?.click();
+    });
+    await capture.ready;
+    return capture;
+  }, renderer);
+  await expect(canvas).toBeVisible();
+  await expect(header).toHaveCSS('backdrop-filter', /blur\(/);
+  await renderer.evaluate((api) => api.suspend());
+  await expect(canvas).toBeHidden();
+  await page.screenshot({ path: test.info().outputPath('suspended.png') });
+  await records.evaluate((exclude, api) => api.suspend({ exclude }), renderer);
+  await expect(canvas).toBeVisible();
+  await expect(page.locator('[data-neoverse-glass-chroma-canvas]')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('retained.png') });
+  await expect(page.locator('html:active-view-transition')).toHaveCount(1);
+  await transition.evaluate(async (capture) => {
+    capture.skipTransition();
+    await capture.finished;
   });
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(
-    page.evaluate(
-      () =>
-        (window as Window & { __glassCanvas?: Element | null }).__glassCanvas ===
-        document.querySelector('[data-neoverse-glass-renderer-canvas]'),
-    ),
-  ).resolves.toBe(true);
-  await expect(canvas).toHaveCount(1);
+  const root = page.locator('html');
+  await root.evaluate((node) => node.style.setProperty('view-transition-name', 'root'));
+  await expect(canvas).toBeHidden();
+  await root.evaluate((node) => node.style.removeProperty('view-transition-name'));
+  await expect(canvas).toBeVisible();
+  await root.evaluate((node) => node.setAttribute('data-neoverse-theme-view-transitioning', ''));
+  await expect(canvas).toBeHidden();
+  await root.evaluate((node) => node.removeAttribute('data-neoverse-theme-view-transitioning'));
+  await expect(canvas).toBeVisible();
+  await renderer.evaluate((api) => api.resume());
+  await expect(canvas).toBeHidden();
+  await root.evaluate((node) => node.removeAttribute('data-neoverse-view-transitioning'));
+  await expect(canvas).toBeVisible();
+});
+
+test('a theme switch keeps both canvases', { tag: '@desktop-baseline' }, async ({ page }) => {
+  await page.goto('/frame?theme=dark&lang=en#materials', { waitUntil: 'domcontentloaded' });
+  const canvas = page.locator(canvasSelector);
+  const chroma = page.locator('[data-neoverse-glass-chroma-canvas]');
+  const [original, plane] = await Promise.all([canvas.elementHandle(), chroma.elementHandle()]);
+  const width = () => chroma.evaluate((node: HTMLCanvasElement) => node.width);
+  const full = await canvas.evaluate((node: HTMLCanvasElement) => node.width);
+  if (await page.evaluate(() => 'requestIdleCallback' in window))
+    await expect.poll(width).toBeGreaterThan(0);
+  await expect(chroma).toBeHidden();
+  expect(await width()).toBeLessThan(full);
+  await page.locator('html').evaluate((root) => root.setAttribute('data-theme', 'light'));
+  await expect(chroma).toBeVisible();
+  expect(await width()).toBe(full);
+  expect(await chroma.evaluate((current, previous) => current === previous, plane)).toBe(true);
+  await page.locator('html').evaluate((root) => root.setAttribute('data-theme', 'dark'));
+  await expect(chroma).toBeHidden();
+  expect(await canvas.evaluate((current, previous) => current === previous, original)).toBe(true);
 });
 
 test('a real context loss falls back to CSS and restore builds one new canvas', {

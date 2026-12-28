@@ -1,5 +1,6 @@
 import { copyFile, lstat, mkdir, readdir, realpath, rm, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
+import { publishConsumerSync, readConsumerPackages } from './consumer-signal';
 
 // One local-development entrypoint for every consumer. file: packages are
 // physical copies under Bun, so rebuilding the UI repository alone is insufficient.
@@ -141,7 +142,7 @@ const consumerIndex = process.argv.indexOf('--consumer');
 const consumerArgument = process.argv[consumerIndex + 1];
 if (consumerIndex < 0 || !consumerArgument) {
   throw new Error(
-    'Usage: bun scripts/sync/sync-consumer.ts --consumer <repository> [--skip-build]',
+    'Usage: bun scripts/sync/sync-consumer.ts --consumer <repository> [--skip-build] [--notify]',
   );
 }
 const consumerRoot = await realpath(resolve(consumerArgument));
@@ -155,38 +156,13 @@ const packageOrder = [
   'vue',
   'react',
 ];
-const roots = [consumerRoot];
-const consumerManifest = await Bun.file(join(consumerRoot, 'package.json')).json();
-for (const pattern of ['apps/*/package.json', 'packages/*/package.json']) {
-  for await (const manifest of new Bun.Glob(pattern).scan({ cwd: consumerRoot })) {
-    roots.push(resolve(consumerRoot, manifest, '..'));
-  }
-}
+const { roots, dependencies } = readConsumerPackages(consumerRoot);
 const localPackages = new Set<string>();
-for (const root of roots) {
-  const manifest = await Bun.file(join(root, 'package.json')).json();
-  for (const [name, specifier] of Object.entries({
-    ...manifest.dependencies,
-    ...manifest.devDependencies,
-    ...manifest.overrides,
-    ...consumerManifest.overrides,
-  })) {
-    if (
-      !name.startsWith('@neoverse-ui/') ||
-      typeof specifier !== 'string' ||
-      !specifier.startsWith('file:')
-    )
-      continue;
-    const shortName = name.slice('@neoverse-ui/'.length);
-    const specifierRoot = Object.hasOwn(consumerManifest.overrides ?? {}, name)
-      ? consumerRoot
-      : root;
-    const source = await realpath(resolve(specifierRoot, specifier.slice(5)));
-    if (source !== (await realpath(join(uiRoot, 'packages', shortName)))) {
-      throw new Error(`Local dependency points to another UI checkout: ${name}`);
-    }
-    localPackages.add(shortName);
+for (const { name, source } of dependencies) {
+  if ((await realpath(source)) !== (await realpath(join(uiRoot, 'packages', name)))) {
+    throw new Error(`Local dependency points to another UI checkout: @neoverse-ui/${name}`);
   }
+  localPackages.add(name);
 }
 if (!localPackages.size) throw new Error('No local Neoverse-UI file: dependencies found');
 
@@ -261,6 +237,9 @@ for (const [installed, name] of copies) {
       : undefined;
     if (sourceManifest !== actualManifest) {
       await copyFile(join(source, 'package.json'), targetManifest);
+      if ((await Bun.file(targetManifest).text()) !== sourceManifest) {
+        throw new Error(`Stale UI manifest: ${targetManifest}`);
+      }
       updatedAny = true;
     }
   }
@@ -275,8 +254,9 @@ for (const [installed, name] of copies) {
       throw new Error(`Stale UI artifact: ${installedFile}`);
     latestArtifactMtimeMs = Math.max(latestArtifactMtimeMs, (await stat(installedFile)).mtimeMs);
   }
-  const manifestInfo = await statLink(join(installed, 'package.json'));
-  if (manifestInfo) latestArtifactMtimeMs = Math.max(latestArtifactMtimeMs, manifestInfo.mtimeMs);
+  const manifest = join(installed, 'package.json');
+  latestArtifactMtimeMs = Math.max(latestArtifactMtimeMs, (await stat(manifest)).mtimeMs);
   console.log(`[ui:sync] @neoverse-ui/${name}: ${installed}`);
 }
 await invalidateStaleViteCaches(roots, consumerRoot, updatedAny, latestArtifactMtimeMs);
+if (updatedAny && process.argv.includes('--notify')) publishConsumerSync(consumerRoot);

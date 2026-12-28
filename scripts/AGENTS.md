@@ -32,6 +32,8 @@ Only the `check.ts` entry stays at the root. Every other script belongs to the d
 | `check-test-registry.test.ts` | Covers registry parsing, glob rules and two-way metadata evidence |
 | `check-tailwind-usage.ts` | Application source must use semantic utilities instead of primitive values |
 | `check-text-integrity.ts` | UTF-8 text, line endings, BOM and replacement-character integrity |
+| `check-ui-boundary.ts` | Consumer API, material and control boundaries and production Disclosure CSS |
+| `check-ui-boundary.test.ts` | Removed APIs, private overrides, line attribution and positive feature queries |
 | `react-runtime-fixture.ts` | Collects React adapter markers from the Design Lab fixture |
 | `react-runtime-fixture.test.ts` | Covers marker collection and error reporting |
 
@@ -74,6 +76,7 @@ Only the `check.ts` entry stays at the root. Every other script belongs to the d
 | File | Responsibility |
 | --- | --- |
 | `sync-consumer.ts` | Rebuild and verify every installed local `file:` consumer copy |
+| `consumer-signal.ts` | Resolve local packages and publish or watch verified sync batches for development servers |
 | `sync-consumer.test.ts` | Covers synchronization against a temporary consumer |
 
 ## Rules

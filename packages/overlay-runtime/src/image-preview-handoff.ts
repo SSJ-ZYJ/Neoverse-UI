@@ -1,3 +1,4 @@
+import { focusElement, takePointerTarget } from './anchored-overlay/focus-modality.js';
 import { closeModalWithMotion, openModalWithFocusOrigin } from './document-modal.js';
 import {
   animateOccludedOrigin,
@@ -19,6 +20,7 @@ import {
 const sharedAttribute = 'data-neoverse-image-preview-shared';
 const originAttribute = 'data-neoverse-image-preview-origin';
 const movingAttribute = 'data-neoverse-image-preview-moving';
+const occluderAttribute = 'data-neoverse-glass-occluder';
 
 function uniformRadii(radius: number): CornerRadii {
   return { topLeft: radius, topRight: radius, bottomRight: radius, bottomLeft: radius };
@@ -168,9 +170,11 @@ interface SavedClipPath {
 export function createImagePreviewHandoff() {
   let flight: Animation | undefined;
   let originFlight: Animation | undefined;
-  let savedClipPaths: SavedClipPath[] = [];
+  const savedClipPaths: SavedClipPath[] = [];
   let source: HTMLImageElement | null | undefined;
   let currentDialog: HTMLDialogElement | undefined;
+  let currentImage: HTMLImageElement | undefined;
+  let cancelLoad: (() => void) | undefined;
 
   function setStaticClipPath(element: HTMLElement, value: string) {
     savedClipPaths.push({
@@ -190,7 +194,7 @@ export function createImagePreviewHandoff() {
         saved.element.style.removeProperty('clip-path');
       else saved.element.style.setProperty('clip-path', '');
     }
-    savedClipPaths = [];
+    savedClipPaths.length = 0;
   }
 
   function settle() {
@@ -202,11 +206,18 @@ export function createImagePreviewHandoff() {
     currentDialog?.removeAttribute(movingAttribute);
   }
 
-  function clear() {
+  function clearFlight() {
+    cancelLoad?.();
     settle();
     source?.removeAttribute(originAttribute);
     currentDialog?.removeAttribute(sharedAttribute);
     source = undefined;
+    currentImage = undefined;
+  }
+
+  function clear() {
+    clearFlight();
+    currentDialog?.removeAttribute(occluderAttribute);
     currentDialog = undefined;
   }
 
@@ -216,11 +227,20 @@ export function createImagePreviewHandoff() {
     origin: HTMLImageElement | null | undefined,
     open: boolean,
   ): (() => void) | undefined {
-    const view = dialog.ownerDocument.defaultView;
+    if (!open && !dialog.open) return;
     const scrim = dialog.querySelector<HTMLElement>('[data-neoverse-image-preview-scrim]');
+    const opening = !dialog.open;
+    const fresh = open && (opening || currentImage !== image);
+    if (fresh) {
+      clearFlight();
+      currentDialog = dialog;
+    } else if (!open && cancelLoad) {
+      // Never expose a late photo in the middle of a return that has no image to animate.
+      cancelLoad();
+      return closeModalWithMotion(dialog, scrim ?? dialog, undefined, clear);
+    }
+    const view = dialog.ownerDocument.defaultView;
     const stage = image.parentElement;
-    const fresh = !dialog.open && open;
-    if (!fresh && !dialog.open) return;
 
     const motion =
       view &&
@@ -228,32 +248,73 @@ export function createImagePreviewHandoff() {
       stage &&
       typeof image.animate === 'function' &&
       !view.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const waiting = fresh && motion && origin && !image.complete;
     const target =
-      motion && (fresh || currentDialog === dialog)
+      motion &&
+      (fresh || currentImage === image) &&
+      image.complete &&
+      image.naturalWidth > 0 &&
+      image.naturalHeight > 0
         ? thumbnail(fresh ? origin : source, view, dialog)
         : undefined;
-    if (fresh) {
-      clear();
-      if (target) {
-        source = origin;
-        currentDialog = dialog;
-        dialog.setAttribute(sharedAttribute, '');
+    if (fresh && (waiting || target)) {
+      source = origin;
+      dialog.setAttribute(sharedAttribute, '');
+    }
+    if (opening) {
+      // WebKit can leave the previous element focused on click. Give showModal()
+      // the actual opener even when reduced motion skips the thumbnail flight.
+      const document = dialog.ownerDocument;
+      const pressed = takePointerTarget(document);
+      if (pressed && origin?.ownerDocument === document) {
+        const trigger = origin.closest<HTMLElement>('button, a[href], [role="button"][tabindex]');
+        if (
+          trigger?.contains(pressed) &&
+          trigger !== document.activeElement &&
+          !trigger.closest(':disabled, [inert], [aria-disabled="true"]')
+        ) {
+          focusElement(trigger);
+        }
       }
       openModalWithFocusOrigin(dialog);
+      dialog.setAttribute(occluderAttribute, 'topmost');
+    }
+
+    // Keep native dismissal and the toolbar available while a cold photo loads.
+    // Each source owns a distinct image node, so a late event cannot fly its successor.
+    if (waiting) {
+      const cancel = () => {
+        image.removeEventListener('load', resume);
+        image.removeEventListener('error', resume);
+        image.hidden = false;
+        stage.removeAttribute('aria-busy');
+        cancelLoad = undefined;
+      };
+      const resume = (event: Event) => {
+        if (cancelLoad !== cancel) return;
+        if (event.type === 'error' || !dialog.open || !dialog.isConnected || !image.isConnected) {
+          clearFlight();
+          return;
+        }
+        cancel();
+        sync(dialog, image, origin, true);
+      };
+      cancelLoad = cancel;
+      image.hidden = true;
+      stage.setAttribute('aria-busy', 'true');
+      image.addEventListener('load', resume);
+      image.addEventListener('error', resume);
+      return;
     }
     if (!motion || !target || !currentDialog) {
       if (open) {
-        settle();
+        clearFlight();
         return;
       }
-      return closeModalWithMotion(
-        dialog,
-        currentDialog && scrim ? scrim : dialog,
-        undefined,
-        clear,
-      );
+      return closeModalWithMotion(dialog, scrim ?? dialog, undefined, clear);
     }
 
+    currentImage = image;
     const painted = image.getBoundingClientRect();
     const paintStyle = view.getComputedStyle(image);
     const interruptedClip =
@@ -276,12 +337,12 @@ export function createImagePreviewHandoff() {
     const base = image.getBoundingClientRect();
     image.style.setProperty('transform', transform, priority);
     if (!isVisibleRect(base) || !isVisibleRect(painted)) {
-      clear();
-      if (!open) return closeModalWithMotion(dialog, dialog, undefined, clear);
+      clearFlight();
+      if (!open) return closeModalWithMotion(dialog, scrim ?? dialog, undefined, clear);
       return;
     }
     const photo = previewFrame(base, target.box, target.clip, target.radii);
-    const resting = fresh ? base : image.getBoundingClientRect();
+    const resting = opening ? base : image.getBoundingClientRect();
     const previewRadii = uniformRadii(radius);
     const modalBox = open ? resting : painted;
     const modalClip = intersectRect(modalBox, stageClip);
@@ -295,8 +356,8 @@ export function createImagePreviewHandoff() {
     const durationValue = style.transitionDuration.split(',')[0]?.trim() ?? '';
     const duration = Number.parseFloat(durationValue) * (durationValue.endsWith('ms') ? 1 : 1000);
     if (!Number.isFinite(duration) || duration <= 1) {
-      clear();
-      if (!open) return closeModalWithMotion(dialog, dialog, undefined, clear);
+      clearFlight();
+      if (!open) return closeModalWithMotion(dialog, scrim ?? dialog, undefined, clear);
       return;
     }
     source?.setAttribute(originAttribute, '');
@@ -340,6 +401,7 @@ export function createImagePreviewHandoff() {
       );
     }
     const cancelOnResize = () => {
+      if (flight !== animation) return;
       animation.cancel();
       originFlight?.cancel();
     };

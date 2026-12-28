@@ -6,27 +6,36 @@
     --neoverse-effect-strength-17: 17%;
     /* Command fields tint the already sampled plate without another filter.
        Each state carries one translucent color; selection uses separate roles. */
-    --neoverse-effect-command-rest-field-light: rgb(
-      255 255 255 /
-      var(--neoverse-effect-strength-12)
+    --neoverse-effect-command-rest-field-light: color-mix(
+      in srgb,
+      var(--neoverse-color-blue-700) var(--neoverse-effect-strength-6),
+      transparent
     );
-    --neoverse-effect-command-hover-field-light: rgb(
-      159 179 209 /
-      var(--neoverse-effect-strength-18)
+    --neoverse-effect-command-hover-field-light: color-mix(
+      in srgb,
+      var(--neoverse-color-blue-700) var(--neoverse-effect-strength-13),
+      transparent
     );
-    --neoverse-effect-command-press-field-light: rgb(
-      115 140 180 /
-      var(--neoverse-effect-strength-18)
+    --neoverse-effect-command-press-field-light: color-mix(
+      in srgb,
+      var(--neoverse-color-blue-700) var(--neoverse-effect-strength-18),
+      transparent
     );
-    --neoverse-effect-command-rest-field-dark: rgb(
-      101 125 163 /
-      var(--neoverse-effect-strength-12)
+    --neoverse-effect-command-rest-field-dark: color-mix(
+      in srgb,
+      var(--neoverse-color-neutral-400) var(--neoverse-effect-strength-14),
+      transparent
     );
-    --neoverse-effect-command-hover-field-dark: rgb(
-      101 125 163 /
-      var(--neoverse-effect-strength-24)
+    --neoverse-effect-command-hover-field-dark: color-mix(
+      in srgb,
+      var(--neoverse-color-neutral-400) var(--neoverse-effect-strength-18),
+      transparent
     );
-    --neoverse-effect-command-press-field-dark: rgb(69 93 128 / var(--neoverse-effect-strength-24));
+    --neoverse-effect-command-press-field-dark: color-mix(
+      in srgb,
+      var(--neoverse-color-neutral-500) var(--neoverse-effect-strength-14),
+      transparent
+    );
     --neoverse-effect-primary-rest-field-light: rgb(
       150 206 255 /
       var(--neoverse-effect-strength-72)
@@ -41,15 +50,15 @@
     );
     --neoverse-effect-primary-rest-field-dark: rgb(
       101 186 242 /
-      var(--neoverse-effect-strength-86)
+      var(--neoverse-effect-strength-76)
     );
     --neoverse-effect-primary-hover-field-dark: rgb(
       126 202 253 /
-      var(--neoverse-effect-strength-88)
+      var(--neoverse-effect-strength-82)
     );
     --neoverse-effect-primary-press-field-dark: rgb(
       85 172 232 /
-      var(--neoverse-effect-strength-86)
+      var(--neoverse-effect-strength-76)
     );
     --neoverse-effect-strength-3: 3%;
     --neoverse-effect-strength-6: 6%;
@@ -168,56 +177,28 @@
     --neoverse-effect-command-rest-shadow-light:
       0 3px 9px -5px rgb(14 34 44 / var(--neoverse-effect-strength-18)),
       var(--neoverse-shadow-control);
-    --neoverse-effect-command-rest-shadow-dark: inset 0 1px 0
-      rgb(255 255 255 / var(--neoverse-effect-strength-8));
+    --neoverse-effect-command-rest-shadow-dark: var(--neoverse-shadow-control);
     --neoverse-effect-command-hover-shadow-light:
       0 4px 12px -6px rgb(14 34 44 / var(--neoverse-effect-alpha-soft)),
       var(--neoverse-shadow-control);
-    --neoverse-effect-command-hover-shadow-dark: inset 0 1px 0
-      rgb(255 255 255 / var(--neoverse-effect-alpha-quiet));
+    --neoverse-effect-command-hover-shadow-dark: var(--neoverse-effect-command-rest-shadow-dark);
     --neoverse-effect-primary-rest-shadow-light: var(--neoverse-effect-command-rest-shadow);
-    --neoverse-effect-primary-rest-shadow-dark:
-      inset 0 1px 0
-      color-mix(
-        in srgb,
-        var(--neoverse-color-edge-light) var(--neoverse-effect-strength-24),
-        transparent
-      ),
-      0 8px 20px -16px
+    --neoverse-effect-primary-rest-shadow-dark: 0 8px 20px -16px
       color-mix(
         in srgb,
         var(--neoverse-color-text-muted) var(--neoverse-effect-strength-22),
         transparent
       );
     --neoverse-effect-primary-hover-shadow-light: var(--neoverse-effect-command-hover-shadow);
-    --neoverse-effect-primary-hover-shadow-dark:
-      inset 0 1px 0
-      color-mix(
-        in srgb,
-        var(--neoverse-color-edge-light) var(--neoverse-effect-strength-34),
-        transparent
-      ),
-      0 10px 24px -17px
+    --neoverse-effect-primary-hover-shadow-dark: 0 10px 24px -17px
       color-mix(
         in srgb,
         var(--neoverse-color-text-muted) var(--neoverse-effect-strength-28),
         transparent
       );
-    --neoverse-effect-choice-rest-shadow-light:
-      inset 0 1px 0
-      color-mix(
-        in srgb,
-        var(--neoverse-color-edge-light) var(--neoverse-effect-strength-46),
-        transparent
-      ),
-      0 4px 14px -8px
-      color-mix(
-        in srgb,
-        var(--neoverse-color-text-primary) var(--neoverse-effect-strength-22),
-        transparent
-      ),
-      var(--neoverse-shadow-control);
-    --neoverse-effect-choice-rest-shadow-dark: var(--neoverse-effect-compact-rest-shadow);
+    /* The well already has a directional rim and a separate elevation plane. */
+    --neoverse-effect-choice-rest-shadow-light: var(--neoverse-shadow-none);
+    --neoverse-effect-choice-rest-shadow-dark: var(--neoverse-shadow-none);
     --neoverse-effect-choice-selected-field-light: linear-gradient(
       155deg,
       color-mix(
@@ -238,7 +219,7 @@
     );
     --neoverse-effect-choice-selected-fill-light: color-mix(
       in srgb,
-      var(--neoverse-color-blue-300) var(--neoverse-effect-strength-28),
+      var(--neoverse-color-blue-500) var(--neoverse-effect-strength-28),
       transparent
     );
     /* Dark uses the same translucent selection weight and tones the live backdrop instead. */
@@ -342,22 +323,18 @@
       var(--neoverse-effect-strength-9)
     );
     --neoverse-effect-choice-selected-press-wash-dark: transparent;
-    --neoverse-effect-choice-selected-border-light: var(--neoverse-color-transparent);
-    --neoverse-effect-choice-selected-border-dark: color-mix(
-      in srgb,
-      var(--neoverse-color-blue-200) 5%,
-      transparent
-    );
     --neoverse-effect-choice-selected-shadow-light: var(--neoverse-shadow-control);
     --neoverse-effect-choice-selected-shadow-dark: var(
       --neoverse-effect-choice-selected-inset-shadow-dark
     );
     --neoverse-effect-choice-selected-inset-shadow-light: var(--neoverse-shadow-none);
-    --neoverse-effect-choice-selected-inset-shadow-dark: inset 0 1px 1px -1px
-      color-mix(in srgb, var(--neoverse-color-blue-200) 14%, transparent);
+    /* Moving selections keep their own blur; no additional sampling layer. */
+    --neoverse-effect-choice-selected-inset-shadow-dark:
+      inset 1px 1px 2px -1px color-mix(in srgb, var(--neoverse-color-blue-200) 14%, transparent),
+      inset -1px -1px 2px -1px color-mix(in srgb, var(--neoverse-color-blue-200) 14%, transparent);
     /* Filled selection for compact checkboxes, radios and switch tracks. A
        selected control carries its own azure field over any backdrop. Light
-       keeps 46% transparency and a deep azure mark; Dark keeps 28% and a white
+       keeps 46% transparency and a deep azure mark; Dark keeps 36% and a white
        mark. Reduced transparency swaps in the fully opaque field below. */
     --neoverse-effect-choice-filled-accent: color-mix(
       in srgb,
@@ -387,12 +364,12 @@
       160deg,
       color-mix(
         in srgb,
-        var(--neoverse-effect-choice-filled-top) var(--neoverse-effect-strength-72),
+        var(--neoverse-effect-choice-filled-top) var(--neoverse-effect-strength-64),
         transparent
       ),
       color-mix(
         in srgb,
-        var(--neoverse-effect-choice-filled-tint) var(--neoverse-effect-strength-72),
+        var(--neoverse-effect-choice-filled-tint) var(--neoverse-effect-strength-64),
         transparent
       )
     );
@@ -421,12 +398,6 @@
       );
     --neoverse-effect-choice-filled-shadow-dark:
       var(--neoverse-shadow-control),
-      inset 0 0 0 var(--neoverse-border-width-thin)
-      color-mix(
-        in srgb,
-        var(--neoverse-color-accent-primary) var(--neoverse-effect-strength-24),
-        transparent
-      ),
       inset 0 var(--neoverse-border-width-thin) 0
       color-mix(
         in srgb,
@@ -436,24 +407,7 @@
     --neoverse-effect-choice-filled-shadow: var(--neoverse-effect-choice-filled-shadow-light);
     --neoverse-effect-command-edge-field-light: var(--neoverse-material-refraction-gradient-subtle);
     --neoverse-effect-command-edge-field-dark: var(--neoverse-material-refraction-gradient-subtle);
-    --neoverse-effect-button-edge-field:
-      radial-gradient(
-        110% 200% at 0% 0%,
-        rgb(128 128 128 / var(--neoverse-effect-strength-64)),
-        transparent 75%
-      ),
-      radial-gradient(
-        110% 200% at 100% 100%,
-        rgb(128 128 128 / var(--neoverse-effect-strength-54)),
-        transparent 75%
-      ),
-      linear-gradient(
-        90deg,
-        rgb(128 128 128 / var(--neoverse-effect-strength-14)),
-        transparent 25%,
-        transparent 75%,
-        rgb(128 128 128 / var(--neoverse-effect-strength-17))
-      );
+    --neoverse-effect-button-edge-field: var(--neoverse-material-edge-rim-coverage);
     --neoverse-effect-command-edge-carrier-light: color-mix(
       in srgb,
       var(--neoverse-color-border-interactive) var(--neoverse-effect-strength-14),
@@ -552,7 +506,7 @@
     --neoverse-effect-choice-selected-press-wash: var(
       --neoverse-effect-choice-selected-press-wash-light
     );
-    --neoverse-effect-choice-selected-border: var(--neoverse-effect-choice-selected-border-light);
+    --neoverse-effect-choice-selected-border: var(--neoverse-color-transparent);
     --neoverse-effect-choice-selected-shadow: var(--neoverse-effect-choice-selected-shadow-light);
     --neoverse-effect-choice-selected-inset-shadow: var(
       --neoverse-effect-choice-selected-inset-shadow-light

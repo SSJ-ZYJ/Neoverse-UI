@@ -3,6 +3,7 @@ import {
   installFocusModality,
   trapModalTabKey,
 } from './anchored-overlay/focus-modality.js';
+import { observeOverlayExit, pendingOverlayExit } from './anchored-overlay/overlay-exit.js';
 import { ownsDocumentModalKeyboard } from './document-modal.js';
 
 interface DrawerState {
@@ -52,6 +53,8 @@ export function createDrawerController(dialog: HTMLDialogElement): DrawerControl
         closing = true;
         dialog.close();
         closing = false;
+        // The host keeps the drawer visible after the dialog relinquishes focus.
+        if (state && dialog.parentElement) observeOverlayExit(dialog.parentElement);
       }
       restoreFocus();
     } else {
@@ -64,6 +67,7 @@ export function createDrawerController(dialog: HTMLDialogElement): DrawerControl
     if (!state?.open || dialog.open) return;
     if (state.backdrop) {
       if (!dialog.isConnected) return;
+      if (dialog.parentElement) pendingOverlayExit(dialog.parentElement)?.();
       focusReturn = document.activeElement as HTMLElement | null;
       openedAsModal = true;
       dialog.show();

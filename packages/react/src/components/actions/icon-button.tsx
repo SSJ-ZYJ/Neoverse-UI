@@ -8,6 +8,7 @@ import type {
   Ref,
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { useUiPresence } from '../motion/presence.js';
 import type { ActionSize } from './action-size.js';
 import { type ButtonVariant, buttonVariantClasses } from './button-variants.js';
 import { loadingIndicatorClass } from './loading-indicator.js';
@@ -78,30 +79,31 @@ export function UiIconButton(props: UiIconButtonProps) {
     className,
   );
   const ariaBusy = loading ? true : rest['aria-busy'];
-  const icon = loading ? (
-    <svg
-      className={`${loadingIndicatorClass} nv-appear`}
-      data-neoverse-motion="pop"
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle
-        cx="8"
-        cy="8"
-        r="6"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeDasharray="28 10"
-      />
-    </svg>
-  ) : (
-    children
-  );
+  const spinner = useUiPresence(loading);
   const content = (
     <span className="ui-icon-button__content" aria-hidden="true">
-      {icon}
+      {spinner.mounted && (
+        <span
+          ref={spinner.ref}
+          className={`ui-icon-button__spinner ${spinner.leaving ? 'nv-vanish' : 'nv-appear'}`}
+          data-neoverse-motion="pop"
+        >
+          <svg className={loadingIndicatorClass} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle
+              cx="8"
+              cy="8"
+              r="6"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeDasharray="28 10"
+            />
+          </svg>
+        </span>
+      )}
+      <span className="ui-icon-button__glyph" aria-hidden={loading || undefined}>
+        {children}
+      </span>
     </span>
   );
 
@@ -122,6 +124,7 @@ export function UiIconButton(props: UiIconButtonProps) {
     return (
       <a
         {...anchorProps}
+        data-neoverse-size-motion=""
         ref={ref as Ref<HTMLAnchorElement>}
         href={isDisabled ? undefined : href}
         aria-label={label}

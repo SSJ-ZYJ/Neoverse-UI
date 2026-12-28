@@ -23,8 +23,10 @@
  * the box height mid-animation.
  */
 
+import { cssTimeToMilliseconds } from '../foundation/css-time.js';
 import { motionRoles } from '../foundation/motion-tokens.js';
 import { prefersReducedMotion } from '../foundation/reduced-motion.js';
+import { clipLayoutLabels, measureLayoutLabels } from './layout-label.js';
 
 /** One box's rendered width, sampled before a layout-changing update. */
 export interface LayoutWidthSample {
@@ -49,60 +51,8 @@ export interface LayoutWidthAnimation {
 
 const defaultTolerance = 0.5;
 
-/**
- * Read a CSS time token. Unitless values only count when they are zero, so a
- * missing or malformed token resolves to `0` and the caller skips the motion.
- */
-function readTime(value: string): number {
-  const trimmed = value.trim();
-  const amount = Number.parseFloat(trimmed);
-  if (!Number.isFinite(amount) || amount < 0) return 0;
-  if (trimmed.endsWith('ms')) return amount;
-  if (trimmed.endsWith('s')) return amount * 1000;
-  return 0;
-}
-
 function computedStyleOf(element: Element): CSSStyleDeclaration | undefined {
   return typeof getComputedStyle === 'function' ? getComputedStyle(element) : undefined;
-}
-
-/**
- * Keep longer replacement copy on one line while its box grows.
- *
- * The animation starts at the old, narrower width even though the content has
- * already been replaced. Without this lock the new copy wraps inside the box,
- * raising its height and shoving the surrounding layout until the width catches
- * up — the visible "wrap then unwrap" hitch on a narrow-to-wide language switch.
- * Clipping reveals the copy as the box opens instead of painting it outside the
- * border. Only expanding boxes need the lock; it is released when the run ends
- * or is canceled, so the consumer's own inline styles are never overwritten.
- */
-function lockDescendantEllipsis(element: Element): (() => void) | undefined {
-  if (typeof element.querySelectorAll !== 'function') return undefined;
-  const clippedDescendants: Array<{
-    style: CSSStyleDeclaration;
-    textOverflow: string;
-    priority: string;
-  }> = [];
-  for (const child of element.querySelectorAll<HTMLElement>(
-    '.ui-navigation-item__label, .ui-select__value',
-  )) {
-    const childStyle = child.style;
-    if (typeof childStyle?.setProperty !== 'function') continue;
-    clippedDescendants.push({
-      style: childStyle,
-      textOverflow: childStyle.getPropertyValue('text-overflow'),
-      priority: childStyle.getPropertyPriority('text-overflow'),
-    });
-    childStyle.setProperty('text-overflow', 'clip');
-  }
-  if (clippedDescendants.length === 0) return undefined;
-  return () => {
-    for (const entry of clippedDescendants) {
-      if (entry.textOverflow === '') entry.style.removeProperty('text-overflow');
-      else entry.style.setProperty('text-overflow', entry.textOverflow, entry.priority);
-    }
-  };
 }
 
 function lockContentWrapping(element: Element): (() => void) | undefined {
@@ -120,7 +70,6 @@ function lockContentWrapping(element: Element): (() => void) | undefined {
   style.setProperty('overflow', 'clip');
   style.setProperty('flex-wrap', 'nowrap');
   style.setProperty('text-overflow', 'clip');
-  const restoreDescendants = lockDescendantEllipsis(element);
 
   return () => {
     if (whiteSpace === '') style.removeProperty('white-space');
@@ -131,7 +80,6 @@ function lockContentWrapping(element: Element): (() => void) | undefined {
     else style.setProperty('flex-wrap', flexWrap, flexWrapPriority);
     if (textOverflow === '') style.removeProperty('text-overflow');
     else style.setProperty('text-overflow', textOverflow, textOverflowPriority);
-    restoreDescendants?.();
   };
 }
 
@@ -178,60 +126,38 @@ export function animateLayoutWidths(
 ): LayoutWidthAnimation {
   if (samples.length === 0 || prefersReducedMotion()) return idle();
   const tolerance = options.tolerance ?? defaultTolerance;
-  const targets: {
-    element: Element;
-    from: string;
-    to: string;
-    duration: number;
-    easing: string;
-  }[] = [];
-  for (const { element, width } of samples) {
-    const style = computedStyleOf(element);
-    if (style === undefined) continue;
-    targets.push({
-      element,
-      from: width,
-      to: style.width,
-      duration: readTime(style.getPropertyValue(motionRoles.spatial.duration)),
-      easing: style.getPropertyValue(motionRoles.spatial.easing).trim(),
-    });
-  }
-
-  const pending: {
-    element: Element;
-    from: string;
-    to: string;
-    duration: number;
-    easing: string;
-    expanding: boolean;
-    restore: (() => void) | undefined;
-  }[] = [];
-  for (const { element, from, to, duration, easing } of targets) {
+  const pending = [];
+  for (const { element, width: from } of samples) {
     if (typeof element.animate !== 'function') continue;
+    const style = computedStyleOf(element);
+    if (!style) continue;
+    const to = style.width;
     const delta = Number.parseFloat(to) - Number.parseFloat(from);
     if (!Number.isFinite(delta) || Math.abs(delta) < tolerance) continue;
-    if (duration <= 0) continue;
-    pending.push({ element, from, to, duration, easing, expanding: delta > 0, restore: undefined });
+    const duration = cssTimeToMilliseconds(style.getPropertyValue(motionRoles.spatial.duration));
+    if (!Number.isFinite(duration) || duration <= 0) continue;
+    pending.push({
+      element,
+      from,
+      to,
+      duration,
+      easing: style.getPropertyValue(motionRoles.spatial.easing).trim(),
+      expanding: delta > 0,
+      viewports: measureLayoutLabels(element),
+    });
   }
 
   if (pending.length === 0) return idle();
 
-  // Lock wrapping on expanding boxes so replacement copy never wraps mid-flight;
-  // shrinking boxes keep their wrapping intact and only suppress ellipsis flashes.
-  for (const target of pending) {
-    target.restore = target.expanding
-      ? lockContentWrapping(target.element)
-      : lockDescendantEllipsis(target.element);
-  }
-
   const animations: Animation[] = [];
   const releases: Array<(() => void) | undefined> = [];
-  for (const { element, from, to, duration, easing, restore } of pending) {
-    const animation = element.animate([{ width: from }, { width: to }], {
-      duration,
-      fill: 'both',
-      ...(easing === '' ? {} : { easing }),
-    });
+  for (const { element, from, to, duration, easing, expanding, viewports } of pending) {
+    const timing: KeyframeAnimationOptions = { duration, fill: 'both' };
+    if (easing) timing.easing = easing;
+    const labels = clipLayoutLabels(viewports, timing);
+    // Plain copy has no inner clipping boundary. Keep it on one line as its box grows.
+    const restore = expanding && !labels.length ? lockContentWrapping(element) : undefined;
+    const animation = element.animate([{ width: from }, { width: to }], timing);
     const index = animations.length;
     animations.push(animation);
     /* Release the fill so the box returns to automatic sizing; the final frame
@@ -240,6 +166,7 @@ export function animateLayoutWidths(
       if (releases[index] === undefined) return;
       releases[index] = undefined;
       restore?.();
+      for (const label of labels) label.cancel();
       animation.cancel();
     };
     releases[index] = release;

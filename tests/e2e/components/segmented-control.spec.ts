@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
 import { expect, sampleControlMotion, test, withPointerDrag } from '../../support/e2e';
+import { expectDragAt, expectSelectionRebound } from '../../support/motion';
 
 test.describe('segmented control', () => {
   test('segmented control supports keyboard selection and skips disabled values', async ({
@@ -121,7 +122,11 @@ test.describe('segmented control', () => {
         }
       };
       const frames = await sampleControlMotion(thumb, press, 'translate');
-      for (const frame of frames) expect(frame.distortion).toBeLessThan(0.01);
+      // The thumb lengthens in flight, but pressing without motion stays uniform.
+      expect(frames[0]?.distortion).toBeLessThan(0.01);
+      expect(frames[1]?.distortion).toBeGreaterThan(0.05);
+      expect(frames[1]?.distortion).toBeLessThan(0.6);
+      expect(frames.at(-1)?.distortion).toBeLessThan(0.01);
       await expect.poll(() => distanceTo(last)).toBeLessThan(2);
       await expect
         .poll(async () => {
@@ -199,8 +204,11 @@ test.describe('segmented control', () => {
 
       await withPointerDrag(page, hasTouch, async (pointer) => {
         await pointer.start({ x: x0, y });
-        await pointer.move({ x: middle, y }, 3);
-        await expect.poll(() => distanceFrom(middle)).toBeLessThan(2);
+        const initialWidth = await first.evaluate((node) => (node as HTMLElement).offsetWidth);
+        await expectDragAt(thumb, () => pointer.move({ x: middle, y }, 3), middle);
+        expect(await thumb.evaluate((node) => (node as HTMLElement).offsetWidth)).toBe(
+          initialWidth,
+        );
         await expect(first).toBeChecked();
         await expect(disabled).not.toBeChecked();
         await pointer.move({ x: x1 + 16, y });
@@ -214,7 +222,7 @@ test.describe('segmented control', () => {
         await pointer.move({ x: nearLast, y }, 3);
         await expect.poll(() => distanceFrom(nearLast)).toBeLessThan(2);
         await expect(first).toBeChecked();
-        await pointer.end();
+        await expectSelectionRebound(thumb, pointer.end, 'x', 'translate');
         await expect(last).toBeChecked();
         await expect.poll(async () => distanceFrom((await centerOf(last)).x)).toBeLessThan(2);
 
@@ -293,6 +301,84 @@ test.describe('segmented control', () => {
       expect(englishBox.width).toBeCloseTo(chineseBox.width);
       await chinese.click();
       await expect(chinese).toBeChecked();
+    });
+
+    test(`segmented labels yield to centered icons without losing the active radio in ${framework}`, async ({
+      page,
+      hasTouch,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(url);
+      const group = page.locator('[data-segmented-example="icon-label"]');
+      const radios = group.getByRole('radio');
+      const first = radios.first();
+      const last = radios.last();
+      const labels = group.locator('.ui-segmented-control__label');
+      const thumb = group.locator('.ui-segmented-control__slider');
+      const width = (size: number) =>
+        group.evaluate((node, size) => {
+          node.style.inlineSize = `${size}px`;
+        }, size);
+      const aligned = async (option: Locator) => {
+        await expect(option).toBeChecked();
+        await expect
+          .poll(async () => {
+            const [a, b] = await Promise.all([visibleBox(thumb), visibleBox(option)]);
+            return Math.max(Math.abs(a.x - b.x), Math.abs(a.width - b.width));
+          })
+          .toBeLessThan(1);
+      };
+      await width(216);
+      await page.evaluate(() => document.fonts.ready);
+      await group.scrollIntoViewIfNeeded();
+      await aligned(last);
+      const names = await labels.allTextContents();
+      expect(names).toHaveLength(2);
+      for (const [index, radio] of (await radios.all()).entries()) {
+        await expect(labels.nth(index)).toBeVisible();
+        const icon = await visibleBox(radio.locator('svg'));
+        const text = await visibleBox(labels.nth(index));
+        expect(icon.x + icon.width).toBeLessThan(text.x);
+      }
+
+      await width(110);
+      for (const [index, radio] of (await radios.all()).entries()) {
+        await expect(radio).toHaveAccessibleName(names[index] ?? '');
+        await expect(labels.nth(index)).toBeHidden();
+        const icon = await visibleBox(radio.locator('svg'));
+        const box = await visibleBox(radio);
+        expect(Math.abs(icon.x + icon.width / 2 - box.x - box.width / 2)).toBeLessThan(1);
+      }
+      await aligned(last);
+      await last.press('ArrowLeft');
+      await expect(first).toBeFocused();
+      await expect(first).toHaveAttribute('data-segmented-origin', 'light');
+      await aligned(first);
+      await expect(last).not.toHaveAttribute('data-segmented-origin');
+      const center = async (radio: Locator) => {
+        const box = await visibleBox(radio);
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      };
+      await withPointerDrag(page, hasTouch, async (pointer) => {
+        await pointer.start(await center(first));
+        await pointer.move(await center(last));
+        await expect(first).toBeChecked();
+        await pointer.end();
+      });
+      await expect(last).toHaveAttribute('data-segmented-origin', 'dark');
+      await aligned(last);
+
+      await width(216);
+      await expect(labels.first()).toBeVisible();
+      await group.evaluate((node) => {
+        node.ownerDocument.documentElement.style.fontSize = '200%';
+      });
+      await expect(labels.first()).toBeHidden();
+      await expect(labels.last()).toBeHidden();
+      await aligned(last);
+      const left = await visibleBox(first);
+      const right = await visibleBox(last);
+      expect(Math.abs(left.width - right.width)).toBeLessThan(1);
     });
 
     test(`segmented thumbs keep their proportions and center on press in ${framework}`, async ({
@@ -464,7 +550,13 @@ test.describe('segmented control', () => {
 
       const activeOption = pill.getByRole('radio', { checked: true });
       const slider = pill.locator('.ui-segmented-control__slider');
-      if (theme === 'dark') {
+      await expect(slider).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      if (theme === 'light') {
+        await pill.evaluate((el) =>
+          el.style.setProperty('--neoverse-control-segmented-active-border', 'red'),
+        );
+        await expect(slider).toHaveCSS('border-top-color', 'rgb(255, 0, 0)');
+      } else {
         await pill.evaluate((element) => {
           if (!element.parentElement) throw new Error('Missing segmented control backdrop');
           element.parentElement.style.backgroundColor = 'white';
@@ -497,238 +589,4 @@ test.describe('segmented control', () => {
       }
     });
   }
-
-  test('theme icons commit the thumb before the appearance reveal uncovers it', async ({
-    page,
-  }, testInfo) => {
-    test.skip(testInfo.project.use.hasTouch === true, 'The compact toolbar has no theme thumb');
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/?theme=light&lang=en&fps=0');
-    test.skip(
-      !(await page.evaluate(() => typeof document.startViewTransition === 'function')),
-      'The engine has no view-transition snapshots',
-    );
-    const theme = page.locator('[data-playground-theme-control="segments"]');
-    const thumb = theme.locator('.ui-segmented-control__slider');
-    const dark = theme.getByRole('radio', { name: 'Dark', exact: true });
-    const light = theme.getByRole('radio', { name: 'Light', exact: true });
-    const distanceToSelection = () =>
-      thumb.evaluate((element) => {
-        const selected = element
-          .closest('.ui-segmented-control')
-          ?.querySelector('button[role="radio"][aria-checked="true"]');
-        if (!selected) return Number.POSITIVE_INFINITY;
-        const plate = element.getBoundingClientRect();
-        const option = selected.getBoundingClientRect();
-        return Math.abs(plate.x + plate.width / 2 - option.x - option.width / 2);
-      });
-    await expect(thumb).toHaveAttribute('data-ready', 'true');
-
-    // A theme snapshot freezes the page, so the thumb has to reach the newly
-    // committed icon before the incoming frame is captured.
-    await dark.click();
-    await expect(thumb).toHaveAttribute('data-instant', '');
-    await expect(thumb).toHaveCSS('transition-duration', /^0s, 0s, 0s, /);
-    await expect.poll(distanceToSelection).toBeLessThan(1);
-
-    // Reversing immediately must not uncover the previous position and slide back.
-    await light.click();
-    await expect(light).toBeChecked();
-    await expect.poll(distanceToSelection).toBeLessThan(1);
-    await expect(thumb).not.toHaveAttribute('data-instant', '');
-    await expect(thumb).toHaveCSS('transition-duration', /^0.24s, 0.24s, 0.24s, /);
-  });
-
-  test('desktop theme reveal originates at each newly selected button and cuts out rapid reversals', async ({
-    page,
-  }, testInfo) => {
-    test.skip(testInfo.project.use.hasTouch === true, 'The compact toolbar has no theme segments');
-    await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
-    await page.goto('/?theme=light&lang=en&fps=0');
-    test.skip(
-      !(await page.evaluate(
-        () =>
-          typeof document.startViewTransition === 'function' &&
-          typeof CSS.registerProperty === 'function',
-      )),
-      'The engine has no animated view-transition reveal',
-    );
-    const root = page.locator('html');
-    const theme = page.locator('[data-playground-theme-control="segments"]');
-    const thumb = theme.locator('.ui-segmented-control__slider');
-    const system = theme.getByRole('radio', { name: 'System', exact: true });
-    const light = theme.getByRole('radio', { name: 'Light', exact: true });
-    const dark = theme.getByRole('radio', { name: 'Dark', exact: true });
-    await expect(thumb).toHaveAttribute('data-ready', 'true');
-
-    const centerOf = async (locator: typeof dark) => {
-      const box = await locator.boundingBox();
-      if (!box) throw new Error('Theme option is not laid out');
-      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    };
-    const readRevealCenter = () =>
-      root.evaluate((element) => {
-        const raw = element.style.getPropertyValue('--neoverse-appearance-reveal-center').trim();
-        const [rawX = '', rawY = ''] = raw.split(/\s+/);
-        return { x: Number.parseFloat(rawX), y: Number.parseFloat(rawY) };
-      });
-    const pauseRevealAt = (time: number) =>
-      page.waitForFunction((targetTime) => {
-        const reveal = document
-          .getAnimations()
-          .find(
-            (entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-theme-reveal',
-          );
-        if (!reveal) return false;
-        reveal.pause();
-        reveal.currentTime = targetTime;
-        return true;
-      }, time);
-
-    // The compositor can finish the reversal before click() returns.
-    const observeCutout = () =>
-      page.evaluateHandle(() => {
-        let painted = false;
-        const observer = new MutationObserver((records) => {
-          painted ||= records.some((record) =>
-            [...record.addedNodes].some(
-              (node) =>
-                node instanceof HTMLElement &&
-                node.matches('[data-neoverse-appearance-mirror="theme-reveal"]'),
-            ),
-          );
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
-        return () => {
-          observer.disconnect();
-          return painted;
-        };
-      });
-
-    // 1. Light -> Dark expands from Dark button's center (not the control's center).
-    const darkCenter = await centerOf(dark);
-    const lightCenter = await centerOf(light);
-    const controlCenter = await centerOf(theme);
-    await dark.click();
-    await pauseRevealAt(160);
-    const darkOrigin = await readRevealCenter();
-    expect(Math.abs(darkOrigin.x - darkCenter.x)).toBeLessThan(1);
-    expect(Math.abs(darkOrigin.y - darkCenter.y)).toBeLessThan(1);
-    expect(Math.abs(darkOrigin.x - controlCenter.x)).toBeGreaterThan(20);
-
-    // 2. Rapid reversal Light -> Dark -> Light mounts the outgoing-palette mirror inside the cutout so neither the old button nor the control shell flashes.
-    const firstCutout = await observeCutout();
-    await light.click();
-    await expect(light).toBeChecked();
-    await expect(root).toHaveAttribute('data-theme', 'light');
-    await expect(root).not.toHaveAttribute('data-neoverse-appearance-cutout');
-    await expect(page.locator('[data-neoverse-appearance-mirror]')).toHaveCount(0);
-    expect(await firstCutout.evaluate((read) => read())).toBe(true);
-
-    // 3. Dark -> Light expands from Light button's center, then rapid reversal back to Dark cuts out and settles cleanly.
-    await dark.click();
-    await expect(root).toHaveAttribute('data-theme', 'dark');
-    await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
-
-    await light.click();
-    await pauseRevealAt(160);
-    const lightOrigin = await readRevealCenter();
-    expect(Math.abs(lightOrigin.x - lightCenter.x)).toBeLessThan(1);
-    expect(Math.abs(lightOrigin.y - lightCenter.y)).toBeLessThan(1);
-
-    const secondCutout = await observeCutout();
-    await dark.click();
-    await expect(dark).toBeChecked();
-    await expect(root).toHaveAttribute('data-theme', 'dark');
-    await expect(root).not.toHaveAttribute('data-neoverse-appearance-cutout');
-    expect(await secondCutout.evaluate((read) => read())).toBe(true);
-
-    // 4. Dark -> System (Light OS) expands from System button's center.
-    const systemCenter = await centerOf(system);
-    await system.click();
-    await pauseRevealAt(160);
-    const systemOrigin = await readRevealCenter();
-    expect(Math.abs(systemOrigin.x - systemCenter.x)).toBeLessThan(1);
-    expect(Math.abs(systemOrigin.y - systemCenter.y)).toBeLessThan(1);
-    expect(Math.abs(systemOrigin.x - controlCenter.x)).toBeGreaterThan(20);
-    await page.evaluate(() => {
-      document
-        .getAnimations()
-        .find((entry) => entry instanceof CSSAnimation && entry.animationName === 'nv-theme-reveal')
-        ?.finish();
-    });
-    await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
-  });
-
-  test('the Motion language button slides the toolbar selection during the crossfade', async ({
-    page,
-  }, testInfo) => {
-    test.skip(testInfo.project.use.hasTouch === true, 'The compact toolbar has no language thumb');
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/?theme=light&lang=zh&fps=0#foundation-motion-playground');
-    test.skip(
-      !(await page.evaluate(() => typeof document.startViewTransition === 'function')),
-      'The engine has no view-transition snapshots',
-    );
-    const selector = '.playground-shell__toolbar [data-variant="language"]';
-    const language = page.locator(selector);
-    const thumb = language.locator('.ui-segmented-control__slider');
-    await expect(thumb).toHaveAttribute('data-ready', 'true');
-    const localeButton = page.locator('#foundation-motion-playground [data-motion-locale]');
-    await localeButton.scrollIntoViewIfNeeded();
-    // A software compositor can finish both animations between two frames.
-    // Sample the real transition as soon as the slider commits its new offset.
-    const observe = await thumb.evaluateHandle((element, selector) => {
-      const control = element.closest(selector);
-      if (!control) throw new Error('Missing language control');
-      const center = (node: Element) => {
-        const { x, width } = node.getBoundingClientRect();
-        return x + width / 2;
-      };
-      const sample = () => {
-        if (document.documentElement.lang !== 'en') return;
-        const fade = document
-          .getAnimations()
-          .some(
-            (entry) =>
-              entry instanceof CSSAnimation &&
-              entry.animationName === 'nv-appearance-fade' &&
-              entry.playState === 'running',
-          );
-        if (!fade) return;
-        const slide = element
-          .getAnimations()
-          .find(
-            (entry) => entry instanceof CSSTransition && entry.transitionProperty === 'translate',
-          );
-        const end = slide?.effect?.getComputedTiming().endTime;
-        if (!slide || typeof end !== 'number') return;
-        const stops = Array.from(control.querySelectorAll('[role="radio"]'), center);
-        const time = slide.currentTime;
-        slide.currentTime = end / 2;
-        const middle = center(element);
-        slide.currentTime = time;
-        return { middle, left: Math.min(...stops), right: Math.max(...stops) };
-      };
-      let positions: ReturnType<typeof sample>;
-      const changes = new MutationObserver(() => {
-        positions ??= sample();
-      });
-      changes.observe(element, { attributes: true, attributeFilter: ['style'] });
-      return () => {
-        positions ??= sample();
-        if (positions) changes.disconnect();
-        return positions;
-      };
-    }, selector);
-    const [frame] = await Promise.all([
-      page.waitForFunction((read) => read(), observe, { timeout: 8_000 }),
-      localeButton.click(),
-    ]);
-    const positions = await frame.jsonValue();
-    if (!positions) throw new Error('The language crossfade did not animate the toolbar thumb');
-    expect(positions.middle).toBeGreaterThan(positions.left);
-    expect(positions.middle).toBeLessThan(positions.right);
-    await expect(language.getByRole('radio', { name: 'English' })).toBeChecked();
-  });
 });

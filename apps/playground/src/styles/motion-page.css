@@ -3,16 +3,7 @@
   align-items: stretch;
   border-radius: var(--neoverse-radius-card);
   overflow: hidden;
-  box-shadow: var(--neoverse-material-glass-elevated-shadow);
   --neoverse-page-transition-radius: var(--neoverse-radius-card);
-}
-
-[data-neoverse-material='solid'] .playground-page-transition-stage {
-  box-shadow: var(--neoverse-material-solid-raised-shadow);
-}
-
-[data-neoverse-material='frosted'] .playground-page-transition-stage {
-  box-shadow: var(--neoverse-material-frosted-panel-shadow);
 }
 
 .playground-page-card {

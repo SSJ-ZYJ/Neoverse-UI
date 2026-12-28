@@ -10,6 +10,7 @@ import {
   useRef,
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { InputEditor } from '../motion/input-editor.js';
 import type { FormControlValidation } from './form-control.js';
 
 export type OTPInputMode = 'numeric' | 'alphanumeric';
@@ -175,36 +176,41 @@ export function UiOTPInput({
               {separator}
             </span>
           ) : null}
-          <input
-            ref={(element) => {
-              cells.current[index] = element;
-            }}
-            data-neoverse-size-motion=""
-            className={mergeClassNames('ui-input ui-otp__input', getSurfaceClass('auto', 'field'))}
-            type="text"
-            inputMode={mode === 'numeric' ? 'numeric' : 'text'}
-            pattern={mode === 'numeric' ? '[0-9]*' : undefined}
-            maxLength={1}
-            autoComplete={index === 0 ? 'one-time-code' : 'off'}
-            autoCapitalize="off"
-            spellCheck={false}
-            value={digit}
-            disabled={disabled}
-            readOnly={readOnly}
-            aria-label={`${accessibleLabel} ${digitLabel} ${index + 1}`}
-            aria-invalid={validation === 'error' || undefined}
-            onChange={(event) => handleInput(index, event)}
-            onPaste={(event) => handlePaste(index, event)}
-            onKeyDown={(event) => handleKeyDown(index, event)}
-            onFocus={(event) => event.currentTarget.select()}
-            onPointerDown={(event) => {
-              markPointerModality(event.currentTarget.ownerDocument);
-              event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
-            }}
-            onBlur={(event) => {
-              delete event.currentTarget.dataset.neoverseFocusOrigin;
-            }}
-          />
+          <InputEditor centered>
+            <input
+              ref={(element) => {
+                cells.current[index] = element;
+              }}
+              data-neoverse-size-motion=""
+              className={mergeClassNames(
+                'ui-input ui-otp__input',
+                getSurfaceClass('auto', 'field'),
+              )}
+              type="text"
+              inputMode={mode === 'numeric' ? 'numeric' : 'text'}
+              pattern={mode === 'numeric' ? '[0-9]*' : undefined}
+              maxLength={1}
+              autoComplete={index === 0 ? 'one-time-code' : 'off'}
+              autoCapitalize="off"
+              spellCheck={false}
+              value={digit}
+              disabled={disabled}
+              readOnly={readOnly}
+              aria-label={`${accessibleLabel} ${digitLabel} ${index + 1}`}
+              aria-invalid={validation === 'error' || undefined}
+              onChange={(event) => handleInput(index, event)}
+              onPaste={(event) => handlePaste(index, event)}
+              onKeyDown={(event) => handleKeyDown(index, event)}
+              onFocus={(event) => event.currentTarget.select()}
+              onPointerDown={(event) => {
+                markPointerModality(event.currentTarget.ownerDocument);
+                event.currentTarget.dataset.neoverseFocusOrigin = 'pointer';
+              }}
+              onBlur={(event) => {
+                delete event.currentTarget.dataset.neoverseFocusOrigin;
+              }}
+            />
+          </InputEditor>
         </Fragment>
       ))}
       {name ? <input type="hidden" name={name} value={digits.join('')} /> : null}

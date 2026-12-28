@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/glass-runtime/README.md -->
-<!-- Source-SHA256: 73d9b2a50e855e2a82a9b1b5d4a08f9557b7e6fc26422d3e5644c112fdfbe2c6 -->
+<!-- Source-SHA256: feae331d286112fb7152712f68bf151a851ffec4afcc31692d39d86828a6ec95 -->
 
 Neoverse-UI 的共享、可选、方向性极光玻璃（Aurora Glass）边缘增强。极光玻璃是唯一的共享玻璃材质；Light / 轻薄、Standard / 标准与 Immersive / 厚实层级共享同一名称。展示标签从 `@neoverse-ui/tokens` 的 `glassMaterial` 获取；详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。包与渲染器标识保持稳定。
 
@@ -11,11 +11,13 @@ Neoverse-UI 的共享、可选、方向性极光玻璃（Aurora Glass）边缘�
 
 不透明度、裁剪与浮层遮挡仍然生效。Light 对左上与右下做适度聚焦；深色按钮保留其聚焦高光。减少透明度会禁用渲染器。CSS 回退使用仅含 alpha 的渐变遮罩与背景亮度。历史 `native` 后端仍是显式 API 选项，但不得把全表面 SVG 位移设为默认，也不得用它进行[修复守则](../../docs/zh-CN/architecture/material-standards.md#glass-修复守则)所述的 Glass 修复。
 
-WebGL 渲染器还识别共享的 Input、Textarea、Select、选择控件与 Disclosure 类，以及 `UiTable`、正文表格与正文 details。它在同一画布上绘制表格外框与可见的内部单元格边框，而 CSS 保留表格唯一的背景滤镜。最后一行的局部下侧高光只走 CSS 边缘路径，避免渲染器外框被第二条薄荷色线重复。表单面板使用[浮层规范](../../docs/zh-CN/architecture/overlay-contract.md)所述的共享 CSS 边缘场。可选的历史 `native` 后端不会把位移滤镜扩展到这些隐式控件、折叠内容与表格表面。弹出层或模态框内的原生文本输入、折叠内容与表格网格保留既有内嵌样式，因为共享画布无法触达它们。
+WebGL 渲染器还识别共享的 Input、Textarea、Select、选择控件与 Disclosure 类，以及 `UiTable`、正文表格与正文 details。渲染器只绘制整张表的外缘，不再在滚动时逐格测量、监听和绘制。行分隔和整表唯一的背景滤镜由 CSS 负责。使用 CSS 边缘时，由表格自身绘制外缘，不在末行叠加高光。表单面板使用[浮层规范](../../docs/zh-CN/architecture/overlay-contract.md)所述的共享 CSS 边缘场。可选的历史 `native` 后端不会把位移滤镜扩展到这些隐式控件、折叠内容与表格表面。弹出层或模态框内的原生文本输入、折叠内容与表格保留既有内嵌样式，因为共享画布无法触达它们。
 
 在滚动容器上设置 `data-neoverse-glass-edge-pass="css"`，可让边缘随内容滚动，而不关闭其他区域的渲染器。标记作用于容器自身和所有 DOM 后代，包括组件内部的表面。请使用配套版本的 `@neoverse-ui/tailwind` 绘制这些边缘。
 
 固定尺寸、单行且仅包含文本的读数可使用 `data-neoverse-static-readout` 标记。文本节点替换不唤醒边缘渲染，结构和属性变化仍会被跟踪。仅当文本无法影响周边几何位置或遮挡关系时使用该标记。
+
+如果区域内只有渲染器跟踪的表面和显式遮挡物能覆盖玻璃边缘，可从 `@neoverse-ui/glass-runtime` 导入 `surfaceOcclusionProps`，在容器上使用 Vue 的 `v-bind="surfaceOcclusionProps"` 或 React 的 `{...surfaceOcclusionProps}`。表面不重叠时会跳过命中测试，重叠时仍按原方式探测边缘。普通内容也可能遮住边缘时，请勿使用此绑定。
 
 动画跟踪会重绘移动的边缘与遮挡物。仅改变背景位置与纯绘制属性的动效仍留在 CSS；非 Glass、非遮挡物后代上的纯视觉动效（transform、opacity、filter）以及 `::view-transition` 遮罩不会空转边缘重绘。会改变布局的 CSS/WAAPI 动画（包括会推挤相邻 Glass 控件的非 Glass 兄弟元素、`details::details-content` 展开以及 `neoverse-motion-start` 事件）会在整份文档范围内被跟踪，并且活跃动效会绕过被动的 60 fps 滚动与视口缩放帧率上限，使边缘紧贴每一次屏幕刷新。元素 `ResizeObserver` 回调会在绘制前同步重绘，动效结束时必定补绘一帧落定帧。
 
@@ -39,9 +41,13 @@ renderer.resume();
 
 轻量路径只适用于位置与不透明度变化。暂停期间发生层叠顺序或顶层（popover/modal）变化时，仍需调用 `refresh()` 或 `resume()`。不要在表面缩放或打开浮层的过渡中使用暂停。减少透明度与 WebGL 上下文丢失在暂停期间仍会释放画布。
 
-保证位于普通 Glass 表面之上、且对指针透明的浮层，可通过 `data-neoverse-glass-occluder="topmost"` 选择启用边缘遮挡。不要把这个标记用在可能位于那些表面下方的浮层上。渲染器每次边缘绘制最多限制为六个遮挡矩形；该标记控制可见性，不采样也不折射背景像素。
+保证位于普通 Glass 表面之上、且对指针透明的浮层，可通过 `data-neoverse-glass-occluder="topmost"` 选择启用边缘遮挡。不要把这个标记用在可能位于那些表面下方的浮层上。渲染器每次边缘绘制最多限制为六个遮挡矩形；该标记控制可见性，不采样也不折射背景像素。普通的 `data-neoverse-glass-occluder` 元素也会加入矩形追踪，因此位于五个固定采样点之间的窄遮挡层也能被发现，且其位置变化会使遮挡缓存失效。
 
-每次重绘时，同一滚动区域内的边缘共享祖先裁剪测量结果。下一次重绘会重新测量裁剪边界，避免嵌套滚动时在滚动区域外绘制边缘或留住旧位置的边缘。
+通过 `@neoverse-ui/motion` 启动的原生 View Transition（`<html>` 带 `data-neoverse-view-transitioning`）会在快照截取与交叉淡化期间隐藏固定边缘画布与色度画布，CSS 层级模糊不变。渲染器监听该属性，在过渡开始与结束时以新遮挡关系重绘。
+
+若只截取正文，在文档根元素上用 `view-transition-name: none` 关闭根快照，并向 `suspend({ exclude: page })` 传入被截取的子树。画布继续绘制子树外的静止表面，从整页暂停切换过来时同样生效。整页快照与主题切换仍隐藏画布。
+
+每次重绘时，同一滚动区域内的边缘共享祖先裁剪测量结果。祖先的 `clip-path: inset(...)` 边界也会与画布裁剪区域求交。下一次重绘会重新测量裁剪边界，避免嵌套滚动或揭示过渡在裁剪区域外绘制边缘或留住旧位置的边缘。
 
 浏览器页面缩放与视口尺寸调整遵守常规的边缘重绘频率上限。最后一次尺寸变化仍会排队，重绘时使用最新的几何位置与像素比。根元素的标记值不变时，继续复用调色板缓存。
 

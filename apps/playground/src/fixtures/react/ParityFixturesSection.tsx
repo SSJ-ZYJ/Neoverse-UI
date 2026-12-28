@@ -19,6 +19,8 @@ import {
   UiTerminalTranscript,
   UiTimeline,
   UiTooltipSurface,
+  useAnchoredTooltip,
+  useDockSelection,
 } from '@neoverse-ui/react';
 import { Fragment, useState } from 'react';
 import { appCopy, type Locale, localize } from '../../content/playground-content';
@@ -30,6 +32,7 @@ import {
 import {
   type FixtureCopy,
   fixtureLanguageSegments,
+  getFixtureCopy,
   pickNext,
   type TerminalHistoryLine,
   terminalSegmentsFor,
@@ -45,13 +48,15 @@ export default function ParityFixturesSection({
   copy: FixtureCopy;
 }) {
   const [active, setActive] = useState(0);
+  const { activeTrigger, triggerProps, tooltipProps } = useAnchoredTooltip();
   const [dockDestination, setDockDestination] = useState(() => readPreviewDestination('dock'));
-  const [segment, setSegment] = useState('en');
+  const [segment, setSegment] = useState<Locale>(locale);
   const [blocked, setBlocked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [reject, setReject] = useState(false);
   const [options, setOptions] = useState(true);
   const [command, setCommand] = useState('');
+  const [busy, setBusy] = useState(false);
   const [terminalTitlebar, setTerminalTitlebar] = useState<TerminalTitlebar>('auto');
   const [terminalHostIcon, setTerminalHostIcon] = useState<TerminalSegmentIcon>('auto');
   const [terminalMaximized, setTerminalMaximized] = useState(false);
@@ -73,11 +78,23 @@ export default function ParityFixturesSection({
   const [password, setPassword] = useState(false);
   const [mounted, setMounted] = useState(true);
   const text = (en: string, zh: string) => (locale === 'zh' ? zh : en);
+  const labels = segment === locale ? copy : getFixtureCopy(segment);
+  const languageOptions = [
+    { value: 'en', label: 'EN' },
+    { value: 'blocked', label: text('Unavailable', '不可用'), disabled: true },
+    { value: 'zh', label: '中文' },
+  ];
   const dockItems = [
-    { label: copy.home, id: 'react-dock-home' },
-    { label: copy.docs, id: 'react-dock-docs' },
+    { label: labels.home, id: 'react-dock-home' },
+    { label: labels.docs, id: 'react-dock-docs' },
   ] as const;
   const dockActive = dockItems.find(({ id }) => id === dockDestination) ?? dockItems[0];
+  const { selected, navigate } = useDockSelection(dockActive.id);
+  const stackedItems = [
+    { id: 'home', label: copy.home, path: 'm4 10 8-7 8 7v10h-5v-6H9v6H4V10Z' },
+    { id: 'posts', label: text('Posts', '文章'), path: 'M6 3h9l3 3v15H6V3Zm3 6h6M9 13h6M9 17h4' },
+    { id: 'topics', label: text('Topics', '专题'), path: 'M3 6h7l2 2h9v10H3V6Z' },
+  ];
 
   return (
     <section data-react-parity-fixture className="grid min-w-0 gap-4">
@@ -100,9 +117,43 @@ export default function ParityFixturesSection({
         />
         <UiTooltipSurface data-react-adapter="UiTooltipSurface">{copy.notice}</UiTooltipSurface>
       </div>
+      <div className="flex gap-2" data-contract-tooltip>
+        <UiButton
+          {...triggerProps}
+          data-contract-tooltip-trigger="export"
+          data-hint={text('Select a file to export.', '请先选择要导出的文件。')}
+          variant="secondary"
+          aria-disabled="true"
+        >
+          {text('Export', '导出')}
+        </UiButton>
+        <UiButton
+          {...triggerProps}
+          data-contract-tooltip-trigger="publish"
+          data-hint={text('Request approval before publishing.', '请先申请发布审批。')}
+          variant="secondary"
+          aria-disabled="true"
+        >
+          {text('Publish', '发布')}
+        </UiButton>
+      </div>
+      <UiTooltipSurface {...tooltipProps}>{activeTrigger?.dataset.hint}</UiTooltipSurface>
       <UiStatCard
         data-react-adapter="UiStatCard"
-        label={copy.count}
+        label={
+          <span className="ui-section-title ui-section-title--success">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M4 6h16M4 12h16M4 18h10" />
+            </svg>
+            {copy.count}
+          </span>
+        }
         value={lines.length}
         unit={text('lines', '行')}
         trend={copy.ready}
@@ -147,7 +198,13 @@ export default function ParityFixturesSection({
           onClick={() => setActive(1)}
         />
       </UiControlSurface>
-      <UiDock aria-label={copy.dock} shape="pill" data-parity-dock>
+      <UiDock
+        aria-label={copy.dock}
+        shape="pill"
+        widthMotionKey={segment}
+        data-motion-width-stage
+        data-parity-dock
+      >
         {dockItems.map(({ label, id }) => {
           const href = previewDestinationHref('dock', id);
           return (
@@ -155,7 +212,43 @@ export default function ParityFixturesSection({
               key={id}
               href={href}
               label={label}
-              active={dockActive.id === id}
+              active={selected === id}
+              aria-current={dockActive.id === id ? 'page' : undefined}
+              onClick={(event) => {
+                if (followPreviewLink(event, href)) void navigate(id, () => setDockDestination(id));
+              }}
+            />
+          );
+        })}
+      </UiDock>
+      <UiDock
+        layout="stacked"
+        shape="pill"
+        style={{ width: 'min(22.5rem, 100vw - 2rem)' }}
+        aria-label={copy.navigation}
+        data-stacked-dock
+      >
+        {stackedItems.map(({ id, label, path }) => {
+          const href = previewDestinationHref('dock', id);
+          return (
+            <UiNavigationItem
+              key={id}
+              label={label}
+              href={href}
+              draggable={false}
+              active={(dockDestination ?? 'home') === id}
+              icon={
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                >
+                  <path d={path} />
+                </svg>
+              }
               onClick={(event) => {
                 if (followPreviewLink(event, href)) setDockDestination(id);
               }}
@@ -166,14 +259,10 @@ export default function ParityFixturesSection({
       <UiSegmentedControl
         data-react-adapter="UiSegmentedControl"
         ariaLabel={text('Language', '语言')}
-        options={[
-          { value: 'en', label: 'EN' },
-          { value: 'blocked', label: text('Unavailable', '不可用'), disabled: true },
-          { value: 'zh', label: '中文' },
-        ]}
+        options={languageOptions}
         value={segment}
         onValueChange={(value) => {
-          if (!reject) setSegment(value);
+          if (!reject && (value === 'en' || value === 'zh')) setSegment(value);
         }}
         disabled={blocked}
       />
@@ -192,6 +281,13 @@ export default function ParityFixturesSection({
         defaultValue="b"
       />
       <UiSegmentedControl
+        data-segmented-example="stretch"
+        stretch
+        ariaLabel={text('Full-width language selector', '等宽语言选择器')}
+        options={languageOptions}
+        className="justify-self-start"
+      />
+      <UiSegmentedControl
         data-segmented-example="language"
         variant="language"
         ariaLabel={localize(appCopy.language.label, locale)}
@@ -201,6 +297,9 @@ export default function ParityFixturesSection({
       <div className="flex flex-wrap gap-2">
         <UiButton data-parity-disabled onClick={() => setBlocked((value) => !value)}>
           {text('Toggle disabled', '切换禁用')}
+        </UiButton>
+        <UiButton data-terminal-busy aria-pressed={busy} onClick={() => setBusy(!busy)}>
+          {text('Wait for command', '等待命令完成')}
         </UiButton>
         <UiButton data-parity-loading onClick={() => setLoading((value) => !value)}>
           {text('Toggle loading', '切换加载')}
@@ -265,6 +364,7 @@ export default function ParityFixturesSection({
                 {line.segments ? (
                   <UiTerminalEcho
                     data-react-adapter="UiTerminalEcho"
+                    symbol=">>>"
                     text={line.text}
                     segments={line.segments}
                   />
@@ -275,7 +375,9 @@ export default function ParityFixturesSection({
             ))}
             <UiTerminalPrompt
               data-react-adapter="UiTerminalPrompt"
-              label={text('Command', '命令')}
+              label={busy ? text('Running command', '命令运行中') : text('Command', '命令')}
+              symbol=">>>"
+              busy={busy}
               value={command}
               onValueChange={setCommand}
               suggestion="help --all"
@@ -286,6 +388,8 @@ export default function ParityFixturesSection({
               onKeyDown={(event) => {
                 if (
                   event.key === 'Enter' &&
+                  !busy &&
+                  !loading &&
                   !event.nativeEvent.isComposing &&
                   !event.repeat &&
                   command.trim()
@@ -313,7 +417,6 @@ export default function ParityFixturesSection({
           // before a slow WebKit compositor commits the revealed state, letting
           // show and auto-hide collapse into one render that never exposes the rail.
           autoHideMs={1200}
-          refreshKey={lines.length}
         />
       ) : null}
     </section>

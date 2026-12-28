@@ -218,6 +218,13 @@ export const workspaceModuleCopy = {
           '紧凑模式保持同一组件契约，同时允许纯图标导航与更紧凑的尾部控件。',
         ),
       },
+      stacked: {
+        label: localized('Bottom navigation', '底部导航'),
+        hint: localized(
+          'Icons sit above their labels. Equal-width links share one moving selection plate.',
+          '图标在上，文字在下。各入口等宽，选中底板随当前项移动。',
+        ),
+      },
     },
     ariaLabel: localized('Dock navigation', 'Dock 导航'),
     languageLabel: localized('Language', '语言'),
@@ -226,6 +233,7 @@ export const workspaceModuleCopy = {
       projects: localized('Projects', '项目'),
       focus: localized('Focus', '专注'),
       activity: localized('Activity', '动态'),
+      profile: localized('Profile', '个人中心'),
     },
   },
   giscus: {

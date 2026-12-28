@@ -5,13 +5,33 @@ import {
   UiContainer,
   UiDataTable,
   UiDatePicker,
+  UiField,
   UiGrid,
   UiGridItem,
   UiScrollArea,
   UiSidebar,
   UiSplitPane,
   UiStack,
+  UiTimePicker,
 } from '../../index.js';
+
+test('time picker exposes the named time and locks the wheel trigger when read-only', () => {
+  const html = renderToStaticMarkup(
+    <UiTimePicker
+      value="08:59"
+      name="start"
+      readOnly
+      ariaLabel="Start"
+      adjustLabel="Adjust start"
+    />,
+  );
+  expect(html).toContain('value="08:59"');
+  expect(html).toContain('name="start"');
+  expect(html).toContain('aria-label="Adjust start"');
+  expect(html).toMatch(/<input[^>]*readOnly/i);
+  expect(html).toMatch(/<button[^>]*disabled/);
+  expect(html).not.toContain('role="listbox"');
+});
 
 test('app shell preserves supplied landmarks and omits unused regions in static markup', () => {
   const markup = renderToStaticMarkup(
@@ -148,6 +168,21 @@ test('data table formats page status and names the selection control from its ro
   );
   expect(html).toContain('>2 中の 2 ページ目<');
   expect(html).toContain('aria-label="Gamma (1) を選択"');
+});
+
+test('date fields label only the trigger and keep calendar and description IDs separate', () => {
+  const html = renderToStaticMarkup(
+    <UiField controlId="arrival" label="Arrival" description="Local time" message="Check date">
+      {(attrs) => <UiDatePicker {...attrs} name="arrival" readOnly />}
+    </UiField>,
+  );
+  expect(html.match(/id="arrival"/g)).toHaveLength(1);
+  const button = html.match(/<button[^>]*id="arrival"[^>]*>/)?.[0];
+  expect(button).toContain('aria-describedby="arrival-description arrival-message"');
+  expect(button).toContain('aria-disabled="true"');
+  const panelId = button?.match(/aria-controls="([^"]+)"/)?.[1];
+  expect(panelId).not.toBe('arrival');
+  expect(html).toContain(`id="${panelId}"`);
 });
 
 test('date picker renders the field and a native calendar grid', () => {

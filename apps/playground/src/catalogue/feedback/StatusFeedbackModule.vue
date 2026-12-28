@@ -6,17 +6,20 @@ import type { LabModuleProps } from '../../features/catalogue/types';
 import { toastPresentationOptions, toastPreviewCopy } from '../../features/specimens/status';
 import LabSpecimenSection from '../../features/stage/LabSpecimenSection.vue';
 import QaPreviewMatrix from '../../features/stage/QaPreviewMatrix.vue';
+import AnchoredTooltipPreview from './AnchoredTooltipPreview.vue';
 import BadgeModule from './BadgeModule.vue';
 import SkeletonModule from './SkeletonModule.vue';
 import StatusIndicatorModule from './StatusIndicatorModule.vue';
 
 const props = defineProps<LabModuleProps>();
 const toastOpen = ref(false);
+const toastSequence = ref(0);
 const toastPresentation = ref<NonNullable<ToastProps['presentation']>>('compact');
 const toastDetails = ref(false);
 
 function showToast(presentation: NonNullable<ToastProps['presentation']>) {
   toastPresentation.value = presentation;
+  toastSequence.value += 1;
   toastDetails.value = false;
   toastOpen.value = true;
 }
@@ -58,8 +61,8 @@ const copy = {
   tooltip: {
     label: localized('TooltipSurface', '工具提示表面'),
     description: localized(
-      'TooltipSurface owns the visual plate only; positioning, trigger state, and disclosure semantics stay with the consumer.',
-      'TooltipSurface 只负责视觉表面；定位、触发状态与显示语义仍由消费端负责。',
+      'Hover or focus either action to see why it is unavailable. Press Escape to dismiss the tooltip.',
+      '将指针移到操作上或用键盘聚焦，查看不可用的原因。按 Escape 隐藏提示。',
     ),
     neutral: localized('Neutral tooltip surface', '中性工具提示表面'),
     accent: localized('Accent tooltip surface', '强调工具提示表面'),
@@ -129,6 +132,7 @@ const copy = {
           {{ localize(copy.tooltip.accent, props.locale) }}
         </UiTooltipSurface>
       </QaPreviewMatrix>
+      <AnchoredTooltipPreview :locale="props.locale" />
     </LabSpecimenSection>
     <LabSpecimenSection
       id="status-feedback-toast"
@@ -136,8 +140,8 @@ const copy = {
       :description="
         localize(
           localized(
-            'Three notification layouts share the same Aurora Glass surface.',
-            '三个通知布局复用同一套极光玻璃表面。',
+            'Repeat a notification to restart its timer, or show just one action.',
+            '重复触发通知以重新计时，或仅显示一个操作。',
           ),
           props.locale,
         )
@@ -158,15 +162,21 @@ const copy = {
       </p>
       <UiToast
         v-model:open="toastOpen"
+        :reset-key="toastSequence"
+        @action="revealToastDetails"
         :presentation="toastPresentation"
         variant="success"
         :message="
-          localize(
-            toastPresentation === 'notification'
-              ? toastPreviewCopy.notification
-              : localized('Changes saved.', '修改已保存。'),
-            props.locale,
-          )
+          !toastOpen
+            ? ''
+            : localize(
+                toastPresentation === 'notification'
+                  ? toastPreviewCopy.notification
+                  : toastPresentation === 'action-only'
+                    ? toastPreviewCopy.action
+                    : localized('Changes saved.', '修改已保存。'),
+                props.locale,
+              )
         "
         :dismiss-label="localize(localized('Dismiss notification', '关闭通知'), props.locale)"
       >

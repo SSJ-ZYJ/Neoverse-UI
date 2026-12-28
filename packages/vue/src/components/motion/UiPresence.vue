@@ -25,13 +25,17 @@ watch(
 
 watchPostEffect((onCleanup) => {
   if (!leaving.value) return;
-  const dispose = observePresenceExit(element.value, () => {
-    mounted.value = false;
-  });
+  const dispose = observePresenceExit(
+    element.value,
+    () => {
+      mounted.value = false;
+    },
+    { failsafeMs: props.failsafeMs },
+  );
   if (dispose !== undefined) onCleanup(dispose);
 });
 
-const presenceAttrs = computed(() => presence(props.variant, props.origin));
+const presenceAttrs = computed(() => presence(props.variant, props.origin, props));
 const classes = computed(() => [
   presenceAppearClassName,
   leaving.value ? presenceVanishClassName : '',

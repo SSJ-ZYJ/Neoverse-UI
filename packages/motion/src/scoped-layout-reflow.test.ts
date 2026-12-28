@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import {
+  animateAppearanceChange,
   attachScopedLayoutReflow,
+  localeGroupAttribute,
   scopedLayoutItemAttribute,
   scopedLayoutStaticAttribute,
 } from './index.js';
@@ -85,6 +87,42 @@ function createLayout() {
     },
   };
 }
+
+test('a locale group moves retained children after the render and respects static siblings', async () => {
+  const { owner, add, win, dispose } = createLayout();
+  try {
+    const document = win.document as unknown as Document;
+    Object.defineProperty(document, 'startViewTransition', { value: undefined });
+    owner.setAttribute(localeGroupAttribute, '');
+    const retained = add(20, false);
+    const fixed = add(40, false);
+    fixed.node.setAttribute(scopedLayoutStaticAttribute, '');
+    const removed = add(60, false);
+    const rendered = Promise.withResolvers<void>();
+    const result = animateAppearanceChange(
+      async () => {
+        await rendered.promise;
+        retained.move(80);
+        fixed.move(100);
+        removed.node.remove();
+      },
+      { document, kind: 'locale' },
+    );
+    expect(retained.animate).not.toHaveBeenCalled();
+    rendered.resolve();
+    retained.finish();
+    await result;
+    expect(retained.animate.mock.calls[0]?.[0]).toEqual([
+      { translate: '-60px 0px' },
+      { translate: '0px 0px' },
+    ]);
+    expect(retained.animation.cancel).toHaveBeenCalledTimes(1);
+    expect(fixed.animate).not.toHaveBeenCalled();
+    expect(removed.animate).not.toHaveBeenCalled();
+  } finally {
+    dispose();
+  }
+});
 
 describe('attachScopedLayoutReflow', () => {
   test('only translates retained opt-in children, without touching style or rewriting size', async () => {

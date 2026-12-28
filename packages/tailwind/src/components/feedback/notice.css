@@ -37,6 +37,7 @@
 
   .ui-notice__content {
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .ui-notice__action {

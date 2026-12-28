@@ -4,6 +4,9 @@ import {
   type TableProps,
   type TabsProps,
   UiAvatar,
+  UiBadge,
+  UiButton,
+  UiCard,
   UiDisclosure,
   UiStatCard,
   UiTable,
@@ -17,6 +20,7 @@ import {
   localized,
   tabsVariantOptions,
 } from '../../content/playground-content';
+import LabIcon from '../workspace/LabIcon.vue';
 import { defineSpecimen } from './lab-specimen-config';
 import { shapeLabel, sizeLabel, sizeOptions, surfaceLabel, surfaceOptions } from './shared';
 
@@ -49,8 +53,11 @@ const memberPanels = {
 } as const;
 
 /** The editable Tabs specimen */
-export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: TabValue }>()({
-  initialProps: { variant: 'standard' },
+export const tabs = defineSpecimen<
+  Pick<TabsProps, 'variant' | 'stretch'>,
+  { modelValue: TabValue }
+>()({
+  initialProps: { variant: 'standard', stretch: false },
   initialState: () => ({ modelValue: 'overview' }),
   controls: {
     props: {
@@ -59,6 +66,7 @@ export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: Tab
         label: localized('Appearance', '外观'),
         options: tabsVariantOptions,
       },
+      stretch: { kind: 'boolean', label: localized('Fill row', '铺满整行') },
     },
     state: {
       modelValue: {
@@ -73,6 +81,7 @@ export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: Tab
       UiTabs,
       {
         variant: props.variant ?? 'standard',
+        stretch: props.stretch ?? false,
         modelValue: state.modelValue,
         'onUpdate:modelValue': (value: string) => {
           const option = enabledTabs.find((entry) => entry.value === value);
@@ -80,6 +89,7 @@ export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: Tab
         },
         options: localizedTabs[locale],
         ariaLabel: localize(tabsLabel, locale),
+        class: 'flex w-full max-w-96 flex-col items-center text-center',
         'data-tabs-sample': '',
       },
       {
@@ -93,7 +103,11 @@ export const tabs = defineSpecimen<Pick<TabsProps, 'variant'>, { modelValue: Tab
               { class: 'text-body-sm font-semibold text-primary' },
               localize(panel.title, locale),
             ),
-            h('p', { class: 'text-body-sm text-secondary' }, localize(panel.detail, locale)),
+            h(
+              'p',
+              { class: 'min-h-[2lh] text-body-sm text-secondary' },
+              localize(panel.detail, locale),
+            ),
           ]);
         },
       },
@@ -111,12 +125,13 @@ const avatarPlaceholderOptions = [
 
 /** The editable Avatar specimen */
 export const avatar = defineSpecimen<AvatarProps>()({
-  initialProps: { size: 'md', shape: 'circle', placeholder: 'initials' },
+  initialProps: { size: 'md', shape: 'circle', placeholder: 'initials', src: '' },
   initialState: () => ({}),
   controls: {
     props: {
       size: { kind: 'select', label: sizeLabel, options: sizeOptions },
       shape: { kind: 'select', label: shapeLabel, options: avatarShapeOptions },
+      src: { kind: 'text', label: localized('Image URL', '图片地址') },
       placeholder: {
         kind: 'select',
         label: localized('Placeholder', '占位样式'),
@@ -133,50 +148,96 @@ export const avatar = defineSpecimen<AvatarProps>()({
     }),
 });
 
-const tableCaption = localized('Package compatibility matrix', '包兼容性矩阵');
+const tableCaption = localized('Team access', '团队成员权限');
 const tableColumns = [
-  localized('Package', '包'),
-  localized('Runtime', '运行时'),
-  localized('Status', '状态'),
+  localized('Member', '成员'),
+  localized('Team', '部门'),
+  localized('Access', '权限状态'),
+  localized('Last visit', '上次访问'),
+  localized('Action', '操作'),
 ];
 const tableRows = [
-  ['@neoverse-ui/vue', 'Vue 3.5+'],
-  ['@neoverse-ui/react', 'React 19'],
-  ['@neoverse-ui/tailwind', 'Tailwind CSS 4'],
+  ['Alex Morgan', localized('Design', '产品设计部'), '09:42'],
+  ['Lin Chen', localized('Engineering', '技术开发部'), '09:18'],
+  ['Maya Rao', localized('Operations', '运营部'), '08:56'],
+  ['Ellis Park', localized('Engineering', '技术开发部'), '08:31'],
+  ['Kim Liu', localized('Design', '产品设计部'), '08:05'],
 ] as const;
-const tableReady = localized('Ready', '可用');
+const enabledAccess = localized('Active', '已启用');
+const pausedAccess = localized('Paused', '已暂停');
+const pauseAccess = localized('Pause', '暂停');
+const resumeAccess = localized('Resume', '恢复');
 
 /** The editable Table specimen */
-export const table = defineSpecimen<TableProps>()({
-  initialProps: { striped: true, hoverable: true },
-  initialState: () => ({}),
+export const table = defineSpecimen<TableProps, { paused: string[] }>()({
+  initialProps: { striped: true, hoverable: true, stacked: false, glassNesting: 'local' },
+  initialState: () => ({ paused: ['Maya Rao'] }),
   controls: {
     props: {
       striped: { kind: 'boolean', label: localized('Striped', '斑马纹') },
       hoverable: { kind: 'boolean', label: localized('Hoverable', '悬停高亮') },
+      stacked: { kind: 'boolean', label: localized('Stack narrow rows', '窄表格逐行堆叠') },
+      glassNesting: {
+        kind: 'select',
+        label: localized('Backdrop and shadow', '背景采样与阴影'),
+        options: [
+          { value: 'local', label: localized('Standalone table', '独立表格') },
+          { value: 'inherit', label: localized('Share a card', '复用卡片表面') },
+        ],
+      },
     },
   },
-  render: ({ props, locale }) => {
+  render: ({ props, locale, state, setState }) => {
     const caption = localize(tableCaption, locale);
-    const ready = localize(tableReady, locale);
-    return h(
+    const labels = tableColumns.map((column) => localize(column, locale));
+    const grid = h(
       UiTable,
       { ...props, caption, 'aria-label': caption, 'data-data-display-table': '' },
       () => [
         h('thead', [
           h(
             'tr',
-            tableColumns.map((column) => h('th', localize(column, locale))),
+            labels.map((label) => h('th', { scope: 'col' }, label)),
           ),
         ]),
         h(
           'tbody',
-          tableRows.map(([name, runtime]) =>
-            h('tr', { key: name }, [h('td', name), h('td', runtime), h('td', ready)]),
-          ),
+          tableRows.map(([name, team, time]) => {
+            const paused = state.paused.includes(name);
+            const action = localize(paused ? resumeAccess : pauseAccess, locale);
+            return h('tr', { key: name }, [
+              h('td', { 'data-label': labels[0] }, [h('strong', name)]),
+              h('td', { 'data-label': labels[1] }, localize(team, locale)),
+              h('td', { 'data-label': labels[2] }, [
+                h(UiBadge, { variant: paused ? 'warning' : 'success', size: 'sm' }, () =>
+                  localize(paused ? pausedAccess : enabledAccess, locale),
+                ),
+              ]),
+              h('td', { 'data-label': labels[3] }, [h('time', { datetime: time }, time)]),
+              h('td', { 'data-label': labels[4], 'data-table-action': '' }, [
+                h(
+                  UiButton,
+                  {
+                    size: 'sm',
+                    variant: 'secondary',
+                    'aria-label': `${action} ${name}`,
+                    onClick: () =>
+                      setState(
+                        'paused',
+                        paused
+                          ? state.paused.filter((item) => item !== name)
+                          : [...state.paused, name],
+                      ),
+                  },
+                  () => action,
+                ),
+              ]),
+            ]);
+          }),
         ),
       ],
     );
+    return props.glassNesting === 'inherit' ? h(UiCard, { class: 'min-w-0' }, () => grid) : grid;
   },
 });
 
@@ -269,12 +330,27 @@ export const statCard = defineSpecimen<StatCardProps>()({
       surface: { kind: 'select', label: surfaceLabel, options: surfaceOptions },
     },
   },
-  render: ({ props, locale }) =>
-    h(UiStatCard, {
-      ...props,
-      label: localize(localized('Latency', '延迟'), locale),
-      value: 0,
-      unit: 'ms',
-      footnote: localize(localized('Native value, including zero', '支持原生数值，包括零'), locale),
-    }),
+  render: ({ props, locale }) => {
+    const label = localize(localized('Latency', '延迟'), locale);
+    return h(
+      UiStatCard,
+      {
+        ...props,
+        label,
+        value: 0,
+        unit: 'ms',
+        footnote: localize(
+          localized('Native value, including zero', '支持原生数值，包括零'),
+          locale,
+        ),
+      },
+      {
+        label: () =>
+          h('span', { class: 'ui-section-title ui-section-title--success' }, [
+            h(LabIcon, { name: 'activity' }),
+            label,
+          ]),
+      },
+    );
+  },
 });

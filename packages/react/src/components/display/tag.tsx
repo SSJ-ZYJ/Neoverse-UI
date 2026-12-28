@@ -1,4 +1,5 @@
-import type { HTMLAttributes, ReactNode } from 'react';
+import { observePresenceExit, presenceVanishClassName } from '@neoverse-ui/motion';
+import { type HTMLAttributes, type ReactNode, useLayoutEffect, useState } from 'react';
 import { mergeClassNames } from '../../internal.js';
 
 export type TagVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
@@ -31,11 +32,24 @@ export function UiTag({
   children,
   ...rest
 }: UiTagProps) {
+  const [leaving, setLeaving] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!leaving) return;
+    if (!removable || disabled) {
+      setLeaving(null);
+      return;
+    }
+    return observePresenceExit(leaving, () => {
+      setLeaving(null);
+      onRemove?.();
+    });
+  }, [leaving, removable, disabled, onRemove]);
+
   return (
     <span
       data-neoverse-size-motion=""
       {...rest}
-      className={mergeClassNames('ui-tag', className)}
+      className={mergeClassNames('ui-tag', leaving ? presenceVanishClassName : '', className)}
       data-variant={variant}
       data-size={size}
       data-selected={selected ? 'true' : undefined}
@@ -70,7 +84,11 @@ export function UiTag({
           title={removeLabel}
           onClick={(event) => {
             event.stopPropagation();
-            onRemove?.();
+            if (!onRemove || leaving) return;
+            const tag = event.currentTarget.parentElement;
+            // An entrance preset (including Stagger) does not own removal.
+            if (!tag || tag.hasAttribute('data-neoverse-managed-exit')) onRemove();
+            else setLeaving(tag);
           }}
         >
           <svg className="ui-tag__remove-glyph" viewBox="0 0 24 24" aria-hidden="true">

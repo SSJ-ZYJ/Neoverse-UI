@@ -3,7 +3,9 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent as ReactPointerEvent,
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -73,10 +75,10 @@ export function UiImagePreview({
     return Math.min(maxScale, Math.max(minScale, value));
   }
 
-  function reset() {
+  const reset = useCallback(() => {
     setScale(1);
     setOffset({ x: 0, y: 0 });
-  }
+  }, []);
 
   function imageFit() {
     const stage = stageRef.current;
@@ -119,6 +121,7 @@ export function UiImagePreview({
   function zoomAt(nextScale: number, clientX?: number, clientY?: number) {
     const bounded = clampScale(nextScale);
     if (bounded === scale) return;
+    handoff.settle();
     const stage = stageRef.current;
     let nextOffset = offset;
     if (stage !== null) {
@@ -151,33 +154,30 @@ export function UiImagePreview({
     return () => stage.removeEventListener('wheel', handler);
   }, [scale, offset, minScale, maxScale]);
 
-  useEffect(() => {
-    installFocusModality(dialogRef.current?.ownerDocument);
-  }, []);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    installFocusModality(dialog?.ownerDocument);
+    return () => {
+      handoff.clear();
+      if (dialog?.open) dialog.close();
+    };
+  }, [handoff]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a resolved-open change re-syncs the native dialog.
-  useEffect(() => {
+  const activeSource = resolvedOpen ? src : null;
+  const activeOrigin = resolvedOpen ? origin : null;
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     const image = imageRef.current;
     if (dialog === null || image === null) return;
-    if (resolvedOpen && !dialog.open) {
+    if (activeSource !== null) {
       pointers.current.clear();
       setDragging(false);
       setPinching(false);
       pinchDistance.current = 0;
       reset();
     }
-    return handoff.sync(dialog, image, origin, resolvedOpen);
-  }, [resolvedOpen]);
-
-  useEffect(
-    () => () => {
-      handoff.clear();
-      const dialog = dialogRef.current;
-      if (dialog?.open) dialog.close();
-    },
-    [handoff],
-  );
+    return handoff.sync(dialog, image, activeOrigin, activeSource !== null);
+  }, [handoff, activeSource, activeOrigin, reset]);
 
   function pointerDistance() {
     const [first, second] = [...pointers.current.values()];
@@ -348,6 +348,7 @@ export function UiImagePreview({
         onLostPointerCapture={onPointerUp}
       >
         <img
+          key={src}
           ref={imageRef}
           className="ui-image-preview__image"
           src={src}

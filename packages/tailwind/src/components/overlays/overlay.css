@@ -1,14 +1,26 @@
 /* Chromium can retain old backdrop tiles under a translucent modal scrim.
    Pause only the dimmed Light Glass surfaces, never the modal, a child popup,
    an unrelated application filter, or an independent Solid/Frosted scope. */
-@layer neoverse-material-mode {
-  @scope (
-    :root:not([data-neoverse-material='solid'], [data-neoverse-material='frosted']):has(
-      > body > .ui-overlay-portal > .ui-dialog[open],
-      > body > .ui-drawer__host[data-open='true'],
-      dialog:is(.ui-command, .ui-image-preview):modal
-    )
-  ) to (
+@layer neoverse-modal-backdrop {
+  /* Keep :has() off the scope boundary: a hover or text update must not
+     invalidate every potential Glass surface in the document. */
+  :root:has(
+    > body > .ui-overlay-portal > .ui-dialog[open],
+    > body > .ui-drawer__host[data-open='true'],
+    dialog:is(.ui-command, .ui-image-preview):modal
+  ) {
+    &[data-theme='light'] {
+      --nv-dimmed-backdrop: none;
+    }
+
+    @media (prefers-color-scheme: light) {
+      &:not([data-theme='light'], [data-theme='dark']) {
+        --nv-dimmed-backdrop: none;
+      }
+    }
+  }
+
+  @scope (:root:not([data-neoverse-material='solid'], [data-neoverse-material='frosted'])) to (
     .ui-overlay-portal,
     .ui-drawer__host,
     dialog:modal,
@@ -23,6 +35,7 @@
       .material-glass-elevated,
       .material-glass-immersive,
       .ui-input,
+      .ui-input-editor,
       .ui-textarea-shell,
       .ui-textarea,
       .ui-select,
@@ -32,31 +45,26 @@
       .ui-segmented-control__slider,
       .ui-tabs__indicator
     ):not(.material-frosted) {
-      :scope[data-theme='light'] & {
-        &,
-        &::before,
-        &::after {
-          -webkit-backdrop-filter: none;
-          backdrop-filter: none;
-        }
-      }
-
-      @media (prefers-color-scheme: light) {
-        :scope:not([data-theme='light'], [data-theme='dark']) & {
-          &,
-          &::before,
-          &::after {
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-          }
-        }
+      &,
+      &::before,
+      &::after {
+        -webkit-backdrop-filter: var(--nv-dimmed-backdrop, revert-layer);
+        backdrop-filter: var(--nv-dimmed-backdrop, revert-layer);
       }
     }
   }
 }
 
 @layer components {
-  /* Generated material scope values */
+  /* Keep the thumbnail fixed through a preview's return. Hide the document
+     rail immediately rather than fading it out above the scrim. */
+  html:has(.ui-dialog[open], .ui-drawer__host[data-open='true'], .ui-image-preview:modal) {
+    overflow: hidden;
+
+    .ui-scrollbar {
+      visibility: hidden;
+    }
+  }
 
   .ui-overlay-portal {
     display: contents;
@@ -65,12 +73,28 @@
   .ui-popover,
   .ui-dropdown-menu {
     position: relative;
-    display: inline-block;
+    /* Avoid a second text baseline below the trigger in a toolbar. */
+    display: inline-flex;
   }
 
-  .ui-popover__trigger,
-  .ui-dropdown-menu__trigger {
+  .ui-popover__trigger.ui-button,
+  .ui-dropdown-menu__trigger.ui-button {
+    flex-shrink: 1;
+    min-width: 0;
+    height: auto;
     list-style: none;
+  }
+
+  .ui-overlay-trigger__content {
+    min-width: 0;
+    gap: inherit;
+    overflow-wrap: anywhere;
+  }
+
+  .ui-overlay-trigger__content > span {
+    display: flex;
+    align-items: center;
+    gap: inherit;
   }
 
   .ui-popover__trigger::-webkit-details-marker,
@@ -218,6 +242,16 @@
 
 @layer utilities {
   @scope (.material-scopes) {
+    .ui-overlay-panel:not(.ui-dialog).material-recipe-glass-elevated {
+      /* A nested panel starts a fresh scrollport, even inside a scrolled menu. */
+      --neoverse-overlay-scroll-offset: none;
+
+      &::before {
+        overflow-anchor: none;
+        translate: var(--neoverse-overlay-scroll-offset);
+      }
+    }
+
     /* Panel edges travel with the panel in both the native and fallback layers. */
     .ui-overlay-panel:is(
       .material-recipe-glass-subtle,
@@ -230,25 +264,6 @@
     .ui-dialog.ui-overlay-panel {
       --neoverse-material-background: var(--neoverse-dialog-background);
       --neoverse-material-shadow: var(--neoverse-shadow-modal);
-    }
-
-    @supports (mask-composite: subtract) and
-      ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) {
-      .ui-overlay-panel:is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(.ui-button)::before {
-        display: block;
-        box-sizing: border-box;
-        padding: var(--neoverse-material-edge-refraction-width);
-        /* Subtract the inner rounded box from directional alpha coverage.
-         The mask does not paint color; the existing edge filter supplies it. */
-        mask-image: var(--neoverse-material-edge-rim-coverage), linear-gradient(black, black);
-        mask-clip: border-box, content-box;
-        mask-composite: subtract;
-        filter: none;
-      }
     }
 
     @media (prefers-reduced-transparency: reduce) {
@@ -291,6 +306,23 @@
       box-shadow:
         var(--neoverse-material-edge-highlight), var(--neoverse-material-bloom),
         var(--neoverse-material-shadow);
+
+      /* A scrollport clips ::after, so cast elevation once from the host. */
+      &::after {
+        box-shadow: none;
+      }
+
+      @supports (mask-composite: subtract) and
+        ((backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1))) and
+        (background-color: color-mix(in srgb, white 50%, transparent)) {
+        box-shadow: var(--neoverse-material-bloom), var(--neoverse-material-shadow);
+
+        @media (prefers-reduced-transparency: reduce) {
+          box-shadow:
+            var(--neoverse-material-edge-highlight), var(--neoverse-material-bloom),
+            var(--neoverse-material-shadow);
+        }
+      }
     }
   }
 }

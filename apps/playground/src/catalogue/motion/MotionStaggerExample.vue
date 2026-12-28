@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import type { PresenceFallback } from '@neoverse-ui/motion';
 import { glassMaterial } from '@neoverse-ui/tokens';
 import { presence, staggerStyle, UiBadge, UiButton, UiSurface } from '@neoverse-ui/vue';
 import { type Component, ref } from 'vue';
 import { localize, moduleCopy } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
+import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 import { MotionPreviewFrame } from './motion-preview-frame';
 
-const props = defineProps<LabModuleProps & { frame?: Component }>();
+const props = defineProps<
+  LabModuleProps & { frame?: Component; fallback?: 'full' | PresenceFallback }
+>();
 const presenceCopy = moduleCopy.motion.presence;
 const presenceSpecimens = ['Neoverse', 'Motion', 'Presence', glassMaterial.name, 'Edge to Edge'];
 const staggerOrder = ref(presenceSpecimens.map((label, index) => ({ label, seed: index })));
@@ -21,6 +25,12 @@ function shuffleStagger(): void {
 <template>
   <component :is="props.frame ?? MotionPreviewFrame">
     <template #action>
+      <LabSpecimenHeader
+        v-if="!props.frame"
+        class="flex-[1_1_16rem]"
+        :title="localize(presenceCopy.stagger, props.locale)"
+        :description="localize(presenceCopy.staggerDescription, props.locale)"
+      />
       <div class="flex flex-wrap gap-2">
         <UiButton
           data-motion-presence-replay
@@ -41,9 +51,13 @@ function shuffleStagger(): void {
       </div>
     </template>
 
-    <UiSurface surface="none" class="playground-specimen-panel">
+    <UiSurface
+      surface="none"
+      class="playground-specimen-panel min-w-0"
+      :data-neoverse-motion-fallback="props.fallback === 'full' ? undefined : props.fallback"
+    >
       <TransitionGroup
-        :key="staggerReplay"
+        :key="`${props.fallback}:${staggerReplay}`"
         appear
         name="nv"
         tag="div"

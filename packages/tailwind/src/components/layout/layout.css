@@ -5,6 +5,12 @@
     gap: var(--nv-layout-gap-base);
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.ui-layout-grid, .ui-layout-stack)[data-density] {
+      transition: gap var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing);
+    }
+  }
+
   .ui-layout-grid {
     --nv-layout-row-gap-base: var(--nv-layout-gap-base);
     --nv-layout-row-gap-sm: var(--nv-layout-gap-sm);

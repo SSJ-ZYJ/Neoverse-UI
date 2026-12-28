@@ -209,7 +209,9 @@ export function UiHoverCard({
         onFocus={openNow}
         onClick={openNow}
       >
-        {trigger}
+        <span className="ui-overlay-trigger__content" data-neoverse-size-motion-label="flow">
+          <span>{trigger}</span>
+        </span>
       </button>
 
       {portalTarget === null

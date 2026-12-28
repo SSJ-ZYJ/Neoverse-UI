@@ -53,7 +53,9 @@ export function DatePickerPeriod({
           aria-controls={controls}
           onClick={() => onPartChange('year')}
         >
-          {year}
+          <span key={year} className="nv-appear" data-neoverse-motion="fade">
+            {year}
+          </span>
         </UiButton>
         <UiButton
           size="sm"
@@ -63,7 +65,9 @@ export function DatePickerPeriod({
           aria-controls={controls}
           onClick={() => onPartChange('month')}
         >
-          {month}
+          <span key={month} className="nv-appear" data-neoverse-motion="fade">
+            {month}
+          </span>
         </UiButton>
       </div>
       <button

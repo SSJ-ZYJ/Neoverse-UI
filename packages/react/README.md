@@ -2,9 +2,35 @@
 
 [Chinese](README.zh-CN.md)
 
-React adapters for Neoverse UI, with Aurora Glass as the shared glass material. Light, Standard, and Immersive are its tiers, not separate styles. Use the [Tokens `glassMaterial` metadata](../tokens/README.md#aurora-glass) for localized display labels; `glass-*` surface identifiers remain stable. See [material standards](../../docs/architecture/material-standards.md).
+## Install in a React application
 
-The package provides the same public components as the Vue package, including navigation, forms, overlays, feedback, data presentation, layout, declarative motion, terminal composition and document scrollbars. Both adapters use the shared Tokens, Tailwind, Material, Motion and Overlay Runtime. See [framework parity](../../docs/architecture/framework-parity.md) for state bindings and validation scope.
+Use `react` and `react-dom` 19.x. The adapter provides the same [public components](../../docs/architecture/README.md#vue-components) as Vue, with [React state and event bindings](../../docs/architecture/framework-parity.md).
+
+```sh
+bun add @neoverse-ui/react
+```
+
+Import the compiled stylesheet once in `src/main.tsx` or your framework's root layout:
+
+```ts
+import '@neoverse-ui/react/index.css';
+```
+
+Import components by name in your `.tsx` files:
+
+```tsx
+import { UiCard } from '@neoverse-ui/react';
+
+export default function Settings() {
+  return <UiCard>Project settings</UiCard>;
+}
+```
+
+The stylesheet includes shared variables, motion, material styles and component utilities. If you compile your own [Tailwind CSS 4 theme](../tailwind/README.md#tailwind-css-4), omit `index.css`.
+
+Static content can render on the server. In a React Server Components application, put `'use client';` at the top of the module that owns state, hooks or event handlers.
+
+[Interactive form example](../../README.md#react) · [Theme and material](../../README.md#theme-and-material) · [Localized Glass tier names](../tokens/README.md#aurora-glass)
 
 ## Layout and motion
 
@@ -32,6 +58,8 @@ Checkbox/Switch accept native `checked/defaultChecked/onChange` plus `onCheckedC
 
 `UiInput type="number"` renders themed up/down buttons while retaining the native numeric input, keyboard arrows, and `min`/`max`/`step` constraints. `incrementLabel` and `decrementLabel` localize their accessible names (defaults: `Increase value` / `Decrease value`). Button changes trigger native input/change events and controlled `onChange` updates. With `step="any"`, buttons change the value by 1 and retain its fractional part. Disabled and readOnly inputs disable both buttons; forwarded refs still target the input.
 
+`UiTimePicker` binds a 24-hour time string with `value` and `onValueChange`. See [time entry](../../docs/architecture/form-control-contract.md#time-entry).
+
 `UiSearchBox` binds the query with `value` and `onValueChange` and accepts filter controls through `filters`. See [search composition](../../docs/architecture/form-control-contract.md#search-composition).
 
 Popover is non-modal; DropdownMenu supplies menu keyboard navigation. Both accept `open/defaultOpen/onOpenChange`, disabled state and placement, and share the Overlay Runtime with Select.
@@ -48,11 +76,15 @@ For framework routing components, use `asChild` so the router keeps ownership of
 
 `UiDock` is a reusable floating-navigation shell. Pass navigation content through `children` and optional mode/language controls through `trailing`; route data and active state remain consumer-owned. `navigationIndicator` defaults to `true`, using the same measured shared indicator as `UiControlSurface`. `shape` is `rounded` (default) or `pill`, matching the shell, navigation items and moving selection; use `UiSidebar` for vertical navigation. Use `UiNavigationItem` children to supply the active marker.
 
+For bottom navigation, set `layout="stacked"` on `UiDock` and pass the icon through the `UiNavigationItem` `icon` prop. Each link shows its icon above the label. Set the Dock width to fill a container or let it grow with the number of links. The default `inline` layout keeps the icon beside the label.
+
 ```tsx
 <UiDock aria-label="Primary navigation" trailing={<LanguageControl />}>
   {navigationItems}
 </UiDock>
 ```
+
+Use `const { selected, navigate } = useDockSelection(activeRoute)` for pending feedback. Call `navigate(id, () => router.push(path))` for ordinary clicks. Only the latest request can clear the selection override. Pass `widthMotionKey={locale}` to `UiDock` for inline label changes.
 
 ## Cards
 
@@ -111,6 +143,8 @@ import { UiNotice } from '@neoverse-ui/react';
 
 ## Presence
 
+Leaving branches become inert. Pass `failsafeMs` to `UiPresence` or `useUiPresence(open, { failsafeMs })` to bound the exit wait. `contentReveal` fades only foreground nodes marked `data-neoverse-content-reveal`. `UiEmptyState` marks its content; mark the foreground inside a card yourself.
+
 ```tsx
 import { UiPresence } from '@neoverse-ui/react';
 
@@ -121,25 +155,30 @@ import { UiPresence } from '@neoverse-ui/react';
 
 `UiPresence` retains children during the shared exit animation and unmounts when it finishes, with a token-based timeout fallback. `useUiPresence(open)` exposes `mounted`, `leaving`, and `ref` for consumer-owned markup; bind the Motion `nv-appear` / `nv-vanish` classes and preset attributes when using the hook directly. Presence hooks and interactive consumers belong in a client boundary. The presets and reduced-motion behavior are owned by `@neoverse-ui/motion`.
 
-Consumers without their own Tailwind build can import `@neoverse-ui/react/index.css`; it forwards to the compiled `@neoverse-ui/tailwind/index.css` consumer bundle, including Tokens, Motion, Material, component selectors, and the utilities required by the adapters. No package-source utility scanning is required. Static adapters support server rendering, while Presence hooks and event handlers belong in the consumer's client boundary.
-
 ## Navigation and segmented selection
 
 `UiControlSurface` groups arbitrary controls with optional `trailing` content. `UiNavigationItem` supplies accessible `label`, `icon`, `active`, `compact`, `indicatorPlacement`, and disabled link/button semantics. It supports `asChild` with a routed element, like `UiAction`.
 
 `UiSegmentedControl` uses `options` with `value`, `label`, optional `disabled` and `ariaLabel`. Bind `value/onValueChange`, or use `defaultValue` for internal state. ArrowLeft/ArrowRight wrap through enabled choices; Home/End select the endpoints. Disabled states prevent changes. A controlled parent can reject updates without changing the selected value. `shape` is one geometry contract: `pill` keeps the well, options and slider pill; `rounded` keeps a rounded-rectangle well and derives the options and slider concentrically. Never pair a rounded well with pill options/slider, a pill well with rounded options, or override only one layer's radius. A host trailing tray that carries the segmented control adopts the same shape.
 
+Set `variant="icon-label"` to show an option's icon beside its text when space permits. `onOptionSelect` receives the selected value and its button for pointer, keyboard and drag selections. Use the button as a theme reveal origin; `onValueChange` still receives just the value.
+
 ## Feedback and presentation
 
 - `UiBadge`: `variant` (neutral/info/success/warning/danger), `size` (sm/md/lg), and label children.
 - `UiStatusIndicator`: `status`, `size` (sm/md), `pulse`, `loading`, and label children.
-- `UiTooltipSurface`: `as`, `variant` (neutral/accent), and content; caller controls tooltip visibility and associations.
+- Spread `useAnchoredTooltip()`'s `triggerProps` on the trigger and `tooltipProps` on `UiTooltipSurface` while `activeTrigger` is set. See [tooltip surface](../../docs/architecture/overlay-contract.md#tooltip-surface).
 - `UiSkeleton`: `variant` (text/title/avatar/circle/rect), `effect` (shimmer/pulse/none), `width`, `height`, rectangular `radius`, and optional `lines` for typography-matched `1lh` line-box placeholders. Numeric dimensions use CSS pixels.
 - `UiStatCard`: `label`, `value`, optional `unit`, `trend`, `footnote` and `surface`; label/value/trend/footnote accept ReactNode content.
+- `UiDistribution`: supply `label` and `items` with a unique `id`, a `label`, a nonnegative `value` and an optional `tone` per item. A ring shows the total, or an empty track when all values are zero. For overlapping categories, use `variant="bars"` to compare against the largest value without adding the counts.
+- `UiProfileCard`: supply `name` and optional `src`, `subtitle`, `description` and `tone`. Use the `status` and `actions` props for status and independent controls. Choose `row` (default), `column` or `responsive` for `layout`; the last switches to a column when the `nv-layout` container reaches `lg`. Wrap an avatar in `ui-profile-avatar` with the same `data-tone` for a standalone preview.
+- `UiDetailList`: pass a `div` with a `dt` and a `dd` for each pair. Use `align="center"` for rows with controls or `variant="grid"` for automatic columns. Set `inset` for a recessed background. Add `ui-section-title` to a heading with a leading SVG, optionally with `ui-section-title--success` or `ui-section-title--neutral`.
 - `UiTimeline`: `items`, `ariaLabel`, and optional `renderItem({ item, index })`.
 - `UiStepFlow`: `items` with pending/current/complete state, `ariaLabel`, `renderItem`, and `renderStatus`.
 
 ## Terminal and scrollbars
+
+For a client-only `UiScrollbar`, inline `scrollbarCriticalCss` in the server head only when native rails are always hidden. Navigation and content growth refresh the rail without a route key.
 
 [Terminal composition](../../docs/architecture/terminal-composition.md) includes a React example. `UiTerminalSurface` accepts `titlebar` (`default | auto | macos | windows | linux`), `maximized`, `onWindowAction`, `status` and `actions` content. `UiTerminalTranscript` follows output only while the reader is at the tail, and retains a nested accessible log. `UiTerminalLine` renders escaped text or children.
 

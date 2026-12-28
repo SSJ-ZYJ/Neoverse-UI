@@ -1,7 +1,8 @@
-import { installFocusModality } from '@neoverse-ui/overlay-runtime';
+import { installCssZoomGeometry, installFocusModality } from '@neoverse-ui/overlay-runtime';
 import type { Locale } from './content/playground-content';
 import { applyThemeMode, resolveInitialThemeMode } from './runtime/theme-runtime';
 
+installCssZoomGeometry();
 installFocusModality(document);
 
 const locale: Locale =

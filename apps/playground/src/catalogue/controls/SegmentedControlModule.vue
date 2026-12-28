@@ -25,6 +25,10 @@ const segmentedOptions = computed<readonly SegmentOption[]>(() => [
   { value: 'activity', label: localize(copy.options.activity, props.locale) },
 ]);
 const themeOptions = computed(() => themeSegments(themeModes, props.locale));
+const paletteOptions = computed(() => themeSegments(['light', 'dark'], props.locale));
+function markOrigin(value: string, button: HTMLButtonElement) {
+  button.dataset.segmentedOrigin = value;
+}
 const languageOptions = computed(() => languageSegments(props.locale));
 const ariaOptions = computed<readonly SegmentOption[]>(() => [
   {
@@ -63,6 +67,10 @@ const surfaceCopy = {
     'surface="none" 允许分组父级负责 Chrome，避免重复叠加材质层。',
   ),
 } as const;
+const stretchHint = localized(
+  'Stretch divides the row equally between options.',
+  '等宽选项占满整行。',
+);
 const focusCopy = {
   label: localized('Focus', '焦点'),
   hint: localized(
@@ -91,7 +99,7 @@ const qaCopy = {
       :aria-label="localize(copy.aria.view, props.locale)"
       :options="segmentedOptions"
     />
-    <span class="text-caption text-secondary">
+    <span class="basis-full text-center text-caption text-secondary">
       {{ formatLocalized(copy.controls.selected, props.locale, { value: segmentedValue }) }}
     </span>
   </StateRow>
@@ -117,6 +125,15 @@ const qaCopy = {
       :aria-label="localize(appCopy.theme.label, props.locale)"
       :options="themeOptions"
     />
+    <UiSegmentedControl
+      data-segmented-example="icon-label"
+      variant="icon-label"
+      default-value="dark"
+      stretch
+      :aria-label="localize(appCopy.theme.example, props.locale)"
+      :options="paletteOptions"
+      @option-select="markOrigin"
+    />
   </StateRow>
   <StateRow :label="appCopy.language.label" :locale="props.locale">
     <UiSegmentedControl
@@ -126,10 +143,12 @@ const qaCopy = {
       :options="languageOptions"
     />
   </StateRow>
-  <StateRow :label="copy.states.sizes" :locale="props.locale">
+  <StateRow :label="copy.states.sizes" :hint="stretchHint" :locale="props.locale">
     <UiSegmentedControl
       :aria-label="localize(copy.controls.small, props.locale)"
+      data-segmented-example="stretch"
       size="sm"
+      stretch
       :options="segmentedOptions"
     />
   </StateRow>

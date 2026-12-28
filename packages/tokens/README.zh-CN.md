@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/tokens/README.md -->
-<!-- Source-SHA256: ea7995c34219163909a80abbe7596b7709e7998e986c8888ff6ca6f472036315 -->
+<!-- Source-SHA256: 6de1db22ee9da652f92f076a7fb5c6359518973829d3d3add9cff6467eb490e4 -->
 
 Neoverse-UI 的设计变量、CSS 变量与变量名称映射。
 
@@ -19,6 +19,7 @@ bun add @neoverse-ui/tokens
 
 TypeScript 消费项目可以从 `@neoverse-ui/tokens` 导入公开的变量名称映射。
 
+`cssVariables.components` 下的 `profileCard` 控制头像与资料卡的配色，`detailList` 控制行间距、分列尺寸与内嵌底色，`distribution` 控制环图尺寸与分类颜色。`resolveDistribution(items, variant)` 以原始计数作为环图偏移量；条形图以最大值为基准比较各项，不累加可能重叠的分类。
 ## 材质家族
 
 Neoverse-UI 提供三种地位平等且独立的材质：

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   copyFile,
   link,
@@ -13,6 +14,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { watchConsumerSync } from './consumer-signal';
 
 const exists = (path: string): Promise<boolean> =>
   stat(path).then(
@@ -22,7 +24,7 @@ const exists = (path: string): Promise<boolean> =>
 
 const uiRoot = resolve(import.meta.dir, '../..');
 const source = join(uiRoot, 'packages', 'tokens');
-const run = (consumer: string) =>
+const run = (consumer: string, ...flags: string[]) =>
   Bun.spawn(
     [
       process.execPath,
@@ -30,6 +32,7 @@ const run = (consumer: string) =>
       '--consumer',
       consumer,
       '--skip-build',
+      ...flags,
     ],
     { stdout: 'pipe', stderr: 'pipe' },
   );
@@ -66,6 +69,7 @@ test('syncs stale and nested file: copies, respects root overrides, and tolerate
       );
     }
     expect(await readFile(join(source, 'dist', 'index.js'), 'utf8')).toBe(before);
+    expect(await exists(join(consumer, 'node_modules', '.cache', 'neoverse-ui'))).toBe(false);
   } finally {
     await rm(consumer, { recursive: true, force: true });
   }
@@ -83,6 +87,102 @@ test('does not synchronize registry dependencies', async () => {
     expect(await child.exited).not.toBe(0);
     expect(error).toContain('No local Neoverse-UI file: dependencies found');
   } finally {
+    await rm(consumer, { recursive: true, force: true });
+  }
+});
+
+test('registry overrides disable both synchronization and development watchers', async () => {
+  const consumer = await mkdtemp(join(tmpdir(), 'neoverse-ui-consumer-'));
+  try {
+    await mkdir(join(consumer, 'apps', 'web'), { recursive: true });
+    await writeFile(
+      join(consumer, 'apps', 'web', 'package.json'),
+      JSON.stringify({ dependencies: { '@neoverse-ui/tokens': `file:${source}` } }),
+    );
+    await writeFile(
+      join(consumer, 'package.json'),
+      JSON.stringify({ overrides: { '@neoverse-ui/tokens': '^0.2.0' } }),
+    );
+    const stop = watchConsumerSync(consumer, () => {
+      throw new Error('Unexpected registry notification');
+    });
+    stop();
+    const child = run(consumer, '--notify');
+    const error = await new Response(child.stderr).text();
+    expect(await child.exited).not.toBe(0);
+    expect(error).toContain('No local Neoverse-UI file: dependencies found');
+    expect(await exists(join(consumer, 'node_modules'))).toBe(false);
+  } finally {
+    await rm(consumer, { recursive: true, force: true });
+  }
+});
+
+test('a server sees one complete batch after cache eviction, no replay and no updates after close', async () => {
+  const consumer = await mkdtemp(join(tmpdir(), 'neoverse-ui-signal-'));
+  const modules = join(consumer, 'node_modules');
+  const scope = join(modules, '@neoverse-ui');
+  const cache = join(modules, '.vite', 'deps');
+  const marker = join(modules, '.cache', 'neoverse-ui', 'sync.json');
+  const theme = join(uiRoot, 'packages', 'giscus-theme');
+  const tokensCss = join(scope, 'tokens', 'dist', 'tokens.css');
+  const themeCss = join(scope, 'giscus-theme', 'dist', 'giscus-light.css');
+  const events: string[][] = [];
+  let stop: (() => void) | undefined;
+  try {
+    await mkdir(join(consumer, 'apps', 'web'), { recursive: true });
+    await writeFile(join(consumer, 'package.json'), '{}');
+    await writeFile(
+      join(consumer, 'apps', 'web', 'package.json'),
+      JSON.stringify({
+        devDependencies: {
+          '@neoverse-ui/tokens': `file:${source}`,
+          '@neoverse-ui/giscus-theme': `file:${theme}`,
+        },
+      }),
+    );
+    await mkdir(join(scope, 'tokens'), { recursive: true });
+    await mkdir(join(scope, 'giscus-theme'), { recursive: true });
+    await mkdir(cache, { recursive: true });
+    await writeFile(join(cache, '@neoverse-ui_tokens.js'), '// stale prebundle');
+    const subscribe = () => {
+      const event = Promise.withResolvers<void>();
+      stop = watchConsumerSync(consumer, () => {
+        events.push([
+          readFileSync(tokensCss, 'utf8'),
+          readFileSync(themeCss, 'utf8'),
+          existsSync(cache) ? 'stale' : 'cleared',
+        ]);
+        event.resolve();
+      });
+      return event.promise;
+    };
+    const first = subscribe();
+    const changed = run(consumer, '--notify');
+    expect(await changed.exited, await new Response(changed.stderr).text()).toBe(0);
+    await first;
+    const expected = [
+      await readFile(join(source, 'dist', 'tokens.css'), 'utf8'),
+      await readFile(join(theme, 'dist', 'giscus-light.css'), 'utf8'),
+      'cleared',
+    ];
+    expect(events).toEqual([expected]);
+    const initial = await readFile(marker, 'utf8');
+    const unchanged = run(consumer, '--notify');
+    expect(await unchanged.exited, await new Response(unchanged.stderr).text()).toBe(0);
+    expect(await readFile(marker, 'utf8')).toBe(initial);
+    stop?.();
+
+    const second = subscribe();
+    // Filesystem events for the already consumed revision must not restart a new server.
+    await writeFile(marker, `${initial}\n`);
+    await writeFile(themeCss, 'stale CSS');
+    const next = run(consumer, '--notify');
+    expect(await next.exited, await new Response(next.stderr).text()).toBe(0);
+    await second;
+    expect(await readFile(marker, 'utf8')).not.toBe(initial);
+    expect(events).toEqual([expected, expected]);
+  } finally {
+    stop?.();
     await rm(consumer, { recursive: true, force: true });
   }
 });
@@ -198,9 +298,10 @@ test('clears stale Nuxt and Vite @neoverse-ui prebundle caches while keeping war
     await utimes(join(clientDeps, '_metadata.json'), future, future);
     await utimes(join(clientDeps, '@neoverse-ui_vue.js'), future, future);
 
-    const secondRun = run(consumer);
+    const secondRun = run(consumer, '--notify');
     const secondError = await new Response(secondRun.stderr).text();
     expect(await secondRun.exited, secondError).toBe(0);
+    expect(await exists(join(consumer, 'node_modules', '.cache', 'neoverse-ui'))).toBe(false);
     expect(await exists(webDeps)).toBe(false);
     expect(await exists(clientDeps)).toBe(true);
     expect(await exists(otherDeps)).toBe(true);
@@ -228,10 +329,13 @@ test('refuses to clear a Vite cache symlink escaping the consumer', async () => 
     );
     await symlink(external, join(viteClientDir, 'deps'), 'junction');
 
-    const child = run(consumer);
+    const child = run(consumer, '--notify');
     const error = await new Response(child.stderr).text();
     expect(await child.exited).not.toBe(0);
     expect(error).toContain('Vite deps cache is outside consumer node_modules');
+    expect(await exists(join(consumer, 'node_modules', '.cache', 'neoverse-ui', 'sync.json'))).toBe(
+      false,
+    );
     expect(await exists(join(external, '_metadata.json'))).toBe(true);
   } finally {
     await rm(consumer, { recursive: true, force: true });

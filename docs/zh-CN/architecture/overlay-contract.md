@@ -9,7 +9,7 @@ Status: adopted
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: a64cb96f1193be83dbe2bcb21435d35d5831a3c5581fbf12c059eaed29c7b348 -->
+<!-- Source-SHA256: 6b28ed602ac7e37a61127cfa4aaf38720dedc1aff355e1005b88a425a96909bb -->
 
 Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、DropdownMenu 与锚定的表单面板共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 
@@ -42,7 +42,7 @@ Select、Combobox、MultiSelect 与 DatePicker 在所有浏览器中都使用文
 
 SearchBox 也使用文档浮层。筛选组使用固定定位，但在 DOM 中仍位于搜索字段内，因此原生筛选控件保留表单关联和 Tab 顺序。浮层默认在整个搜索字段下方打开，宽度与搜索字段一致且不超出视口，必要时翻转到上方。
 
-文档中的固定面板不是浏览器顶层。层级变量只能在所在的层叠上下文内排序，无法把面板抬到较低祖先上下文的兄弟元素之上。此规则适用于所有文档浮层锚定面板。应避免让浮层祖先落入较低的层叠上下文；组合明确隔离层级时，应避免裁剪浮层宿主，并把宿主放在它要覆盖的兄弟元素之上。单独调高面板层级无法解决祖先层级冲突。
+文档中的固定面板不是浏览器顶层。层级变量只能在所在的层叠上下文内排序，无法把面板抬到较低祖先上下文的兄弟元素之上。此规则适用于所有文档浮层锚定面板。应避免让浮层祖先落入较低的层叠上下文；组合明确隔离层级时，应避免裁剪浮层宿主，并把宿主放在它要覆盖的兄弟元素之上。对于内联回退面板，宿主可用 `:has(.ui-overlay-panel--fallback-open)` 仅在面板打开时提升所在区块的层级。运行时不调整祖先层叠上下文的顺序。
 
 悬浮卡在所有浏览器中刻意使用文档浮层：它传送到 body，且不调用 `showPopover`，因此更高层的浮动工具栏、媒体播放器、Toast 与模态表面仍绘制在它之上。卡片仍高于普通页面内容，并通过 Portal 脱离触发器被裁剪或变换的祖先。因此，从原生模态或 Popover 内部触发的悬浮卡需要该表面自身的层级；默认文档浮层位于其下。
 
@@ -72,6 +72,10 @@ SearchBox 也使用文档浮层。筛选组使用固定定位，但在 DOM 中�
 
 带动效的原生模态对话框在关闭完成时恢复焦点。如果在退场期间按 Tab 或 Shift+Tab，对话框会立即关闭，同一次按键会按浏览器的正常焦点顺序从触发器继续导航。
 
+### 等待浮层离场
+
+页面截取前，用 `@neoverse-ui/overlay-runtime` 的 `getOverlayPhase(document)` 区分锚定浮层的打开（`open`）、离场（`exiting`）和关闭（`closed`）状态。逻辑上关闭的菜单仍可能可见。在选择回调里调用 `await waitForOverlayExit(document, { signal })`，让适配器先处理关闭，再等最后一个浮层（包括子菜单）完成离场。绘制结束返回 `closed`，保持打开或重新打开返回 `open`，可选的信号取消等待时返回 `aborted`。调用方决定是否截取，运行时不会强制关闭常驻浮层。
+
 ## 列表选项反馈
 
 Combobox（含搜索建议）、MultiSelect 和 Select 使用高亮底色与勾号标记已选项。Combobox 和 MultiSelect 使用另一层淡色来标记键盘导航的当前项，Command 命令面板也会高亮当前项。强制颜色模式下，虚拟焦点使用系统颜色的轮廓。选项反馈不改变浮层的材质、模糊或边缘。
@@ -90,13 +94,34 @@ Dialog 在遮罩上使用专用的半透明底色 `--neoverse-dialog-background`
 
 正文滚动区域延伸到面板内边距，为阴影和焦点环留出空间。标题和操作区不随正文滚动。强制颜色模式关闭滚动边缘的渐隐。
 
+为 `UiDialog` 传入本地化的 `closeLabel`，可在标题旁显示关闭按钮，按下时发出与 Escape 相同的受控关闭请求。长标题在按钮旁换行，底部操作栏仍可省略。不传 `closeLabel` 时不增加按钮。
+
+Vue 的 `portalClass` 和 React 的 `portalClassName` 把类名加到单个对话框面板与遮罩的共同父元素。例如，在 `@media (prefers-reduced-motion: no-preference)` 中为这个类设置 `--neoverse-motion-enter-duration`、`--neoverse-motion-enter-easing`、`--neoverse-motion-exit-duration` 和 `--neoverse-motion-exit-easing`。仅面板使用的位移仍写在 `class` 或 `className` 指定的类中。
+将 `motionSource` 设为 `null` 即可使用面板的进出过渡，不从触发器起动。
+
 浅色极光玻璃模式下，打开模态浮层时，遮罩下的页面组件暂停背景采样以避免残影。模态浮层和其内的弹出面板保留自己的滤镜。最后一个模态浮层关闭后，页面恢复采样。
+
+对话框即使原地淡入，也要遮住下方控件的玻璃边缘。对话框内的控件保留局部光学边缘。关闭后，页面上不再受遮挡的边缘恢复显示。
 
 删除等破坏性操作的确认按钮使用 `UiButton variant="danger"`。普通确认保留 `primary`；对话框的 `alertdialog` 角色不会自动改变按钮颜色。
 
+## 提示条
+
+每次公告都更新 `resetKey`，即使 `message` 不变，已打开的 Toast 也会重新计时，无需重新挂载。悬停和聚焦仍暂停计时，`duration` 设为零时保持打开。
+
+只有一个操作时设为 `presentation="action-only"`，用 `message` 提供按钮文字。Vue 监听 `@action`，React 传入 `onAction`，由调用方决定何时关闭。此模式没有状态图标和关闭按钮，默认不自动关闭。
+
 ## 图片预览
 
+用指针从缩略图按钮打开预览时，即使浏览器点击时未聚焦按钮，关闭预览也会把焦点还给该按钮。键盘打开时保留原有的焦点归还目标。
+
 图片往返时均等比缩放。缩略图和预览图的宽高比不同时，按缩略图边界裁切，不拉伸图片。
+
+可同时设置 `origin`、`src` 和 `open`。对话框立即接管焦点，缩略图交接等当前图片尺寸可用后再开始。关闭、切图或卸载会取消待执行的测量。原生对话框在收回结束前持续遮挡背景玻璃边缘，无需调用方添加遮挡标记。
+
+图片在整个视口内居中。工具栏和说明文字悬浮在图片上方，放大后的图片可以延伸到视口底边。在工具栏两侧拖动可平移图片，滚动滚轮可缩放图片。
+
+从预览打开到原生对话框关闭，背景页面保持原有滚动位置，图片收回到缩略图的过程中也不会滚动。
 
 `UiImagePreview` 使用原生模态对话框。传入已渲染的缩略图元素作为 `origin`，可让预览图在缩略图与浮层之间双向移动，交接时保留缩略图的裁切。遮罩和玻璃工具栏与移动中的图片分别过渡。工具栏的底色、文字和交互反馈跟随当前主题，不叠加第二层遮罩。点击图外空白可关闭预览，点击或拖拽图片不会关闭。没有可见缩略图时，保留居中的淡入淡出与轻微缩放。工具栏、键盘、滚轮与双击触发的缩放带缓动，拖拽与双指捏合则直接跟手。启用的工具栏按钮有按压反馈，点击区域大小保持不变。启用减少动态效果偏好时，取消过渡与按压缩放，保留按压底色。
 
@@ -104,11 +129,48 @@ Dialog 在遮罩上使用专用的半透明底色 `--neoverse-dialog-background`
 
 `UiCommand` 打开时聚焦搜索框。面板向下短距离滑入并淡显，关闭时沿原路返回，遮罩独立淡入淡出。选择命令、按 Escape、激活关闭按钮或遮罩都会请求关闭。按下可用的命令项或关闭按钮时，底色变化，文字、图标和点击区域保持原尺寸。启用减少动态效果偏好时，取消过渡，保留按压底色。
 
+筛选时只在已打开的面板内切换结果。输入和键盘导航立即使用最新结果，即使没有匹配项也不等待动画结束。启用减少动态效果时跳过结果过渡。
+
 默认搜索对命令的标签、说明、分组和关键词执行不区分大小写的子串匹配。`filterItem(item, query)` 可替换匹配规则。回调收到去掉首尾空白、保留大小写的非空查询；空查询显示全部命令。
 
 ## 提示表面
 
-`UiTooltipSurface` 绘制提示表面和箭头，内容立即显示，默认没有动画。调用方管理显示状态、定位、`role="tooltip"`，以及触发器通过 `aria-describedby` 建立的关联。
+将 `useAnchoredTooltip()` 与 `UiTooltipSurface` 配合使用，展示不含交互控件的提示。把 `triggerProps` 绑定到一个或多个可聚焦元素，把 `tooltipProps` 绑定到同一文档内的一个提示表面。hook 设置 `role="tooltip"`，并将提示与当前触发器关联，保留 `aria-describedby` 中已有的 ID。每个触发器仍需有自己的无障碍名称。浮层内需要链接或其他交互内容时，请使用 `UiHoverCard`。
+
+```vue
+<script setup lang="ts">
+import { UiTooltipSurface, useAnchoredTooltip } from '@neoverse-ui/vue';
+
+const { activeTrigger, triggerProps, tooltipProps } = useAnchoredTooltip();
+</script>
+
+<template>
+  <button v-bind="triggerProps" type="button" data-hint="请先选择文件" aria-disabled="true">
+    导出
+  </button>
+  <UiTooltipSurface v-bind="tooltipProps">{{ activeTrigger?.dataset.hint }}</UiTooltipSurface>
+</template>
+```
+
+```tsx
+import { UiTooltipSurface, useAnchoredTooltip } from '@neoverse-ui/react';
+
+function ExportAction() {
+  const { triggerProps, tooltipProps } = useAnchoredTooltip();
+  return (
+    <>
+      <button {...triggerProps} type="button" aria-disabled="true">导出</button>
+      <UiTooltipSurface {...tooltipProps}>请先选择文件</UiTooltipSurface>
+    </>
+  );
+}
+```
+
+`activeTrigger` 是当前触发元素或 `null`，在 Vue 中是浅层引用。指针移入或触发器聚焦时显示提示。指针移出时，如果触发器仍有焦点，提示保持可见。失焦、按 Escape 或调用 `dismiss()` 都会隐藏提示，不主动移动焦点。仅触摸移入不会显示提示。可以使用 `aria-disabled` 控件解释操作不可用的原因，原生禁用的按钮无法获得键盘焦点。
+
+提示随滚动、布局和尺寸变化重新定位，在视口和裁剪祖先的边界内换行，优先显示在触发器上方，空间不足时改在下方。若滚动容器太矮，上下均放不下提示，则允许提示在垂直方向超出容器。触发器滚出可视范围，或视口上下均无足够空间时，提示关闭。支持原生弹出层的浏览器通过手动弹出层避开裁剪。若固定定位的回退路径受到祖先变换或裁剪影响，可将表面异地挂载至文档主体（Vue 使用 `Teleport`，React 使用 `createPortal`）。
+
+`data-neoverse-overlay-side` 的值为 `top` 或 `bottom`。hook 提供 `--neoverse-tooltip-anchor-x`，表示触发器中心距提示表面左边缘的距离，单位为表面所在坐标系的 CSS 像素。`--ui-tooltip-arrow-left` 控制箭头中心。靠近边缘时，提示框会收窄箭头底边并减小圆角，保持箭头尖端对准小尺寸触发器。消费项目无需自行测量。单独使用 `UiTooltipSurface` 时，内容立即显示，箭头默认在底部居中，调用方管理定位、显示状态和无障碍关联。
 
 如需入场动效，将[共享 Motion 的 `fade` 预设](../../../packages/motion/README.zh-CN.md#presence-引擎)应用到包裹文字的子元素，例如设置 `class="nv-appear"`（React 使用 `className`）和 `data-neoverse-motion="fade"`。不要在提示表面的根节点上应用不透明度或滤镜动画，以便背景滤镜从第一帧起采样真实背景。
 
@@ -174,6 +236,10 @@ Dialog 在遮罩上使用专用的半透明底色 `--neoverse-dialog-background`
 `data-neoverse-overlay-side` 记录面板在锚点哪一侧（`top`、`bottom`、`left` 或 `right`）打开。光标菜单没有可用的共享元素几何数据时，以相反边缘作为出入场起点。所有浮层面板（`UiPopover`、`UiDropdownMenu`、`UiContextMenu`、`.ui-context-menu__submenu`、`UiSelect` 下拉框与 `UiDialog`）统一复用 `.ui-overlay-panel` 的 `body-sm` 字体排版、`material-glass-elevated` 材质与无遮挡方向性极光玻璃边缘高光，并通过 `control-feedback` 统一行内点击项的悬停反馈；模态对话框保留在 `--neoverse-layout-layer-modal`（`show()` + `.ui-dialog__backdrop` 遮罩过渡与范围化 Tab 循环）以使浏览器插件等更高层级浮层保持不被遮挡，同时支持 `size`（`sm`、`md`、`lg`）与 `role`（`dialog`、`alertdialog`）配置。
 
 带 `children` 的行会在点击、悬停或 ArrowRight 时打开子菜单，ArrowLeft 把焦点返回父行。子菜单是面板旁顶层中的第二个 `popover="manual"`，因此父行保持可见，面板保持自身宽度。适配器用 `containedElements` 注册该列，使列内指针按压不会关闭父级。两个表面一起关闭。
+
+通过 `UiContextMenu` 的 `viewportInsets` 为固定栏预留空间。可选的 `top`、`right`、`bottom` 和 `left` 为常规视口间距之外的物理方向留白，单位是 CSS 像素。主菜单与子菜单在剩余矩形内翻转、定位和滚动。
+
+在任一面板内再次右击不会打开浏览器菜单或激活菜单行。同一文档内打开另一个 `UiContextMenu` 时会请求关闭先前的菜单，不向原目标归还焦点。面板外无人接管的右键仍可打开浏览器菜单。
 
 鼠标从展开的父菜单行移入二级菜单时，父行保留与普通悬停相同的一层高亮，不再叠加展开态底色。
 

@@ -44,21 +44,14 @@
     border: 0;
     border-radius: var(--neoverse-code-block-language-tab-radius);
     color: var(--neoverse-code-block-tab-foreground);
-    background: transparent;
+    --neoverse-quiet-control-hover: var(--neoverse-code-block-tab-hover-background);
+    background-color: var(--neoverse-quiet-control-feedback);
     font-family: var(--neoverse-typography-label-font-family);
     font-size: var(--neoverse-typography-caption-size);
     font-weight: var(--neoverse-font-weight-medium);
     line-height: var(--neoverse-typography-caption-line-height);
     white-space: nowrap;
     cursor: pointer;
-    transition:
-      color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-      background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
-  }
-
-  .ui-code-block__language-tab:hover {
-    background: var(--neoverse-code-block-tab-hover-background);
   }
 
   .ui-code-block__language-tab[aria-selected='true'] {
@@ -91,6 +84,10 @@
       width var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-code-block__tab-indicator[data-instant] {
+    --neoverse-motion-spatial-duration: 0s;
   }
 
   .ui-code-block__tab-indicator[data-ready='true']
@@ -136,11 +133,6 @@
     border-radius: var(--neoverse-radius-pill);
     background: var(--neoverse-tabs-underline-marker-color);
     forced-color-adjust: none;
-  }
-
-  .ui-code-block[data-appearance='stacked'] .ui-code-block__language-tab:hover {
-    color: var(--neoverse-color-text-primary);
-    background: transparent;
   }
 
   .ui-code-block[data-appearance='stacked'] .ui-code-block__language-tab[aria-selected='true'] {
@@ -307,16 +299,14 @@
     border: 0;
     border-radius: var(--neoverse-code-block-copy-radius);
     color: var(--neoverse-code-block-copy-foreground);
-    background: transparent;
+    --neoverse-quiet-control-hover: var(--neoverse-code-block-copy-hover-background);
+    background-color: var(--neoverse-quiet-control-feedback);
     cursor: pointer;
     transition:
       color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+      box-shadow var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
-  }
-
-  .ui-code-block__copy:hover {
-    background: var(--neoverse-code-block-copy-hover-background);
   }
 
   .ui-code-block__copy:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
@@ -330,10 +320,6 @@
     box-shadow: 0 0 0 var(--neoverse-border-width-thin) var(--neoverse-code-block-copy-copied-ring);
   }
 
-  .ui-code-block__copy[data-copied]:hover {
-    background: var(--neoverse-code-block-copy-copied-background);
-  }
-
   .ui-code-block__copy-glyph {
     inline-size: var(--neoverse-icon-size-sm);
     block-size: var(--neoverse-icon-size-sm);
@@ -343,23 +329,37 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     pointer-events: none;
+    /* Only the normalized check uses this dash offset. Both marks stay
+       at their final size and can reverse mid-draw on a language change. */
+    stroke-dashoffset: 1;
+  }
+
+  .ui-code-block__copy-glyph > path {
+    stroke-dasharray: 1;
+    opacity: 0;
+  }
+
+  .ui-code-block__copy[data-copied] .ui-code-block__copy-glyph {
+    stroke-dashoffset: 0;
+  }
+
+  .ui-code-block__copy[data-copied] .ui-code-block__copy-glyph > path {
+    opacity: 1;
+  }
+
+  .ui-code-block__copy[data-copied] .ui-code-block__copy-glyph > g {
+    opacity: 0;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .ui-code-block__copy[data-copied] .ui-code-block__copy-glyph {
-      stroke-dasharray: 100%;
-      animation: ui-code-block-copy-check var(--neoverse-motion-enter-duration)
-        var(--neoverse-motion-enter-easing);
-    }
-  }
-
-  @keyframes ui-code-block-copy-check {
-    from {
-      stroke-dashoffset: 100%;
+    .ui-code-block__copy-glyph {
+      transition: stroke-dashoffset var(--neoverse-motion-state-duration)
+        var(--neoverse-motion-state-easing);
     }
 
-    to {
-      stroke-dashoffset: 0;
+    .ui-code-block__copy-glyph > :is(path, g) {
+      transition: opacity var(--neoverse-motion-feedback-duration)
+        var(--neoverse-motion-feedback-easing);
     }
   }
 
@@ -399,17 +399,13 @@
     border-block-start: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
       var(--neoverse-prose-code-block-header-border);
     color: var(--neoverse-code-block-toggle-foreground);
-    background: var(--neoverse-code-block-toggle-background);
+    --neoverse-quiet-control-rest-feedback: var(--neoverse-code-block-toggle-background);
+    --neoverse-quiet-control-hover: var(--neoverse-code-block-toggle-hover-background);
+    background-color: var(--neoverse-quiet-control-feedback);
     font-family: var(--neoverse-typography-label-font-family);
     font-size: var(--neoverse-typography-caption-size);
     line-height: var(--neoverse-typography-caption-line-height);
     cursor: pointer;
-    transition: background-color var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
-  }
-
-  .ui-code-block__toggle:hover {
-    background: var(--neoverse-code-block-toggle-hover-background);
   }
 
   .ui-code-block__toggle:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {

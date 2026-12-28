@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-1D2A648D",
+  "kind": "enhancement",
+  "target": "GlassRuntime",
+  "summary": "局部页面快照不应隐藏 suspend({ exclude }) 保留的实时玻璃边缘",
+  "expected": "协调局部快照与选择性暂停契约，只在明确保留实时区域时显示未被捕获表面的边缘，避免旧轮廓烘入快照。",
+  "acceptanceCriteria": [
+    "只截取滚动正文时，固定页头可见的边缘在过渡中保持，正文无重复轮廓；应核对合成后的画面而非只读画布像素。",
+    "从整页暂停切换到局部排除时，静止区域可在淡出结束前恢复。全页主题快照、无参数暂停、取消与恢复仍按原契约工作。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/plugins/view-transition.client.ts",
+      "framework": "vue",
+      "scenario": "第 139–149、229–240 行对正文调用 suspend({ exclude: page })，让静止页头或已归位的页头保持边缘。glass-runtime/src/types.ts 明确保留范围外表面，但 motion/src/appearance.css:36–47 在 data-neoverse-view-transitioning 期间对两张画布统一 display:none !important。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:16.719Z",
+  "updatedAt": "2026-12-27T08:16:13.353Z",
+  "resolution": "Motion and GlassRuntime preserve uncaptured chrome for suspend({ exclude }) during page-only native snapshots while retaining full capture suspension. Browser checks: tests/e2e/materials/glass-runtime.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: The route plugin excluded the page and left the header live in site-transitions.spec.ts. Compared composited suspended and retained screenshots during the native fade."
+}

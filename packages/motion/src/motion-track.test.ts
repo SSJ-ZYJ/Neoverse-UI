@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test';
 import {
   animateMotionTrack,
+  cssTimeToMilliseconds,
   resolveMotionDistance,
   resolveMotionDuration,
   resolveMotionEasing,
   sampleCubicBezier,
+  selectionReboundEasing,
 } from './index.js';
 
 type FakeGlobal = Record<string, unknown>;
@@ -28,6 +30,22 @@ function installComputedStyles(tokens: Record<string, string>, fontSize = '16px'
   return host;
 }
 
+describe('CSS durations', () => {
+  it('keeps optimized seconds and milliseconds on the same timeline', () => {
+    expect(cssTimeToMilliseconds('680ms')).toBe(680);
+    expect(cssTimeToMilliseconds(' .68s ')).toBe(680);
+    expect(cssTimeToMilliseconds('1.25s')).toBe(1250);
+    expect(cssTimeToMilliseconds('2.5ms')).toBe(2.5);
+    expect(cssTimeToMilliseconds('0ms')).toBe(0);
+  });
+
+  it('distinguishes invalid timings from a deliberate zero duration', () => {
+    for (const invalid of ['', '680', '-1ms', '1.2.3s', '2 ms', '1px', '2ms, 3s', '1e309ms']) {
+      expect(cssTimeToMilliseconds(invalid)).toBeNaN();
+    }
+  });
+});
+
 describe('motion-track helpers', () => {
   it('resolves numeric, literal, and custom-property durations', () => {
     const host = installComputedStyles({
@@ -36,6 +54,8 @@ describe('motion-track helpers', () => {
     });
 
     expect(resolveMotionDuration(180)).toBe(180);
+    expect(resolveMotionDuration('180')).toBe(180);
+    expect(resolveMotionDuration('1.2.3s')).toBe(0);
     expect(resolveMotionDuration('140ms')).toBe(140);
     expect(resolveMotionDuration('0.42s')).toBe(420);
     expect(resolveMotionDuration('--neoverse-motion-duration-standard', host)).toBe(240);
@@ -54,6 +74,51 @@ describe('motion-track helpers', () => {
     expect(sampleCubicBezier('cubic-bezier(0.34, 1.56, 0.64, 1)', 0)).toBe(0);
     expect(sampleCubicBezier('cubic-bezier(0.34, 1.56, 0.64, 1)', 1)).toBe(1);
     expect(sampleCubicBezier('cubic-bezier(0.34, 1.56, 0.64, 1)', 0.65)).toBeGreaterThan(1);
+  });
+
+  const rebound = (travel: number, clearance = 1.5, slope = 0) =>
+    selectionReboundEasing(travel, clearance, slope).slice(7, -1).split(',').map(Number);
+
+  it('accelerates from rest but carries forward motion without a second kick', () => {
+    const rest = rebound(40);
+    const moving = rebound(40, 1.5, 1.8);
+    expect(rebound(40, 1.5, -1)).toEqual(rest);
+    const quarter = (rest.length - 1) / 4;
+    expect(rest[quarter]).toBeGreaterThan(0.45);
+    expect(rest[quarter]).toBeLessThan(0.65);
+    expect(rest[quarter * 2]).toBeLessThan(1);
+    expect(moving[quarter]).toBeGreaterThan(Number(rest[quarter]) + 0.1);
+    expect(Number(rest[1]) * (rest.length - 1)).toBeLessThan(0.4);
+    expect(Number(moving[1]) * (moving.length - 1)).toBeCloseTo(1.8, 0);
+    expect(moving.at(-2)).toBeCloseTo(1, 2);
+  });
+
+  it('settles once without kicking a short snap or overshooting a long track', () => {
+    expect(Math.max(...rebound(2))).toBe(1);
+    for (const travel of [-18, 47, -240, 1200]) {
+      for (const slope of [0, 1, 20]) {
+        const distance = Math.abs(travel);
+        const points = rebound(travel, 1.5, slope);
+        let returning = false;
+        let offset = 0;
+        for (const progress of points) {
+          if (progress < offset) returning = true;
+          if (returning) {
+            expect(progress).toBeLessThanOrEqual(offset);
+            // The last part of a short snap must not kick backward.
+            expect((offset - progress) * (points.length - 1)).toBeLessThan(0.1);
+          }
+          offset = progress;
+        }
+        const peak = Math.max(...points);
+        expect(peak).toBeGreaterThan(1 + Math.min(0.015, 0.45 / distance));
+        expect(peak).toBeLessThanOrEqual(1 + Math.min(0.02, 1.2 / distance));
+        expect(offset).toBe(1);
+      }
+    }
+    for (const clearance of [0, 0.5, 1.25]) {
+      expect(Math.max(...rebound(100, clearance, 10))).toBeLessThanOrEqual(1 + clearance / 100);
+    }
   });
 
   it('resolves pixel, rem, and nested custom-property distance tokens', () => {

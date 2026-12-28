@@ -1,15 +1,21 @@
+import { cssTimeToMilliseconds } from '../foundation/css-time.js';
 import { motionRoles } from '../foundation/motion-tokens.js';
 import { hasActiveDisclosure, isDisclosureManaged } from '../presence/disclosure.js';
+import { ownsLocaleLayout } from '../transitions/locale-layout.js';
+import { clipLayoutLabels, layoutLabelSelector, measureLayoutLabels } from './layout-label.js';
+import { selectionPaint } from './selection-paint.js';
 
 /** Choose the persistent boxes and attributes that participate in layout size motion */
 export interface LayoutSizeMotionOptions {
-  /** Selector relative to the root. Defaults to `[data-neoverse-size-motion]`. */
+  /** Defaults to marked controls except wrapping and Sidebar-owned navigation items. */
   readonly targets?: string;
-  /** Attributes that can resize the targets. Defaults to `class`, `style`, and `hidden`. */
+  /** Skip matching elements and their entire subtrees, including compact labels */
+  readonly exclude?: string;
+  /** Replace the default `class`, `style`, `hidden`, and component sizing attributes */
   readonly attributes?: readonly string[];
-  /** Observe only the root attribute changes, not streaming content or descendant mutations. */
+  /** Animate only root attribute changes, tracking added and removed targets without motion */
   readonly rootAttributesOnly?: boolean;
-  /** Label selector; false skips label discovery for targets with no compact labels. */
+  /** Override the inner text viewport selector; false skips all label discovery. */
   readonly singleLineLabels?: string | false;
 }
 
@@ -18,14 +24,21 @@ interface Size {
   readonly blockSize: number;
 }
 
+const defaultTargets = '[data-neoverse-size-motion]';
+const defaultAttributes = [
+  'class',
+  'style',
+  'hidden',
+  'data-size',
+  'data-scale',
+  'data-density',
+  'data-compact',
+  'data-variant',
+  'data-surface',
+  'data-empty-state-variant',
+  'data-orientation',
+];
 const tolerance = 0.5;
-const labelFrame: Keyframe = {
-  whiteSpace: 'nowrap',
-  overflow: 'clip',
-  textOverflow: 'clip',
-  minWidth: '0px',
-};
-const labelFrames = [labelFrame, labelFrame];
 
 function readBorderBox(element: HTMLElement, css: CSSStyleDeclaration): Size {
   const width = Number.parseFloat(css.width);
@@ -57,10 +70,11 @@ function readBorderBox(element: HTMLElement, css: CSSStyleDeclaration): Size {
 export function attachLayoutSizeMotion(
   root: HTMLElement,
   {
-    targets = '[data-neoverse-size-motion]',
-    attributes = ['class', 'style', 'hidden'],
+    targets = defaultTargets,
+    exclude,
+    attributes,
     rootAttributesOnly = false,
-    singleLineLabels = '[data-neoverse-size-motion-label]',
+    singleLineLabels = layoutLabelSelector,
   }: LayoutSizeMotionOptions = {},
 ): () => void {
   const owner = root.ownerDocument.defaultView;
@@ -70,15 +84,39 @@ export function attachLayoutSizeMotion(
 
   const reduced = view.matchMedia('(prefers-reduced-motion: reduce)');
   const sizes = new Map<Element, Size | undefined>();
-  const active = new Map<Element, { size: Animation; labels: Animation[] }>();
+  const active = new Map<Element, { size: Animation; labels: Animation[]; from: Keyframe }>();
   const observer = new view.ResizeObserver((entries) => {
     for (const { target, borderBoxSize } of entries) {
       if (sizes.has(target) && !active.has(target)) sizes.set(target, borderBoxSize[0]);
     }
   });
 
-  function observe(element: Element): void {
-    if (sizes.has(element)) return;
+  function excluded(element: Element): boolean {
+    return !!exclude && element.closest(exclude) !== null;
+  }
+
+  function forget(element: Element): void {
+    if (!sizes.delete(element)) return;
+    cancel(element, false);
+    observer.unobserve(element);
+  }
+
+  function track(element: Element, changed?: Set<HTMLElement>): void {
+    // Keep these items as label owners so an outer resize cannot lock their text.
+    // Sidebar rows follow the rail's native width, including inside grouped lists.
+    if (
+      excluded(element) ||
+      (targets === defaultTargets &&
+        element.matches('.ui-navigation-item') &&
+        (element.matches('.ui-navigation-item--wrap') || element.closest('.ui-sidebar__nav')))
+    ) {
+      forget(element);
+      return;
+    }
+    if (sizes.has(element)) {
+      if (element instanceof view.HTMLElement) changed?.add(element);
+      return;
+    }
     // A newly opened panel can switch views before its first resize notification.
     const initial =
       rootAttributesOnly && element instanceof view.HTMLElement && element.offsetHeight > 0
@@ -108,19 +146,25 @@ export function attachLayoutSizeMotion(
     const previous = new Map<HTMLElement, Size>();
     for (const element of changed) {
       const size = sizes.get(element);
-      if (!size?.inlineSize || !size.blockSize) continue;
-      previous.set(
-        element,
-        active.has(element) ? readBorderBox(element, view.getComputedStyle(element)) : size,
-      );
+      if (!size?.inlineSize || !size.blockSize || ownsLocaleLayout(element)) continue;
+      const running = active.get(element);
+      if (!running) {
+        previous.set(element, size);
+        continue;
+      }
+      // An unlocked axis already reflects the new DOM, not the previous frame.
+      const live = readBorderBox(element, view.getComputedStyle(element));
+      previous.set(element, {
+        inlineSize: running.from.width === undefined ? size.inlineSize : live.inlineSize,
+        blockSize: running.from.height === undefined ? size.blockSize : live.blockSize,
+      });
     }
     if (previous.size === 0) return;
 
     for (const element of previous.keys()) cancel(element);
 
     const style = view.getComputedStyle(root);
-    const time = style.getPropertyValue(motionRoles.spatial.duration).trim();
-    const duration = Number.parseFloat(time) * (time.endsWith('ms') ? 1 : 1000);
+    const duration = cssTimeToMilliseconds(style.getPropertyValue(motionRoles.spatial.duration));
     if (!Number.isFinite(duration) || duration <= 1) return;
     const easing = style.getPropertyValue(motionRoles.spatial.easing).trim();
     const pending = [];
@@ -153,71 +197,98 @@ export function attachLayoutSizeMotion(
       }
       if (from.width === undefined && from.height === undefined) continue;
       sizes.set(element, { inlineSize: width, blockSize: height });
-      pending.push({ element, from, to });
+      const viewports = measureLayoutLabels(
+        element,
+        singleLineLabels,
+        from.width !== undefined,
+        (label) => !excluded(label) && label.closest(targets) === element,
+      );
+      pending.push({ element, from, to, viewports });
     }
     if (pending.length === 0) return;
-    const lockedLabels = new Set<Element>();
     const timing: KeyframeAnimationOptions = { duration, easing, fill: 'both' };
-    for (const { element, from, to } of pending) {
-      const labels: Animation[] = [];
-      for (const label of singleLineLabels === false
-        ? []
-        : element.querySelectorAll(singleLineLabels)) {
-        if (lockedLabels.has(label) || label.closest(targets) !== element) continue;
-        lockedLabels.add(label);
-        // Keep the live copy on one line while the label's viewport changes.
-        // Do not clip the control itself: its focus and material stay visible.
-        labels.push(label.animate(labelFrames, timing));
-      }
+    for (const { element, from, to, viewports } of pending) {
+      const labels = clipLayoutLabels(viewports, timing);
       // WAAPI owns the size while running. Intermediate frames cannot update
       // the natural-size cache, so resume observation only after releasing the fill.
       observer.unobserve(element);
       const animation = element.animate([from, to], timing);
-      active.set(element, { size: animation, labels });
-      void animation.finished.then(
-        () => {
-          if (active.get(element)?.size === animation) cancel(element);
-        },
-        () => undefined,
-      );
+      active.set(element, { size: animation, labels, from });
+      const release = () => {
+        if (active.get(element)?.size === animation) cancel(element);
+      };
+      void animation.finished.then(release, release);
     }
     if (typeof view.Event === 'function' && typeof root.dispatchEvent === 'function') {
       root.dispatchEvent(new view.Event('neoverse-motion-start', { bubbles: true }));
     }
   }
 
-  root.querySelectorAll(targets).forEach(observe);
+  function forgetRemoved(): void {
+    for (const element of sizes.keys()) {
+      if (!root.contains(element) || excluded(element)) forget(element);
+    }
+  }
+
+  // Replacing readout text cannot detach a tracked size owner.
+  function removedElement({ removedNodes }: MutationRecord): boolean {
+    for (const node of removedNodes) {
+      if (node instanceof view.Element) return true;
+    }
+    return false;
+  }
+
+  function trackMembers(records: MutationRecord[]): void {
+    for (const { addedNodes } of records) {
+      for (const node of addedNodes) {
+        if (!(node instanceof view.Element) || !root.contains(node)) continue;
+        // Custom selectors can depend on :scope or sibling relationships.
+        if (targets !== defaultTargets) {
+          for (const element of root.querySelectorAll(targets)) track(element);
+          forgetRemoved();
+          return;
+        }
+        if (node.matches(targets)) track(node);
+        for (const child of node.querySelectorAll(targets)) track(child);
+      }
+    }
+    if (records.some(removedElement)) forgetRemoved();
+  }
+
+  for (const element of root.querySelectorAll(targets)) track(element);
+  // Keep the attribute observer on the root: streamed text and descendant
+  // style changes must never interrupt a running size transition.
+  const membership = rootAttributesOnly ? new view.MutationObserver(trackMembers) : undefined;
+  membership?.observe(root, { childList: true, subtree: true });
+
   const mutations = new view.MutationObserver((records) => {
     const changed = new Set<HTMLElement>();
     if (rootAttributesOnly) {
       // Scan the group once for the whole root attribute batch.
-      for (const element of root.querySelectorAll<HTMLElement>(targets)) {
-        if (sizes.has(element)) changed.add(element);
-        else observe(element);
-      }
-      for (const element of sizes.keys()) {
-        if (root.contains(element)) continue;
-        cancel(element, false);
-        sizes.delete(element);
-        observer.unobserve(element);
-      }
+      for (const element of root.querySelectorAll(targets)) track(element, changed);
       animate(changed);
       return;
     }
     const scanned = new Set<Element>();
-    for (const { target, type, addedNodes, removedNodes } of records) {
+    for (const { target, type, attributeName, addedNodes, removedNodes } of records) {
       const element = target instanceof view.Element ? target : target.parentElement;
       if (!element || !root.contains(element)) continue;
       if (type === 'attributes' && isDisclosureManaged(element)) continue;
+      // A moving thumb follows the layout. Measuring its parent again here
+      // would restart the parent tween from an intermediate option width.
+      if (attributeName === 'style' && selectionPaint.has(element)) continue;
+      if (excluded(element)) {
+        // A class change can transfer a running group to another motion owner.
+        if (type === 'attributes' && !scanned.has(element)) {
+          scanned.add(element);
+          forget(element);
+          element.querySelectorAll(targets).forEach(forget);
+        }
+        continue;
+      }
       let candidate = element.closest(targets);
       while (candidate && root.contains(candidate)) {
-        if (!hasActiveDisclosure(candidate)) {
-          if (sizes.has(candidate)) {
-            if (candidate instanceof view.HTMLElement) changed.add(candidate);
-          } else {
-            observe(candidate);
-          }
-        }
+        if (!hasActiveDisclosure(candidate)) track(candidate, changed);
         candidate = candidate.parentElement?.closest(targets) ?? null;
       }
       if (
@@ -225,21 +296,12 @@ export function attachLayoutSizeMotion(
         (type === 'attributes' || addedNodes.length > 0 || removedNodes.length > 0)
       ) {
         scanned.add(element);
-        element.querySelectorAll<HTMLElement>(targets).forEach((child) => {
-          if (hasActiveDisclosure(child)) return;
-          if (sizes.has(child)) changed.add(child);
-          else observe(child);
+        element.querySelectorAll(targets).forEach((child) => {
+          if (!hasActiveDisclosure(child)) track(child, changed);
         });
       }
     }
-    if (records.some(({ removedNodes }) => removedNodes.length > 0)) {
-      for (const element of sizes.keys()) {
-        if (root.contains(element)) continue;
-        cancel(element, false);
-        sizes.delete(element);
-        observer.unobserve(element);
-      }
-    }
+    if (records.some(removedElement)) forgetRemoved();
     animate(changed);
   });
   mutations.observe(root, {
@@ -247,13 +309,14 @@ export function attachLayoutSizeMotion(
     childList: !rootAttributesOnly,
     characterData: !rootAttributesOnly,
     attributes: true,
-    attributeFilter: [...attributes],
+    attributeFilter: attributes ? [...attributes] : defaultAttributes,
   });
   view.addEventListener('resize', cancelAll);
   reduced.addEventListener('change', cancelAll);
 
   return () => {
     mutations.disconnect();
+    membership?.disconnect();
     observer.disconnect();
     view.removeEventListener('resize', cancelAll);
     reduced.removeEventListener('change', cancelAll);

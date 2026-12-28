@@ -63,18 +63,28 @@ const classes = computed(() => [
     :class="[classes, attrs.class]"
   >
     <Transition name="nv">
-      <span v-if="props.loading || $slots.leading" class="ui-button__leading">
-        <template v-if="props.loading">
-          <span v-if="$slots.leading" class="ui-button__leading-placeholder" aria-hidden="true">
-            <slot name="leading" />
+      <span
+        v-if="props.loading || $slots.leading"
+        v-bind="presence('pop')"
+        class="ui-button__leading"
+      >
+        <Transition name="nv">
+          <span
+            v-if="props.loading"
+            v-bind="presence('pop')"
+            class="ui-button__spinner"
+            aria-hidden="true"
+          >
+            <UiLoadingIndicator />
           </span>
-          <Transition name="nv">
-            <span v-bind="presence('pop')" class="ui-button__spinner" aria-hidden="true">
-              <UiLoadingIndicator />
-            </span>
-          </Transition>
-        </template>
-        <slot v-else name="leading" />
+        </Transition>
+        <span
+          v-if="$slots.leading"
+          class="ui-button__leading-placeholder"
+          :aria-hidden="props.loading || undefined"
+        >
+          <slot name="leading" />
+        </span>
       </span>
     </Transition>
     <span class="ui-button__content" data-neoverse-size-motion-label>

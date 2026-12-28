@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-BACEBD94",
+  "kind": "enhancement",
+  "target": "UiTable",
+  "summary": "窄容器可选逐行堆叠布局，保留表头与单元格关联",
+  "expected": "为简单表格提供可选的窄屏行布局，复用表头或显式提供的列标签，避免每个消费区重复覆盖表格内部选择器。",
+  "acceptanceCriteria": [
+    "在窄容器中，长文本和可选操作列不撑宽页面，列名可本地化，按钮仍可聚焦；视觉隐藏的表头保留可访问关联，读屏不重复播报。",
+    "列动态增减时标签与单元格不串位；恢复宽屏后仍为正常表格，不启用时保留原有横向滚动。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/admin/admin.css",
+      "framework": "vue",
+      "scenario": "后台在窄屏重排 table、tbody、tr、td，裁剪表头并用 data-label 还原列名；app/components/activity/ActivityAttendanceTable.vue 也重写表格结构的显示规则。共享 UiTable.vue 没有堆叠选项，packages/tailwind/src/components/display/table.css 默认提供横向滚动与列最小宽度。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:37:08.371Z",
+  "updatedAt": "2026-12-27T08:16:13.484Z",
+  "resolution": "UiTable stacked uses the table container width, localized cell labels and retained header associations. Horizontal scrolling remains the default. Browser checks: tests/e2e/components/table-navigation.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: ActivityAttendanceTable.vue used the public layout rather than redefining table display. activity-checkpoints.spec.ts exercised narrow rows and actions."
+}

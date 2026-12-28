@@ -1,5 +1,7 @@
+import { pendingOverlayExit } from './overlay-exit.js';
 import { isOverlayOpen } from './popover-state.js';
-import { positionAnchoredOverlay } from './positioning.js';
+import { positionAnchoredOverlay, resolveLayoutViewportSize } from './positioning.js';
+import { readTooltipBoundary } from './tooltip-layout.js';
 import type { AnchoredOverlayOptions } from './types.js';
 
 const overlayCleanup = new WeakMap<HTMLElement, () => void>();
@@ -7,6 +9,25 @@ const overlayCleanup = new WeakMap<HTMLElement, () => void>();
 export function stopOverlayTracking(overlay: HTMLElement): void {
   overlayCleanup.get(overlay)?.();
   overlayCleanup.delete(overlay);
+  if (!overlay.isConnected) pendingOverlayExit(overlay)?.();
+}
+
+/** Compensate a panel's own scroll without remeasuring its stationary trigger */
+export function overlayScrollHandler(overlay: HTMLElement, position: () => void) {
+  const sync = () => {
+    const { scrollLeft, scrollTop } = overlay;
+    // An empty CSSOM value releases the offset when the list returns to its origin.
+    overlay.style.setProperty(
+      '--neoverse-overlay-scroll-offset',
+      scrollLeft || scrollTop ? `${scrollLeft}px ${scrollTop}px` : '',
+    );
+  };
+  // Reopening a mounted list can restore a nonzero scroll position.
+  sync();
+  return (event: Event) => {
+    if (event.target === overlay) sync();
+    else position();
+  };
 }
 
 export function startOverlayTracking(options: AnchoredOverlayOptions): void {
@@ -18,7 +39,7 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
   // geometry is sampled; an element trigger also contributes its rect.
   const readGeometry = () => {
     const rect = options.trigger?.getBoundingClientRect();
-    return [
+    const geometry = [
       rect?.left ?? options.point?.x ?? 0,
       rect?.top ?? options.point?.y ?? 0,
       rect?.width ?? 0,
@@ -26,8 +47,26 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
       options.overlay.offsetWidth,
       options.overlay.offsetHeight,
     ];
+    if (options.tooltip && options.trigger) {
+      const boundary = readTooltipBoundary(options.trigger, view, resolveLayoutViewportSize(view));
+      geometry.push(boundary.left, boundary.top, boundary.right, boundary.bottom);
+    }
+    return geometry;
   };
   let previous = readGeometry();
+  const updateGeometry = () => {
+    const next = readGeometry();
+    if (next.some((value, index) => value !== previous[index])) {
+      previous = next;
+      update();
+    }
+  };
+  // Layout can change after the frame callback. Re-clamp a bounded menu
+  // before that larger box gets painted over the reserved area.
+  const size = options.contextMenu?.viewportInsets
+    ? new view.ResizeObserver(updateGeometry)
+    : undefined;
+  size?.observe(options.overlay);
   let frame = 0;
   // Scroll/resize events do not cover async content or an ancestor's layout /
   // transform changes. Sample only while open and write only on geometry changes.
@@ -38,22 +77,21 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
       !isOverlayOpen(options.overlay, options.fallbackOpenClass)
     ) {
       stopOverlayTracking(options.overlay);
+      options.tooltip?.onHidden();
       return;
     }
-    const next = readGeometry();
-    if (next.some((value, index) => value !== previous[index])) {
-      previous = next;
-      update();
-    }
+    updateGeometry();
     frame = view.requestAnimationFrame(track);
   };
   frame = view.requestAnimationFrame(track);
+  const scroll = options.tooltip ? update : overlayScrollHandler(options.overlay, update);
   view.addEventListener('resize', update);
-  view.addEventListener('scroll', update, true);
+  view.addEventListener('scroll', scroll, true);
   overlayCleanup.set(options.overlay, () => {
     view.cancelAnimationFrame(frame);
+    size?.disconnect();
     view.removeEventListener('resize', update);
-    view.removeEventListener('scroll', update, true);
+    view.removeEventListener('scroll', scroll, true);
   });
 }
 

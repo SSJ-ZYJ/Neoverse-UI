@@ -73,9 +73,37 @@
     /* Dock navigation needs a larger baseline than generic grouped controls. */
     --neoverse-dock-scale-md: 1.1;
     --neoverse-dock-scale-lg: 1.3;
+    /* At both zoom levels the thin shell border snaps to one pixel per edge
+       on a 1x display. Only the group and padding scale continuously. */
+    --neoverse-dock-inline-height-md: calc(
+      (
+        var(--neoverse-control-surface-group-height) +
+        2 *
+        var(--neoverse-control-surface-padding-block)
+      ) *
+      var(--neoverse-dock-scale-md) +
+      2 *
+      var(--neoverse-control-surface-boundary-width)
+    );
+    --neoverse-dock-inline-height-lg: calc(
+      (
+        var(--neoverse-control-surface-group-height) +
+        2 *
+        var(--neoverse-control-surface-padding-block)
+      ) *
+      var(--neoverse-dock-scale-lg) +
+      2 *
+      var(--neoverse-control-surface-boundary-width)
+    );
     --neoverse-dock-radius: var(--neoverse-radius-card);
     /* Dense navigation labels need less magnification than the shell and icons. */
     --neoverse-dock-navigation-type-factor: 0.95;
+    --neoverse-dock-stacked-item-width: var(--neoverse-space-19);
+    --neoverse-dock-stacked-min-height: var(--neoverse-space-12);
+    --neoverse-dock-stacked-icon-size: var(--neoverse-icon-size-lg);
+    --neoverse-dock-stacked-font-size: var(--neoverse-font-size-xs);
+    --neoverse-dock-stacked-gap: 0.125rem;
+    --neoverse-dock-stacked-inset: 0.3125rem;
     /* Scaling keeps labels, icons and the shell on the same ratio. */
     --neoverse-control-surface-scale-lg-type-factor: 1;
     --neoverse-control-surface-divider-color: var(--neoverse-color-border-default);

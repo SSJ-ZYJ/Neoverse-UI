@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: 2b42a104003d6af42f0fe722521a763aa923aec060ddbded19aca558fd8a66c1 -->
+<!-- Source-SHA256: 4ffd79acbbabf07fe1374e6a357b39fe1bf79b91d8a267df560113d071fbe2e9 -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -30,6 +30,12 @@ bun add @neoverse-ui/motion
 ## 锚点滚动
 
 将 `.nv-scroll-smooth` 加到实际滚动的元素上；如果滚动的是文档视口，则加到 `html` 上。滚动区域嵌套时，为每个需要移动的区域添加该类。浏览器负责锚点滚动动画，保留原生对齐位置、键盘行为和历史记录。启用减少动态效果时，锚点立即跳转。
+
+## 横向滚动与边缘回弹
+
+`attachEdgeSpringScroll(scroller, content, options?)` 返回清理函数。在原生滚动容器与 `content` 之间放置固定的包裹层，设置 `width: max-content; min-width: 100%; overflow: clip`。滚动容器使用 `scroll-behavior: auto; user-select: none`。只有内层内容移动，拉伸不扩大滚动范围。减少动效模式下保留直接拖动，取消滑行和回弹。
+
+可调整 `dragThreshold`（6 px）、`edgeResistance`（0.28）、`edgeMax`（52 px）、`inertiaFriction`（每 16 ms 保留 0.92）和 `springFrequency`（每毫秒 0.012）。通过 `onPress` 停止自动对齐，通过 `onDragStart` 关闭悬停提示。
 
 ## Presence 引擎
 
@@ -80,12 +86,12 @@ animateLayoutWidths(samples);
 - 只采样具有客户端矩形的盒子，因此隐藏断点或已脱离文档的节点不会成为动画目标。
 - 所有自然终点都在第一个动画开始前解析完成。为一个盒子做动画会改变周围网格，否则会歪曲后续盒子的终点读取。
 - 动画写成 `spatial` 角色上的 `width` 关键帧对，并在结束时释放填充，使每个盒子回到自动尺寸。
-- **变宽**的盒子在宽度追赶期间保持其替换文案在一行：内联应用 `white-space: nowrap` 与 `overflow: clip`，在运行结束或取消时移除。缺少这一锁定，新的更长文案会在仍然狭窄的盒子内换行，抬高高度并移动周围布局，直到动画结束。变窄的盒子不做处理。
+- 无论伸缩，带 `data-neoverse-size-motion-label` 的紧凑标签都保持单行，随可用宽度裁切和展开文字，不显示省略号，也不单独淡隐。只裁切标签，不裁切控件焦点环或材质。不含标记标签的普通容器在变宽时临时禁止换行并裁切溢出内容，动画完成或取消时恢复。
 - 宽度未变化（在 `tolerance` 内，默认 0.5px）的盒子保持不变。运行期间再次调用 `animateLayoutWidths` 会从已到达的帧继续，因为捕获宽度是从动画样式读取的。
 - 减少动效、缺少时长变量或没有 Web Animations API 时，解析为无动画并使用自然宽度。
 - 终点从渲染布局测量，因此消费项目必须在测量前等待字体加载完成（`document.fonts.ready`）——更新期间的字体切换会在动画开始后改变自然宽度。
 
-`captureLayoutWidths` 与 `animateLayoutWidths` 与框架无关；Vue 适配为 `@neoverse-ui/vue` 的 `useLayoutWidthMotion`。Design Lab 的「切换动效」样例（`foundation-motion-playground`）展示了语言切换下的结果。
+`captureLayoutWidths` 与 `animateLayoutWidths` 与框架无关；Vue 适配为 `@neoverse-ui/vue` 的 `useLayoutWidthMotion`。切换语言时使用[语言动效组](#外观与控件尺寸动效)，无需另设宽度监听。
 
 ## 局部布局重排
 
@@ -114,14 +120,22 @@ const handle = reconcileLayoutHandoff(root, snapshot);
 - 其余残余位置偏移以叠加 `translate3d` 做 FLIP 滑行，并在结束后释放填充，不在极光玻璃表面外引入透明度层。
 - 未发生明显变化的盒子（在 `tolerance` 内，默认 1px）、减少动效或视口缩放时，自动跳过或干净取消。
 
+`attachLayoutHandoff(root, snapshot, options?)` 取消同一根节点上一次托管的交接，并在结束时释放句柄。调用 `cancelLayoutHandoff(root)` 可中断交接。`cssTimeToMilliseconds(value)` 解析以 `ms` 或 `s` 为单位的非负时长，包括 `.68s`，无效输入返回 `NaN`。
+
 ## 选中与导航指示器
 
 Motion 拥有选中底板与导航标记的框架无关几何计算：
 
 - `attachSelectionIndicator(track, indicator, selectedSelector, options)` 在选中元素之间移动控件底板。`draggable` 与 `optionSelector` 让 Tabs 等控件跟随横向拖动，并在释放时激活最近启用选项。
 - `attachSelectionPlate(track, indicator, selectedSelector, options)` 处理跨布局封装与嵌套滚动容器的底板，将底板裁切到选中行的可见盒子，并接受 `groupSelector`、`layoutOwner` 与 `draggable`，供 Sidebar 与目录使用。
+  Sidebar 启用 `revealSelected`，在选中项、折叠状态或布局变化时，仅将当前行滚动到导航区内最近的可见边缘，不转移焦点或滚动祖先容器。将指示器传为 `null` 可在不使用移动底板时保留这一行为。
 - `attachControlSurfaceIndicator(track, indicator, { selection, onReady })` 将 ControlSurface 或 Dock 的导航标记与可选 Dock 选中底板合并在同一个 transform 中，并除以 CSS `zoom` 与祖先 `scale`，使几何保持在布局像素中。
-- `attachSegmentedControlSlider(track, options)` 移动分段滑块、预览按下选项，并在释放时落定到最近启用选项且不过冲。
+- `attachSegmentedControlSlider(track, options)` 移动分段滑块，预览按下的选项，松手时选中最近的可用项。
+
+`selectionReboundEasing(travel, clearance = 1.5, initialSlope = 0)` 返回一条平滑移动并回弹一次的 CSS 缓动曲线。前两个参数分别是到目标的有符号距离和可用边缘余量，单位为像素。拖动中松手时，第三个参数传入 `velocity * duration / travel`，速度和时长使用相同的时间单位。停住或反向后从静止开始移动，快速甩动时限制初速度。`linear()` 曲线的回弹幅度不超过移动距离的 2%、1.2 像素和指定边缘余量三者中的最小值。移动不足 4 像素时不越过目标，不足 1 像素时使用标准缓动。
+
+Dock、SegmentedControl、Tabs 和 Sidebar 的选中底板沿移动方向伸缩。行程越长，前端领先越多，随后后端跟上。拖动时底板中心直接跟随指针，停住时底板恢复原长。伸缩只作用于选中底板，不拉伸控件、文字或 Dock 指示条。
+选中底板的滑动时长比空间过渡长 10%。紧凑 Dock 的滑块以首尾链接为边界，中途反向时也不越界。
 
 `attachSelectionPlate` 与 `attachControlSurfaceIndicator` 测量视口矩形并除以累积祖先 CSS `zoom` 与 `scale`；`attachSelectionIndicator` 与 `attachSegmentedControlSlider` 使用布局偏移。可拖动辅助函数接受 `focusOnRelease` 以应用适配器的指针焦点策略，减少动效下保持直接拖动并跳过落定滑行。
 
@@ -175,20 +189,36 @@ await animateAppearanceChange(
   },
 );
 
-await animateAppearanceChange(() => renderLocale('en'), { kind: 'locale' });
+// 在控件行上一次性设置标记，也可以直接写在模板中。
+toolbar.setAttribute('data-neoverse-locale-group', '');
+await animateAppearanceChange(
+  () => {
+    document.documentElement.lang = 'en';
+    return renderLocale('en');
+  },
+  { kind: 'locale' },
+);
 
 // Mark the descendants to animate with `data-neoverse-size-motion`.
 const detach = attachLayoutSizeMotion(controlGroup);
 // Call detach() when the group unmounts.
 ```
 
-- `theme-reveal` 从触发控件中心开始羽化扩散，键盘触发也使用相同中心。`theme-fade` 保留原来的淡入淡出；缺少有效起点或无法播放遮罩动效时，也回退到淡入淡出。扩散时长与羽化宽度分别由 `--neoverse-motion-theme-reveal-duration`、`--neoverse-motion-theme-reveal-feather` 控制。
+- `theme-reveal` 从 `origin` 开始羽化扩散。传入触发控件时以控件中心为起点，适用于键盘操作。如果菜单会在切换前关闭，打开菜单时保存 `origin: { x: event.clientX, y: event.clientY }`。坐标以视口中的 CSS 像素为单位，不要叠加滚动偏移，也不必挂载临时元素。坐标来自其他文档时传入对应的 `document`。`theme-fade` 保留原来的淡入淡出；缺少有效起点或无法播放遮罩动效时，也回退到淡入淡出。扩散时长与羽化宽度分别由 `--neoverse-motion-theme-reveal-duration`、`--neoverse-motion-theme-reveal-feather` 控制。
+  在 `<html>` 上添加 `data-neoverse-system-theme-motion`，系统配色变化时，CSS 会在媒体查询通知 JavaScript 前开始过渡已注册的颜色。显式设置的 `data-theme` 或正在播放的外观快照优先。不支持 View Transition 时，两种主题预设也使用这些颜色过渡。
 - 外观动效只播放旧界面的快照，下方实时界面仍可点击。新的切换请求会打断当前动效，不排队，也不会丢失之前的 DOM 更新。
+  如果更新前后所有后代元素都没有设置 `view-transition-name`，可传入 `hasNamedElements: false`，避免在拍摄和清理快照时重新计算整页样式。否则保留默认设置，让命名区域随旧界面一起进入快照。
   每次切换传入 `theme.current` 和 `theme.next`，使用解析后的配色标识。切回被快照覆盖的配色时，动画从当前进度原地反向，不重拍快照。控件可立即显示最新选择；反向收尾时，等快照重新盖住实时页面，再由回调应用目标配色。回调只负责应用配色。
   主题配色由快照统一过渡。回调新触发的颜色和阴影过渡会在实时页面露出前到达终点；已在运行的效果和布局动效不受影响。
-- `locale` 让旧界面淡出，露出更新后的界面。在同一渲染批次更新文案和 `document.documentElement.lang`；Vue 回调返回 `nextTick()`，React 在回调内通过 `flushSync` 提交状态。减少动效时直接更新；不支持 View Transition 时，主题回退到令牌颜色过渡，语言直接更新。
-- `attachLayoutSizeMotion` 对同一个元素的实际宽度和高度做动画。默认只观察带 `data-neoverse-size-motion` 的后代，可用 `targets` 指定范围，或用 `attributes` 指定触发尺寸变化的属性。默认观察 `class`、`style`、`hidden` 和内容更新。设置 `rootAttributesOnly: true` 仅观察根元素的指定属性，例如终端展开动画与流式输出相互独立时。卸载时解除观察；初次挂载、视口变化和原生拖拽缩放不播放动画。显式 `zoom` 档位可按 `spatial` 角色过渡。
-  紧凑标签可标记 `data-neoverse-size-motion-label`，也可用 `singleLineLabels` 指定选择器。控件尺寸或语言变化时，标签保持单行，只暂时裁切尚未容纳的文字。标签锁定只作用域各自最近的目标元素（`label.closest(targets) === element`），外层卡片或表面高度变化不会锁定未改尺寸的子控件标签；动画结束后按正常字号完整显示，不为其他译文占位。描述等本应换行的内容不要标记。没有紧凑标签的容器可设置 `singleLineLabels: false`。动画期间暂停尺寸观察，释放动画填充后恢复。折叠动画重复请求当前目标时复用正在运行的动画，直接更新状态时跳过布局测量。
+  在位置固定的分段式主题开关上标记 `data-neoverse-appearance-chrome`，将选中的按钮作为 `origin` 传入，即可立即开始切换主题。快照不会遮住开关，滑块与揭幕或淡入淡出动效同步播放。反向切换时，滑块立即移动，扩散边缘收回到开关附近时，开关渐变回原配色。不支持 View Transitions 时，该开关一次性应用配色，避免在滑动期间逐帧过渡整页继承色。
+- `locale` 按 `state` 角色让旧快照与新界面交叉淡化。在同一渲染批次更新文案和 `document.documentElement.lang`；Vue 回调返回 `nextTick()`，React 在回调内通过 `flushSync` 提交状态。
+  在控件行上标记 `data-neoverse-locale-group`（`localeGroupAttribute`），直接子元素就会按 `spatial` 角色同步调整宽度与位置。保留原节点，用 `data-neoverse-layout-static` 排除单个子元素。宽度变化自然带动相邻元素，只有剩余位移才通过局部布局重排补齐，并沿用玻璃与浮层排除规则。不要标记需要换行的段落，也不要为同一行另设宽度监听。
+  连续切换从当前显示的位置和宽度接续。返回的 Promise 会等待快照和组内布局动效结束。不支持 View Transition 时仍保留布局动效，启用减少动效时则全部立即完成。
+- `attachLayoutSizeMotion` 对同一个元素的实际宽度和高度做动画。默认只观察带 `data-neoverse-size-motion` 的后代，跳过由容器或文本决定尺寸的侧栏导航项和换行导航项。可用 `targets` 替换默认选择范围，用 `exclude` 排除匹配的子树。默认观察内容更新及 `class`、`style`、`hidden`、`data-size`、`data-scale`、`data-density`、`data-compact`、`data-variant`、`data-surface`、`data-empty-state-variant` 和 `data-orientation`。`attributes` 替换默认属性列表。卸载时解除观察；初次挂载、视口变化和原生拖拽缩放不播放动画。显式 `zoom` 档位可按 `spatial` 角色过渡。
+  设置 `rootAttributesOnly: true` 后，只有根元素的指定属性变化才触发动效。新插入的子树会在下次属性变化前登记尺寸目标，移除目标时会释放其动画。增删内容和流式文字更新不会打断其他目标。例如，异步加载卡片前用 `{ attributes: ['lang'], rootAttributesOnly: true }` 绑定一次，切换语言时一起更新根元素的 `lang` 和卡片文案。
+  紧凑标签可标记 `data-neoverse-size-motion-label`，也可用 `singleLineLabels` 指定选择器。控件尺寸或语言变化时，标签保持单行，只暂时裁切尚未容纳的文字。每个标签只由最近的目标元素（`label.closest(targets) === element`）控制，外层卡片或表面高度变化不会锁定未改尺寸的子控件标签；动画结束后按正常字号完整显示，不为其他译文占位。
+  描述等允许换行的内容，在可收缩的块级元素或弹性、网格布局项上标记 `data-neoverse-size-motion-label="flow"`。内部直接放一段文字，或用一个子元素包住富文本。文字按目标宽度排版，只裁切暂时放不下的部分。若外层滚动容器已经负责裁切，则在内部盒子（如表格）上标记 `data-neoverse-size-motion-label="content"`。`animateLayoutWidths` 与 `attachLayoutSizeMotion` 都支持这两种模式，仅在宽度变化时生效，结束或取消时释放。
+  设置 `singleLineLabels: false` 可跳过标签查找。动画期间暂停尺寸观察，释放动画填充后恢复。折叠动画重复请求当前目标时复用正在运行的动画，直接更新状态时跳过布局测量。
 
 ### 避免双语控件换行
 
@@ -255,7 +285,8 @@ Design Lab 的“页面切换”样例展示作品网格的往返效果。
 - **方向（`direction`）**：支持 `'forward' | 'backward' | 'up' | 'down'`（默认 `'forward'`）。在 `:dir(rtl)` 下，水平位移与 `curtain` 渐变角度会自动镜像翻转。
 - **同背景静止保护（`contentTarget`、`background`、`[data-neoverse-page-content]`）**：在默认 `background: 'auto'` 下，`fade`、`glide`、`depth`、`veil` 与 `morph` 会自动解析 `contentTarget` 或 `[data-neoverse-page-content]`，仅对透明内容插槽施加 `nv-page` 快照，而让卡片底板、页面背景与外围壳层完全保持静止。仅当新页面拥有不同底色时传 `background: 'surface'`，或选用整体切换预设（`slide`、`push`、`curtain`、`iris`）。
 - **平滑元素匹配（`[data-neoverse-page-morph]`）**：在前后两页对应的持久或同类元素上标注相同的 `data-neoverse-page-morph="<key>"` 属性。启用 `variant: 'morph'` 时，运行时会临时分配确定性的 `nv-morph-<key>` 快照名（带重名去重保护并在结束或中断时自动清理）；当 `document.startViewTransition` 不可用时，回退为非粘滞的 WAAPI FLIP 变换。
-- **局部区域快照（`target`、`scope`、`resizeTarget`）**：传入 `target`（`scope` 默认 `'auto'`，也可显式指定 `'region'`）时，仅在该容器范围内分配 `view-transition-name: nv-page` 并停用 `root` 快照。外围导航栏、工具栏与侧栏保持实时可交互，且 `::view-transition-group(nv-page)` 会继承容器圆角（`--neoverse-page-transition-radius`）。使用 `scope: 'document'` 且传入 `background: 'surface'`（或整体预设）时可对整页根视图做快照。相邻页面自然高度不一致时，`resizeTarget`（默认随 `target`）会在切换快照就绪后平滑伸缩容器高度。
+- **局部区域快照（`target`、`scope`、`resizeTarget`）**：传入 `target`（`scope` 默认 `'auto'`，也可显式指定 `'region'`）时，仅在该容器范围内分配 `view-transition-name: nv-page` 并停用 `root` 快照。外围导航栏、工具栏与侧栏保持实时可交互，且 `::view-transition-group(nv-page)` 会继承容器圆角（`--neoverse-page-transition-radius`）。`resizeTarget` 默认使用局部容器，在快照就绪后平滑调整容器高度。
+- **视口快照**：长页面可使用 `scope: 'document'`。此时不使用显式指定或自动发现的内容插槽，仅在传入 `resizeTarget` 时调整容器高度。整页共享背景时，旧视口保留在新页面下方，避免过渡期间露出浏览器底色。
 - **遮罩与模糊回退**：缺少 `CSS.registerProperty` 时，View Transitions 中的 `curtain` 自动回退为 `glide`，`iris` 自动回退为 `depth`。在 `no-filter` 或 `@supports not (filter: blur(1px))` 下，`veil` 与 `depth` 会跳过模糊通道。
 - **实时区域（`nativeSnapshot: false`）**：即使浏览器支持原生 View Transitions，也在 `target` 上使用标准预设的 WAAPI 路径。局部编辑需要保留容器自身的裁剪与层叠顺序时，可以使用此选项。
 - **WAAPI 局部回退**：不支持 `document.startViewTransition` 且传入 `target` 时，通过 Web Animations API（`fill: 'none'`）播放新页面入场，确保结束后不锁定极光玻璃的背景采样。

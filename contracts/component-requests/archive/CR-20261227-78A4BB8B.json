@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-78A4BB8B",
+  "kind": "enhancement",
+  "target": "UiFileUpload",
+  "summary": "允许本地化上传校验失败提示，避免内置英文与外部告警并列",
+  "expected": "允许消费方按拒绝原因及相关限制本地化校验反馈，或选择由外部提示区统一呈现；不必为避免英文提示而放弃组件校验。",
+  "acceptanceCriteria": [
+    "提供中文文案后分别触发格式、大小、数量错误，页面和辅助技术只收到所选的本地化反馈，不再同时播报内置英文。",
+    "切换语言后提示能反映当前语言；保留结构化拒绝结果、默认文案与可访问反馈。图片解码等业务错误仍由消费方处理。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/features/media/CoverPicker.vue",
+      "framework": "vue",
+      "scenario": "封面选择区用站点翻译和外部 UiNotice 显示数量、大小及格式问题。packages/tokens/src/components/forms/file-upload.ts 为 type、size、count 生成英文消息。Vue UiFileUpload.vue 与 React file-upload.tsx 将消息直接渲染到反馈列表；reject 通知不能改写或替换这一内置反馈。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:37:07.824Z",
+  "updatedAt": "2026-12-27T08:08:38.451Z",
+  "resolution": "UiFileUpload formatRejection localizes the accessible feedback at render time while retaining structured reject events. Browser checks: tests/e2e/components/expansion-components.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: CoverPicker.vue and vibe-cover.spec.ts exercised localized count, file type and size errors."
+}

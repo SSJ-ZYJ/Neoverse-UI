@@ -1,6 +1,7 @@
 @layer components {
   .ui-data-table {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--neoverse-space-2);
     min-inline-size: 0;
   }
@@ -22,6 +23,7 @@
 
   .ui-data-table__sort {
     display: inline-flex;
+    max-inline-size: 100%;
     align-items: center;
     gap: var(--neoverse-space-1);
     padding: 0;
@@ -47,8 +49,13 @@
     stroke-width: var(--neoverse-border-width-strong);
     stroke-linecap: round;
     stroke-linejoin: round;
-    transition: transform var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
+    transition:
+      transform var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+      opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-data-table__sort:not([data-direction]) .ui-data-table__sort-glyph {
+    opacity: var(--neoverse-effect-disabled-content-opacity);
   }
 
   .ui-data-table__sort[data-direction='desc'] .ui-data-table__sort-glyph {
@@ -57,22 +64,42 @@
 
   .ui-data-table__selection {
     inline-size: var(--neoverse-data-table-selection-width);
+    min-inline-size: var(--neoverse-data-table-selection-width);
     padding-inline: var(--neoverse-space-2);
   }
 
+  .ui-data-table__table th[data-align='center'],
   .ui-data-table__cell[data-align='center'] {
     text-align: center;
   }
 
+  .ui-data-table__table th[data-align='end'],
   .ui-data-table__cell[data-align='end'] {
     text-align: end;
   }
 
-  .ui-data-table[data-sticky] .ui-data-table__table thead th {
+  .ui-data-table[data-sticky] .ui-data-table__table > thead {
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
-    background: var(--neoverse-data-table-sticky-background);
+    container-type: scroll-state;
+
+    /* Back the band only when it covers rows. Engines without stuck queries
+       keep the backing for readability. The table remains the sole sampler. */
+    & > tr {
+      background-color: var(--neoverse-color-surface-canvas);
+
+      @container not scroll-state(stuck: top) {
+        background-color: transparent;
+      }
+    }
+
+    & > tr > th {
+      background: var(
+        --neoverse-data-table-sticky-background,
+        var(--neoverse-table-header-background)
+      );
+    }
   }
 
   .ui-data-table__empty {
@@ -84,7 +111,15 @@
     text-align: center;
   }
 
+  .ui-data-table__empty > span,
+  .ui-data-table__page-info {
+    display: inline-block;
+    --neoverse-motion-distance-mid: var(--neoverse-motion-distance-near);
+  }
+
   .ui-data-table__footer {
+    /* Paint after the positioned caption scrollport's transparent shadow gutter. */
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -114,12 +149,9 @@
       var(--neoverse-color-border-subtle);
     border-radius: var(--neoverse-data-table-page-radius);
     color: inherit;
-    background: transparent;
+    --neoverse-quiet-control-hover: var(--neoverse-data-table-page-hover-background);
+    background-color: var(--neoverse-quiet-control-feedback);
     cursor: pointer;
-  }
-
-  .ui-data-table__page:hover:not(:disabled) {
-    background: var(--neoverse-data-table-page-hover-background);
   }
 
   .ui-data-table__page:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
@@ -130,6 +162,17 @@
   .ui-data-table__page:disabled {
     color: var(--neoverse-color-text-disabled);
     cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-data-table__page-glyph {
+      transition: scale var(--neoverse-motion-feedback-duration)
+        var(--neoverse-motion-feedback-easing);
+    }
+
+    .ui-data-table__page:active:not(:disabled) .ui-data-table__page-glyph {
+      scale: var(--neoverse-effect-press-scale);
+    }
   }
 
   .ui-data-table__page-glyph {

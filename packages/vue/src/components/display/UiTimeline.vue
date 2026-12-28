@@ -27,11 +27,22 @@ defineSlots<{
         data-neoverse-size-motion
       >
         <slot name="item" :item="item" :index="index">
-          <time v-if="item.time" class="ui-timeline__time" :datetime="item.dateTime || undefined">
+          <time
+            v-if="item.time"
+            class="ui-timeline__time"
+            :datetime="item.dateTime || undefined"
+            data-neoverse-size-motion-label="flow"
+          >
             {{ item.time }}
           </time>
-          <p class="ui-timeline__title">{{ item.title }}</p>
-          <p v-if="item.description" class="ui-timeline__description">
+          <p class="ui-timeline__title" data-neoverse-size-motion-label="flow">
+            {{ item.title }}
+          </p>
+          <p
+            v-if="item.description"
+            class="ui-timeline__description"
+            data-neoverse-size-motion-label="flow"
+          >
             {{ item.description }}
           </p>
         </slot>

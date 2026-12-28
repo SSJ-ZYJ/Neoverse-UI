@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-1A8C8AE3",
+  "kind": "enhancement",
+  "target": "UiToast",
+  "summary": "连续通知可显式重置自动关闭计时，无需销毁重建提示条",
+  "expected": "提供可区分通知批次的公开计时重置机制，不要求关闭再打开或替换组件实例。",
+  "acceptanceCriteria": [
+    "在首条通知即将超时时替换为不同或相同文案，新通知都获得完整时长，旧计时不得关闭新提示。",
+    "duration 为 0 时保持常驻；悬停与键盘聚焦继续暂停，卸载清理计时器，正常关闭期间保留离场文案。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/features/context-menu/presentation/useContextMenu.ts",
+      "framework": "vue",
+      "scenario": "createStatusFeedback 每次公告递增 statusKey，ContextMenuHost.vue:39 用 key 强制重挂载。UiToast.vue 只监听 open 和 duration，保持打开时无法告知组件同文案也发生了新通知。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:15.614Z",
+  "updatedAt": "2026-12-27T08:08:38.832Z",
+  "resolution": "UiToast resetKey restarts feedback duration without replacing the surface; pause, persistent messages and exit content are preserved. Browser checks: tests/e2e/overlays/toast.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: ContextMenuHost.vue changed the key for repeated paste feedback. context-menu.spec.ts checked the original expiry did not close the replacement and the text stayed during exit."
+}

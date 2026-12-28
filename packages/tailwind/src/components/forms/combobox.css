@@ -27,13 +27,13 @@
     border: 0;
     border-radius: var(--neoverse-combobox-option-radius);
     color: var(--neoverse-combobox-toggle-foreground);
-    background: transparent;
     cursor: pointer;
     translate: 0 -50%;
   }
 
-  .ui-combobox__toggle:hover {
-    background: var(--neoverse-combobox-option-hover-background);
+  .ui-combobox__toggle,
+  .ui-combobox__option {
+    background-color: var(--neoverse-quiet-control-feedback);
   }
 
   .ui-combobox__toggle:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
@@ -83,20 +83,13 @@
     border: 0;
     border-radius: var(--neoverse-combobox-option-radius);
     color: inherit;
-    background: transparent;
     font: inherit;
     text-align: start;
     cursor: pointer;
   }
 
-  @media (hover: hover) {
-    .ui-combobox__option:hover:where(:not(:disabled)) {
-      background: var(--neoverse-combobox-option-hover-background);
-    }
-  }
-
   .ui-combobox__option[data-active]:where(:not(:disabled)) {
-    background: var(--neoverse-combobox-option-active-background);
+    --neoverse-quiet-control-rest-feedback: var(--neoverse-quiet-control-hover);
   }
 
   .ui-combobox__option[aria-selected='true'] {

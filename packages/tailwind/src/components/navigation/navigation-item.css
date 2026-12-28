@@ -29,7 +29,7 @@
   }
 
   @scope (.material-glass-scope) {
-    .ui-navigation-item.ui-button--ghost {
+    :where(:scope, :scope *).ui-navigation-item.ui-button--ghost {
       --button-foreground: var(
         --navigation-item-glass-foreground,
         var(--neoverse-control-ghost-foreground)
@@ -37,10 +37,14 @@
     }
   }
 
+  .ui-navigation-item.ui-action {
+    height: var(--ui-navigation-item-size);
+    min-height: var(--ui-navigation-item-size);
+  }
+
   .ui-navigation-item.ui-action--sm {
     --ui-action-icon-size: var(--neoverse-navigation-item-icon-size-sm);
-    height: var(--neoverse-navigation-item-height-sm);
-    min-height: var(--neoverse-navigation-item-height-sm);
+    --ui-navigation-item-size: var(--neoverse-navigation-item-height-sm);
     padding-block: var(--neoverse-navigation-item-padding-block-sm);
     padding-inline: var(--neoverse-navigation-item-padding-inline-sm);
     font-size: var(--neoverse-navigation-item-font-size-sm);
@@ -48,8 +52,7 @@
 
   .ui-navigation-item.ui-action--md {
     --ui-action-icon-size: var(--neoverse-navigation-item-icon-size-md);
-    height: var(--neoverse-navigation-item-height-md);
-    min-height: var(--neoverse-navigation-item-height-md);
+    --ui-navigation-item-size: var(--neoverse-navigation-item-height-md);
     padding-block: var(--neoverse-navigation-item-padding-block-md);
     padding-inline: var(--neoverse-navigation-item-padding-inline-md);
     font-size: var(--neoverse-navigation-item-font-size-md);
@@ -57,36 +60,22 @@
 
   .ui-navigation-item.ui-action--lg {
     --ui-action-icon-size: var(--neoverse-navigation-item-icon-size-lg);
-    height: var(--neoverse-navigation-item-height-lg);
-    min-height: var(--neoverse-navigation-item-height-lg);
+    --ui-navigation-item-size: var(--neoverse-navigation-item-height-lg);
     padding-block: var(--neoverse-navigation-item-padding-block-lg);
     padding-inline: var(--neoverse-navigation-item-padding-inline-lg);
     font-size: var(--neoverse-navigation-item-font-size-lg);
   }
 
   .ui-navigation-item.ui-navigation-item--compact {
+    width: var(--ui-navigation-item-size);
     gap: 0;
     padding-inline: var(--neoverse-navigation-item-compact-padding-inline);
-  }
-
-  .ui-navigation-item--compact.ui-action--sm {
-    width: var(--neoverse-navigation-item-height-sm);
-  }
-
-  .ui-navigation-item--compact.ui-action--md {
-    width: var(--neoverse-navigation-item-height-md);
-  }
-
-  .ui-navigation-item--compact.ui-action--lg {
-    width: var(--neoverse-navigation-item-height-lg);
   }
 
   /* A grouped compact navigation can stretch to its grid track while keeping
      the same compact label semantics. Standalone compact items retain their
      square tokenized width. */
-  .ui-navigation-item.ui-navigation-item--compact.ui-navigation-item--stretch.ui-action--sm,
-  .ui-navigation-item.ui-navigation-item--compact.ui-navigation-item--stretch.ui-action--md,
-  .ui-navigation-item.ui-navigation-item--compact.ui-navigation-item--stretch.ui-action--lg {
+  .ui-navigation-item.ui-navigation-item--compact.ui-navigation-item--stretch {
     width: auto;
   }
 
@@ -94,8 +83,18 @@
     min-inline-size: 0;
     overflow: hidden;
     flex: 0 1 auto;
-    text-overflow: ellipsis;
+    text-overflow: clip;
     white-space: nowrap;
+  }
+
+  .ui-navigation-item.ui-navigation-item--wrap {
+    height: auto;
+  }
+
+  .ui-navigation-item--wrap .ui-navigation-item__label {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .ui-navigation-item__indicator {
@@ -174,14 +173,52 @@
 }
 
 @layer utilities {
+  /* Put the gap inside the shrinking viewport so the icon never has to make
+       room for an invisible gap. The item or Sidebar rail owns the only tween. */
+  .ui-navigation-item:has(> .ui-action__leading):not(
+    .ui-dock--stacked *,
+    .ui-navigation-item--stretch,
+    .ui-navigation-item--wrap
+  ) {
+    gap: 0;
+
+    & > .ui-action__content {
+      overflow: clip;
+      justify-content: flex-start;
+    }
+
+    & .ui-navigation-item__label {
+      margin-inline-start: var(--neoverse-navigation-item-gap);
+    }
+
+    &.ui-navigation-item--compact > .ui-action__content {
+      max-inline-size: max(var(--neoverse-space-0), 100% - var(--ui-navigation-item-size));
+
+      & > .ui-navigation-item__label.sr-only {
+        position: static;
+        width: auto;
+        height: auto;
+        margin-block: 0;
+        margin-inline-end: 0;
+        clip-path: none;
+      }
+    }
+  }
+
   /* Persistent selection gets its own hover and press states without a second wash. */
   .ui-navigation-item.ui-navigation-item--active.ui-button--ghost {
     --neoverse-quiet-control-feedback: transparent;
     --button-foreground: var(--neoverse-navigation-item-active-foreground);
     background-origin: padding-box;
     background-repeat: no-repeat;
-    background-image: var(--neoverse-navigation-item-active-background);
-    background-color: var(--neoverse-navigation-item-active-fill);
+    background-image: var(
+      --neoverse-navigation-selection-image,
+      var(--neoverse-navigation-item-active-background)
+    );
+    background-color: var(
+      --neoverse-navigation-selection-fill,
+      var(--neoverse-navigation-item-active-fill)
+    );
     border-color: var(--neoverse-navigation-item-active-border);
     background-clip: padding-box;
     box-shadow: var(--neoverse-navigation-item-active-shadow);
@@ -192,48 +229,14 @@
     backdrop-filter: var(--neoverse-navigation-item-filter);
   }
 
-  @media (hover: hover) {
-    .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:hover:not(
-      :active,
-      :disabled,
-      [aria-disabled='true']
-    ) {
-      background-image: var(--neoverse-navigation-item-active-hover-background);
-      background-color: var(--neoverse-navigation-item-active-hover-fill);
-    }
-  }
-
-  .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:active:not(
-    :disabled,
-    [aria-disabled='true']
-  ) {
-    background-image: var(--neoverse-navigation-item-active-press-background);
-    background-color: var(--neoverse-navigation-item-active-press-fill);
-    transition: none;
-  }
-
   @media (prefers-reduced-transparency: reduce) {
     .ui-navigation-item.ui-navigation-item--active.ui-button--ghost {
-      background-color: var(--neoverse-navigation-item-active-fill-opaque);
+      background-color: var(
+        --neoverse-navigation-selection-opaque-fill,
+        var(--neoverse-navigation-item-active-fill-opaque)
+      );
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
-    }
-
-    @media (hover: hover) {
-      .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:hover:not(
-        :active,
-        :disabled,
-        [aria-disabled='true']
-      ) {
-        background-color: var(--neoverse-navigation-item-active-hover-fill-opaque);
-      }
-    }
-
-    .ui-navigation-item.ui-navigation-item--active.ui-button--ghost:active:not(
-      :disabled,
-      [aria-disabled='true']
-    ) {
-      background-color: var(--neoverse-navigation-item-active-press-fill-opaque);
     }
   }
 }
@@ -256,21 +259,11 @@
     ) {
       --button-foreground: var(--neoverse-material-solid-selection-text);
       background-color: var(--neoverse-navigation-solid-selection-fill);
-      background-image: none;
+      background-image: var(--neoverse-navigation-selection-image, none);
       border-color: transparent;
       box-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
-
-      @media (hover: hover) {
-        &:hover:not(:active, :disabled, [aria-disabled='true']) {
-          background-image: var(--neoverse-control-selection-neutral-hover-image);
-        }
-      }
-
-      &:active:not(:disabled, [aria-disabled='true']) {
-        background-image: var(--neoverse-control-selection-neutral-press-image);
-      }
     }
 
     @media (prefers-contrast: more) {
@@ -317,7 +310,7 @@
     ) {
       --button-foreground: var(--neoverse-material-frosted-selection-text);
       background-color: var(--neoverse-navigation-frosted-selection-fallback);
-      background-image: none;
+      background-image: var(--neoverse-navigation-selection-image, none);
       border-color: transparent;
       box-shadow: none;
       -webkit-backdrop-filter: none;
@@ -325,16 +318,6 @@
 
       @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
         background-color: var(--neoverse-navigation-frosted-selection-fill);
-      }
-
-      @media (hover: hover) {
-        &:hover:not(:active, :disabled, [aria-disabled='true']) {
-          background-image: var(--neoverse-control-selection-neutral-hover-image);
-        }
-      }
-
-      &:active:not(:disabled, [aria-disabled='true']) {
-        background-image: var(--neoverse-control-selection-neutral-press-image);
       }
     }
 

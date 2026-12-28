@@ -130,6 +130,8 @@ export const controlsModuleCopy = {
     ),
     variants: localized('Variants', '变体'),
     sizes: localized('Sizes', '尺寸'),
+    smallLabels: localized('Small labels', '小号标签'),
+    mediumLabels: localized('Medium labels', '中号标签'),
     controls: {
       neutral: localized('Neutral', '中性'),
       info: localized('Info', '信息'),

@@ -3,6 +3,16 @@
   font-size: 1rem;
 }
 
+/* Chromium can clip a partial swap through several backdrop filters and sample
+   the previous frame beyond the cut (crbug.com/592699557). A zero-radius
+   foreground blur groups the workspace without softening it. Use the document
+   root so fixed overlays keep their viewport containing block. */
+@media (forced-colors: none) and (not (prefers-reduced-transparency: reduce)) {
+  [data-playground-view='shell'][data-neoverse-material='glass'] {
+    filter: blur(0);
+  }
+}
+
 .playground-shell {
   display: grid;
   block-size: 100dvh;
@@ -58,6 +68,11 @@ html[data-startup-persistent] [data-playground-startup] {
   flex: none;
 }
 
+/* Keep the thumb on its own state-change curve during the reveal. */
+[data-playground-theme-control='segments'] {
+  --neoverse-motion-selection-duration: var(--neoverse-motion-state-duration);
+}
+
 .playground-shell__fps {
   display: inline-flex;
   gap: var(--neoverse-space-1);
@@ -93,7 +108,7 @@ html[data-startup-persistent] [data-playground-startup] {
   margin-inline-start: var(--neoverse-space-1);
   border-inline-start: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-default);
   padding-inline-start: var(--neoverse-space-2);
-  text-overflow: ellipsis;
+  text-overflow: clip;
   white-space: nowrap;
 }
 
@@ -140,23 +155,12 @@ html[data-startup-persistent] [data-playground-startup] {
 
 .playground-explorer__domains {
   inline-size: 100%;
-  min-inline-size: 0;
   --neoverse-control-segmented-inset: 0.18rem;
   --neoverse-control-segmented-gap: 0.125rem;
   --neoverse-control-segmented-option-min-width: 0;
   --neoverse-control-segmented-option-height-sm: 1.75rem;
   --neoverse-control-segmented-option-padding-inline-sm: var(--neoverse-space-1);
   --neoverse-control-segmented-option-font-size-sm: var(--neoverse-font-size-2xs);
-}
-
-.playground-explorer__domains .ui-segmented-control__options {
-  display: flex;
-  inline-size: 100%;
-}
-
-.playground-explorer__domains .ui-segmented-control__option {
-  flex: 1 0 auto;
-  min-inline-size: 0;
 }
 
 .playground-explorer__domain-group {
@@ -184,7 +188,6 @@ html[data-startup-persistent] [data-playground-startup] {
   font-weight: var(--neoverse-font-weight-semibold);
   letter-spacing: var(--neoverse-letter-spacing-wide);
   text-transform: uppercase;
-  opacity: 0.78;
 }
 
 .playground-explorer__overview {
@@ -219,12 +222,6 @@ html[data-startup-persistent] [data-playground-startup] {
   color: var(--neoverse-color-text-muted);
   font-family: var(--neoverse-font-family-sans);
   cursor: pointer;
-  transition:
-    background-color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-    color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
-}
-
-.playground-explorer__section-toggle {
   inline-size: 100%;
   padding-block: var(--neoverse-space-1);
   font-size: var(--neoverse-font-size-2xs);
@@ -254,10 +251,12 @@ html[data-startup-persistent] [data-playground-startup] {
   letter-spacing: normal;
 }
 
-/* Specimen links retain their compact inline reading aid. */
-.playground-explorer__leaf .playground-catalogue-label__secondary {
-  display: inline;
-  margin-inline-start: var(--neoverse-space-1);
+/* Keep the reading aid beside short labels and move it intact below long ones. */
+.playground-explorer__leaf .ui-navigation-item__label:has(.playground-catalogue-label__secondary) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--neoverse-space-1);
 }
 
 .playground-explorer__heading {
@@ -289,35 +288,6 @@ html[data-startup-persistent] [data-playground-startup] {
   font-weight: var(--neoverse-font-weight-regular);
 }
 
-@media (hover: hover) {
-  .playground-explorer__section-toggle:hover:not(:active) {
-    background-color: var(--neoverse-control-ghost-hover-background);
-    color: var(--neoverse-color-text-secondary);
-  }
-
-  .playground-explorer__section[data-active]
-    .playground-explorer__section-toggle:hover:not(:active) {
-    color: var(--neoverse-color-text-primary);
-  }
-}
-
-.playground-explorer__section-toggle:active {
-  background-color: var(--neoverse-control-ghost-active-background);
-  transition: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .playground-explorer__section-toggle,
-  .playground-explorer__chevron {
-    transition: none;
-  }
-}
-
-.playground-explorer__section-toggle:focus-visible {
-  outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-  outline-offset: var(--neoverse-focus-ring-offset);
-}
-
 .playground-explorer__chevron {
   flex: none;
   transition: rotate var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
@@ -331,41 +301,6 @@ html[data-startup-persistent] [data-playground-startup] {
   inline-size: 100%;
   max-inline-size: 100%;
   min-inline-size: 0;
-}
-
-/* Both the moving plate and links need the Explorer palette. */
-.playground-explorer,
-.playground-explorer__link {
-  --neoverse-navigation-item-indicator-color: var(--neoverse-color-accent-primary);
-  --neoverse-navigation-item-active-foreground: var(--neoverse-color-text-primary);
-  --neoverse-effect-choice-selected-hover-foreground: var(--neoverse-color-text-primary);
-  --neoverse-navigation-item-active-background: none;
-  --neoverse-navigation-item-active-fill: var(--neoverse-color-accent-soft);
-  --neoverse-navigation-item-active-hover-background: linear-gradient(
-    var(--neoverse-control-ghost-hover-background),
-    var(--neoverse-control-ghost-hover-background)
-  );
-  --neoverse-navigation-item-active-hover-fill: var(--neoverse-color-accent-soft);
-  --neoverse-navigation-item-active-hover-fill-opaque: var(
-    --neoverse-navigation-item-active-fill-opaque
-  );
-  --neoverse-navigation-item-active-press-background: linear-gradient(
-    var(--neoverse-control-ghost-active-background),
-    var(--neoverse-control-ghost-active-background)
-  );
-  --neoverse-navigation-item-active-press-fill: var(--neoverse-color-accent-soft);
-  --neoverse-navigation-item-active-press-fill-opaque: var(
-    --neoverse-navigation-item-active-fill-opaque
-  );
-  --neoverse-navigation-item-active-shadow: var(--neoverse-shadow-none);
-  --neoverse-navigation-item-filter: none;
-}
-
-/* Let page labels expand for both languages and English names wrap. */
-html[lang='en'] .playground-explorer__link .ui-navigation-item__label {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
 }
 
 .playground-explorer__leaf {
@@ -397,14 +332,14 @@ html[lang='en'] .playground-explorer__link .ui-navigation-item__label {
   border-block-start: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
 }
 
-.playground-inspector__numeric-label {
+.playground-inspector__field-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--neoverse-space-1);
 }
 
-.playground-inspector__numeric-status {
+.playground-inspector__field-status {
   flex: none;
   inline-size: 9ch;
   max-inline-size: 45%;

@@ -119,6 +119,9 @@ test('release board keeps a clear animation lane, including mid-flight reversal'
         await Promise.resolve();
         await Promise.resolve();
         await Promise.resolve();
+        // Include any toolbar wrap caused by the new label, even when its
+        // width animation would otherwise stay at time zero during sampling.
+        for (const motion of trigger.getAnimations({ subtree: true })) motion.finish();
       };
       const distance = (a: DOMRect, b: DOMRect) => Math.hypot(a.left - b.left, a.top - b.top);
       const collided = (a: DOMRect, b: DOMRect) =>

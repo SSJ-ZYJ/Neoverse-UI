@@ -11,6 +11,7 @@ import {
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
 import type { ComboboxOption, ComboboxProps, FormControlValue } from '../../types';
+import InputEditor from '../motion/InputEditor.vue';
 import { resolveAriaInvalid } from './form-control';
 import { useFormOverlayPortal } from './form-overlay-portal';
 
@@ -67,6 +68,7 @@ const forwardedAttrs = computed(() => {
     id,
     name: _name,
     'aria-invalid': _ariaInvalid,
+    'data-neoverse-material': _material,
     ...rest
   } = attrs;
   return { ...rest, id: typeof id === 'string' ? id : undefined };
@@ -261,34 +263,42 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="ui-combobox" :class="attrs.class" :style="attrs.style">
+  <div
+    class="ui-combobox"
+    :class="attrs.class"
+    :style="attrs.style"
+    :data-neoverse-material="attrs['data-neoverse-material']"
+  >
     <div ref="controlRef" class="ui-combobox__control">
-      <input
-        ref="inputRef"
-        v-bind="forwardedAttrs"
-        class="ui-input ui-combobox__input"
-        data-neoverse-size-motion
-        :class="fieldSurfaceClass"
-        type="text"
-        role="combobox"
-        autocomplete="off"
-        :value="inputValue"
-        :placeholder="props.placeholder"
-        :disabled="props.disabled"
-        :readonly="props.readonly"
-        :aria-label="props.ariaLabel"
-        :aria-expanded="open"
-        :aria-controls="listboxId"
-        :aria-activedescendant="activeId"
-        :aria-autocomplete="'list'"
-        :aria-invalid="ariaInvalid"
-        :data-validation="props.validation"
-        @focus="!restoringInputFocus && openList()"
-        @blur="clearInputFocusOrigin"
-        @pointerdown="markInputPointerFocus"
-        @input="onInput"
-        @keydown="onKeydown"
-      >
+      <InputEditor v-slot="{ events }">
+        <input
+          ref="inputRef"
+          v-on="events"
+          v-bind="forwardedAttrs"
+          class="ui-input ui-combobox__input"
+          data-neoverse-size-motion
+          :class="fieldSurfaceClass"
+          type="text"
+          role="combobox"
+          autocomplete="off"
+          :value="inputValue"
+          :placeholder="props.placeholder"
+          :disabled="props.disabled"
+          :readonly="props.readonly"
+          :aria-label="props.ariaLabel"
+          :aria-expanded="open"
+          :aria-controls="listboxId"
+          :aria-activedescendant="activeId"
+          :aria-autocomplete="'list'"
+          :aria-invalid="ariaInvalid"
+          :data-validation="props.validation"
+          @focus="!restoringInputFocus && openList()"
+          @blur="clearInputFocusOrigin"
+          @pointerdown="markInputPointerFocus"
+          @input="onInput"
+          @keydown="onKeydown"
+        >
+      </InputEditor>
       <button
         class="ui-combobox__toggle"
         type="button"
@@ -335,13 +345,8 @@ onBeforeUnmount(() => {
                 option.description
               }}</span>
             </span>
-            <svg
-              v-if="String(option.value) === String(props.modelValue ?? '')"
-              class="ui-combobox__check"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path d="m5 12 4 4L19 6" />
+            <svg class="ui-combobox__check" viewBox="0 0 24 24" aria-hidden="true">
+              <path pathLength="1" d="m5 12 4 4L19 6" />
             </svg>
           </button>
           <p v-if="filtered.length === 0" class="ui-combobox__empty nv-appear">

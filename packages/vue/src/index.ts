@@ -1,8 +1,16 @@
+export { scrollbarCriticalCss } from '@neoverse-ui/overlay-runtime';
 export {
+  type DetailListAlign,
+  type DetailListVariant,
+  type DistributionItem,
+  type DistributionTone,
+  type DistributionVariant,
   type GlassTier,
   getSurfaceClass,
   isGlassSurface,
   type Material,
+  type ProfileCardLayout,
+  type ProfileCardTone,
   type SurfaceRole,
   type TableOfContentsAppearance,
 } from '@neoverse-ui/tokens';
@@ -24,10 +32,13 @@ export { default as UiBadge } from './components/display/UiBadge.vue';
 export { default as UiCarousel } from './components/display/UiCarousel.vue';
 export { default as UiCodeBlock } from './components/display/UiCodeBlock.vue';
 export { default as UiDataTable } from './components/display/UiDataTable.vue';
+export { default as UiDetailList } from './components/display/UiDetailList.vue';
 export { default as UiDisclosure } from './components/display/UiDisclosure.vue';
+export { default as UiDistribution } from './components/display/UiDistribution.vue';
 export { default as UiDivider } from './components/display/UiDivider.vue';
 export { default as UiEmptyState } from './components/display/UiEmptyState.vue';
 export { default as UiNotice } from './components/display/UiNotice.vue';
+export { default as UiProfileCard } from './components/display/UiProfileCard.vue';
 export { default as UiProgress } from './components/display/UiProgress.vue';
 export { default as UiProse } from './components/display/UiProse.vue';
 export { default as UiSkeleton } from './components/display/UiSkeleton.vue';
@@ -53,6 +64,7 @@ export { default as UiSelect } from './components/forms/UiSelect.vue';
 export { default as UiSlider } from './components/forms/UiSlider.vue';
 export { default as UiSwitch } from './components/forms/UiSwitch.vue';
 export { default as UiTextarea } from './components/forms/UiTextarea.vue';
+export { default as UiTimePicker } from './components/forms/UiTimePicker.vue';
 export { default as UiAppShell } from './components/layout/UiAppShell.vue';
 export { default as UiContainer } from './components/layout/UiContainer.vue';
 export { default as UiGrid } from './components/layout/UiGrid.vue';
@@ -81,6 +93,7 @@ export { default as UiCollapse } from './components/motion/UiCollapse.vue';
 export { default as UiPresence } from './components/motion/UiPresence.vue';
 export { default as UiReveal } from './components/motion/UiReveal.vue';
 export { default as UiStagger } from './components/motion/UiStagger.vue';
+export { useDockSelection } from './components/navigation/dock-selection';
 export { default as UiBreadcrumb } from './components/navigation/UiBreadcrumb.vue';
 export { default as UiDock } from './components/navigation/UiDock.vue';
 export { default as UiNavigationItem } from './components/navigation/UiNavigationItem.vue';
@@ -101,6 +114,7 @@ export { default as UiImagePreview } from './components/overlays/UiImagePreview.
 export { default as UiPopover } from './components/overlays/UiPopover.vue';
 export { default as UiToast } from './components/overlays/UiToast.vue';
 export { default as UiTooltipSurface } from './components/overlays/UiTooltipSurface.vue';
+export { useAnchoredTooltip } from './components/overlays/useAnchoredTooltip';
 export { default as UiCard } from './components/surfaces/UiCard.vue';
 export { default as UiControlSurface } from './components/surfaces/UiControlSurface.vue';
 export { default as UiScrollArea } from './components/surfaces/UiScrollArea.vue';
@@ -167,10 +181,12 @@ export type {
   DataTableProps,
   DataTableSortDirection,
   DatePickerProps,
+  DetailListProps,
   DialogProps,
   DialogRole,
   DialogSize,
   DisclosureProps,
+  DistributionProps,
   DividerAlign,
   DividerOrientation,
   DividerProps,
@@ -209,6 +225,7 @@ export type {
   PaginationProps,
   PopoverProps,
   PresenceProps,
+  ProfileCardProps,
   ProgressProps,
   ProgressTone,
   ProgressVariant,
@@ -235,6 +252,7 @@ export type {
   SliderProps,
   SliderValue,
   SpinnerProps,
+  SpinnerVariant,
   StatCardProps,
   StatusIndicatorProps,
   StatusIndicatorSize,
@@ -271,6 +289,7 @@ export type {
   TextareaProps,
   TimelineItem,
   TimelineProps,
+  TimePickerProps,
   ToastProps,
   TooltipSurfaceProps,
   TooltipSurfaceVariant,

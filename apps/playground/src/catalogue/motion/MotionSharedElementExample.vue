@@ -8,7 +8,7 @@ import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 
 const props = defineProps<LabModuleProps>();
 const copy = {
-  title: localized('Shared-element preview', '一镜到底（Shared-element preview）'),
+  title: localized('Shared elements', '共享元素'),
   description: localized(
     'Open a work to expand its cover. Go back to see it travel to the same card.',
     '点开任意作品，封面从卡片展开；返回时缩回原来的卡片。',
@@ -88,7 +88,7 @@ async function showWork(work: Work, direction: 'forward' | 'backward'): Promise<
         <h3 class="text-title-sm font-title">{{ localize(selected.title, props.locale) }}</h3>
         <p class="text-body-sm text-secondary">{{ localize(selected.caption, props.locale) }}</p>
       </article>
-      <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div v-else class="grid grid-cols-3 gap-3">
         <button
           v-for="work in works"
           :key="work.id"

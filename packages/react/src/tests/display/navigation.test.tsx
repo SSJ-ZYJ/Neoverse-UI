@@ -4,7 +4,14 @@ import { act, type ComponentPropsWithoutRef } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { UiControlSurface } from '../../components/surfaces/control-surface';
-import { UiButton, UiCard, UiDock, UiNavigationItem } from '../../index';
+import {
+  UiButton,
+  UiCard,
+  UiDock,
+  UiNavigationItem,
+  UiSegmentedControl,
+  useDockSelection,
+} from '../../index';
 
 const fixture = (
   <UiControlSurface navigationIndicator aria-label="Navigation">
@@ -35,8 +42,30 @@ test('a custom Dock host retains named navigation and its trailing action', () =
   );
   expect(html).toStartWith('<section aria-label="Quick actions"');
   expect(html).toContain('data-shape="rounded"');
+  expect(html).not.toContain('ui-dock--stacked');
   expect(html).toContain('<a href="/overview">Overview</a>');
   expect(html).toContain('<button type="button">Save</button>');
+});
+
+test('a stacked Dock renders a named link with its icon and current location before hydration', () => {
+  const html = renderToString(
+    <UiDock layout="stacked" shape="pill" aria-label="Site navigation">
+      <UiNavigationItem
+        href="/posts"
+        label="Posts"
+        icon={<svg aria-hidden="true" />}
+        active
+        aria-current="location"
+      />
+    </UiDock>,
+  );
+  expect(html).toContain('ui-dock--stacked');
+  expect(html).not.toContain(' layout=');
+  expect(html).toContain('href="/posts"');
+  expect(html).toContain('aria-current="location"');
+  expect(html).toContain('<svg');
+  expect(html).toContain('>Posts</span>');
+  expect(html).not.toContain('sr-only');
 });
 
 test('a capsule Dock renders native navigation and trailing controls on the server', () => {
@@ -90,6 +119,7 @@ function installBrowser() {
   const globals: Record<string, unknown> = {
     window: browser,
     document: browser.document,
+    Event: browser.Event,
     HTMLElement: browser.HTMLElement,
     Node: browser.Node,
     MutationObserver: browser.MutationObserver,
@@ -122,6 +152,196 @@ function installBrowser() {
   };
   return { browser, container, restore };
 }
+
+test('icon and keyboard selections identify the local radio once after reordering', async () => {
+  const { browser, container, restore } = installBrowser();
+  let root: Root | undefined;
+  const options = [
+    { value: 'a', label: 'Alpha', icon: <svg /> },
+    { value: 'b', label: 'Beta', disabled: true },
+    { value: 'c', label: 'Gamma', icon: <svg />, ariaLabel: 'Show Gamma' },
+  ];
+  const selections: [string, HTMLButtonElement][] = [];
+  const values: string[] = [];
+  const groups = (items: typeof options) => (
+    <>
+      <UiSegmentedControl options={options} variant="icon-label" />
+      <UiSegmentedControl
+        options={items}
+        variant="icon-label"
+        onOptionSelect={(value, button) => selections.push([value, button])}
+        onValueChange={(value) => values.push(value)}
+      />
+    </>
+  );
+
+  try {
+    container.innerHTML = renderToString(groups(options));
+    await act(async () => {
+      root = hydrateRoot(container as unknown as Element, groups(options));
+    });
+    const [other, group] = container.querySelectorAll('[role="radiogroup"]');
+    const alpha = group?.querySelector('button[aria-label="Alpha"]');
+    const gamma = group?.querySelector('button[aria-label="Show Gamma"]');
+    const icon = gamma?.querySelector('svg');
+    if (
+      !(alpha instanceof browser.HTMLButtonElement) ||
+      !(gamma instanceof browser.HTMLButtonElement) ||
+      !icon
+    ) {
+      throw new Error('Missing named options');
+    }
+    expect(group?.querySelector('button:disabled')?.textContent).toBe('Beta');
+    await act(async () => root?.render(groups([...options].reverse())));
+    expect(group?.querySelector('button')).toBe(gamma);
+    await act(async () => {
+      icon.dispatchEvent(new browser.MouseEvent('click', { bubbles: true }));
+    });
+    await act(async () => {
+      gamma.dispatchEvent(new browser.MouseEvent('click', { bubbles: true }));
+      gamma.dispatchEvent(
+        new browser.KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }),
+      );
+    });
+    expect(selections.map(([value]) => value)).toEqual(['c', 'a']);
+    expect(selections[0]?.[1]).toBe(gamma as unknown as HTMLButtonElement);
+    expect(selections[1]?.[1]).toBe(alpha as unknown as HTMLButtonElement);
+    expect(values).toEqual(['c', 'a']);
+    expect(other?.querySelector('[aria-checked="true"]')?.textContent).toBe('Alpha');
+    expect(browser.document.activeElement).toBe(alpha);
+  } finally {
+    await restore(root);
+  }
+});
+
+test('Dock foreground is addressable before and after hydration without fading the plate', async () => {
+  const { container, restore } = installBrowser();
+  let root: Root | undefined;
+  const dock = (
+    <UiDock
+      trailing={
+        <UiSegmentedControl options={[{ value: 'en', label: 'EN' }]} ariaLabel="Language" />
+      }
+    >
+      <UiNavigationItem href="/docs" label="Docs" active />
+    </UiDock>
+  );
+  try {
+    container.innerHTML = renderToString(dock);
+    const foreground = () =>
+      Array.from(container.querySelectorAll('[data-neoverse-content-reveal]'), (node) => [
+        node.textContent,
+        node.querySelector('.ui-dock__selection') !== null,
+      ]);
+    const expected = [
+      ['Docs', false],
+      ['', false],
+      ['EN', false],
+    ];
+    expect(foreground()).toEqual(expected);
+    await act(async () => {
+      root = hydrateRoot(container as unknown as Element, dock);
+    });
+    expect(foreground()).toEqual(expected);
+  } finally {
+    await restore(root);
+  }
+});
+
+function Links({ label, stacked = false }: { label: string; stacked?: boolean }) {
+  return (
+    <UiDock
+      widthMotionKey={label}
+      layout={stacked ? 'stacked' : 'inline'}
+      navigationIndicator={false}
+    >
+      <UiNavigationItem href="/docs" label={label} style={{ width: label.length * 10 }} />
+    </UiDock>
+  );
+}
+
+test('hydrated Dock links resize from the previous width until stacked', async () => {
+  const { container, restore } = installBrowser();
+  let root: Root | undefined;
+  try {
+    container.innerHTML = renderToString(<Links label="Docs" />);
+    await act(async () => {
+      root = hydrateRoot(container as unknown as Element, <Links label="Docs" />);
+    });
+    const item = container.querySelector('a');
+    if (!item) throw new Error('The Dock link was not rendered');
+    item.style.setProperty('--neoverse-motion-spatial-duration', '420ms');
+    const frames: Keyframe[][] = [];
+    const finished = Promise.withResolvers<void>();
+    Object.assign(item, {
+      getClientRects: () => [item.getBoundingClientRect()],
+      animate: (keyframes: Keyframe[]) => {
+        frames.push(keyframes);
+        return { finished: finished.promise, cancel: finished.resolve };
+      },
+    });
+    await act(async () => root?.render(<Links label="Documentation" />));
+    expect(frames).toEqual([[{ width: '40px' }, { width: '130px' }]]);
+    const label = item.querySelector('[data-neoverse-size-motion-label]');
+    if (!label) throw new Error('Missing Dock link label');
+    expect(label.getAnimations().some((animation) => animation.playState === 'running')).toBe(true);
+    await act(async () => root?.render(<Links label="Menu" stacked />));
+    expect(label.getAnimations().some((animation) => animation.playState === 'running')).toBe(
+      false,
+    );
+    expect(frames).toHaveLength(1);
+  } finally {
+    await restore(root);
+  }
+});
+
+function Navigation({ push }: { push: (id: string) => Promise<void> }) {
+  const { selected, navigate } = useDockSelection<string>('home');
+  return (
+    <UiDock navigationIndicator={false}>
+      {['home', 'docs', 'posts'].map((id) => (
+        <UiNavigationItem
+          key={id}
+          as="button"
+          label={id}
+          active={id === selected}
+          aria-current={id === 'home' ? 'page' : false}
+          onClick={() => {
+            void navigate(id, () => push(id));
+          }}
+        />
+      ))}
+    </UiDock>
+  );
+}
+
+test('an older cancellation cannot clear a newer Dock selection', async () => {
+  const { container, restore } = installBrowser();
+  let root: Root | undefined;
+  const older = Promise.withResolvers<void>();
+  const latest = Promise.withResolvers<void>();
+  const links = <Navigation push={(id) => (id === 'docs' ? older : latest).promise} />;
+  try {
+    container.innerHTML = renderToString(links);
+    await act(async () => {
+      root = hydrateRoot(container as unknown as Element, links);
+    });
+    const buttons = container.querySelectorAll('button');
+    const selected = () => container.querySelector('.ui-navigation-item--active')?.textContent;
+    await act(async () => {
+      buttons[1]?.click();
+      buttons[2]?.click();
+    });
+    expect(selected()).toBe('posts');
+    await act(async () => older.resolve());
+    expect(selected()).toBe('posts');
+    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('home');
+    await act(async () => latest.resolve());
+    expect(selected()).toBe('home');
+  } finally {
+    await restore(root);
+  }
+});
 
 function queryFixture(container: HappyHTMLElement) {
   const group = container.querySelector('.ui-control-surface__group--primary');

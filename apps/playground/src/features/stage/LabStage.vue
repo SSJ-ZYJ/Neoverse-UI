@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { surfaceOcclusionProps } from '@neoverse-ui/glass-runtime';
 import { UiButton, UiIconButton, UiSegmentedControl, UiSlider } from '@neoverse-ui/vue';
 import { computed } from 'vue';
 import {
@@ -115,7 +116,11 @@ const overviewSummary = computed(() =>
       'playground-stage--composition': specimen?.kind === 'composition',
     }"
   >
-    <div class="playground-stage__chrome" data-neoverse-layout-handoff="stage-chrome">
+    <div
+      class="playground-stage__chrome"
+      data-neoverse-layout-handoff="stage-chrome"
+      v-bind="surfaceOcclusionProps"
+    >
       <div class="playground-stage__identity">
         <p class="playground-stage__label text-label-sm font-label text-secondary">
           <span aria-hidden="true" />

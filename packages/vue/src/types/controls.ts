@@ -51,6 +51,7 @@ export interface NavigationItemProps {
   size?: ActionSize;
   active?: boolean;
   compact?: boolean;
+  wrapLabel?: boolean;
   disabled?: boolean;
   stretch?: boolean;
   surface?: ControlSurfacePreset;
@@ -108,6 +109,8 @@ export interface ControlSurfaceProps {
 
 export interface DockProps {
   as?: string | Component;
+  /** Stack each icon above its label while keeping destinations in one row. */
+  layout?: 'inline' | 'stacked';
   surface?: SurfacePreset;
   hoverMode?: SurfaceHoverMode;
   edgeMode?: SurfaceEdgeMode;
@@ -115,6 +118,8 @@ export interface DockProps {
   compact?: boolean;
   shape?: 'rounded' | 'pill';
   navigationIndicator?: boolean;
+  /** Change with the labels to animate noncompact inline navigation widths */
+  widthMotionKey?: string | number;
 }
 
 export interface CardProps {
@@ -132,8 +137,8 @@ export interface SegmentOption {
 
 export type SegmentedControlSize = 'sm';
 export type SegmentedControlShape = 'pill' | 'rounded';
-/** Select the presentation without changing the radio behavior */
-export type SegmentedControlVariant = 'text' | 'icon' | 'language';
+/** Use `icon-label` to show labels beside icons while the group has room */
+export type SegmentedControlVariant = 'text' | 'icon' | 'icon-label' | 'language';
 
 export interface SegmentedControlProps {
   options: readonly SegmentOption[];
@@ -142,6 +147,8 @@ export interface SegmentedControlProps {
   size?: SegmentedControlSize;
   shape?: SegmentedControlShape;
   variant?: SegmentedControlVariant;
+  /** Fill the available width with equal-width options */
+  stretch?: boolean;
   disabled?: boolean;
   ariaLabel?: string;
   surface?: ControlSurfacePreset;

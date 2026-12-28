@@ -18,6 +18,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { mergeClassNames } from '../../internal.js';
+import { UiIconButton } from '../actions/icon-button.js';
 
 const dialogSurfaceClass = getSurfaceClass('auto', 'overlay');
 
@@ -34,6 +35,10 @@ export interface UiDialogProps
   description?: string;
   size?: DialogSize;
   role?: DialogRole;
+  /** Class on the portal shared by the panel and backdrop */
+  portalClassName?: string;
+  /** Show a title-row close button with this accessible name */
+  closeLabel?: string;
   closeOnEscape?: boolean;
   closeOnBackdrop?: boolean;
   /** Visual source at open time; omitted uses the focused element, null disables the morph. */
@@ -61,6 +66,8 @@ export function UiDialog({
   description,
   size = 'md',
   role = 'dialog',
+  portalClassName,
+  closeLabel,
   closeOnEscape = true,
   closeOnBackdrop = false,
   motionSource,
@@ -143,7 +150,7 @@ export function UiDialog({
       {mounted && <span hidden ref={materialSource} />}
       {mounted &&
         createPortal(
-          <div className="ui-overlay-portal">
+          <div className={mergeClassNames('ui-overlay-portal', portalClassName)}>
             <div
               className="ui-dialog__backdrop"
               data-open={open ? 'true' : undefined}
@@ -185,6 +192,25 @@ export function UiDialog({
                 <h2 className="ui-dialog__title" id={`${id}-title`}>
                   {title}
                 </h2>
+                {closeLabel && (
+                  <UiIconButton
+                    className="ui-dialog__close"
+                    variant="ghost"
+                    label={closeLabel}
+                    onClick={() => onOpenChange(false)}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m6 6 12 12M18 6 6 18" />
+                    </svg>
+                  </UiIconButton>
+                )}
                 {description && (
                   <p className="ui-dialog__description" id={`${id}-description`}>
                     {description}

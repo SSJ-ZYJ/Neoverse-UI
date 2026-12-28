@@ -5,6 +5,79 @@ import { adapters, disablePopoverApi, expect, sampleOverlayMotion, test } from '
 test.describe('overlay layering', () => {
   for (const adapter of adapters) {
     for (const mode of ['native', 'fallback'] as const) {
+      test(`${adapter.name}: a theme choice waits for both menu columns to disappear / ${mode}`, {
+        tag: '@desktop-baseline',
+      }, async ({ page }) => {
+        if (mode === 'fallback') await disablePopoverApi(page);
+        const discrete = await page.evaluate(() => CSS.supports('overlay: auto'));
+        await page.emulateMedia({
+          reducedMotion: mode === 'native' && discrete ? 'reduce' : 'no-preference',
+        });
+        await page.goto(adapter.url('light', 'overlays'));
+        // Make the submenu outlive its parent even under reduced motion.
+        await page.addStyleTag({
+          content: `.ui-context-menu { transition-duration: 50ms !important; }
+            .ui-context-menu__submenu { transition-duration: 400ms !important; }`,
+        });
+        await page.locator('[data-context-menu-keyboard]').press('Enter');
+        const panel = page.locator('.ui-context-menu:visible');
+        await panel.locator('[data-entry-id="theme"]').press('ArrowRight');
+        const submenu = page.locator('.ui-context-menu__submenu:visible');
+        // Wait for the entrance to start before sampling opacity and observing its reversal.
+        await submenu.evaluate(() => {
+          const { promise, resolve } = Promise.withResolvers<number>();
+          requestAnimationFrame(resolve);
+          return promise;
+        });
+        await expect(submenu).not.toHaveAttribute('data-neoverse-motion-replay', 'from');
+        await expect(submenu).toHaveCSS('opacity', '1');
+
+        const zone = page.locator('[data-context-menu-zone]');
+        const observation = await zone.evaluateHandle((target) => {
+          const panels = Array.from(
+            document.querySelectorAll('.ui-context-menu, .ui-context-menu__submenu'),
+          ).filter((node) => getComputedStyle(node).display !== 'none');
+          const result = {
+            panels: panels.length,
+            fading: false,
+            display: false,
+            paintedAtCommit: -1,
+          };
+          const submenu = panels.find((node) => node.matches('.ui-context-menu__submenu'));
+          function observeExit(event: Event) {
+            if (event.target !== submenu || !(event instanceof TransitionEvent)) return;
+            if (event.propertyName === 'opacity') result.fading = true;
+            if (event.propertyName === 'display') result.display = true;
+          }
+          submenu?.addEventListener('transitionrun', observeExit);
+          // WebKit may dispatch transitionrun after the controlled selection commits.
+          const animations = new MutationObserver(() => {
+            for (const motion of submenu?.getAnimations() ?? []) {
+              if (!(motion instanceof CSSTransition)) continue;
+              if (motion.transitionProperty === 'opacity') result.fading = true;
+              if (motion.transitionProperty === 'display') result.display = true;
+            }
+          });
+          if (submenu) animations.observe(submenu, { attributes: true });
+          const observer = new MutationObserver(() => {
+            observer.disconnect();
+            animations.disconnect();
+            submenu?.removeEventListener('transitionrun', observeExit);
+            result.paintedAtCommit = panels.filter(
+              (node) => node.isConnected && getComputedStyle(node).display !== 'none',
+            ).length;
+          });
+          observer.observe(target, { attributeFilter: ['data-context-theme'] });
+          return result;
+        });
+        await submenu.locator('[data-entry-id="theme:dark"]').press('Enter');
+        await expect(zone).toHaveAttribute('data-context-theme', 'dark');
+        const { display, ...result } = await observation.jsonValue();
+        await observation.dispose();
+        expect(result).toEqual({ panels: 2, fading: true, paintedAtCommit: 0 });
+        if (mode === 'native' && discrete) expect(display).toBe(true);
+      });
+
       test(`${adapter.name}: a hover card stays usable over clipped content / ${mode}`, async ({
         page,
       }, testInfo) => {
@@ -122,6 +195,130 @@ test.describe('overlay layering', () => {
       });
     }
 
+    test(`${adapter.name}: a shared tooltip follows focus until Escape or blur`, async ({
+      page,
+    }) => {
+      await page.goto(adapter.url('light', 'status-feedback'));
+      const first = page.locator('[data-contract-tooltip-trigger="export"]');
+      const second = page.locator('[data-contract-tooltip-trigger="publish"]');
+      const panel = page.locator('[data-neoverse-anchored-tooltip]');
+      await first.scrollIntoViewIfNeeded();
+      await first.evaluate((node) => node.setAttribute('aria-describedby', 'existing-help'));
+      await first.focus();
+      await expect(panel).toBeVisible();
+      const id = await panel.getAttribute('id');
+      await expect(first).toHaveAttribute('aria-describedby', `existing-help ${id}`);
+      const hint = await panel.innerText();
+      await page.keyboard.press('Tab');
+      await expect(second).toBeFocused();
+      await expect(first).toHaveAttribute('aria-describedby', 'existing-help');
+      await expect(second).toHaveAttribute('aria-describedby', String(id));
+      await expect(panel).toBeVisible();
+      await expect(panel).not.toBeEmpty();
+      await expect(panel).not.toHaveText(hint);
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(second).toBeFocused();
+      await expect(second).not.toHaveAttribute('aria-describedby');
+      await first.focus();
+      await expect(panel).toBeVisible();
+      await first.blur();
+      await expect(panel).toBeHidden();
+    });
+
+    test(`${adapter.name}: the tooltip follows a clipped trigger without covering it`, async ({
+      page,
+    }) => {
+      await page.goto(adapter.url('light', 'status-feedback'));
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const group = page.locator('[data-contract-tooltip]');
+      const trigger = group.locator('button').first();
+      const panel = page.locator('[data-neoverse-anchored-tooltip]');
+      await group.evaluate((node) => {
+        Object.assign(node.style, { width: '192px', overflow: 'auto' });
+        for (const button of node.querySelectorAll('button')) {
+          button.style.flex = '0 0 112px';
+        }
+        node.scrollIntoView({ block: 'center' });
+      });
+      await trigger.focus();
+      await expect(panel).toBeVisible();
+      const aligned = () =>
+        panel.evaluate((node) => {
+          const group = document.querySelector('[data-contract-tooltip]');
+          const trigger = group?.querySelector('button');
+          if (!trigger || !group) throw new Error('Missing tooltip trigger');
+          const anchor = trigger.getBoundingClientRect();
+          const clip = group.getBoundingClientRect();
+          const box = node.getBoundingClientRect();
+          const arrow = getComputedStyle(node, '::after');
+          const x = box.left + Number.parseFloat(arrow.left);
+          const height = Number.parseFloat(arrow.height);
+          const above = box.bottom < anchor.top;
+          return (
+            Math.abs(x - anchor.left - anchor.width / 2) < 2 &&
+            Number.parseFloat(arrow.width) > 0 &&
+            // Firefox exposes fractional DOMRect sums such as 918.000015 for a 918px edge.
+            box.left >= clip.left - 0.01 &&
+            box.right <= clip.right + 0.01 &&
+            (above
+              ? Number.parseFloat(arrow.bottom) < 0 && box.bottom + height <= anchor.top + 1
+              : Number.parseFloat(arrow.top) < 0 && box.top - height >= anchor.bottom - 1) &&
+            document.documentElement.scrollWidth <= document.documentElement.clientWidth
+          );
+        });
+      await expect.poll(aligned).toBe(true);
+      await trigger.evaluate((button) => {
+        button.style.marginLeft = '40px';
+      });
+      await expect.poll(aligned).toBe(true);
+      await group.evaluate((node) => node.scrollTo(24, 0));
+      await expect.poll(aligned).toBe(true);
+      // Include the outermost cells of a dense date grid, narrower than the
+      // default pointer plus the rounded corner on either side.
+      for (const edge of ['left', 'right']) {
+        await group.evaluate((node, side) => {
+          const first = node.querySelector('button');
+          if (!first) throw new Error('Missing tooltip trigger');
+          Object.assign(first.style, {
+            flexBasis: '12px',
+            minWidth: '0',
+            padding: '0',
+            marginLeft: side === 'left' ? '0' : '180px',
+            overflow: 'hidden',
+          });
+          node.scrollTo({ left: 0, behavior: 'instant' });
+        }, edge);
+        await expect.poll(aligned).toBe(true);
+      }
+      await group.evaluate((node) => {
+        const last = node.querySelector('button:last-child');
+        if (last instanceof HTMLElement) last.style.flexBasis = '320px';
+        node.scrollTo({ left: node.scrollWidth, behavior: 'instant' });
+      });
+      await expect(panel).toBeHidden();
+    });
+
+    test(`${adapter.name}: leaving a hovered tooltip respects keyboard focus without Popover`, {
+      tag: '@desktop-baseline',
+    }, async ({ page }) => {
+      await disablePopoverApi(page);
+      await page.goto(adapter.url('light', 'status-feedback'));
+      const trigger = page.locator('[data-contract-tooltip-trigger="export"]');
+      const panel = page.locator('[data-neoverse-anchored-tooltip]');
+      await trigger.hover();
+      await expect(panel).toBeVisible();
+      await page.mouse.move(0, 0);
+      await expect(panel).toBeHidden();
+      await trigger.hover();
+      await trigger.focus();
+      await page.mouse.move(0, 0);
+      await expect(panel).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+      await expect(trigger).toBeFocused();
+    });
+
     test(`${adapter.name}: scrolling dialog leaves gutters for shadows and focus`, async ({
       page,
     }) => {
@@ -170,6 +367,8 @@ test.describe('overlay layering', () => {
     }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.goto(adapter.url('light', 'overlays'));
+      // A font swap can resize the trigger and reflow the rows above it.
+      await page.evaluate(() => document.fonts.ready);
       const vue = adapter.name === 'Vue';
       for (const [owner, action, surface] of [
         [
@@ -248,6 +447,17 @@ test.describe('overlay layering', () => {
           await drawer.evaluate((panel) => panel.contains(panel.ownerDocument.activeElement)),
         ).toBe(true);
         await expect.poll(() => drawer.evaluate((panel) => panel.getAnimations().length)).toBe(0);
+        if (material === 'glass') {
+          await expect(drawer).toHaveCSS('overflow', 'auto');
+          const shadow = await drawer
+            .locator('..')
+            .locator('.ui-drawer__backdrop')
+            .evaluate((node) => {
+              const layer = getComputedStyle(node, '::after');
+              return layer.content === 'none' ? 'none' : layer.boxShadow;
+            });
+          expect(shadow).not.toBe('none');
+        }
         await page.keyboard.press('Escape');
         await expect.poll(() => transitions.jsonValue()).toEqual(['enter', 'exit']);
         await expect(drawer).toBeHidden();
@@ -372,7 +582,7 @@ test.describe('overlay layering', () => {
       });
     });
     await page.goto(fixture);
-    await page.evaluate(async (entry) => {
+    const runtimeHandle = await page.evaluateHandle(async (entry) => {
       // Load the packaged module in the parent browser realm, not the test runner.
       const runtime: typeof OverlayRuntime = await import(entry);
       const frame = document.createElement('iframe');
@@ -399,6 +609,7 @@ test.describe('overlay layering', () => {
         topVariable: '--top',
         fallbackOpenClass: 'open',
       });
+      return runtime;
     }, `${fixture}index.js`);
 
     const frame = page.locator('iframe');
@@ -410,16 +621,37 @@ test.describe('overlay layering', () => {
     });
     await expect(panel).toHaveCSS('left', '127.5px');
     await expect(panel).toHaveCSS('top', '82.5px');
+
+    const phases = await runtimeHandle.evaluate(async (runtime) => {
+      const owner = document.querySelector('iframe')?.contentDocument;
+      const overlay = owner?.querySelector<HTMLElement>('#panel');
+      if (!owner || !overlay) throw new Error('The iframe panel is missing');
+      const retained = await runtime.waitForOverlayExit(owner);
+      const parent = runtime.getOverlayPhase(document);
+      runtime.hideAnchoredOverlay({ overlay, fallbackOpenClass: 'open' });
+      const result = await runtime.waitForOverlayExit(owner);
+      return { retained, parent, result, display: getComputedStyle(overlay).display };
+    });
+    await runtimeHandle.dispose();
+    expect(phases).toEqual({
+      retained: 'open',
+      parent: 'closed',
+      result: 'closed',
+      display: 'none',
+    });
   });
 
   test('a fallback context menu still accepts a click over the next specimen', async ({ page }) => {
     await disablePopoverApi(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/frame?theme=light&lang=en#overlays', { waitUntil: 'domcontentloaded' });
+    await page.goto('/frame?theme=light&lang=en#overlays');
 
     const section = page.locator('#overlays-context-menu');
     const zone = section.locator('[data-context-menu-asset-zone]');
-    await zone.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await zone.evaluate(async (element) => {
+      await document.fonts.ready;
+      element.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
     const bounds = await zone.boundingBox();
     if (!bounds) throw new Error('The context menu specimen must be laid out.');
     await zone.click({ button: 'right', position: { x: 28, y: bounds.height - 10 } });

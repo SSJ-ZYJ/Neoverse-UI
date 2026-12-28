@@ -15,18 +15,23 @@ const props = withDefaults(
     size: 'sm',
     shape: 'pill',
     variant: 'text',
+    stretch: false,
     disabled: false,
     surface: 'auto',
   },
 );
 
-const emit = defineEmits<(event: 'update:modelValue', value: string) => void>();
+const emit = defineEmits<{
+  'update:modelValue': [value: string];
+  'option-select': [value: string, button: HTMLButtonElement];
+}>();
 
 const attrs = useAttrs();
 const ariaLabel = computed(() => props.ariaLabel ?? (attrs['aria-label'] as string | undefined));
 const internalValue = ref<string | undefined>(initialValue(props.options, props.defaultValue));
-const focusedIndex = ref<number | null>(null);
-const optionRefs = ref<Array<HTMLButtonElement | null>>([]);
+const focusedValue = ref<string | null>(null);
+const optionRefs = new Map<string, HTMLButtonElement>();
+const withIcons = computed(() => props.variant === 'icon' || props.variant === 'icon-label');
 const optionsElement = ref<HTMLElement | null>(null);
 let detachSlider: (() => void) | undefined;
 
@@ -56,20 +61,17 @@ const enabledIndexes = computed(() =>
   props.options.flatMap((option, index) => (option.disabled ? [] : [index])),
 );
 const rovingIndex = computed(() => {
-  if (focusedIndex.value !== null && enabledIndexes.value.includes(focusedIndex.value)) {
-    return focusedIndex.value;
+  if (focusedValue.value !== null) {
+    const index = enabledIndexes.value.find((i) => props.options[i]?.value === focusedValue.value);
+    if (index !== undefined) return index;
   }
-
-  const selectedIndex = props.options.findIndex(
-    (option) => !option.disabled && option.value === currentValue.value,
-  );
-
-  return selectedIndex >= 0 ? selectedIndex : (enabledIndexes.value[0] ?? -1);
+  return activeIndex.value >= 0 ? activeIndex.value : (enabledIndexes.value[0] ?? -1);
 });
 
 const classes = computed(() => [
   'ui-segmented-control',
   `ui-segmented-control--${props.shape}`,
+  { 'ui-segmented-control--stretch': props.stretch },
   getSurfaceClass(props.surface, 'group'),
 ]);
 const forwardedAttrs = computed(() => {
@@ -142,33 +144,24 @@ function isSelected(option: SegmentOption): boolean {
   return !option.disabled && option.value === currentValue.value;
 }
 
-function selectOption(option: SegmentOption, index: number): void {
-  if (props.disabled || option.disabled) {
-    return;
-  }
+function selectOption(option: SegmentOption, focus = false): void {
+  const button = optionRefs.get(option.value);
+  if (!button || props.disabled || option.disabled) return;
 
-  focusedIndex.value = index;
+  focusedValue.value = option.value;
   const wasSelected = isSelected(option);
   internalValue.value = option.value;
 
   if (!wasSelected) {
+    emit('option-select', option.value, button);
     emit('update:modelValue', option.value);
   }
-}
-
-function focusOption(index: number): void {
-  focusedIndex.value = index;
-  void nextTick(() => optionRefs.value[index]?.focus());
+  if (focus) void nextTick(() => button.focus());
 }
 
 function selectAndFocus(index: number): void {
   const option = props.options[index];
-  if (option === undefined || props.disabled || option.disabled) {
-    return;
-  }
-
-  selectOption(option, index);
-  focusOption(index);
+  if (option) selectOption(option, true);
 }
 
 function handleKeydown(event: KeyboardEvent, index: number): void {
@@ -210,11 +203,12 @@ function handleKeydown(event: KeyboardEvent, index: number): void {
 function handleFocusOut(event: FocusEvent): void {
   const next = event.relatedTarget;
   if (next instanceof Node && optionsElement.value?.contains(next)) return;
-  focusedIndex.value = null;
+  focusedValue.value = null;
 }
 
-function setOptionRef(element: Element | ComponentPublicInstance | null, index: number): void {
-  optionRefs.value[index] = element as HTMLButtonElement | null;
+function setOptionRef(element: Element | ComponentPublicInstance | null, value: string): void {
+  if (element) optionRefs.set(value, element as HTMLButtonElement);
+  else optionRefs.delete(value);
 }
 
 function optionClasses(option: SegmentOption): string[] {
@@ -247,28 +241,32 @@ function optionClasses(option: SegmentOption): string[] {
       <!-- biome-ignore lint/a11y/useSemanticElements: Custom radio widget needs button keyboard behavior. -->
       <button
         v-for="(option, index) in props.options"
-        :key="`${option.value}-${index}`"
-        :ref="(element) => setOptionRef(element, index)"
+        :key="option.value"
+        :ref="(element) => setOptionRef(element, option.value)"
         type="button"
         role="radio"
         data-neoverse-size-motion
+        data-neoverse-content-reveal
         :aria-checked="isSelected(option)"
-        :aria-label="option.ariaLabel ?? (props.variant === 'icon' ? option.label : undefined)"
+        :aria-label="option.ariaLabel ?? (withIcons ? option.label : undefined)"
         :tabindex="index === rovingIndex ? 0 : -1"
         :disabled="props.disabled || option.disabled"
         :class="optionClasses(option)"
-        @click="selectOption(option, index)"
+        @click="selectOption(option)"
         @keydown="handleKeydown($event, index)"
-        @focus="focusedIndex = index"
+        @focus="focusedValue = option.value"
       >
-        <span
-          v-if="props.variant === 'icon' && option.icon"
-          class="ui-segmented-control__icon"
-          aria-hidden="true"
-        >
+        <span v-if="withIcons && option.icon" class="ui-segmented-control__icon" aria-hidden="true">
           <component :is="option.icon" />
         </span>
-        <template v-else>{{ option.label }}</template>
+        <span
+          v-if="props.variant !== 'icon' || !option.icon"
+          class="ui-segmented-control__label"
+          data-neoverse-size-motion-label
+          >{{
+            option.label
+          }}</span
+        >
       </button>
     </span>
   </div>

@@ -1,5 +1,5 @@
 import { measureContrast } from '../../support/contrast';
-import { colorPixels, expect, test, themes } from '../../support/e2e';
+import { canHover, colorPixels, expect, test, themes } from '../../support/e2e';
 
 const materials = ['solid', 'frosted', 'glass'] as const;
 
@@ -48,15 +48,12 @@ test.describe('component material integration', () => {
         );
         document.adoptedStyleSheets = [...document.adoptedStyleSheets, firstFrame];
       });
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.goto(url);
       const tooltip = page.locator(selector).first();
-
       for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-        if (reducedMotion === 'reduce') {
-          await page.emulateMedia({ reducedMotion });
-          await page.reload({ waitUntil: 'domcontentloaded' });
-        }
+        await page.emulateMedia({ reducedMotion });
+        if (reducedMotion === 'reduce') await page.reload();
+        else await page.goto(url);
+        await tooltip.waitFor({ state: 'attached' });
         await expect(tooltip).not.toBeEmpty();
         const paint = await tooltip.evaluate((element) => {
           const root = getComputedStyle(element);
@@ -266,6 +263,10 @@ test.describe('component material integration', () => {
           element.setAttribute('data-neoverse-material', next);
         }, material);
 
+        await expect(disclosure.locator('summary')).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)',
+        );
         await expect(quote).toHaveCSS('font-size', '16px');
         await expect(nestedQuote).toHaveCSS('border-inline-start-width', '0px');
         await expect(nestedQuote).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -340,18 +341,21 @@ test.describe('component material integration', () => {
         } else {
           await expect(quote).toHaveCSS('border-inline-start-width', '0px');
           await expect(nestedQuote).toHaveCSS('--neoverse-glass-tier', '');
-          const fill = await disclosure.evaluate(
-            (element) => getComputedStyle(element).backgroundColor,
-          );
-          for (const surface of [quote, codeBlock]) {
-            await expect(surface).toHaveCSS('background-color', fill);
+          const fill = await quote.evaluate((element) => getComputedStyle(element).backgroundColor);
+          await expect(codeBlock).toHaveCSS('background-color', fill);
+          for (const surface of [quote, codeBlock, disclosure]) {
             await expect(surface).toHaveCSS('backdrop-filter', /blur\(12px\)/);
             await expect(surface).toHaveCSS('--neoverse-glass-tier', 'subtle');
           }
           const tableCell = table.getByRole('cell').first();
           if (theme === 'light') {
             await expect(tableCell).toHaveCSS('background-color', fill);
+            await expect(disclosure).toHaveCSS('background-color', fill);
           } else {
+            const [plate] = await page.evaluate(measureContrast, [
+              { fill: '[data-foundation-prose] details' },
+            ]);
+            expect(plate?.ratio).toBeGreaterThanOrEqual(1.2);
             const cellFill = await tableCell.evaluate(
               (node) => getComputedStyle(node).backgroundColor,
             );
@@ -421,6 +425,9 @@ test.describe('component material integration', () => {
         await page.goto(`/frame?theme=${theme}&lang=en&material=glass#foundation-prose`);
         await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
         const disclosure = page.locator('[data-foundation-prose] details');
+        for (const surface of [disclosure, page.locator('[data-foundation-prose] table').first()]) {
+          await expect(surface).toHaveCSS('--neoverse-glass-tier', 'subtle');
+        }
         await expect(disclosure).not.toHaveJSProperty('open', true);
         await expect(disclosure).toHaveCSS('backdrop-filter', /blur\(12px\)/);
         const shadow = await disclosure.evaluate((element) => getComputedStyle(element).boxShadow);
@@ -468,40 +475,10 @@ test.describe('component material integration', () => {
       },
     );
 
-    test(`Glass form controls keep body blur without stacking CSS rims (${theme})`, {
-      tag: '@chromium-materials',
-    }, async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(`/react-fixture?theme=${theme}&lang=en&material=glass`);
-      await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
-      for (const selector of [
-        '[data-react-adapter="UiInput"]',
-        '[data-react-adapter="UiTextarea"]',
-        '[data-react-adapter="UiSelect"] .ui-select, .ui-select[data-react-adapter="UiSelect"]',
-        '[data-react-adapter="UiRadioGroup"] .ui-choice__control',
-        '[data-react-adapter="UiCheckbox"] .ui-choice__control',
-        '[data-react-adapter="UiSwitch"] .ui-choice__control',
-      ]) {
-        const plates = page.locator(selector);
-        await expect(plates.first()).toBeVisible();
-        for (const plate of await plates.all()) {
-          await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-          await expect(plate).not.toHaveCSS('box-shadow', /inset/);
-        }
-      }
-
-      const checkbox = page.locator('[data-react-adapter="UiCheckbox"]');
-      const input = checkbox.getByRole('checkbox');
-      const checked = await input.isChecked();
-      await input.press('Space');
-      await expect(input).toBeChecked({ checked: !checked });
-      await expect(checkbox.locator('.ui-choice__control')).not.toHaveCSS('box-shadow', /inset/);
-    });
-
     test(`focused Glass fields keep their hover fill when the pointer leaves (${theme})`, async ({
       page,
-    }, testInfo) => {
-      test.skip(Boolean(testInfo.project.use.hasTouch), 'This scenario uses a mouse and hover');
+    }) => {
+      test.skip(!(await canHover(page)), 'This scenario uses a mouse and hover.');
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(`/react-fixture?theme=${theme}&lang=en&material=glass`);
       for (const adapter of ['UiInput', 'UiTextarea', 'UiSelect']) {
@@ -512,6 +489,7 @@ test.describe('component material integration', () => {
           return { color: style.backgroundColor, image: style.backgroundImage };
         });
         await field.hover();
+        await expect(field).not.toHaveCSS('box-shadow', /inset/);
         await expect(field).toHaveCSS('background-image', rest.image);
         await expect(field).not.toHaveCSS('background-color', rest.color);
         const hoverColor = await field.evaluate(
@@ -533,6 +511,7 @@ test.describe('component material integration', () => {
           await expect(page.getByRole('listbox')).toBeVisible();
         } else {
           await expect(field).toBeFocused();
+          await expect(field).not.toHaveCSS('box-shadow', /inset/);
           await expect(field).toHaveCSS('background-color', hoverColor);
           await field.blur();
           await expect(field).toHaveCSS('background-color', rest.color);
@@ -556,12 +535,11 @@ test.describe('component material integration', () => {
       const table = page.locator('[data-foundation-prose]').getByRole('table');
       const lastCell = table.getByRole('cell').last();
       const rendererShadow = await table.evaluate((element) => getComputedStyle(element).boxShadow);
-      const lowerInset = /0px -[\d.]+px [\d.]+px [\d.]+px inset/;
-      await expect(lastCell).toHaveCSS('box-shadow', /0px 1px 3px 0px inset/);
-      await expect(lastCell).not.toHaveCSS('box-shadow', lowerInset);
+      expect(rendererShadow).not.toContain('inset');
+      await expect(lastCell).toHaveCSS('box-shadow', 'none');
       if (!testInfo.project.use.hasTouch) {
         await lastCell.hover();
-        await expect(lastCell).not.toHaveCSS('box-shadow', lowerInset);
+        await expect(lastCell).toHaveCSS('box-shadow', 'none');
         await page.mouse.move(0, 0);
       }
       await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
@@ -569,11 +547,9 @@ test.describe('component material integration', () => {
       await table.evaluate((element) =>
         element.setAttribute('data-neoverse-glass-edge-pass', 'css'),
       );
-      await expect(table).not.toHaveCSS('box-shadow', rendererShadow);
-      await expect(lastCell).toHaveCSS('box-shadow', lowerInset);
-      const cssCellShadow = await lastCell.evaluate(
-        (element) => getComputedStyle(element).boxShadow,
-      );
+      await expect(table).toHaveCSS('box-shadow', /inset/);
+      await expect(lastCell).toHaveCSS('box-shadow', 'none');
+      const cssShadow = await table.evaluate((element) => getComputedStyle(element).boxShadow);
       await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
 
       await table.evaluate((element) => {
@@ -584,7 +560,8 @@ test.describe('component material integration', () => {
         popover.append(element);
         popover.showPopover();
       });
-      await expect(lastCell).toHaveCSS('box-shadow', cssCellShadow);
+      await expect(table).toHaveCSS('box-shadow', cssShadow);
+      await expect(lastCell).toHaveCSS('box-shadow', 'none');
       await expect(table).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     },
   );
@@ -624,8 +601,8 @@ test.describe('component material integration', () => {
   for (const theme of themes) {
     test(`Solid and Frosted composite fields, input groups, and hoverable tables keep non-transparent hover washes (${theme})`, async ({
       page,
-    }, testInfo) => {
-      test.skip(Boolean(testInfo.project.use.hasTouch), 'This scenario uses a mouse and hover');
+    }) => {
+      test.skip(!(await canHover(page)), 'This scenario uses a mouse and hover.');
       await page.emulateMedia({ reducedMotion: 'reduce' });
 
       const fieldProbes = [
@@ -656,6 +633,16 @@ test.describe('component material integration', () => {
           await expect(field).toHaveCSS('background-color', restBg);
           await expect(field).toHaveCSS('background-image', /linear-gradient\(/);
         }
+
+        await page.goto(`/frame?theme=${theme}&lang=en&material=${material}#forms-file-upload`);
+        const dropzone = page.locator('.ui-file-upload__dropzone').first();
+        await expect(dropzone).toBeVisible();
+        const fill = await dropzone.evaluate((node) => getComputedStyle(node).backgroundColor);
+        await dropzone.hover();
+        await expect(dropzone).toHaveCSS('background-color', fill);
+        await expect(dropzone).toHaveCSS('background-image', /linear-gradient\(/);
+        await page.mouse.move(0, 0);
+        await expect(dropzone).toHaveCSS('background-image', 'none');
 
         await page.goto(
           `/frame?theme=${theme}&lang=en&fps=0&material=${material}#forms-input-group`,

@@ -1,6 +1,6 @@
 import type { PresenceOrigin, PresenceVariant } from '@neoverse-ui/motion';
 import type { TableOfContentsAppearance } from '@neoverse-ui/tokens';
-import type { SurfacePreset } from './controls';
+import type { GlassNestingMode, SurfacePreset } from './controls';
 
 export type DialogSize = 'sm' | 'md' | 'lg';
 export type DialogRole = 'dialog' | 'alertdialog';
@@ -11,6 +11,10 @@ export interface DialogProps {
   description?: string;
   size?: DialogSize;
   role?: DialogRole;
+  /** Class on the portal shared by the panel and backdrop */
+  portalClass?: string;
+  /** Show a title-row close button with this accessible name */
+  closeLabel?: string;
   closeOnEscape?: boolean;
   closeOnBackdrop?: boolean;
   /** Visual source at open time; omitted uses the focused element, null disables the morph. */
@@ -18,6 +22,8 @@ export interface DialogProps {
 }
 
 export interface TabOption {
+  /** Supply a document-unique tab ID for an external panel's aria-labelledby */
+  id?: string;
   value: string;
   label: string;
   disabled?: boolean;
@@ -30,6 +36,10 @@ export interface TabsProps {
   options: readonly TabOption[];
   ariaLabel: string;
   variant?: TabsVariant;
+  /** Fill the row while preserving each label's intrinsic width */
+  stretch?: boolean;
+  /** Reference a consumer-owned tabpanel instead of rendering an internal panel */
+  panelId?: string;
   modelValue?: string;
   defaultValue?: string;
 }
@@ -49,7 +59,11 @@ export interface AvatarProps {
 
 export interface PaginationProps {
   page: number;
-  totalPages: number;
+  /** Omit for adjacent navigation when the final page is unknown. */
+  totalPages?: number;
+  /** Available adjacent pages when totalPages is omitted. */
+  hasPrevious?: boolean;
+  hasNext?: boolean;
   ariaLabel: string;
   previousLabel: string;
   nextLabel: string;
@@ -193,7 +207,14 @@ export interface ProgressProps {
   disabled?: boolean;
 }
 
+export type SpinnerVariant = 'ring' | 'dots' | 'bars' | 'ripple' | 'orbit';
+
 export interface SpinnerProps {
+  variant?: SpinnerVariant;
+  color?: string;
+  labelColor?: string;
+  /** Animation cycle in milliseconds. */
+  duration?: number;
   size?: 'sm' | 'md' | 'lg';
   label?: string;
   ariaLabel?: string;
@@ -228,12 +249,14 @@ export interface TagProps {
 export interface ToastProps {
   open?: boolean;
   message: string;
-  dismissLabel: string;
+  dismissLabel?: string;
   variant?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-  /** Defaults to compact, or action when the action slot is supplied. */
-  presentation?: 'compact' | 'action' | 'notification';
-  /** Auto-dismiss delay in milliseconds. Defaults to 4 seconds, or zero for notification. */
+  /** Use action-only to turn the message into a single button that emits action */
+  presentation?: 'compact' | 'action' | 'notification' | 'action-only';
+  /** Auto-dismiss in milliseconds; default to zero for notification and action-only, otherwise 4000 */
   duration?: number;
+  /** Change for each announcement to restart dismissal even when the message repeats */
+  resetKey?: string | number;
 }
 
 export interface StatCardProps {
@@ -275,6 +298,10 @@ export interface StepFlowProps {
 
 export interface TableProps {
   caption?: string | undefined;
+  /** Stack simple rows in narrow containers; supply localized data-label on each cell. */
+  stacked?: boolean;
+  /** Borrow an enclosing surface's backdrop and elevation with `inherit` */
+  glassNesting?: GlassNestingMode;
   striped?: boolean;
   hoverable?: boolean;
 }
@@ -312,6 +339,10 @@ export interface PresenceProps {
   variant?: PresenceVariant;
   origin?: PresenceOrigin;
   as?: string;
+  /** Fade marked foreground nodes without fading the surface. */
+  contentReveal?: boolean;
+  /** Maximum exit wait in milliseconds, including any delay. */
+  failsafeMs?: number;
 }
 
 export type SkeletonVariant = 'text' | 'title' | 'avatar' | 'circle' | 'rect';
@@ -331,4 +362,5 @@ export interface ScrollbarProps {
   minThumbRatio?: number;
   refreshKey?: string | number;
   hideNative?: boolean;
+  nativeOnly?: boolean;
 }

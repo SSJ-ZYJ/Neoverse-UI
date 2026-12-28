@@ -91,10 +91,14 @@ function handleDisabledClick(event: MouseEvent): void {
     @click.capture="handleDisabledClick"
   >
     <span class="ui-icon-button__content" aria-hidden="true">
-      <Transition name="nv" mode="out-in">
-        <UiLoadingIndicator v-if="props.loading" v-bind="presence('pop')" />
-        <slot v-else />
+      <Transition name="nv">
+        <span v-if="props.loading" v-bind="presence('pop')" class="ui-icon-button__spinner">
+          <UiLoadingIndicator />
+        </span>
       </Transition>
+      <span class="ui-icon-button__glyph" :aria-hidden="props.loading || undefined">
+        <slot />
+      </span>
     </span>
   </component>
 </template>

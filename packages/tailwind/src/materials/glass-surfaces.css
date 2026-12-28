@@ -18,15 +18,11 @@
       --neoverse-material-blur: var(--neoverse-material-glass-subtle-blur);
       --neoverse-material-saturation: var(--neoverse-material-glass-subtle-saturation);
       --neoverse-material-filter: var(--neoverse-material-glass-subtle-filter);
-      --neoverse-material-edge-filter: var(--neoverse-material-glass-subtle-edge-filter);
       --neoverse-material-tint: var(--neoverse-material-glass-subtle-tint);
       --neoverse-material-border: var(--neoverse-material-glass-subtle-border);
       --neoverse-material-border-width: var(--neoverse-material-glass-subtle-border-width);
       --neoverse-material-edge-refraction-width: var(
         --neoverse-material-glass-subtle-edge-refraction-width
-      );
-      --neoverse-material-edge-refraction-softness: var(
-        --neoverse-material-glass-subtle-edge-refraction-softness
       );
       --neoverse-material-edge-highlight: var(--neoverse-material-glass-subtle-edge-highlight);
       --neoverse-material-inner-glow: var(--neoverse-material-glass-subtle-inner-glow);
@@ -38,17 +34,26 @@
       );
       --neoverse-material-hover-border: var(--neoverse-material-glass-subtle-hover-border);
       --neoverse-material-hover-shadow: var(--neoverse-material-glass-subtle-hover-shadow);
+      --neoverse-material-edge-refraction-carrier: var(
+        --neoverse-material-glass-subtle-edge-refraction-carrier
+      );
+      --neoverse-material-edge-refraction-chroma: var(
+        --neoverse-material-edge-refraction-chroma-subtle
+      );
+    }
+
+    /* Edge-only frames must not become glass ancestors or blur their contents. */
+    .material-recipe-glass-subtle,
+    .ui-surface-rim::before {
+      --neoverse-material-edge-filter: var(--neoverse-material-glass-subtle-edge-filter);
       --neoverse-material-refraction-gradient: var(
         --neoverse-material-glass-subtle-refraction-gradient
       );
       --neoverse-material-edge-refraction-opacity: var(
         --neoverse-material-glass-subtle-edge-refraction-opacity
       );
-      --neoverse-material-edge-refraction-carrier: var(
-        --neoverse-material-glass-subtle-edge-refraction-carrier
-      );
-      --neoverse-material-edge-refraction-chroma: var(
-        --neoverse-material-edge-refraction-chroma-subtle
+      --neoverse-material-edge-refraction-softness: var(
+        --neoverse-material-glass-subtle-edge-refraction-softness
       );
     }
   }
@@ -184,8 +189,7 @@
     ):not(.ui-button) {
       background-color: var(--neoverse-material-background-fallback);
       background-image: none;
-      /* Paint the tokenized hairline. Light resolves --neoverse-material-border
-       to transparent; dark themes carry the validated hairline. */
+      /* Reserve the sampling box without painting a decorative border. */
       border: var(--neoverse-material-border-width) var(--neoverse-border-style-solid)
         var(--neoverse-material-border);
       box-shadow:
@@ -201,29 +205,38 @@
         var(--neoverse-motion-easing-emphasized),
         box-shadow var(--neoverse-motion-duration-standard) var(--neoverse-motion-easing-emphasized);
 
+      &.ui-surface-floating {
+        --neoverse-material-background: var(--neoverse-glass-readable-chrome-fill);
+        --neoverse-material-tier-shadow: var(--neoverse-glass-chrome-shadow);
+        box-shadow: var(--neoverse-material-tier-shadow);
+      }
+
       /* The modal Drawer owns its slide independently of material paint. */
       &:not(:where(.ui-drawer[data-modal='true'])) {
         transition: var(--neoverse-material-transition);
+
+        /* Transfer the shadow between ::after and the opaque fallback in one
+           frame. Cross-fading the host would briefly erase or double it. */
+        &.ui-surface-floating {
+          transition-property: background-color;
+        }
       }
     }
 
-    /* Opted-in surfaces paint the stroke ahead of the material highlights, so an
-     edge that cannot borrow backdrop light keeps a readable silhouette. */
+    /* These frames cast their shadow from ::after. Clip media and scrollable
+       content inside the frame, not the shadow itself. */
     :is(
       .material-recipe-glass-subtle,
       .material-recipe-glass-elevated,
       .material-recipe-glass-immersive
-    ):not(.ui-button)[data-neoverse-glass-edge-stroke] {
-      box-shadow:
-        var(--neoverse-material-edge-stroke), var(--neoverse-material-edge-highlight),
-        var(--neoverse-material-inner-glow), var(--neoverse-material-seam-glow),
-        var(--neoverse-material-bloom), var(--neoverse-material-shadow);
-    }
-
-    /* Aurora Glass surfaces clip by default so their own content respects the rounded
-     silhouette. Layout surfaces that intentionally host floating controls,
-     focus rings, shadows, or translated children can opt into visible
-     overflow without disabling the material plane itself. */
+    ):not(.ui-button):is(
+      .ui-card,
+      .ui-surface,
+      .ui-control-surface,
+      .ui-avatar,
+      .ui-carousel__frame,
+      .ui-command__panel
+    ):not([data-neoverse-surface-overflow='clip']),
     :is(
       .material-recipe-glass-subtle,
       .material-recipe-glass-elevated,
@@ -256,33 +269,18 @@
          defined by the surface transition and ambient bloom, not by a second
          geometric ring painted outside the card. */
         border-color: var(--neoverse-material-border);
-        box-shadow: var(--neoverse-material-bloom), var(--neoverse-material-shadow);
+        /* Outer drop shadows paint on ::after, outside the backdrop-filter pass;
+           partial damage rects in Chromium never mix shadow blur with body blur. */
+        box-shadow: var(--neoverse-material-inset-shadow, none);
+        --neoverse-material-outer-shadow:
+          var(--neoverse-material-bloom), var(--neoverse-material-tier-shadow);
         -webkit-backdrop-filter: var(--neoverse-material-filter);
         backdrop-filter: var(--neoverse-material-filter);
-      }
 
-      @media (forced-colors: none) {
-        :is(
-          .material-recipe-glass-subtle,
-          .material-recipe-glass-elevated,
-          .material-recipe-glass-immersive
-        ):is(.ui-card, .ui-surface, .ui-dock):where(
-          :not(.ui-button, [data-neoverse-glass-edge-stroke])
-        ) {
-          /* Keep the border box for sampling and layout. Feather only the static
-             hairline, not the directional optical edge or the body blur. */
-          border-color: transparent;
-          --neoverse-material-shadow:
-            inset 0 0 var(--neoverse-material-border-width) var(--neoverse-material-border-width)
-            var(--neoverse-material-border),
-            var(--neoverse-material-tier-shadow);
-
-          /* Some engines do not expose the preference. Keep the ordinary
-             sampled plane active there and opt out only on a positive match. */
-          @media (prefers-reduced-transparency: reduce) {
-            border-color: var(--neoverse-material-border);
-            --neoverse-material-shadow: var(--neoverse-material-tier-shadow);
-          }
+        /* The skeleton and the live renderer use the same shadow plane. */
+        &.ui-surface-floating {
+          box-shadow: none;
+          --neoverse-material-outer-shadow: var(--neoverse-material-tier-shadow);
         }
       }
 
@@ -296,15 +294,13 @@
         ):not(.ui-overlay-panel, .ui-select__popover):not(
           [data-neoverse-surface-hover='static']
         ):hover {
-          box-shadow:
+          --neoverse-material-outer-shadow:
             var(--neoverse-material-bloom),
-            var(--neoverse-material-hover-shadow, var(--neoverse-material-shadow));
+            var(--neoverse-material-hover-shadow, var(--neoverse-material-tier-shadow));
         }
       }
 
-      /* This field is a set of broad environmental catches, not a border.
-       Its gradients fade through the card while the backdrop filter samples
-       whatever is behind each catch, so there is no closed geometric loop. */
+      /* Anchor the local rim without changing positioned overlays. */
       :where(
         :is(
           .material-recipe-glass-subtle,
@@ -315,14 +311,14 @@
         position: relative;
       }
 
-      /* Keep the environmental refraction field behind the material content.
-       It should tint the surface, never wash out readable text or controls. */
+      /* Content stays above the local rim. */
       :is(
           .material-recipe-glass-subtle,
           .material-recipe-glass-elevated,
           .material-recipe-glass-immersive
         )
         > :not(
+          .sr-only,
           .ui-navigation-item__indicator,
           .ui-tabs__indicator,
           .ui-pagination__indicator,
@@ -333,6 +329,14 @@
         z-index: 1;
       }
 
+      .ui-surface-rim::before {
+        --neoverse-material-edge-refraction-width: var(
+          --neoverse-material-glass-subtle-edge-refraction-width
+        );
+        clip-path: inset(0 round var(--neoverse-radius-card));
+      }
+
+      .ui-surface-rim::before,
       :is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
@@ -344,16 +348,39 @@
         border-radius: inherit;
         display: var(--neoverse-material-edge-display, block);
         background-color: transparent;
-        /* Coverage only: the filter brightens real backdrop pixels. */
-        mask-image: var(--neoverse-material-refraction-gradient);
-        mask-mode: alpha;
         content: '';
         opacity: var(--neoverse-material-edge-refraction-opacity);
         pointer-events: none;
-        filter: var(--neoverse-material-edge-refraction-softness);
-        mix-blend-mode: normal;
-        -webkit-backdrop-filter: var(--neoverse-material-edge-filter);
-        backdrop-filter: var(--neoverse-material-edge-filter);
+      }
+
+      /* Scrollports cannot carry outer shadows. Tabs and modal drawers use
+         a non-scrolling host; scroll panels reserve ::after for their fade. */
+      :is(
+        .material-recipe-glass-subtle,
+        .material-recipe-glass-elevated,
+        .material-recipe-glass-immersive
+      ):not(
+        .ui-button,
+        .ui-tooltip-surface,
+        .ui-scroll-top,
+        .ui-tabs__list,
+        .ui-drawer:where([data-modal='true'])
+      )::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        display: block;
+        border-radius: inherit;
+        pointer-events: none;
+        box-shadow: var(--neoverse-material-outer-shadow, none);
+        transition: box-shadow var(--neoverse-motion-duration-standard)
+          var(--neoverse-motion-easing-emphasized);
+
+        /* A shorter duration cannot cancel a running renderer handoff. */
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
       }
     }
 
@@ -384,6 +411,12 @@
       .material-recipe-glass-immersive
     ) {
       --neoverse-material-hover-transparency: var(--neoverse-material-transparency);
+
+      /* Absolute positioning starts at the padding box. Cast the outer shadow
+         from the border box so it cannot darken the sampled bottom edge. */
+      &::after {
+        inset: calc(-1 * var(--neoverse-material-border-width));
+      }
     }
 
     /* Native displacement or the shared WebGL canvas owns refraction.
@@ -406,7 +439,9 @@
         .material-recipe-glass-immersive
       ):not(.ui-button):is(
         [data-neoverse-glass-edge-pass='css'],
-        [data-neoverse-glass-edge-pass='css'] *
+        [data-neoverse-glass-edge-pass='css'] *,
+        [data-neoverse-particle-capture],
+        [data-neoverse-particle-capture] *
       )::before {
       display: block;
     }
@@ -423,23 +458,6 @@
       display: block;
     }
 
-    @media (hover: hover) {
-      :is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(.ui-button):not(.ui-card):not(.ui-surface, :where(.ui-dock)):not(
-        .ui-segmented-control
-      ):not(.ui-overlay-panel, .ui-select__popover):not(
-        [data-neoverse-surface-hover='static']
-      ):hover {
-        box-shadow:
-          var(--neoverse-material-edge-highlight), var(--neoverse-material-inner-glow),
-          var(--neoverse-material-seam-glow), var(--neoverse-material-bloom),
-          var(--neoverse-material-hover-shadow, var(--neoverse-material-shadow));
-      }
-    }
-
     :is([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])
       :is(
         .material-recipe-glass-subtle,
@@ -448,7 +466,7 @@
       ):not(:focus-visible) {
       /* The rim follows the DOM border box; keep the tint there in every state.
        Focus rings stay outside this selector so the keyboard affordance remains visible. */
-      box-shadow: var(--neoverse-material-shadow);
+      --neoverse-material-outer-shadow: var(--neoverse-material-tier-shadow);
       -webkit-backdrop-filter: var(--neoverse-material-filter);
       backdrop-filter: var(--neoverse-material-filter);
     }
@@ -460,7 +478,9 @@
         .material-recipe-glass-immersive
       ):not(.ui-button):is(
         [data-neoverse-glass-edge-pass='css'],
-        [data-neoverse-glass-edge-pass='css'] *
+        [data-neoverse-glass-edge-pass='css'] *,
+        [data-neoverse-particle-capture],
+        [data-neoverse-particle-capture] *
       ):not(:focus-visible),
     :is(
       .material-recipe-glass-subtle,
@@ -470,20 +490,13 @@
       [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal),
       [data-neoverse-glass-renderer='webgl'] :is(:popover-open, :modal) *
     ):not(:focus-visible) {
-      box-shadow: var(--neoverse-material-bloom), var(--neoverse-material-shadow);
+      /* Switching a side panel to a local CSS edge must not add modal bloom. */
+      &:not(.ui-surface-floating) {
+        --neoverse-material-outer-shadow:
+          var(--neoverse-material-bloom), var(--neoverse-material-tier-shadow);
+      }
       -webkit-backdrop-filter: var(--neoverse-material-filter);
       backdrop-filter: var(--neoverse-material-filter);
-    }
-
-    /* The runtime owns refraction, so an opted-in surface adds its painted stroke to
-     the runtime shadow instead of the highlights the renderer replaces. */
-    :is([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])
-      :is(
-        .material-recipe-glass-subtle,
-        .material-recipe-glass-elevated,
-        .material-recipe-glass-immersive
-      ):not(.ui-button)[data-neoverse-glass-edge-stroke] {
-      box-shadow: var(--neoverse-material-edge-stroke), var(--neoverse-material-shadow);
     }
 
     @media (hover: hover) {
@@ -497,9 +510,11 @@
         ):not(.ui-overlay-panel, .ui-select__popover):not(
           [data-neoverse-surface-hover='static']
         ):not(:focus-visible):hover {
-        box-shadow:
-          var(--neoverse-material-bloom),
-          var(--neoverse-material-hover-shadow, var(--neoverse-material-shadow));
+        /* Outer hover shadow paints on ::after, outside the backdrop-filter pass. */
+        --neoverse-material-outer-shadow: var(
+          --neoverse-material-hover-shadow,
+          var(--neoverse-material-tier-shadow)
+        );
         -webkit-backdrop-filter: var(--neoverse-material-filter);
         backdrop-filter: var(--neoverse-material-filter);
       }
@@ -522,6 +537,10 @@
         box-shadow:
           var(--neoverse-material-edge-highlight), var(--neoverse-material-inner-glow),
           var(--neoverse-material-shadow);
+        /* A local fallback may coexist with the renderer on the same page. */
+        --neoverse-material-outer-shadow: none;
+        --neoverse-material-filter: none;
+        --neoverse-material-edge-refraction-opacity: 0;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
       }
@@ -534,16 +553,12 @@
         background-image: none;
       }
 
-      /* The painted stroke survives the reduced-transparency fallback; only surfaces
-       that asked for it keep it, exactly like the sampled path. */
       :is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
-      ):not(.ui-button)[data-neoverse-glass-edge-stroke] {
-        box-shadow:
-          var(--neoverse-material-edge-stroke), var(--neoverse-material-edge-highlight),
-          var(--neoverse-material-inner-glow), var(--neoverse-material-shadow);
+      ):not(.ui-button):is(.ui-surface-floating, .ui-surface, .ui-card, .ui-dock, .ui-drawer) {
+        box-shadow: var(--neoverse-material-tier-shadow);
       }
 
       /* SegmentedControl owns a component-specific Aurora Glass shell in the normal
@@ -561,6 +576,7 @@
         backdrop-filter: none;
       }
 
+      .ui-surface-rim::before,
       :is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
@@ -573,7 +589,7 @@
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
-      ):not(.ui-tooltip-surface)::after {
+      ):not(.ui-tooltip-surface, .ui-scroll-top)::after {
         display: none;
       }
     }

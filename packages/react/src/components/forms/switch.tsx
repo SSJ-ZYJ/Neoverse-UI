@@ -58,7 +58,9 @@ export function UiSwitch({
       <span className="ui-choice__control ui-switch__control" aria-hidden="true">
         <span className="ui-switch__thumb" />
       </span>
-      <span className="ui-choice__content">{children}</span>
+      <span className="ui-choice__content" data-neoverse-size-motion-label="flow">
+        <span>{children}</span>
+      </span>
     </label>
   );
 }

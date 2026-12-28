@@ -288,16 +288,9 @@ export function UiSelect({
                 onKeyDown={onOptionKeyDown}
               >
                 <span>{option.label}</span>
-                {selectedOption ? (
-                  <svg
-                    className="ui-select__check nv-appear"
-                    data-neoverse-motion="pop"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path d="m5 12 4 4L19 6" />
-                  </svg>
-                ) : null}
+                <svg className="ui-select__check" viewBox="0 0 24 24" aria-hidden="true">
+                  <path pathLength="1" d="m5 12 4 4L19 6" />
+                </svg>
               </button>
             );
           })}

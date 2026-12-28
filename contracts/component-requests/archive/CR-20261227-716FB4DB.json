@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-716FB4DB",
+  "kind": "enhancement",
+  "target": "UiTerminalPrompt",
+  "summary": "为只读等待态提供跟随真实输入起点的忙碌指示位置",
+  "expected": "在输入区域提供忙碌态或装饰入口，按实际提示符宽度定位，等待时避免与光标和建议文字叠画。",
+  "acceptanceCriteria": [
+    "不同符号宽度、字号和窄屏下指示器对齐输入起点和行中线，不需消费端推算字符宽度。",
+    "保留输入焦点及状态说明，结束后光标、编辑和建议恢复；普通只读输入不自动变成忙碌态。参见 tests/e2e/site/auth-entry.spec.ts:346。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/features/terminal/components/TerminalHost.vue",
+      "framework": "vue",
+      "scenario": "第 414–438 行在命令行外放置 UiSpinner；terminal.css:443–460 用 1ch 加间距推算起点，并覆盖光标颜色。UiTerminalPrompt.vue 的 context 和 segment 插槽均不位于实际输入容器内。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:16.155Z",
+  "updatedAt": "2026-12-27T08:08:40.422Z",
+  "resolution": "UiTerminalPrompt busy shows progress at the actual editing start while keeping a focused read-only editor. Browser checks: tests/e2e/components/terminal.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: TerminalHost.vue removed its custom spinner. auth-entry.spec.ts measured the busy state during login."
+}

@@ -22,6 +22,7 @@ const emit = defineEmits<{ 'update:expanded': [value: boolean] }>();
 
 const copy = moduleCopy.motion.disclosure;
 const extraCopy = {
+  listTitle: localized('Navigation list', '导航列表'),
   accordionTitle: localized('Accordion panels', '手风琴折叠面板'),
   accordionHint: localized(
     'Opening a section smoothly collapses the previous panel; rapid switches continue from the current height.',
@@ -154,9 +155,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="grid w-full min-w-0 max-w-reading-wide gap-4">
-    <!-- 1. Mounted navigation leaf list -->
-    <UiCard class="grid w-full min-w-0">
+    <UiCard class="grid w-full min-w-0 grid-cols-1">
       <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-label font-label text-primary">
+          {{ localize(extraCopy.listTitle, props.locale) }}
+        </h3>
         <UiButton
           data-motion-disclosure-toggle
           size="sm"
@@ -167,7 +170,6 @@ onBeforeUnmount(() => {
         >
           {{ localize(expanded ? copy.collapse : copy.expand, props.locale) }}
         </UiButton>
-        <code class="text-code text-secondary">animateDisclosure(list, expanded)</code>
       </div>
 
       <ul
@@ -192,8 +194,7 @@ onBeforeUnmount(() => {
       <p class="mt-3 text-caption text-secondary">{{ localize(copy.hint, props.locale) }}</p>
     </UiCard>
 
-    <!-- 2. Accordion group -->
-    <UiCard class="grid w-full min-w-0 gap-3">
+    <UiCard class="grid w-full min-w-0 grid-cols-1 gap-3">
       <div class="grid gap-1">
         <h3 class="text-label font-label text-primary">
           {{ localize(extraCopy.accordionTitle, props.locale) }}
@@ -207,7 +208,7 @@ onBeforeUnmount(() => {
         <div v-for="(item, index) in extraCopy.accordionItems" :key="item.id" class="grid">
           <button
             type="button"
-            class="disclosure-accordion__trigger"
+            class="disclosure-accordion__trigger ui-hover-wash"
             :aria-expanded="activeAccordion === item.id"
             @click="toggleAccordion(item.id)"
           >
@@ -235,17 +236,16 @@ onBeforeUnmount(() => {
       </div>
     </UiCard>
 
-    <!-- 3. Expandable card detail tray -->
-    <UiCard class="grid w-full min-w-0 gap-0">
+    <UiCard class="grid w-full min-w-0 grid-cols-1 gap-0">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="grid gap-1">
-          <span class="text-caption text-muted">{{
-            localize(extraCopy.drawerTitle, props.locale)
-          }}</span>
+          <h3 class="text-label font-label text-primary">
+            {{ localize(extraCopy.drawerTitle, props.locale) }}
+          </h3>
           <div class="flex flex-wrap items-center gap-2">
-            <strong class="text-label-sm font-label text-primary">
+            <span class="text-caption text-secondary">
               {{ localize(extraCopy.drawerSummary, props.locale) }}
-            </strong>
+            </span>
             <UiBadge size="sm" variant="info">WAAPI</UiBadge>
           </div>
         </div>
@@ -286,18 +286,9 @@ onBeforeUnmount(() => {
   background: transparent;
   text-align: start;
   cursor: pointer;
-  transition: background-color var(--neoverse-motion-feedback-duration)
-    var(--neoverse-motion-feedback-easing);
-}
-
-@media (hover: hover) {
-  .disclosure-accordion__trigger:hover {
-    background-color: var(--neoverse-control-ghost-hover-background);
-  }
 }
 
 .disclosure-accordion__trigger:focus-visible {
-  outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
   outline-offset: calc(-1 * var(--neoverse-focus-ring-offset));
 }
 

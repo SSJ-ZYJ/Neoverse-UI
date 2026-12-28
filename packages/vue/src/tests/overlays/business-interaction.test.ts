@@ -6,6 +6,7 @@ import UiDialog from '../../components/overlays/UiDialog.vue';
 import UiToast from '../../components/overlays/UiToast.vue';
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.innerHTML = '';
 });
@@ -138,7 +139,107 @@ describe('business interaction adapters', () => {
     wrapper.unmount();
   });
 
-  it('renders an accessible close button across all toast presentations and requests dismissal on click', async () => {
+  it('lets the owner decline a title close request without closing the dialog', async () => {
+    const wrapper = mount(UiDialog, {
+      attachTo: document.body,
+      attrs: { class: 'preview-panel' },
+      props: {
+        title: 'Preview',
+        open: true,
+        closeLabel: 'Close preview',
+        portalClass: 'preview-motion',
+      },
+    });
+    await nextTick();
+    await nextTick();
+    const dialog = document.querySelector('dialog');
+    expect(dialog?.matches('.preview-motion > .preview-panel:not(.preview-motion)')).toBe(true);
+    expect(document.querySelector('.preview-motion > .ui-dialog__backdrop')).not.toBeNull();
+    const button = dialog?.querySelector<HTMLButtonElement>('header button');
+    expect(button?.getAttribute('aria-label')).toBe('Close preview');
+    button?.click();
+    await nextTick();
+    expect(wrapper.emitted('update:open')).toEqual([[false]]);
+    expect(dialog?.open).toBe(true);
+    expect(dialog?.querySelector('footer')).toBeNull();
+    wrapper.unmount();
+  });
+
+  it('gives each toast announcement a full delay without replacing the visible surface', async () => {
+    vi.useFakeTimers();
+    const wrapper = mount(UiToast, {
+      props: { open: true, duration: 100, message: 'Saved', resetKey: 0 },
+    });
+    await nextTick();
+    const surface = document.querySelector('.ui-toast__surface');
+    for (const [resetKey, message] of [
+      [1, 'Sent'],
+      [2, 'Sent'],
+    ] as const) {
+      vi.advanceTimersByTime(99);
+      await wrapper.setProps({ resetKey, message });
+      expect(document.querySelector('.ui-toast__surface')).toBe(surface);
+      expect(surface?.textContent).toBe(message);
+    }
+    vi.advanceTimersByTime(99);
+    expect(wrapper.emitted('update:open')).toBeUndefined();
+    vi.advanceTimersByTime(1);
+    expect(wrapper.emitted('update:open')).toEqual([[false]]);
+    wrapper.unmount();
+  });
+
+  it('keeps new feedback paused until both pointer and focus leave and clears pending dismissal on unmount', async () => {
+    vi.useFakeTimers();
+    const wrapper = mount(UiToast, {
+      props: { open: true, message: 'Saved', duration: 0 },
+    });
+    await nextTick();
+    const toast = document.querySelector('.ui-toast');
+    const dismiss = toast?.querySelector('button');
+    vi.advanceTimersByTime(5000);
+    expect(wrapper.emitted('update:open')).toBeUndefined();
+    await wrapper.setProps({ duration: 100 });
+    toast?.dispatchEvent(new Event('pointerenter'));
+    dismiss?.focus();
+    await wrapper.setProps({ resetKey: 'next' });
+    vi.advanceTimersByTime(200);
+    toast?.dispatchEvent(new Event('pointerleave'));
+    await nextTick();
+    vi.advanceTimersByTime(200);
+    expect(wrapper.emitted('update:open')).toBeUndefined();
+    toast?.dispatchEvent(new Event('pointerenter'));
+    dismiss?.blur();
+    await nextTick();
+    vi.advanceTimersByTime(200);
+    expect(wrapper.emitted('update:open')).toBeUndefined();
+    toast?.dispatchEvent(new Event('pointerleave'));
+    await nextTick();
+    vi.advanceTimersByTime(100);
+    expect(wrapper.emitted('update:open')).toEqual([[false]]);
+    const pending = vi.getTimerCount();
+    await wrapper.setProps({ resetKey: 'last' });
+    expect(vi.getTimerCount()).toBe(pending + 1);
+    wrapper.unmount();
+    expect(vi.getTimerCount()).toBeLessThanOrEqual(pending);
+  });
+
+  it('offers one persistent action and leaves dismissal to its owner', async () => {
+    vi.useFakeTimers();
+    const wrapper = mount(UiToast, {
+      props: { open: true, message: 'Show details', presentation: 'action-only' },
+    });
+    await nextTick();
+    vi.advanceTimersByTime(5000);
+    const buttons = document.querySelectorAll('button');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]?.textContent).toBe('Show details');
+    buttons[0]?.click();
+    expect(wrapper.emitted('action')).toEqual([[]]);
+    expect(wrapper.emitted('update:open')).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it('lets readers dismiss messages with or without an accompanying action', async () => {
     for (const presentation of ['compact', 'action', 'notification'] as const) {
       const open = ref(true);
       const wrapper = mount(
@@ -170,6 +271,7 @@ describe('business interaction adapters', () => {
         'button[aria-label="Dismiss notification"]',
       );
       expect(dismiss).not.toBeNull();
+      expect(document.querySelector('.ui-toast__indicator')).not.toBeNull();
       expect(dismiss?.querySelector('svg')).not.toBeNull();
       expect(dismiss?.textContent?.trim()).toBe('');
 

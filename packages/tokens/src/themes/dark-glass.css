@@ -46,6 +46,16 @@
   --neoverse-material-edge-refraction-opacity-subtle: 0.5;
   --neoverse-material-edge-refraction-opacity-elevated: 0.54;
   --neoverse-material-edge-refraction-opacity-immersive: 0.58;
+  /* Give short controls part of the panel response, below floating feedback.
+     The edge filter affects only the masked CSS fallback, not the body blur. */
+  --neoverse-surface-glass-detail-edge-opacity: 0.64;
+  --neoverse-surface-glass-control-edge-opacity: 0.72;
+  --neoverse-surface-glass-control-edge-filter: var(--neoverse-material-glass-elevated-edge-filter);
+  /* Small floating feedback needs panel-strength catches on a dark canvas. */
+  --neoverse-surface-glass-feedback-edge-opacity: 0.8;
+  --neoverse-surface-glass-feedback-edge-filter: var(
+    --neoverse-material-glass-immersive-edge-filter
+  );
   --neoverse-material-edge-refraction-chroma-subtle: 0.12;
   --neoverse-material-edge-refraction-chroma-elevated: 0.12;
   --neoverse-material-edge-refraction-chroma-immersive: 0.14464;
@@ -74,22 +84,7 @@
     var(--neoverse-color-edge-light) 32%,
     transparent
   );
-  /* Dark pages leave window-anchored chrome without backdrop light, so its stroke
-     uses the strong border role instead of the 13% edge-light the rim starts from.
-     Keep one uniform ring: a second top catch reads as a thicker top edge. */
-  --neoverse-material-edge-stroke: inset 0 0 0 var(--neoverse-border-width-thin)
-    var(--neoverse-color-border-strong);
-  --neoverse-material-glass-subtle-border: var(--neoverse-color-border-subtle);
-  --neoverse-material-glass-elevated-border: color-mix(
-    in srgb,
-    var(--neoverse-color-border-subtle) 72%,
-    transparent
-  );
-  --neoverse-material-glass-immersive-border: color-mix(
-    in srgb,
-    var(--neoverse-color-border-subtle) 70%,
-    transparent
-  );
+  --neoverse-glass-chrome-shadow: 0 1px 7px rgb(0 0 0 / 28%), 0 8px 24px -6px rgb(0 0 0 / 38%);
   --neoverse-material-inner-glow-subtle-top: inset 0 1px 2px
     color-mix(in srgb, var(--neoverse-color-edge-light) 10%, transparent);
   --neoverse-material-inner-glow-subtle:
@@ -122,29 +117,6 @@
     color-mix(in srgb, var(--neoverse-color-accent-primary) 18%, transparent),
     0 0.5rem 1.5rem -0.75rem
     color-mix(in srgb, var(--neoverse-color-accent-secondary) 8%, transparent);
-
-  --neoverse-material-refraction-gradient-subtle:
-    radial-gradient(72% 84% at 0% 0%, rgb(128 128 128 / 5%), transparent 72%),
-    radial-gradient(76% 82% at 100% 100%, rgb(128 128 128 / 2%), transparent 74%),
-    radial-gradient(52% 110% at 100% 0%, rgb(128 128 128 / 4%), transparent 78%),
-    radial-gradient(52% 110% at 0% 100%, rgb(128 128 128 / 3%), transparent 78%);
-  --neoverse-material-refraction-gradient-elevated:
-    linear-gradient(
-      125deg,
-      rgb(128 128 128 / 8%),
-      transparent 30%,
-      transparent 68%,
-      rgb(128 128 128 / 8%)
-    ),
-    radial-gradient(72% 84% at 0% 0%, rgb(128 128 128 / 6%), transparent 72%),
-    radial-gradient(76% 82% at 100% 100%, rgb(128 128 128 / 3%), transparent 74%),
-    radial-gradient(52% 110% at 100% 0%, rgb(128 128 128 / 5%), transparent 78%),
-    radial-gradient(52% 110% at 0% 100%, rgb(128 128 128 / 3%), transparent 78%);
-  --neoverse-material-refraction-gradient-immersive:
-    radial-gradient(72% 84% at 0% 0%, rgb(128 128 128 / 10%), transparent 72%),
-    radial-gradient(76% 82% at 100% 100%, rgb(128 128 128 / 18%), transparent 74%),
-    radial-gradient(52% 110% at 100% 0%, rgb(128 128 128 / 10%), transparent 78%),
-    radial-gradient(52% 110% at 0% 100%, rgb(128 128 128 / 12%), transparent 78%);
 
   --neoverse-material-glass-subtle-hover-transparency: var(
     --neoverse-material-glass-subtle-transparency

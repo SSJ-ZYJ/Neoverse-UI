@@ -67,6 +67,12 @@ const sidebarGroups = [
           '管理工作区偏好与权限。',
         ),
       },
+      {
+        id: 'audit',
+        icon: 'activity',
+        label: localized('Audit log', '操作审计'),
+        description: localized('Review changes to workspace access.', '查看工作区权限变更记录。'),
+      },
     ],
   },
 ] as const;
@@ -229,7 +235,7 @@ export const sidebar = defineSpecimen<
                       key: item.id,
                       ...destinationLink(item.id),
                       class:
-                        'flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-start text-body-sm text-secondary hover:bg-accent-soft hover:text-primary focus-visible:outline-2 focus-visible:outline-accent-primary',
+                        'ui-hover-wash flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-start text-body-sm text-secondary',
                     },
                     [
                       h(LabIcon, { name: item.icon }),

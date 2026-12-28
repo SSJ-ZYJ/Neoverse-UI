@@ -161,6 +161,10 @@ export const controlOverlaySpecimens = [
     id: 'controls-segmented-control',
     preview: interactive.segmented,
     label: moduleCopy.segmentedControl.label,
+    description: localized(
+      'Drag the thumb between options. Release to settle on the nearest enabled choice.',
+      '在选项间拖动滑块，松手后滑块会轻轻回弹，停在最近的可用选项上。',
+    ),
     apiNames: ['UiSegmentedControl'],
     tags: ['control', 'selection', 'segmented'],
     kind: 'component',
@@ -177,6 +181,10 @@ export const controlOverlaySpecimens = [
     id: 'dock-component',
     preview: interactive.dock,
     label: localized('Dock', '导航栏'),
+    description: localized(
+      'Drag the current item sideways and release. The selection and underline settle together.',
+      '从当前项左右拖动后松手，选中底板和指示线会一起轻轻回弹。',
+    ),
     apiNames: ['UiDock'],
     tags: ['dock', 'navigation', 'composition', 'control-surface'],
     kind: 'component',

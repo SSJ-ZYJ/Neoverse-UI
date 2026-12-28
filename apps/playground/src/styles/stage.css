@@ -197,6 +197,12 @@ html[data-startup-background='optical'] [data-playground-startup] .playground-sh
   position: relative;
 }
 
-.playground-floating-interaction-surface:is(:hover, :focus-within) {
+.playground-floating-interaction-surface:focus-within {
   z-index: var(--neoverse-layout-layer-raised);
+}
+
+@media (hover: hover) {
+  .playground-floating-interaction-surface:hover {
+    z-index: var(--neoverse-layout-layer-raised);
+  }
 }

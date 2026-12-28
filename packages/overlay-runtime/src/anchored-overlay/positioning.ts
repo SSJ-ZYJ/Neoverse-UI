@@ -1,7 +1,10 @@
 import { isOverlayOpen, supportsPopover } from './popover-state.js';
+import { fitTooltip, readTooltipBoundary } from './tooltip-layout.js';
 import type {
   AnchoredOverlayOptions,
   AnchoredPosition,
+  OverlayViewport,
+  OverlayViewportInsets,
   ResolveAnchoredPositionOptions,
 } from './types.js';
 
@@ -9,15 +12,20 @@ export function resolveAnchoredPosition({
   trigger,
   overlayWidth,
   overlayHeight,
+  boundary,
   viewport,
   gap,
   placement = 'auto',
 }: ResolveAnchoredPositionOptions): AnchoredPosition {
   const normalizedGap = Math.max(0, gap);
-  const maxLeft = Math.max(normalizedGap, viewport.width - overlayWidth - normalizedGap);
-  const maxTop = Math.max(normalizedGap, viewport.height - overlayHeight - normalizedGap);
-  const clampLeft = (value: number) => Math.min(Math.max(value, normalizedGap), maxLeft);
-  const clampTop = (value: number) => Math.min(Math.max(value, normalizedGap), maxTop);
+  const minLeft = (boundary?.left ?? 0) + normalizedGap;
+  const minTop = (boundary?.top ?? 0) + normalizedGap;
+  const right = boundary?.right ?? viewport.width;
+  const bottom = boundary?.bottom ?? viewport.height;
+  const maxLeft = Math.max(minLeft, right - overlayWidth - normalizedGap);
+  const maxTop = Math.max(minTop, bottom - overlayHeight - normalizedGap);
+  const clampLeft = (value: number) => Math.min(Math.max(value, minLeft), maxLeft);
+  const clampTop = (value: number) => Math.min(Math.max(value, minTop), maxTop);
 
   if (placement === 'left-start' || placement === 'left-end') {
     const left = clampLeft(trigger.left - overlayWidth - normalizedGap);
@@ -39,8 +47,8 @@ export function resolveAnchoredPosition({
         : trigger.left;
   const left = clampLeft(preferredLeft);
 
-  const spaceBelow = viewport.height - trigger.bottom - normalizedGap;
-  const spaceAbove = trigger.top - normalizedGap;
+  const spaceBelow = bottom - trigger.bottom - normalizedGap;
+  const spaceAbove = trigger.top - minTop;
   const opensAbove =
     placement === 'top-start' ||
     placement === 'top' ||
@@ -120,7 +128,7 @@ export function resolveEffectiveScale(
 // clamp it (mobile emulation, or any layout viewport that is allowed to
 // expand). The root element's client box is the nominal layout viewport and
 // keeps fixed-position coordinates and their clamps in the same space.
-function resolveLayoutViewportSize(view: Window): { width: number; height: number } {
+export function resolveLayoutViewportSize(view: Window): { width: number; height: number } {
   const root = view.document.documentElement;
   return {
     width: Math.min(view.innerWidth, root.clientWidth || view.innerWidth),
@@ -188,9 +196,56 @@ export function resolveOverlayViewportLayoutBounds(element: HTMLElement): {
   };
 }
 
+// The document client box can be smaller than the mobile layout viewport.
+// Viewport units also shrink before WebKit dispatches its resize event.
+function menuExtent(unit: 'vw' | 'vh', size: number, reserved: number, zoom: number) {
+  const available = Math.max(0, size - reserved) / zoom;
+  return `max(0px, min(${available}px, (100${unit} - ${reserved}px) / ${zoom}))`;
+}
+
+/** Size both menu levels before measuring them for placement */
+export function fitContextMenuViewport(
+  overlay: HTMLElement,
+  viewport: OverlayViewport,
+  insets: OverlayViewportInsets | undefined,
+  gap: number,
+  zoom: number,
+) {
+  if (!insets) {
+    if (overlay.dataset.neoverseMenuBounded !== undefined) {
+      delete overlay.dataset.neoverseMenuBounded;
+      for (const key of ['left', 'top', 'available-width', 'available-height', 'width', 'height']) {
+        overlay.style.removeProperty(`--neoverse-context-menu-${key}`);
+      }
+    }
+    return;
+  }
+  const left = Math.max(0, insets.left ?? 0);
+  const top = Math.max(0, insets.top ?? 0);
+  const right = Math.max(0, insets.right ?? 0);
+  const bottom = Math.max(0, insets.bottom ?? 0);
+  overlay.dataset.neoverseMenuBounded = '';
+  const { style } = overlay;
+  style.setProperty('--neoverse-context-menu-left', `${(left + gap) / zoom}px`);
+  style.setProperty('--neoverse-context-menu-top', `${(top + gap) / zoom}px`);
+  style.setProperty(
+    '--neoverse-context-menu-available-width',
+    menuExtent('vw', viewport.width, left + right + 2 * gap, zoom),
+  );
+  style.setProperty(
+    '--neoverse-context-menu-available-height',
+    menuExtent('vh', viewport.height, top + bottom + 2 * gap, zoom),
+  );
+  const { offsetWidth, offsetHeight } = overlay;
+  style.setProperty('--neoverse-context-menu-width', `${offsetWidth}px`);
+  style.setProperty('--neoverse-context-menu-height', `${offsetHeight}px`);
+  return { left, top, right: viewport.width - right, bottom: viewport.height - bottom };
+}
+
 export function positionAnchoredOverlay({
   trigger,
   point,
+  contextMenu,
   overlay,
   gapVariable,
   leftVariable,
@@ -198,6 +253,7 @@ export function positionAnchoredOverlay({
   inlineSizeVariable,
   matchTriggerWidth = false,
   placement = 'auto',
+  tooltip,
   fallbackOpenClass,
 }: AnchoredOverlayOptions): void {
   if (!isOverlayOpen(overlay, fallbackOpenClass)) return;
@@ -227,17 +283,42 @@ export function positionAnchoredOverlay({
     overlay.style.setProperty(inlineSizeVariable, `${triggerRect.width / effectiveZoom}px`);
   }
 
-  // Layout dimensions do not include CSS zoom, unlike the viewport and trigger rect.
-  const overlayWidth = overlay.offsetWidth * effectiveZoom;
-  const overlayHeight = overlay.offsetHeight * effectiveZoom;
+  const viewport = resolveLayoutViewportSize(view);
+  const boundary = contextMenu
+    ? fitContextMenuViewport(overlay, viewport, contextMenu.viewportInsets, gap, effectiveZoom)
+    : tooltip && trigger && readTooltipBoundary(trigger, view, viewport);
+  if (boundary && tooltip) {
+    const side = fitTooltip(overlay, triggerRect, boundary, viewport, gap, effectiveZoom);
+    if (!side) {
+      tooltip.onHidden();
+      return;
+    }
+    placement = side;
+  }
+  // A tooltip has no entrance transform. Keep its fractional width so a
+  // pointer on a tiny edge trigger uses the same coordinates as the plate.
+  const overlayWidth = tooltip
+    ? overlay.getBoundingClientRect().width
+    : overlay.offsetWidth * effectiveZoom;
   const position = resolveAnchoredPosition({
     trigger: triggerRect,
     overlayWidth,
-    overlayHeight,
-    viewport: resolveLayoutViewportSize(view),
+    overlayHeight: overlay.offsetHeight * effectiveZoom,
+    boundary,
+    viewport,
     gap,
     placement,
   });
+  if (tooltip && boundary) {
+    const center = triggerRect.left + triggerRect.width / 2;
+    // Give up the horizontal gutter before moving the arrow off its target.
+    if (center - boundary.left < 2 * gap) position.left = boundary.left;
+    else if (boundary.right - center < 2 * gap) position.left = boundary.right - overlayWidth;
+    const anchor = (center - position.left) / effectiveZoom;
+    const room = Math.max(0, Math.min(anchor, overlayWidth / effectiveZoom - anchor));
+    overlay.style.setProperty('--neoverse-tooltip-anchor-x', `${anchor}px`);
+    overlay.style.setProperty('--neoverse-tooltip-anchor-room', `${room}px`);
+  }
 
   overlay.style.setProperty(leftVariable, `${position.left / effectiveZoom}px`);
   overlay.style.setProperty(topVariable, `${position.top / effectiveZoom}px`);
@@ -258,6 +339,17 @@ export function positionAnchoredOverlay({
       const deltaX = position.left - (rect.left - motion.x * effectiveZoom);
       const deltaY = position.top - (rect.top - motion.y * effectiveZoom);
       if (Math.abs(deltaX) > 0.5 || Math.abs(deltaY) > 0.5) {
+        // A transformed containing block shifts the clamp's origin as well as the point.
+        if (contextMenu && boundary) {
+          overlay.style.setProperty(
+            '--neoverse-context-menu-left',
+            `${(boundary.left + gap + deltaX) / effectiveZoom}px`,
+          );
+          overlay.style.setProperty(
+            '--neoverse-context-menu-top',
+            `${(boundary.top + gap + deltaY) / effectiveZoom}px`,
+          );
+        }
         overlay.style.setProperty(leftVariable, `${(position.left + deltaX) / effectiveZoom}px`);
         overlay.style.setProperty(topVariable, `${(position.top + deltaY) / effectiveZoom}px`);
       }

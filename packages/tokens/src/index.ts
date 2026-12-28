@@ -11,7 +11,24 @@ export {
   stepCarouselIndex,
 } from './components/display/carousel.js';
 export type { CodeBlockToken } from './components/display/content/code-block.js';
+export type {
+  DetailListAlign,
+  DetailListToken,
+  DetailListVariant,
+} from './components/display/data/detail-list.js';
+export {
+  type DistributionItem,
+  type DistributionToken,
+  type DistributionTone,
+  type DistributionVariant,
+  resolveDistribution,
+} from './components/display/data/distribution.js';
 export type { EmptyStateToken } from './components/display/empty-state.js';
+export type {
+  ProfileCardLayout,
+  ProfileCardToken,
+  ProfileCardTone,
+} from './components/display/profile-card.js';
 export type { ProgressToken } from './components/display/progress.js';
 export type { SpinnerToken } from './components/display/spinner.js';
 export type { TagToken } from './components/display/tag.js';
@@ -23,6 +40,7 @@ export type { ComboboxToken } from './components/forms/combobox.js';
 export type { DatePickerToken } from './components/forms/date-picker.js';
 export {
   type FileDescriptor,
+  type FileUploadRejectionFormatter,
   type FileUploadRejectionReason,
   type FileUploadStatus,
   type FileUploadToken,
@@ -30,7 +48,9 @@ export {
   type FileUploadValidationRejection,
   type FileUploadValidationResult,
   formatFileSize,
+  formatUploadRejections,
   matchesFileAccept,
+  resolveFileUploadLimits,
   validateUploadFiles,
 } from './components/forms/file-upload.js';
 export type { InputGroupToken } from './components/forms/input-group.js';
@@ -38,6 +58,7 @@ export type { MultiselectToken } from './components/forms/multiselect.js';
 export type { OtpInputToken } from './components/forms/otp-input.js';
 export type { SearchBoxToken } from './components/forms/search-box.js';
 export type { SliderToken } from './components/forms/slider.js';
+export type { TimePickerToken } from './components/forms/time-picker.js';
 export {
   clampSplitPaneSize,
   type SplitPaneOrientation,

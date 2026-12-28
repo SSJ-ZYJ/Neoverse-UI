@@ -1,8 +1,105 @@
-import { expect, test, withPointerDrag } from '../../support/e2e';
+import { expect, sampleControlMotion, test, withPointerDrag } from '../../support/e2e';
+import { expectDragAt, expectSelectionRebound } from '../../support/motion';
 
 test.describe('tabs', () => {
   for (const adapter of ['Vue', 'React'] as const) {
-    test(`${adapter}: dark Glass pill tabs keep a clean selection with a visible keyboard focus`, async ({
+    for (const locale of ['en', 'zh']) {
+      test(`${adapter}: ${locale} activity filters fit a narrow row and name external results`, async ({
+        page,
+        hasTouch,
+      }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(
+          adapter === 'Vue'
+            ? `/frame?theme=light&material=solid&lang=${locale}#data-display`
+            : `/react-fixture?material=solid&lang=${locale}`,
+        );
+        const sample = page.locator('[data-contract-activity-tabs]');
+        const list = sample.getByRole('tablist');
+        const tabs = list.getByRole('tab');
+        const panel = sample.getByRole('tabpanel');
+        const marker = list.locator('.ui-tabs__indicator');
+        await expect(marker).toHaveAttribute('data-ready', 'true');
+        await expect(tabs).toHaveCount(4);
+        await expect(panel).toHaveCount(1);
+        await expect(sample.locator('.ui-tabs').getByRole('tabpanel')).toHaveCount(0);
+        await page.evaluate(() => document.fonts.ready);
+        // Reproduce the activity page's two 16px gutters, not the gallery's nested padding.
+        await sample.evaluate((element) => {
+          element.style.maxWidth = 'none';
+          element.style.width = 'calc(100vw - 32px)';
+          element.style.justifySelf = 'center';
+        });
+        const assertSelected = async (index: number) => {
+          const tab = tabs.nth(index);
+          await expect(tab).toHaveAttribute('aria-selected', 'true');
+          await expect(panel).toHaveAccessibleName(await tab.innerText());
+          await expect(tab).toHaveAttribute(
+            'aria-controls',
+            await panel.evaluate((node) => node.id),
+          );
+          await expect
+            .poll(async () => {
+              const [button, plate] = await Promise.all([tab.boundingBox(), marker.boundingBox()]);
+              if (!button || !plate) return Infinity;
+              return Math.max(Math.abs(button.x - plate.x), Math.abs(button.width - plate.width));
+            })
+            .toBeLessThanOrEqual(1);
+        };
+        await assertSelected(0);
+        const overflow = () => list.evaluate((node) => node.scrollWidth - node.clientWidth);
+        for (const [width, scale] of [
+          [320, 1],
+          [375, 1],
+          [390, 1],
+          [390, 1.2],
+        ] as const) {
+          await page.setViewportSize({ width, height: 844 });
+          await sample.evaluate((node, size) => {
+            node.style.setProperty('--neoverse-tabs-tab-font-size', `${size * 0.875}rem`);
+          }, scale);
+          await list.scrollIntoViewIfNeeded();
+          const row = await list.boundingBox();
+          if (!row) throw new Error('Missing activity tab row');
+          expect(row.width).toBeCloseTo(width - 32, 0);
+          await expect.poll(overflow).toBe(0);
+          await expect(tabs.last()).toBeInViewport({ ratio: 1 });
+          if (hasTouch) {
+            for (const edge of ['left', 'right']) {
+              for (const index of [1, 2, 3, 0]) {
+                const box = await tabs.nth(index).boundingBox();
+                if (!box) throw new Error('Missing filter');
+                const x = box.x + (edge === 'left' ? 2 : box.width - 2);
+                await page.touchscreen.tap(x, box.y + box.height / 2);
+                await assertSelected(index);
+              }
+            }
+          } else {
+            await tabs.first().press('End');
+            await assertSelected(3);
+            await tabs.last().press('Home');
+            await assertSelected(0);
+          }
+          expect((await list.boundingBox())?.width).toBe(row.width);
+          expect(await overflow()).toBe(0);
+        }
+
+        await sample.evaluate((node) => {
+          node.style.setProperty('--neoverse-tabs-tab-font-size', '2.25rem');
+        });
+        await expect.poll(overflow).toBeGreaterThan(0);
+        await tabs.first().focus();
+        const scroll = await page.evaluate(() => window.scrollY);
+        await page.keyboard.press('End');
+        await assertSelected(3);
+        await expect(tabs.last()).toBeFocused();
+        await expect(tabs.last()).toHaveCSS('outline-style', 'solid');
+        await expect(tabs.last()).toBeInViewport({ ratio: 0.99 });
+        expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+      });
+    }
+
+    test(`${adapter}: dark Glass pill tabs share the segmented selection plate and keep keyboard focus visible`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
@@ -22,12 +119,28 @@ test.describe('tabs', () => {
           .evaluate((root, value) => root.setAttribute('data-theme', value), theme);
         await expect(list).toHaveCSS('color-scheme', 'dark');
         await expect(indicator).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-        await expect(indicator).toHaveCSS('box-shadow', 'none');
-        await expect(list).toHaveCSS('backdrop-filter', /blur\(/);
-        const trackFilter = await list.evaluate(
-          (element) => getComputedStyle(element).backdropFilter,
-        );
-        await expect(indicator).toHaveCSS('backdrop-filter', trackFilter);
+        await expect(indicator).toHaveCSS('box-shadow', /inset/);
+        await expect(indicator).toHaveCSS('background-image', /gradient/);
+        await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\).*brightness\(0\.34\)/);
+        if (adapter === 'React') {
+          const segmentedSlider = page.locator('.ui-segmented-control__slider').first();
+          const platePaint = await segmentedSlider.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return {
+              backgroundColor: style.backgroundColor,
+              backgroundImage: style.backgroundImage,
+              backdropFilter: style.backdropFilter,
+              boxShadow: style.boxShadow,
+              borderTopColor: style.borderTopColor,
+            };
+          });
+          for (const [property, value] of Object.entries(platePaint)) {
+            await expect(indicator).toHaveCSS(
+              property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+              value,
+            );
+          }
+        }
       }
 
       await selected.focus();
@@ -35,6 +148,89 @@ test.describe('tabs', () => {
 
       await page.emulateMedia({ forcedColors: 'active' });
       await expect(indicator).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    });
+
+    test(`${adapter}: panels update immediately and keyboard focus stays in view`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(
+        adapter === 'Vue'
+          ? '/frame?theme=dark&lang=en#data-display'
+          : '/react-fixture?theme=dark&lang=en',
+      );
+      const root = page.locator('[data-tabs-sample="standard"]').first();
+      const list = root.getByRole('tablist');
+      const tabs = list.getByRole('tab');
+      const last = tabs.last();
+      const indicator = list.locator('.ui-tabs__indicator');
+      // The webfont can resize the first tab and start a separate layout transition.
+      await last.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      await last.scrollIntoViewIfNeeded();
+      await expect(indicator).toHaveAttribute('data-ready', 'true');
+      await indicator.evaluate((node) =>
+        Promise.allSettled(node.getAnimations().map((motion) => motion.finished)),
+      );
+
+      await page.addStyleTag({
+        content:
+          '[data-tabs-sample="standard"]:has([role="tab"]:last-child[aria-selected="true"]) [role="tabpanel"] { min-height: 15rem; }',
+      });
+      const flight = await sampleControlMotion(
+        indicator,
+        () => last.click(),
+        'translate',
+        [0, 0.05, 0.1, 0.15, 0.25, 1],
+      );
+      // A narrower destination must not pinch the plate before its leading edge extends.
+      const [initial, , , , extended, settled] = flight;
+      if (!initial || !extended || !settled) throw new Error('Missing tab flight');
+      expect(settled.width).toBeLessThan(initial.width);
+      expect(extended.width).toBeGreaterThan(initial.width);
+      for (const frame of flight.slice(1, 4)) {
+        expect(frame.width).toBeGreaterThan(initial.width - 0.5);
+      }
+      await expect(last).toHaveAttribute('aria-selected', 'true');
+      const panelPaint = await root.getByRole('tabpanel').evaluate((node) => {
+        const child = node.firstElementChild;
+        return {
+          childAnimation: child ? getComputedStyle(child).animationName : 'none',
+          panelOpacity: getComputedStyle(node).opacity,
+        };
+      });
+      expect(panelPaint).toEqual({ childAnimation: 'none', panelOpacity: '1' });
+      const gap = await root.evaluate((element) => {
+        const panel = element.querySelector('[role="tabpanel"]');
+        if (!panel) throw new Error('Missing panel');
+        return element.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom;
+      });
+      expect(Math.abs(gap)).toBeLessThan(1);
+      await list.evaluate((element) => {
+        element.style.width = '12rem';
+      });
+      await tabs.first().click();
+      await list.evaluate((element) => {
+        element.scrollLeft = 0;
+      });
+      await tabs.first().focus();
+      await list.evaluate(async (element) => {
+        // Finish the fixture's preceding layout transitions before sampling scroll.
+        const pending = document.getAnimations().filter((animation) => {
+          const effect = animation.effect;
+          return (
+            effect instanceof KeyframeEffect && effect.getKeyframes().some((key) => key.height)
+          );
+        });
+        await Promise.allSettled(pending.map((animation) => animation.finished));
+        element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      });
+      const scrollY = await page.evaluate(() => window.scrollY);
+      await page.keyboard.press('ArrowLeft');
+      await expect(last).toBeFocused();
+      await expect(last).toHaveAttribute('aria-selected', 'true');
+      await expect(last).toBeInViewport({ ratio: 0.95 });
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
     });
 
     test(`${adapter}: underline presses thicken only the marker and respect disabled edges`, async ({
@@ -49,9 +245,9 @@ test.describe('tabs', () => {
       const list = page.locator('[data-tabs-sample="underline"]').getByRole('tablist');
       const marker = list.locator('.ui-tabs__indicator');
       const selected = list.getByRole('tab').first();
-      await expect(marker).toHaveAttribute('data-ready', 'true');
-      await page.evaluate(() => document.fonts.ready);
       await selected.scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(marker).toHaveAttribute('data-ready', 'true');
       const thickness = () => marker.evaluate((node) => node.getBoundingClientRect().height);
       const rest = await thickness();
       await withPointerDrag(page, hasTouch, async (pointer) => {
@@ -65,11 +261,10 @@ test.describe('tabs', () => {
         if (hasTouch) {
           const disabled = await list.getByRole('tab').nth(1).boundingBox();
           if (!disabled) throw new Error('The disabled tab must be visible');
-          await page.touchscreen.tap(
-            disabled.x + disabled.width - 2,
-            disabled.y + disabled.height / 2,
-          );
-          await expect(selected).toHaveAttribute('aria-selected', 'true');
+          for (const x of [disabled.x + 2, disabled.x + disabled.width - 2]) {
+            await page.touchscreen.tap(x, disabled.y + disabled.height / 2);
+            await expect(selected).toHaveAttribute('aria-selected', 'true');
+          }
         }
       });
     });
@@ -116,14 +311,30 @@ test.describe('tabs', () => {
       await withPointerDrag(page, hasTouch, async (pointer) => {
         await pointer.start(start);
         await expect(indicator).not.toHaveCSS('background-color', rest);
-        await pointer.move({ x: middle, y: start.y }, 4);
-        await expect.poll(() => distanceFrom(middle)).toBeLessThan(1.5);
+        const size = (element: typeof indicator) =>
+          element.evaluate((node) => ({
+            layout: (node as HTMLElement).offsetWidth,
+            painted: node.getBoundingClientRect().width,
+          }));
+        const initial = await size(first);
+        await expectDragAt(indicator, () => pointer.move({ x: middle, y: start.y }, 4), middle);
+        const halfway = await size(indicator);
         const nearLast = start.x + (end.x - start.x) * 0.8;
-        await pointer.move({ x: nearLast, y: start.y }, 3);
+        await expectDragAt(indicator, () => pointer.move({ x: nearLast, y: start.y }, 3), nearLast);
+        const held = await size(indicator);
+        // The plate still interpolates unequal labels without resizing its layout box.
+        expect(held.layout).toBe(initial.layout);
+        expect(halfway.layout).toBe(initial.layout);
+        const lastWidth = await last.evaluate((node) => node.getBoundingClientRect().width);
+        const interpolated = initial.painted * 0.2 + lastWidth * 0.8;
+        expect(held.painted).toBeLessThan(interpolated * 1.2 + 1);
+        await expect
+          .poll(async () => Math.abs((await size(indicator)).painted - interpolated))
+          .toBeLessThan(1.5);
         await expect.poll(() => distanceFrom(nearLast)).toBeLessThan(1.5);
         await expect(indicator).not.toHaveCSS('background-color', rest);
         await expect(first).toHaveAttribute('aria-selected', 'true');
-        await pointer.end();
+        await expectSelectionRebound(indicator, pointer.end, 'x', 'translate');
         await expect(last).toHaveAttribute('aria-selected', 'true');
         await expect(first).not.toHaveAttribute('aria-selected', 'true');
         await expect.poll(() => distanceFrom(end.x)).toBeLessThan(1.5);

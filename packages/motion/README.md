@@ -49,6 +49,12 @@ needs to move. The browser animates native fragment navigation without changing
 anchor alignment, keyboard behavior, or history. Reduced motion keeps the jump
 immediate.
 
+## Horizontal edge scrolling
+
+`attachEdgeSpringScroll(scroller, content, options?)` returns a cleanup function. Put `content` inside a stationary `width: max-content; min-width: 100%; overflow: clip` wrapper inside the native scroller. Set `scroll-behavior: auto; user-select: none` on the scroller. Only the inner content translates; stretching does not extend the scroll range. Reduced motion retains direct dragging without coasting or spring travel.
+
+Tune `dragThreshold` (6 px), `edgeResistance` (0.28), `edgeMax` (52 px), `inertiaFriction` (0.92 per 16 ms) and `springFrequency` (0.012 per ms). Use `onPress` to stop automatic alignment and `onDragStart` to dismiss hover feedback.
+
 ## Presence engine
 
 Pick a preset, and elements arrive and leave along the same path — an exit is
@@ -123,12 +129,11 @@ The two phases are required: the natural width only exists after the update.
   read for the boxes that follow.
 - The animation is written as a `width` keyframe pair on the `spatial` role and
   releases its fill when it ends, so each box returns to automatic sizing.
-- Boxes that **grow** keep their replacement copy on one line while the width
-  catches up: `white-space: nowrap` and `overflow: clip` are applied inline,
-  then removed at the end of the run or on cancellation. Without this lock the
-  new, longer copy wraps inside the still-narrow box, raising its height and
-  shifting the surrounding layout until the animation finishes. Shrinking boxes
-  are left untouched.
+- In either direction, compact labels marked `data-neoverse-size-motion-label`
+  reveal only the text that fits. They stay on one line with no ellipsis or
+  independent fade. The label clips, not the control's focus ring or material.
+  For plain boxes without marked labels, expanding copy gets a temporary
+  no-wrap and clip lock on the box itself. Finishing or canceling releases it.
 - A box whose width did not change (within `tolerance`, 0.5px by default) is left
   alone. Calling `animateLayoutWidths` again during a run continues from the frame
   it reached, because the captured width is read from the animated style.
@@ -139,9 +144,9 @@ The two phases are required: the natural width only exists after the update.
   during the update changes the natural width after the animation has started.
 
 `captureLayoutWidths` and `animateLayoutWidths` are framework-agnostic; the Vue
-adapter is `useLayoutWidthMotion` from `@neoverse-ui/vue`. The Design Lab's
-Transitions specimen (`foundation-motion-playground`) shows the result on a
-language switch.
+adapter is `useLayoutWidthMotion` from `@neoverse-ui/vue`. For language changes,
+use the [locale group](#appearance-and-control-size-transitions) instead of
+installing a separate width watcher.
 
 ## Scoped layout reflow
 
@@ -190,6 +195,8 @@ const handle = reconcileLayoutHandoff(root, snapshot);
 - Unchanged boxes (within `tolerance`, 1px by default), reduced motion, or
   viewport resize skip or cancel the run cleanly.
 
+`attachLayoutHandoff(root, snapshot, options?)` cancels the previous managed run on that root and releases the handle when it settles. Call `cancelLayoutHandoff(root)` to interrupt it. `cssTimeToMilliseconds(value)` parses nonnegative CSS durations in `ms` or `s`, including `.68s`, and returns `NaN` for invalid input.
+
 ## Selection and navigation indicators
 
 Motion owns the framework-neutral geometry for moving selection plates and
@@ -203,13 +210,34 @@ navigation markers:
   plates that move across layout wrappers and nested scrollports, clips the
   plate to the selected row's visible box, and accepts `groupSelector`,
   `layoutOwner` and `draggable` for Sidebar and Table of Contents.
+  Sidebar sets `revealSelected` to keep the active row in view at the nearest
+  edge of the track on selection, collapse or layout changes. This does not
+  move focus or scroll ancestors. Pass `null` for the indicator to reveal rows
+  without a moving plate.
 - `attachControlSurfaceIndicator(track, indicator, { selection, onReady })`
   keeps a ControlSurface or Dock navigation marker and optional Dock selection
   plate in one transform, dividing out CSS `zoom` and ancestor `scale` so
   geometry stays in layout pixels.
 - `attachSegmentedControlSlider(track, options)` moves the segmented thumb,
   previews the pressed option, and commits the nearest enabled choice on
-  release without overshooting.
+  release.
+
+`selectionReboundEasing(travel, clearance = 1.5, initialSlope = 0)` returns
+a CSS easing for a single glide and return. Pass the signed distance to the
+destination and available edge clearance in pixels. For a moving release,
+pass `velocity * duration / travel` using matching time units. The curve
+starts from rest after a pause or reversal and caps the incoming speed of a
+flick. The `linear()` curve limits the rebound to 2% of the distance,
+1.2 pixels and the supplied clearance. Moves shorter than four pixels settle
+without overshoot. Subpixel moves use the standard glide.
+
+Dock, SegmentedControl, Tabs and Sidebar pair this position curve with a
+stretch along the direction of travel. Longer moves pull the leading edge
+farther ahead, then the trailing edge catches up. During a drag the center
+follows the pointer directly and the stretch relaxes when the pointer stops.
+Only the selection background stretches, not the control, label or Dock line.
+The selection glide lasts 10% longer than a spatial transition. Compact Dock
+items stop at the first and last link, including after a mid-flight reversal.
 
 `attachSelectionPlate` and `attachControlSurfaceIndicator` measure viewport
 rectangles and divide out cumulative ancestor CSS `zoom` and `scale`;
@@ -289,8 +317,13 @@ await animateAppearanceChange(
   },
 );
 
+// Mark a compact row once, or put data-neoverse-locale-group in its markup.
+toolbar.setAttribute('data-neoverse-locale-group', '');
 await animateAppearanceChange(
-  () => renderLocale('en'), // Update the UI and documentElement.lang together.
+  () => {
+    document.documentElement.lang = 'en';
+    return renderLocale('en');
+  },
   { kind: 'locale' },
 );
 
@@ -299,14 +332,26 @@ const detach = attachLayoutSizeMotion(controlGroup);
 // Call detach() when the group unmounts.
 ```
 
-- `theme-reveal` uses the trigger's center (even on keyboard activation) and a
-  feathered circle. `theme-fade` preserves a uniform crossfade; it also runs
+- `theme-reveal` expands a feathered circle from `origin`. Pass the trigger
+  element for its center, including on keyboard activation. If a menu closes
+  before the change, save `origin: { x: event.clientX, y: event.clientY }` when
+  it opens. These are viewport CSS pixels: do not add scroll offsets or mount
+  a temporary element. Pass `document` for a point in another document.
+  `theme-fade` preserves a uniform crossfade; it also runs
   when a usable origin or animated mask is unavailable. The reveal duration and
   feather width are `--neoverse-motion-theme-reveal-duration` and
   `--neoverse-motion-theme-reveal-feather`.
+  Add `data-neoverse-system-theme-motion` to `<html>` to transition registered
+  colors when the OS palette changes. CSS handles this before the media query
+  notifies JavaScript. An explicit `data-theme` or an active appearance snapshot
+  takes precedence. Both theme presets also use these colors without View Transitions.
 - Appearance motion animates only an outgoing snapshot; the live incoming DOM
   stays clickable beneath it. A new appearance request interrupts the current
   effect rather than queuing, without dropping the earlier DOM update.
+  When no descendant uses `view-transition-name` before or after the update,
+  pass `hasNamedElements: false` to avoid recalculating styles across the
+  entire page at capture and cleanup. Otherwise keep the default so named
+  regions remain part of the outgoing snapshot.
   Pass `theme.current` and `theme.next` as resolved palette keys on each theme
   request. A request for the currently covered palette reverses the visible
   effect in place, without discarding the snapshot or repainting the viewport
@@ -317,18 +362,39 @@ const detach = attachLayoutSizeMotion(controlGroup);
   The snapshot owns the palette interpolation. Color and shadow transitions
   started by the callback commit to their end values before the live page is
   revealed; existing effects and layout motion keep running.
-- `locale` fades the outgoing view over the updated UI. Set the new content and
-  `document.documentElement.lang` in the same render batch. In Vue, return
-  `nextTick()` after the state update. In React, commit the update with
-  `flushSync` inside the callback. With reduced motion, updates apply immediately;
-  without View Transitions, the theme falls back to a token color transition
-  and the language updates directly.
+  Mark a stationary segmented theme switch with `data-neoverse-appearance-chrome`
+  and pass the selected button as `origin`. Start the theme change immediately:
+  the snapshot leaves the switch visible and its thumb glides during the reveal
+  or fade. On reversal the thumb moves immediately and the switch blends back
+  as the reveal approaches the switch. Without View Transitions,
+  this switch applies the palette once instead of fading inherited colors on
+  every frame of the glide.
+- `locale` crossfades the outgoing snapshot over the updated UI on the `state`
+  role. Set the content and `document.documentElement.lang` in the same render
+  batch. In Vue return `nextTick()`; in React commit with `flushSync`.
+  `data-neoverse-locale-group` (`localeGroupAttribute`) opts a row's direct
+  children into synchronized width and placement motion on the `spatial` role.
+  Keep these boxes mounted and use `data-neoverse-layout-static` to opt one out.
+  Widths move flow siblings naturally; only residual offsets use
+  [scoped layout reflow](#scoped-layout-reflow), with its Glass and overlay exclusions.
+  Avoid marking wrapping paragraphs or applying a second width watcher to the row.
+  A second language change continues from the displayed geometry. The returned
+  promise waits for the snapshot and grouped layout. Without View Transitions
+  the layout still moves; reduced motion applies the whole change immediately.
 - `attachLayoutSizeMotion` animates the actual `width` and `height` of the same
-  elements. Pass `targets` to select a scoped group, and `attributes` when
-  data attributes drive its sizes. The default watches `class`, `style`, and
-  `hidden`, plus content changes. Use `rootAttributesOnly: true` to observe only
-  the root attributes, for example when a terminal expands independently of
-  streaming output. Keep the group small, use stable DOM nodes,
+  elements. By default it skips Sidebar navigation items and wrapping navigation
+  rows: their container or text owns the size. Use `targets` to replace the
+  default selection and `exclude` to omit matching subtrees. The default
+  watches content, `class`, `style`, `hidden`, `data-size`,
+  `data-scale`, `data-density`, `data-compact`, `data-variant`, `data-surface`,
+  `data-empty-state-variant` and `data-orientation`. `attributes` replaces the
+  attribute list. With `rootAttributesOnly: true`, only matching attribute
+  changes on the root start motion. Newly inserted subtrees register their
+  targets before the next root change; removed targets release their fills.
+  Adding or removing content and streaming text do not restart other targets.
+  For example, attach once with `{ attributes: ['lang'], rootAttributesOnly: true }`
+  before loading cards, then update the root's `lang` and card copy together.
+  Keep the group small, use stable DOM nodes,
   and detach on unmount. New elements, viewport resizes, and native resize
   gestures do not animate. Explicit CSS `zoom` changes can use a `zoom`
   transition on the spatial role.
@@ -339,8 +405,17 @@ const detach = attachLayoutSizeMotion(controlGroup);
   (`label.closest(targets) === element`), so an outer card or surface resize
   never locks labels inside nested child controls that did not resize. The label
   uses its normal typography and full text at rest without reserving space for
-  other translations. Do not mark content intended to wrap, such as a description.
-  Set `singleLineLabels: false` for containers with no compact labels. Size
+  other translations.
+  For descriptions and other wrapping text, use
+  `data-neoverse-size-motion-label="flow"` on a shrinkable block or flex/grid
+  item. Put one text run inside it, or wrap rich inline content in a single
+  child. The viewport clips a column measured at its destination width, so
+  line breaks stay natural even while the parent is narrower.
+  For a scrollport, put `data-neoverse-size-motion-label="content"` on the
+  inner box (for example a table). The scrollport already clips it.
+  Both modes work with `animateLayoutWidths` and `attachLayoutSizeMotion`.
+  They apply only to width changes and release on finish or cancellation.
+  Set `singleLineLabels: false` to skip label discovery. Size
   observation pauses during the animation and resumes after the fill is released.
   Disclosure calls that repeat the active target reuse the current run; direct
   state updates skip layout measurements.
@@ -430,7 +505,8 @@ The Design Lab's Page transitions specimen demonstrates this with a work grid.
 - **Direction (`direction`)**: `'forward' | 'backward' | 'up' | 'down'` (defaults to `'forward'`). Inline travel and `curtain` angles mirror automatically in `:dir(rtl)`.
 - **Shared backdrop preservation (`contentTarget`, `background`, `[data-neoverse-page-content]`)**: Under default `background: 'auto'`, `fade`, `glide`, `depth`, `veil`, and `morph` resolve `contentTarget` or `[data-neoverse-page-content]` and apply `nv-page` to that transparent slot while leaving its outer card, shell, or document canvas stationary. Pass `background: 'surface'` when the next page introduces a different background, or use a whole-page preset (`slide`, `push`, `curtain`, `iris`).
 - **Morph element matching (`[data-neoverse-page-morph]`)**: Mark persistent or corresponding elements across outgoing and incoming views with matching `data-neoverse-page-morph="<key>"` attributes. `variant: 'morph'` temporarily assigns deterministic `nv-morph-<key>` snapshot names (with duplicate-key protection and full cleanup on settle or cancel), and falls back to non-sticky WAAPI FLIP transforms when `document.startViewTransition` is unavailable.
-- **Scoped region (`target`, `scope`, `resizeTarget`)**: Pass `target` (with default `scope: 'auto'` or `'region'`) to assign `view-transition-name: nv-page` solely within that outlet while disabling the `root` snapshot. Surrounding docks, toolbars, and sidebars remain live and unclipped, and `::view-transition-group(nv-page)` inherits the outlet corner radius (`--neoverse-page-transition-radius`). Pass `scope: 'document'` and `background: 'surface'` (or a whole-page preset) to snapshot the whole root. When consecutive pages have different natural heights, `resizeTarget` (defaulting to `target`) smoothly animates the container height across pages once the transition snapshots are ready.
+- **Scoped region (`target`, `scope`, `resizeTarget`)**: Pass `target` (with default `scope: 'auto'` or `'region'`) to assign `view-transition-name: nv-page` solely within that outlet while disabling the `root` snapshot. Surrounding docks, toolbars, and sidebars remain live and unclipped, and `::view-transition-group(nv-page)` inherits the outlet corner radius (`--neoverse-page-transition-radius`). `resizeTarget` defaults to the region target and animates its height when the snapshots are ready.
+- **Viewport capture**: Use `scope: 'document'` for long pages. It overrides explicit and discovered content slots and only resizes a container if you pass `resizeTarget`. When the root is the shared backdrop, the outgoing viewport stays in place beneath the incoming page so the browser canvas never shows through.
 - **Mask and blur fallbacks**: Without `CSS.registerProperty`, `curtain` falls back to `glide` and `iris` falls back to `depth` in View Transitions. Under `no-filter` or `@supports not (filter: blur(1px))`, `veil` and `depth` omit the blur pass cleanly.
 - **Live region (`nativeSnapshot: false`)**: Force the standard preset's WAAPI path on `target`, even when the browser supports native View Transitions. Use this for local edits that must remain inside the region's own clipping and stacking order.
 - **WAAPI outlet fallback**: Without `document.startViewTransition`, passing `target` animates the incoming view via the Web Animations API (`fill: 'none'`) so Glass backdrop sampling is never locked after settle.

@@ -105,6 +105,22 @@ test('terminal custom header replaces fallback controls while preserving the acc
   }
 });
 
+test('a busy prompt keeps its command and accessible status without a second input', () => {
+  const html = renderToString(
+    <UiTerminalPrompt busy label="Running command" value="clear" aria-describedby="status" />,
+  );
+  expect(html.match(/<input /g)).toHaveLength(1);
+  const input = html.match(/<input [^>]+>/)?.[0];
+  expect(input).toContain('aria-busy="true"');
+  expect(input).toContain('aria-describedby="status"');
+  expect(input).toContain('value="clear"');
+  expect(input).toMatch(/readonly=""/i);
+  expect(html).toContain('ui-terminal-prompt__busy');
+  const locked = renderToString(<UiTerminalPrompt label="Command" readOnly />);
+  expect(locked).not.toContain('aria-busy');
+  expect(locked).not.toContain('ui-terminal-prompt__busy');
+});
+
 test('terminal prompt keeps the native caret during server rendering', () => {
   const html = renderToString(<UiTerminalPrompt label="Command" value="clear" />);
   expect(html).toContain('data-caret="native"');

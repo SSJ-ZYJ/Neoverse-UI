@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-2660CAC3",
+  "kind": "enhancement",
+  "target": "UiSegmentedControl",
+  "summary": "选择分段时可直接取得本次选中的按钮作为动效起点",
+  "expected": "选择发生时提供本实例选中项的稳定元素引用，或者提供按值取该元素的公开接口，不依赖 DOM 顺序或焦点转移时机。",
+  "acceptanceCriteria": [
+    "点击图标、方向键切换和拖动松手时都能同步定位最终选项，禁用项不触发选择；不重复触发已有值更新。",
+    "依照 tests/e2e/site/theme-transition.spec.ts，窄屏菜单中切换主题从可见分段中心揭示；多实例或选项重排后不会取到其他按钮。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/site/SiteHeaderPreferences.vue",
+      "framework": "vue",
+      "scenario": "主题切换拿到字符串后，以 SITE.themes 的索引重新查询 [role=radio]。Vue UiSegmentedControl.vue 持有 optionRefs，React segmented-control.tsx 持有 buttons，但变更通知只传值。共享 appearance-transition.ts 需要真实 origin 元素来测量中心并确定所属分段控件，单纯提供坐标不能替代这一步。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:37:08.257Z",
+  "updatedAt": "2026-12-27T08:08:39.205Z",
+  "resolution": "UiSegmentedControl option-select / onOptionSelect supplies the exact selected button without changing value notifications. Browser checks: tests/e2e/components/segmented-control.spec.ts, tests/e2e/motion/segmented-appearance.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: SiteHeaderPreferences.vue passed the actual button rather than querying by index. theme-transition.spec.ts checked the visible compact-menu origin."
+}

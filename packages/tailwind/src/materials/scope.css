@@ -11,6 +11,18 @@
   }
 
   @scope (.material-scopes) {
+    /* A capture needs an opaque first frame, not a transition from the sampled tint. */
+    :is(
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    )[data-neoverse-glass-sampling='paused'] {
+      --neoverse-material-transition: background-color 0s;
+      background-color: var(--neoverse-material-background-fallback);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
     :is(
       .material-recipe-glass-subtle,
       .material-recipe-glass-elevated,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { attachLayoutReflow, attachSelectionIndicator } from '@neoverse-ui/motion';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, ref, watchPostEffect } from 'vue';
 import type { PaginationProps } from '../../types';
 
 const props = withDefaults(defineProps<PaginationProps>(), { pageLabel: 'Page' });
@@ -8,36 +8,39 @@ const emit = defineEmits<{ 'update:page': [value: number] }>();
 const navigation = ref<HTMLElement | null>(null);
 const track = ref<HTMLElement | null>(null);
 const indicator = ref<HTMLElement | null>(null);
-let disposeIndicator: (() => void) | undefined;
-let disposeLayout: (() => void) | undefined;
-onMounted(() => {
-  if (track.value && indicator.value) {
-    disposeIndicator = attachSelectionIndicator(
-      track.value,
-      indicator.value,
-      '[aria-current="page"]',
-    );
-  }
-  if (navigation.value && track.value) {
-    disposeLayout = attachLayoutReflow(
-      navigation.value,
-      track.value,
-      'button, .ui-pagination__ellipsis',
-    );
-  }
+watchPostEffect((onCleanup) => {
+  if (!navigation.value || !track.value || !indicator.value) return;
+  const disposeIndicator = attachSelectionIndicator(
+    track.value,
+    indicator.value,
+    '[aria-current="page"]',
+  );
+  const disposeLayout = attachLayoutReflow(
+    navigation.value,
+    track.value,
+    'button, .ui-pagination__ellipsis',
+  );
+  onCleanup(() => {
+    disposeLayout();
+    disposeIndicator();
+  });
 });
-onBeforeUnmount(() => {
-  disposeIndicator?.();
-  disposeLayout?.();
+const count = computed(() => {
+  if (props.totalPages === undefined) return undefined;
+  return Number.isFinite(props.totalPages) ? Math.max(0, Math.floor(props.totalPages)) : 0;
 });
-const count = computed(() =>
-  Number.isFinite(props.totalPages) ? Math.max(0, Math.floor(props.totalPages)) : 0,
+const current = computed(() => {
+  const page = Math.max(1, Math.floor(props.page));
+  return count.value === undefined ? page : Math.min(page, count.value);
+});
+const canGoBack = computed(
+  () => current.value > 1 && (count.value !== undefined || props.hasPrevious),
 );
-const current = computed(() =>
-  count.value === 0 ? 0 : Math.min(Math.max(1, Math.floor(props.page)), count.value),
+const canGoForward = computed(() =>
+  count.value === undefined ? props.hasNext : current.value < count.value,
 );
 const pages = computed((): Array<number | 'leading-gap' | 'trailing-gap'> => {
-  if (count.value === 0) return [];
+  if (!count.value) return [];
   const picked = new Set([1, count.value]);
   const start =
     current.value <= 5 ? 1 : current.value >= count.value - 4 ? count.value - 4 : current.value - 2;
@@ -59,8 +62,12 @@ const pages = computed((): Array<number | 'leading-gap' | 'trailing-gap'> => {
   return result;
 });
 function change(page: number): void {
-  if (count.value === 0 || page < 1 || page > count.value || page === current.value) return;
-  emit('update:page', page);
+  if (page === current.value) return;
+  if (page < current.value ? canGoBack.value : canGoForward.value) emit('update:page', page);
+}
+
+function label(page: number): string {
+  return props.formatPageLabel?.(page) ?? `${props.pageLabel} ${page}`;
 }
 </script>
 
@@ -70,12 +77,20 @@ function change(page: number): void {
       type="button"
       class="ui-pagination__button"
       :aria-label="previousLabel"
-      :disabled="current <= 1"
+      :disabled="!canGoBack"
       @click="change(current - 1)"
     >
       <span aria-hidden="true">‹</span>
     </button>
-    <div ref="track" class="ui-pagination__pages">
+    <span
+      v-if="count === undefined"
+      class="ui-pagination__status"
+      role="status"
+      aria-current="page"
+    >
+      {{ label(current) }}
+    </span>
+    <div v-else ref="track" class="ui-pagination__pages">
       <span
         ref="indicator"
         class="ui-pagination__indicator"
@@ -96,7 +111,7 @@ function change(page: number): void {
           class="ui-pagination__button nv-appear"
           data-neoverse-motion="fade"
           :class="{ 'ui-pagination__button--current': current === entry }"
-          :aria-label="props.formatPageLabel?.(entry) ?? `${pageLabel} ${entry}`"
+          :aria-label="label(entry)"
           :aria-current="current === entry ? 'page' : undefined"
           @click="change(entry)"
         >
@@ -108,7 +123,7 @@ function change(page: number): void {
       type="button"
       class="ui-pagination__button"
       :aria-label="nextLabel"
-      :disabled="current === 0 || current >= count"
+      :disabled="!canGoForward"
       @click="change(current + 1)"
     >
       <span aria-hidden="true">›</span>

@@ -188,13 +188,13 @@
       "name": "UiTable",
       "vueType": "TableProps",
       "reactType": "UiTableProps",
-      "props": ["caption", "striped", "hoverable"]
+      "props": ["caption", "striped", "hoverable", "glassNesting", "stacked"]
     },
     {
       "name": "UiTabs",
       "vueType": "TabsProps",
       "reactType": "UiTabsProps",
-      "props": ["options", "ariaLabel", "defaultValue", "variant"],
+      "props": ["options", "ariaLabel", "defaultValue", "variant", "panelId", "stretch"],
       "aliases": {
         "value": ["modelValue", "value"]
       }
@@ -212,6 +212,8 @@
       "props": [
         "page",
         "totalPages",
+        "hasPrevious",
+        "hasNext",
         "ariaLabel",
         "previousLabel",
         "nextLabel",
@@ -239,7 +241,7 @@
       "name": "UiPresence",
       "vueType": "PresenceProps",
       "reactType": "UiPresenceProps",
-      "props": ["show", "variant", "origin", "as"]
+      "props": ["show", "variant", "origin", "as", "contentReveal", "failsafeMs"]
     },
     {
       "name": "UiReveal",
@@ -309,8 +311,12 @@
         "role",
         "closeOnEscape",
         "closeOnBackdrop",
+        "closeLabel",
         "motionSource"
-      ]
+      ],
+      "aliases": {
+        "portalClass": ["portalClass", "portalClassName"]
+      }
     },
     {
       "name": "UiDrawer",
@@ -337,7 +343,15 @@
       "name": "UiContextMenu",
       "vueType": "ContextMenuProps",
       "reactType": "UiContextMenuProps",
-      "props": ["entries", "open", "ariaLabel", "point", "focusReturn", "autoFocus"]
+      "props": [
+        "entries",
+        "open",
+        "ariaLabel",
+        "point",
+        "focusReturn",
+        "autoFocus",
+        "viewportInsets"
+      ]
     },
     {
       "name": "UiBreadcrumb",
@@ -360,13 +374,15 @@
       "reactType": "UiDockProps",
       "props": [
         "as",
+        "layout",
         "surface",
         "hoverMode",
         "edgeMode",
         "scale",
         "compact",
         "shape",
-        "navigationIndicator"
+        "navigationIndicator",
+        "widthMotionKey"
       ]
     },
     {
@@ -380,6 +396,7 @@
         "size",
         "active",
         "compact",
+        "wrapLabel",
         "disabled",
         "stretch",
         "surface",
@@ -400,6 +417,7 @@
         "size",
         "shape",
         "variant",
+        "stretch",
         "disabled",
         "ariaLabel",
         "surface"
@@ -430,7 +448,15 @@
       "name": "UiToast",
       "vueType": "ToastProps",
       "reactType": "UiToastProps",
-      "props": ["open", "message", "dismissLabel", "variant", "presentation", "duration"]
+      "props": [
+        "open",
+        "message",
+        "dismissLabel",
+        "variant",
+        "presentation",
+        "duration",
+        "resetKey"
+      ]
     },
     {
       "name": "UiTooltipSurface",
@@ -457,6 +483,7 @@
         "preset",
         "segments",
         "disabled",
+        "busy",
         "error"
       ],
       "aliases": {
@@ -505,6 +532,25 @@
       "props": ["label", "value", "unit", "trend", "footnote", "surface"]
     },
     {
+      "name": "UiDistribution",
+      "vueType": "DistributionProps",
+      "reactType": "UiDistributionProps",
+      "props": ["items", "label", "variant"]
+    },
+    {
+      "name": "UiProfileCard",
+      "vueType": "ProfileCardProps",
+      "reactType": "UiProfileCardProps",
+      "props": ["name", "subtitle", "description", "src", "tone", "layout", "surface"],
+      "slots": { "status": "status", "actions": "actions" }
+    },
+    {
+      "name": "UiDetailList",
+      "vueType": "DetailListProps",
+      "reactType": "UiDetailListProps",
+      "props": ["variant", "align", "inset"]
+    },
+    {
       "name": "UiTimeline",
       "vueType": "TimelineProps",
       "reactType": "UiTimelineProps",
@@ -520,7 +566,7 @@
       "name": "UiScrollbar",
       "vueType": "ScrollbarProps",
       "reactType": "UiScrollbarProps",
-      "props": ["autoHideMs", "minThumbRatio", "refreshKey", "hideNative"]
+      "props": ["autoHideMs", "minThumbRatio", "refreshKey", "hideNative", "nativeOnly"]
     },
     {
       "name": "UiSlider",
@@ -553,6 +599,8 @@
       "vueType": "NumberInputProps",
       "reactType": "UiNumberInputProps",
       "props": [
+        "draft",
+        "validateDraft",
         "min",
         "max",
         "step",
@@ -634,7 +682,7 @@
       "name": "UiSpinner",
       "vueType": "SpinnerProps",
       "reactType": "UiSpinnerProps",
-      "props": ["size", "label", "ariaLabel", "block"]
+      "props": ["variant", "size", "label", "ariaLabel", "block", "color", "labelColor", "duration"]
     },
     {
       "name": "UiDivider",
@@ -849,10 +897,33 @@
       ]
     },
     {
+      "name": "UiTimePicker",
+      "vueType": "TimePickerProps",
+      "reactType": "UiTimePickerProps",
+      "props": [
+        "name",
+        "inputId",
+        "placeholder",
+        "ariaLabel",
+        "adjustLabel",
+        "hourLabel",
+        "minuteLabel",
+        "cancelLabel",
+        "confirmLabel",
+        "disabled",
+        "validation"
+      ],
+      "aliases": {
+        "value": ["modelValue", "value"],
+        "readonly": ["readonly", "readOnly"]
+      }
+    },
+    {
       "name": "UiDatePicker",
       "vueType": "DatePickerProps",
       "reactType": "UiDatePickerProps",
       "props": [
+        "id",
         "yearLabel",
         "monthLabel",
         "min",
@@ -929,6 +1000,8 @@
         "multiple",
         "maxSize",
         "maxFiles",
+        "rejectBatchOnOverflow",
+        "formatRejection",
         "label",
         "description",
         "buttonLabel",
@@ -950,6 +1023,12 @@
   ],
   "dataContracts": [
     {
+      "name": "DistributionItem",
+      "vueType": "DistributionItem",
+      "reactType": "DistributionItem",
+      "props": ["id", "label", "value", "tone"]
+    },
+    {
       "name": "FieldControlAttrs",
       "vueType": "FieldControlAttrs",
       "reactType": "UiFieldControlAttrs",
@@ -960,6 +1039,12 @@
       "vueType": "SelectOption",
       "reactType": "UiSelectOption",
       "props": ["value", "label", "disabled"]
+    },
+    {
+      "name": "TabOption",
+      "vueType": "TabOption",
+      "reactType": "UiTabOption",
+      "props": ["id", "value", "label", "disabled"]
     },
     {
       "name": "RadioOption",
@@ -1051,6 +1136,42 @@
     }
   ],
   "literalUnions": [
+    {
+      "name": "DistributionTone",
+      "vueType": "DistributionTone",
+      "reactType": "DistributionTone",
+      "tokenType": "DistributionTone"
+    },
+    {
+      "name": "DistributionVariant",
+      "vueType": "DistributionVariant",
+      "reactType": "DistributionVariant",
+      "tokenType": "DistributionVariant"
+    },
+    {
+      "name": "ProfileCardTone",
+      "vueType": "ProfileCardTone",
+      "reactType": "ProfileCardTone",
+      "tokenType": "ProfileCardTone"
+    },
+    {
+      "name": "ProfileCardLayout",
+      "vueType": "ProfileCardLayout",
+      "reactType": "ProfileCardLayout",
+      "tokenType": "ProfileCardLayout"
+    },
+    {
+      "name": "DetailListAlign",
+      "vueType": "DetailListAlign",
+      "reactType": "DetailListAlign",
+      "tokenType": "DetailListAlign"
+    },
+    {
+      "name": "DetailListVariant",
+      "vueType": "DetailListVariant",
+      "reactType": "DetailListVariant",
+      "tokenType": "DetailListVariant"
+    },
     {
       "name": "ButtonVariant",
       "vueType": "ButtonVariant",
@@ -1165,6 +1286,11 @@
       "name": "SkeletonEffect",
       "vueType": "SkeletonEffect",
       "reactType": "SkeletonEffect"
+    },
+    {
+      "name": "SpinnerVariant",
+      "vueType": "SpinnerVariant",
+      "reactType": "SpinnerVariant"
     },
     {
       "name": "StepFlowStatus",

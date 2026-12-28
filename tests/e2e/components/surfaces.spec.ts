@@ -1,4 +1,5 @@
-import { expect, test } from '../../support/e2e';
+import { canHover, colorPixels, expect, test, themes } from '../../support/e2e';
+import { expectGlassRim } from '../../support/material';
 
 test.describe('surfaces', () => {
   for (const adapter of ['Vue', 'React'] as const) {
@@ -87,7 +88,7 @@ test.describe('surfaces', () => {
         await expect(indicator).toHaveCSS('opacity', '1');
         await expect(indicator).not.toHaveCSS('background-image', 'none');
         await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-        if (theme === 'dark') await expect(indicator).toHaveCSS('box-shadow', 'none');
+        if (theme === 'dark') await expect(indicator).toHaveCSS('box-shadow', /inset/);
         const activeTab = tabs.locator('[role="tab"][aria-selected="true"]');
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
         // Compare the final plate with the tab after any resize from font loading.
@@ -227,6 +228,7 @@ test.describe('surfaces', () => {
         await expect(indicator).not.toHaveCSS('background-image', 'none');
         await expect(indicator).toHaveCSS('backdrop-filter', /blur\(12px\)/);
         if (theme === 'dark') await expect(indicator).toHaveCSS('box-shadow', /inset/);
+        await expect(indicator).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
         const [paginationBox, parentBox, ellipsisBox, firstPageBox] = await Promise.all([
           pagination.boundingBox(),
           pagination.evaluate((element) => {
@@ -286,28 +288,31 @@ test.describe('surfaces', () => {
           ? '/frame?theme=light&lang=en#data-display'
           : '/react-fixture?theme=light&lang=en',
       );
-      const avatar = page
-        .locator(adapter === 'Vue' ? '#data-display .ui-avatar' : '[data-react-adapter="UiAvatar"]')
-        .first();
-      await expect(avatar).toHaveRole('img');
-      await expect(avatar).toHaveAttribute('aria-label', 'Shenshijun');
-      await expect(avatar.locator('.ui-avatar__fallback')).toHaveText('SSJ');
-      const circle =
-        adapter === 'Vue'
-          ? page.locator('#data-display [data-avatar-sample]')
-          : page.locator('[data-avatar-sample]');
-      const rounded =
-        adapter === 'Vue'
-          ? page.locator('#data-display [data-avatar-rounded]')
-          : page.locator('[data-react-adapter="UiAvatar"]');
+      const gallery = adapter === 'Vue' ? page.locator('#data-display') : page;
+      const rounded = gallery.locator('[data-avatar-rounded]');
+      const circle = gallery.locator('[data-avatar-sample]');
+      await expect(rounded).toHaveRole('img');
+      await expect(rounded).toHaveAttribute('aria-label', 'Shenshijun');
+      await expect(rounded.locator('.ui-avatar__fallback')).toHaveText('SSJ');
       await expect(circle).toHaveClass(/ui-avatar--circle/);
       await expect(circle).toHaveCSS('border-radius', '9999px');
       await expect(rounded).toHaveClass(/ui-avatar--rounded/);
       await expect(rounded).toHaveCSS('border-radius', '8px');
+      const small = gallery.locator('[data-avatar-cjk]');
+      await expect(small).toHaveAccessibleName('林晓月');
+      await expect(small.locator('.ui-avatar__fallback')).toHaveText('林晓');
+      const clearance = await small.evaluate((element) => {
+        const text = element.querySelector('.ui-avatar__fallback');
+        if (!text) throw new Error('Missing initials');
+        const circle = element.getBoundingClientRect();
+        const line = text.getBoundingClientRect();
+        // Reserve two full em squares even on runners without a CJK font.
+        const width = Math.max(line.width, 2 * Number.parseFloat(getComputedStyle(text).fontSize));
+        return (circle.width - Math.hypot(width, line.height)) / 2;
+      });
+      expect(clearance).toBeGreaterThanOrEqual(2);
       // The placeholder icon is a centered neutral glyph, not initials.
-      const iconAvatar = page
-        .locator(adapter === 'Vue' ? '#data-display [data-avatar-icon]' : '[data-avatar-icon]')
-        .first();
+      const iconAvatar = gallery.locator('[data-avatar-icon]').first();
       await expect(iconAvatar.locator('.ui-avatar__icon svg')).toBeVisible();
       await expect(iconAvatar.locator('.ui-avatar__fallback')).toHaveCount(0);
       await expect(iconAvatar).toHaveAttribute('aria-label', 'Anonymous');
@@ -363,7 +368,9 @@ test.describe('surfaces', () => {
       const icon = standard.locator('.ui-empty-state__icon');
       await expect(icon).toHaveCSS('border-top-width', '1px');
       await expect(icon).toHaveCSS('border-top-style', 'solid');
-      await expect(icon).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      await expect(icon).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      await expect(icon).toHaveCSS('backdrop-filter', 'none');
+      await expectGlassRim(icon);
       await expect(outlined).toHaveCSS('border-top-style', 'dashed');
       await expect(outlined).toHaveCSS('border-top-width', '2px');
       await expect(compact).toHaveCSS('min-height', '0px');
@@ -449,64 +456,63 @@ test.describe('surfaces', () => {
       if (!initiallyOpen) await expect(content).toBeHidden();
     });
   }
-
   test('React: table, skeleton, timeline and stat card expose semantic markup', {
     tag: '@desktop-baseline',
   }, async ({ page }) => {
     await page.goto('/react-fixture?theme=light&lang=en&contract-fixtures=1');
-
-    const table = page.locator('[data-react-adapter="UiTable"]');
+    const adapter = (name: string) => page.locator(`[data-react-adapter="Ui${name}"]`);
+    const table = adapter('Table');
     await expect(table).toHaveRole('table');
     await expect(table.getByRole('columnheader')).toHaveCount(2);
     await expect(table.getByRole('row')).toHaveCount(2);
-    await expect(page.locator('[data-react-adapter="UiSkeleton"]')).toHaveAttribute(
-      'aria-hidden',
-      'true',
-    );
-    await expect(page.locator('[data-react-adapter="UiTimeline"] time')).toHaveAttribute(
-      'datetime',
-      '2026',
-    );
-    const statCard = page.locator('[data-react-adapter="UiStatCard"]');
-    await expect(statCard).toBeVisible();
-    await expect(statCard).not.toBeEmpty();
-    await expect(page.locator('[data-react-adapter="UiStatusIndicator"]').first()).not.toBeEmpty();
+    await expect(table).toHaveCSS('backdrop-filter', 'none');
+    await expect(table).toHaveCSS('box-shadow', 'none');
+    await expect(adapter('Skeleton')).toHaveAttribute('aria-hidden', 'true');
+    await expect(adapter('Timeline').locator('time')).toHaveAttribute('datetime', '2026');
+    const statCard = adapter('StatCard');
+    await expect(statCard.locator('dt svg')).toBeVisible();
+    await expect(statCard.locator('dt .ui-section-title')).toHaveCSS('align-items', 'center');
+    await expect(adapter('StatusIndicator').first()).not.toBeEmpty();
   });
 
-  for (const theme of ['light', 'dark'] as const) {
-    test(`skeleton specimens keep a clean large-radius surface and a pulse-only effect / ${theme}`, async ({
-      page,
-    }) => {
+  for (const theme of themes) {
+    test(`skeleton geometry, tint and effects / ${theme}`, async ({ page, browserName }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.goto(`/?theme=${theme}&lang=en#status-feedback-skeleton`, {
-        waitUntil: 'domcontentloaded',
-      });
-      const rectangle = page.locator('[data-design-lab-region="specimen"] .ui-skeleton');
-      await expect(rectangle).toBeVisible();
-
-      const geometry = await rectangle.evaluate((element) => {
-        const style = getComputedStyle(element);
-        return {
-          shadow: style.boxShadow,
-          topLeft: style.borderTopLeftRadius,
-          bottomRight: style.borderBottomRightRadius,
-        };
-      });
-      expect(geometry.shadow).toBe('none');
-      expect(geometry.topLeft).toBe('24px');
-      expect(geometry.bottomRight).toBe('24px');
-
-      await page.goto(`/frame?theme=${theme}&lang=en#status-feedback`, {
-        waitUntil: 'domcontentloaded',
-      });
+      await page.goto(`/?theme=${theme}&material=glass&lang=en#status-feedback-skeleton`);
+      const rect = page.locator('[data-design-lab-region="specimen"] .ui-skeleton');
+      await expect(rect).toBeVisible();
+      await expect(rect).toHaveCSS('box-shadow', 'none');
+      await expect(rect).toHaveCSS('border-radius', '24px');
+      await expect(rect).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+      const sheen = await rect.evaluate((el) => getComputedStyle(el, '::after').animationName);
+      expect(sheen).toBe('ui-skeleton-shimmer');
+      await rect.evaluate((el) => el.style.removeProperty('height'));
+      await expect(rect).toHaveCSS('height', '16px');
+      await rect.evaluate((el) => el.style.setProperty('height', '4px'));
+      await expect(rect).toHaveCSS('height', '4px');
+      const fill = await rect.evaluate((el) => getComputedStyle(el).backgroundColor);
+      const [pixel] = await colorPixels(page, [fill]);
+      expect(pixel?.[3]).toBeGreaterThan(0);
+      expect(pixel?.[3]).toBeLessThan(255);
+      if (browserName === 'chromium') {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+        });
+        await expect(rect).toHaveCSS('backdrop-filter', 'none');
+        const opaque = await rect.evaluate((el) => getComputedStyle(el).backgroundColor);
+        expect((await colorPixels(page, [opaque]))[0]?.[3]).toBe(255);
+        await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+        await expect(rect).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+        await page.emulateMedia({ forcedColors: 'active' });
+        await expect(rect).toHaveCSS('backdrop-filter', 'none');
+        await page.emulateMedia({ forcedColors: 'none' });
+      }
+      await page.goto(`/frame?theme=${theme}&lang=en#status-feedback`);
       const pulse = page.locator('.ui-skeleton[data-effect="pulse"]').first();
-      await expect(pulse).toBeVisible();
-      const animations = await pulse.evaluate((element) => ({
-        surface: getComputedStyle(element).animationName,
-        sheen: getComputedStyle(element, '::after').animationName,
-      }));
-      expect(animations.surface).toBe('ui-skeleton-pulse');
-      expect(animations.sheen).toBe('none');
+      await expect(pulse).toHaveCSS('animation-name', 'ui-skeleton-pulse');
+      const after = await pulse.evaluate((el) => getComputedStyle(el, '::after').animationName);
+      expect(after).toBe('none');
     });
   }
 
@@ -562,26 +568,25 @@ test.describe('surfaces', () => {
     await expect(track).toHaveAttribute('data-visible', 'false');
   });
 
-  test('Vue: stat card and notice keep their labels and actions', {
+  test('Vue: the metric label centers its icon alongside the text', {
     tag: '@desktop-baseline',
   }, async ({ page }) => {
     await page.goto('/frame?theme=light&lang=en#data-display-stat-card');
     const statCard = page.locator('#data-display-stat-card .ui-stat-card').first();
-    await expect(statCard).toBeVisible();
-    await expect(statCard).not.toBeEmpty();
+    await expect(statCard.locator('dt svg')).toBeVisible();
+    await expect(statCard.locator('dt .ui-section-title')).toHaveCSS('align-items', 'center');
   });
 
   test('nested control corners stay geometrically concentric with their owner', async ({
     page,
   }) => {
-    const measure = (outerSelector: string, innerSelector: string) =>
-      page.evaluate(
-        ({ outerSelector, innerSelector }) => {
-          const outer = document.querySelector<HTMLElement>(outerSelector);
-          const inner = document.querySelector<HTMLElement>(innerSelector);
-          if (outer === null || inner === null) {
-            throw new Error(`Missing concentric pair: ${outerSelector} / ${innerSelector}`);
-          }
+    const expectConcentric = async (outerSelector: string, innerSelector: string) => {
+      const geometry = await page
+        .locator(innerSelector)
+        .first()
+        .evaluate((inner, owner) => {
+          const outer = inner.closest<HTMLElement>(owner);
+          if (!outer) throw new Error(`Missing owner: ${owner}`);
           const outerStyle = getComputedStyle(outer);
           const innerStyle = getComputedStyle(inner);
           const zoom = Number.parseFloat(outerStyle.zoom) || 1;
@@ -600,11 +605,7 @@ test.describe('surfaces', () => {
             gapY:
               Math.min(innerRect.top - outerRect.top, outerRect.bottom - innerRect.bottom) / zoom,
           };
-        },
-        { outerSelector, innerSelector },
-      );
-    const expectConcentric = async (outerSelector: string, innerSelector: string) => {
-      const geometry = await measure(outerSelector, innerSelector);
+        }, outerSelector);
       expect(geometry.inner.x, `${outerSelector} horizontal`).toBeCloseTo(
         geometry.outer.x - geometry.gapX,
         0,
@@ -647,11 +648,8 @@ test.describe('surfaces', () => {
 
   test('Disclosure press keeps the hover chevron and reveals the open indicator color', async ({
     page,
-  }, testInfo) => {
-    test.skip(
-      testInfo.project.use.hasTouch === true,
-      'Touch input has no hover state to distinguish from press',
-    );
+  }) => {
+    test.skip(!(await canHover(page)), 'Distinguishing hover from press requires a hover pointer.');
     await page.goto('/frame?theme=light&lang=en#data-display-disclosure');
     const details = page.locator('#data-display-disclosure .ui-disclosure').first();
     const summary = details.locator('summary');

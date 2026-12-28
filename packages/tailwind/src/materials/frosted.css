@@ -14,6 +14,8 @@
       --neoverse-frosted-nested-panel-fill: initial;
       --neoverse-frosted-nested-panel-shadow: initial;
       --neoverse-frosted-nested-group-fill: initial;
+      --neoverse-frosted-nested-track-fill: initial;
+      --neoverse-frosted-nested-input-fill: initial;
       --neoverse-frosted-nested-group-shadow: initial;
       --neoverse-frosted-nested-control-fill: initial;
       --neoverse-frosted-nested-field-fill: initial;
@@ -41,6 +43,8 @@
       --neoverse-frosted-nested-panel-fill: var(--neoverse-material-frosted-panel-nested-fill);
       --neoverse-frosted-nested-panel-shadow: var(--neoverse-material-frosted-panel-nested-shadow);
       --neoverse-frosted-nested-group-fill: var(--neoverse-material-frosted-group-nested-fill);
+      --neoverse-frosted-nested-track-fill: var(--neoverse-control-frosted-group-nested-fill);
+      --neoverse-frosted-nested-input-fill: var(--neoverse-control-frosted-field-nested-fill);
       --neoverse-frosted-nested-group-shadow: none;
       --neoverse-frosted-nested-control-fill: var(--neoverse-material-frosted-control-nested-fill);
       --neoverse-frosted-nested-field-fill: var(--neoverse-material-frosted-field-nested-fill);
@@ -108,9 +112,16 @@
       );
     }
 
+    .ui-control-surface.material-recipe-frosted-group {
+      --neoverse-frosted-plate-fill: var(
+        --neoverse-frosted-nested-track-fill,
+        var(--neoverse-material-frosted-group-fill)
+      );
+    }
+
     .material-recipe-frosted-field {
       --neoverse-frosted-plate-fill: var(
-        --neoverse-frosted-nested-field-fill,
+        --neoverse-frosted-nested-input-fill,
         var(--neoverse-material-frosted-field-fill)
       );
       --neoverse-frosted-plate-fallback: var(--neoverse-material-frosted-field-fallback);
@@ -197,6 +208,7 @@
       .ui-input-group,
       .ui-select,
       .ui-textarea,
+      .ui-file-upload__dropzone,
       .ui-choice__control
     ) {
       --neoverse-frosted-hover-wash: linear-gradient(

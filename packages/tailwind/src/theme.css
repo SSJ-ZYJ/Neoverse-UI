@@ -1,10 +1,20 @@
-@layer theme, base, components, utilities, neoverse-glass-nesting, neoverse-material-mode;
+@layer theme,
+  base,
+  components,
+  utilities,
+  neoverse-glass-nesting,
+  neoverse-material-mode,
+  neoverse-modal-backdrop;
 
 @import './components.css';
 
 @import './theme-tokens.css';
 
 @import './materials/glass-surfaces.css';
+
+@custom-variant ui-focus-visible (
+  &:focus-visible:not(:where([data-neoverse-focus-origin='pointer']))
+);
 
 @layer base {
   body {

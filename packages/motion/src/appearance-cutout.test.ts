@@ -39,6 +39,7 @@ test('appearance cutout scales the cloned control to match ancestor zoom without
     const doc = win.document as unknown as Document;
     const root = doc.documentElement;
     const { control } = createControlInZoomedSurface(doc, '1.08');
+    root.style.setProperty('--neoverse-appearance-reveal-radius', '1200px');
     const buttons = Array.from(control.querySelectorAll<HTMLButtonElement>('button[role="radio"]'));
     const cutout = createAppearanceCutout(
       doc,
@@ -60,6 +61,7 @@ test('appearance cutout scales the cloned control to match ancestor zoom without
     expect(mirror?.style.width).toBe('110px');
     expect(mirror?.style.height).toBe('36.56px');
     expect(mirror?.style.getPropertyValue('--neoverse-appearance-mirror-center')).toBe('91px 18px');
+    expect(mirror?.style.getPropertyValue('--neoverse-appearance-reveal-radius')).toBe('1200px');
     // Cutout mask scales non-pill border radius with the ancestor zoom factor.
     expect(root.style.getPropertyValue('--neoverse-appearance-cutout-mask')).toContain(
       'rx%3D%2210.8%22',

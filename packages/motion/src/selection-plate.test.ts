@@ -74,6 +74,61 @@ function frame(win: Window): Promise<void> {
 }
 
 describe('attachSelectionPlate', () => {
+  test.each([true, false])(
+    'reveals a nested row only on selection or layout changes with a moving plate: %s',
+    async (moving) => {
+      const { win, track, indicator, first, second } = createTrack();
+      let height = 70;
+      Object.defineProperty(track, 'clientHeight', { get: () => height });
+      Object.defineProperty(first, 'getBoundingClientRect', {
+        value: () => box(20, 40 - track.scrollTop, 180, 32),
+      });
+      Object.defineProperty(second, 'getBoundingClientRect', {
+        value: () => box(20, 110 - track.scrollTop, 180, 40),
+      });
+      first.className = 'item';
+      second.className = 'item active';
+      const detach = attachSelectionPlate(track, moving ? indicator : null, '.active', {
+        revealSelected: true,
+      });
+      expect(track.scrollTop).toBe(58);
+      if (moving) {
+        expect(indicator.style.getPropertyValue('--neoverse-selection-block-offset')).toBe('88px');
+      }
+      const update = async () => {
+        await Promise.resolve();
+        await frame(win);
+        await frame(win);
+      };
+      track.scrollTop = 64;
+      first.className = 'item active';
+      second.className = 'item';
+      await update();
+      expect(track.scrollTop).toBe(18);
+      track.scrollTop = 64;
+      first.className = 'item';
+      second.className = 'item active';
+      await update();
+      expect(track.scrollTop).toBe(64);
+      track.scrollTop = 0;
+      second.className = 'item active highlighted';
+      await update();
+      expect(track.scrollTop).toBe(0);
+      height = 50;
+      second.className = 'item active';
+      await update();
+      expect(track.scrollTop).toBe(78);
+      first.className = 'item active';
+      second.className = 'item';
+      await update();
+      expect(track.scrollTop).toBe(18);
+      first.className = 'item';
+      await update();
+      expect(track.scrollTop).toBe(18);
+      detach();
+    },
+  );
+
   test('publishes the full rect of a nested selection and follows a class change', async () => {
     const { win, track, indicator, first, second } = createTrack();
     const detach = attachSelectionPlate(track, indicator, '.active');
@@ -98,6 +153,40 @@ describe('attachSelectionPlate', () => {
     expect(indicator.style.getPropertyValue('--neoverse-selection-height')).toBe('40px');
 
     detach();
+  });
+
+  test('follows only local material boundaries as the active row moves or disappears', async () => {
+    const { win, track, indicator, first, second } = createTrack();
+    const material = 'data-neoverse-material';
+    indicator.className = 'ui-navigation-selection';
+    track.setAttribute(material, 'frosted');
+    first.parentElement?.setAttribute(material, 'solid');
+    first.setAttribute(material, 'glass');
+    const detach = attachSelectionPlate(track, indicator, '.active');
+    expect(indicator.getAttribute(material)).toBe('glass');
+
+    const update = async () => {
+      await Promise.resolve();
+      await frame(win);
+      await frame(win);
+    };
+    first.setAttribute(material, 'unknown');
+    await update();
+    expect(indicator.getAttribute(material)).toBe('solid');
+    second.parentElement?.append(first);
+    await update();
+    expect(indicator.hasAttribute(material)).toBe(false);
+    second.parentElement?.setAttribute(material, 'glass');
+    await update();
+    expect(indicator.getAttribute(material)).toBe('glass');
+    first.className = 'item';
+    await update();
+    expect(indicator.hasAttribute(material)).toBe(false);
+    second.className = 'item active';
+    await update();
+    expect(indicator.getAttribute(material)).toBe('glass');
+    detach();
+    expect(indicator.hasAttribute(material)).toBe(false);
   });
 
   test('hides the plate when the selection disappears', async () => {

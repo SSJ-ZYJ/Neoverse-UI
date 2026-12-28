@@ -2,6 +2,7 @@
   .ui-spinner {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: var(--neoverse-spinner-gap);
     color: var(--neoverse-spinner-foreground);
     vertical-align: middle;
@@ -10,15 +11,13 @@
   .ui-spinner--block {
     display: flex;
     inline-size: 100%;
-    justify-content: center;
   }
 
   .ui-spinner__glyph {
     inline-size: var(--neoverse-spinner-size-md);
     block-size: var(--neoverse-spinner-size-md);
     flex: 0 0 auto;
-    animation: ui-loading-indicator-spin var(--neoverse-spinner-duration)
-      var(--neoverse-motion-easing-linear) infinite;
+    fill: currentColor;
   }
 
   .ui-spinner--sm .ui-spinner__glyph {
@@ -36,12 +35,44 @@
     stroke-width: var(--neoverse-spinner-stroke-width);
   }
 
-  .ui-spinner__arc {
+  .ui-spinner__arc,
+  .ui-spinner__ripple {
     stroke: currentColor;
     stroke-width: var(--neoverse-spinner-stroke-width);
+    fill: none;
+  }
+
+  .ui-spinner__arc {
     stroke-linecap: round;
     stroke-dasharray: 28 100;
-    fill: none;
+  }
+
+  /* The site icon's core stays still while the split O turns around it. */
+  .ui-spinner:has(.ui-spinner__orbit) {
+    color: var(--neoverse-color-accent-primary);
+  }
+
+  .ui-spinner__glyph:has(> .ui-spinner__orbit) {
+    background: radial-gradient(
+      circle closest-side,
+      var(--neoverse-color-accent-primary-foreground) var(--neoverse-effect-strength-12),
+      currentColor var(--neoverse-effect-strength-42),
+      transparent var(--neoverse-effect-strength-54)
+    );
+  }
+
+  .ui-spinner__orbit {
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: calc(var(--neoverse-spinner-stroke-width) * 1.25);
+  }
+
+  .ui-spinner__orbit > :first-child {
+    stroke: color-mix(
+      in srgb,
+      var(--neoverse-color-text-muted) var(--neoverse-effect-strength-60),
+      var(--neoverse-color-edge-light)
+    );
   }
 
   .ui-spinner__label {
@@ -61,9 +92,72 @@
     white-space: nowrap;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .ui-spinner__glyph {
-      animation: none;
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-spinner__arc,
+    .ui-spinner__orbit {
+      transform-origin: center;
+      animation: ui-loading-indicator-spin var(--neoverse-spinner-duration)
+        var(--neoverse-motion-easing-linear) infinite;
+    }
+
+    .ui-spinner__dots > circle {
+      animation: ui-spinner-bounce var(--neoverse-spinner-duration)
+        var(--neoverse-motion-easing-symmetric) infinite;
+    }
+
+    .ui-spinner__bars > rect {
+      transform-origin: center;
+      animation: ui-spinner-wave var(--neoverse-spinner-duration)
+        var(--neoverse-motion-easing-symmetric) infinite;
+    }
+
+    :is(.ui-spinner__dots, .ui-spinner__bars) > :first-child {
+      animation-delay: calc(var(--neoverse-spinner-duration) / -3);
+    }
+
+    :is(.ui-spinner__dots, .ui-spinner__bars) > :nth-child(2) {
+      animation-delay: calc(var(--neoverse-spinner-duration) / -6);
+    }
+
+    .ui-spinner__ripple {
+      transform-origin: center;
+      animation: ui-spinner-ripple var(--neoverse-spinner-duration)
+        var(--neoverse-motion-easing-symmetric) infinite;
+    }
+  }
+
+  @keyframes ui-spinner-bounce {
+    0%,
+    60%,
+    100% {
+      transform: translateY(12.5%);
+    }
+
+    30% {
+      transform: translateY(-12.5%);
+    }
+  }
+
+  @keyframes ui-spinner-wave {
+    0%,
+    60%,
+    100% {
+      transform: scaleY(0.35);
+    }
+
+    30% {
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes ui-spinner-ripple {
+    from {
+      transform: scale(0.3);
+    }
+
+    to {
+      transform: scale(1);
+      opacity: 0;
     }
   }
 
@@ -72,7 +166,17 @@
       stroke: GrayText;
     }
 
-    .ui-spinner__arc {
+    .ui-spinner__orbit > :first-child {
+      stroke: Highlight;
+    }
+
+    .ui-spinner__glyph {
+      fill: CanvasText;
+    }
+
+    .ui-spinner__arc,
+    .ui-spinner__ripple,
+    .ui-spinner__orbit {
       stroke: CanvasText;
     }
   }

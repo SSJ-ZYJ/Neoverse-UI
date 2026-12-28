@@ -3,11 +3,13 @@ import {
   animateMotionTrack,
   type MotionTrackAnimation,
   resolveMotionDistance,
+  sampleCubicBezier,
 } from '@neoverse-ui/motion';
 import { UiBadge, UiButton, UiCard, UiSurface } from '@neoverse-ui/vue';
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { localize, localized } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
+import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 import LabIcon from '../../features/workspace/LabIcon.vue';
 import { motionBaseGroups } from '../foundations/lab-data';
 
@@ -27,8 +29,8 @@ const props = withDefaults(
 const copy = {
   replayAll: localized('Replay', '重播对比'),
   clickHint: localized(
-    'Click any card or Replay to run the real token timing, curve, or travel distance.',
-    '点击任意卡片或「重播对比」，直接运行真实令牌的时长、缓动曲线与位移行程。',
+    'Select a card to replay one token, or use Replay to compare the whole group.',
+    '选择卡片可单独重播，点击「重播对比」可同时播放整组动效。',
   ),
   groupHints: {
     Durations: localized(
@@ -66,7 +68,8 @@ const rootEl = ref<HTMLElement | null>(null);
 const trackRefs = new Map<string, HTMLElement>();
 const puckRefs = new Map<string, HTMLElement>();
 const activeRuns = new Map<string, MotionTrackAnimation>();
-const curveCursor = reactive<Record<string, { x: number; y: number; active: boolean }>>({});
+const cursorEls = new Map<string, SVGCircleElement>();
+const cursorRuns = new Map<string, Animation>();
 const resolvedDistances = reactive<Record<string, string>>({});
 
 function setTrackRef(id: string, element: unknown): void {
@@ -83,6 +86,55 @@ function setPuckRef(id: string, element: unknown): void {
   } else {
     puckRefs.delete(id);
   }
+}
+
+function setCursorRef(id: string, element: unknown): void {
+  if (element instanceof SVGCircleElement) {
+    cursorEls.set(id, element);
+  } else {
+    cursorEls.delete(id);
+  }
+}
+
+// Drive the curve cursor with a single compositor-friendly transform animation
+// instead of per-frame cx/cy DOM writes, which partially repaint backdrop-filter
+// glass cards on every animation frame.
+function animateCursor(id: string, value: string): void {
+  const cursor = cursorEls.get(id);
+  if (!cursor) return;
+  cursorRuns.get(id)?.cancel();
+  cursorRuns.delete(id);
+
+  const dxMax = 64;
+  const dyScale = -48;
+  cursor.style.visibility = 'visible';
+  if (
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    typeof cursor.animate !== 'function'
+  ) {
+    const eased = sampleCubicBezier(value, 1);
+    cursor.style.transform = `translate(${dxMax}px, ${(eased * dyScale).toFixed(2)}px)`;
+    return;
+  }
+
+  const steps = 32;
+  const frames: Keyframe[] = [];
+  for (let index = 0; index <= steps; index += 1) {
+    const t = index / steps;
+    const eased = sampleCubicBezier(value, t);
+    frames.push({
+      transform: `translate(${(t * dxMax).toFixed(2)}px, ${(eased * dyScale).toFixed(2)}px)`,
+      offset: t,
+      easing: 'linear',
+    });
+  }
+  const run = cursor.animate(frames, { duration: 560, easing: 'linear', fill: 'forwards' });
+  cursorRuns.set(id, run);
+  void run.finished
+    .catch(() => undefined)
+    .then(() => {
+      if (cursorRuns.get(id) === run) cursorRuns.delete(id);
+    });
 }
 
 function measureDistanceReadouts(): void {
@@ -130,20 +182,13 @@ function triggerItem(kind: TokenKind, key: string, value: string): void {
 
   if (kind === 'Easings') {
     const isSpring = key === 'spring';
-    curveCursor[id] = { x: 8, y: 56, active: true };
+    animateCursor(id, value);
     const handle = animateMotionTrack(puck, {
       track,
       distance: 'full',
       travelRatio: isSpring ? 0.84 : 1,
       duration: 560,
       easing: value,
-      onFrame: ({ t, eased }) => {
-        curveCursor[id] = {
-          x: 8 + t * 64,
-          y: 56 - eased * 48,
-          active: true,
-        };
-      },
     });
     activeRuns.set(id, handle);
     return;
@@ -183,16 +228,18 @@ onBeforeUnmount(() => {
     run.cancel();
   }
   activeRuns.clear();
+  for (const run of cursorRuns.values()) run.cancel();
+  cursorRuns.clear();
 });
 </script>
 
 <template>
   <div
     ref="rootEl"
-    class="motion-tokens grid w-full min-w-0 max-w-reading-wide gap-5"
+    class="motion-tokens grid w-full min-w-0 max-w-reading-wide grid-cols-1 gap-5"
     data-motion-tokens
   >
-    <p class="text-caption text-secondary">{{ localize(copy.clickHint, props.locale) }}</p>
+    <p class="px-4 text-caption text-secondary">{{ localize(copy.clickHint, props.locale) }}</p>
 
     <UiSurface
       v-for="group in motionBaseEntries"
@@ -202,14 +249,11 @@ onBeforeUnmount(() => {
       :data-motion-token-group="group.kind.toLowerCase()"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="grid gap-0.5">
-          <h3 class="text-title-sm font-title text-primary">
-            {{ localize(group.label, props.locale) }}
-          </h3>
-          <p class="text-caption text-secondary">
-            {{ localize(copy.groupHints[group.kind], props.locale) }}
-          </p>
-        </div>
+        <LabSpecimenHeader
+          class="flex-[1_1_16rem]"
+          :title="localize(group.label, props.locale)"
+          :description="localize(copy.groupHints[group.kind], props.locale)"
+        />
         <UiButton
           size="sm"
           variant="secondary"
@@ -261,11 +305,12 @@ onBeforeUnmount(() => {
               <circle cx="8" cy="56" r="2.5" class="motion-token-card__dot" />
               <circle cx="72" cy="8" r="2.5" class="motion-token-card__dot" />
               <circle
-                v-if="curveCursor[`${group.kind}:${key}`]?.active"
-                :cx="curveCursor[`${group.kind}:${key}`]?.x ?? 8"
-                :cy="curveCursor[`${group.kind}:${key}`]?.y ?? 56"
+                :ref="(el) => setCursorRef(`${group.kind}:${key}`, el)"
+                cx="8"
+                cy="56"
                 r="3.75"
                 class="motion-token-card__cursor"
+                style="visibility: hidden;"
               />
             </svg>
           </div>
@@ -327,6 +372,17 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: var(--neoverse-space-2);
+}
+
+.motion-tokens__list--curves .motion-token-card {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+
+.motion-tokens__list--curves .motion-token-card__header {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
 }
 
 .motion-token-card__meta {

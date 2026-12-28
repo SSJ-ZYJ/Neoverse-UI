@@ -91,6 +91,7 @@ function clampOffset() {
 function zoomAt(nextScale: number, clientX?: number, clientY?: number) {
   const bounded = clampScale(nextScale);
   if (bounded === scale.value) return;
+  handoff.settle();
   const stage = stageRef.value;
   if (stage !== null) {
     const rect = stage.getBoundingClientRect();
@@ -267,9 +268,9 @@ function onBackdropClick(event: MouseEvent) {
 }
 
 watch(
-  resolvedOpen,
-  (value, _, onCleanup) => {
-    const cancelClose = syncDialog(value);
+  () => (resolvedOpen.value ? props.src : null),
+  (source, _, onCleanup) => {
+    const cancelClose = syncDialog(source !== null);
     if (cancelClose) onCleanup(cancelClose);
   },
   { flush: 'post' },
@@ -320,6 +321,7 @@ onBeforeUnmount(() => {
       @lostpointercapture="onPointerUp"
     >
       <img
+        :key="props.src"
         ref="imageRef"
         class="ui-image-preview__image"
         :src="props.src"

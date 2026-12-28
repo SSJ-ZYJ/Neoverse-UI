@@ -5,6 +5,7 @@ export const toastCssVariables = {
   accent: '--neoverse-toast-accent',
   background: '--neoverse-toast-background',
   foreground: '--neoverse-toast-foreground',
+  actionMinSize: '--neoverse-toast-action-min-size',
   dismissSize: '--neoverse-toast-dismiss-size',
   dismissIconSize: '--neoverse-toast-dismiss-icon-size',
   dismissBackground: '--neoverse-toast-dismiss-background',

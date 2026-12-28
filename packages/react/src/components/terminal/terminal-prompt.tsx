@@ -1,3 +1,4 @@
+import { type InputCaret, syncInputCaret } from '@neoverse-ui/motion';
 import {
   type ComponentPropsWithRef,
   type ReactNode,
@@ -6,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { UiSpinner } from '../display/spinner.js';
 import { finishCaretComposition, useCaretMotion } from '../motion/caret-motion.js';
 import {
   TerminalPromptContext,
@@ -26,6 +28,8 @@ export interface UiTerminalPromptProps
   symbol?: string;
   preset?: TerminalPromptPreset;
   segments?: readonly TerminalPromptSegment[];
+  /** Keep the editor focused and read-only while a command runs */
+  busy?: boolean;
   error?: boolean;
   context?: ReactNode;
   renderSegment?: (segment: TerminalPromptSegment) => ReactNode;
@@ -43,7 +47,8 @@ export function UiTerminalPrompt({
   segments = [],
   preset = 'tokyo-night',
   disabled = false,
-  readOnly = false,
+  readOnly: locked = false,
+  busy = false,
   error = false,
   context,
   renderSegment,
@@ -72,69 +77,41 @@ export function UiTerminalPrompt({
   const [internal, setInternal] = useState(defaultValue);
   const [focused, setFocused] = useState(false);
   const [composing, setComposing] = useState(false);
-  const [editor, setEditor] = useState<{
-    atEnd: boolean;
-    scroll: number;
-    caret: number | null;
-  }>({ atEnd: false, scroll: 0, caret: null });
+  const [editor, setEditor] = useState<InputCaret | null>(null);
   const current = value ?? internal;
+  const readOnly = locked || busy;
   const syncEditor = () => {
-    const node = input.current;
-    const collapsed =
-      !!node && node.selectionStart !== null && node.selectionStart === node.selectionEnd;
-    const next = {
-      atEnd:
-        !!node &&
-        node.selectionStart === node.value.length &&
-        node.selectionEnd === node.value.length,
-      scroll: node?.scrollLeft ?? 0,
-      caret: collapsed ? (node?.selectionStart ?? 0) : null,
-    };
-    setEditor((previous) =>
-      previous.atEnd === next.atEnd &&
-      previous.scroll === next.scroll &&
-      previous.caret === next.caret
-        ? previous
-        : next,
-    );
+    setEditor(input.current ? syncInputCaret(input.current, editor) : null);
   };
   // Selection can move when a controlled value or suggestion changes.
   // biome-ignore lint/correctness/useExhaustiveDependencies: Native selection changes after React commits a new input value.
   useEffect(() => {
     if (focused) syncEditor();
-  }, [current, suggestion]);
+  }, [current, suggestion, type]);
+  const editable = focused && !composing && !disabled && !readOnly;
+  const caret = editable && editor?.masked === (type === 'password') ? editor : null;
   const suffix =
-    focused &&
-    editor.atEnd &&
-    !composing &&
-    !disabled &&
-    !readOnly &&
-    type !== 'password' &&
+    caret &&
+    !caret.masked &&
+    caret.index === caret.text.length &&
     current &&
     suggestion.startsWith(current)
       ? suggestion.slice(current.length)
       : '';
   // The prompt draws its own breathing caret; states that need precise native
   // editing keep the browser caret instead.
-  const caretIndex =
-    focused && !composing && !disabled && !readOnly && type !== 'password' ? editor.caret : null;
-  const drawsCaret = caretIndex !== null;
-  const caretPrefix = current.slice(0, caretIndex ?? 0);
+  const caretPrefix = caret?.text.slice(0, caret.index) ?? '';
   const caretGlyph = useRef<HTMLSpanElement | null>(null);
   const caretFocus = useCaretMotion(
     input,
     caretGlyph,
     focused,
-    drawsCaret,
+    caret !== null,
     caretPrefix,
-    editor.scroll,
-    current,
+    caret?.scroll ?? 0,
+    caret?.text ?? '',
     syncEditor,
-    'terminal',
   );
-  // Editing keeps the caret solid for one blink cycle before it breathes again.
-  const holdCaret = () =>
-    caretFocus.hold(focused && !composing && !disabled && !readOnly && type !== 'password');
   return (
     <div
       className={`ui-terminal-prompt ${className}`}
@@ -142,7 +119,7 @@ export function UiTerminalPrompt({
       data-preset={preset}
       data-error={error ? 'true' : 'false'}
       data-disabled={disabled ? 'true' : 'false'}
-      data-caret={drawsCaret ? 'overlay' : 'native'}
+      data-caret={busy ? 'hidden' : caret ? 'overlay' : 'native'}
     >
       <TerminalPromptContext segments={segments} context={context} renderSegment={renderSegment} />
       <label className="ui-terminal-prompt__entry" htmlFor={resolvedId}>
@@ -150,9 +127,9 @@ export function UiTerminalPrompt({
           {symbol}
         </span>
         <span className="ui-terminal-prompt__input-wrap">
-          {suffix ? (
+          {caret && suffix ? (
             <span className="ui-terminal-prompt__ghost" aria-hidden="true">
-              <span style={{ transform: `translateX(${-editor.scroll}px)` }}>
+              <span style={{ transform: `translateX(${-caret.scroll}px)` }}>
                 <span className="ui-terminal-prompt__ghost-prefix">{current}</span>
                 <span className="ui-terminal-prompt__ghost-suffix">{suffix}</span>
               </span>
@@ -171,6 +148,7 @@ export function UiTerminalPrompt({
             value={current}
             disabled={disabled}
             readOnly={readOnly}
+            aria-busy={busy || rest['aria-busy']}
             aria-label={label}
             aria-invalid={error || undefined}
             autoComplete={autoComplete}
@@ -188,19 +166,19 @@ export function UiTerminalPrompt({
             onBlur={(event) => {
               caretFocus.clearPointerFocus();
               setFocused(false);
-              setEditor((prev) => (prev.caret === null ? prev : { ...prev, caret: null }));
+              setEditor(null);
               onBlur?.(event);
             }}
             onChange={(event) => {
               setInternal(event.currentTarget.value);
               onValueChange?.(event.currentTarget.value);
               syncEditor();
-              holdCaret();
+              caretFocus.hold(editable);
               onChange?.(event);
             }}
             onSelect={(event) => {
               syncEditor();
-              holdCaret();
+              caretFocus.hold(editable);
               onSelect?.(event);
             }}
             onClick={(event) => {
@@ -224,12 +202,15 @@ export function UiTerminalPrompt({
               onCompositionEnd?.(event);
             }}
           />
-          {drawsCaret ? (
+          {busy ? (
+            <UiSpinner size="sm" className="ui-terminal-prompt__busy" aria-hidden="true" />
+          ) : null}
+          {caret ? (
             <span
               className={`ui-terminal-prompt__caret${caretFocus.holding ? ' ui-terminal-prompt__caret--holding' : ''}`}
               aria-hidden="true"
             >
-              <span style={{ transform: `translateX(${-editor.scroll}px)` }}>
+              <span style={{ transform: `translateX(${-caret.scroll}px)` }}>
                 <span className="ui-terminal-prompt__caret-prefix">{caretPrefix}</span>
                 <span ref={caretGlyph} className="ui-terminal-prompt__caret-glyph" />
               </span>

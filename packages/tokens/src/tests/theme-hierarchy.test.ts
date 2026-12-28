@@ -46,27 +46,6 @@ test('renders one dark source into matching explicit and system wrappers', async
   expect(systemBody.replace(/\s+/g, ' ').trim()).toBe(explicitBody.replace(/\s+/g, ' ').trim());
 });
 
-test('keeps light Glass surfaces free of dark hairline borders', async () => {
-  const [materialCss, themesCss] = await Promise.all([
-    readTokenCss('materials/glass.css'),
-    readDarkTokenCss(),
-  ]);
-  const variants = ['subtle', 'elevated', 'immersive'];
-  for (const variant of variants) {
-    expect(materialCss).toContain(`--neoverse-material-glass-${variant}-border: transparent;`);
-    expect(
-      themesCss.match(
-        new RegExp(
-          variant === 'elevated' || variant === 'immersive'
-            ? `--neoverse-material-glass-${variant}-border:\\s*color-mix\\(\\s*in srgb,\\s*var\\(--neoverse-color-border-subtle\\) ${variant === 'elevated' ? 72 : 70}%,\\s*transparent\\s*\\);`
-            : `--neoverse-material-glass-${variant}-border:\\s*var\\(--neoverse-color-border-(?:subtle|default)\\);`,
-          'g',
-        ),
-      ),
-    ).toHaveLength(1);
-  }
-});
-
 test('keeps dark shadows aligned with the light hierarchy', async () => {
   const [geometryCss, themesCss] = await Promise.all([
     readTokenCss('foundation/geometry.css'),

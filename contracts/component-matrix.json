@@ -121,6 +121,7 @@
       "runtime": "validated",
       "evidence": [
         ".agents/notes/archives/consumer-migration-2026-10-29.md",
+        "tests/e2e/accessibility/action-focus.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
         "tests/e2e/overlays/overlays.spec.ts"
       ]
@@ -295,7 +296,7 @@
       "evidence": [
         "tests/e2e/components/forms.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
-        "packages/vue/src/tests/components.test.ts",
+        "packages/vue/src/tests/forms/forms.test.ts",
         "../Neoverse-Slides/apps/web/app/pages/slides/index.vue",
         ".agents/notes/archives/consumer-validation-2026-10-25.md"
       ],
@@ -368,8 +369,12 @@
       "consumer": "pending",
       "runtime": "validated",
       "evidence": [
+        "packages/vue/src/tests/display/display.test.ts",
+        "packages/react/src/tests/runtime/index.test.tsx",
         "tests/e2e/components/surfaces.spec.ts",
+        "tests/e2e/components/table-navigation.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
+        "tests/e2e/materials/material-switching.spec.ts",
         "tests/e2e/motion/layout-size.spec.ts",
         ".agents/notes/archives/consumer-validation-2026-10-25.md"
       ],
@@ -421,8 +426,8 @@
       "consumer": "pending",
       "runtime": "validated",
       "evidence": [
-        "packages/vue/src/tests/portal-components.test.ts",
-        "packages/react/src/tests/portal-components.test.tsx",
+        "packages/vue/src/tests/overlays/portal-components.test.ts",
+        "packages/react/src/tests/overlays/portal-components.test.tsx",
         "tests/e2e/components/surfaces.spec.ts"
       ],
       "reactValidation": {
@@ -445,9 +450,10 @@
       "consumer": "pending",
       "runtime": "validated",
       "evidence": [
-        "packages/vue/src/tests/portal-components.test.ts",
-        "packages/react/src/tests/portal-components.test.tsx",
-        "tests/e2e/components/surfaces.spec.ts"
+        "packages/vue/src/tests/overlays/portal-components.test.ts",
+        "packages/react/src/tests/overlays/portal-components.test.tsx",
+        "tests/e2e/components/surfaces.spec.ts",
+        "tests/e2e/components/table-navigation.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",
@@ -520,6 +526,7 @@
         "packages/vue/src/tests/components.test.ts",
         "packages/react/src/tests/presence.test.tsx",
         "tests/e2e/motion/motion.spec.ts",
+        "tests/e2e/motion/declarative-motion.spec.ts",
         ".agents/notes/archives/consumer-validation-2026-10-25.md"
       ],
       "reactValidation": {
@@ -631,8 +638,8 @@
       "consumer": "pending",
       "runtime": "validated",
       "evidence": [
-        "packages/vue/src/tests/business-interaction.test.ts",
-        "packages/react/src/tests/business-interaction.test.tsx",
+        "packages/vue/src/tests/overlays/business-interaction.test.ts",
+        "packages/react/src/tests/overlays/business-interaction.test.tsx",
         "docs/architecture/overlay-contract.md",
         "tests/e2e/materials/materials.spec.ts",
         "tests/e2e/overlays/overlay-layering.spec.ts",
@@ -709,8 +716,11 @@
       "runtime": "validated",
       "evidence": [
         "packages/overlay-runtime/src/index.test.ts",
-        "packages/vue/src/tests/components.test.ts",
-        "packages/react/src/tests/overlay.test.tsx",
+        "packages/overlay-runtime/src/context-menu.test.ts",
+        "packages/overlay-runtime/src/overlay-exit.test.ts",
+        "packages/vue/src/tests/overlays/overlays.test.ts",
+        "packages/react/src/tests/overlays/overlay.test.tsx",
+        "tests/e2e/overlays/context-menu.spec.ts",
         "tests/e2e/overlays/overlays.spec.ts"
       ],
       "reactValidation": {
@@ -761,6 +771,7 @@
         "packages/react/src/tests/navigation.test.tsx",
         "packages/vue/src/tests/components.test.ts",
         "tests/e2e/components/dock-indicator.spec.ts",
+        "tests/e2e/components/zoom-geometry.spec.ts",
         "tests/e2e/components/navigation-drag.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
         "docs/architecture/framework-parity.md"
@@ -787,7 +798,11 @@
       "evidence": [
         "packages/vue/src/tests/display/navigation-surfaces.test.ts",
         "packages/react/src/tests/display/navigation.test.tsx",
+        "packages/tokens/src/tests/components.test.ts",
         "tests/e2e/components/navigation.spec.ts",
+        "tests/e2e/motion/layout-size.spec.ts",
+        "tests/e2e/motion/declarative-motion.spec.ts",
+        "docs/architecture/consumer-sizing.md",
         "tests/e2e/components/dock-indicator.spec.ts",
         "tests/e2e/components/navigation-drag.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
@@ -808,8 +823,13 @@
       "consumer": "validated",
       "runtime": "validated",
       "evidence": [
-        "packages/react/src/tests/parity.test.tsx",
+        "packages/vue/src/tests/display/navigation-surfaces.test.ts",
+        "packages/react/src/tests/display/navigation.test.tsx",
+        "packages/react/src/tests/runtime/parity.test.tsx",
         "tests/e2e/components/navigation.spec.ts",
+        "tests/e2e/components/zoom-geometry.spec.ts",
+        "tests/e2e/playground/playground.spec.ts",
+        "tests/e2e/playground/playground-shell.spec.ts",
         "docs/architecture/framework-parity.md"
       ],
       "reactValidation": {
@@ -832,9 +852,14 @@
       "consumer": "validated",
       "runtime": "validated",
       "evidence": [
-        "packages/react/src/tests/parity.test.tsx",
+        "packages/vue/src/tests/forms/segmented-control.test.ts",
+        "packages/react/src/tests/display/navigation.test.tsx",
+        "packages/react/src/tests/runtime/parity.test.tsx",
         "tests/e2e/components/navigation-drag.spec.ts",
         "tests/e2e/components/segmented-control.spec.ts",
+        "tests/e2e/motion/segmented-appearance.spec.ts",
+        "tests/e2e/parity/parity.spec.ts",
+        "tests/e2e/playground/playground-colors.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
         "docs/architecture/framework-parity.md",
         "contracts/component-requests/archive/CR-20261030-41A82EFD.json"
@@ -859,6 +884,7 @@
       "consumer": "validated",
       "runtime": "validated",
       "evidence": [
+        "tests/e2e/accessibility/layout.spec.ts",
         "tests/e2e/components/surfaces.spec.ts",
         "packages/react/src/tests/parity.test.tsx",
         "docs/architecture/framework-parity.md"
@@ -922,9 +948,9 @@
       "consumer": "pending",
       "runtime": "validated",
       "evidence": [
-        "packages/vue/src/tests/business-interaction.test.ts",
-        "packages/react/src/tests/business-interaction.test.tsx",
-        "tests/e2e/overlays/overlays.spec.ts"
+        "packages/vue/src/tests/overlays/business-interaction.test.ts",
+        "packages/react/src/tests/overlays/business-interaction.test.tsx",
+        "tests/e2e/overlays/toast.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",
@@ -948,6 +974,7 @@
       "evidence": [
         "packages/react/src/tests/parity.test.tsx",
         "tests/e2e/overlays/overlays.spec.ts",
+        "tests/e2e/overlays/overlay-layering.spec.ts",
         "docs/architecture/framework-parity.md",
         "../Neoverse/app/components/pulse/ContributionLandscape.vue",
         ".agents/notes/archives/consumer-validation-2026-10-25.md"
@@ -996,7 +1023,10 @@
       "consumer": "validated",
       "runtime": "validated",
       "evidence": [
-        "packages/react/src/tests/parity.test.tsx",
+        "docs/architecture/terminal-composition.md",
+        "packages/vue/src/tests/display/terminal.test.ts",
+        "packages/react/src/tests/display/terminal.test.tsx",
+        "packages/react/src/tests/runtime/parity.test.tsx",
         "tests/e2e/components/terminal.spec.ts",
         "docs/architecture/framework-parity.md"
       ],
@@ -1111,6 +1141,66 @@
       }
     },
     {
+      "name": "UiDistribution",
+      "material": ["inherited", "status"],
+      "track": "consumer-driven",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/parity/parity.spec.ts", "docs/architecture/framework-parity.md"],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
+      "name": "UiProfileCard",
+      "material": ["raised", "group"],
+      "track": "consumer-driven",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/parity/parity.spec.ts", "docs/architecture/framework-parity.md"],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
+      "name": "UiDetailList",
+      "material": ["inherited", "inset"],
+      "track": "consumer-driven",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": ["tests/e2e/parity/parity.spec.ts", "docs/architecture/framework-parity.md"],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
       "name": "UiStatCard",
       "material": ["raised"],
       "track": "consumer-driven",
@@ -1196,8 +1286,13 @@
       "consumer": "validated",
       "runtime": "validated",
       "evidence": [
-        "packages/react/src/tests/parity.test.tsx",
+        "packages/react/src/tests/runtime/parity.test.tsx",
+        "packages/react/src/tests/interaction/scrollbar.test.tsx",
+        "packages/vue/src/tests/display/scrollbar.test.ts",
         "tests/e2e/components/surfaces.spec.ts",
+        "tests/e2e/components/scroll-area.spec.ts",
+        "../XCA-Portal/app/layouts/default.vue",
+        "../XCA-Portal/app/components/activity/ActivityPassButton.vue",
         "docs/architecture/framework-parity.md"
       ],
       "reactValidation": {
@@ -1244,7 +1339,9 @@
       "runtime": "validated",
       "evidence": [
         "packages/vue/src/tests/expansion.test.ts",
-        "packages/react/src/tests/expansion.test.tsx"
+        "packages/react/src/tests/display/expansion.test.tsx",
+        "tests/e2e/parity/parity.spec.ts",
+        "docs/architecture/form-control-contract.md"
       ],
       "reactValidation": {
         "runtime": "validated",
@@ -1360,7 +1457,8 @@
       "runtime": "validated",
       "evidence": [
         "packages/vue/src/tests/expansion.test.ts",
-        "packages/react/src/tests/expansion.test.tsx"
+        "packages/react/src/tests/display/expansion.test.tsx",
+        "tests/e2e/components/expansion-components.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",
@@ -1521,6 +1619,7 @@
       "consumer": "pending",
       "runtime": "validated",
       "evidence": [
+        "packages/overlay-runtime/src/image-preview-handoff.test.ts",
         "packages/vue/src/tests/reading.test.ts",
         "packages/react/src/tests/display/reading.test.tsx",
         "tests/e2e/overlays/image-preview.spec.ts"
@@ -1616,8 +1715,10 @@
       "consumer": "pending",
       "runtime": "validated",
       "evidence": [
-        "packages/vue/src/tests/layout.test.ts",
-        "packages/react/src/tests/display/layout.test.tsx",
+        "packages/motion/src/selection-plate.test.ts",
+        "packages/vue/src/tests/display/navigation-surfaces.test.ts",
+        "packages/react/src/tests/display/navigation.test.tsx",
+        "tests/e2e/components/navigation.spec.ts",
         "tests/e2e/components/navigation-drag.spec.ts"
       ],
       "reactValidation": {
@@ -1674,6 +1775,30 @@
       }
     },
     {
+      "name": "UiTimePicker",
+      "material": ["inset", "control", "overlay"],
+      "track": "canonical-shared",
+      "maturity": "consumer-validation",
+      "tokens": "stable",
+      "css": "stable",
+      "vue": "stable",
+      "react": "stable",
+      "unit": "stable",
+      "visual": "playground",
+      "consumer": "pending",
+      "runtime": "validated",
+      "evidence": [
+        "packages/vue/src/tests/layout.test.ts",
+        "packages/react/src/tests/display/layout.test.tsx",
+        "tests/e2e/components/time-picker.spec.ts"
+      ],
+      "reactValidation": {
+        "runtime": "validated",
+        "visual": "pending",
+        "consumer": "pending"
+      }
+    },
+    {
       "name": "UiDatePicker",
       "material": ["inset", "control"],
       "track": "canonical-shared",
@@ -1688,7 +1813,8 @@
       "runtime": "validated",
       "evidence": [
         "packages/vue/src/tests/layout.test.ts",
-        "packages/react/src/tests/display/layout.test.tsx"
+        "packages/react/src/tests/display/layout.test.tsx",
+        "tests/e2e/components/date-field.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",

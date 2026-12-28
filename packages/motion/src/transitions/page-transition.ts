@@ -257,7 +257,11 @@ export async function startViewTransition(
   const request = ++transitionRequest;
   const superseded = (): boolean => request !== transitionRequest;
   const heightOwner =
-    resizeTarget !== undefined ? resizeTarget : (target ?? options.dissolveSource ?? null);
+    resizeTarget !== undefined
+      ? resizeTarget
+      : scope === 'document'
+        ? null
+        : (target ?? options.dissolveSource ?? null);
 
   if (respectReducedMotion && prefersReducedMotion()) {
     cancelActiveChoreography(root);
@@ -314,8 +318,12 @@ export async function startViewTransition(
     isWholePageTransitionVariant(effectiveVariant) || background === 'surface'
       ? 'surface'
       : 'shared';
+  // An explicit document capture must not promote a long content slot to
+  // a separate full-height snapshot, even when the page shares its canvas.
   const resolvedContentTarget =
-    backgroundMode === 'shared' ? resolveContentElement(contentTarget, candidateTarget) : null;
+    scope !== 'document' && backgroundMode === 'shared'
+      ? resolveContentElement(contentTarget, candidateTarget)
+      : null;
   const regionTarget = resolvedContentTarget ?? surfaceTarget;
   const effectiveScope: 'document' | 'region' = regionTarget !== null ? 'region' : 'document';
 

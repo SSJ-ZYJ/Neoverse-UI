@@ -1,8 +1,27 @@
 import { expect, test } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
-import { expectNoPageOverflow, themes } from '../../support/e2e';
+import { canHover, expectNoPageOverflow, test as interactionTest, themes } from '../../support/e2e';
+import { expectGlassRim } from '../../support/material';
 
-test.describe('materials', { tag: '@chromium-materials' }, () => {
+function toneOverCanvas(element: Element): number {
+  const style = getComputedStyle(element);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('A 2D canvas context is required');
+  const compositeTone = (color: string) => {
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const canvasTone = compositeTone(
+    style.getPropertyValue('--neoverse-color-surface-canvas').trim(),
+  );
+  return compositeTone(style.backgroundColor) - canvasTone;
+}
+
+test.describe('materials', () => {
   for (const theme of themes) {
     test(`Aurora Glass previews render in the ${theme} theme`, async ({ page }) => {
       await page.goto(`/frame?theme=${theme}&lang=en#materials`, { waitUntil: 'domcontentloaded' });
@@ -28,21 +47,7 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
       const inset = page.locator('[data-surface-preset="inset"]');
       await expect(inset).toBeVisible();
       await expect.soft(inset).toHaveCSS('border-width', '0px', { timeout: 500 });
-      const toneDifference = await inset.evaluate((element) => {
-        const style = getComputedStyle(element);
-        const context = new OffscreenCanvas(1, 1).getContext('2d');
-        if (!context) throw new Error('Cannot resolve the preset colors without a canvas');
-        const luminance = () => {
-          const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
-          return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-        };
-        context.fillStyle = style.getPropertyValue('--neoverse-color-surface-canvas').trim();
-        context.fillRect(0, 0, 1, 1);
-        const canvasTone = luminance();
-        context.fillStyle = style.backgroundColor;
-        context.fillRect(0, 0, 1, 1);
-        return luminance() - canvasTone;
-      });
+      const toneDifference = await inset.evaluate(toneOverCanvas);
       const separation = theme === 'light' ? -toneDifference : toneDifference;
       expect(separation).toBeGreaterThanOrEqual(9);
       expect(separation).toBeLessThanOrEqual(17);
@@ -72,22 +77,11 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
       });
       const notice = page.locator('[data-design-lab-region="specimen"] .ui-notice');
       await expect(notice).toBeVisible();
-      const difference = await notice.evaluate((element) => {
-        const style = getComputedStyle(element);
-        const context = new OffscreenCanvas(1, 1).getContext('2d');
-        if (!context) throw new Error('A 2D canvas context is required');
-        const compositeTone = (color: string) => {
-          context.fillStyle = color;
-          context.fillRect(0, 0, 1, 1);
-          const [red = 0, green = 0, blue = 0] = context.getImageData(0, 0, 1, 1).data;
-          return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-        };
-        const canvasTone = compositeTone(style.getPropertyValue('--neoverse-color-surface-canvas'));
-        return compositeTone(style.backgroundColor) - canvasTone;
-      });
+      const difference = await notice.evaluate(toneOverCanvas);
       expect(theme === 'light' ? -difference : difference).toBeGreaterThanOrEqual(8);
       await expect(notice).toHaveCSS('backdrop-filter', /blur\(12px\)/);
       await expect(notice).toHaveCSS('border-top-width', '0px');
+      await expectGlassRim(notice);
     });
   }
 
@@ -99,117 +93,126 @@ test.describe('materials', { tag: '@chromium-materials' }, () => {
       await replay.click();
 
       await expect(badge).toHaveCSS('backdrop-filter', /^blur\(12px\)/);
-      const shadows = await badge.evaluate((element) =>
-        getComputedStyle(element)
-          .boxShadow.replace(/\([^()]*\)/g, '')
-          .split(','),
-      );
-      for (const shadow of shadows) expect(shadow).toMatch(/\binset\b/);
+      await expect(badge).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      await expectGlassRim(badge);
+      const shadow = await badge.evaluate((el) => getComputedStyle(el).boxShadow);
+      const layers = shadow.replace(/\([^()]*\)/g, '').split(',');
+      for (const layer of layers) expect(layer).toMatch(/\binset\b/);
     });
 
-    test(`a glass button deepens its tint without changing depth in ${theme}`, async ({
-      page,
-    }, testInfo) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(`/frame?theme=${theme}&lang=en#controls`, {
-        waitUntil: 'domcontentloaded',
-      });
-      const primary = page
-        .locator('[data-qa-stage="neutral"]')
-        .locator('[data-contract-button="primary"]');
-      await expect(primary).toBeVisible();
-      await primary.scrollIntoViewIfNeeded();
-      const readPaint = () =>
-        primary.evaluate((element) => {
-          const style = getComputedStyle(element);
-          return {
-            feedback: style.backgroundImage,
-            fill: style.backgroundColor,
-            clip: style.backgroundClip,
-            blur: style.backdropFilter,
-            shadow: style.boxShadow,
-          };
-        });
-      const { feedback: rest, blur, shadow, fill, clip } = await readPaint();
-      expect(blur).toContain('blur(');
-      expect(rest).toMatch(/^linear-gradient\(/);
-      expect(clip).toBe('border-box');
+    interactionTest(
+      `a glass button deepens its tint without changing depth in ${theme}`,
+      async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(`/frame?theme=${theme}&lang=en#controls`);
+        const hover = await canHover(page);
+        const primary = page
+          .locator('[data-qa-stage="neutral"]')
+          .locator('[data-contract-button="primary"]');
+        await expect(primary).toBeVisible();
+        await primary.scrollIntoViewIfNeeded();
+        const readPaint = () =>
+          primary.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return {
+              feedback: style.backgroundImage,
+              fill: style.backgroundColor,
+              clip: style.backgroundClip,
+              blur: style.backdropFilter,
+              shadow: style.boxShadow,
+            };
+          });
+        const { feedback: rest, blur, shadow, fill, clip } = await readPaint();
+        expect(blur).toContain('blur(');
+        expect(shadow).not.toContain('inset');
+        expect(rest).toMatch(/^linear-gradient\(/);
+        expect(clip).toBe('border-box');
 
-      if (!testInfo.project.use.hasTouch) await primary.hover();
-      const { feedback: ready } = await readPaint();
-      if (!testInfo.project.use.hasTouch) expect(ready).not.toBe(rest);
-      await expect(primary).toHaveCSS('box-shadow', shadow);
-
-      await primary.focus();
-      await page.keyboard.down('Space');
-      try {
-        await expect(primary).not.toHaveCSS('background-image', ready);
-        await expect(primary).toHaveCSS('background-color', fill);
-        await expect(primary).toHaveCSS('background-clip', clip);
-        await expect(primary).toHaveCSS('backdrop-filter', blur);
+        if (hover) await primary.hover();
+        else await primary.focus();
+        const { feedback: ready } = await readPaint();
+        if (hover) expect(ready).not.toBe(rest);
         await expect(primary).toHaveCSS('box-shadow', shadow);
-        await expect(primary).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-      } finally {
-        await page.keyboard.up('Space');
-      }
-      await expect(primary).toHaveCSS('background-image', ready);
-    });
 
-    test(`primary button keyboard focus keeps the primary ring in ${theme}`, async ({ page }) => {
-      await page.goto(`/frame?theme=${theme}&lang=en#controls`, {
-        waitUntil: 'domcontentloaded',
-      });
-      const primary = page
-        .locator('[data-qa-stage="neutral"]')
-        .locator('[data-contract-button="primary"]');
-      await expect(primary).toBeVisible();
-      await primary.focus();
-
-      const { outlineColor, expected } = await primary.evaluate((element) => {
-        const probe = document.createElement('span');
-        probe.style.color = 'var(--neoverse-color-focus-ring)';
-        document.body.append(probe);
-        const expected = getComputedStyle(probe).color;
-        probe.remove();
-        return { outlineColor: getComputedStyle(element).outlineColor, expected };
-      });
-      expect(outlineColor).toBe(expected);
-    });
-
-    test(`quiet buttons reveal a deeper tint while held without acquiring a glass plate in ${theme}`, async ({
-      page,
-    }, testInfo) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto(`/frame?theme=${theme}&lang=en#controls`, {
-        waitUntil: 'domcontentloaded',
-      });
-      for (const button of [
-        page.locator('[data-qa-stage="neutral"] [data-contract-button="ghost"]'),
-        page.locator('[data-qa-stage="reduced"] [data-contract-button="ghost"]'),
-        page.locator('[data-contract-button="unplated"]'),
-      ]) {
-        await page.mouse.move(0, 0);
-        await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-        if (!testInfo.project.use.hasTouch) {
-          await button.hover();
-          await expect(button).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-        }
-        const ready = await button.evaluate((element) => getComputedStyle(element).backgroundColor);
-        await button.focus();
-        await page.keyboard.down('Space');
+        // Space activates the button in Firefox without matching :active.
+        if (hover) await page.mouse.down();
+        else await page.keyboard.down('Space');
         try {
-          await expect(button).not.toHaveCSS('background-color', ready);
-          await expect(button).toHaveCSS('backdrop-filter', 'none');
-          await expect(button).toHaveCSS('box-shadow', 'none');
+          await expect(primary).not.toHaveCSS('background-image', ready);
+          await expect(primary).toHaveCSS('background-color', fill);
+          await expect(primary).toHaveCSS('background-clip', clip);
+          await expect(primary).toHaveCSS('backdrop-filter', blur);
+          await expect(primary).toHaveCSS('box-shadow', shadow);
+          await expect(primary).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
         } finally {
-          await page.keyboard.up('Space');
+          if (hover) await page.mouse.up();
+          else await page.keyboard.up('Space');
         }
-        await expect(button).toHaveCSS('background-color', ready);
-      }
-    });
+        await expect(primary).toHaveCSS('background-image', ready);
+      },
+    );
+
+    interactionTest(
+      `primary button keyboard focus keeps the primary ring in ${theme}`,
+      async ({ page }) => {
+        await page.goto(`/frame?theme=${theme}&lang=en#controls`);
+        const primary = page
+          .locator('[data-qa-stage="neutral"]')
+          .locator('[data-contract-button="primary"]');
+        await expect(primary).toBeVisible();
+        await primary.focus();
+
+        const { outlineColor, expected } = await primary.evaluate((element) => {
+          const probe = document.createElement('span');
+          probe.style.color = 'var(--neoverse-color-focus-ring)';
+          document.body.append(probe);
+          const expected = getComputedStyle(probe).color;
+          probe.remove();
+          return { outlineColor: getComputedStyle(element).outlineColor, expected };
+        });
+        expect(outlineColor).toBe(expected);
+      },
+    );
+
+    interactionTest(
+      `quiet buttons reveal a deeper tint while held without acquiring a glass plate in ${theme}`,
+      async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(`/frame?theme=${theme}&lang=en#controls`);
+        const hover = await canHover(page);
+        for (const button of [
+          page.locator('[data-qa-stage="neutral"] [data-contract-button="ghost"]'),
+          page.locator('[data-qa-stage="reduced"] [data-contract-button="ghost"]'),
+          page.locator('[data-contract-button="unplated"]'),
+        ]) {
+          await page.mouse.move(0, 0);
+          await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          if (hover) {
+            await button.hover();
+            await expect(button).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+          } else await button.focus();
+          const ready = await button.evaluate(
+            (element) => getComputedStyle(element).backgroundColor,
+          );
+          if (hover) await page.mouse.down();
+          else await page.keyboard.down('Space');
+          try {
+            await expect(button).not.toHaveCSS('background-color', ready);
+            await expect(button).toHaveCSS('backdrop-filter', 'none');
+            await expect(button).toHaveCSS('box-shadow', 'none');
+          } finally {
+            if (hover) await page.mouse.up();
+            else await page.keyboard.up('Space');
+          }
+          await expect(button).toHaveCSS('background-color', ready);
+        }
+      },
+    );
   }
 
-  test('Aurora Glass tiers wire their own blur, saturation and tint', async ({ page }) => {
+  test('Aurora Glass tiers wire their own blur, saturation and tint', {
+    tag: '@chromium-materials',
+  }, async ({ page }) => {
     const expected = [
       { surface: 'glass-subtle', blur: 12, saturation: 1.32 },
       { surface: 'glass-elevated', blur: 18, saturation: 1.45 },
@@ -286,7 +289,7 @@ test('the React fixture wires the same three Glass tiers', {
   }
 });
 
-test('the browser transparency preference removes blur but preserves only opted-in edge strokes', {
+test('the browser transparency preference removes blur without adding a frame stroke', {
   tag: ['@chromium-materials', '@desktop-baseline'],
 }, async ({ page }) => {
   await page.goto('/frame?theme=dark&lang=en#materials', { waitUntil: 'domcontentloaded' });
@@ -313,12 +316,8 @@ test('the browser transparency preference removes blur but preserves only opted-
   await expect(surface).toHaveCSS('backdrop-filter', 'none');
   await expect(surface).not.toHaveCSS('background-color', sampledBackground);
 
-  // A continuous 1px inset stroke differs from the directional fallback highlights.
-  const paintedStroke = /\b0px 0px 0px 1px inset\b/;
-  await expect(surface).not.toHaveCSS('box-shadow', paintedStroke);
-  await surface.evaluate((element) => element.setAttribute('data-neoverse-glass-edge-stroke', ''));
-  await expect(surface).toHaveCSS('box-shadow', paintedStroke);
-  await expect(surface).toHaveCSS('backdrop-filter', 'none');
+  await expect(surface).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  await expect(surface).not.toHaveCSS('box-shadow', /\b0px 0px [01]px 1px inset\b/);
   await expectNoPageOverflow(page);
 });
 
@@ -407,63 +406,68 @@ test('Vue resolves automatic surface roles without changing theme or explicit pr
   await expect(sample('solid')).toHaveCSS('backdrop-filter', 'none');
 });
 
-test('React uses the same Solid and explicit Glass material boundaries', {
-  tag: '@desktop-baseline',
-}, async ({ page }) => {
-  await page.goto('/react-fixture?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
-  const sample = (role: string) => page.locator(`[data-contract-material="${role}"]`);
-  for (const role of ['card', 'button', 'group']) {
-    await expect(sample(role)).toHaveCSS('backdrop-filter', 'none');
-    await expect(sample(role)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  }
-  await expect(sample('nested-glass')).toHaveCSS('backdrop-filter', /blur\(18px\)/);
-  await expect(sample('explicit-glass')).toHaveCSS('backdrop-filter', /blur\(24px\)/);
-  await expect(sample('none')).toHaveCSS('backdrop-filter', 'none');
-  await expect(sample('none')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-});
+interactionTest(
+  'React uses the same Solid and explicit Glass material boundaries',
+  {
+    tag: '@desktop-baseline',
+  },
+  async ({ page }) => {
+    await page.goto('/react-fixture?theme=dark&lang=en');
+    const sample = (role: string) => page.locator(`[data-contract-material="${role}"]`);
+    for (const role of ['card', 'button', 'group']) {
+      await expect(sample(role)).toHaveCSS('backdrop-filter', 'none');
+      await expect(sample(role)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
+    await expect(sample('nested-glass')).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect(sample('explicit-glass')).toHaveCSS('backdrop-filter', /blur\(24px\)/);
+    await expect(sample('none')).toHaveCSS('backdrop-filter', 'none');
+    await expect(sample('none')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  },
+);
 
-test('status and loading planes in Solid stay legible without optical depth', async ({ page }) => {
-  for (const theme of themes) {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(`/react-fixture?theme=${theme}&lang=en&material=solid&contract-fixtures=1`, {
-      waitUntil: 'domcontentloaded',
-    });
-    const selector = (name: string) => `[data-react-adapter="Ui${name}"]`;
-    for (const name of ['Avatar', 'Badge', 'Skeleton', 'StatCard']) {
-      const plate = page.locator(selector(name));
-      await expect(plate).toHaveCSS('backdrop-filter', 'none');
-      await expect(plate).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    }
-    const [badge] = await page.evaluate(measureContrast, [selector('Badge')]);
-    expect(badge?.ratio).toBeGreaterThanOrEqual(4.5);
-    await expect(page.locator(selector('StatCard'))).not.toHaveCSS('box-shadow', 'none');
-    await expect(page.locator(selector('Badge'))).toHaveCSS('box-shadow', 'none');
-    const marks = await page
-      .locator('[data-contract-form] .ui-choice__native:checked + .ui-choice__control')
-      .evaluateAll((elements) => {
-        const canvas = document.createElement('canvas').getContext('2d', {
-          willReadFrequently: true,
+interactionTest(
+  'status and loading planes in Solid stay legible without optical depth',
+  async ({ page }) => {
+    for (const theme of themes) {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`/react-fixture?theme=${theme}&lang=en&material=solid&contract-fixtures=1`);
+      const selector = (name: string) => `[data-react-adapter="Ui${name}"]`;
+      for (const name of ['Avatar', 'Badge', 'Skeleton', 'StatCard']) {
+        const plate = page.locator(selector(name));
+        await expect(plate).toHaveCSS('backdrop-filter', 'none');
+        await expect(plate).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      }
+      const [badge] = await page.evaluate(measureContrast, [selector('Badge')]);
+      expect(badge?.ratio).toBeGreaterThanOrEqual(4.5);
+      await expect(page.locator(selector('StatCard'))).not.toHaveCSS('box-shadow', 'none');
+      await expect(page.locator(selector('Badge'))).toHaveCSS('box-shadow', 'none');
+      const marks = await page
+        .locator('[data-contract-form] .ui-choice__native:checked + .ui-choice__control')
+        .evaluateAll((elements) => {
+          const canvas = document.createElement('canvas').getContext('2d', {
+            willReadFrequently: true,
+          });
+          if (!canvas) throw new Error('Cannot resolve the selection paint without a canvas');
+          const alpha = (value: string) => {
+            canvas.clearRect(0, 0, 1, 1);
+            canvas.fillStyle = value;
+            canvas.fillRect(0, 0, 1, 1);
+            return canvas.getImageData(0, 0, 1, 1).data[3];
+          };
+          return elements.map((element) => ({
+            fill: getComputedStyle(element, '::after').backgroundColor,
+            rest: getComputedStyle(element).backgroundColor,
+            fillAlpha: alpha(getComputedStyle(element, '::after').backgroundColor),
+          }));
         });
-        if (!canvas) throw new Error('Cannot resolve the selection paint without a canvas');
-        const alpha = (value: string) => {
-          canvas.clearRect(0, 0, 1, 1);
-          canvas.fillStyle = value;
-          canvas.fillRect(0, 0, 1, 1);
-          return canvas.getImageData(0, 0, 1, 1).data[3];
-        };
-        return elements.map((element) => ({
-          fill: getComputedStyle(element, '::after').backgroundColor,
-          rest: getComputedStyle(element).backgroundColor,
-          fillAlpha: alpha(getComputedStyle(element, '::after').backgroundColor),
-        }));
-      });
-    expect(marks.length).toBeGreaterThanOrEqual(3);
-    for (const mark of marks) {
-      expect(mark.fillAlpha).toBe(255);
-      expect(mark.fill).not.toBe(mark.rest);
+      expect(marks.length).toBeGreaterThanOrEqual(3);
+      for (const mark of marks) {
+        expect(mark.fillAlpha).toBe(255);
+        expect(mark.fill).not.toBe(mark.rest);
+      }
     }
-  }
-});
+  },
+);
 
 test('Prose uses Solid reading planes and retains native disclosure behavior', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -489,28 +493,29 @@ test('Prose uses Solid reading planes and retains native disclosure behavior', a
   await expect(quote).toHaveCSS('backdrop-filter', /blur\(/);
 });
 
-test('Solid tooltip paints its body and pointer with the same color', async ({ page }) => {
-  await page.goto('/react-fixture?theme=dark&lang=en&material=solid', {
-    waitUntil: 'domcontentloaded',
-  });
-  const tooltip = page.locator('[data-react-adapter="UiTooltipSurface"]');
-  await expect(tooltip).toBeVisible();
-  await expect(tooltip).toHaveCSS('backdrop-filter', 'none');
-  const pointer = await tooltip.evaluate((element) => {
-    const body = getComputedStyle(element);
-    const arrow = getComputedStyle(element, '::after');
-    return {
-      body: body.backgroundColor,
-      arrow: arrow.backgroundColor,
-      height: Number.parseFloat(arrow.height),
-      filter: arrow.backdropFilter,
-    };
-  });
-  expect(pointer.height).toBeGreaterThan(0);
-  expect(pointer.body).not.toBe('rgba(0, 0, 0, 0)');
-  expect(pointer.arrow).toBe(pointer.body);
-  expect(pointer.filter).toBe('none');
-});
+interactionTest(
+  'Solid tooltip paints its body and pointer with the same color',
+  async ({ page }) => {
+    await page.goto('/react-fixture?theme=dark&lang=en&material=solid');
+    const tooltip = page.locator('[data-react-adapter="UiTooltipSurface"]');
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toHaveCSS('backdrop-filter', 'none');
+    const pointer = await tooltip.evaluate((element) => {
+      const body = getComputedStyle(element);
+      const arrow = getComputedStyle(element, '::after');
+      return {
+        body: body.backgroundColor,
+        arrow: arrow.backgroundColor,
+        height: Number.parseFloat(arrow.height),
+        filter: arrow.backdropFilter,
+      };
+    });
+    expect(pointer.height).toBeGreaterThan(0);
+    expect(pointer.body).not.toBe('rgba(0, 0, 0, 0)');
+    expect(pointer.arrow).toBe(pointer.body);
+    expect(pointer.filter).toBe('none');
+  },
+);
 
 test('Solid form selection remains visible in forced colors', {
   tag: '@chromium-materials',
@@ -535,7 +540,8 @@ test('Solid form selection remains visible in forced colors', {
 });
 
 for (const theme of themes) {
-  test(`core material planes and focus stay consistent in ${theme}`, async ({ page }) => {
+  const title = `core material planes and focus stay consistent in ${theme}`;
+  interactionTest(title, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`/frame?theme=${theme}&lang=en#materials-core`, {
       waitUntil: 'domcontentloaded',

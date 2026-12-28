@@ -32,21 +32,19 @@
   align-items: baseline;
   gap: var(--neoverse-space-2);
   padding: var(--neoverse-space-1) var(--neoverse-space-3);
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
   border-radius: var(--neoverse-radius-pill);
-  background: var(--neoverse-color-surface-subtle);
+  background: var(--neoverse-color-accent-soft);
   white-space: nowrap;
 }
 
 .layout-roles__active-value,
 .layout-role-card__value {
-  color: var(--neoverse-color-accent-primary);
+  color: var(--neoverse-effect-accent-foreground);
   font-variant-numeric: tabular-nums;
 }
 
 .layout-blueprint {
   padding: var(--neoverse-space-3);
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
   border-radius: var(--neoverse-radius-panel);
   background: var(--neoverse-playground-stage-color-field), var(--neoverse-color-surface-canvas);
 }
@@ -266,29 +264,6 @@
   min-inline-size: 0;
   align-items: center;
   gap: var(--neoverse-space-3);
-  padding: var(--neoverse-space-2) var(--neoverse-space-3);
-  border: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
-  border-radius: var(--neoverse-radius-control);
-  background: var(--neoverse-color-surface-subtle);
-  text-align: start;
-  cursor: pointer;
-  transition:
-    border-color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-    background-color var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
-}
-
-.layout-role-card:hover {
-  border-color: var(--neoverse-color-border-default);
-}
-
-.layout-role-card:focus-visible {
-  outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-  outline-offset: var(--neoverse-focus-ring-offset);
-}
-
-.layout-role-card[aria-pressed='true'] {
-  border-color: var(--neoverse-color-accent-primary);
-  background: var(--neoverse-color-accent-soft);
 }
 
 .layout-role-card__meta {
@@ -313,8 +288,7 @@
 @media (prefers-reduced-motion: reduce) {
   .layout-blueprint__band-inline,
   .layout-blueprint__band-block,
-  .layout-blueprint__drawer,
-  .layout-role-card {
+  .layout-blueprint__drawer {
     transition: none;
   }
 }

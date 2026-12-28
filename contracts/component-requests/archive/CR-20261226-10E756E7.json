@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261226-10E756E7",
+  "kind": "enhancement",
+  "target": "UiDock",
+  "summary": "为 Dock 标签、共享指示器与尾部分段控件提供公开的前景淡入标记",
+  "expected": "复用 data-neoverse-content-reveal 或提供等效的稳定接口，让消费端只标记外层作用域就能对导航标签、共享指示器与尾部选项编排前景显隐。启动时机、品牌图标及页脚仍由消费端负责。",
+  "acceptanceCriteria": [
+    "Vue 与 React 的 UiDock + UiNavigationItem + trailing UiSegmentedControl 在 SSR 和水合后均可用公开契约定位前景，Neoverse 两处样式不再引用上述内部类。",
+    "不对玻璃壳、玻璃祖先或整组控件做 opacity/filter 动画；嵌套内容不重复淡入，未启用时无额外动画。",
+    "验证普通、compact、切换语言时的指示器对齐、键盘焦点及减少动态效果；打断揭示后不残留不可见内容。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "framework": "vue",
+      "location": "app/app.vue",
+      "scenario": "首屏从骨架交接到固定底栏时，只淡入前景以免合成整块玻璃。常规及减少动效样式（505、637 行）都依赖 .ui-navigation-item__label、.ui-control-surface__indicator、.ui-segmented-control__option。CR-20261224-FA826121 已为 UiEmptyState 提供标记，但上述三个节点还没有同类契约。"
+    }
+  ],
+  "createdAt": "2026-12-26T11:26:21.003Z",
+  "updatedAt": "2026-12-26T11:39:41.736Z",
+  "resolution": "Vue/React 导航标签、Dock 独立指示短线和分段选项提供 data-neoverse-content-reveal；packages/motion/src/reveal.css 排除嵌套淡入。两端 navigation 单测覆盖 SSR 与水合，tests/e2e/motion/declarative-motion.spec.ts、layout-size.spec.ts 及 Dock 拖拽测试通过。在 Neoverse 的隔离 file: 副本 app/app.vue 中替换两处内部选择器，/projects 普通及 compact 均验证 7 个标记、指示器对齐、无水合错误；正式 registry 项目待升级。"
+}

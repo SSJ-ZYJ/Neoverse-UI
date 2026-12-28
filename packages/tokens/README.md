@@ -16,6 +16,8 @@ Use the generated CSS variables with:
 
 TypeScript consumers can import the public token-name maps from `@neoverse-ui/tokens`.
 
+`cssVariables.components` exposes `profileCard` for avatar and card accents, `detailList` for row spacing, grid sizing and inset surfaces, and `distribution` for ring dimensions and category colors. `resolveDistribution(items, variant)` keeps offsets in count units for a ring; bars compare independent counts against the largest value instead of a total.
+
 ## Materials
 
 Neoverse-UI provides three equal, independent material families:

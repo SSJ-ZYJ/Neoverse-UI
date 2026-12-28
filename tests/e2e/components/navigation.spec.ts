@@ -1,13 +1,13 @@
 import { measureContrast } from '../../support/contrast';
-import { expect, sampleControlMotion, test } from '../../support/e2e';
-import { chooseOption, showInspector } from '../../support/playground';
+import { canHover, expect, sampleControlMotion, test } from '../../support/e2e';
+import { expectSelectionRebound } from '../../support/motion';
+import { chooseOption, showInspector, usesDrawers } from '../../support/playground';
 
 test.describe('navigation', () => {
   test('dark Glass selections visibly brighten on hover and keep text readable', async ({
     page,
-    hasTouch,
   }) => {
-    test.skip(hasTouch, 'Hover feedback requires a pointer that can hover.');
+    test.skip(!(await canHover(page)), 'Hover feedback requires a pointer that can hover.');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/frame?theme=dark&material=glass&lang=en#materials-core');
     const glass = '[data-core-material="glass"]';
@@ -318,21 +318,10 @@ test.describe('navigation', () => {
 
     await expect(marker).toHaveCSS('outline-style', 'none');
     await expect(panel).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-    const paintsInsetHairline = await page.evaluate(
-      () =>
-        matchMedia('(forced-colors: none)').matches &&
-        !matchMedia('(prefers-reduced-transparency: reduce)').matches,
-    );
     for (const surface of [marker, panel]) {
       await expect(surface).toHaveCSS('border-top-left-radius', '16px');
-      if (paintsInsetHairline) {
-        await expect(surface).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-        await expect(surface).toHaveCSS('box-shadow', /0px 0px 1px 1px inset/);
-      } else {
-        await expect(surface).toHaveCSS('border-top-width', '1px');
-        await expect(surface).toHaveCSS('border-top-style', 'solid');
-        await expect(surface).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-      }
+      await expect(surface).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+      await expect(surface).toHaveCSS('box-shadow', 'none');
     }
     const ring = await current.evaluate((element) => {
       const style = getComputedStyle(element, '::before');
@@ -420,25 +409,21 @@ test.describe('navigation', () => {
       waitUntil: 'domcontentloaded',
     });
     const item = page.locator('[data-design-lab-region="specimen"] .ui-navigation-item');
-    const iconWidth = () =>
-      item.evaluate((element) => {
-        const svg = element.querySelector('svg');
-        if (!(svg instanceof SVGElement)) throw new Error('The navigation icon is missing');
-        return svg.getBoundingClientRect().width;
-      });
-    const itemHeight = () => item.evaluate((element) => element.getBoundingClientRect().height);
-    expect(await iconWidth()).toBe(16);
-    expect(await itemHeight()).toBe(32);
+    const dimensions = () =>
+      item.evaluate((element) => ({
+        icon: element.querySelector('svg')?.getBoundingClientRect().width,
+        height: element.getBoundingClientRect().height,
+        font: getComputedStyle(element).fontSize,
+      }));
+    await expect.poll(dimensions).toEqual({ icon: 16, height: 32, font: '14px' });
 
     const inspector = await showInspector(page, testInfo.project.name === 'mobile');
     await chooseOption(inspector, 'size', 'Small');
-    await expect.poll(iconWidth).toBe(14);
-    await expect.poll(itemHeight).toBe(28);
+    await expect.poll(dimensions).toEqual({ icon: 14, height: 28, font: '13px' });
     await chooseOption(inspector, 'size', 'Large');
-    await expect.poll(iconWidth).toBe(20);
+    await expect.poll(dimensions).toEqual({ icon: 20, height: 40, font: '16px' });
     await inspector.getByRole('switch', { name: 'Compact' }).press('Space');
-    await expect.poll(iconWidth).toBe(20);
-    await expect.poll(itemHeight).toBe(40);
+    await expect.poll(dimensions).toMatchObject({ icon: 20, height: 40 });
   });
 
   test('start and bottom navigation indicators follow the length of their own edge', async ({
@@ -508,7 +493,7 @@ test.describe('navigation', () => {
     const inspector = await showInspector(page, testInfo.project.name === 'mobile');
     for (const edge of ['Start', 'Bottom']) {
       const turn = () => chooseOption(inspector, 'indicatorPlacement', edge);
-      const frames = await sampleControlMotion(marker, turn);
+      const frames = await sampleControlMotion(marker, turn, '--neoverse-navigation-turn');
       for (const { width, height } of frames) {
         expect(Math.min(width, height)).toBeCloseTo(thickness, 1);
       }
@@ -536,7 +521,11 @@ test.describe('navigation', () => {
         if (!marker || !active) return Number.POSITIVE_INFINITY;
         const markerBox = marker.getBoundingClientRect();
         const activeBox = active.getBoundingClientRect();
+        const track = marker.parentElement?.getBoundingClientRect();
+        if (!track) throw new Error('Missing navigation scrollport');
         return Math.max(
+          track.top - markerBox.top,
+          markerBox.bottom - track.bottom,
           Math.abs(markerBox.left - activeBox.left),
           Math.abs(markerBox.top - activeBox.top),
           Math.abs(markerBox.width - activeBox.width),
@@ -569,7 +558,9 @@ test.describe('navigation', () => {
     });
     expect(iconInset).toBeLessThan(24);
 
-    await sidebar.getByRole('link', { name: 'Projects', exact: true }).click();
+    const projects = sidebar.getByRole('link', { name: 'Projects', exact: true });
+    await projects.scrollIntoViewIfNeeded();
+    await expectSelectionRebound(indicator, () => projects.click(), 'y', 'translate');
     await expect(sidebar.locator('.ui-navigation-item--active')).toContainText('Projects');
     await expect(workspace.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
     await expect
@@ -593,6 +584,7 @@ test.describe('navigation', () => {
       'aria-expanded',
       'true',
     );
+    await expect.poll(alignment).toBeLessThanOrEqual(1);
   });
 
   test('the Explorer shows hover feedback without changing the current destination', async ({
@@ -628,8 +620,8 @@ test.describe('navigation', () => {
     await expect(page).toHaveURL(/#controls-button$/);
   });
 
-  test('the Explorer sidebar selection plate follows route changes', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'mobile', 'The Explorer is a drawer on touch layouts.');
+  test('the Explorer sidebar selection plate follows route changes', async ({ page }) => {
+    test.skip(usesDrawers(page), 'The Explorer closes on navigation below the xl breakpoint.');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/?theme=light&lang=en#controls-button');
     const explorer = page.locator('#design-lab-navigation .playground-explorer');

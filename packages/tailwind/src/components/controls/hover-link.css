@@ -1,0 +1,114 @@
+@layer components {
+  .ui-hover-link {
+    --neoverse-hover-link-inset-block: calc(var(--neoverse-space-1) / 2);
+    --neoverse-hover-link-inset-inline: var(--neoverse-space-1);
+    --neoverse-hover-link-background: var(--neoverse-control-ghost-hover-background);
+    --neoverse-hover-link-foreground: var(--neoverse-color-text-primary);
+    --neoverse-hover-link-rest-scale: var(--neoverse-motion-scale-far);
+
+    /* A single plate can enclose several lines, even for an unbroken build ID. */
+    display: inline-block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: var(--neoverse-radius-control-compact);
+    color: inherit;
+  }
+
+  /* Padding belongs to the hit target. Return it to the surrounding line so
+     the label and its neighbors never move when the plate appears. */
+  .ui-hover-link,
+  .ui-breadcrumb__link {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    padding-block: var(--neoverse-hover-link-inset-block);
+    padding-inline: var(--neoverse-hover-link-inset-inline);
+    margin-block: calc(-1 * var(--neoverse-hover-link-inset-block));
+    margin-inline: calc(-1 * var(--neoverse-hover-link-inset-inline));
+    text-decoration: none;
+    transition: color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+
+    &::after {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: var(--neoverse-radius-sm);
+      background-color: var(--neoverse-hover-link-background);
+      opacity: 0;
+      transform: scale(var(--neoverse-hover-link-rest-scale));
+      pointer-events: none;
+      content: '';
+      transition:
+        opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
+        transform var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing);
+    }
+
+    &:not(:disabled, [aria-disabled='true']) {
+      @media (hover: hover) {
+        &:hover {
+          color: var(--neoverse-hover-link-foreground);
+
+          &::after {
+            opacity: 1;
+            transform: none;
+          }
+        }
+      }
+
+      &:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+        color: var(--neoverse-hover-link-foreground);
+
+        &::after {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* Glass deepens the existing wash without dimming the label. */
+      &:active::after {
+        opacity: 1;
+        background-image: linear-gradient(
+          var(--neoverse-hover-link-background),
+          var(--neoverse-hover-link-background)
+        );
+        transform: scale(var(--neoverse-effect-press-scale));
+
+        /* A touch browser can defer :active until it commits the tap. */
+        @media (hover: none) {
+          transition: none;
+        }
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &,
+      &::after {
+        transition: none;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .ui-hover-link {
+      text-decoration: underline;
+    }
+  }
+}
+
+@layer neoverse-material-mode {
+  @scope (.material-scopes) {
+    :where(
+      :scope:is([data-neoverse-material='solid'], [data-neoverse-material='frosted']),
+      :scope:is([data-neoverse-material='solid'], [data-neoverse-material='frosted']) *
+    ):is(.ui-hover-link, .ui-breadcrumb__link) {
+      &.ui-breadcrumb__link {
+        --neoverse-breadcrumb-focus-color: var(--neoverse-color-focus-ring);
+        --neoverse-breadcrumb-link-plate-background: var(--neoverse-control-ghost-hover-background);
+      }
+
+      &:active::after {
+        background: var(--neoverse-control-ghost-active-background);
+      }
+    }
+  }
+}

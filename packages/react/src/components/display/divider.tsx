@@ -59,7 +59,11 @@ export function UiDivider({
       role={decorative ? undefined : 'separator'}
       aria-hidden={decorative || undefined}
     >
-      {children ?? label}
+      {hasLabel ? (
+        <span data-neoverse-size-motion-label="flow">
+          <span>{children ?? label}</span>
+        </span>
+      ) : null}
     </div>
   );
 }

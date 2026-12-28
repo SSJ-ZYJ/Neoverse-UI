@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, h, nextTick } from 'vue';
 import { renderToString } from 'vue/server-renderer';
+import UiDialog from '../../components/overlays/UiDialog.vue';
 import UiScrollbar from '../../components/surfaces/UiScrollbar.vue';
 
 afterEach(() => {
@@ -10,6 +11,17 @@ afterEach(() => {
 });
 
 describe('UiScrollbar', () => {
+  it('releases and restores the document rail when native-only mode changes', async () => {
+    const wrapper = mount(UiScrollbar, { attachTo: document.body });
+    await wrapper.setProps({ nativeOnly: true });
+    expect(wrapper.isVisible()).toBe(false);
+    expect(document.documentElement.classList).not.toContain('ui-scrollbar-target');
+    await wrapper.setProps({ nativeOnly: false });
+    expect(document.documentElement.classList).toContain('ui-scrollbar-target');
+    wrapper.unmount();
+    expect(document.documentElement.classList).not.toContain('ui-scrollbar-target');
+  });
+
   it('publishes its native-hiding contract in server-rendered markup', async () => {
     const render = (hideNative: boolean) =>
       renderToString(createSSRApp({ render: () => h(UiScrollbar, { hideNative }) }));
@@ -55,6 +67,65 @@ describe('UiScrollbar', () => {
 
     wrapper.unmount();
     expect(root.classList).not.toContain('ui-scrollbar-target');
+  });
+
+  it('reveals and resizes a hidden rail when asynchronous page content grows', async () => {
+    const root = document.documentElement;
+    const originalHeight = Object.getOwnPropertyDescriptor(root, 'scrollHeight');
+    let height = window.innerHeight;
+    Object.defineProperty(root, 'scrollHeight', { configurable: true, get: () => height });
+    const wrapper = mount(UiScrollbar, {
+      attachTo: document.body,
+      props: { autoHideMs: 0 },
+    });
+    try {
+      await nextTick();
+      expect(wrapper.attributes('data-visible')).toBe('false');
+      const page = document.createElement('main');
+      height = window.innerHeight * 4;
+      document.body.append(page);
+      await vi.waitFor(() => expect(wrapper.attributes('data-visible')).toBe('true'));
+      expect(wrapper.get('.ui-scrollbar__thumb').attributes('style')).toContain('height: 25%');
+
+      height = window.innerHeight;
+      page.remove();
+      await vi.waitFor(() => expect(wrapper.attributes('data-visible')).toBe('false'));
+    } finally {
+      wrapper.unmount();
+      if (originalHeight) Object.defineProperty(root, 'scrollHeight', originalHeight);
+      else Reflect.deleteProperty(root, 'scrollHeight');
+    }
+  });
+
+  it('waits for an already open dialog to unmount before measuring the new page', async () => {
+    const root = document.documentElement;
+    const originalHeight = Object.getOwnPropertyDescriptor(root, 'scrollHeight');
+    let height = window.innerHeight * 2;
+    Object.defineProperty(root, 'scrollHeight', { configurable: true, get: () => height });
+    const dialog = mount(UiDialog, {
+      attachTo: document.body,
+      props: { open: true, title: 'Details' },
+    });
+    await nextTick();
+    const rail = mount(UiScrollbar, {
+      attachTo: document.body,
+      props: { autoHideMs: 0, hideNative: false },
+    });
+    try {
+      height *= 2;
+      await rail.setProps({ refreshKey: 'next' });
+      expect(rail.attributes('data-visible')).toBe('false');
+      expect(rail.attributes('style')).toContain('pointer-events: none');
+      dialog.unmount();
+      await vi.waitFor(() => expect(rail.attributes('data-visible')).toBe('true'));
+      expect(rail.get('.ui-scrollbar__thumb').attributes('style')).toContain('height: 25%');
+      expect(root.classList).not.toContain('ui-scrollbar-target');
+    } finally {
+      if (dialog.exists()) dialog.unmount();
+      rail.unmount();
+      if (originalHeight) Object.defineProperty(root, 'scrollHeight', originalHeight);
+      else Reflect.deleteProperty(root, 'scrollHeight');
+    }
   });
 
   it('maps thumb dragging and track jumps to document scrolling', async () => {

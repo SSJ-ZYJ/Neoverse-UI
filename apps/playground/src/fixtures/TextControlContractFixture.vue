@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { UiField, UiInput, UiSelect, UiTextarea } from '@neoverse-ui/vue';
+import { UiDatePicker, UiField, UiInput, UiSelect, UiTextarea } from '@neoverse-ui/vue';
 import { ref } from 'vue';
 
 const text = ref('Initial');
 const notes = ref('Initial notes');
+const email = ref('');
+const password = ref('');
+const dates = ref<Record<'start' | 'end', string | null>>({
+  start: '2026-03-01',
+  end: '2026-03-08',
+});
 const locked = ref<'none' | 'readonly' | 'disabled'>('none');
 const hints = ref(true);
 const requests = ref(0);
@@ -63,5 +69,40 @@ const options = [
     <output data-text-value>{{ text }}</output>
     <output data-notes-value class="break-all">{{ notes }}</output>
     <output data-select-requests>{{ requests }}</output>
+    <UiInput
+      v-model="email"
+      type="email"
+      name="email"
+      autocomplete="email"
+      aria-label="Sample email"
+      :disabled="locked === 'disabled'"
+      :readonly="locked === 'readonly'"
+    />
+    <UiInput
+      v-model="password"
+      type="password"
+      autocomplete="new-password"
+      aria-label="Sample password"
+      :disabled="locked === 'disabled'"
+      :readonly="locked === 'readonly'"
+    />
+    <UiField
+      v-for="(_, key) in dates"
+      :key="key"
+      v-slot="{ controlAttrs }"
+      :control-id="`contract-${key}`"
+      :label="`${key} date`"
+      :description="hints ? 'Choose a date.' : ''"
+      :message="hints ? 'Review this date.' : ''"
+      :disabled="locked === 'disabled'"
+      validation="error"
+    >
+      <UiDatePicker
+        v-bind="controlAttrs"
+        v-model="dates[key]"
+        :readonly="locked === 'readonly'"
+        validation="error"
+      />
+    </UiField>
   </form>
 </template>

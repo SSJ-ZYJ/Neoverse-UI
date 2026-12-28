@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261224-D5ED4A76",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/tailwind",
+  "summary": "提供统一的键盘焦点环基础层与工具类",
+  "expected": "@neoverse-ui/tailwind 在基础层公开统一的 :focus-visible 焦点环契约（使用 --neoverse-focus-ring-width / --neoverse-color-focus-ring / --neoverse-focus-ring-offset 与 [data-neoverse-focus-origin='pointer'] 抑制规则），并提供可复用的工具类或选择器约定；消费端自定义交互元素与库内组件 CSS 复用同一契约。",
+  "acceptanceCriteria": [
+    "键盘聚焦自定义交互元素时按 --neoverse-focus-ring-* 变量绘制焦点环，与 UiButton 等库组件一致",
+    "指针触发的 focus-visible 不显示作者焦点环，且与 installFocusModality 的 pointer 标记协同",
+    "forced-colors: active 与深浅主题下焦点环保持可见",
+    "消费端删除 14 处手写 :focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) 复制后，视觉与可访问性不变"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "app/assets/css/main.css",
+      "framework": "vue",
+      "scenario": "非 Ui* 自定义交互元素（热力图格子、活动行、实践链接、页脚备案链接等）需要复刻库组件的焦点环规则，当前在多个组件中重复 14 处"
+    }
+  ],
+  "createdAt": "2026-12-24T09:33:47.754Z",
+  "updatedAt": "2026-12-24T10:04:19.237Z",
+  "resolution": "Tailwind 提供 base 焦点环、.ui-focus-ring 与 ui-focus-visible 变体。action-focus.spec.ts 验证键盘、指针、主题和强制颜色。Neoverse 隔离副本删除 14 处手写条件，实测活动行、项目链接、页脚均有 2px 键盘环，项目下划线、页脚背景与强制颜色可用。"
+}

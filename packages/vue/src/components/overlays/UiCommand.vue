@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { attachLayoutReflow } from '@neoverse-ui/motion';
 import { closeModalWithMotion, filterCommandItems } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import type { CommandItem, CommandProps } from '../../types';
+import InputEditor from '../motion/InputEditor.vue';
 
 const overlaySurfaceClass = getSurfaceClass('auto', 'overlay');
 
@@ -22,6 +24,8 @@ const emit = defineEmits<{
 const dialogRef = ref<HTMLDialogElement | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
 const inputRef = ref<HTMLInputElement | null>(null);
+const listRef = ref<HTMLElement | null>(null);
+let stopReflow: (() => void) | undefined;
 const internalOpen = ref(props.defaultOpen);
 const resolvedOpen = computed(() => props.open ?? internalOpen.value);
 const query = ref('');
@@ -29,19 +33,6 @@ const activeIndex = ref(-1);
 const listboxId = `${useId()}-command-listbox`;
 
 const filtered = computed(() => filterCommandItems(props.items, query.value, props.filterItem));
-const groups = computed(() => {
-  const result: Array<{ name: string; items: Array<{ item: CommandItem; index: number }> }> = [];
-  filtered.value.forEach((item, index) => {
-    const name = item.group ?? '';
-    let group = result.at(-1);
-    if (group === undefined || group.name !== name) {
-      group = { name, items: [] };
-      result.push(group);
-    }
-    group.items.push({ item, index });
-  });
-  return result;
-});
 const activeId = computed(() =>
   activeIndex.value >= 0 ? `${listboxId}-option-${activeIndex.value}` : undefined,
 );
@@ -60,6 +51,12 @@ function syncDialog(value: boolean) {
       activeIndex.value = props.items.findIndex((item) => !item.disabled);
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
+      const list = listRef.value;
+      if (list) {
+        stopReflow?.();
+        list.scrollTop = 0;
+        stopReflow = attachLayoutReflow(list, list, '*');
+      }
     }
     inputRef.value?.focus({ preventScroll: true });
   } else if (dialog.open) {
@@ -73,7 +70,11 @@ function requestClose() {
 }
 
 function onNativeClose() {
-  if (!dialogRef.value?.open && resolvedOpen.value) setOpen(false);
+  if (dialogRef.value?.open) return;
+  stopReflow?.();
+  stopReflow = undefined;
+  query.value = '';
+  if (resolvedOpen.value) setOpen(false);
 }
 
 function onBackdropClick(event: MouseEvent) {
@@ -112,6 +113,7 @@ function moveActive(direction: 1 | -1) {
 }
 
 function onQueryInput(event: Event) {
+  if (listRef.value) listRef.value.scrollTop = 0;
   query.value = (event.target as HTMLInputElement).value;
   activeIndex.value = firstEnabled(-1, 1);
 }
@@ -155,6 +157,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  stopReflow?.();
   const dialog = dialogRef.value;
   if (dialog?.open) dialog.close();
 });
@@ -176,22 +179,25 @@ onBeforeUnmount(() => {
           <circle cx="11" cy="11" r="6" />
           <path d="m16 16 4 4" />
         </svg>
-        <input
-          ref="inputRef"
-          class="ui-command__input"
-          type="text"
-          role="combobox"
-          autocomplete="off"
-          spellcheck="false"
-          :placeholder="props.placeholder"
-          :value="query"
-          :aria-expanded="resolvedOpen"
-          :aria-controls="listboxId"
-          :aria-activedescendant="activeId"
-          :aria-autocomplete="'list'"
-          @input="onQueryInput"
-          @keydown="onKeydown"
-        >
+        <InputEditor v-slot="{ events }">
+          <input
+            ref="inputRef"
+            v-on="events"
+            class="ui-command__input"
+            type="text"
+            role="combobox"
+            autocomplete="off"
+            spellcheck="false"
+            :placeholder="props.placeholder"
+            :value="query"
+            :aria-expanded="resolvedOpen"
+            :aria-controls="listboxId"
+            :aria-activedescendant="activeId"
+            :aria-autocomplete="'list'"
+            @input="onQueryInput"
+            @keydown="onKeydown"
+          >
+        </InputEditor>
         <button
           class="ui-command__close"
           type="button"
@@ -205,40 +211,37 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <div :id="listboxId" class="ui-command__list" role="listbox">
-        <div
-          v-for="group in groups"
-          :key="`${group.name}-${group.items[0]?.index ?? 0}`"
-          class="ui-command__group"
-        >
-          <div v-if="group.name" class="ui-command__group-label" aria-hidden="true">
-            {{ group.name }}
+      <div ref="listRef" :id="listboxId" class="ui-command__list" role="listbox">
+        <template v-for="(item, index) in filtered" :key="item.id">
+          <div
+            v-if="item.group && item.group !== filtered[index - 1]?.group"
+            class="ui-command__group-label"
+            aria-hidden="true"
+          >
+            {{ item.group }}
           </div>
           <button
-            v-for="entry in group.items"
-            :id="`${listboxId}-option-${entry.index}`"
-            :key="entry.item.id"
+            :id="`${listboxId}-option-${index}`"
             class="ui-command__option"
             type="button"
             role="option"
             tabindex="-1"
-            :aria-selected="entry.index === activeIndex"
-            :data-active="entry.index === activeIndex ? '' : undefined"
-            :disabled="entry.item.disabled"
+            :aria-selected="index === activeIndex"
+            :data-active="index === activeIndex ? '' : undefined"
+            :data-group-start="!item.group && filtered[index - 1]?.group ? '' : undefined"
+            :disabled="item.disabled"
             @mousedown.prevent
-            @click="select(entry.item)"
+            @click="select(item)"
           >
             <span class="ui-command__option-copy">
-              <span class="ui-command__option-label">{{ entry.item.label }}</span>
-              <span v-if="entry.item.description" class="ui-command__option-description">{{
-                entry.item.description
+              <span class="ui-command__option-label">{{ item.label }}</span>
+              <span v-if="item.description" class="ui-command__option-description">{{
+                item.description
               }}</span>
             </span>
-            <span v-if="entry.item.shortcut" class="ui-command__shortcut">{{
-              entry.item.shortcut
-            }}</span>
+            <span v-if="item.shortcut" class="ui-command__shortcut">{{ item.shortcut }}</span>
           </button>
-        </div>
+        </template>
         <p v-if="filtered.length === 0" class="ui-command__empty">{{ props.emptyLabel }}</p>
       </div>
     </div>

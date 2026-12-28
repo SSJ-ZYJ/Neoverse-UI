@@ -1,6 +1,6 @@
 import { bridgePortalMaterialScope, isKeyboardModality } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
-import { useLayoutEffect, useRef } from 'react';
+import { type SyntheticEvent, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { mergeClassNames } from '../../internal.js';
 import {
@@ -13,11 +13,17 @@ import { useContextMenu } from './use-context-menu.js';
 
 const panelMaterial = getSurfaceClass('auto', 'overlay');
 
+function keepMenuOpen(event: SyntheticEvent) {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 export function UiContextMenu({
   entries,
   open,
   ariaLabel,
   point,
+  viewportInsets,
   focusReturn,
   autoFocus = true,
   onOpenChange,
@@ -42,6 +48,7 @@ export function UiContextMenu({
     entries,
     open,
     point,
+    viewportInsets,
     focusReturn,
     autoFocus,
     onOpenChange,
@@ -72,6 +79,10 @@ export function UiContextMenu({
       data-neoverse-motion="pop"
       data-neoverse-motion-origin="top"
       onToggle={onPanelToggle}
+      onContextMenu={(event) => {
+        keepMenuOpen(event);
+        props.onContextMenu?.(event);
+      }}
       onKeyDown={onMenuKeyDown}
     >
       <div className="ui-context-menu__level" role="none">
@@ -158,6 +169,7 @@ export function UiContextMenu({
             inert={openSubmenu === null}
             data-neoverse-motion="slide-end"
             data-neoverse-motion-origin="start"
+            onContextMenu={keepMenuOpen}
             onKeyDown={onMenuKeyDown}
           >
             {(submenuContent.children ?? []).map((child) => (

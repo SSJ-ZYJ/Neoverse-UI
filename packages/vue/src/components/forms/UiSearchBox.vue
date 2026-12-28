@@ -8,6 +8,7 @@ import { getSurfaceClass } from '@neoverse-ui/tokens';
 import { ref, shallowRef, useAttrs, useId, watchEffect } from 'vue';
 import type { SearchBoxProps } from '../../types';
 import UiIconButton from '../actions/UiIconButton.vue';
+import UiPresence from '../motion/UiPresence.vue';
 import { resolveAriaInvalid } from './form-control';
 import UiInput from './UiInput.vue';
 import UiInputGroup from './UiInputGroup.vue';
@@ -71,7 +72,13 @@ function toggleFilters(event: MouseEvent) {
 }
 
 function inputAttrs() {
-  const { class: _class, style: _style, 'data-neoverse-material': _material, ...rest } = attrs;
+  const {
+    class: _class,
+    style: _style,
+    'data-neoverse-material': _material,
+    'data-neoverse-glass-edge-pass': _edgePass,
+    ...rest
+  } = attrs;
   return rest;
 }
 
@@ -111,6 +118,7 @@ function handleKeyDown(event: KeyboardEvent) {
     :class="attrs.class"
     :style="attrs.style"
     :data-neoverse-material="attrs['data-neoverse-material']"
+    :data-neoverse-glass-edge-pass="attrs['data-neoverse-glass-edge-pass']"
     data-neoverse-size-motion
   >
     <UiInputGroup
@@ -136,22 +144,24 @@ function handleKeyDown(event: KeyboardEvent) {
         @update:model-value="emit('update:modelValue', $event)"
         @keydown="handleKeyDown"
       />
-      <template
-        #suffix
-        v-if="$slots.filters || (props.modelValue && !props.disabled && !props.readonly)"
-      >
-        <UiIconButton
-          v-if="props.modelValue && !props.disabled && !props.readonly"
-          :label="props.clearLabel"
-          size="sm"
-          variant="ghost"
-          surface="none"
-          @click="clearQuery"
+      <template #suffix>
+        <UiPresence
+          as="span"
+          class="ui-search-box__clear"
+          :show="Boolean(props.modelValue && !props.disabled && !props.readonly)"
         >
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="m6 6 12 12M18 6 6 18" />
-          </svg>
-        </UiIconButton>
+          <UiIconButton
+            :label="props.clearLabel"
+            size="sm"
+            variant="ghost"
+            surface="none"
+            @click="clearQuery"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </UiIconButton>
+        </UiPresence>
         <UiIconButton
           v-if="$slots.filters"
           :label="props.filterLabel"

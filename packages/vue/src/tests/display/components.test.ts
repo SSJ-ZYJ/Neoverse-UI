@@ -1,9 +1,10 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
+import { defineComponent, h, nextTick, Transition, vShow, withDirectives } from 'vue';
 import UiAction from '../../components/actions/UiAction.vue';
 import UiButton from '../../components/actions/UiButton.vue';
 import UiIconButton from '../../components/actions/UiIconButton.vue';
+import UiEmptyState from '../../components/display/UiEmptyState.vue';
 import UiAppShell from '../../components/layout/UiAppShell.vue';
 import { presence } from '../../components/motion/presence';
 import UiPresence from '../../components/motion/UiPresence.vue';
@@ -51,11 +52,68 @@ function registerAnimations(node: Element, animations: () => EventTarget[]) {
 
 describe('Presence', () => {
   it('maps variants and origins onto the shared Motion attributes', () => {
-    expect(presence('pop', 'top')).toEqual({
+    expect(presence('pop', 'top')).toMatchObject({
       'data-neoverse-motion': 'pop',
       'data-neoverse-motion-origin': 'top',
     });
-    expect(presence('fade')).toEqual({ 'data-neoverse-motion': 'fade' });
+    expect(presence('fade')).not.toHaveProperty('data-neoverse-motion-origin');
+  });
+
+  it('retires the outgoing component before its transition finishes', async () => {
+    const wrapper = mount(
+      defineComponent({
+        props: { empty: Boolean },
+        render() {
+          return h(Transition, { name: 'nv' }, () =>
+            this.empty
+              ? h(UiEmptyState, {
+                  ...presence('fade', undefined, { contentReveal: true }),
+                  title: 'No projects',
+                })
+              : h('button', presence('fade'), 'Open'),
+          );
+        },
+      }),
+      { props: { empty: true }, global: { stubs: { transition: false } } },
+    );
+    try {
+      const outgoing = wrapper.get('section');
+      expect(outgoing.attributes('data-neoverse-motion-content')).toBe('');
+      expect(outgoing.get('[data-neoverse-content-reveal]').text()).toBe('No projects');
+      await wrapper.setProps({ empty: false });
+      expect(outgoing.attributes('inert')).toBe('');
+      expect(wrapper.get('button').attributes('inert')).toBeUndefined();
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('restores a v-show branch on reversal but keeps consumer-owned inert', async () => {
+    const wrapper = mount(
+      defineComponent({
+        props: { show: Boolean, locked: Boolean },
+        render() {
+          return h(Transition, { name: 'nv', persisted: true }, () =>
+            withDirectives(h('button', { ...presence('fade'), inert: this.locked }), [
+              [vShow, this.show],
+            ]),
+          );
+        },
+      }),
+      { props: { show: true }, global: { stubs: { transition: false } } },
+    );
+    try {
+      const button = wrapper.get('button');
+      await wrapper.setProps({ show: false });
+      expect(button.attributes('inert')).toBe('');
+      await wrapper.setProps({ show: true });
+      expect(button.attributes('inert')).toBeUndefined();
+      await wrapper.setProps({ show: false, locked: true });
+      await wrapper.setProps({ show: true });
+      expect(button.attributes('inert')).toBe('');
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it('keeps visible content through a real exit and ignores an interrupted departure', async () => {
@@ -82,10 +140,12 @@ describe('Presence', () => {
       await wrapper.setProps({ show: false });
       expect(wrapper.find('[data-test-presence]').element).toBe(mounted);
       expect(wrapper.classes()).toContain('nv-vanish');
+      expect(wrapper.attributes('inert')).toBe('');
 
       await wrapper.setProps({ show: true });
       expect(wrapper.find('[data-test-presence]').element).toBe(mounted);
       expect(wrapper.classes()).not.toContain('nv-vanish');
+      expect(wrapper.attributes('inert')).toBeUndefined();
 
       exit = secondExit;
       await wrapper.setProps({ show: false });
@@ -99,6 +159,26 @@ describe('Presence', () => {
       expect(wrapper.find('[data-test-presence]').exists()).toBe(false);
     } finally {
       wrapper.unmount();
+    }
+  });
+
+  it('caps a stalled content exit even if the browser never signals completion', async () => {
+    vi.useFakeTimers();
+    const wrapper = mount(UiPresence, {
+      props: { show: true, contentReveal: true, failsafeMs: 25 },
+      slots: { default: '<button data-neoverse-content-reveal>Open</button>' },
+    });
+    try {
+      const exit = cssAnimation('nv-content-vanish');
+      registerAnimations(wrapper.element, () => [exit]);
+      await wrapper.setProps({ show: false });
+      expect(wrapper.get('button').element.closest('[inert]')).toBe(wrapper.element);
+      vi.advanceTimersByTime(25);
+      await nextTick();
+      expect(wrapper.find('button').exists()).toBe(false);
+    } finally {
+      wrapper.unmount();
+      vi.useRealTimers();
     }
   });
 

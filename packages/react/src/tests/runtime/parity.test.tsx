@@ -22,7 +22,7 @@ import {
 
 test('navigation retains native link semantics, accessible compact labels and a decorative marker', () => {
   const html = renderToStaticMarkup(
-    <UiNavigationItem label="Documentation" href="/docs" active compact icon={<svg />} />,
+    <UiNavigationItem label="Documentation" href="/docs" active compact wrapLabel icon={<svg />} />,
   );
   expect(html).toContain('href="/docs"');
   expect(html).toContain('aria-current="page"');
@@ -39,6 +39,7 @@ test('navigation retains native link semantics, accessible compact labels and a 
       asChild
       label="Routed docs"
       active
+      wrapLabel
       suffix={<small>Beta</small>}
       decoration={<span aria-hidden="true">New</span>}
     >
@@ -101,10 +102,20 @@ test('segmented selection has one tab stop, skips disabled defaults and respects
   expect(html).toContain('aria-label="Chinese"');
   expect(html).toContain('role="radiogroup"');
   expect(html).toContain('ui-segmented-control--pill');
+  expect(html).not.toContain('ui-segmented-control--stretch');
   const rounded = renderToStaticMarkup(
-    <UiSegmentedControl options={options} shape="rounded" ariaLabel="Language" />,
+    <UiSegmentedControl
+      options={options}
+      shape="rounded"
+      stretch
+      defaultValue="zh"
+      ariaLabel="Language"
+    />,
   );
   expect(rounded).toContain('ui-segmented-control--rounded');
+  expect(rounded).toContain('ui-segmented-control--stretch');
+  expect(rounded).toContain('--segment-index:2');
+  expect(rounded.match(/aria-checked="true"/g)).toHaveLength(1);
   // Before the browser measures every option, the slider keeps the selected
   // content-sized grid column rather than an estimated offset and width.
   expect(html).toContain('--segment-index');
@@ -173,7 +184,7 @@ test('skeleton dimensions preserve caller styles and tooltips forward their sema
   );
   expect(tooltip).toContain('<aside');
   expect(tooltip).toContain('role="tooltip"');
-  expect(tooltip).toContain('>Hint</aside>');
+  expect(tooltip.replace(/<[^>]+>/g, '')).toBe('Hint');
   expect(tooltip).toContain('data-neoverse-surface-overflow="visible"');
 });
 

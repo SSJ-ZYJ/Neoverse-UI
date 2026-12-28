@@ -18,14 +18,14 @@ default or used as the Glass repair described in the
 [repair guardrails](../../docs/architecture/material-standards.md#glass-repair-guardrails).
 
 The WebGL renderer also recognizes the shared Input, Textarea, Select, choice
-and Disclosure classes, plus `UiTable`, prose tables and prose details. It draws the table perimeter and
-visible internal cell borders on the same canvas, while CSS keeps the table's
-single backdrop filter. The final row's local lower catch stays on the CSS edge
-path only, so the renderer's perimeter is not doubled by a second mint line.
+and Disclosure classes, plus `UiTable`, prose tables and prose details. It draws
+one perimeter per table, leaving row separators and the single backdrop filter
+to CSS. Scrolling no longer measures, observes or draws individual cells.
+With CSS edges, the table itself paints the rim, not the last row.
 Form panels use the shared CSS edge field described in the
 [Overlay Contract](../../docs/architecture/overlay-contract.md). The optional
 historical `native` backend does not extend its displacement filters to these
-implicit control, disclosure and table surfaces. Native text inputs, disclosures and table grids inside
+implicit control, disclosure and table surfaces. Native text inputs, disclosures and tables inside
 top-layer popovers or modals retain their existing inset styling because the
 shared canvas cannot reach them.
 
@@ -99,16 +99,37 @@ or `resume()`. Do not suspend across transitions that scale surfaces or open
 overlays. Reduced transparency and WebGL context loss still release the canvas
 while suspended.
 
+When only tracked surfaces and explicit occluders can cover Glass edges in a
+region, import `surfaceOcclusionProps` from `@neoverse-ui/glass-runtime` and
+apply it to the container with `v-bind="surfaceOcclusionProps"` in Vue or
+`{...surfaceOcclusionProps}` in React. Disjoint surfaces skip hit testing;
+overlaps still use the normal edge probes. Omit the binding if ordinary
+content can cover an edge.
+
 Pointer-transparent overlays that are guaranteed to sit above ordinary Glass
 surfaces can opt into edge occlusion with
 `data-neoverse-glass-occluder="topmost"`. Do not use this marker on an overlay
 that can be underneath those surfaces. The renderer limits each edge pass to six
 occluding rectangles; this marker controls visibility and does not sample or
-refract background pixels.
+refract background pixels. Plain `data-neoverse-glass-occluder` elements join
+rectangle tracking alongside Glass surfaces, so narrow occluders between the
+five sample points are found and moving their boxes invalidates cached occlusion.
+
+Native View Transitions launched through `@neoverse-ui/motion` (marked by
+`data-neoverse-view-transitioning` on `<html>`) hide the viewport edge and chroma
+canvases during snapshot capture and crossfade, keeping CSS tier blur unchanged.
+For a page-only snapshot, disable root capture (`view-transition-name: none`
+on the document element) and call `suspend({ exclude: page })` with the
+captured subtree. The canvases keep drawing stationary surfaces outside it,
+even when switching from full suspension. Full-page and theme captures keep
+the canvases hidden.
+The runtime observes that attribute and repaints with fresh occlusion when the
+transition starts and finishes.
 
 During a repaint, edges in the same scrolling region share ancestor clipping
-measurements. The renderer remeasures clipping on the next paint so nested
-scrolling neither exposes edges outside a scrollport nor leaves stale edges behind.
+measurements. Ancestor `clip-path: inset(...)` bounds also intersect the canvas
+scissor. The renderer remeasures clipping on the next paint so nested scrolling
+or reveal transitions neither expose edges outside a clip nor leave stale edges behind.
 
 Browser zoom and viewport resizing share the normal edge repaint limit. The
 last resize stays queued, and its paint uses the latest geometry and pixel

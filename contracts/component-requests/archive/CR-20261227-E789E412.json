@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-E789E412",
+  "kind": "enhancement",
+  "target": "attachLayoutSizeMotion",
+  "summary": "仅根属性触发动效时允许补登记异步挂载的尺寸目标",
+  "expected": "提供独立于动效触发的增量登记或刷新能力，在首次根属性切换前记录新增目标宽高，同时释放移除目标。",
+  "acceptanceCriteria": [
+    "先绑定再异步插入带标记的嵌套卡片，第一次切换语言就能从原宽高过渡；无需销毁整组或统计章节。",
+    "新增、移除和流式文字更新本身不触发根属性动效，不打断其他目标；保留排除规则、减少动效和卸载清理。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/about/AboutSection.vue",
+      "framework": "vue",
+      "scenario": "第 112–150 行额外观察异步 MDC 章节，计数并重建尺寸观察。motion/src/layout/layout-size.ts 在 rootAttributesOnly 下不监听子树，首次根属性变化才发现新目标时 track 只记录变化后的尺寸，不加入 changed。"
+    }
+  ],
+  "createdAt": "2026-12-27T07:20:16.290Z",
+  "updatedAt": "2026-12-27T08:08:41.904Z",
+  "resolution": "Motion attachLayoutSizeMotion with rootAttributesOnly registers nested late targets and releases removed ones without animating streamed mutations. Browser checks: tests/e2e/motion/layout-size.spec.ts. Consumer validation with locally built packages in isolated XCA-Portal production builds: AboutSection.vue bound the group once rather than tracking a chapter count. about-skeleton.spec.ts measured card animation on the first locale change after navigation."
+}

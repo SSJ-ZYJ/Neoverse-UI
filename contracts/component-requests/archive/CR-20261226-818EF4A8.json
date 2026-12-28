@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261226-818EF4A8",
+  "kind": "enhancement",
+  "target": "scripts/sync/sync-consumer",
+  "summary": "本地 UI 同步完成后提供可选的开发服务器刷新通知",
+  "expected": "为本地 file: 消费方提供一次同步成功后的可选完成信号及 Nuxt/Vite 接入方式。宿主据此刷新运行中的 SSR 和客户端模块，避免消费方递归监听每一个 dist 目录或在多包复制中途重启。",
+  "acceptanceCriteria": [
+    "一次涉及多包的同步在全部复制、校验及缓存失效完成后仅通知一次；无变更或失败不触发成功重启。",
+    "运行中的 Nuxt 开发服务接入后，修改 UI 组件及样式并同步，下一次加载的 SSR、客户端和 CSS 一致，无需手动重启或消费端逐目录监听。",
+    "关闭服务释放监听；未启用联调、registry 依赖及生产构建不创建监听或引入开发运行时。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "framework": "vue",
+      "location": "nuxt.config.ts",
+      "scenario": "Neoverse 为本地联调自建 collectDirectories、逐目录 fs.watch、250ms 防抖与 Nuxt hard restart。CR-20261224-16B78875 已处理磁盘预构建缓存，但 sync-consumer.ts 逐文件复制，消费端无法判断整批何时校验完成；consumer-sizing.md 仍要求同步后重启以释放内存模块。此需求仅针对 file: 联调，不是 registry 包安装问题。"
+    }
+  ],
+  "createdAt": "2026-12-26T11:26:21.226Z",
+  "updatedAt": "2026-12-26T11:39:42.057Z",
+  "resolution": "scripts/sync/sync-consumer.ts --notify 和 consumer-signal.ts 提供校验及缓存清理后的批次通知，接入见 docs/architecture/consumer-sizing.md。bun run test:consumer-sync 8 项通过。Neoverse 隔离 file: 副本 nuxt.config.ts 以单个监听替代递归监听：Nuxt 4.7.1 运行中同步 6 个包，更新仅触发一次硬重启，重复同步不重启；/projects 的 SSR 与客户端均为 7 个前景节点且加载新指示线样式。test:dev、test:fouc、typecheck 通过。"
+}

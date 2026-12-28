@@ -1,9 +1,16 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
-import { test as interactionTest, type Theme, themes } from '../../support/e2e';
+import { colorPixels, test as interactionTest, type Theme, themes } from '../../support/e2e';
 
 const expected = { glass: /blur\(18px\)/, solid: 'none', frosted: /blur\(30px\)/ } as const;
 const materials = ['glass', 'solid', 'frosted'] as const;
+
+function setMaterial(target: Locator, material: string | null) {
+  return target.evaluate((element, value) => {
+    if (value === null) element.removeAttribute('data-neoverse-material');
+    else element.setAttribute('data-neoverse-material', value);
+  }, material);
+}
 
 async function openWithContrast(
   page: Page,
@@ -43,15 +50,9 @@ for (const [adapter, url] of [
     const outer = page.locator('#material-outer');
     const inner = page.locator('#material-inner');
     for (const parent of materials) {
-      await outer.evaluate(
-        (element, value) => element.setAttribute('data-neoverse-material', value),
-        parent,
-      );
+      await setMaterial(outer, parent);
       for (const child of materials) {
-        await inner.evaluate(
-          (element, value) => element.setAttribute('data-neoverse-material', value),
-          child,
-        );
+        await setMaterial(inner, child);
         await expect(card).toHaveCSS('backdrop-filter', expected[child]);
         if (child !== 'glass') {
           expect(
@@ -59,29 +60,46 @@ for (const [adapter, url] of [
           ).toBe('none');
         }
       }
-      await inner.evaluate((element) => element.removeAttribute('data-neoverse-material'));
+      await setMaterial(inner, null);
       await expect(card).toHaveCSS('backdrop-filter', expected[parent]);
     }
 
     // Exercise each directional switch with a painted surface already on screen.
-    for (const material of [
-      'glass',
-      'solid',
-      'glass',
-      'frosted',
-      'solid',
-      'frosted',
-      'glass',
-    ] as const) {
-      await inner.evaluate(
-        (element, value) => element.setAttribute('data-neoverse-material', value),
-        material,
-      );
+    const switches = ['glass', 'solid', 'glass', 'frosted', 'solid', 'frosted', 'glass'] as const;
+    for (const material of switches) {
+      await setMaterial(inner, material);
       await expect(card).toHaveCSS('backdrop-filter', expected[material]);
       await expect(card).toHaveAttribute('data-surface', 'auto');
     }
   });
 }
+
+test('Dock and Sidebar selections follow the closest material of the current link', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/react-fixture?lang=en&material=solid');
+  for (const selector of ['[data-parity-dock]', '[data-react-adapter="UiSidebar"]']) {
+    const host = page.locator(selector);
+    const plate = host.locator('.ui-navigation-selection');
+    const current = host.locator('a[aria-current]');
+    const next = host.getByRole('link').nth(1);
+    const scope = selector === '[data-parity-dock]' ? next : next.locator('..');
+    await expect(plate).toBeVisible();
+    const solid = await plate.evaluate((item) => getComputedStyle(item).backgroundColor);
+    await setMaterial(current, 'glass');
+    await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await expect(current).toHaveCSS('backdrop-filter', 'none');
+    await setMaterial(host, 'glass');
+    await setMaterial(scope, 'frosted');
+    await next.press('Enter');
+    await expect(plate).toHaveCSS('backdrop-filter', 'none');
+    await setMaterial(scope, 'solid');
+    await expect(plate).toHaveCSS('background-color', solid);
+    await setMaterial(scope, null);
+    await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+  }
+});
 
 interactionTest('dark Glass numbers preserve backdrop color and black levels', async ({ page }) => {
   await page.goto('/frame?theme=dark&material=glass&lang=en#forms-number-input');
@@ -220,33 +238,17 @@ for (const theme of themes) {
         await expect(active).toBeVisible();
         await expect(selection).toBeVisible();
         if (contrast === 'no-preference') {
-          const plate = await selection.evaluate((element) => {
-            const style = getComputedStyle(element);
-            const canvas = document.createElement('canvas');
-            canvas.width = 1;
-            canvas.height = 1;
-            const context = canvas.getContext('2d');
-            if (!context) throw new Error('2D canvas unavailable');
-            context.fillStyle = style.backgroundColor;
-            context.fillRect(0, 0, 1, 1);
-            const alpha = (context.getImageData(0, 0, 1, 1).data[3] ?? 0) / 255;
-            return {
-              alpha,
-              backgroundImage: style.backgroundImage,
-              boxShadow: style.boxShadow,
-              backdropFilter: style.backdropFilter,
-            };
-          });
-          expect(plate.backgroundImage, `${material} stays free of glossy gradients`).toBe('none');
-          expect(plate.boxShadow, `${material} stays free of inset bevels and shadows`).toBe(
-            'none',
-          );
-          expect(plate.backdropFilter, `${material} stays non-optical`).toBe('none');
+          await expect(selection).toHaveCSS('background-image', 'none');
+          await expect(selection).toHaveCSS('box-shadow', 'none');
+          await expect(selection).toHaveCSS('backdrop-filter', 'none');
+          const fill = await selection.evaluate((item) => getComputedStyle(item).backgroundColor);
+          const [pixel] = await colorPixels(page, [fill]);
+          const alpha = (pixel?.[3] ?? 0) / 255;
           if (material === 'solid') {
-            expect(plate.alpha, 'solid plate stays opaque').toBe(1);
+            expect(alpha, 'solid plate stays opaque').toBe(1);
           } else {
-            expect(plate.alpha, 'frosted plate stays translucent').toBeGreaterThan(0.25);
-            expect(plate.alpha, 'frosted plate stays translucent').toBeLessThan(0.7);
+            expect(alpha, 'frosted plate stays translucent').toBeGreaterThan(0.25);
+            expect(alpha, 'frosted plate stays translucent').toBeLessThan(0.7);
           }
         }
 
@@ -277,7 +279,7 @@ for (const theme of themes) {
     }
   });
 
-  test(`Standard Tabs keep the shared Glass edge in ${theme}`, async ({ page }) => {
+  interactionTest(`Standard Tabs keep the shared Glass edge in ${theme}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const [url, outerScope, innerScope] of [
       [
@@ -291,10 +293,11 @@ for (const theme of themes) {
         '[data-tabs-local-material="glass"]',
       ],
     ] as const) {
-      await page.goto(url, { waitUntil: 'domcontentloaded' });
-      await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+      await page.goto(url);
       const picked = page.locator(outerScope).getByRole('tablist');
       const localGlass = page.locator(innerScope).getByRole('tablist');
+      await localGlass.waitFor({ state: 'attached' });
+      await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
       const solidSelection = picked.locator('.ui-tabs__indicator');
       const glassSelection = localGlass.locator('.ui-tabs__indicator');
       await expect(picked).toHaveCSS('backdrop-filter', 'none');
@@ -319,7 +322,7 @@ for (const theme of themes) {
         };
       });
       expect(edge.tier, `${innerScope} Glass tier`).toBe('subtle');
-      expect(edge.border, `${innerScope} track hairline`).toBe(edge.glassBorder);
+      expect(edge.border, `${innerScope} track border`).toBe(edge.glassBorder);
       expect(edge.fieldDisplay, `${innerScope} CSS edge ownership`).toBe('none');
 
       const first = picked.getByRole('tab').first();
@@ -446,18 +449,16 @@ test('a Glass surface can borrow an ancestor across a Solid boundary without add
 });
 
 for (const theme of themes) {
-  test(`all seven Surface Roles, Frosted isolation, and contrast hold across three materials in ${theme}`, {
-    tag: '@chromium-materials',
-  }, async ({ page }) => {
+  test(`all seven Surface Roles, Frosted isolation, and contrast hold across three materials in ${theme}`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(`/frame?theme=${theme}&lang=en#materials`, {
-      waitUntil: 'domcontentloaded',
-    });
+    await page.goto(`/frame?theme=${theme}&lang=en#materials`);
 
     const solidCol = page.locator('[data-foundation-column="solid"]');
     const frostedCol = page.locator('[data-foundation-column="frosted"]');
     const glassCol = page.locator('[data-foundation-column="glass"]');
-    await expect(frostedCol).toBeVisible();
+    await frostedCol.waitFor({ state: 'visible' });
 
     // Solid stays fully opaque and never samples the backdrop on any role.
     for (const role of [
@@ -519,13 +520,11 @@ for (const theme of themes) {
     ]) {
       await expect(plate).not.toHaveCSS('box-shadow', /inset/);
     }
-    const panelAlpha = await frostedPanel.evaluate((element) => {
-      const context = new OffscreenCanvas(1, 1).getContext('2d');
-      if (!context) throw new Error('2D canvas unavailable');
-      context.fillStyle = getComputedStyle(element).backgroundColor;
-      context.fillRect(0, 0, 1, 1);
-      return (context.getImageData(0, 0, 1, 1).data[3] ?? 0) / 255;
-    });
+    const panelFill = await frostedPanel.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    );
+    const [pixel] = await colorPixels(page, [panelFill]);
+    const panelAlpha = (pixel?.[3] ?? 0) / 255;
     expect(panelAlpha).toBeGreaterThan(0.5);
     expect(panelAlpha).toBeLessThan(0.65);
 
@@ -565,9 +564,9 @@ for (const theme of themes) {
   });
 }
 
-test('same-material nesting avoids Frosted double-blur, steps Solid panels, and isolates all 9 mixed pairs', {
-  tag: '@chromium-materials',
-}, async ({ page }) => {
+test('same-material nesting avoids Frosted double-blur, steps Solid panels, and isolates all 9 mixed pairs', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/frame?theme=light&lang=en#materials', {
     waitUntil: 'domcontentloaded',
@@ -616,15 +615,18 @@ test('same-material nesting avoids Frosted double-blur, steps Solid panels, and 
     }
   }
 
-  // Clipped scroll container stays stable on scroll across all three materials.
+  // Changing material must not shrink the rows inside the scrollport.
+  const rowHeights = new Set<number>();
   for (const material of materials) {
     const scroller = page.locator(`[data-scroll-stage="${material}"]`);
-    const moved = await scroller.evaluate((el) => {
+    const [offset, ...heights] = await scroller.evaluate((el) => {
       el.scrollTop = 64;
-      return el.scrollTop;
+      return [el.scrollTop, ...Array.from(el.children, (row) => row.clientHeight)];
     });
-    expect(moved).toBeGreaterThan(0);
+    expect(offset).toBeGreaterThan(0);
+    for (const height of heights) rowHeights.add(height);
   }
+  expect(rowHeights.size).toBe(1);
 });
 
 test('automatic Glass roles match explicit subtle controls and restore top-layer WebGL optics', {

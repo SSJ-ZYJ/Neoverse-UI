@@ -24,13 +24,14 @@ watchPostEffect((onCleanup) => {
   const nav = navRef.value;
   const indicator = indicatorRef.value;
   const sidebar = sidebarRef.value;
-  if (props.navigationIndicator && sidebar && nav && indicator) {
+  if (sidebar && nav) {
     onCleanup(
       attachSelectionPlate(nav, indicator, '.ui-navigation-item--active', {
         draggable: true,
         focusOnRelease: focusElement,
         groupSelector: '[data-neoverse-selection-group]',
         layoutOwner: sidebar,
+        revealSelected: true,
       }),
     );
   }

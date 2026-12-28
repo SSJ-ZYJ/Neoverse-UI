@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261226-2F4A29F4",
+  "kind": "enhancement",
+  "target": "UiDock",
+  "summary": "公开 inline Dock 在各缩放档位下的外壳占位高度",
+  "expected": "提供 SSR 首帧可直接使用的公开 CSS 尺寸契约，供 Dock 外部容器获取标准 inline 外壳在 md/lg 档的占位高度，不要求消费端复制 ControlSurface 内部盒模型。固定定位、断点、安全区和页脚间距仍由页面决定，不给 stacked 布局强制固定高度。",
+  "acceptanceCriteria": [
+    "Neoverse 可用公开值替换 --dock-height 的手算公式，无需访问子节点或在水合后测量才能留白。",
+    "在 16px 与放大根字号下验证标准 inline Dock 的 md/lg、普通及 compact、带尾部语言控件时，公开占位值与外壳实测高度在浏览器取整误差内一致；说明适用的边框和表面条件。",
+    "不改变现有导航几何、指示器及 stacked 换行增高行为。"
+  ],
+  "impact": "low",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "framework": "vue",
+      "location": "app/assets/css/tokens.css",
+      "scenario": "第 116 行 --dock-height 用分组高度、两侧内边距和两道细边框拼出高度，供 app.vue 的底栏网格及页面和骨架的底部留白使用。BottomDock.vue 指定 scale=\"md\"，该公式未计入 Dock 的 zoom。现有 dockCssVariables 仅有缩放因子与 stacked 项最小高度，没有 inline 外壳占位值。"
+    }
+  ],
+  "createdAt": "2026-12-26T11:26:21.115Z",
+  "updatedAt": "2026-12-26T11:39:41.899Z",
+  "resolution": "packages/tokens 提供 --neoverse-dock-inline-height-md/lg 与对应名称映射，适用条件见 docs/architecture/consumer-sizing.md。tests/e2e/motion/layout-size.spec.ts 验证 16/20px 根字号、两档尺寸、三种材质和标准/紧凑语言托盘；stacked 测试通过。Neoverse 隔离 file: 副本 app/assets/css/tokens.css 直接引用 md，1280 与 390px 下预留 50.391px、实测 50.375px，正式 registry 项目待升级。"
+}

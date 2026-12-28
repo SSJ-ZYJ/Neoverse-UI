@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261227-2371AC9E",
+  "kind": "enhancement",
+  "target": "UiScrollbar",
+  "summary": "对话框锁定文档滚动期间，文档滚动条不应悬在遮罩之上或拖动背景",
+  "expected": "由共享组件协调文档滚动条与模态滚动锁。锁定期间文档滚动条不覆盖遮罩、不接收拖动，也不改变背景位置；弹窗内的独立滚动区正常可用。",
+  "acceptanceCriteria": [
+    "在可滚动长页显示滚动条后立即打开 UiDialog，桌面与窄屏均不再显示或命中背景滚动条；拖动尚未结束时打开也不能继续滚动背景。",
+    "连续打开两层对话框，关闭一层后仍保持锁定。最后一层关闭或卸载后正常恢复位置、拖动和自动隐藏，不改变原生滚动条隐藏配置。",
+    "移除通行证弹窗的专用隐藏规则后验证，活动页在窄屏常态下是否显示滚动条仍由门户决定。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/activity/activity-pass.css",
+      "framework": "vue",
+      "scenario": "门户在 app/layouts/default.vue 将 UiScrollbar 传送至 body，窄屏打开通行证对话框时用 body:has(.activity-pass-dialog[open]) > .xca-document-scrollbar 单独隐藏滚动条。共享 UiDialog 使用 dialog.show() 及文档内遮罩，dialog.css 对根节点设置 overflow: hidden。scrollbar.css 采用 toast 层级 50，高于 modal 的 40；UiScrollbar.vue 和 React scrollbar.tsx 仍按内容高度与可见状态开启命中并在拖动中调用 window.scrollTo。此前的 SSR 和尺寸刷新需求未涉及模态锁定。"
+    }
+  ],
+  "createdAt": "2026-12-27T08:30:10.341Z",
+  "updatedAt": "2026-12-27T08:41:41.998Z",
+  "resolution": "共享滚动锁同步隐藏文档轨道，Vue/React 中止指针捕获并在最后一层关闭或卸载后重新测量，保留 hideNative。证据：packages/overlay-runtime/src/scrollbar/scrollbar-layout.ts、packages/tailwind/src/components/overlays/overlay.css、packages/vue/src/tests/display/scrollbar.test.ts、tests/e2e/components/scroll-area.spec.ts。Chromium 桌面和触屏、Firefox、WebKit 共 8 项拖动与嵌套弹窗回归通过，原复现拖动后背景位置保持 163px。XCA-Portal 隔离生产构建使用本地包，在 app/components/activity/activity-pass.css 移除通行证专用规则，保留 activity.css 窄屏策略；app/layouts/default.vue 与 ActivityPassButton.vue 在 390px 和 1440px 下验证锁定、卸载恢复及自动隐藏，门户活动相关 6 项通过。未改动门户工作区或发布依赖。"
+}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { startViewTransition } from '@neoverse-ui/motion';
+import { type PageTransitionOrigin, startViewTransition } from '@neoverse-ui/motion';
 import { isMaterial, layoutBreakpoints } from '@neoverse-ui/tokens';
 import { UiDrawer } from '@neoverse-ui/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
@@ -121,10 +121,10 @@ const showcaseSurface = ref<ShowcaseSurface>(
 );
 document.documentElement.lang = locale.value === 'zh' ? 'zh-CN' : 'en';
 
-function setTheme(value: string, origin?: Element): void {
+function setTheme(value: string, origin?: PageTransitionOrigin): void {
   if (!isThemeMode(value)) return;
   theme.value = value;
-  applyThemeMode(value, true, origin);
+  applyThemeMode(value, true, origin, fadeTheme);
   persistThemeMode(value);
 }
 
@@ -342,7 +342,7 @@ onBeforeUnmount(() => {
       :open-panel="openPanel"
       :show-inspector="canvas !== 'docs'"
       :show-fps="showFps"
-      @theme="(value, origin) => setTheme(value, fadeTheme ? undefined : origin)"
+      @theme="setTheme"
       @material="setMaterial"
       @locale="setLocale"
       @panel="showPanel"
@@ -353,19 +353,22 @@ onBeforeUnmount(() => {
       :open="persistent || openPanel === 'explorer'"
       :modal="!persistent"
       side="left"
-      class="playground-shell__panel playground-shell__explorer ui-scroll-top"
+      class="playground-shell__panel playground-shell__explorer ui-surface-floating"
+      data-neoverse-surface-overflow="visible"
       aria-labelledby="explorer-title"
       :role="persistent ? 'complementary' : undefined"
       @update:open="(open) => !open && openPanel === 'explorer' && closePanel()"
     >
-      <LabExplorer
-        :locale="locale"
-        :persistent="persistent"
-        :route="route"
-        :home-href="hrefFor(null)"
-        @close="closePanel()"
-        @navigate="navigateLink"
-      />
+      <div class="ui-scroll-top">
+        <LabExplorer
+          :locale="locale"
+          :persistent="persistent"
+          :route="route"
+          :home-href="hrefFor(null)"
+          @close="closePanel()"
+          @navigate="navigateLink"
+        />
+      </div>
     </UiDrawer>
     <main
       ref="workspace"
@@ -404,7 +407,8 @@ onBeforeUnmount(() => {
     <UiDrawer
       v-if="canvas !== 'docs'"
       id="design-lab-inspector"
-      class="playground-shell__panel playground-shell__inspector ui-scroll-top"
+      class="playground-shell__panel playground-shell__inspector ui-surface-floating"
+      data-neoverse-surface-overflow="visible"
       :open="persistent || openPanel === 'inspector'"
       :modal="!persistent"
       side="right"
@@ -413,16 +417,18 @@ onBeforeUnmount(() => {
       :role="persistent ? 'complementary' : undefined"
       @update:open="(open) => !open && openPanel === 'inspector' && closePanel()"
     >
-      <LabInspector
-        :locale="locale"
-        :material="material"
-        :persistent="persistent"
-        :family="family"
-        :specimen="specimen"
-        :session="session"
-        @close="closePanel()"
-        @edit-preview="editPreview"
-      />
+      <div class="ui-scroll-top">
+        <LabInspector
+          :locale="locale"
+          :material="material"
+          :persistent="persistent"
+          :family="family"
+          :specimen="specimen"
+          :session="session"
+          @close="closePanel()"
+          @edit-preview="editPreview"
+        />
+      </div>
     </UiDrawer>
   </div>
 </template>

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { expectNoPageOverflow } from '../../support/e2e';
+import { canHover, expectNoPageOverflow } from '../../support/e2e';
+import { expectGlassRim } from '../../support/material';
 import { chooseOption, showInspector } from '../../support/playground';
 
 test('Divider captions glide left and right as alignment changes', async ({ page }, testInfo) => {
@@ -145,6 +146,21 @@ test.describe('playground stage', () => {
     await expect(workspace).toHaveAttribute('data-stage-background', 'canvas');
   });
 
+  test('the docs skeleton keeps the saved optical background before mount', async ({ page }) => {
+    await page.goto('/?lang=en&fps=0#foundation-prose');
+    const workspace = page.locator('[data-design-lab-workspace]');
+    await page.getByRole('radio', { name: 'Optical' }).click();
+    await expect(workspace).toHaveAttribute('data-stage-background', 'optical');
+    const background = await workspace.evaluate((node) => getComputedStyle(node).backgroundImage);
+    expect(background).not.toBe('none');
+    await page.route(/\/(?:assets\/playground\.js|src\/main\.ts)(?:\?.*)?$/, (route) =>
+      route.abort(),
+    );
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const startup = page.locator('[data-playground-startup] .playground-shell__workspace');
+    await expect(startup).toHaveCSS('background-image', background);
+  });
+
   test('the stage move handle moves the specimen and Home recenters it', async ({ page }) => {
     // The entrance animation offsets the content for its first frames; reduced
     // motion keeps the measured centre stable for the recenter assertion.
@@ -230,8 +246,8 @@ test.describe('playground stage', () => {
 
   test('magnified action controls keep their hover feedback on the same outline', async ({
     page,
-  }, testInfo) => {
-    test.skip(testInfo.project.use.hasTouch === true, 'Hover requires a hover-capable pointer');
+  }) => {
+    test.skip(!(await canHover(page)), 'Hover requires a hover-capable pointer.');
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
     for (const [id, role] of [
@@ -390,10 +406,15 @@ test('Slider matches the selected segment and keeps Progress geometry across the
       await expect(rail).toBeVisible();
       const geometry = await rail.evaluate((element) => {
         const track = getComputedStyle(element, '::before');
-        const fill = getComputedStyle(element.firstElementChild!);
+        const bar = element.querySelector('.ui-slider__fill');
+        if (!bar) throw new Error('Missing Slider fill');
+        const fill = getComputedStyle(bar);
         return {
           height: getComputedStyle(element).height,
           background: track.backgroundColor,
+          shadow: track.boxShadow,
+          filter: track.backdropFilter,
+          rim: getComputedStyle(element, '::after').maskComposite,
           fill: fill.backgroundColor,
           sheen: fill.backgroundImage,
         };
@@ -406,7 +427,11 @@ test('Slider matches the selected segment and keeps Progress geometry across the
       expect(Number.parseFloat(geometry.height)).toBeGreaterThan(6);
       if (material === 'glass') {
         await expect(segmented).toHaveCSS('background-color', geometry.background);
+        expect(geometry.shadow).toBe('none');
+        expect(geometry.filter).toContain('blur(12px)');
+        await expectGlassRim(rail);
       } else {
+        expect(geometry.rim).not.toMatch(/^subtract\b/);
         expect(geometry.sheen).toBe('none');
       }
       await expect(tick).toBeVisible();
@@ -435,11 +460,13 @@ test('Slider matches the selected segment and keeps Progress geometry across the
           color: style.getPropertyValue('--ui-slider-thumb-color').trim(),
           background: style.getPropertyValue('--neoverse-slider-thumb-background').trim(),
           shadow: style.getPropertyValue('--neoverse-slider-thumb-shadow').trim(),
+          border: style.getPropertyValue('--neoverse-slider-thumb-border-color').trim(),
           defaultShadow: style.getPropertyValue('--neoverse-shadow-xs').trim(),
         };
       });
       expect(thumbPaint.color).toBe(thumbPaint.background);
       expect(thumbPaint.shadow).toBe(thumbPaint.defaultShadow);
+      expect(thumbPaint.border === 'transparent').toBe(material === 'glass');
       await input.focus();
       await input.press('ArrowRight');
       await expect(input).toBeFocused();
@@ -451,8 +478,15 @@ test('Slider matches the selected segment and keeps Progress geometry across the
       expect(await progressTrack.evaluate((element) => getComputedStyle(element).height)).toBe(
         geometry.height,
       );
-      if (material !== 'glass')
+      if (material === 'glass') {
+        await expectGlassRim(progressTrack);
+        await expect(progressTrack).toHaveCSS('box-shadow', 'none');
+        await expect(progressTrack).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+      } else {
+        const rim = await progressTrack.evaluate((el) => getComputedStyle(el, '::after').maskImage);
+        expect(rim).toBe('none');
         await expect(progress.locator('.ui-progress__fill')).toHaveCSS('background-image', 'none');
+      }
     }
   }
 });

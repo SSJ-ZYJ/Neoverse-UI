@@ -2,35 +2,76 @@
 
 [Chinese](README.zh-CN.md)
 
-Vue 3 components for the Neoverse UI design system, with Aurora Glass as the shared glass material. Light, Standard, and Immersive are its tiers, not separate styles. Use the [Tokens `glassMaterial` metadata](../tokens/README.md#aurora-glass) for localized display labels; `glass-*` surface identifiers remain stable. See [material standards](../../docs/architecture/material-standards.md).
+## Install in a Vue application
+
+Use Vue `>=3.5 <4`. Fields and choice controls use Vue 3.5's [`useId`](https://blog.vuejs.org/posts/vue-3-5#useid) to keep IDs stable across server rendering and hydration.
 
 ```sh
 bun add @neoverse-ui/vue
 ```
 
+Import the compiled stylesheet once in `src/main.ts`:
+
 ```ts
-import { UiButton, UiCard, UiDisclosure, UiDock, UiNotice, UiTable, UiTooltipSurface } from '@neoverse-ui/vue';
+import '@neoverse-ui/vue/index.css';
 ```
 
-Consumers without their own Tailwind build can import the packaged design-system styles. This entry forwards to the compiled shared consumer bundle, including Tokens, Motion, Material, component selectors, and the utilities required by the adapters:
+Import components by name in each `.vue` file. No global registration is required.
 
-```css
-@import '@neoverse-ui/vue/index.css';
+```vue
+<script setup lang="ts">
+import { UiCard } from '@neoverse-ui/vue';
+</script>
+
+<template>
+  <UiCard>Project settings</UiCard>
+</template>
 ```
 
-`UiDock` is a public floating-navigation shell built on the shared `UiControlSurface` contract. Consumers provide their own `UiNavigationItem` children, route state, icons, and optional `trailing` controls; the Dock owns chrome, scale, compact layout, divider geometry, and shared navigation-indicator behavior. `shape` is `rounded` (default) or `pill`, matching the shell, navigation items and moving selection; use `UiSidebar` for vertical navigation. `UiNavigationItem` also exposes a `suffix` slot inside its label for secondary text that must share the primary text baseline, and forwards a `decoration` slot alongside its built-in selection indicator.
+The stylesheet includes shared variables, motion, material styles and component utilities. If you compile your own [Tailwind CSS 4 theme](../tailwind/README.md#tailwind-css-4), omit `index.css`.
 
-Vue `>=3.5 <4` is required as a peer dependency. Field and choice-control IDs use the [SSR-stable `useId` API introduced in Vue 3.5](https://blog.vuejs.org/posts/vue-3-5#useid). The shared Tailwind, Motion, Tokens, and Overlay Runtime layers are installed through the package dependency graph.
+[Interactive form example](../../README.md#vue) · [Theme and material](../../README.md#theme-and-material) · [Localized Glass tier names](../tokens/README.md#aurora-glass)
+
+### Nuxt
+
+For Nuxt 4.7 with Vite 8.4, load the stylesheet through `nuxt.config.ts` instead of `main.ts`:
+
+```ts
+import { neoverseUi } from '@neoverse-ui/vue/vite';
+
+export default defineNuxtConfig({
+  css: ['@neoverse-ui/vue/index.css'],
+  vite: { plugins: [neoverseUi()] },
+});
+```
+
+The plugin migrates the deprecated `css.devSourcemap` setting. Explicit `dev.sourcemap` choices win. Node loads the ESM packages directly; no UI transpilation, prebundle exclusion or Autoprefixer opt-out is required.
+
+## Dock
+
+Supply `UiNavigationItem` children, route state, icons and optional `trailing` controls. `UiDock` keeps its shell, links and moving selection in the same `shape`: `rounded` (default) or `pill`. Use `UiSidebar` for vertical navigation.
+
+The `suffix` slot in `UiNavigationItem` aligns secondary text with the label. The `decoration` slot renders alongside the selection indicator.
+
+For bottom navigation, set `layout="stacked"` on `UiDock` and pass the icon through the `UiNavigationItem` `icon` slot. Each link shows its icon above the label. Set the Dock width to fill a container or let it grow with the number of links. The default `inline` layout keeps the icon beside the label.
+
+Use `const { selected, navigate } = useDockSelection(activeRoute)` with a ref or getter. Bind `selected` to item state and call `navigate(id, () => router.push(path))` for ordinary clicks. Only the latest request can clear pending feedback. Bind `:width-motion-key="locale"` on `UiDock` for inline label changes.
+
+## Document scrolling
+
+For a client-only `UiScrollbar`, inline `scrollbarCriticalCss` in the server head only when native rails are always hidden. Navigation and content growth refresh the rail without a route key.
 
 ## Public components
 
-`UiButton`, `UiIconButton`, `UiAction`, `UiBreadcrumb`, `UiNavigationItem`, `UiSegmentedControl`, `UiTableOfContents`, `UiSidebar`, `UiControlSurface`, `UiDock`, `UiSurface`, `UiCard`, `UiProse`, `UiCodeBlock`, `UiInput`, `UiSearchBox`, `UiTextarea`, `UiSelect`, `UiCheckbox`, `UiRadioGroup`, `UiSwitch`, `UiField`, `UiNumberInput`, `UiSlider`, `UiInputGroup`, `UiOTPInput`, `UiCombobox`, `UiMultiSelect`, `UiDatePicker`, `UiFileUpload`, `UiPopover`, `UiDialog`, `UiDrawer`, `UiToast`, `UiDropdownMenu`, `UiContextMenu`, `UiHoverCard`, `UiImagePreview`, `UiCommand`, `UiTable`, `UiDisclosure`, `UiTabs`, `UiAvatar`, `UiPagination`, `UiEmptyState`, `UiBadge`, `UiStatusIndicator`, `UiNotice`, `UiTooltipSurface`, `UiSkeleton`, `UiProgress`, `UiSpinner`, `UiTag`, `UiDivider`, `UiDataTable`, `UiTree`, `UiCarousel`, `UiScrollbar`, `UiScrollArea`, `UiPresence`, `UiReveal`, `UiStagger`, `UiCollapse`, `UiGrid`, `UiGridItem`, `UiSplitPane`, `UiStack`, `UiContainer`, `UiAppShell`, `UiTerminalSurface`, `UiTerminalLine`, `UiTerminalTranscript`, `UiTerminalPrompt`, `UiTerminalEcho`, `UiStatCard`, `UiTimeline` and `UiStepFlow` are exported from the package root.
+Import any component in the [component list](../../docs/architecture/README.md#vue-components) from `@neoverse-ui/vue`. See the [task guide](../../README.md#components) to choose one.
+
+`UiTimePicker` binds a 24-hour time string with `v-model`. See [time entry](../../docs/architecture/form-control-contract.md#time-entry).
 
 `UiSearchBox` binds the query with `v-model` and accepts filter controls through `#filters`. See [search composition](../../docs/architecture/form-control-contract.md#search-composition).
 
 Vue and React share the CSS-first layout primitives `UiGrid`, `UiGridItem`, `UiStack`, `UiContainer`, `UiSplitPane` and `UiAppShell`, plus the declarative motion wrappers `UiReveal`, `UiStagger` and `UiCollapse`. Both adapters also export `useScopedLayoutReflow`, `useSharedElementTransition` (with `sharedElementAttrs`) and `useLayoutWidthMotion`; see [architecture](../../docs/architecture/README.md#responsive-layout-primitives) and [Motion](../motion/README.md).
 
-`UiTooltipSurface` shows its material and content immediately. See [tooltip surface](../../docs/architecture/overlay-contract.md#tooltip-surface) for accessibility and optional motion composition.
+`useAnchoredTooltip()` binds `triggerProps` to the trigger and `tooltipProps` to a `UiTooltipSurface` shown while `activeTrigger` is set. See [tooltip surface](../../docs/architecture/overlay-contract.md#tooltip-surface) for placement and accessibility.
 
 `UiBadge` sizes `sm` / `md` / `lg` share `--neoverse-badge-font-family` and `--neoverse-badge-font-weight`. Their font sizes follow the shared label scale (13 / 14 / 16px at a 16px root); size-specific line heights and padding retain the existing geometry.
 
@@ -41,6 +82,8 @@ Terminal composition (Aurora Glass window, titlebar presets, commandline environ
 ## Segmented selection
 
 `UiSegmentedControl` uses `options` with `value`, `label`, optional `disabled` and `ariaLabel`. Bind `v-model`, or use `defaultValue` for internal state. ArrowLeft/ArrowRight wrap through enabled choices; Home/End select the endpoints. `shape` is one geometry contract: `pill` keeps the well, options and slider pill; `rounded` keeps a rounded-rectangle well and derives the options and slider concentrically. Never pair a rounded well with pill options/slider, a pill well with rounded options, or override only one layer's radius. A host trailing tray that carries the segmented control adopts the same shape.
+
+Set `variant="icon-label"` to show an option's icon beside its text when space permits. `@option-select` receives the selected value and its button for pointer, keyboard and drag selections. Use the button as a theme reveal origin; `v-model` still receives just the value.
 
 ## Metrics, milestones, and steps
 
@@ -70,6 +113,9 @@ const steps: readonly StepFlowItem[] = [
 ```
 
 - `UiStatCard` uses `UiSurface` (`surface="auto"` by default) and a native definition list. `value` is a string or number, including zero. `unit`, `trend`, and `footnote` are optional text; `label`, `value`, `trend`, and `footnote` named slots customize content. Trend meaning, formatting, and localization belong to the consumer. `.ui-stat-grid` fits two to four cards within the available width and stacks on narrow containers.
+- `UiDistribution`: supply `label` and `items` with a unique `id`, a `label`, a nonnegative `value` and an optional `tone` per item. A ring shows the total, or an empty track when all values are zero. For overlapping categories, use `variant="bars"` to compare against the largest value without adding the counts.
+- `UiProfileCard`: supply `name` and optional `src`, `subtitle`, `description` and `tone`. Use the `#status` and `#actions` slots for status and independent controls. Choose `row` (default), `column` or `responsive` for `layout`; the last switches to a column when the `nv-layout` container reaches `lg`. Wrap an avatar in `ui-profile-avatar` with the same `data-tone` for a standalone preview.
+- `UiDetailList`: pass a `div` with a `dt` and a `dd` for each pair. Use `align="center"` for rows with controls or `variant="grid"` for automatic columns. Set `inset` for a recessed background. Add `ui-section-title` to a heading with a leading SVG, optionally with `ui-section-title--success` or `ui-section-title--neutral`.
 - `UiTimeline` is a vertical ordered list; items require a stable unique `id` and `title`, with optional `description`, `time`, and machine-readable `dateTime`. The `#item="{ item, index }"` slot replaces the body without replacing the list or decorative axis. No horizontal variant is exported.
 - `UiStepFlow` is a static ordered list, not a stepper controller. Items require a stable unique `id` and `title`, with optional `description`, `status` (`pending`, `current`, `complete`), and localized `statusLabel`. The consumer owns progression and should mark at most one item current. Current items expose `aria-current="step"`; status shapes are distinct and use `statusLabel` as their accessible name when supplied. `#item="{ item, index }"` and `#status="{ item, index }"` customize the body and localized state. Containers below 48rem use vertical steps; wider containers use an equal-width horizontal layout.
 - String props are rendered as text, never HTML. All three components reuse existing theme/typography Tokens and introduce no motion. They are Consumer Driven components with matching Vue and React adapters and release visual coverage; see the [component matrix](../../docs/architecture/component-contract-matrix.md).
@@ -126,6 +172,8 @@ import { UiPresence, presence, staggerStyle } from '@neoverse-ui/vue';
 ```
 
 `UiPresence` retains its children through the shared exit animation, then unmounts, with a token-based timeout fallback. `presence(variant, origin?)` binds the shared preset attributes to native Vue transitions; `staggerStyle(index, options?)` sets entry delays for `TransitionGroup name="nv"` children. Presets, timing, and reduced-motion behavior belong to `@neoverse-ui/motion`.
+
+Leaving branches become inert. Set `failsafeMs` on `UiPresence` to bound the exit wait. Use `contentReveal` or `presence('fade', undefined, { contentReveal: true })` to fade only foreground nodes marked `data-neoverse-content-reveal`. `UiEmptyState` marks its content; mark the foreground inside a card yourself.
 
 ## Layout width motion
 

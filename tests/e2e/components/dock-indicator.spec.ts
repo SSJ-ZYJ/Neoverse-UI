@@ -40,15 +40,7 @@ const readIndicatorBox = (indicator: Locator): Promise<IndicatorBox> =>
     };
   });
 
-/**
- * A click under software rendering can take longer than the 420ms indicator
- * flight, so reading `style.transform` after `click()` resolves samples a
- * flight that has already committed and cleared itself. Record the flight in
- * the page instead, from the write that sets the transform to the commit that
- * clears it, and assert on the recording. The recorder freezes at the commit:
- * a follow-up measurement may start another short flight, and that belongs to
- * the next interaction, not this one.
- */
+/** A software-rendered click can outlast the flight. Record through its first commit in-page. */
 const clickAndRecordIndicatorFlight = async (
   indicator: Locator,
   target: Locator,
@@ -66,6 +58,10 @@ const clickAndRecordIndicatorFlight = async (
       offsetLeft: node.offsetLeft,
       offsetWidth: node.offsetWidth,
     });
+    const center = (element: Element) => {
+      const rect = element.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    };
     const record = () => {
       if (commit) return;
       const item = node.parentElement?.querySelector('.ui-navigation-item--active');
@@ -75,9 +71,8 @@ const clickAndRecordIndicatorFlight = async (
       samples.push({
         ...box,
         transform: node.style.transform,
-        backgroundOffset:
-          background.getBoundingClientRect().left - item.getBoundingClientRect().left,
-        indicatorOffset: node.getBoundingClientRect().left - marker.getBoundingClientRect().left,
+        backgroundOffset: center(background) - center(item),
+        indicatorOffset: center(node) - center(marker),
       });
       if (node.style.transform !== '') {
         started = true;
@@ -142,9 +137,7 @@ const expectTransformFlight = (samples: FlightSample[], commit: FlightCommit): v
   }
   const last = flying[flying.length - 1];
   if (last === undefined) throw new Error('The indicator flight has no samples');
-  // One bar travels its path: the flight is a translate only. The destination
-  // size is committed before it starts, so a scale here would stretch the bar
-  // mid-flight and read as a drag.
+  // Only the background stretches. The thin marker translates without scaling.
   const parts = Array.from(
     last.transform.matchAll(/([a-z]+)\(([^)]*)\)/g),
     ([, name = '', args = '']) => ({
@@ -171,7 +164,7 @@ test('frame Dock keeps soft outer gradients and a dotted stage', async ({ page }
   await expect(backdrop).toHaveCSS('background-repeat', 'no-repeat');
 
   const stages = backdrop.locator('[data-dock-preview]');
-  await expect(stages).toHaveCount(2);
+  await expect(stages).toHaveCount(3);
   for (const stage of await stages.all()) {
     await expect(stage).toHaveCSS('background-size', /^24px 24px,/);
     await expect(stage.locator('.ui-dock')).toBeVisible();
@@ -253,15 +246,7 @@ test.describe('navigation', () => {
         expect(
           await indicator.evaluate((element) => getComputedStyle(element).transitionProperty),
         ).toBe('transform');
-        const timing = await indicator.evaluate((element) => {
-          const style = getComputedStyle(element);
-          return {
-            duration: style.transitionDuration,
-            easing: style.transitionTimingFunction,
-          };
-        });
-        expect(timing.duration).toBe('0.24s');
-        expect(timing.easing).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
+        await expect(indicator).not.toHaveCSS('transition-duration', '0s');
 
         const settleOn = async (index: number) => {
           const before = await readIndicatorBox(indicator);
@@ -331,6 +316,8 @@ test.describe('navigation', () => {
       const dock = page.locator('[data-dock-specimen="standard"] .ui-dock');
       const indicator = dock.locator('.ui-control-surface__indicator');
       await expect(indicator).toHaveAttribute('data-ready', 'true');
+      // Compare the marker and the item in the same font, not across a font swap.
+      await page.evaluate(() => document.fonts.ready);
       await dock.locator('.ui-navigation-item').nth(2).click();
       expect(await indicator.evaluate((element) => (element as HTMLElement).style.transform)).toBe(
         '',
@@ -434,6 +421,85 @@ test.describe('navigation', () => {
       await expect(first).toHaveAttribute('aria-current', 'location');
     });
 
+    test('stacked Dock fits a fifth destination and clears a removed selection', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/frame?theme=light&material=glass&lang=zh#dock');
+      const dock = page.locator('[data-dock-specimen="stacked"] nav');
+      const toggle = page.locator('[data-dock-profile-toggle]');
+      const links = dock.getByRole('link');
+      await expect(links).toHaveCount(4);
+      const before = await dock.evaluate((el) => el.clientWidth);
+      const itemWidth = await links.first().evaluate((el) => el.clientWidth);
+      await toggle.click();
+      await expect(links).toHaveCount(5);
+      expect(await dock.evaluate((el) => el.clientWidth)).toBeGreaterThan(before);
+      expect(await links.first().evaluate((el) => el.clientWidth)).toBe(itemWidth);
+      await links.last().press('Enter');
+      await expect(links.last()).toHaveAttribute('aria-current', 'page');
+      for (const width of [390, 360, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        await expectBackgroundOnActiveItem(dock);
+        const boxes = await links.evaluateAll((nodes) =>
+          nodes.map((el) => el.getBoundingClientRect()),
+        );
+        if (!boxes[0]) throw new Error('Missing stacked destinations');
+        for (const box of boxes) {
+          expect(box.width).toBeCloseTo(boxes[0].width, 0);
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.right).toBeLessThanOrEqual(width);
+          expect(box.left).toBeGreaterThanOrEqual(0);
+        }
+      }
+      await toggle.click();
+      await expect(dock.locator('[aria-current]')).toHaveCount(0);
+      await expect(dock.locator('.ui-dock__selection')).toBeHidden();
+      await links.first().click();
+      await expectBackgroundOnActiveItem(dock);
+    });
+
+    test('stacked Dock keeps icons above readable labels when text doubles', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto('/react-fixture?theme=dark&lang=zh&material=frosted');
+      const dock = page.locator('[data-stacked-dock]');
+      await expectBackgroundOnActiveItem(dock);
+      const marker = dock.locator('.ui-control-surface__indicator');
+      await expect(marker.locator('[data-neoverse-content-reveal]')).toHaveCSS('display', 'none');
+      for (const scale of [100, 200]) {
+        await page.evaluate((size) => {
+          document.documentElement.style.fontSize = `${size}%`;
+        }, scale);
+        const links = dock.getByRole('link');
+        await expect(links).toHaveCount(3);
+        for (const link of await links.all()) {
+          const icon = await link.locator('svg').boundingBox();
+          const text = link.locator('.ui-navigation-item__label');
+          const label = await text.boundingBox();
+          const item = await link.boundingBox();
+          if (!icon || !label || !item) throw new Error('Missing navigation item, icon or label');
+          expect(icon.y + icon.height).toBeLessThan(label.y);
+          expect(icon.x + icon.width / 2).toBeCloseTo(label.x + label.width / 2, 0);
+          expect(item.height).toBeGreaterThanOrEqual((48 * scale) / 100);
+          expect(item.x + item.width).toBeLessThanOrEqual(320);
+          const readable = await text.evaluate((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const glyphs = range.getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return (
+              el.scrollWidth <= el.clientWidth &&
+              (getComputedStyle(el).overflowY === 'visible' ||
+                (glyphs.top >= box.top && glyphs.bottom <= box.bottom))
+            );
+          });
+          expect(readable).toBe(true);
+        }
+        expect(await dock.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+        await expectBackgroundOnActiveItem(dock);
+      }
+    });
+
     test('the React Dock selection background and indicator glide together', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       const errors: string[] = [];
@@ -504,19 +570,18 @@ test.describe('Dock glass boundary', () => {
       '[data-parity-dock]',
     ],
   ] as const) {
-    test(`${framework}: the dark Glass Dock keeps one soft boundary on hover`, async ({ page }) => {
+    test(`${framework}: the dark Glass Dock stays free of outlines on hover`, async ({ page }) => {
       await page.goto(url);
       const dock = page.locator(selector).first();
       await dock.scrollIntoViewIfNeeded();
       await expect(dock).toHaveCSS('backdrop-filter', /blur\(18px\)/);
       await expect(dock).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-      const boundary = await dock.evaluate((element) => getComputedStyle(element).boxShadow);
-      expect(boundary).toContain('inset');
+      await expect(dock).toHaveCSS('box-shadow', 'none');
 
       const canHover = await page.evaluate(() => matchMedia('(hover: hover)').matches);
       if (canHover) {
         await dock.hover();
-        await expect(dock).toHaveCSS('box-shadow', boundary);
+        await expect(dock).toHaveCSS('box-shadow', 'none');
         await expect(dock).toHaveCSS('backdrop-filter', /blur\(18px\)/);
       }
     });

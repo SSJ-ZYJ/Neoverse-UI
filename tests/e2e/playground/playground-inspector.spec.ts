@@ -302,7 +302,10 @@ test.describe('playground', () => {
     const disabled = tablist.getByRole('tab', { name: 'Disabled' });
     const panel = live.getByRole('tabpanel');
     await expect(disabled).toBeDisabled();
+    await expect(live).toBeFocused();
+    await page.evaluate(() => document.fonts.ready);
     await overview.focus();
+    const trackBox = await tablist.boundingBox();
     for (const [key, selected, heading] of [
       ['ArrowRight', activity, 'Recent activity'],
       ['ArrowLeft', overview, 'Member profile'],
@@ -314,20 +317,20 @@ test.describe('playground', () => {
       await expect(selected).toHaveAttribute('tabindex', '0');
       await expect(selected).toHaveAttribute('aria-selected', 'true');
       await expect(panel.getByRole('heading', { name: heading })).toBeVisible();
+      expect(await tablist.boundingBox()).toEqual(trackBox);
     }
     await expect(disabled).toHaveAttribute('aria-selected', 'false');
     await activity.click();
     await expect(panel).toHaveAccessibleName('Activity');
     const indicator = live.locator('.ui-tabs__indicator');
     const instance = await tablist.elementHandle();
-    const indicatorInstance = await indicator.elementHandle();
+    const marker = await indicator.elementHandle();
     await expect(indicator).toHaveAttribute('data-ready', 'true');
     const indicatorDistance = async (tab: Locator) => {
       const [plate, target] = await Promise.all([indicator.boundingBox(), tab.boundingBox()]);
       return plate && target ? Math.abs(plate.x - target.x) : Infinity;
     };
     await expect.poll(() => indicatorDistance(activity)).toBeLessThanOrEqual(1);
-
     const inspector = await showInspector(page, mobile);
     const editor = inspector.locator('[data-specimen-control="modelValue"]');
     const selected = editor.getByRole('combobox');
@@ -361,9 +364,7 @@ test.describe('playground', () => {
     await expect(selected).toHaveText('概览');
     await expect(panel).toHaveAccessibleName('概览');
     expect(await tablist.evaluate((node, before) => node === before, instance)).toBe(true);
-    expect(await indicator.evaluate((node, before) => node === before, indicatorInstance)).toBe(
-      true,
-    );
+    expect(await indicator.evaluate((node, before) => node === before, marker)).toBe(true);
 
     await chooseOption(inspector, 'modelValue', '动态');
     if (mobile) await page.keyboard.press('Escape');
@@ -621,33 +622,33 @@ test.describe('playground', () => {
     await expect(badge).toHaveClass(/ui-badge--neutral/);
   });
 
-  test('the Inspector and SegmentedControl share a selection and honor disabled options', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
-    await page.goto('/?lang=en#controls-segmented-control', { waitUntil: 'domcontentloaded' });
+  test('SegmentedControl stays put and follows the Inspector', async ({ page, hasTouch }) => {
+    await page.goto('/?lang=en#controls-segmented-control');
     const live = page.locator('#controls-segmented-control');
     const list = live.getByRole('radio', { name: 'List' });
     const grid = live.getByRole('radio', { name: 'Grid' });
     await expect(live.getByRole('radio', { name: 'Timeline' })).toBeDisabled();
+    await page.evaluate(() => document.fonts.ready);
+    const position = await list.boundingBox();
     await list.press('ArrowRight');
     await expect(grid).toBeChecked();
     await expect(grid).toBeFocused();
+    expect(await list.boundingBox()).toEqual(position);
 
-    const inspector = await showInspector(page, mobile);
+    const inspector = await showInspector(page, hasTouch);
     const selected = inspector.getByRole('combobox', { name: 'Selected option' });
     await expect(selected).toHaveText('Grid');
     await chooseOption(inspector, 'modelValue', 'List');
     const disabled = inspector.getByRole('switch', { name: 'Disabled' });
     await disabled.press('Space');
     await expect(selected).toBeDisabled();
-    if (mobile) await page.keyboard.press('Escape');
+    if (hasTouch) await page.keyboard.press('Escape');
     await expect(list).toBeChecked();
     await expect(grid).toBeDisabled();
 
-    await showInspector(page, mobile);
+    await showInspector(page, hasTouch);
     await inspector.getByRole('button', { name: 'Reset specimen' }).click();
-    if (mobile) await page.keyboard.press('Escape');
+    if (hasTouch) await page.keyboard.press('Escape');
     await expect(grid).toBeEnabled();
     await expect(list).toBeChecked();
   });

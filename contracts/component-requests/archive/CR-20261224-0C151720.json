@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261224-0C151720",
+  "kind": "enhancement",
+  "target": "attachLayoutSizeMotion",
+  "summary": "扩展布局尺寸动效的默认属性与排除规则，并补齐时间/交接工具",
+  "expected": "@neoverse-ui/motion 将组件实际使用的 data-* 属性（data-size、data-scale、data-density、data-compact、data-variant、data-surface、data-empty-state-variant、data-orientation）纳入 attachLayoutSizeMotion 默认 attributes；增加 exclude 选择器选项；导出 cssTimeToMilliseconds 与带 WeakMap 生命周期管理的 attachLayoutHandoff / cancelLayoutHandoff 封装。",
+  "acceptanceCriteria": [
+    "不传 attributes 即可覆盖当前 UI 组件全部尺寸变化属性，避免消费端维护 11 项属性清单",
+    "exclude 可排除加载骨架、开场层与 [data-size-motion-ignore] 子树",
+    "cssTimeToMilliseconds 兼容 CSS 优化器输出的 ms 与 s 单位；layout handoff 封装可取消并在完成后自动清理",
+    "消费端可移除 app/utils/layoutHandoff.ts、app/utils/homeIntroTiming.ts 及 app.vue 中的 SIZE_MOTION_TARGETS 与 attributes 配置"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "app/app.vue",
+      "framework": "vue",
+      "scenario": "应用外壳挂载 attachLayoutSizeMotion 并编排加载骨架交接时，必须重复声明库组件状态属性并自行封装时间解析与 handoff 生命周期"
+    }
+  ],
+  "createdAt": "2026-12-24T09:33:49.907Z",
+  "updatedAt": "2026-12-24T10:04:18.456Z",
+  "resolution": "Motion 扩展 attachLayoutSizeMotion 默认属性及 exclude，提供 attachLayoutHandoff、cancelLayoutHandoff 和 cssTimeToMilliseconds。layout-size、layout-handoff 单测与浏览器尺寸切换通过。Neoverse 隔离副本中 app.vue、HomeIntro 与 PulseSection 移除本地工具与属性清单，开场计时两项测试、Nuxt 类型检查和四路由切换通过。"
+}

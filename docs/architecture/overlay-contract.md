@@ -62,8 +62,10 @@ panels within their stacking context; it cannot promote them above a sibling of
 a lower ancestor context. This applies to every document-layer anchored panel.
 Keep overlay-bearing ancestors out of lower stacking contexts where possible.
 If a composition intentionally isolates its layers, keep the overlay-bearing
-host unclipped and order it above the siblings it must cover. Raising individual panel layer values does not resolve an ancestor
-conflict.
+host unclipped and order it above the siblings it must cover. For inline
+fallback panels, the host can use `:has(.ui-overlay-panel--fallback-open)`
+to raise only the containing section while its panel is open. The runtime
+does not reorder ancestor stacking contexts.
 
 HoverCard deliberately uses the document overlay layer in every browser. It
 teleports to the body and never calls `showPopover`, so a floating toolbar,
@@ -119,6 +121,17 @@ An animated native modal restores focus when it finishes closing. If the user
 presses Tab or Shift+Tab during its exit, it closes immediately so the same
 keystroke continues through the browser's normal focus order from the trigger.
 
+### Waiting for an overlay to leave
+
+Before taking a page snapshot, use `getOverlayPhase(document)` from
+`@neoverse-ui/overlay-runtime` to distinguish `open`, `exiting`, and `closed`
+anchored overlays. A logically closed menu can still be visible. From a
+selection handler, `await waitForOverlayExit(document, { signal })` allows
+the adapter to process dismissal, then waits for the last exit, including a
+submenu. The result is `closed` when painting ends, `open` if a panel stays
+open or reopens, or `aborted` if the optional signal is canceled. The caller
+decides whether to capture; the runtime does not close a persistent panel.
+
 ## List row feedback
 
 Combobox (including search suggestions), MultiSelect, and Select keep a tinted
@@ -144,19 +157,64 @@ Dialog uses its own translucent `--neoverse-dialog-background` fill over the scr
 
 The body scrolls into the panel gutters so shadows and focus rings have room to paint. The header and actions stay outside the scroll area. Forced colors remove the scroll fade.
 
+Pass a localized `closeLabel` to `UiDialog` to put a close button beside the
+title. It requests the same controlled close as Escape. Long titles wrap
+beside it, and the footer remains optional. Without `closeLabel` there is no
+extra close button.
+
+Use `portalClass` in Vue or `portalClassName` in React to set motion variables
+on the shared parent of one dialog's panel and backdrop. For example, inside
+`@media (prefers-reduced-motion: no-preference)`, set
+`--neoverse-motion-enter-duration`, `--neoverse-motion-enter-easing`,
+`--neoverse-motion-exit-duration` and `--neoverse-motion-exit-easing` on
+that class. Keep panel-only transforms on `class` or `className`.
+Set `motionSource` to `null` to use the panel's presence transition instead
+of movement from the trigger.
+
 In light Glass mode, opening a modal pauses backdrop sampling on dimmed page surfaces to avoid stale tiles. The modal and its popups keep their own filters. Closing the last modal restores page sampling.
+
+A visible dialog masks the Glass edges of controls behind it, even when the dialog fades in without moving. Its own controls retain local rims. Dismissal restores the uncovered page edges.
 
 Use `UiButton variant="danger"` for destructive confirmations such as Delete. Ordinary confirmations retain `primary`; a dialog's `alertdialog` role does not set action colors.
 
+## Toast
+
+Change `resetKey` for each new announcement, even when `message` is identical.
+An open Toast restarts its timeout without remounting. Hover and focus still
+pause dismissal; `duration={0}` keeps the Toast open.
+
+For a single action, set `presentation="action-only"` and supply its accessible
+button text as `message`. Handle `@action` in Vue or `onAction` in React.
+The caller controls dismissal. This presentation has no status icon, dismiss
+button, or timeout by default.
+
 ## Image preview
 
+When a pointer opens the preview from a thumbnail button, closing the preview
+returns focus to that button even in browsers that do not focus it on click.
+Keyboard activation retains the original focus return target.
+
 The photo scales uniformly in both directions. When the thumbnail and preview have different proportions, the thumbnail bounds crop the photo rather than stretching it.
+
+Set `origin`, `src`, and `open` together. The dialog takes focus immediately;
+the thumbnail transition waits for the current image's dimensions. Closing,
+replacing the image, or unmounting invalidates the pending measurement. The
+native dialog occludes background Glass edges through the return transition;
+no caller-supplied occlusion marker is needed.
+
+The image is centered in the full viewport. The toolbar and caption float over the image, so a zoomed photo can extend to the bottom edge. Drag or scroll beside the toolbar to pan or zoom.
+
+The background document stays locked to its scroll position until the native dialog closes, including while the photo returns to the thumbnail.
 
 `UiImagePreview` uses a native modal dialog. Pass the rendered thumbnail element as `origin` to move the live preview image between the thumbnail and the modal in both directions, retaining the thumbnail crop at the handoff. The scrim and theme-aware Glass toolbar fade separately from the moving image. The toolbar uses the active theme's tint, foreground and control feedback without adding a second scrim. Click empty canvas to dismiss; image presses and drag gestures do not dismiss. With no visible thumbnail the preview keeps a centered fade and scale. Zoom steps from the toolbar, keyboard, wheel, and double click ease between scales; dragging and pinching track the pointer without easing. Enabled toolbar buttons show press feedback without changing their hit area. Reduced motion removes the transitions and press scaling but keeps the pressed color.
 
 ## Command palette
 
 `UiCommand` focuses its search field on open. The panel fades and slides down a short distance, then returns along the same path. The scrim fades separately. Selection, Escape, the close button, and the scrim request dismissal. Enabled options and the close button change their background on press without resizing their text, icons, or hit areas. Reduced motion skips the transitions but keeps the pressed color.
+
+Filtering transitions the results inside the open panel. Typing and keyboard
+navigation use the current results immediately, including when a search
+returns no matches. Reduced motion skips the results transition.
 
 The default search matches the command's label, description, group, and
 keywords by case-insensitive substring. Pass `filterItem(item, query)` to
@@ -165,9 +223,65 @@ with its original casing; an empty query lists all commands.
 
 ## Tooltip surface
 
-`UiTooltipSurface` paints the tooltip and its pointer. It renders content
-immediately, with no default animation. The caller owns visibility, positioning,
-`role="tooltip"`, and the trigger's `aria-describedby` relationship.
+Use `useAnchoredTooltip()` with `UiTooltipSurface` for a noninteractive hint.
+Bind `triggerProps` to one or more focusable elements and `tooltipProps` to one
+surface in the same document. The hook adds `role="tooltip"` and associates the
+surface with the active trigger without replacing existing `aria-describedby`
+IDs. Keep an accessible name on each trigger. For links or other interactive
+content inside the overlay, use `UiHoverCard` instead.
+
+```vue
+<script setup lang="ts">
+import { UiTooltipSurface, useAnchoredTooltip } from '@neoverse-ui/vue';
+
+const { activeTrigger, triggerProps, tooltipProps } = useAnchoredTooltip();
+</script>
+
+<template>
+  <button v-bind="triggerProps" type="button" data-hint="Select a file first" aria-disabled="true">
+    Export
+  </button>
+  <UiTooltipSurface v-bind="tooltipProps">{{ activeTrigger?.dataset.hint }}</UiTooltipSurface>
+</template>
+```
+
+```tsx
+import { UiTooltipSurface, useAnchoredTooltip } from '@neoverse-ui/react';
+
+function ExportAction() {
+  const { triggerProps, tooltipProps } = useAnchoredTooltip();
+  return (
+    <>
+      <button {...triggerProps} type="button" aria-disabled="true">Export</button>
+      <UiTooltipSurface {...tooltipProps}>Select a file first</UiTooltipSurface>
+    </>
+  );
+}
+```
+
+`activeTrigger` is the current element or `null` (a shallow ref in Vue).
+Pointer entry or focus shows the hint. Leaving a focused trigger keeps it
+visible; blur, Escape and `dismiss()` hide it without moving focus. Touch
+entry alone does not open it. An `aria-disabled` control can explain why an
+action is unavailable; a natively disabled button cannot receive keyboard focus.
+
+The surface follows scrolling, layout shifts and size changes. It wraps within
+the viewport and clipping ancestors, preferring the space above the trigger and
+flipping below when needed. A short scrollport with no room on either side
+permits vertical placement outside the scrollport. The hint closes when the
+trigger scrolls out of view or neither side fits the viewport. A manual popover
+escapes clipping in supporting browsers. For the fixed fallback inside a
+transformed or clipped host, put the surface in a body portal (`Teleport` in
+Vue, `createPortal` in React).
+
+`data-neoverse-overlay-side` reports `top` or `bottom`. The hook supplies
+`--neoverse-tooltip-anchor-x`, the trigger center measured from the left of
+the surface in local CSS pixels. `--ui-tooltip-arrow-left` controls the
+pointer center. Near an edge, the corners and pointer base narrow to keep
+the tip aligned with small triggers. No consumer measurements are needed.
+Without the hook, `UiTooltipSurface` paints
+immediately with a centered bottom pointer; the caller owns positioning,
+visibility and accessibility associations.
 
 For an optional entrance, apply the [shared Motion `fade` preset](../../packages/motion/README.md#presence-engine)
 to a child that contains the label, for example with `class="nv-appear"`
@@ -280,6 +394,16 @@ returns focus to the parent row. The submenu is a second `popover="manual"` in t
 top layer beside the panel, so the parent rows stay visible and the panel keeps its
 width. The adapter registers the column with `containedElements` so a pointer press
 inside it does not dismiss the parent. Both surfaces dismiss together.
+
+Pass `viewportInsets` to `UiContextMenu` to reserve space for fixed chrome.
+The optional `top`, `right`, `bottom`, and `left` values are physical CSS
+pixels in addition to the normal viewport gutter. Both panels flip, clamp,
+and scroll within the remaining rectangle.
+
+A secondary click inside either panel stays inside the menu and does not
+activate a row. Opening another `UiContextMenu` in the same document requests
+closure of the previous instance without returning focus to its old target.
+An unhandled secondary click outside still allows the browser menu.
 
 The expanded parent row keeps the regular hover wash when the pointer moves into the submenu. The open state does not add a second background beneath that wash.
 

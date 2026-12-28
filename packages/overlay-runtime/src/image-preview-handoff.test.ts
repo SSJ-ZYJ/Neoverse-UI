@@ -148,6 +148,7 @@ function createHarness(viewport = { width: 1440, height: 900 }) {
 
   function createDialog(baseRect = createRect(120, 200, 1200, 400)) {
     const calls: Array<{ keyframes: Keyframe[]; options: KeyframeAnimationOptions }> = [];
+    const closed = Promise.withResolvers<void>();
     const dialog = Object.assign(
       makeNode(
         'dialog',
@@ -163,6 +164,7 @@ function createHarness(viewport = { width: 1440, height: 900 }) {
         },
         close() {
           this.open = false;
+          closed.resolve();
         },
         querySelector: (selector: string) =>
           selector === '[data-neoverse-image-preview-scrim]' ? scrim : null,
@@ -183,9 +185,8 @@ function createHarness(viewport = { width: 1440, height: 900 }) {
       {},
       dialog,
     );
-    const previewImage = Object.assign(
-      makeNode('img', baseRect, { borderTopLeftRadius: '12px' }, stage),
-      {
+    function createPhoto() {
+      return Object.assign(makeNode('img', baseRect, { borderTopLeftRadius: '12px' }, stage), {
         complete: true,
         naturalWidth: 2172,
         naturalHeight: 724,
@@ -193,17 +194,137 @@ function createHarness(viewport = { width: 1440, height: 900 }) {
           calls.push({ keyframes, options });
           return { cancel: () => undefined, finished: Promise.resolve() } as unknown as Animation;
         },
-      },
-    );
+      }) as unknown as HTMLImageElement;
+    }
     return {
       dialog: dialog as unknown as HTMLDialogElement,
+      closed: closed.promise,
       stage: stage as unknown as HTMLElement,
-      previewImage: previewImage as unknown as HTMLImageElement,
+      previewImage: createPhoto(),
+      createPhoto,
       calls,
     };
   }
 
   return { body, shell, makeNode, createDialog };
+}
+
+function coldPreview() {
+  const { shell, makeNode, createDialog } = createHarness();
+  const origin = Object.assign(makeNode('img', createRect(60, 90, 300, 100), {}, shell), {
+    complete: true,
+    naturalWidth: 900,
+    naturalHeight: 300,
+  });
+  const { dialog, previewImage, calls, closed, createPhoto } = createDialog();
+  const events = new EventTarget();
+  Object.assign(previewImage, {
+    complete: false,
+    naturalWidth: 0,
+    naturalHeight: 0,
+    addEventListener: events.addEventListener.bind(events),
+    removeEventListener: events.removeEventListener.bind(events),
+  });
+  function finish(success = true) {
+    Object.assign(previewImage, {
+      complete: true,
+      naturalWidth: success ? 1200 : 0,
+      naturalHeight: success ? 400 : 0,
+    });
+    events.dispatchEvent(new Event(success ? 'load' : 'error'));
+  }
+  return {
+    dialog,
+    previewImage,
+    calls,
+    closed,
+    origin: origin as unknown as HTMLImageElement,
+    finish,
+    createPhoto,
+  };
+}
+
+const occluder = 'data-neoverse-glass-occluder';
+const masked = 'data-neoverse-image-preview-origin';
+
+test('a delayed photo flies once from the current thumbnail and shields the page until return', async () => {
+  const { dialog, previewImage, origin, calls, finish, closed } = coldPreview();
+  const handoff = createImagePreviewHandoff();
+  handoff.sync(dialog, previewImage, origin, false);
+  expect(dialog.hasAttribute(occluder)).toBe(false);
+  handoff.sync(dialog, previewImage, origin, true);
+  expect(dialog.open).toBe(true);
+  expect(calls).toHaveLength(0);
+  expect(origin.hasAttribute(masked)).toBe(false);
+  expect(dialog.getAttribute(occluder)).toBe('topmost');
+  origin.getBoundingClientRect = () => createRect(200, 100, 300, 100);
+  dialog.ownerDocument.defaultView?.dispatchEvent(new Event('resize'));
+  finish();
+  finish();
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.keyframes[0]?.transform).toBe('translate3d(-370px, -250px, 0) scale(0.25)');
+  expect(origin.hasAttribute(masked)).toBe(true);
+  handoff.sync(dialog, previewImage, origin, false);
+  expect(calls).toHaveLength(2);
+  expect(dialog.getAttribute(occluder)).toBe('topmost');
+  await closed;
+  expect(dialog.open).toBe(false);
+  expect(dialog.hasAttribute(occluder)).toBe(false);
+  expect(origin.hasAttribute(masked)).toBe(false);
+});
+
+test('changing photos discards the old load and flies the cached replacement immediately', () => {
+  const { dialog, previewImage, origin, calls, finish, createPhoto } = coldPreview();
+  const handoff = createImagePreviewHandoff();
+  handoff.sync(dialog, previewImage, origin, true);
+  handoff.sync(dialog, createPhoto(), origin, true);
+  expect(calls).toHaveLength(1);
+  finish();
+  expect(calls).toHaveLength(1);
+  expect(origin.hasAttribute(masked)).toBe(true);
+  expect(dialog.getAttribute(occluder)).toBe('topmost');
+  handoff.clear();
+  expect(origin.hasAttribute(masked)).toBe(false);
+  expect(dialog.hasAttribute(occluder)).toBe(false);
+});
+
+test('a preview without a thumbnail covers the page and closes before the photo arrives', async () => {
+  const { dialog, previewImage, calls, closed, finish } = coldPreview();
+  const handoff = createImagePreviewHandoff();
+  handoff.sync(dialog, previewImage, null, true);
+  expect(dialog.open).toBe(true);
+  expect(dialog.getAttribute(occluder)).toBe('topmost');
+  handoff.sync(dialog, previewImage, null, false);
+  await closed;
+  finish();
+  expect(dialog.open).toBe(false);
+  expect(dialog.hasAttribute(occluder)).toBe(false);
+  expect(calls).toHaveLength(0);
+});
+
+for (const action of ['close', 'unmount', 'error']) {
+  test(`a pending photo cannot start a flight after ${action}`, async () => {
+    const { dialog, previewImage, origin, calls, finish, closed } = coldPreview();
+    const handoff = createImagePreviewHandoff();
+    handoff.sync(dialog, previewImage, origin, true);
+    if (action === 'error') {
+      finish(false);
+      expect(dialog.open).toBe(true);
+      expect(dialog.getAttribute(occluder)).toBe('topmost');
+    }
+    if (action === 'unmount') {
+      handoff.clear();
+      dialog.close();
+    } else {
+      handoff.sync(dialog, previewImage, origin, false);
+    }
+    finish();
+    await closed;
+    expect(calls).toHaveLength(0);
+    expect(origin.hasAttribute(masked)).toBe(false);
+    expect(dialog.open).toBe(false);
+    expect(dialog.hasAttribute(occluder)).toBe(false);
+  });
 }
 
 function parseInset(clipPath: string) {
