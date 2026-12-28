@@ -94,7 +94,11 @@ for (const adapter of ['Vue', 'React'] as const) {
     await viewport.evaluate(async (element) => {
       // A font swap can move the browser's scroll anchor independently of the material.
       await document.fonts.ready;
-      element.scrollTo(0, 32);
+      // WebKit can expose the new offset before it delivers the native scroll event.
+      const { promise, resolve } = Promise.withResolvers<Event>();
+      element.addEventListener('scroll', resolve, { once: true });
+      element.scrollTo({ top: 32, behavior: 'instant' });
+      await promise;
     });
     await expect(fade).toBeVisible();
     await expect(fade).toHaveCSS('backdrop-filter', /blur\(/);

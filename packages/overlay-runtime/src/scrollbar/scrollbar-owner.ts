@@ -20,7 +20,8 @@ export const scrollbarCriticalCss = `@media (scripting: enabled) {
 // Host indicators are outside the DOM. In-app tokens can coexist with browser branding.
 const embeddedApp =
   /\b(?:MicroMessenger|wxwork|QQ|aweme|Douyin|Kwai|Kuaishou|XiaoHongShu|BiliApp|bilibili|Weibo|ZhihuHybrid|AlipayClient|DingTalk|Lark|Feishu)\b/i;
-const standaloneBrowser = /\b(?:MQQBrowser|CriOS|FxiOS|EdgiOS|OPiOS|Firefox|EdgA|SamsungBrowser)\//i;
+const standaloneBrowser =
+  /\b(?:MQQBrowser|CriOS|FxiOS|EdgiOS|OPiOS|Firefox|EdgA|SamsungBrowser)\//i;
 
 export function prefersNativeDocumentScrollbar(userAgent = navigator.userAgent): boolean {
   if (embeddedApp.test(userAgent)) return true;

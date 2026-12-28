@@ -175,8 +175,14 @@
         mask-clip: border-box, content-box;
         mask-composite: subtract;
         clip-path: polygon(
-          0 0, 100% 0, 100% 100%, var(--ui-tip-end) 100%, var(--ui-tip-end) var(--ui-join),
-          var(--ui-tip-start) var(--ui-join), var(--ui-tip-start) 100%, 0 100%
+          0 0,
+          100% 0,
+          100% 100%,
+          var(--ui-tip-end) 100%,
+          var(--ui-tip-end) var(--ui-join),
+          var(--ui-tip-start) var(--ui-join),
+          var(--ui-tip-start) 100%,
+          0 100%
         );
       }
     }
@@ -279,14 +285,14 @@
           arc to 100% var(--ui-tooltip-radius) of var(--ui-tooltip-radius) cw,
           vline to calc(100% + var(--neoverse-tooltip-arrow-offset) - var(--ui-tooltip-radius)),
           arc to calc(100% - var(--ui-tooltip-radius))
-            calc(100% + var(--neoverse-tooltip-arrow-offset)) of var(--ui-tooltip-radius) cw,
+          calc(100% + var(--neoverse-tooltip-arrow-offset)) of var(--ui-tooltip-radius) cw,
           hline to calc(var(--ui-tooltip-arrow-left) + var(--ui-tooltip-base)),
           line to var(--ui-tooltip-arrow-left) 100%,
           line to calc(var(--ui-tooltip-arrow-left) - var(--ui-tooltip-base))
-            calc(100% + var(--neoverse-tooltip-arrow-offset)),
+          calc(100% + var(--neoverse-tooltip-arrow-offset)),
           hline to var(--ui-tooltip-radius),
           arc to 0 calc(100% + var(--neoverse-tooltip-arrow-offset) - var(--ui-tooltip-radius)) of
-            var(--ui-tooltip-radius) cw,
+          var(--ui-tooltip-radius) cw,
           vline to var(--ui-tooltip-radius),
           arc to var(--ui-tooltip-radius) 0 of var(--ui-tooltip-radius) cw,
           close;
@@ -301,12 +307,16 @@
         --ui-inner-bottom: calc(100% + var(--neoverse-tooltip-arrow-offset) - var(--ui-rim));
         /* At a clipped trigger the pointer may narrow all the way to zero. */
         --ui-inner-base: max(
-          0px,
-          var(--ui-tooltip-base) - var(--ui-rim) * tan((90deg - var(--ui-tooltip-arrow-half-angle)) / 2)
+          var(--neoverse-space-0),
+          var(--ui-tooltip-base) -
+          var(--ui-rim) *
+          tan((90deg - var(--ui-tooltip-arrow-half-angle)) / 2)
         );
         --ui-inner-tip: max(
           var(--ui-inner-bottom),
-          100% - var(--ui-rim) / max(0.01, sin(var(--ui-tooltip-arrow-half-angle)))
+          100% -
+          var(--ui-rim) /
+          max(0.01, sin(var(--ui-tooltip-arrow-half-angle)))
         );
         --ui-tip: clamp(var(--ui-corner), var(--ui-tooltip-arrow-left), 100% - var(--ui-corner));
         inset: var(--ui-tooltip-rim-inset, 0 0 var(--neoverse-tooltip-arrow-offset));

@@ -61,8 +61,13 @@ preview.walkAtRules('media', (rule) => {
     local.walkDecls('border-color', (decl) => {
       decl.remove();
     });
-  } else if (rule.params.includes('no-preference') || rule.params === `not ${reduced}`) {
-    // Inverse media queries enable translucent effects such as table filters.
+  } else if (
+    rule.params.includes('(prefers-reduced-transparency: no-preference)') ||
+    rule.params === `not ${reduced}` ||
+    rule.params.includes(`(not ${reduced})`)
+  ) {
+    // A negated condition is parenthesized when combined with another feature.
+    // Keep the media query intact and exclude only the local reduced preview.
     rule.walkRules((style) => {
       style.selectors = style.selectors.map((selector) =>
         selector.replace(/(?=::|$)/, ':where(:not(.playground-reduced-transparency-preview *))'),

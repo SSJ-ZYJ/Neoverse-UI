@@ -42,7 +42,9 @@
           .ui-step-flow__marker,
           .ui-icon-button,
           .ui-button--secondary
-        ).material-recipe-glass-subtle:not(:where(.ui-dock, .ui-button--ghost, [data-surface='none'])) {
+        ).material-recipe-glass-subtle:not(
+          :where(.ui-dock, .ui-button--ghost, [data-surface='none'])
+        ) {
           --ui-control-edge-opacity: var(--neoverse-material-glass-subtle-edge-refraction-opacity);
           --neoverse-material-edge-refraction-opacity: var(
             --neoverse-surface-glass-control-edge-opacity,
@@ -201,7 +203,9 @@
               z-index: 1;
             }
 
-            &:has(> :is([data-neoverse-glass-edge-pass='css'], [data-neoverse-particle-capture]))::before {
+            &:has(
+              > :is([data-neoverse-glass-edge-pass='css'], [data-neoverse-particle-capture])
+            )::before {
               display: block;
             }
           }

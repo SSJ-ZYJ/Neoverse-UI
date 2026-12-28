@@ -236,6 +236,9 @@ for (const [name, url, selector] of controls) {
     await page.goto(url);
     const control = page.locator(selector).first();
     await expect(control).toBeVisible();
+    // Deep links focus the specimen on the next frame, after its controls mount.
+    const { hash } = new URL(page.url());
+    if (hash) await expect(page.locator(hash)).toBeFocused();
 
     // Establish keyboard modality first. Tabbing away from the target and back
     // can land in browser chrome in Firefox and WebKit, where document focus
