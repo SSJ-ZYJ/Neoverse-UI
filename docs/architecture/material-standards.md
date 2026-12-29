@@ -76,6 +76,8 @@ In Dark, neutral controls separate from the canvas and from the panel or group
 behind them. Check the composited fill, not just the text or the shadow.
 Glass panels and floating chrome stay dark. Give control groups, docks, and
 table cells their own lighter tint rather than lifting every Glass surface.
+Docks and group tracks use less slate tint than table cells and lift the
+sampled backdrop instead, so changes in dark content remain visible.
 The tier opacity and blur stay the same. Ghost actions and surfaces set to
 `none` still borrow their background.
 
@@ -442,7 +444,9 @@ The `dark-canvas` probe in [Glass optics fixtures](../../tests/support/glass-opt
 is the reference scene for dark wide surfaces. Across all three tiers, both
 diagonal catches stay visible on a flat, dark backdrop. They continue beyond
 the rounded arcs onto the nearby top-left and bottom-right edge ends, then
-fade into the quieter straight middle. On the near-black `night-sky` backdrop,
+fade into the quieter straight middle. Wide, shallow reading surfaces retain
+the four-sided brightness of a card even when the text fits on one line.
+On the near-black `night-sky` backdrop,
 broad cards lift the brightness of all four edges, not just the strongest
 color channel. On brighter backgrounds, limited coverage keeps the straight
 edges quieter than the two diagonal catches. Compact controls and tall rails

@@ -42,16 +42,20 @@
     .neoverse-prose [data-callout],
     .neoverse-prose :is(code, kbd):not(pre *)
   ) {
+    /* A nested material samples its own backdrop, not the parent track's tone. */
+    --neoverse-glass-local-track-tone: initial;
     --neoverse-material-glass-subtle-filter: blur(var(--neoverse-material-glass-subtle-blur))
       saturate(var(--neoverse-material-glass-subtle-saturation))
       contrast(var(--neoverse-material-backdrop-contrast))
-      brightness(var(--neoverse-material-backdrop-brightness));
+      brightness(var(--neoverse-material-backdrop-brightness))
+      var(--neoverse-glass-local-track-tone,);
     --neoverse-glass-readable-filter: var(--neoverse-material-glass-subtle-filter)
       var(--neoverse-glass-readable-tone,);
     --neoverse-material-glass-elevated-filter: blur(var(--neoverse-material-glass-elevated-blur))
       saturate(var(--neoverse-material-glass-elevated-saturation))
       contrast(var(--neoverse-material-backdrop-contrast))
-      brightness(var(--neoverse-material-backdrop-brightness));
+      brightness(var(--neoverse-material-backdrop-brightness))
+      var(--neoverse-glass-local-track-tone,);
     --neoverse-material-glass-immersive-filter: blur(var(--neoverse-material-glass-immersive-blur))
       saturate(var(--neoverse-material-glass-immersive-saturation))
       contrast(var(--neoverse-material-backdrop-contrast))
@@ -423,17 +427,25 @@
     );
   }
 
-  /* Recessed controls share a tint without changing panels or reading surfaces. */
-  :where(.material-role-group, .ui-disclosure, .ui-slider__rail) {
+  :where(.ui-disclosure) {
     --neoverse-material-glass-subtle-tint: var(
       --neoverse-glass-control-tint,
       var(--neoverse-form-control-rest-tint)
     );
   }
 
+  :where(.material-role-group, .ui-slider__rail) {
+    --neoverse-glass-local-track-tone: var(--neoverse-glass-track-tone,);
+    --neoverse-material-glass-subtle-tint: var(
+      --neoverse-glass-group-tint,
+      var(--neoverse-form-control-rest-tint)
+    );
+  }
+
   :where(.ui-dock) {
+    --neoverse-glass-local-track-tone: var(--neoverse-glass-track-tone,);
     --neoverse-material-glass-elevated-tint: var(
-      --neoverse-glass-control-tint,
+      --neoverse-glass-dock-tint,
       var(--neoverse-form-control-rest-tint)
     );
   }

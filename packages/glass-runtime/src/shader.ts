@@ -139,8 +139,9 @@ export const glassFragmentShader = `
     float diagonalArc = 2.0 * max(diagonal, 0.0);
 
     // Let shallow rails share the panel transfer without changing compact controls.
+    float elongated = smoothstep(3.0, 5.0, aspect);
     float darkPanelResponse = darkSurface ? max(darkSurfaceScale,
-      smoothstep(40.0, 54.0, shortSide) * smoothstep(3.0, 5.0, aspect)) : 0.0;
+      smoothstep(40.0, 54.0, shortSide) * elongated) : 0.0;
 
     // Edge width controls light gain while the perimeter stays narrow.
     float thicknessScale = clamp(0.82 + (u_edge_width * 0.55), 0.9, 1.65);
@@ -322,7 +323,12 @@ export const glassFragmentShader = `
         // Steepen the response near black, but limit the area lit on brighter
         // backdrops. Only the diagonal catches need the extra headroom.
         float panel = smoothstep(88.0, 144.0, shortSide) * (1.0 - roundButton);
-        if (u_rect_size.y > u_rect_size.x) panel *= 1.0 - smoothstep(1.0, 2.0, aspect);
+        if (u_rect_size.y > u_rect_size.x) {
+          panel *= 1.0 - smoothstep(1.0, 2.0, aspect);
+        } else {
+          // Wide reading surfaces reach card strength above compact toolbar heights.
+          panel = max(panel, smoothstep(64.0, 88.0, shortSide) * elongated);
+        }
         float panelLift = min(4.2 * edgeGain, 0.56 + 0.14 * darkCorner);
         float panelCoverage = edgeGain * (0.74 + 1.2 * darkCorner);
         lift = mix(lift, max(lift, panelLift), panel);

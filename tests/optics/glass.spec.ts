@@ -99,6 +99,13 @@ test.describe('Aurora Glass optical diagnostics', () => {
                 'both catches stand out on a dark canvas',
               ).toBeGreaterThanOrEqual(1.35 * quietCorner);
               const { cornerShoulders, sides } = captures.metrics;
+              // A shallow panel needs visible straight edges, not just two bright catches.
+              for (const [name, side] of Object.entries(sides)) {
+                const [r, g, b] = side.color;
+                const lift = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                expect(lift, `${name} edge brightness`).toBeGreaterThanOrEqual(12);
+                expect(side.widthP90, `${name} edge width`).toBeLessThanOrEqual(3);
+              }
               // The restrained dark profile still lifts both straight edge ends by two levels.
               expect(cornerShoulders.upperLeft - sides.top.median).toBeGreaterThanOrEqual(2);
               expect(cornerShoulders.lowerRight - sides.bottom.median).toBeGreaterThanOrEqual(2);
