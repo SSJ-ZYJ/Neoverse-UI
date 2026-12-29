@@ -320,8 +320,12 @@ for (const [adapter, path, selector] of [
             const bounds = node.getBoundingClientRect();
             const row = node.querySelector('a[aria-current]')?.getBoundingClientRect();
             const marker = node.querySelector('.ui-navigation-selection')?.getBoundingClientRect();
-            if (!row || !marker) return Infinity;
+            const rail = node.parentElement
+              ?.querySelector('.ui-scrollbar[data-orientation="vertical"]')
+              ?.getBoundingClientRect();
+            if (!row || !marker || !rail) return Infinity;
             return Math.max(
+              Math.max(row.right, marker.right) - rail.left,
               bounds.top - Math.min(row.top, marker.top),
               Math.max(row.bottom, marker.bottom) - bounds.bottom,
             );

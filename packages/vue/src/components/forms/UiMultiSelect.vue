@@ -118,7 +118,7 @@ async function syncOverlay(value: boolean) {
   if (value && !blocked.value) {
     showAnchoredOverlay(options);
     bind(options.trigger);
-    stopOptionReflow = attachLayoutReflow(options.overlay, options.overlay, '*');
+    stopOptionReflow = attachLayoutReflow(options.overlay, options.overlay, '.nv-appear');
   } else {
     stopOptionReflow?.();
     stopOptionReflow = undefined;

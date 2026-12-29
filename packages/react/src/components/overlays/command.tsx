@@ -1,5 +1,9 @@
 import { attachLayoutReflow } from '@neoverse-ui/motion';
-import { closeModalWithMotion, filterCommandItems } from '@neoverse-ui/overlay-runtime';
+import {
+  bindElementScrollbars,
+  closeModalWithMotion,
+  filterCommandItems,
+} from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   Fragment,
@@ -165,6 +169,10 @@ export function UiCommand({
       return closeModalWithMotion(dialog, panelRef.current ?? dialog);
     }
   }, [resolvedOpen, items]);
+
+  useLayoutEffect(() => {
+    if (resolvedOpen && listRef.current) return bindElementScrollbars(listRef.current);
+  }, [resolvedOpen]);
 
   useEffect(
     () => () => {

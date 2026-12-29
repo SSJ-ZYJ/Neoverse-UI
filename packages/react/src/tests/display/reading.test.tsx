@@ -82,6 +82,8 @@ test('code block switches languages and copies the displayed variant', async () 
     expect(tabs[0]?.getAttribute('tabindex')).toBe('0');
     expect(tabs[1]?.getAttribute('tabindex')).toBe('-1');
     expect(container.querySelector('pre')?.getAttribute('role')).toBe('tabpanel');
+    expect(container.querySelector('pre')?.classList.contains('ui-scrollbar-target')).toBe(true);
+    expect(tablist?.classList.contains('ui-scrollbar-target')).toBe(false);
     expect(container.querySelector('.ui-code-block__tab-indicator')).not.toBeNull();
     expect(container.querySelector('code')?.textContent).toBe('const count = 2;');
     const icon = container.querySelector('svg[data-project-icon="typescript"]');

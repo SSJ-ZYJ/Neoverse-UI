@@ -58,6 +58,13 @@ export {
   bridgePortalMaterialScope,
 } from './material-scope.js';
 export { filterComboboxOptions, filterCommandItems } from './option-matching.js';
+export {
+  bindScrollbar,
+  type ScrollbarBinding,
+  type ScrollbarState,
+} from './scrollbar/bind-scrollbar.js';
+export { bindElementScrollbars } from './scrollbar/element-scrollbars.js';
+export { bindProseScrollbars } from './scrollbar/prose-scrollbars.js';
 export { observeScrollbarLayout } from './scrollbar/scrollbar-layout.js';
 export {
   acquireNativeScrollbarHiding,

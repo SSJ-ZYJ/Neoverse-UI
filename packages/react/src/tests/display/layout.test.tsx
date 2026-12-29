@@ -119,6 +119,12 @@ test('scroll area exposes a labelled viewport and a fixed header', () => {
   expect(html.match(/<span class="ui-scroll-area__shadow/g)).toHaveLength(4);
 });
 
+test('two-axis scroll areas reserve local rails without claiming document scrolling during SSR', () => {
+  const html = renderToStaticMarkup(<UiScrollArea orientation="both" />);
+  expect(html.match(/data-scrollbar-scope="container"/g)).toHaveLength(2);
+  expect(html).not.toContain('data-scrollbar-scope="document"');
+});
+
 test('an unlabelled scroll area uses its header or the generic fallback', () => {
   const titled = renderToStaticMarkup(<UiScrollArea header="Changelog" />);
   const id = titled.match(/<section[^>]*aria-labelledby="([^"]+)"/)?.[1];

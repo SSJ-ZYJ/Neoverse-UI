@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/tailwind/README.md -->
-<!-- Source-SHA256: e516b5f905143a35ae48469a8ba69bd8beb1715b7d6a1d942e88417a5af32870 -->
+<!-- Source-SHA256: 1c269d29616e4b86cb109faf5d6716c5005127030626d8b348492e687ba871c4 -->
 
 ## 选择样式入口
 
@@ -67,9 +67,9 @@ React 项目把上面的 `@source` 一行**替换为**：
 
 ## 滚动条
 
-在 `<html>` 或滚动容器上添加 `.scrollbar-immersive`。轨道两端会为圆角留出空间。圆角较大时，可在滚动容器上设置 `--neoverse-scrollbar-immersive-track-margin: var(--neoverse-radius-card)`。
+使用 `UiScrollbar` 提供浮层滚动条。省略 `target` 时控制文档滚动，传入滚动元素时控制局部滚动。未启用浮层时，浏览器显示原生滚动条。
 
-把 `scrollbar-width` 和 `scrollbar-color` 的回退声明放在 `@supports not selector(::-webkit-scrollbar)` 内，避免 Chromium 停用自定义滚动条。
+自定义交互列表时，把 `ui-scrollbar-gutter` 加在滚动元素上，而不是滚动条上。即使滑块隐藏，右侧也会为纵向拖动区域保留内边距。侧栏、菜单、命令结果、选择框和组合框的选项列表、年份网格已内置此行为。普通阅读区域无需添加。
 
 ## 正文与标题
 

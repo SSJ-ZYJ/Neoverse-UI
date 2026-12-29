@@ -15,6 +15,7 @@ import {
   localized,
 } from '../../content/playground-content';
 import { vScrollEdges } from '../../runtime/scroll-edges';
+import { vRails } from '../../runtime/scrollbars';
 import {
   browsableSpecimensForFamily,
   type DomainId,
@@ -275,7 +276,8 @@ onBeforeUnmount(() => {
       v-scroll-edges
       ref="navRef"
       data-neoverse-layout-handoff="explorer-body"
-      class="playground-shell__panel-body playground-explorer ui-navigation-selection-track ui-navigation-selection-track--accent scrollbar-immersive ui-scroll-top__viewport"
+      v-rails:both
+      class="playground-shell__panel-body playground-explorer ui-navigation-selection-track ui-navigation-selection-track--accent ui-scroll-top__viewport ui-scrollbar-gutter"
       :aria-label="localize(appCopy.navigation.modulesLabel, locale)"
     >
       <span

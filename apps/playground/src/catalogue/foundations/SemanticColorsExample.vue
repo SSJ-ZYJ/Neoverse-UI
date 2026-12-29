@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { frameView } from '../../app/frame-state';
 import { localize, localized } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
+import { vRails } from '../../runtime/scrollbars';
 import ColorSwatchCell from './ColorSwatchCell.vue';
 import { type SemanticColorCategory, semanticColorGroups } from './semantic-colors-data';
 
@@ -50,7 +51,7 @@ function selectCategory(value: string): void {
 
 <template>
   <div class="semantic-colors">
-    <div v-if="!frameView" class="playground-scroll-strip">
+    <div v-if="!frameView" v-rails:horizontal class="playground-scroll-strip">
       <UiSegmentedControl
         data-semantic-color-filter
         size="sm"

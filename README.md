@@ -155,7 +155,7 @@ Browse the [full component list](docs/architecture/README.md#vue-components) sha
 
 ### Integration notes
 
-- **Scrolling:** Use `UiScrollbar` for the document and `.scrollbar-immersive` for nested scroll areas. See [scrollbar styling](packages/tailwind/README.md#scrollbars) for rounded corners and Chromium fallbacks.
+- **Scrolling:** Use `UiScrollbar` for documents and nested scroll areas. See [scrollbars](packages/tailwind/README.md#scrollbars) for native fallback behavior.
 - **Surfaces:** Use `UiCard` or `UiControlSurface` for containers and `.ui-surface-well` for recessed areas. Avoid extra white inset borders. Leave room for shadows around `UiTable` and `UiSegmentedControl` inside clipped containers.
 - **Segmented controls:** Set `shape` once for the shell, options and slider. Match the surrounding tray to `pill` or `rounded` rather than overriding individual corners.
 - **Motion:** Use the [Motion helpers](packages/motion/README.md) for disclosure, resizing and page transitions. `motionDistances` contains CSS variable names; use `var(...)` or `resolveMotionDistance()` for lengths. Put `data-neoverse-dissolve` on the surface that disappears.

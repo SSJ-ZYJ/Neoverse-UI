@@ -1,4 +1,5 @@
 import {
+  bindElementScrollbars,
   bridgePortalMaterialScope,
   createDrawerController,
   type DrawerController,
@@ -87,6 +88,11 @@ export function UiDrawer({
       onOpenChange,
     });
   }, [open, modal, ready, closeOnOutside, onOpenChange]);
+
+  useLayoutEffect(() => {
+    if (!open || (modal && !mounted) || !element.current) return;
+    return bindElementScrollbars(element.current);
+  }, [open, mounted, modal]);
 
   if (!ready) return null;
 

@@ -64,9 +64,9 @@ Set `data-neoverse-glass-edge-pass="css"` on a scrolling container to keep its n
 
 ## Scrollbars
 
-Apply `.scrollbar-immersive` to `<html>` or a scroll container. Tracks leave room for rounded corners. For a larger radius, set `--neoverse-scrollbar-immersive-track-margin: var(--neoverse-radius-card)` on the scroll container.
+Use `UiScrollbar` for overlay rails. Omit `target` for the document or pass a scrollable element for a local rail. Without an overlay, the browser draws its native scrollbar.
 
-Keep `scrollbar-width` and `scrollbar-color` fallbacks inside `@supports not selector(::-webkit-scrollbar)` so Chromium retains the custom rail.
+For a custom interactive list, put `ui-scrollbar-gutter` on the scrolling element, not the rail. It reserves right padding for the vertical drag target even when the thumb is hidden. Sidebars, menus, command results, select and combobox options, and year grids already handle this. Leave it off ordinary reading surfaces.
 
 ## Prose and headings
 

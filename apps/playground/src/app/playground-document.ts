@@ -47,7 +47,6 @@ export const resolvePlaygroundDocument = (
       : localize(appCopy.pageTitle, locale);
   const scopedStylesheet = react ? undefined : assets.scopedStylesheet;
   const root = react ? 'react-root' : 'app';
-  const scrollbar = react ? '' : ' class="scrollbar-immersive"';
   const shell = !frame && !react;
   const workspace = react ? '' : ` data-playground-view="${frame ? 'frame' : 'shell'}"`;
   const startupScript = shell
@@ -62,7 +61,7 @@ export const resolvePlaygroundDocument = (
   return {
     entry,
     html: `<!doctype html>
-<html lang="${locale === 'zh' ? 'zh-CN' : 'en'}" data-theme="${theme}" ${materialAttribute}="${initialMaterial}"${scrollbar}${workspace}>
+<html lang="${locale === 'zh' ? 'zh-CN' : 'en'}" data-theme="${theme}" ${materialAttribute}="${initialMaterial}"${workspace}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

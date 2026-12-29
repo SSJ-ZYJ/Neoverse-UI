@@ -61,7 +61,7 @@
   html:has(.ui-dialog[open], .ui-drawer__host[data-open='true'], .ui-image-preview:modal) {
     overflow: hidden;
 
-    .ui-scrollbar {
+    .ui-scrollbar:not([data-scrollbar-scope='container']) {
       visibility: hidden;
     }
   }

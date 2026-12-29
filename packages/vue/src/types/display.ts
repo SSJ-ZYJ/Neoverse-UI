@@ -358,9 +358,12 @@ export interface SkeletonProps {
 }
 
 export interface ScrollbarProps {
+  /** Omit for document scrolling. Pass null while the container is not mounted. */
+  target?: HTMLElement | null | undefined;
+  orientation?: 'vertical' | 'horizontal' | 'both';
   autoHideMs?: number;
   minThumbRatio?: number;
-  refreshKey?: string | number;
+  refreshKey?: string | number | undefined;
   hideNative?: boolean;
-  nativeOnly?: boolean;
+  nativeOnly?: boolean | undefined;
 }

@@ -1,4 +1,13 @@
-import { localized } from '../../content/playground-content';
+import { type Locale, localize, localized, moduleCopy } from '../../content/playground-content';
+
+// Keep the native scroll region keyboard reachable and named in both adapters.
+export function scrollbarViewportAttrs(locale: Locale) {
+  return {
+    'aria-label': localize(moduleCopy.scrollbar.preview.viewportLabel, locale),
+    'data-scrollbar-preview-viewport': '',
+    tabIndex: 0,
+  };
+}
 
 export const scrollbarItems = [
   {

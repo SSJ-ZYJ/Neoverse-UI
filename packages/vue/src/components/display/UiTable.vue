@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { bindElementScrollbars } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
-import { computed, useAttrs } from 'vue';
+import { computed, ref, useAttrs, watchPostEffect } from 'vue';
 import type { TableProps } from '../../types';
 
 defineOptions({ inheritAttrs: false });
@@ -11,6 +12,10 @@ const props = withDefaults(defineProps<TableProps>(), {
   hoverable: true,
 });
 const attrs = useAttrs();
+const region = ref<HTMLElement | null>(null);
+watchPostEffect((onCleanup) => {
+  if (region.value) onCleanup(bindElementScrollbars(region.value, 'horizontal'));
+});
 const classes = computed(() => [
   'ui-table',
   getSurfaceClass('auto', 'table'),
@@ -25,7 +30,7 @@ const forwardedAttrs = computed(() => {
 </script>
 
 <template>
-  <div class="ui-table-region" data-ui-table-region data-neoverse-size-motion>
+  <div ref="region" class="ui-table-region" data-ui-table-region data-neoverse-size-motion>
     <table
       v-bind="forwardedAttrs"
       :class="[classes, attrs.class]"

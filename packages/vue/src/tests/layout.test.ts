@@ -63,6 +63,23 @@ describe('layout shells', () => {
     expect(wrapper.findAll('.ui-scroll-area__shadow')).toHaveLength(4);
   });
 
+  it('changes local scroll axes without replacing the viewport', async () => {
+    const wrapper = mount(UiScrollArea);
+    const viewport = wrapper.get('section').element;
+    const axes = () =>
+      wrapper
+        .findAll('.ui-scroll-area__port > [data-scrollbar-scope="container"]')
+        .map((rail) => rail.attributes('data-orientation'))
+        .sort();
+    expect(axes()).toEqual(['vertical']);
+    await wrapper.setProps({ orientation: 'both' });
+    expect(axes()).toEqual(['horizontal', 'vertical']);
+    await wrapper.setProps({ orientation: 'horizontal' });
+    expect(axes()).toEqual(['horizontal']);
+    expect(wrapper.get('section').element).toBe(viewport);
+    wrapper.unmount();
+  });
+
   it('names an unlabelled ScrollArea from its header or the generic fallback', () => {
     const titled = mount(UiScrollArea, { slots: { header: 'Changelog' } });
     const id = titled.get('section').attributes('aria-labelledby');

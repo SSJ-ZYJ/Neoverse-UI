@@ -6,6 +6,7 @@ import { renderToString } from 'react-dom/server';
 import { UiButton } from '../../components/actions/button';
 import { UiTerminalPrompt } from '../../components/terminal/terminal-prompt';
 import { UiTerminalSurface } from '../../components/terminal/terminal-surface';
+import { UiTerminalTranscript } from '../../components/terminal/terminal-transcript';
 
 function Fixture() {
   const [closed, setClosed] = useState(false);
@@ -17,7 +18,7 @@ function Fixture() {
       status="Fallback status"
       actions={<UiButton>Fallback action</UiButton>}
     >
-      <p>{closed ? 'Closed' : 'Ready'}</p>
+      {closed ? <p>Closed</p> : <UiTerminalTranscript>Ready</UiTerminalTranscript>}
     </UiTerminalSurface>
   );
 }
@@ -86,12 +87,17 @@ test('terminal custom header replaces fallback controls while preserving the acc
     expect(container.querySelector('[role="toolbar"]')).toBeNull();
     expect(container.textContent).not.toContain('Fallback');
     expect(container.querySelector('.ui-terminal-surface__body')?.textContent).toBe('Ready');
+    const body = container.querySelector('.ui-terminal-surface__body');
+    const railSelector = '[data-scrollbar-scope="container"]';
+    expect(body?.querySelectorAll(railSelector)).toHaveLength(2);
+    expect(body?.querySelector('[role="log"]')?.textContent).toBe('Ready');
     await act(async () => {
       container
         .querySelector('header button')
         ?.dispatchEvent(new browser.MouseEvent('click', { bubbles: true }));
     });
     expect(container.querySelector('.ui-terminal-surface__body')?.textContent).toBe('Closed');
+    expect(body?.querySelectorAll(railSelector)).toHaveLength(0);
   } finally {
     if (root)
       await act(async () => {

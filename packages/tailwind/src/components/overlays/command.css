@@ -33,6 +33,7 @@
   }
 
   .ui-command__panel {
+    position: relative;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     inline-size: min(var(--neoverse-command-inline-size), calc(100vw - var(--neoverse-space-8)));

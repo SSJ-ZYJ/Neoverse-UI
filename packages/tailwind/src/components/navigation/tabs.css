@@ -3,22 +3,22 @@
     min-width: 0;
   }
   .ui-tabs__rail {
-    display: contents;
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+  }
+
+  .ui-tabs:where([data-variant='underline'], [data-variant='card'], .ui-tabs--stretch)
+    > .ui-tabs__rail {
+    display: flex;
   }
 
   /* A scrollport cannot paint an outer shadow from one of its children. */
   @scope (.material-glass-scope) {
     @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
       .ui-tabs__rail {
-        display: inline-flex;
-        max-width: 100%;
         border-radius: var(--neoverse-tabs-list-radius);
         box-shadow: var(--neoverse-material-glass-subtle-shadow);
-      }
-
-      .ui-tabs:where([data-variant='underline'], [data-variant='card'], .ui-tabs--stretch)
-        > .ui-tabs__rail {
-        display: flex;
       }
 
       .ui-tabs[data-variant='card'] > .ui-tabs__rail {

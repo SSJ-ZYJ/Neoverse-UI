@@ -117,7 +117,7 @@ export function UiCombobox({
     if (open && !blocked) {
       showAnchoredOverlay(options);
       bind(trigger);
-      return attachLayoutReflow(overlay, overlay, '*');
+      return attachLayoutReflow(overlay, overlay, '.nv-appear');
     }
     release();
     hideAnchoredOverlay(options);

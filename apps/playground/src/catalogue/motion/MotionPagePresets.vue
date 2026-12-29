@@ -23,6 +23,7 @@ import { formatLocalized, localize } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 import LabIcon from '../../features/workspace/LabIcon.vue';
+import { vRails } from '../../runtime/scrollbars';
 import { motionPageCopy } from './motion-page-copy';
 
 type StandardVariant = Exclude<PageTransitionVariant, 'dissolve'>;
@@ -280,7 +281,7 @@ onBeforeUnmount(() => {
           <span class="text-label-sm font-label text-secondary">
             {{ localize(copy.directionLabel, props.locale) }}
           </span>
-          <div class="playground-scroll-strip min-w-0 justify-self-start">
+          <div v-rails:horizontal class="playground-scroll-strip min-w-0 justify-self-start">
             <UiSegmentedControl
               data-motion-page-direction
               :aria-label="localize(copy.directionLabel, props.locale)"
@@ -296,7 +297,7 @@ onBeforeUnmount(() => {
           <span class="text-label-sm font-label text-secondary">
             {{ localize(copy.scopeLabel, props.locale) }}
           </span>
-          <div class="playground-scroll-strip min-w-0 justify-self-start">
+          <div v-rails:horizontal class="playground-scroll-strip min-w-0 justify-self-start">
             <UiSegmentedControl
               data-motion-page-scope
               :aria-label="localize(copy.scopeLabel, props.locale)"
@@ -312,7 +313,7 @@ onBeforeUnmount(() => {
           <span class="text-label-sm font-label text-secondary">
             {{ localize(copy.backgroundLabel, props.locale) }}
           </span>
-          <div class="playground-scroll-strip min-w-0 justify-self-start">
+          <div v-rails:horizontal class="playground-scroll-strip min-w-0 justify-self-start">
             <UiSegmentedControl
               data-motion-page-background
               :aria-label="localize(copy.backgroundLabel, props.locale)"

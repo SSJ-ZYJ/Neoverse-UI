@@ -11,6 +11,7 @@ import { type Locale, localize, moduleCopy } from '../../content/playground-cont
 import type { LabModuleProps } from '../../features/catalogue/types';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 import LabIcon from '../../features/workspace/LabIcon.vue';
+import { vRails } from '../../runtime/scrollbars';
 import MaterialBackdrop from '../materials/MaterialBackdrop.vue';
 
 const props = defineProps<LabModuleProps>();
@@ -77,7 +78,7 @@ function setLanguage(value: string): void {
             :title="localize(copy.states.standard.label, props.locale)"
             :description="localize(copy.states.standard.hint, props.locale)"
           />
-          <div class="playground-dock-preview scrollbar-immersive" data-dock-preview>
+          <div v-rails:horizontal class="playground-dock-preview" data-dock-preview>
             <div class="playground-dock-preview__content">
               <UiDock
                 scale="md"
@@ -115,7 +116,7 @@ function setLanguage(value: string): void {
             :title="localize(copy.states.compact.label, props.locale)"
             :description="localize(copy.states.compact.hint, props.locale)"
           />
-          <div class="playground-dock-preview scrollbar-immersive" data-dock-preview>
+          <div v-rails:horizontal class="playground-dock-preview" data-dock-preview>
             <div class="playground-dock-preview__content">
               <UiDock compact scale="md" :aria-label="localize(copy.ariaLabel, props.locale)">
                 <UiNavigationItem

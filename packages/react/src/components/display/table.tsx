@@ -1,5 +1,6 @@
+import { bindElementScrollbars } from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
-import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { type ComponentPropsWithRef, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { mergeClassNames } from '../../internal.js';
 
 export interface UiTableProps extends Omit<ComponentPropsWithRef<'table'>, 'children'> {
@@ -24,8 +25,18 @@ export function UiTable({
   children,
   ...rest
 }: UiTableProps) {
+  const region = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (region.current) return bindElementScrollbars(region.current, 'horizontal');
+  }, []);
+
   return (
-    <div className="ui-table-region" data-ui-table-region="" data-neoverse-size-motion="">
+    <div
+      ref={region}
+      className="ui-table-region"
+      data-ui-table-region=""
+      data-neoverse-size-motion=""
+    >
       <table
         {...rest}
         data-neoverse-glass-nesting={glassNesting}

@@ -1,4 +1,5 @@
 import { attachLayoutSizeMotion, attachSelectionIndicator } from '@neoverse-ui/motion';
+import { bindElementScrollbars } from '@neoverse-ui/overlay-runtime';
 import {
   type HTMLAttributes,
   type KeyboardEvent,
@@ -104,6 +105,10 @@ export function UiCodeBlock({
     [lines, startLine],
   );
   const collapsed = collapsible && !expanded;
+
+  useLayoutEffect(() => {
+    if (!collapsed && pre.current) return bindElementScrollbars(pre.current);
+  }, [collapsed]);
 
   useEffect(() => {
     const root = pre.current?.parentElement;

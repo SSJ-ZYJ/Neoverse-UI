@@ -173,7 +173,7 @@ export function UiMultiSelect({
     if (!open || blocked) return;
     showAnchoredOverlay(overlayOptions);
     bind(trigger);
-    const stopReflow = attachLayoutReflow(overlay, overlay, '*');
+    const stopReflow = attachLayoutReflow(overlay, overlay, '.nv-appear');
     return () => {
       stopReflow();
       release();

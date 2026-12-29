@@ -13,6 +13,7 @@ import { appCopy, type Locale, localize, localized } from '../../content/playgro
 import { readMaterialFromSearch } from '../../runtime/material-runtime';
 import { materialScopeOptions } from '../../runtime/preference-segments';
 import { vScrollEdges } from '../../runtime/scroll-edges';
+import { vRails } from '../../runtime/scrollbars';
 import { resolvedTheme } from '../../runtime/theme-state';
 import { type LabFamilyEntry, type LabSpecimen, specimenById } from '../catalogue/lab-modules';
 import type { SpecimenField, SpecimenSession } from '../specimens/lab-specimen-config';
@@ -134,7 +135,8 @@ function selectMaterialScope(value: FormControlValue): void {
   </header>
   <div
     v-scroll-edges
-    class="playground-shell__panel-body playground-inspector scrollbar-immersive ui-scroll-top__viewport"
+    v-rails:both
+    class="playground-shell__panel-body playground-inspector ui-scroll-top__viewport ui-scrollbar-gutter"
     :class="{ 'playground-overview-inspector': !selection }"
     v-bind="surfaceOcclusionProps"
   >

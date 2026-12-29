@@ -100,6 +100,15 @@ test('document scrollbar stays visible while hovered or dragged and hides afterw
     await act(async () => root?.render(<UiScrollbar />));
     expect(track.hasAttribute('hidden')).toBe(false);
     expect(html.classList.contains('ui-scrollbar-target')).toBe(true);
+    const viewport = document.createElement('section');
+    document.body.append(viewport);
+    await act(async () => root?.render(<UiScrollbar target={viewport} />));
+    expect(html.classList.contains('ui-scrollbar-target')).toBe(false);
+    expect(viewport.classList.contains('ui-scrollbar-target')).toBe(true);
+    await act(async () => root?.render(<UiScrollbar target={null} />));
+    expect(viewport.classList.contains('ui-scrollbar-target')).toBe(false);
+    expect(html.classList.contains('ui-scrollbar-target')).toBe(false);
+    expect(track.hasAttribute('hidden')).toBe(true);
   } finally {
     if (root) await act(async () => root?.unmount());
     await browser.happyDOM.close();

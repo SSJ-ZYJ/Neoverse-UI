@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import { frameView } from '../../app/frame-state';
 import { type Locale, localize, localized } from '../../content/playground-content';
 import { comparisonMaterials } from '../../runtime/preference-segments';
+import { vRails } from '../../runtime/scrollbars';
 import CoreMaterialPreview from './CoreMaterialPreview.vue';
 
 type CoreBackdrop = 'optical' | 'solid' | 'texture' | 'gradient';
@@ -52,7 +53,7 @@ const visibleModes = computed(() =>
       <p class="max-w-reading text-caption text-secondary">
         {{ localize(copy.hint, props.locale) }}
       </p>
-      <div class="playground-scroll-strip">
+      <div v-rails:horizontal class="playground-scroll-strip">
         <UiSegmentedControl
           v-model="backdrop"
           data-core-backdrop-control

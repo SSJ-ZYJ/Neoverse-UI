@@ -361,10 +361,13 @@ describe('Terminal composition', () => {
     expect(wrapper.find('section').exists()).toBe(true);
     expect(wrapper.get('[role="log"]').attributes('aria-live')).toBe('polite');
     expect(wrapper.attributes('aria-label')).toBe('Build log');
-    expect(wrapper.classes()).toContain('scrollbar-immersive');
+    const host = wrapper.element.parentElement;
+    const railSelector = '[data-scrollbar-scope="container"]';
+    expect(host?.querySelectorAll(railSelector)).toHaveLength(2);
     lines.value.push('second');
     await nextTick();
     expect(wrapper.text()).toContain('second');
     wrapper.unmount();
+    expect(host?.querySelectorAll(railSelector)).toHaveLength(0);
   });
 });

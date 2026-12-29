@@ -5,26 +5,26 @@ export const workspaceModuleCopy = {
   scrollbar: {
     label: localized('Scrollbar', '滚动条'),
     description: localized(
-      'A quiet Aurora Glass rail keeps scrolling visible without bringing back the browser chrome.',
-      '克制的极光玻璃轨道让滚动状态保持可见，同时不带回浏览器默认的厚重控件。',
+      'Show the scroll position of the page or a single container without reserving space for a rail.',
+      '显示页面或单个容器的滚动位置，无需为轨道预留空间。',
     ),
     preview: {
-      label: localized('Immersive scrollbar', '沉浸式滚动条'),
+      label: localized('Container scrollbar', '容器滚动条'),
       description: localized(
-        'One neutral ink replaces the former gradient rail: the grip brightens and widens on hover, and accent only enters it while dragging.',
-        '单一中性墨色取代此前的渐变轨道：悬停时滑块提亮并加宽，仅在拖拽时渗入强调色。',
+        'Pass the scrolling element as the target. Both scrollbars track the list independently of the page.',
+        '将可滚动元素传给 target，横向和纵向滚动条就会跟随列表滚动，不受页面滚动影响。',
       ),
-      viewportLabel: localized('Scrollable viewport', '可滚动视口'),
+      viewportLabel: localized('Design checklist', '设计检查清单'),
       viewportHint: localized(
-        'Hover the thumb to compare its lift and width with the overlay above.',
-        '将指针移到滑块上，对照上方浮层的提亮与加宽效果。',
+        'Scroll down for more items or sideways for details. Drag either thumb or tap its track to jump.',
+        '向下滚动查看更多条目，横向滚动查看详情。拖动滑块或点击轨道即可跳转。',
       ),
     },
     tokens: {
       label: localized('Semantic hooks', '语义 hooks'),
       description: localized(
-        'The utility consumes a theme-aware token family so the treatment follows light and dark surfaces.',
-        '该工具类使用主题感知的 token 家族，使样式跟随浅色与深色表面。',
+        'The track and thumb use the same theme tokens on the page and inside the list.',
+        '页面和列表中的轨道与滑块共用同一套主题 token。',
       ),
       size: localized('Thickness', '厚度'),
       thumbWidth: localized('Resting width', '静止宽度'),

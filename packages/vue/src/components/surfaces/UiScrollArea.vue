@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import type { ScrollAreaProps } from '../../types';
+import UiScrollbar from './UiScrollbar.vue';
 import UiSurface from './UiSurface.vue';
 
 const props = withDefaults(defineProps<ScrollAreaProps>(), {
@@ -50,23 +51,12 @@ onMounted(() => {
   const viewport = viewportRef.value;
   const content = contentRef.value;
   if (viewport === null || content === null) return;
-  const updateLayout = () => {
-    viewport.style.setProperty(
-      '--ui-scroll-edge-vertical-rail',
-      `${viewport.offsetWidth - viewport.clientWidth}px`,
-    );
-    viewport.style.setProperty(
-      '--ui-scroll-edge-horizontal-rail',
-      `${viewport.offsetHeight - viewport.clientHeight}px`,
-    );
-    update();
-  };
   if (typeof ResizeObserver !== 'undefined') {
-    observer = new ResizeObserver(updateLayout);
+    observer = new ResizeObserver(update);
     observer.observe(viewport);
     observer.observe(content);
   }
-  updateLayout();
+  update();
 });
 
 onBeforeUnmount(() => {
@@ -90,32 +80,38 @@ watch(() => props.orientation, update, { flush: 'post' });
     <div v-if="$slots.header" :id="headerId" class="ui-scroll-area__header">
       <slot name="header" />
     </div>
-    <section
-      ref="viewportRef"
-      class="ui-scroll-area__viewport scrollbar-immersive"
-      tabindex="0"
-      :aria-label="label || 'Scroll area'"
-      :aria-labelledby="!label && $slots.header ? headerId : undefined"
-      @scroll="onScroll"
-    >
-      <div ref="contentRef" class="ui-scroll-area__body">
-        <div class="ui-scroll-area__content">
-          <slot />
+    <div class="ui-scroll-area__port">
+      <section
+        ref="viewportRef"
+        class="ui-scroll-area__viewport"
+        tabindex="0"
+        :aria-label="label || 'Scroll area'"
+        :aria-labelledby="!label && $slots.header ? headerId : undefined"
+        @scroll="onScroll"
+      >
+        <div ref="contentRef" class="ui-scroll-area__body">
+          <div class="ui-scroll-area__content">
+            <slot />
+          </div>
+          <span
+            class="ui-scroll-area__shadow ui-scroll-area__shadow--block-start"
+            aria-hidden="true"
+          />
+          <span
+            class="ui-scroll-area__shadow ui-scroll-area__shadow--block-end"
+            aria-hidden="true"
+          />
+          <span
+            class="ui-scroll-area__shadow ui-scroll-area__shadow--inline-start"
+            aria-hidden="true"
+          />
+          <span
+            class="ui-scroll-area__shadow ui-scroll-area__shadow--inline-end"
+            aria-hidden="true"
+          />
         </div>
-        <span
-          class="ui-scroll-area__shadow ui-scroll-area__shadow--block-start"
-          aria-hidden="true"
-        />
-        <span class="ui-scroll-area__shadow ui-scroll-area__shadow--block-end" aria-hidden="true" />
-        <span
-          class="ui-scroll-area__shadow ui-scroll-area__shadow--inline-start"
-          aria-hidden="true"
-        />
-        <span
-          class="ui-scroll-area__shadow ui-scroll-area__shadow--inline-end"
-          aria-hidden="true"
-        />
-      </div>
-    </section>
+      </section>
+      <UiScrollbar :target="viewportRef" :orientation="props.orientation" />
+    </div>
   </UiSurface>
 </template>

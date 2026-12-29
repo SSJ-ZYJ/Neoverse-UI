@@ -5,6 +5,7 @@ import { getSurfaceClass } from '@neoverse-ui/tokens';
 import type { ComponentPublicInstance } from 'vue';
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import type { TabsProps } from '../../types';
+import UiScrollbar from '../surfaces/UiScrollbar.vue';
 
 const props = withDefaults(defineProps<TabsProps>(), {
   variant: 'standard',
@@ -130,6 +131,7 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
           <span data-neoverse-size-motion-label>{{ option.label }}</span>
         </button>
       </div>
+      <UiScrollbar :target="track" orientation="horizontal" />
     </div>
     <div
       v-if="panelId === undefined && selected !== undefined && $slots.default"

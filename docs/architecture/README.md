@@ -721,17 +721,23 @@ one component per React file, and re-export-only TypeScript package entries.
 
 `UiPopover`, `UiDropdownMenu`, and `UiSelect` all consume this runtime instead of owning independent positioning algorithms. Framework adapters remain responsible for state bindings, focus policy, ARIA roles, and menu keyboard semantics. Generic Aurora Glass rules deliberately exclude top-layer panels from their normal `position: relative` context so runtime-owned viewport coordinates remain authoritative.
 
-Display-only semantic primitives do not gain a `surface` prop merely for API symmetry. `UiBadge` owns status/semantic color, `UiStatusIndicator` owns presence language, `UiSkeleton` owns loading geometry/effect, and `UiScrollbar` owns document-scroll runtime. Consumers should wrap those primitives in `UiSurface`, `UiCard`, or `UiControlSurface` when a material plane is needed instead of making every primitive an Aurora Glass surface.
+Display-only semantic primitives do not gain a `surface` prop merely for API symmetry. `UiBadge` owns status/semantic color, `UiStatusIndicator` owns presence language, `UiSkeleton` owns loading geometry/effect, and `UiScrollbar` manages scrollbar overlays. Consumers should wrap those primitives in `UiSurface`, `UiCard`, or `UiControlSurface` when a material plane is needed instead of making every primitive an Aurora Glass surface.
 
 `UiAvatar` shows an image, initials or a neutral person glyph. The default placeholder is `initials`. With `placeholder="icon"`, consumers can replace the glyph through the `icon` slot or prop. Both placeholders use a centered line box with a line height of 1. Small avatars cap initials at the `2xs` font size and reset letter spacing so two full-width characters fit inside the circle. The accessible name retains the full identity.
 
-`UiScrollbar` owns document geometry, auto-hide, thumb dragging, track jumps and native rail visibility through `hideNative`. Layout and navigation changes refresh the rail automatically; `refreshKey` is an optional explicit invalidation. For a client-only rail, shells that always hide the native rail can inline `scrollbarCriticalCss` in the server head. It leaves scrolling native and does not hide the rail with scripting disabled.
+`UiScrollbar` supports auto-hide, thumb dragging, track jumps and native rail visibility through `hideNative`. Omit `target` or pass `undefined` for the document rail (`data-scrollbar-scope="document"`). Layout and navigation changes refresh the rail automatically; `refreshKey` is an optional explicit invalidation. For a client-only document rail, shells that always hide the native rail can inline `scrollbarCriticalCss` in the server head. It leaves scrolling native and does not hide the rail with scripting disabled.
 
 `UiScrollbar` leaves the document rail to the host in recognized in-app browsers, Android WebViews with the `wv` marker and iOS WebViews with a mobile WebKit signature without browser branding. Detection runs after mount and is heuristic. Standalone browsers and unknown user agents keep the overlay. For a custom host, set `nativeOnly` on every document rail to disable the overlay even during SSR. This takes precedence over `hideNative`; setting `hideNative` to false alone still allows the overlay.
 
-When a dialog, modal drawer or image preview locks the document, `UiScrollbar` hides immediately and cancels any thumb drag. Scrollable content inside the overlay remains usable. Closing or unmounting the last lock restores the rail at the current document position and resumes auto-hide without changing `hideNative`.
+When a dialog, modal drawer or image preview locks the document, the document rail hides immediately and cancels any thumb drag. Scrollable content inside the overlay remains usable. Closing or unmounting the last lock restores the rail at the current document position and resumes auto-hide without changing `hideNative`.
 
-Scrolling containers use the `scrollbar-immersive` utility instead of a second rail instance. Both layers draw one rail: the utility keeps the `UiScrollbar` lane width, thumb widths, neutral ink ladder, and inset edge highlight from the shared `--neoverse-scrollbar-*` tokens, so a container and the document read the same. Accent enters the grip only while dragging, and neither layer paints an outer shadow: a wide bloom hazes the canvas, and an outer shadow on the native thumb paints a stray arc around its cap. Because Chromium disables `::-webkit-scrollbar` styling as soon as `scrollbar-width` or `scrollbar-color` is set, the standard properties are scoped to `@supports not selector(::-webkit-scrollbar)` and only engines without the pseudo-elements receive the platform "thin" fallback.
+For both document and local scrolling, `orientation` accepts `"vertical"` (default), `"horizontal"` or `"both"`. Enable native overflow on the chosen axes, for example `overflow: auto` with `orientation="both"`.
+
+For a local vertical rail (`data-scrollbar-scope="container"`), pass the scrolling `HTMLElement` as `target`. Place the focusable, labeled `overflow-y: auto` element and `UiScrollbar` as the only children of a `position: relative` wrapper that matches the element’s dimensions. The rail is absolutely positioned over the target and tracks resizing and child changes independently of document locks. Pass `null` until the element mounts: the rail stays inactive and never takes over the document. `nativeOnly` disables either overlay.
+
+`UiScrollArea`, terminal transcripts, code blocks, sidebars, popups and Playground scrollports already use the same overlay. Do not add a second rail to these scrollports.
+
+Without an overlay, scrollbar appearance belongs to the browser. Only `UiScrollbar` uses the shared rail geometry, thumb backgrounds and inset edge highlight.
 
 ## Material / Aurora Glass policy
 
@@ -1025,7 +1031,7 @@ multiple variants are present, so a single language keeps the inline badge.
 The Code Block inspection page combines this editable specimen with the legacy
 fenced Markdown examples.
 
-The focused Scrollbar specimen demonstrates `scrollbar-immersive` on a local scroll container. The document-bound `UiScrollbar` and its ownership checks stay in the frame; the focused renderer does not bind the shell document to demonstrate a container scrollbar.
+The focused Scrollbar specimen demonstrates `UiScrollbar` with a local `target`. The document-bound `UiScrollbar` and its ownership checks stay in the frame; the focused renderer does not bind the shell document to demonstrate a container scrollbar.
 
 Effective props are the session's overrides over the specimen's explicit initial props. Omitted props are resolved by the component, not the Playground. The Inspector marks changed values and can remove an override to inherit the component default where the specimen leaves the prop unset. Preview events and the editor share one specimen-owned value for controlled inputs and selections. Reset clears overrides and restores the specimen's initial interaction state without remounting its component. The session lives in memory only: leaving a specimen discards it, a reload starts again from the specimen's initial state, and navigation history restores selection rather than edits. Locale, theme, and browser hover, focus, and press do not participate in this session.
 

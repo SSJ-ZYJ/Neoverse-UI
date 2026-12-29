@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { UiScrollbar } from '@neoverse-ui/vue';
 import { computed, onBeforeUnmount, onMounted, provide, shallowRef } from 'vue';
 import { applyFrameContextFromDocument, frameLocale } from '../../app/frame-state';
 import { preloadComponent, preloadPreview } from '../../app/lazy-component';
@@ -160,4 +161,7 @@ onBeforeUnmount(() => {
       <component :is="stageGallery.component" :locale="locale" />
     </LabSection>
   </main>
+  <Teleport to="body">
+    <UiScrollbar data-ui-scrollbar-fixture />
+  </Teleport>
 </template>

@@ -232,7 +232,7 @@ function panel(side: 'explorer' | 'inspector', body: string) {
         </div>
         ${explorer ? field + segments(5, { className: 'playground-explorer__domains ui-segmented-control--stretch' }) : ''}
       </header>
-      <div class="playground-shell__panel-body playground-${side} scrollbar-immersive ui-scroll-top__viewport" ${explorer ? handoff('explorer-body') : ''} aria-hidden="true">${body}</div>
+      <div class="playground-shell__panel-body playground-${side} ui-scroll-top__viewport ui-scrollbar-gutter" ${explorer ? handoff('explorer-body') : ''} aria-hidden="true">${body}</div>
     </div>
     ${explorer ? `<footer class="playground-explorer__totals" aria-hidden="true">${inlineBar('26%')}${inlineBar('32%')}</footer>` : ''}
   </aside>`;
@@ -272,7 +272,7 @@ export const workspaceStartupMarkup = `<template data-startup-shell>
         .join('')}
   `,
   )}
-  <main class="playground-shell__workspace scrollbar-immersive">
+  <main class="playground-shell__workspace">
     <div class="playground-stage" data-startup-for="overview stage">
       <div class="playground-stage__chrome" ${handoff('stage-chrome')}>
         <div class="playground-stage__identity">

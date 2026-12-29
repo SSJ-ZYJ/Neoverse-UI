@@ -20,6 +20,7 @@ import { computed, reactive, ref } from 'vue';
 import { frameView } from '../../app/frame-state';
 import { type Locale, localize, localized } from '../../content/playground-content';
 import { comparisonMaterials, materialNames } from '../../runtime/preference-segments';
+import { vRails } from '../../runtime/scrollbars';
 import MaterialTabsNesting from './MaterialTabsNesting.vue';
 
 type FoundationScene = 'roles' | 'backdrops' | 'nesting' | 'states';
@@ -107,7 +108,7 @@ const segOptions = computed(() => [
 
 <template>
   <div class="grid min-w-0 gap-6" data-foundation-matrix>
-    <div v-if="!frameView" class="playground-scroll-strip">
+    <div v-if="!frameView" v-rails:horizontal class="playground-scroll-strip">
       <UiSegmentedControl
         data-foundation-scene-tabs
         size="sm"
@@ -483,7 +484,11 @@ const segOptions = computed(() => [
             class="justify-self-start"
           />
           <UiTabs :options="segOptions" v-bind="{ ariaLabel: `${material} tabs` }" />
-          <div class="playground-foundation-scroll-box grid gap-2" :data-scroll-stage="material">
+          <div
+            v-rails:vertical
+            class="playground-foundation-scroll-box grid gap-2"
+            :data-scroll-stage="material"
+          >
             <UiCard v-for="n in 6" :key="n" class="flex items-center justify-between gap-2">
               <span class="text-caption text-primary">{{ material }} item #{{ n }}</span>
               <UiButton size="sm" variant="secondary">Open</UiButton>

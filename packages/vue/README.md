@@ -57,9 +57,13 @@ For bottom navigation, set `layout="stacked"` on `UiDock` and pass the icon thro
 
 Use `const { selected, navigate } = useDockSelection(activeRoute)` with a ref or getter. Bind `selected` to item state and call `navigate(id, () => router.push(path))` for ordinary clicks. Only the latest request can clear pending feedback. Bind `:width-motion-key="locale"` on `UiDock` for inline label changes.
 
-## Document scrolling
+## Document and container scrolling
 
-For a client-only `UiScrollbar`, inline `scrollbarCriticalCss` in the server head only when native rails are always hidden. Navigation and content growth refresh the rail without a route key.
+Omit `target` or pass `undefined` for document scrolling. For a client-only document `UiScrollbar`, inline `scrollbarCriticalCss` in the server head only when native rails are always hidden. Navigation and content growth refresh the rail without a route key.
+
+For both document and local scrolling, `orientation` accepts `"vertical"` (default), `"horizontal"` or `"both"`. Enable native overflow on the chosen axes, for example `overflow: auto` with `orientation="both"`.
+
+For a local vertical rail, declare `const viewport = ref<HTMLElement | null>(null)`. Attach `ref="viewport"` to a focusable, labeled `overflow-y: auto` element and place `<UiScrollbar :target="viewport" />` beside it. Make them the only children of a `position: relative` wrapper sized to the scrolling element. While the ref is `null`, the rail stays inactive without taking over the document. The local rail tracks resize and child changes independently of document scroll locks. Set `nativeOnly` to keep only the native scrollbar.
 
 ## Public components
 
@@ -75,7 +79,7 @@ Vue and React share the CSS-first layout primitives `UiGrid`, `UiGridItem`, `UiS
 
 `UiBadge` sizes `sm` / `md` / `lg` share `--neoverse-badge-font-family` and `--neoverse-badge-font-weight`. Their font sizes follow the shared label scale (13 / 14 / 16px at a 16px root); size-specific line heights and padding retain the existing geometry.
 
-Terminal composition (Aurora Glass window, titlebar presets, commandline environment icon recognition, output lines, scrollback, and native terminal input) is documented in [Terminal composition](../../docs/architecture/terminal-composition.md). `UiTerminalSurface` supports `titlebar` (`default`, `auto`, `macos`, `windows`, `linux`), `maximized`, and `@window-action`, while `TerminalPromptSegment` supports built-in OS-first, shell and runtime `icon` recognition (`auto` or explicit icon) and `iconOnly`. The live prompt and echo accept the same `preset`; the terminal composition guide also covers external icon libraries. The embedded transcript uses `scrollbar-immersive`; `UiScrollbar` is reserved for document scrolling. A server-rendered `UiScrollbar` publishes `data-hide-native`, so the native bar disappears on the first paint instead of after hydration; wrapping it in `ClientOnly` keeps the older post-mount swap.
+Terminal composition (Aurora Glass window, titlebar presets, commandline environment icon recognition, output lines, scrollback, and native terminal input) is documented in [Terminal composition](../../docs/architecture/terminal-composition.md). `UiTerminalSurface` supports `titlebar` (`default`, `auto`, `macos`, `windows`, `linux`), `maximized`, and `@window-action`, while `TerminalPromptSegment` supports built-in OS-first, shell and runtime `icon` recognition (`auto` or explicit icon) and `iconOnly`. The live prompt and echo accept the same `preset`; the terminal composition guide also covers external icon libraries. The embedded transcript already includes the `UiScrollbar` overlay. A server-rendered document `UiScrollbar` publishes `data-hide-native`, so the native bar disappears on the first paint instead of after hydration; wrapping it in `ClientOnly` keeps the older post-mount swap.
 
 `UiTerminalEcho` displays recorded command `text` with the live prompt's `segments`, `symbol`, `error` state and built-in or `#segment` rendering, without an input or tab stop. Capture segment values when committing history; do not bind old commands to the live directory.
 

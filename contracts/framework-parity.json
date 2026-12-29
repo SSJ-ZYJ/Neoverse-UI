@@ -566,7 +566,15 @@
       "name": "UiScrollbar",
       "vueType": "ScrollbarProps",
       "reactType": "UiScrollbarProps",
-      "props": ["autoHideMs", "minThumbRatio", "refreshKey", "hideNative", "nativeOnly"]
+      "props": [
+        "target",
+        "orientation",
+        "autoHideMs",
+        "minThumbRatio",
+        "refreshKey",
+        "hideNative",
+        "nativeOnly"
+      ]
     },
     {
       "name": "UiSlider",

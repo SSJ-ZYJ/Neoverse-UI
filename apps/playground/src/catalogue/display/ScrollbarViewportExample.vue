@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { UiCard, UiSurface } from '@neoverse-ui/vue';
+import { UiCard, UiScrollbar, UiSurface } from '@neoverse-ui/vue';
+import { ref } from 'vue';
 import { localize, moduleCopy } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
-import { scrollbarItems } from './scrollbar-items';
+import { scrollbarItems, scrollbarViewportAttrs } from './scrollbar-items';
 
 const props = defineProps<LabModuleProps>();
 const copy = moduleCopy.scrollbar;
+const viewport = ref<HTMLElement | null>(null);
 </script>
 
 <template>
-  <UiCard as="article" class="grid min-h-0 gap-3 p-5" data-scrollbar-preview-card>
+  <UiCard as="article" class="grid min-h-0 content-start gap-3 p-5" data-scrollbar-preview-card>
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
         <h3 class="text-label font-label text-primary">
@@ -19,34 +21,32 @@ const copy = moduleCopy.scrollbar;
           {{ localize(copy.preview.viewportHint, props.locale) }}
         </p>
       </div>
-      <code class="text-code text-muted"> scrollbar-immersive </code>
+      <code class="text-code text-muted">UiScrollbar orientation="both"</code>
     </div>
 
-    <UiSurface
-      as="section"
-      surface="inset"
-      class="scrollbar-immersive max-h-72 overflow-y-auto rounded-control p-2"
-      data-scrollbar-preview-viewport
-      tabindex="0"
-      :aria-label="localize(copy.preview.viewportLabel, props.locale)"
-    >
-      <ol class="grid divide-y divide-subtle">
-        <li
-          v-for="item in scrollbarItems"
-          :key="item.number"
-          class="flex items-center gap-3 px-3 py-3"
-        >
-          <span class="shrink-0 text-code text-accent-primary">{{ item.number }}</span>
-          <div class="min-w-0">
-            <p class="truncate text-label font-label text-primary">
+    <UiSurface surface="inset" class="relative min-w-0 rounded-control">
+      <section
+        ref="viewport"
+        class="max-h-72 overflow-auto rounded-control p-2"
+        v-bind="scrollbarViewportAttrs(props.locale)"
+      >
+        <ol class="grid min-w-[max(36rem,125%)] divide-y divide-subtle">
+          <li
+            v-for="item in scrollbarItems"
+            :key="item.number"
+            class="flex items-center gap-3 px-3 py-4"
+          >
+            <span class="text-code text-accent-primary">{{ item.number }}</span>
+            <span class="text-label font-label text-primary">
               {{ localize(item.label, props.locale) }}
-            </p>
-            <p class="truncate text-caption text-secondary">
+            </span>
+            <span class="ms-auto text-caption text-secondary">
               {{ localize(item.detail, props.locale) }}
-            </p>
-          </div>
-        </li>
-      </ol>
+            </span>
+          </li>
+        </ol>
+      </section>
+      <UiScrollbar :target="viewport" orientation="both" />
     </UiSurface>
   </UiCard>
 </template>

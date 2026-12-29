@@ -13,6 +13,7 @@ import {
 } from '@neoverse-ui/vue';
 import { computed, ref, watch } from 'vue';
 import { type Locale, localize, localized } from '../../../content/playground-content';
+import { vRails } from '../../../runtime/scrollbars';
 
 const props = defineProps<{ locale: Locale }>();
 const statuses = {
@@ -159,7 +160,7 @@ function resetFilters() {
       <UiButton variant="ghost" size="sm" @click="resetFilters">{{ copy.reset }}</UiButton>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3" data-filter-secondary>
-      <div class="playground-scroll-strip">
+      <div v-rails:horizontal class="playground-scroll-strip">
         <UiSegmentedControl
           v-model="status"
           size="sm"

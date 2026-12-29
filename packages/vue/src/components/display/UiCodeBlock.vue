@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { attachLayoutSizeMotion, attachSelectionIndicator } from '@neoverse-ui/motion';
+import { bindElementScrollbars } from '@neoverse-ui/overlay-runtime';
 import {
   computed,
   nextTick,
@@ -40,6 +41,12 @@ const expanded = ref(!props.collapsible);
 const copied = ref(false);
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 let copyVersion = 0;
+
+watchPostEffect((onCleanup) => {
+  if (preRef.value && (!props.collapsible || expanded.value)) {
+    onCleanup(bindElementScrollbars(preRef.value));
+  }
+});
 
 watchPostEffect((onCleanup) => {
   const root = preRef.value?.parentElement;

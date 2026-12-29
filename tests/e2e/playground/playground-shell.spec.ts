@@ -10,6 +10,7 @@ test.describe('playground shell navigation and links', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const theme = mobile ? 'dark' : 'light';
     await page.goto(`/?theme=${theme}&lang=en&material=glass#forms-input`);
+    await expect(page.locator('[data-design-lab-workspace]')).toHaveCSS('scrollbar-width', 'none');
 
     for (const name of ['navigation', 'inspector'] as const) {
       if (mobile) {
@@ -25,6 +26,7 @@ test.describe('playground shell navigation and links', () => {
       const header = pane.locator('.playground-shell__panel-header');
       const body = pane.locator('.playground-shell__panel-body');
       await expect(heading).toBeVisible();
+      await expect(body).toHaveCSS('scrollbar-width', 'none');
       const initialTop = await heading.evaluate((element) => element.getBoundingClientRect().top);
       await expect(body).toHaveCSS('mask-image', /linear-gradient/);
       // The Glass frame must not turn the bottom fade into a shadow behind the header.

@@ -161,7 +161,10 @@ function selectPreset(value: string | number) {
 type OutputLine = {
   text: string;
   tone: 'normal' | 'muted' | 'success' | 'error';
-} & ({ kind: 'text' } | { kind: 'command'; segments: readonly TerminalPromptSegment[] });
+} & (
+  | { kind: 'text'; preformatted?: boolean }
+  | { kind: 'command'; segments: readonly TerminalPromptSegment[] }
+);
 
 const command = ref('');
 const busy = ref(false);
@@ -195,7 +198,7 @@ const segments = computed<readonly TerminalPromptSegment[]>(() => [
 ]);
 
 const lines = ref<OutputLine[]>([
-  { text: 'Neoverse shell · interactive preview', kind: 'text', tone: 'muted' },
+  { text: 'Neoverse shell · interactive preview', kind: 'text', tone: 'muted', preformatted: true },
   {
     text: 'Ready. Enter a command to inspect the terminal composition.',
     kind: 'text',
@@ -314,7 +317,13 @@ function focusOnBackground(event: MouseEvent) {
               :segments="line.segments"
               :preset="localPreset"
             />
-            <UiTerminalLine v-else :text="line.text" :kind="line.kind" :tone="line.tone" />
+            <UiTerminalLine
+              v-else
+              :text="line.text"
+              :kind="line.kind"
+              :tone="line.tone"
+              :preformatted="line.preformatted ?? false"
+            />
           </template>
         </UiTerminalTranscript>
         <UiTerminalPrompt

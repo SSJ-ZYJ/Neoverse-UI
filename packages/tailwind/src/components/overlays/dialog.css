@@ -92,6 +92,7 @@
   }
 
   .ui-dialog__header {
+    position: relative;
     display: grid;
     gap: var(--neoverse-space-2);
     margin-bottom: var(--neoverse-space-4);

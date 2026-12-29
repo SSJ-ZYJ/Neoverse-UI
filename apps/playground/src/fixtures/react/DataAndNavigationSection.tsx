@@ -1,3 +1,4 @@
+import { bindElementScrollbars } from '@neoverse-ui/overlay-runtime';
 import {
   UiAction,
   UiBreadcrumb,
@@ -11,7 +12,7 @@ import {
   UiSurface,
   UiTable,
 } from '@neoverse-ui/react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { appCopy, type Locale, localize, packageBatch } from '../../content/playground-content';
 import type { ThemeMode } from '../../runtime/playground-types';
 import { createThemeOptions, type FixtureCopy } from './fixture-copy';
@@ -31,6 +32,10 @@ export default function DataAndNavigationSection({
   count: number;
   onIncrement: () => void;
 }) {
+  const dockStrip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (dockStrip.current) return bindElementScrollbars(dockStrip.current, 'horizontal');
+  }, []);
   const [presenceVisible, setPresenceVisible] = useState(true);
   const [compactDock, setCompactDock] = useState(false);
   const [showTrailing, setShowTrailing] = useState(true);
@@ -189,7 +194,7 @@ export default function DataAndNavigationSection({
             </a>
           )}
         />
-        <div className="flex min-w-0 flex-wrap items-center gap-2 overflow-x-auto">
+        <div ref={dockStrip} className="flex min-w-0 flex-wrap items-center gap-2 overflow-x-auto">
           <UiDock
             aria-label={copy.dock}
             scale="md"

@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { UiScrollbar } from '../surfaces/scrollbar.js';
 
 export interface UiTabOption {
   /** Supply a document-unique tab ID for an external panel's aria-labelledby */
@@ -56,10 +57,9 @@ export function UiTabs({
   );
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [track, setTrack] = useState<HTMLDivElement | null>(null);
   const indicatorRef = useRef<HTMLSpanElement | null>(null);
   useEffect(() => {
-    const track = trackRef.current;
     const indicator = indicatorRef.current;
     if (!track || !indicator) return;
     return attachSelectionIndicator(track, indicator, '[role="tab"][aria-selected="true"]', {
@@ -67,7 +67,7 @@ export function UiTabs({
       focusOnRelease: focusElement,
       optionSelector: '[role="tab"]:not(:disabled)',
     });
-  }, []);
+  }, [track]);
   const enabled = options.flatMap((item, index) => (item.disabled ? [] : [index]));
   const requested = value ?? internal;
   const selected = options.some((item) => !item.disabled && item.value === requested)
@@ -95,7 +95,7 @@ export function UiTabs({
     if (focus) {
       const target = tabRefs.current[index];
       focusElement(target, { modality: 'keyboard' });
-      const list = trackRef.current;
+      const list = track;
       if (target && list && list.scrollWidth > list.clientWidth) {
         const left = target.offsetLeft - list.scrollLeft;
         const right = left + target.offsetWidth - list.clientWidth;
@@ -126,7 +126,7 @@ export function UiTabs({
     >
       <div className="ui-tabs__rail">
         <div
-          ref={trackRef}
+          ref={setTrack}
           className={`ui-tabs__list ${getSurfaceClass('auto', 'group')}`}
           data-neoverse-surface-hover="static"
           role="tablist"
@@ -164,6 +164,7 @@ export function UiTabs({
             </button>
           ))}
         </div>
+        <UiScrollbar target={track} orientation="horizontal" />
       </div>
       {hasPanel && (
         <div

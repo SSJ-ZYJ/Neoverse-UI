@@ -1291,6 +1291,7 @@
         "packages/vue/src/tests/display/scrollbar.test.ts",
         "tests/e2e/components/surfaces.spec.ts",
         "tests/e2e/components/scroll-area.spec.ts",
+        "tests/e2e/playground/playground-standards.spec.ts",
         "../XCA-Portal/app/layouts/default.vue",
         "../XCA-Portal/app/components/activity/ActivityPassButton.vue",
         "docs/architecture/framework-parity.md"

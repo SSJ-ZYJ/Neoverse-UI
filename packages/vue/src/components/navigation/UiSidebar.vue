@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { attachSelectionPlate } from '@neoverse-ui/motion';
-import { focusElement } from '@neoverse-ui/overlay-runtime';
+import { bindElementScrollbars, focusElement } from '@neoverse-ui/overlay-runtime';
 import { computed, ref, watchPostEffect } from 'vue';
 import type { SidebarProps } from '../../types';
 
@@ -19,6 +19,10 @@ const resolvedCollapsed = computed(() => props.collapsed ?? internalCollapsed.va
 const sidebarRef = ref<HTMLElement | null>(null);
 const navRef = ref<HTMLElement | null>(null);
 const indicatorRef = ref<HTMLElement | null>(null);
+
+watchPostEffect((onCleanup) => {
+  if (navRef.value) onCleanup(bindElementScrollbars(navRef.value));
+});
 
 watchPostEffect((onCleanup) => {
   const nav = navRef.value;

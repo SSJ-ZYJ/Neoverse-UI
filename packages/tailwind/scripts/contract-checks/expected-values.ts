@@ -120,8 +120,6 @@ export const expectedValues = [
   '--neoverse-drawer-inset',
   '--neoverse-scrollbar-immersive-size',
   '--neoverse-scrollbar-overlay-thumb-width',
-  '--neoverse-scrollbar-immersive-thumb-hover-border-width',
-  '--neoverse-scrollbar-immersive-rail-inset',
   '--neoverse-scrollbar-immersive-track',
   '--neoverse-scrollbar-immersive-thumb',
   '--neoverse-scrollbar-immersive-thumb-hover',

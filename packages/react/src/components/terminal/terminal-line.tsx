@@ -1,4 +1,5 @@
 import type { HTMLAttributes } from 'react';
+import { TerminalScrollRow } from './terminal-scroll-row.js';
 
 export interface UiTerminalLineProps extends HTMLAttributes<HTMLDivElement> {
   kind?: 'command' | 'text' | 'status';
@@ -24,7 +25,13 @@ export function UiTerminalLine({
       data-tone={tone}
       data-preformatted={preformatted ? 'true' : 'false'}
     >
-      {children ?? text}
+      {preformatted ? (
+        <TerminalScrollRow viewportClass="ui-terminal-line__content">
+          {children ?? text}
+        </TerminalScrollRow>
+      ) : (
+        (children ?? text)
+      )}
     </div>
   );
 }

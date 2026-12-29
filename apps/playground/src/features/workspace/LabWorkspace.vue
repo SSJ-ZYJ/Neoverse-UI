@@ -13,6 +13,7 @@ import {
 import { appearanceControls, applyPlaygroundLocale } from '../../runtime/playground-appearance';
 import { readPreferences, writePreferences } from '../../runtime/playground-preferences';
 import { restoreScrollPosition, saveScrollPosition } from '../../runtime/scroll-restoration';
+import { vRails } from '../../runtime/scrollbars';
 import {
   applyThemeMode,
   isThemeMode,
@@ -378,7 +379,8 @@ onBeforeUnmount(() => {
     <main
       ref="workspace"
       data-design-lab-workspace
-      class="playground-shell__workspace scrollbar-immersive nv-scroll-smooth"
+      v-rails:both
+      class="playground-shell__workspace nv-scroll-smooth"
       :data-stage-background="stageBackground"
       aria-labelledby="stage-title"
     >

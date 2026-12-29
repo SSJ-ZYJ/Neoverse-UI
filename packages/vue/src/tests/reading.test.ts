@@ -29,6 +29,25 @@ describe('reading and content components', () => {
     expect(unmeasured.classes()).not.toContain('ui-prose--reading');
   });
 
+  it('UiProse transfers scrolling to the fenced code and releases replaced content', async () => {
+    const wrapper = mount(UiProse, {
+      slots: { default: '<pre><code>example</code></pre><table><tbody /></table>' },
+    });
+    const pre = wrapper.get('pre').element;
+    const code = wrapper.get('code').element;
+    const table = wrapper.get('table').element;
+    expect(pre.classList).toContain('ui-scrollbar-target');
+    expect(table.classList).toContain('ui-scrollbar-target');
+
+    pre.setAttribute('data-language', 'ts');
+    await vi.waitFor(() => expect(code.classList).toContain('ui-scrollbar-target'));
+    expect(pre.classList).not.toContain('ui-scrollbar-target');
+    pre.remove();
+    await vi.waitFor(() => expect(code.classList).not.toContain('ui-scrollbar-target'));
+    wrapper.unmount();
+    expect(table.classList).not.toContain('ui-scrollbar-target');
+  });
+
   it('UiCodeBlock renders numbered lines, highlights, and collapse state', async () => {
     const wrapper = mount(UiCodeBlock, {
       props: {
@@ -50,9 +69,13 @@ describe('reading and content components', () => {
 
     const toggle = wrapper.get('.ui-code-block__toggle');
     expect(toggle.attributes('aria-expanded')).toBe('false');
+    expect(wrapper.get('pre').classes()).not.toContain('ui-scrollbar-target');
     await toggle.trigger('click');
     expect(toggle.attributes('aria-expanded')).toBe('true');
     expect(wrapper.attributes('data-collapsed')).toBeUndefined();
+    expect(wrapper.get('pre').classes()).toContain('ui-scrollbar-target');
+    await toggle.trigger('click');
+    expect(wrapper.get('pre').classes()).not.toContain('ui-scrollbar-target');
   });
 
   it('UiCodeBlock copies the source and confirms the copy', async () => {

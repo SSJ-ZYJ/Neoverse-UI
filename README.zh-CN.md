@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: ce8a04fea028b5ed35a3311521d89f9b86924c3e9eb236dc9ae5bade09922af5 -->
+<!-- Source-SHA256: a412d9dcc1953756f3a81f6a5e4ed72d30e6829d08579472c1ae5ae9a6bd5ec3 -->
 
 ## 快速开始
 
@@ -158,7 +158,7 @@ export default function App() {
 
 ### 接入注意事项
 
-- **滚动条**：文档滚动使用 `UiScrollbar`，局部滚动区域使用 `.scrollbar-immersive`。圆角留白和 Chromium 回退规则见[滚动条样式](packages/tailwind/README.zh-CN.md#滚动条)。
+- **滚动条**：文档和局部滚动区域都使用 `UiScrollbar`。原生回退规则见[滚动条](packages/tailwind/README.zh-CN.md#滚动条)。
 - **容器与阴影**：容器用 `UiCard` 或 `UiControlSurface`，凹槽用 `.ui-surface-well`，无需叠加白色内描边。外层容器裁切内容时，给 `UiTable` 和 `UiSegmentedControl` 的阴影留出空间。
 - **分段控件**：用 `shape` 同时设置外框、选项和滑块的形状。外部托盘也沿用 `pill` 或 `rounded`，不要单独覆盖某一层的圆角。
 - **动效**：展开、调整尺寸和页面过渡使用 [Motion 工具](packages/motion/README.zh-CN.md)。`motionDistances` 返回的是 CSS 变量名，用 `var(...)` 或 `resolveMotionDistance()` 获取长度。消散效果的 `data-neoverse-dissolve` 要直接放在消失的表面上。

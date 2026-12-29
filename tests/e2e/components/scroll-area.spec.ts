@@ -14,7 +14,7 @@ for (const adapter of ['Vue', 'React'] as const) {
     const viewport = page
       .locator('[data-specimen-scroll-area], [data-react-adapter="UiScrollArea"]')
       .getByRole('region');
-    const frame = viewport.locator('..');
+    const frame = viewport.locator('../..');
     const header = frame.locator('.ui-scroll-area__header');
     if (adapter === 'React') await expect(viewport).toHaveAccessibleName(await header.innerText());
     await frame.scrollIntoViewIfNeeded();
@@ -25,6 +25,13 @@ for (const adapter of ['Vue', 'React'] as const) {
     expect(headerBox.x).toBeCloseTo(viewportBox.x, 0);
     expect(headerBox.width).toBeCloseTo(viewportBox.width, 0);
     expect(viewportBox.y).toBeCloseTo(headerBox.y + headerBox.height, 0);
+    const rail = frame.locator('.ui-scroll-area__port > [data-scrollbar-scope="container"]');
+    await expect(rail).toHaveAttribute('data-orientation', 'vertical');
+    await expect(viewport).toHaveCSS('scrollbar-width', 'none');
+    const railBox = await rail.boundingBox();
+    if (!railBox) throw new Error('The viewport rail is missing');
+    expect(railBox.y).toBeGreaterThanOrEqual(viewportBox.y);
+    expect(railBox.y + railBox.height).toBeLessThanOrEqual(viewportBox.y + viewportBox.height);
     expect(headerBox.y - frameBox.y).toBeCloseTo(
       frameBox.y + frameBox.height - viewportBox.y - viewportBox.height,
       0,
@@ -80,7 +87,7 @@ for (const adapter of ['Vue', 'React'] as const) {
     const viewport = page
       .locator('[data-specimen-scroll-area], [data-react-adapter="UiScrollArea"]')
       .getByRole('region');
-    const frame = viewport.locator('..');
+    const frame = viewport.locator('../..');
     const header = frame.locator('.ui-scroll-area__header');
     const headerBackdrop = () =>
       header.evaluate((element) => getComputedStyle(element, '::before').backdropFilter);
@@ -253,12 +260,152 @@ for (const adapter of ['Vue', 'React'] as const) {
 }
 
 for (const adapter of adapters) {
+  test(`${adapter.name}: the scrollbar leaves the end of each option clickable`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(adapter.url('light'));
+    const form = page.locator('[data-text-contract-form]');
+    await form.getByRole('combobox', { name: 'Contract selection' }).press('ArrowDown');
+    const panel = page.locator('.ui-select__popover:visible');
+    const option = panel.getByRole('option').last();
+    const rail = panel.locator('.ui-scrollbar[data-orientation="vertical"]');
+    await panel.evaluate((node) => {
+      node.style.maxHeight = '5rem';
+      node.scrollTop = node.scrollHeight;
+    });
+    await expect(rail).toHaveAttribute('data-visible', 'true');
+    const bounds = await option.boundingBox();
+    if (!bounds) throw new Error('Missing select option');
+    const left = await rail.evaluate((node) => node.getBoundingClientRect().left);
+    expect(bounds.x + bounds.width).toBeLessThan(left);
+    await option.click({ position: { x: bounds.width - 1, y: bounds.height / 2 } });
+    await expect(form.locator('[data-select-requests]')).toHaveText('1');
+  });
+
+  test(`${adapter.name}: readers seek and drag a local scrollbar without moving the page`, async ({
+    page,
+    hasTouch,
+  }) => {
+    await page.goto(adapter.url('light', 'scrollbar'));
+    const viewport = page.locator('[data-scrollbar-preview-viewport]');
+    const rail = viewport
+      .locator('..')
+      .locator('[data-scrollbar-scope="container"][data-orientation="vertical"]');
+    const thumb = rail.locator('.ui-scrollbar__thumb');
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    const progress = () =>
+      viewport.evaluate((node) => node.scrollTop / (node.scrollHeight - node.clientHeight));
+    await expect(viewport).toHaveAccessibleName(/\S/);
+    await expect(viewport).toHaveCSS('scrollbar-width', 'none');
+    await expect(rail).toHaveCSS('position', 'absolute');
+    await viewport.evaluate(async (node) => {
+      await document.fonts.ready;
+      node.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+    const before = await scrollY();
+    await viewport.press('End');
+    await expect.poll(progress).toBeCloseTo(1, 2);
+    await expect(rail).toHaveAttribute('data-visible', 'true');
+    const track = await rail.boundingBox();
+    const bounds = await viewport.boundingBox();
+    if (!track || !bounds) throw new Error('The local scrollbar is missing');
+    expect(track.y).toBeGreaterThanOrEqual(bounds.y);
+    expect(track.y + track.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+    expect(track.x + track.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+
+    await withPointerDrag(page, hasTouch, async (drag) => {
+      const middle = { x: track.x + track.width / 2, y: track.y + track.height / 2 };
+      await drag.start(middle);
+      await drag.end();
+      await expect.poll(progress).toBeCloseTo(0.5, 1);
+      await drag.start(middle);
+      await expect(rail).toHaveClass(/ui-scrollbar--dragging/);
+      await drag.move({ ...middle, y: track.y + track.height - 2 });
+      await expect.poll(progress).toBeCloseTo(1, 2);
+      await drag.end();
+    });
+    await expect(rail).not.toHaveClass(/ui-scrollbar--dragging/);
+    expect(await scrollY()).toBe(before);
+
+    // Let the last scroll event settle so only the content resize can update the thumb.
+    if (!hasTouch) await page.mouse.move(bounds.x + 10, bounds.y + 10);
+    await expect(rail).toHaveAttribute('data-visible', 'false');
+    const original = await thumb.boundingBox();
+    if (!original) throw new Error('The local thumb is missing');
+    await viewport.locator('ol').evaluate((list) => {
+      list.style.paddingBlockEnd = '24rem';
+    });
+    await expect
+      .poll(() => thumb.evaluate((node) => node.getBoundingClientRect().height))
+      .toBeLessThan(original.height);
+    const afterGrowth = await progress();
+    expect(afterGrowth).toBeLessThan(1);
+    await page.evaluate(() => window.scrollBy({ top: 80, behavior: 'instant' }));
+    await expect.poll(scrollY).toBeGreaterThan(before);
+    expect(await progress()).toBe(afterGrowth);
+  });
+
+  for (const direction of ['ltr', 'rtl'] as const) {
+    test(`${adapter.name}: readers drag the local horizontal scrollbar to the end in ${direction.toUpperCase()}`, async ({
+      page,
+      hasTouch,
+    }) => {
+      await page.goto(adapter.url('light', 'scrollbar'));
+      const viewport = page.locator('[data-scrollbar-preview-viewport]');
+      const frame = viewport.locator('..');
+      const rail = frame.locator(
+        '[data-scrollbar-scope="container"][data-orientation="horizontal"]',
+      );
+      const thumb = rail.locator('.ui-scrollbar__thumb');
+      const rtl = direction === 'rtl';
+      await frame.evaluate((node, dir) => node.setAttribute('dir', dir), direction);
+      const initial = await viewport.evaluate(async (node, rtl) => {
+        await document.fonts.ready;
+        node.scrollIntoView({ block: 'center', behavior: 'instant' });
+        // Fractional layout can round scrollWidth and the reachable endpoint differently.
+        node.scrollTo({ left: rtl ? -node.scrollWidth : node.scrollWidth, behavior: 'instant' });
+        const end = node.scrollLeft;
+        node.scrollTo({ left: 0, top: 48, behavior: 'instant' });
+        return { end, pageY: window.scrollY };
+      }, rtl);
+      expect(rtl ? -initial.end : initial.end).toBeGreaterThan(0);
+      await expect(rail).toHaveAttribute('data-visible', 'true');
+      const track = await rail.boundingBox();
+      if (!track) throw new Error('The local horizontal track is missing');
+      const right = track.x + track.width;
+      await expect
+        .poll(() =>
+          thumb.evaluate((node, rtl) => {
+            const rect = node.getBoundingClientRect();
+            return rtl ? rect.right : rect.left;
+          }, rtl),
+        )
+        .toBeCloseTo(rtl ? right : track.x, 0);
+      const grip = await thumb.boundingBox();
+      if (!grip) throw new Error('The local horizontal thumb is missing');
+      await withPointerDrag(page, hasTouch, async (drag) => {
+        const y = grip.y + grip.height / 2;
+        await drag.start({ x: grip.x + grip.width / 2, y });
+        await expect(rail).toHaveClass(/ui-scrollbar--dragging/);
+        await drag.move({ x: rtl ? track.x + 2 : right - 2, y });
+        await expect
+          .poll(() => viewport.evaluate((node) => node.scrollLeft))
+          .toBeCloseTo(initial.end, 0);
+        await drag.end();
+      });
+      await expect(rail).not.toHaveClass(/ui-scrollbar--dragging/);
+      expect(await viewport.evaluate((node) => node.scrollTop)).toBe(48);
+      expect(await page.evaluate(() => window.scrollY)).toBe(initial.pageY);
+    });
+  }
+
   test(`${adapter.name}: dialogs stop a document drag until the last dialog closes`, async ({
     page,
     hasTouch,
   }) => {
     await page.goto(adapter.url('light', 'overlays'));
-    const rail = page.locator('.ui-scrollbar');
+    const rail = page.locator('[data-scrollbar-scope="document"]');
     const thumb = rail.locator('.ui-scrollbar__thumb');
     const dialog = page.locator('dialog.ui-dialog[open]');
     const root = page.locator('html');
@@ -386,6 +533,8 @@ for (const direction of ['ltr', 'rtl'] as const) {
     const inlineStart = viewport.locator('.ui-scroll-area__shadow--inline-start');
     const inlineEnd = viewport.locator('.ui-scroll-area__shadow--inline-end');
     await chooseOption(inspector, 'orientation', 'Horizontal');
+    const rails = area.locator('.ui-scroll-area__port > [data-scrollbar-scope="container"]');
+    await expect(rails).toHaveAttribute('data-orientation', 'horizontal');
     await expect(blockEnd).toBeHidden();
     await expect(inlineStart).toBeHidden();
     await expect(inlineEnd).toBeVisible();
@@ -400,6 +549,12 @@ for (const direction of ['ltr', 'rtl'] as const) {
     await expect(inlineEnd).toBeHidden();
 
     await chooseOption(inspector, 'orientation', 'Both');
+    await expect(rails).toHaveCount(2);
+    for (const axis of ['horizontal', 'vertical']) {
+      const rail = rails.and(page.locator(`[data-orientation="${axis}"]`));
+      await expect(rail).toHaveCSS('mask-image', 'none');
+      await expect(rail).toHaveCSS('position', 'absolute');
+    }
     const headerBox = await header.boundingBox();
     if (!headerBox) throw new Error('Scroll area header is not visible');
     await viewport.evaluate((element, sign) => {

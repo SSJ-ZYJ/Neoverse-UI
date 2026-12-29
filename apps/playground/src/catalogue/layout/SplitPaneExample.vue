@@ -13,6 +13,7 @@ import {
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { type Locale, localize, localized } from '../../content/locale';
 import './layout-demo.css';
+import { vRails } from '../../runtime/scrollbars';
 import { attachPresetLayoutMotion } from './preset-layout-motion';
 
 const props = defineProps<{ locale: Locale }>();
@@ -158,13 +159,13 @@ function restoreDefault(): void {
           data-contract-split-pane-root
         >
           <template #primary>
-            <UiCard class="grid h-full content-start gap-2 overflow-y-auto">
+            <UiCard v-rails:vertical class="grid h-full content-start gap-2 overflow-y-auto">
               <strong class="text-label font-label text-primary">{{ t('primaryTitle') }}</strong>
               <p class="text-body-sm text-secondary">{{ t('primaryBody') }}</p>
             </UiCard>
           </template>
           <template #secondary>
-            <UiCard class="grid h-full content-start gap-2 overflow-y-auto">
+            <UiCard v-rails:vertical class="grid h-full content-start gap-2 overflow-y-auto">
               <strong class="text-label font-label text-primary">{{ t('secondaryTitle') }}</strong>
               <p class="text-body-sm text-secondary">{{ t('secondaryBody') }}</p>
             </UiCard>

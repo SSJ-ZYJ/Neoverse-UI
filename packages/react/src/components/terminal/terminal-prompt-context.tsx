@@ -4,6 +4,7 @@ import {
   type TerminalSegmentIcon,
   useTerminalNavigatorHints,
 } from './terminal-environment.js';
+import { TerminalScrollRow } from './terminal-scroll-row.js';
 import { TerminalSegmentIconGlyph } from './terminal-segment-icon-glyph.js';
 
 export type TerminalPromptPreset = 'tokyo-night' | 'powerline' | 'capsule' | 'minimal';
@@ -30,7 +31,7 @@ export function TerminalPromptContext({
   const navigatorHints = useTerminalNavigatorHints();
   if (segments.length === 0 && context == null) return null;
   return (
-    <div className="ui-terminal-prompt__context">
+    <TerminalScrollRow viewportClass="ui-terminal-prompt__context">
       {context ?? (
         <>
           <span className="ui-terminal-prompt__lead" aria-hidden="true">
@@ -66,6 +67,6 @@ export function TerminalPromptContext({
           })}
         </>
       )}
-    </div>
+    </TerminalScrollRow>
   );
 }

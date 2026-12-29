@@ -33,6 +33,25 @@ describe('UiScrollbar', () => {
     expect(await render(false)).toContain('data-hide-native="false"');
   });
 
+  it('moves between local viewports without taking over the document', async () => {
+    const first = document.createElement('div');
+    const second = document.createElement('div');
+    document.body.append(first, second);
+    const wrapper = mount(UiScrollbar, { attachTo: document.body, props: { target: null } });
+    expect(document.documentElement.classList).not.toContain('ui-scrollbar-target');
+    await wrapper.setProps({ target: first });
+    expect(first.classList).toContain('ui-scrollbar-target');
+    expect(document.body.classList).not.toContain('ui-scrollbar-target');
+    await wrapper.setProps({ target: second });
+    expect(first.classList).not.toContain('ui-scrollbar-target');
+    expect(second.classList).toContain('ui-scrollbar-target');
+    await wrapper.setProps({ target: null });
+    expect(second.classList).not.toContain('ui-scrollbar-target');
+    expect(document.documentElement.classList).not.toContain('ui-scrollbar-target');
+    expect(wrapper.isVisible()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('reacts when native scrollbar ownership is toggled', async () => {
     const root = document.documentElement;
     const wrapper = mount(UiScrollbar, {

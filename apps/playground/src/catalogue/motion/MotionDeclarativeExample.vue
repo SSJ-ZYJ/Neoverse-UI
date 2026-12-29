@@ -18,6 +18,7 @@ import {
 import { computed, ref } from 'vue';
 import { type Locale, localize, localized } from '../../content/locale';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
+import { vRails } from '../../runtime/scrollbars';
 
 const props = defineProps<{ locale: Locale }>();
 
@@ -153,7 +154,7 @@ async function closeWork(): Promise<void> {
       </div>
 
       <UiStack direction="row" :gap="3" wrap="wrap" align="center">
-        <div class="playground-scroll-strip min-w-0">
+        <div v-rails:horizontal class="playground-scroll-strip min-w-0">
           <UiSegmentedControl
             v-model="variant"
             size="sm"
@@ -161,7 +162,7 @@ async function closeWork(): Promise<void> {
             :aria-label="t('variantLabel')"
           />
         </div>
-        <div class="playground-scroll-strip min-w-0">
+        <div v-rails:horizontal class="playground-scroll-strip min-w-0">
           <UiSegmentedControl
             v-model="modeValue"
             size="sm"
@@ -178,7 +179,8 @@ async function closeWork(): Promise<void> {
         data-declarative-scroll-root
         tabindex="0"
         :aria-label="t('scrollTitle')"
-        class="scrollbar-immersive grid max-h-72 min-w-0 grid-cols-1 gap-4 overflow-y-auto rounded-card border border-subtle p-4"
+        v-rails:vertical
+        class="grid max-h-72 min-w-0 grid-cols-1 gap-4 overflow-y-auto rounded-card border border-subtle p-4"
       >
         <UiReveal :variant="variant" :once="!repeatReveal" data-declarative-reveal-first>
           <UiSurface surface="auto" class="grid gap-1 rounded-card p-4">

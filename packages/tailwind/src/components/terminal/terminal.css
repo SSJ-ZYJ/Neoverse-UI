@@ -100,9 +100,22 @@
     color: var(--neoverse-effect-status-danger-text);
   }
 
+  .ui-terminal-scroll-row {
+    /* Keep the grip below the text baseline without shrinking its hit area. */
+    --ui-scrollbar-bottom: 0;
+    --ui-scrollbar-thumb-center: calc(100% - var(--neoverse-scrollbar-overlay-thumb-width-hover) / 2);
+    position: relative;
+    min-width: 0;
+  }
+
+  .ui-terminal-line__content,
+  .ui-terminal-prompt__context {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
   .ui-terminal-line[data-preformatted='true'] {
     max-width: 100%;
-    overflow-x: auto;
     overflow-wrap: normal;
     white-space: pre;
   }
@@ -121,7 +134,6 @@
     color: var(--neoverse-terminal-foreground);
     font-family: var(--neoverse-font-family-code-maple);
     line-height: var(--neoverse-line-height-relaxed);
-    scrollbar-gutter: stable;
   }
 
   .ui-terminal-transcript:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
@@ -171,15 +183,9 @@
     width: 100%;
     min-width: 0;
     align-items: stretch;
-    /* Reserve the last cap inside the native horizontal scroll region. */
+    /* Keep the last cap inside the scrollable content. */
     padding-inline-end: var(--neoverse-space-3);
-    overflow-x: auto;
-    overflow-y: hidden;
     white-space: nowrap;
-
-    @supports not selector(::-webkit-scrollbar) {
-      scrollbar-width: thin;
-    }
   }
 
   .ui-terminal-prompt__lead {

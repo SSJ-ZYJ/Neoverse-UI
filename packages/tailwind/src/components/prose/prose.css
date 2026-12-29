@@ -279,11 +279,12 @@
     font-family: var(--neoverse-typography-code-font-family);
     font-size: var(--neoverse-font-size-sm);
     line-height: var(--neoverse-line-height-normal);
+  }
 
-    @supports not selector(::-webkit-scrollbar) {
-      scrollbar-color: var(--neoverse-scrollbar-thumb) transparent;
-      scrollbar-width: thin;
-    }
+  .neoverse-prose table:not(.ui-table) {
+    display: block;
+    max-inline-size: 100%;
+    overflow-x: auto;
   }
 
   .neoverse-prose pre code {

@@ -1,3 +1,4 @@
+import { bindElementScrollbars } from '../scrollbar/element-scrollbars.js';
 import { pendingOverlayExit } from './overlay-exit.js';
 import { isOverlayOpen } from './popover-state.js';
 import { positionAnchoredOverlay, resolveLayoutViewportSize } from './positioning.js';
@@ -24,6 +25,9 @@ export function overlayScrollHandler(overlay: HTMLElement, position: () => void)
   };
   // Reopening a mounted list can restore a nonzero scroll position.
   sync();
+  if (overlay.matches?.('.ui-overlay-panel')) {
+    addOverlayCleanup(overlay, bindElementScrollbars(overlay));
+  }
   return (event: Event) => {
     if (event.target === overlay) sync();
     else position();
@@ -87,7 +91,7 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
   const scroll = options.tooltip ? update : overlayScrollHandler(options.overlay, update);
   view.addEventListener('resize', update);
   view.addEventListener('scroll', scroll, true);
-  overlayCleanup.set(options.overlay, () => {
+  addOverlayCleanup(options.overlay, () => {
     view.cancelAnimationFrame(frame);
     size?.disconnect();
     view.removeEventListener('resize', update);

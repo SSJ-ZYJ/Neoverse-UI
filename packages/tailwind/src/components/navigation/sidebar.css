@@ -15,7 +15,7 @@
     block-size: 100%;
     gap: var(--neoverse-sidebar-gap);
     padding-block: var(--neoverse-sidebar-padding-block);
-    padding-inline: var(--neoverse-sidebar-padding-inline);
+    padding-left: var(--neoverse-sidebar-padding-inline);
     overflow: hidden;
     border-inline-end: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
       var(--neoverse-sidebar-border-color);
@@ -26,6 +26,11 @@
 
   .ui-sidebar[data-collapsed] {
     inline-size: var(--neoverse-sidebar-collapsed-inline-size);
+  }
+
+  .ui-sidebar__header,
+  .ui-sidebar__footer {
+    margin-right: var(--neoverse-sidebar-padding-inline);
   }
 
   /* The toggle spans both rows. Growing the second track moves it below
@@ -72,6 +77,17 @@
     grid-template-columns: minmax(0, 1fr);
     min-block-size: 0;
     overflow: auto;
+  }
+
+  /* Keep square compact links centered. The collapsed rail fits in the
+     existing side padding instead of reducing the icon track. */
+  .ui-sidebar[data-collapsed] > .ui-sidebar__nav {
+    padding-right: var(--neoverse-sidebar-padding-inline);
+  }
+
+  .ui-sidebar[data-collapsed] > .ui-scrollbar-origin {
+    --neoverse-scrollbar-overlay-inset-inline: 0;
+    --neoverse-scrollbar-immersive-size: var(--neoverse-sidebar-padding-inline);
   }
 
   .ui-sidebar__nav .ui-navigation-item:not(.ui-navigation-item--compact) {

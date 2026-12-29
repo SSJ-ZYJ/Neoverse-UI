@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  bindElementScrollbars,
   bridgePortalMaterialScope,
   createDrawerController,
   type DrawerController,
@@ -45,6 +46,11 @@ watchPostEffect((onCleanup) => {
   if (!props.modal || !materialSource.value || !host.value || !element.value) return;
   const disconnect = bridgePortalMaterialScope(materialSource.value, host.value, element.value);
   if (disconnect) onCleanup(disconnect);
+});
+
+watchPostEffect((onCleanup) => {
+  if (!props.open || !element.value || (props.modal && !host.value)) return;
+  onCleanup(bindElementScrollbars(element.value));
 });
 
 onMounted(() => {
