@@ -261,7 +261,7 @@ describe('UiControlSurface', () => {
 
     // The first selection commits geometry directly; later selections keep the
     // committed base and fly on transform so the flight never writes layout.
-    expect(indicator.element.style.left).toBe('10px');
+    expect(indicator.element.style.left).toBe('20px');
     expect(indicator.element.style.visibility).toBe('inherit');
 
     firstItem.element.classList.remove('ui-navigation-item--active');
@@ -270,10 +270,10 @@ describe('UiControlSurface', () => {
     await nextTick();
 
     expect(indicator.element.style.transform).toBe('translate(50px, 0px)');
-    expect(indicator.element.style.left).toBe('10px');
+    expect(indicator.element.style.left).toBe('20px');
 
     await indicator.trigger('transitionend', { propertyName: 'transform' });
-    expect(indicator.element.style.left).toBe('60px');
+    expect(indicator.element.style.left).toBe('70px');
     expect(indicator.element.style.width).toBe('20px');
     expect(indicator.element.style.transform).toBe('');
 
@@ -282,7 +282,7 @@ describe('UiControlSurface', () => {
     await nextTick();
     expect(indicator.element.style.transform).toBe('translate(-50px, 0px)');
     await indicator.trigger('transitionend', { propertyName: 'transform' });
-    expect(indicator.element.style.left).toBe('10px');
+    expect(indicator.element.style.left).toBe('20px');
     expect(indicator.element.style.transform).toBe('');
   });
 
@@ -297,12 +297,12 @@ describe('UiControlSurface', () => {
     secondItem.element.classList.add('ui-navigation-item--active');
     await nextTick();
 
-    expect(indicator.element.style.transform).toBe('translate(50px, 0px)');
+    expect(indicator.element.style.transform).toBe('translate(46px, 0px)');
     expect(indicator.element.style.width).toBe('12px');
-    expect(indicator.element.style.left).toBe('10px');
+    expect(indicator.element.style.left).toBe('20px');
 
     await indicator.trigger('transitionend', { propertyName: 'transform' });
-    expect(indicator.element.style.left).toBe('60px');
+    expect(indicator.element.style.left).toBe('66px');
     expect(indicator.element.style.width).toBe('12px');
     expect(indicator.element.style.transform).toBe('');
   });
@@ -323,7 +323,7 @@ describe('UiControlSurface', () => {
     secondItem.element.classList.add('ui-navigation-item--active');
     await nextTick();
 
-    expect(indicator.element.style.left).toBe('60px');
+    expect(indicator.element.style.left).toBe('70px');
     expect(indicator.element.style.transform).toBe('');
   });
 });

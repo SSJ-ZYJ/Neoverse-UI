@@ -207,21 +207,22 @@ test.describe('playground', () => {
     const active = page.locator('.playground-explorer__leaf[href="#foundation-prose"]');
     await expect(active).toBeVisible();
 
-    const rail = await active.evaluate((node) => {
+    const plate = page.locator('.playground-explorer > .ui-navigation-selection');
+    await expect(plate).toHaveAttribute('data-ready', 'true');
+    const rail = await plate.evaluate((node) => {
       const probe = document.createElement('span');
       probe.style.color = 'var(--neoverse-color-accent-primary)';
       document.body.append(probe);
       const accent = getComputedStyle(probe).color;
       probe.remove();
-      const bar = node.querySelector('.ui-navigation-item__indicator');
-      if (!bar) throw new Error('The selected specimen has no indicator');
-      const row = node.getBoundingClientRect();
-      const indicator = bar.getBoundingClientRect();
+      const bar = getComputedStyle(node, '::after');
+      const height = Number.parseFloat(bar.height);
+      const rowHeight = Number.parseFloat(getComputedStyle(node).height);
       return {
         accent,
-        color: getComputedStyle(bar).backgroundColor,
-        fraction: indicator.height / row.height,
-        centerOffset: indicator.top + indicator.height / 2 - (row.top + row.height / 2),
+        color: bar.backgroundColor,
+        fraction: height / rowHeight,
+        centerOffset: Number.parseFloat(bar.bottom) + height / 2 - rowHeight / 2,
       };
     });
 

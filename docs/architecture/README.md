@@ -233,9 +233,10 @@ available with `surface="none"`. ControlSurface owns grouped chrome and trailing
 `hoverMode="static"` holds the surface steady as descendants hover, and
 `edgeMode="local"` keeps the surface and its descendants on CSS edges.
 Dock specializes that composition for floating navigation. Routing, destination state,
-icons, and trailing controls stay consumer-owned. Dock moves the active background
-and indicator together, with a single soft boundary on the background. The
-background uses a distinct hover tint for each material without changing the
+icons, and trailing controls stay consumer-owned. With `navigationIndicator`
+enabled, ControlSurface and Dock move the active background and indicator
+together. Only Dock adds horizontal drag gestures. The background has one
+soft boundary and a distinct hover tint for each material without changing the
 resting tint, blur, or indicator position. With reduced motion, both settle
 directly on the destination.
 The shared indicator divides out CSS `zoom` and ancestor `scale` to commit
@@ -325,7 +326,7 @@ navigation restores visible focus and remains available without dragging.
 `UiSidebar` aligns expanded navigation rows to the start and centers compact
 icons in the collapsed rail. The collapse button stays reachable below the
 brand when space is narrow. `navigationIndicator` (default true) moves one
-selected background between active `UiNavigationItem` children. Mark category
+background and its marker together between active `UiNavigationItem` children. Mark category
 wrappers with `data-neoverse-selection-group`; a selection that crosses one of
 those boundaries resets at the destination instead of travelling over group
 headers. Setting it to `false` restores the per-item selected paint. Both

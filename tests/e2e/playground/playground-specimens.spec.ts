@@ -882,7 +882,6 @@ test('readers can compare distinct contents outlines and follow the same current
   for (const outline of [rail, bulleted, numbered]) {
     const current = outline.locator('a[aria-current="location"]');
     await expect(current).toHaveAttribute('href', '#spec-toc-adapters');
-    await expect(current.locator('.ui-navigation-item__indicator')).toHaveCSS('opacity', '1');
     const marker = outline.locator('.ui-navigation-selection');
     await expect(marker).toHaveCSS('border-top-width', '0px');
     await expect
@@ -905,12 +904,14 @@ test('readers can compare distinct contents outlines and follow the same current
     const paint = await marker.evaluate((indicator) => {
       const style = getComputedStyle(indicator);
       return {
+        rail: getComputedStyle(indicator, '::after').content,
         fill: style.backgroundColor,
         radius: Number.parseFloat(style.borderRadius),
         outlineWidth: indicator.getBoundingClientRect().width,
         duration: style.transitionDuration,
       };
     });
+    expect(paint.rail).toBe('""');
     expect(paint.fill).not.toBe('rgba(0, 0, 0, 0)');
     expect(paint.radius).toBeGreaterThan(0);
     expect(paint.outlineWidth).toBeGreaterThan(0);

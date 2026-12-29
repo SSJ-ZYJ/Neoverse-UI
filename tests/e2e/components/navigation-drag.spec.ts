@@ -54,6 +54,25 @@ async function expectNavigationDrag(
     await drag.start(start);
     await expect(plate).not.toHaveCSS('background-image', rest);
     await expectDragAt(plate, () => drag.move(held, 5), held[axis], axis);
+    if (axis === 'y') {
+      await expect(current.locator('.ui-navigation-item__indicator')).toHaveCSS(
+        'visibility',
+        'hidden',
+      );
+      const rail = await plate.evaluate((node) => {
+        const style = getComputedStyle(node, '::after');
+        return {
+          content: style.content,
+          height: Number.parseFloat(style.height),
+          width: Number.parseFloat(style.width),
+          offset: Number.parseFloat(style.left),
+        };
+      });
+      expect(rail.content).toBe('""');
+      expect(rail.width).toBeGreaterThan(0);
+      expect(rail.height).toBeGreaterThan(rail.width);
+      expect(rail.offset).toBe(0);
+    }
     await expect(plate).not.toHaveCSS('background-image', rest);
     await expect(destination).not.toHaveAttribute('aria-current');
     expect(page.url()).toBe(url);
@@ -204,6 +223,32 @@ test('a mouse drag responds to small movements and reverses at the Dock edge @de
   });
   await expect(first).toHaveAttribute('aria-current', 'page');
   await expectSelectionOn(plate, first, 'x');
+});
+
+test('navigation markers stay distinct from the canvas when forced colors hide the plate', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/react-fixture?theme=light&material=solid&lang=en');
+  const highlight = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.cssText = 'forced-color-adjust: none; background: Highlight';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  for (const host of [
+    '[data-parity-navigation]',
+    '[data-parity-dock]',
+    '[data-react-adapter="UiSidebar"]',
+  ]) {
+    const surface = page.locator(host);
+    await expect(surface.locator('.ui-navigation-selection')).toBeHidden();
+    const line = surface.locator('.ui-navigation-item--active .ui-navigation-item__indicator');
+    await expect(line).toBeVisible();
+    await expect(line).toHaveCSS('background-color', highlight);
+  }
 });
 
 test('stacked Dock keeps keyboard navigation and a distinct current link when forced colors hide the plate', async ({

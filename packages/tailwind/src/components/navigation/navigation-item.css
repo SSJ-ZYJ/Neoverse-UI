@@ -11,10 +11,8 @@
     border-width: 0;
   }
 
-  .ui-navigation-item {
-    position: relative;
-    box-sizing: border-box;
-    min-inline-size: 0;
+  .ui-navigation-item,
+  .ui-navigation-selection-track > .ui-navigation-selection {
     /* Placement changes the bar's orientation, never its colour. The token
        package aliases the start rail to the shared indicator colour, but a
        `:root` alias substitutes once against the document default; re-declaring
@@ -23,6 +21,12 @@
     --neoverse-navigation-item-start-indicator-color: var(
       --neoverse-navigation-item-indicator-color
     );
+  }
+
+  .ui-navigation-item {
+    position: relative;
+    box-sizing: border-box;
+    min-inline-size: 0;
     --ui-action-icon-size: var(--neoverse-navigation-item-icon-size);
     gap: var(--neoverse-navigation-item-gap);
     line-height: var(--neoverse-control-compact-line-height);
@@ -97,7 +101,8 @@
     overflow-wrap: anywhere;
   }
 
-  .ui-navigation-item__indicator {
+  .ui-navigation-item__indicator,
+  .ui-navigation-selection-track > .ui-navigation-selection::after {
     position: absolute;
     z-index: 2;
     /* One reversible turn: follow the bottom edge to the corner, then the
@@ -136,14 +141,19 @@
     );
     border-radius: var(--neoverse-radius-pill);
     background: var(--neoverse-navigation-item-indicator-color);
-    opacity: 0;
     transition:
       opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       --neoverse-navigation-turn var(--neoverse-motion-state-duration)
       var(--neoverse-motion-easing-symmetric);
   }
 
-  .ui-navigation-item--compact .ui-navigation-item__indicator {
+  .ui-navigation-item__indicator {
+    opacity: 0;
+  }
+
+  .ui-navigation-item--compact .ui-navigation-item__indicator,
+  .ui-navigation-selection-track:has(.ui-navigation-item--active.ui-navigation-item--compact)
+    > .ui-navigation-selection::after {
     --navigation-indicator-length: var(--neoverse-navigation-item-compact-indicator-width);
   }
 
@@ -151,7 +161,9 @@
     opacity: 1;
   }
 
-  .ui-navigation-item--indicator-start .ui-navigation-item__indicator {
+  .ui-navigation-item--indicator-start .ui-navigation-item__indicator,
+  .ui-navigation-selection-track:has(.ui-navigation-item--active.ui-navigation-item--indicator-start)
+    > .ui-navigation-selection::after {
     --neoverse-navigation-turn: 1;
     /* The start token defaults to the shared indicator colour; keeping the
        reference lets consumers retheme one placement without splitting the
@@ -159,14 +171,34 @@
     background: var(--neoverse-navigation-item-start-indicator-color);
   }
 
+  /* Carry the rail through travel, drag and rebound on the plate itself. */
+  @media (forced-colors: none) {
+    @scope (.ui-navigation-selection-track:has(> .ui-navigation-selection[data-ready='true']))
+      to (.ui-navigation-selection-track, .ui-dock) {
+      :scope > .ui-navigation-selection::after {
+        content: '';
+      }
+
+      .ui-navigation-item__indicator {
+        visibility: hidden;
+      }
+    }
+  }
+
   @media (forced-colors: active) {
     .ui-navigation-item.ui-button {
       border-width: var(--neoverse-border-width-thin);
     }
+
+    .ui-navigation-item .ui-navigation-item__indicator {
+      forced-color-adjust: none;
+      background-color: Highlight;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ui-navigation-item__indicator {
+    .ui-navigation-item__indicator,
+    .ui-navigation-selection-track > .ui-navigation-selection::after {
       transition: none;
     }
   }

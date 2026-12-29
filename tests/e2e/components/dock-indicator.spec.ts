@@ -47,8 +47,8 @@ const clickAndRecordIndicatorFlight = async (
 ): Promise<{ samples: FlightSample[]; commit: FlightCommit }> => {
   await indicator.evaluate((element) => {
     const node = element as HTMLElement;
-    const background = node.querySelector('.ui-dock__selection');
-    if (!background) throw new Error('The Dock selection background is missing');
+    const background = node.querySelector('.ui-navigation-selection');
+    if (!background) throw new Error('The navigation selection background is missing');
     const samples: FlightSample[] = [];
     let started = false;
     let commit: FlightCommit | undefined;
@@ -206,9 +206,9 @@ test.describe('navigation', () => {
       expect(geometry.radius).toBe(geometry.markerRadius);
     };
 
-    const expectBackgroundOnActiveItem = async (dock: Locator): Promise<void> => {
-      const background = dock.locator('.ui-dock__selection');
-      const active = dock.locator('.ui-navigation-item--active');
+    const expectBackgroundOnActiveItem = async (surface: Locator): Promise<void> => {
+      const background = surface.locator('.ui-navigation-selection');
+      const active = surface.locator('.ui-navigation-item--active');
       await expect(background).toBeVisible();
       await expect(active).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await expect
@@ -217,7 +217,7 @@ test.describe('navigation', () => {
             const item = element
               .closest('.ui-control-surface__group--primary')
               ?.querySelector('.ui-navigation-item--active');
-            if (!item) throw new Error('Active Dock item is missing');
+            if (!item) throw new Error('Active navigation item is missing');
             const plate = element.getBoundingClientRect();
             const target = item.getBoundingClientRect();
             return Math.max(
@@ -231,21 +231,29 @@ test.describe('navigation', () => {
         .toBeLessThan(0.5);
     };
 
-    for (const theme of ['light', 'dark'] as const) {
-      test(`the Dock selection background and indicator glide together in ${theme}`, async ({
-        page,
-      }) => {
+    const standardDock = '[data-dock-specimen="standard"] .ui-dock';
+    for (const [name, url, selector] of [
+      ['Light Dock', '/frame?theme=light&lang=en#dock', standardDock],
+      ['Dark Dock', '/frame?theme=dark&lang=en#dock', standardDock],
+      ['Vue ControlSurface', '/?lang=en&material=solid#controls-surface', '#controls-surface nav'],
+      [
+        'React ControlSurface',
+        '/react-fixture?lang=en&material=frosted',
+        '[data-parity-navigation]',
+      ],
+    ] as const) {
+      test(`${name} selection background and indicator glide together`, async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
-        await page.goto(`/frame?theme=${theme}&lang=en#dock`);
-        const dock = page.locator('[data-dock-specimen="standard"] .ui-dock');
-        const items = dock.locator('.ui-navigation-item');
-        const indicator = dock.locator('.ui-control-surface__indicator');
+        await page.goto(url);
+        const surface = page.locator(selector);
+        const items = surface.locator('.ui-navigation-item');
+        const indicator = surface.locator('.ui-control-surface__indicator');
         await expect(indicator).toHaveAttribute('data-ready', 'true');
-        expect(
-          await indicator.evaluate((element) => getComputedStyle(element).transitionProperty),
-        ).toBe('transform');
+        await page.evaluate(() => document.fonts.ready);
+        await expectBackgroundOnActiveItem(surface);
+        await expect(indicator).toHaveCSS('transition-property', 'transform');
         await expect(indicator).not.toHaveCSS('transition-duration', '0s');
 
         const settleOn = async (index: number) => {
@@ -255,25 +263,23 @@ test.describe('navigation', () => {
             items.nth(index),
           );
           expectTransformFlight(samples, commit);
-          // The commit clears the transform and writes the settled geometry.
           expect(commit.box.width).not.toBe(before.width);
-          expect(commit.box).not.toEqual(before);
           await expectIndicatorOnActiveMarker(indicator);
-          await expectBackgroundOnActiveItem(dock);
+          await expectBackgroundOnActiveItem(surface);
         };
 
         await settleOn(1);
-        await settleOn(3);
+        if (selector === standardDock) await settleOn(3);
 
         // Rapid consecutive selections retarget the flight and settle on the last item.
-        await items.nth(0).click();
-        await items.nth(2).click();
+        await items.first().click();
+        if ((await items.count()) > 2) await items.nth(2).click();
         await items.nth(1).click();
         await expect
           .poll(() => indicator.evaluate((element) => (element as HTMLElement).style.transform))
           .toBe('');
         await expectIndicatorOnActiveMarker(indicator);
-        await expectBackgroundOnActiveItem(dock);
+        await expectBackgroundOnActiveItem(surface);
         expect(errors).toEqual([]);
       });
     }
@@ -298,6 +304,7 @@ test.describe('navigation', () => {
           .poll(() => indicator.evaluate((element) => (element as HTMLElement).style.transform))
           .toBe('');
         await expectIndicatorOnActiveMarker(indicator);
+        await expectBackgroundOnActiveItem(surface);
         const box = await indicator.boundingBox();
         if (!box) throw new Error('Missing indicator geometry');
         expect(box.x).toBeGreaterThanOrEqual(stage.x);

@@ -421,7 +421,7 @@ test('shared indicator flies on transform and commits the settled geometry', asy
       firstItem.setAttribute('aria-current', 'page');
       await flushObserver();
     });
-    expect(indicator.style.left).toBe('10px');
+    expect(indicator.style.left).toBe('20px');
     expect(indicator.style.visibility).toBe('inherit');
 
     await act(async () => {
@@ -430,14 +430,14 @@ test('shared indicator flies on transform and commits the settled geometry', asy
       await flushObserver();
     });
     expect(indicator.style.transform).toBe('translate(50px, 0px)');
-    expect(indicator.style.left).toBe('10px');
+    expect(indicator.style.left).toBe('20px');
 
     const end = new browser.Event('transitionend', { bubbles: true });
     Object.defineProperty(end, 'propertyName', { value: 'transform' });
     await act(async () => {
       indicator.dispatchEvent(end);
     });
-    expect(indicator.style.left).toBe('60px');
+    expect(indicator.style.left).toBe('70px');
     expect(indicator.style.width).toBe('20px');
     expect(indicator.style.transform).toBe('');
 
@@ -450,7 +450,7 @@ test('shared indicator flies on transform and commits the settled geometry', asy
     await act(async () => {
       indicator.dispatchEvent(end);
     });
-    expect(indicator.style.left).toBe('10px');
+    expect(indicator.style.left).toBe('20px');
     expect(indicator.style.transform).toBe('');
   } finally {
     await restore(root);
@@ -482,16 +482,16 @@ test('shared indicator takes the destination size before translating one bar', a
       secondItem.classList.add('ui-navigation-item--active');
       await flushObserver();
     });
-    expect(indicator.style.transform).toBe('translate(50px, 0px)');
+    expect(indicator.style.transform).toBe('translate(46px, 0px)');
     expect(indicator.style.width).toBe('12px');
-    expect(indicator.style.left).toBe('10px');
+    expect(indicator.style.left).toBe('20px');
 
     const end = new browser.Event('transitionend', { bubbles: true });
     Object.defineProperty(end, 'propertyName', { value: 'transform' });
     await act(async () => {
       indicator.dispatchEvent(end);
     });
-    expect(indicator.style.left).toBe('60px');
+    expect(indicator.style.left).toBe('66px');
     expect(indicator.style.width).toBe('12px');
     expect(indicator.style.transform).toBe('');
   } finally {
@@ -523,7 +523,7 @@ test('shared indicator commits without a flight when motion is reduced', async (
       secondItem.classList.add('ui-navigation-item--active');
       await flushObserver();
     });
-    expect(indicator.style.left).toBe('60px');
+    expect(indicator.style.left).toBe('70px');
     expect(indicator.style.transform).toBe('');
   } finally {
     await restore(root);

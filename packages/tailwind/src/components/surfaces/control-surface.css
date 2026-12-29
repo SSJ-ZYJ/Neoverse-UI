@@ -98,10 +98,20 @@
     height: var(--neoverse-control-surface-group-height);
   }
 
-  .ui-control-surface--shared-indicator[data-neoverse-navigation-indicator-ready='true']
-    .ui-navigation-item__indicator {
-    visibility: hidden;
-    transition: none;
+  @media (forced-colors: none) {
+    .ui-control-surface--shared-indicator[data-neoverse-navigation-indicator-ready='true']
+      > .ui-control-surface__group--primary
+      .ui-navigation-item__indicator {
+      visibility: hidden;
+      transition: none;
+    }
+  }
+
+  /* Opaque system button faces cover the shared marker. Paint inside the item instead. */
+  @media (forced-colors: active) {
+    .ui-control-surface__indicator--selection {
+      display: none;
+    }
   }
 
   /* The adapters set the destination length once and translate the shared
@@ -114,6 +124,46 @@
     pointer-events: none;
     transform-origin: top left;
     will-change: transform;
+  }
+
+  .ui-control-surface__group--primary:has(> .ui-control-surface__indicator--selection)
+    .ui-navigation-item {
+    z-index: 1;
+  }
+
+  /* Anchor both paints at the marker center so changing width cannot shift the flight. */
+  .ui-control-surface__indicator--selection {
+    --neoverse-control-surface-indicator-duration: var(--neoverse-motion-selection-duration);
+    z-index: 0;
+    translate: -50% -50%;
+    background: none;
+  }
+
+  /* The item paints its own selection until the shared marker takes over. */
+  .ui-control-surface__indicator--selection[data-ready='false'] {
+    opacity: 0;
+  }
+
+  .ui-control-surface__indicator-line {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: var(--neoverse-navigation-item-indicator-color);
+  }
+
+  .ui-control-surface__indicator--selection > .ui-navigation-selection {
+    --neoverse-navigation-selection-radius: var(--neoverse-control-surface-inner-radius);
+    inset: var(--neoverse-selection-block-offset) auto auto var(--neoverse-selection-offset);
+    opacity: 1;
+    translate: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-control-surface__indicator--selection[data-ready='true'] > .ui-navigation-selection {
+      transition: background-color var(--neoverse-motion-feedback-duration)
+        var(--neoverse-motion-feedback-easing);
+    }
   }
 
   .ui-control-surface__indicator[data-ready='true'] {

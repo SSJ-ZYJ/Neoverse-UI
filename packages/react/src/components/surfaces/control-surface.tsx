@@ -31,7 +31,7 @@ export interface UiControlSurfaceProps extends HTMLAttributes<HTMLElement> {
 type ControlSurfaceCompositionProps = UiControlSurfaceProps & {
   /** Material role of the enclosing adapter; standalone groups use the default. */
   surfaceRole?: SurfaceRole;
-  /** Move the active item background with the shared indicator in Dock. */
+  /** Enable Dock drag gestures and width tracking. */
   navigationSelection?: boolean;
   /** Boolean density keys cannot collide with a caller's string or number label key. */
   navigationWidthKey?: string | number | boolean | undefined;
@@ -115,21 +115,15 @@ export function UiControlSurface({
         {navigationIndicator ? (
           <span
             ref={indicator}
-            className={
-              navigationSelection
-                ? 'ui-control-surface__indicator ui-control-surface__indicator--selection'
-                : 'ui-control-surface__indicator'
-            }
+            className="ui-control-surface__indicator ui-control-surface__indicator--selection"
             style={indicatorHiddenStyle}
             data-ready={ready}
             aria-hidden="true"
           >
-            {navigationSelection ? (
-              <>
-                <span className="ui-navigation-selection ui-dock__selection" />
-                <span className="ui-dock__indicator-line" data-neoverse-content-reveal="" />
-              </>
-            ) : null}
+            <span
+              className={`ui-navigation-selection${navigationSelection ? ' ui-dock__selection' : ''}`}
+            />
+            <span className="ui-control-surface__indicator-line" data-neoverse-content-reveal="" />
           </span>
         ) : null}
       </div>

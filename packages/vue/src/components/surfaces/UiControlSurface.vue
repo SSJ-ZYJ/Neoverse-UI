@@ -10,7 +10,7 @@ defineOptions({ inheritAttrs: false });
 type ControlSurfaceCompositionProps = ControlSurfaceProps & {
   /** Material role of the enclosing adapter; standalone groups use the default. */
   surfaceRole?: SurfaceRole;
-  /** Move the active item background with the shared indicator in Dock. */
+  /** Enable Dock drag gestures and width tracking. */
   navigationSelection?: boolean;
   /** Boolean density keys cannot collide with a caller's string or number label key. */
   navigationWidthKey?: string | number | boolean | undefined;
@@ -89,16 +89,16 @@ const forwardedAttrs = computed(() => {
       <span
         v-if="props.navigationIndicator"
         ref="indicator"
-        class="ui-control-surface__indicator"
-        :class="{ 'ui-control-surface__indicator--selection': props.navigationSelection }"
+        class="ui-control-surface__indicator ui-control-surface__indicator--selection"
         style="visibility: hidden;"
         :data-ready="indicatorReady"
         aria-hidden="true"
       >
-        <template v-if="props.navigationSelection">
-          <span class="ui-navigation-selection ui-dock__selection" />
-          <span class="ui-dock__indicator-line" data-neoverse-content-reveal />
-        </template>
+        <span
+          class="ui-navigation-selection"
+          :class="{ 'ui-dock__selection': props.navigationSelection }"
+        />
+        <span class="ui-control-surface__indicator-line" data-neoverse-content-reveal />
       </span>
     </div>
     <template v-if="slots.trailing">
