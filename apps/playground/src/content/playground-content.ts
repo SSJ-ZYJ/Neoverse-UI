@@ -96,17 +96,38 @@ export const appCopy = {
     apis: localized('Component APIs', '组件 API'),
     packages: localized('Packages', '所属包'),
     properties: localized('Properties', '属性'),
+    fixedSpecimen: localized(
+      'This page is read-only. Use the stage to interact with it.',
+      '此页面为只读。可在预览区中体验实际交互。',
+    ),
+    states: localized('Variants and states', '变体与状态'),
+    statesDescription: localized(
+      'Open the isolated preview to compare the available states.',
+      '打开独立预览以对比可用状态。',
+    ),
     editable: localized(
       'Only the listed fields can be edited. Other parameters stay as provided by the page or component.',
       '仅可编辑下列字段。其余参数由页面或组件决定。',
     ),
   },
   overview: {
-    eyebrow: localized('Workspace overview', '工作区总览'),
-    title: localized('Design. Preview. Refine.', '设计、预览、校准。'),
+    title: localized('Compare component materials', '对比组件材质'),
     description: localized(
-      'Explore tokens, components, and patterns in one interactive workspace.',
-      '在同一个工作区中探索设计变量、组件与组合场景。',
+      'Compare transparency and edge detail across Solid, Frosted and Aurora Glass on the same backdrop.',
+      '在同一背景下，比较实体、磨砂与极光玻璃的透光程度和边缘细节。',
+    ),
+    button: localized('Try Button', '试用按钮'),
+    surface: localized('View Surface', '查看表面组件'),
+    current: localized('Current sample', '当前示例'),
+    tier: localized('Glass tier', '玻璃层级'),
+    optics: localized('Material properties', '材质参数'),
+    api: localized('Component API', '组件 API'),
+    preset: localized('Surface preset', '表面预设'),
+    blur: localized('Backdrop blur', '背景模糊'),
+    saturation: localized('Saturation', '饱和度'),
+    hint: localized(
+      'Choose a component in Explorer to edit its properties.',
+      '选择组件，查看并调整属性。',
     ),
   },
   module: {
@@ -134,6 +155,7 @@ export const appCopy = {
   },
   stageBackground: {
     label: localized('Stage background', '预览区背景'),
+    caption: localized('Background', '背景'),
     options: {
       canvas: localized('Solid', '纯色'),
       tint: localized('Tint', '淡色'),

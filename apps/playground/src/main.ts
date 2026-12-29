@@ -58,8 +58,7 @@ if (frameView) {
     delete dataset.startupPersistent;
     delete dataset.startupBackground;
     delete dataset.startupCanvas;
-    delete dataset.startupDocsWidth;
-    delete dataset.startupStage;
+    delete dataset.startupSurface;
     delete dataset.startupFps;
   };
   const exit = startup?.getAnimations()[0];

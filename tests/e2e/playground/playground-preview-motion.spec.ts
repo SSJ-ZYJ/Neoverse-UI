@@ -46,6 +46,62 @@ async function observeFade(skeleton: Locator, incomingSelector: string) {
   return () => observation.evaluate((read) => read());
 }
 
+test('the same preview footprint stays in place while a deep link loads its chunk', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const layouts = new Set<string>();
+  for (const [id, chunk] of [
+    ['forms-search-box', 'SearchBoxExample'],
+    ['composition-control-cluster', 'ControlCluster'],
+    ['layout-container-query', 'LayoutQueryExample'],
+    ['materials-core', 'CoreMaterialComparison'],
+  ] as const) {
+    const boot = Promise.withResolvers<void>();
+    const preview = Promise.withResolvers<void>();
+    const entry = /\/(?:assets\/playground\.js|src\/main\.ts)(?:\?.*)?$/;
+    const component = new RegExp(`/${chunk}(?:-[^/]+\\.js|\\.vue)(?:\\?.*)?$`);
+    await page.route(entry, async (route) => {
+      await boot.promise;
+      await route.continue();
+    });
+    await page.route(component, async (route) => {
+      await preview.promise;
+      await route.continue();
+    });
+    const footprint = (parent: Locator) =>
+      parent.locator('.ui-skeleton:visible').evaluateAll((blocks) =>
+        blocks.map((block) => {
+          const { x, y, width, height } = block.getBoundingClientRect();
+          return [x, y, width, height].map(Math.round);
+        }),
+      );
+    try {
+      await page.goto(`/?lang=zh&cold=${id}#${id}`, { waitUntil: 'commit' });
+      const initial = page.locator(
+        '[data-playground-startup] :is(.playground-docs__body, .playground-stage__specimen-content):visible',
+      );
+      await expect(initial).toHaveCSS('display', 'grid');
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const before = await footprint(initial);
+      boot.resolve();
+      const loading = page.locator(`#${id} > [aria-busy="true"]`);
+      await expect(loading).toBeVisible();
+      const pending = await footprint(loading);
+      expect(pending, id).toEqual(before);
+      expect(pending.length).toBeGreaterThan(0);
+      layouts.add(JSON.stringify(pending.map((box) => box.slice(2))));
+    } finally {
+      boot.resolve();
+      preview.resolve();
+    }
+    await expect(page.locator(`#${id} > [data-playground-preview-enter]`)).toBeVisible();
+    await page.unroute(entry);
+    await page.unroute(component);
+  }
+  expect(layouts.size).toBe(4);
+});
+
 test('the workspace and slow previews appear behind their fading skeletons', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const startup = Promise.withResolvers<void>();

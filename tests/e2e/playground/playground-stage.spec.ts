@@ -84,6 +84,62 @@ test('an Inspector appearance change fades the preview and leaves the Inspector 
 });
 
 test.describe('playground stage', () => {
+  test('the overview compares materials on the same target and opens the Surface editor', async ({
+    page,
+  }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?theme=dark&lang=zh&material=glass');
+    const mobile = testInfo.project.name === 'mobile';
+    const sample = page.locator('[data-overview-hero] .playground-overview-hero__sample');
+    const target = page.locator('[data-overview-hero] [data-neoverse-layout-handoff="hero-stage"]');
+    await expect(sample).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await expect(target).toHaveCSS('background-image', /url\(/);
+    const original = await sample.boundingBox();
+    const picker = page.locator('[data-playground-material-control]:visible');
+    for (const [index, preset, blur] of [
+      [1, 'solid', 'none'],
+      [2, 'frosted', /blur\(30px\)/],
+      [0, 'glass-subtle', /blur\(12px\)/],
+    ] as const) {
+      await (mobile ? picker : picker.getByRole('radio').nth(index)).click();
+      await expect(sample).toHaveAttribute('data-surface', preset);
+      await expect(sample).toHaveCSS('backdrop-filter', blur);
+      expect(await sample.boundingBox()).toEqual(original);
+    }
+    await expectNoPageOverflow(page);
+    await page.locator('[data-overview-link="materials-surface"]').click();
+    await expect(page.locator('#materials-surface')).toBeVisible();
+    const inspector = await showInspector(page, mobile);
+    await expect(inspector.locator('[data-specimen-control]').first()).toBeVisible();
+  });
+
+  test('a reload paints the saved glass tier before the workspace loads', async ({
+    page,
+  }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?lang=zh&material=glass');
+    const mobile = testInfo.project.name === 'mobile';
+    const inspector = await showInspector(page, mobile);
+    await inspector.locator('[data-overview-tier]').getByRole('radio').last().click();
+    if (mobile) await page.keyboard.press('Escape');
+    const sample = page.locator('.playground-overview-hero__sample');
+    await expect(sample).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    const entry = Promise.withResolvers<void>();
+    await page.route(/\/(?:assets\/playground\.js|src\/main\.ts)(?:\?.*)?$/, async (route) => {
+      await entry.promise;
+      await route.continue();
+    });
+    try {
+      await page.reload({ waitUntil: 'commit' });
+      await expect(page.locator('[data-playground-startup]')).toBeVisible();
+      await expect(sample).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    } finally {
+      entry.resolve();
+    }
+    await expect(page.locator('[data-overview-hero]')).toBeVisible();
+    await expect(sample).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+  });
+
   test('the focused stage remains a plain canvas in both themes', async ({ page }) => {
     for (const theme of ['light', 'dark'] as const) {
       await page.goto(`/?theme=${theme}&lang=en#forms-textarea`, {

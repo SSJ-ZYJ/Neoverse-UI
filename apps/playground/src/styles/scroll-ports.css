@@ -25,7 +25,7 @@
    compositor hazard. */
 
 /* The panel body starts below the fixed header and its block-end margin
-   already holds the rail clear of the panel's 24px bottom corner. Inheriting
+   already holds the rail clear of the panel's bottom corner. Inheriting
    the drawer's full clearance would add a second, oversized end gap. */
 .playground-shell__panel-body {
   --neoverse-scrollbar-immersive-track-margin: var(--neoverse-space-2);

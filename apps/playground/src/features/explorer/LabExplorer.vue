@@ -42,6 +42,8 @@ const searchLabel = localized('Search components and pages', '搜索组件与页
 const searchHint = localized('Name, API, or tag…', '名称、API 或标签…');
 const filterLabel = localized('Filter by domain', '按领域筛选');
 const allFilterLabel = localized('All', '全部');
+const familiesLabel = localized('families', '个分类');
+const pagesLabel = localized('pages', '个页面');
 const noResults = localized(
   'No components or pages match your search.',
   '没有与搜索匹配的组件或页面。',
@@ -79,6 +81,7 @@ const families: ExplorerFamily[] = labFamilies.map((family) => ({
   ...family,
   pages: browsableSpecimensForFamily(family.id),
 }));
+const pageCount = families.reduce((count, family) => count + family.pages.length, 0);
 
 function matches(values: readonly string[]): boolean {
   const text = values.join(' ').toLowerCase();
@@ -230,153 +233,155 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <header class="playground-shell__panel-header ui-scroll-top__header">
-    <div class="playground-shell__panel-title">
-      <h2 id="explorer-title" class="text-title-sm font-title text-primary">
-        {{ localize(appCopy.navigation.label, locale) }}
-      </h2>
-      <UiIconButton
-        v-if="!persistent"
-        variant="ghost"
-        surface="none"
+  <div class="ui-scroll-top">
+    <header class="playground-shell__panel-header ui-scroll-top__header">
+      <div class="playground-shell__panel-title">
+        <h2 id="explorer-title" class="text-title-sm font-title text-primary">
+          {{ localize(appCopy.navigation.label, locale) }}
+        </h2>
+        <UiIconButton
+          v-if="!persistent"
+          variant="ghost"
+          surface="none"
+          size="sm"
+          :label="localize(appCopy.navigation.close, locale)"
+          @click="emit('close')"
+        >
+          <LabIcon name="close" />
+        </UiIconButton>
+      </div>
+      <UiInput
+        v-model="search"
+        data-specimen-search
+        type="search"
+        :aria-label="localize(searchLabel, locale)"
+        :placeholder="localize(searchHint, locale)"
+      />
+      <UiSegmentedControl
+        class="playground-explorer__domains"
+        data-explorer-domain-filter
+        :stretch="locale === 'zh'"
         size="sm"
-        :label="localize(appCopy.navigation.close, locale)"
-        @click="emit('close')"
+        shape="rounded"
+        surface="auto"
+        :aria-label="localize(filterLabel, locale)"
+        :model-value="activeDomain"
+        :options="domainOptions"
+        @update:model-value="selectDomain"
+      />
+    </header>
+
+    <nav
+      v-scroll-edges
+      ref="navRef"
+      data-neoverse-layout-handoff="explorer-body"
+      class="playground-shell__panel-body playground-explorer ui-navigation-selection-track ui-navigation-selection-track--accent scrollbar-immersive ui-scroll-top__viewport"
+      :aria-label="localize(appCopy.navigation.modulesLabel, locale)"
+    >
+      <span
+        ref="selectionRef"
+        class="ui-navigation-selection"
+        aria-hidden="true"
+        data-ready="false"
+      />
+      <UiNavigationItem
+        :href="homeHref"
+        tabindex="0"
+        :label="localize(appCopy.navigation.overview, locale)"
+        :active="route === null"
+        :wrap-label="locale === 'en'"
+        stretch
+        indicator-placement="start"
+        class="playground-explorer__link playground-explorer__overview"
+        @click="emit('navigate', $event, null)"
       >
-        <LabIcon name="close" />
-      </UiIconButton>
-    </div>
-    <UiInput
-      v-model="search"
-      data-specimen-search
-      type="search"
-      :aria-label="localize(searchLabel, locale)"
-      :placeholder="localize(searchHint, locale)"
-    />
-    <UiSegmentedControl
-      class="playground-explorer__domains"
-      data-explorer-domain-filter
-      :stretch="locale === 'zh'"
-      size="sm"
-      surface="auto"
-      :aria-label="localize(filterLabel, locale)"
-      :model-value="activeDomain"
-      :options="domainOptions"
-      @update:model-value="selectDomain"
-    />
-  </header>
+        <template #icon><LabIcon name="home" /></template>
+      </UiNavigationItem>
 
-  <nav
-    v-scroll-edges
-    ref="navRef"
-    data-neoverse-layout-handoff="explorer-body"
-    class="playground-shell__panel-body playground-explorer ui-navigation-selection-track ui-navigation-selection-track--accent scrollbar-immersive ui-scroll-top__viewport"
-    :aria-label="localize(appCopy.navigation.modulesLabel, locale)"
-  >
-    <span
-      ref="selectionRef"
-      class="ui-navigation-selection"
-      aria-hidden="true"
-      data-ready="false"
-    />
-    <UiNavigationItem
-      :href="homeHref"
-      tabindex="0"
-      :label="localize(appCopy.navigation.overview, locale)"
-      :active="route === null"
-      :wrap-label="locale === 'en'"
-      stretch
-      indicator-placement="start"
-      class="playground-explorer__link playground-explorer__overview"
-      @click="emit('navigate', $event, null)"
-    >
-      <template #icon><LabIcon name="home" /></template>
-    </UiNavigationItem>
-
-    <p
-      v-if="groupedResults.length === 0"
-      role="status"
-      class="px-2 py-3 text-body-sm text-secondary"
-    >
-      {{ localize(noResults, locale) }}
-    </p>
-
-    <div
-      v-for="group in groupedResults"
-      :key="group.id"
-      class="playground-explorer__domain-group"
-      :data-domain="group.id"
-    >
-      <p
-        v-if="activeDomain === 'all'"
-        class="playground-explorer__domain-eyebrow"
-        :data-domain-eyebrow="group.id"
-      >
-        {{ localize(group.label, locale) }}
+      <p v-if="groupedResults.length === 0" role="status" class="p-2 text-body-sm text-secondary">
+        {{ localize(noResults, locale) }}
       </p>
 
-      <section
-        v-for="family in group.families"
-        :key="family.id"
-        class="playground-explorer__section"
-        :data-kind="family.kind"
-        data-neoverse-selection-group=""
-        :data-active="familyActive(family) || undefined"
-        :aria-labelledby="`explorer-family-${family.id}`"
+      <div
+        v-for="group in groupedResults"
+        :key="group.id"
+        class="playground-explorer__domain-group"
+        :data-domain="group.id"
       >
-        <h3 class="playground-explorer__heading">
-          <button
-            :id="`explorer-family-${family.id}`"
-            type="button"
-            class="playground-explorer__section-toggle ui-hover-wash"
-            :aria-controls="`explorer-pages-${family.id}`"
-            :aria-expanded="searching || !collapsed.has(family.id)"
-            @click="toggle(family.id)"
-          >
-            <CatalogueLabel
-              :label="family.label"
-              :locale="locale"
-              class="playground-explorer__section-label"
-            />
-            <span
-              v-if="family.pages.length > 0"
-              class="playground-explorer__count"
-              aria-hidden="true"
-            >
-              {{ family.pages.length }}
-            </span>
-            <LabIcon name="chevron" class="playground-explorer__chevron" />
-          </button>
-        </h3>
-
-        <ul
-          v-if="family.pages.length > 0"
-          :id="`explorer-pages-${family.id}`"
-          :ref="(el) => registerList(family.id, el)"
-          class="playground-explorer__specimens"
+        <p
+          v-if="activeDomain === 'all'"
+          class="playground-explorer__domain-eyebrow"
+          :data-domain-eyebrow="group.id"
         >
-          <li v-for="page in family.pages" :key="page.id">
-            <UiNavigationItem
-              :href="`#${page.id}`"
-              tabindex="0"
-              :label="localize(page.label, locale)"
-              :active="route?.specimenId === page.id"
-              wrap-label
-              :aria-current="route?.specimenId === page.id ? 'location' : undefined"
-              stretch
-              indicator-placement="start"
-              class="playground-explorer__link playground-explorer__leaf"
-              @click="emit('navigate', $event, page.id)"
+          {{ localize(group.label, locale) }}
+        </p>
+
+        <section
+          v-for="family in group.families"
+          :key="family.id"
+          class="playground-explorer__section"
+          data-neoverse-selection-group=""
+          :data-active="familyActive(family) || undefined"
+          :aria-labelledby="`explorer-family-${family.id}`"
+        >
+          <h3 class="playground-explorer__heading">
+            <button
+              :id="`explorer-family-${family.id}`"
+              type="button"
+              class="playground-explorer__section-toggle ui-hover-wash"
+              :aria-controls="`explorer-pages-${family.id}`"
+              :aria-expanded="searching || !collapsed.has(family.id)"
+              @click="toggle(family.id)"
             >
-              <template v-if="catalogueSecondary(page.label, locale)" #suffix>
-                <span class="playground-catalogue-label__secondary" lang="en" aria-hidden="true">
-                  {{ catalogueSecondary(page.label, locale) }}
-                </span>
-              </template>
-            </UiNavigationItem>
-          </li>
-        </ul>
-      </section>
-    </div>
-  </nav>
+              <CatalogueLabel
+                :label="family.label"
+                :locale="locale"
+                class="playground-explorer__section-label"
+              />
+              <span
+                v-if="family.pages.length > 0"
+                class="playground-explorer__count"
+                aria-hidden="true"
+              >
+                {{ family.pages.length }}
+              </span>
+              <LabIcon name="chevron" class="playground-explorer__chevron" />
+            </button>
+          </h3>
+
+          <ul
+            v-if="family.pages.length > 0"
+            :id="`explorer-pages-${family.id}`"
+            :ref="(el) => registerList(family.id, el)"
+            class="playground-explorer__specimens"
+          >
+            <li v-for="page in family.pages" :key="page.id">
+              <UiNavigationItem
+                :href="`#${page.id}`"
+                tabindex="0"
+                :label="localize(page.label, locale)"
+                :active="route?.specimenId === page.id"
+                wrap-label
+                :aria-current="route?.specimenId === page.id ? 'location' : undefined"
+                stretch
+                indicator-placement="start"
+                class="playground-explorer__link playground-explorer__leaf"
+                @click="emit('navigate', $event, page.id)"
+              >
+                <template v-if="catalogueSecondary(page.label, locale)" #suffix>
+                  <span class="playground-catalogue-label__secondary" lang="en" aria-hidden="true">
+                    {{ catalogueSecondary(page.label, locale) }}
+                  </span>
+                </template>
+              </UiNavigationItem>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </nav>
+  </div>
+  <footer class="playground-explorer__totals">
+    <span><b>{{ families.length }}</b> {{ localize(familiesLabel, locale) }}</span>
+    <span><b>{{ pageCount }}</b> {{ localize(pagesLabel, locale) }}</span>
+  </footer>
 </template>

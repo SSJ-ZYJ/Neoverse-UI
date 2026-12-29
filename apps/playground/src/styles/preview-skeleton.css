@@ -1,0 +1,272 @@
+/* Both loading phases place these blocks inside the real page's grid slot. */
+.playground-preview-skeleton {
+  display: grid;
+  min-inline-size: 0;
+  inline-size: 100%;
+  align-items: center;
+  gap: var(--neoverse-space-3);
+}
+
+.playground-preview-skeleton > .ui-skeleton {
+  min-inline-size: 0;
+  block-size: var(--neoverse-space-3);
+  --ui-skeleton-radius: var(--neoverse-radius-control-compact);
+}
+
+.playground-stage:not(.playground-stage--composition) .playground-preview-skeleton {
+  max-inline-size: var(--neoverse-layout-container-sm);
+}
+
+.playground-preview-skeleton[data-preview-shape='action'] {
+  inline-size: min(100%, 8.5rem);
+  justify-items: center;
+}
+
+.playground-preview-skeleton[data-preview-shape='action'] > :first-child,
+.playground-preview-skeleton[data-preview-shape='toolbar'] > * {
+  block-size: var(--neoverse-button-height-md);
+}
+
+.playground-preview-skeleton[data-preview-shape='action']:lang(zh) {
+  inline-size: min(100%, 6.75rem);
+}
+
+.playground-preview-skeleton[data-preview-shape='action'] > :last-child {
+  inline-size: 80%;
+  block-size: var(--neoverse-space-7);
+  --ui-skeleton-radius: var(--neoverse-radius-pill);
+}
+
+.playground-preview-skeleton[data-preview-shape='icon'] {
+  inline-size: var(--neoverse-button-height-md);
+}
+
+.playground-preview-skeleton[data-preview-shape='icon'] > * {
+  block-size: var(--neoverse-button-height-md);
+  --ui-skeleton-radius: var(--neoverse-radius-pill);
+}
+
+.playground-preview-skeleton[data-preview-shape='compact'] {
+  inline-size: min(100%, 7rem);
+}
+
+.playground-preview-skeleton[data-preview-shape='compact'] > * {
+  block-size: var(--neoverse-space-6);
+  --ui-skeleton-radius: var(--neoverse-radius-pill);
+}
+
+.playground-preview-skeleton[data-preview-shape='track'] > * {
+  block-size: var(--neoverse-space-2);
+}
+
+.playground-preview-skeleton[data-preview-shape='field'] > *,
+.playground-preview-skeleton[data-preview-shape='list'] > :first-child {
+  block-size: var(--neoverse-form-control-min-height);
+}
+
+.playground-preview-skeleton[data-preview-shape='timeline'] {
+  inline-size: min(100%, 20rem);
+  gap: var(--neoverse-space-4);
+}
+
+.playground-preview-skeleton[data-preview-shape='timeline'] > :nth-child(3n + 1) {
+  inline-size: 36%;
+}
+
+.playground-preview-skeleton[data-preview-shape='timeline'] > :nth-child(3n + 2) {
+  inline-size: 56%;
+  block-size: var(--neoverse-space-5);
+}
+
+.playground-preview-skeleton[data-preview-shape='timeline'] > :nth-child(3n):not(:last-child) {
+  margin-block-end: var(--neoverse-space-10);
+}
+
+.playground-preview-skeleton[data-preview-shape='selection'] {
+  inline-size: min(100%, 18rem);
+  justify-items: center;
+  gap: var(--neoverse-space-2);
+}
+
+.playground-preview-skeleton[data-preview-shape='selection'] > :first-child {
+  inline-size: min(100%, 12rem);
+  margin-block-end: var(--neoverse-space-1);
+}
+
+.playground-preview-skeleton:is([data-preview-shape='list'], [data-preview-shape='selection'])
+  > :not(:first-child) {
+  block-size: var(--neoverse-space-9);
+}
+
+.playground-preview-skeleton[data-preview-shape='toolbar'] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: var(--neoverse-space-4);
+}
+
+.playground-preview-skeleton[data-preview-shape='toolbar'] > * {
+  inline-size: min(100%, 13rem);
+}
+
+.playground-preview-skeleton[data-preview-shape='card'],
+.playground-preview-skeleton[data-preview-shape='message'] {
+  padding: var(--neoverse-space-5);
+}
+
+.playground-preview-skeleton:is([data-preview-shape='card'], [data-preview-shape='message'])
+  > :first-child {
+  inline-size: 38%;
+  block-size: var(--neoverse-space-5);
+}
+
+.playground-preview-skeleton[data-preview-shape='card'] > :nth-child(3) {
+  inline-size: 76%;
+}
+
+.playground-preview-skeleton[data-preview-shape='card'] > :last-child {
+  margin-block-start: var(--neoverse-space-3);
+  block-size: var(--neoverse-button-height-md);
+  inline-size: min(100%, 9rem);
+}
+
+.playground-preview-skeleton[data-preview-shape='example'],
+.playground-preview-skeleton[data-preview-shape='article'] {
+  gap: var(--neoverse-space-4);
+  padding: var(--neoverse-space-4);
+}
+
+.playground-preview-skeleton[data-preview-shape='article'] > :is(:first-child, :nth-child(6)),
+.playground-preview-skeleton[data-preview-shape='example'] > :first-child {
+  inline-size: 44%;
+  block-size: var(--neoverse-space-6);
+}
+
+.playground-preview-skeleton[data-preview-shape='article'] > :nth-child(4n),
+.playground-preview-skeleton[data-preview-shape='example'] > :nth-child(3) {
+  inline-size: 72%;
+}
+
+.playground-preview-skeleton[data-preview-shape='article'] > :nth-child(5),
+.playground-preview-skeleton[data-preview-shape='example'] > :nth-child(n + 4) {
+  block-size: var(--neoverse-playground-preview-stage-height);
+}
+
+/* A palette is a vertical stack of labeled strips, not a grid of token cards. */
+.playground-preview-skeleton[data-preview-shape='palette'] {
+  gap: var(--neoverse-space-2);
+}
+
+.playground-preview-skeleton[data-preview-shape='palette'] > :nth-child(odd) {
+  inline-size: 24%;
+  block-size: var(--neoverse-space-4);
+  margin-block: var(--neoverse-space-1);
+}
+
+.playground-preview-skeleton[data-preview-shape='palette'] > :nth-child(even) {
+  block-size: var(--neoverse-space-18);
+  margin-block-end: var(--neoverse-space-3);
+}
+
+@container (width < 44rem) {
+  .playground-preview-skeleton[data-preview-shape='palette'] > :nth-child(even) {
+    block-size: calc(2 * var(--neoverse-space-18));
+  }
+}
+
+@container (width < 24rem) {
+  .playground-preview-skeleton[data-preview-shape='palette'] > :nth-child(even) {
+    block-size: calc(3 * var(--neoverse-space-18));
+  }
+}
+
+.playground-preview-skeleton[data-preview-shape='gallery'],
+.playground-preview-skeleton[data-preview-shape='tokens'] {
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--neoverse-playground-token-card-min-width)), 1fr)
+    );
+  gap: var(--neoverse-layout-grid-gap);
+}
+
+.playground-preview-skeleton[data-preview-shape='tokens'] > * {
+  block-size: var(--neoverse-playground-preview-stage-height);
+}
+
+.playground-preview-skeleton[data-preview-shape='gallery'] > :not(:first-child) {
+  block-size: var(--neoverse-space-32);
+  --ui-skeleton-radius: var(--neoverse-radius-card);
+}
+
+.playground-preview-skeleton[data-preview-shape='workspace'],
+.playground-preview-skeleton[data-preview-shape='projects'],
+.playground-preview-skeleton[data-preview-shape='comparison'] {
+  gap: var(--neoverse-space-4);
+}
+
+.playground-preview-skeleton[data-preview-shape='gallery'] > :first-child,
+.playground-preview-skeleton[data-preview-shape='comparison'] > :first-child,
+.playground-preview-skeleton[data-preview-shape='workspace'] > :first-child {
+  grid-column: 1 / -1;
+  inline-size: min(100%, 24rem);
+}
+
+.playground-preview-skeleton[data-preview-shape='workspace'] > :first-child {
+  block-size: var(--neoverse-form-control-min-height);
+}
+
+.playground-preview-skeleton[data-preview-shape='gallery'] > :first-child,
+.playground-preview-skeleton[data-preview-shape='comparison'] > :first-child,
+.playground-preview-skeleton[data-preview-shape='selection'] > :first-child,
+.playground-preview-skeleton[data-preview-shape='projects'] > :first-child {
+  block-size: calc(
+    var(--neoverse-control-segmented-option-height-sm) +
+    2 *
+    (var(--neoverse-control-segmented-inset) + var(--neoverse-control-segmented-boundary-width))
+  );
+  --ui-skeleton-radius: var(--neoverse-control-segmented-corner-radius);
+}
+
+.playground-preview-skeleton[data-preview-shape='projects'] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17rem, 30%)), 1fr));
+}
+
+.playground-preview-skeleton[data-preview-shape='projects'] > :first-child {
+  grid-column: 1 / -1;
+  inline-size: min(100%, 12rem);
+  margin-block-end: var(--neoverse-space-1);
+}
+
+.playground-preview-skeleton[data-preview-shape='projects'] > :not(:first-child) {
+  block-size: 11.25rem;
+  --ui-skeleton-radius: var(--neoverse-radius-card);
+}
+
+.playground-preview-skeleton[data-preview-shape='workspace'] > :not(:first-child),
+.playground-preview-skeleton[data-preview-shape='comparison'] > :nth-child(3n + 2) {
+  block-size: min(40dvh, 24rem);
+  --ui-skeleton-radius: var(--neoverse-radius-card);
+}
+
+.playground-preview-skeleton[data-preview-shape='comparison'] > :nth-child(3n) {
+  block-size: var(--neoverse-playground-preview-stage-height);
+}
+
+.playground-preview-skeleton[data-preview-shape='comparison'] > :nth-child(3n + 4) {
+  inline-size: 60%;
+  block-size: var(--neoverse-space-10);
+  justify-self: center;
+}
+
+@container (min-width: 54rem) {
+  .playground-preview-skeleton[data-preview-shape='comparison'] {
+    grid-auto-flow: column;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto);
+  }
+
+  .playground-preview-skeleton[data-preview-shape='workspace'] {
+    grid-template-columns: 1fr 2fr 1fr;
+  }
+}

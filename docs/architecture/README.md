@@ -826,7 +826,11 @@ In Aurora Glass, the toolbar and side panels use soft outer shadows in both
 themes, without decorative outlines. The Explorer and Inspector clip only
 their scrolling content and fades, leaving room for the shadow outside each
 panel. The startup skeleton uses the same surface, field and segmented control
-recipes, with localized labels reserving space.
+recipes. It opens the linked family and reserves the localized title, English
+reading aid, description and Inspector rows from the catalogue. The overview
+respects the saved Glass tier. A preview waiting on a chunk keeps the same
+placeholder layout as the first paint, from a single field to a multi-column
+material comparison.
 
 The shell scroll containers and the isolated frame document keep native
 scrolling without promoting their contents through a scroll-position hint.
@@ -838,13 +842,19 @@ stops sampling `backdrop-filter`. The dimmed Inspector and Stage would otherwise
 tiles under the translucent scrim on Chromium. The portaled Dialog keeps its
 own body blur and optical edge.
 
-The Design Lab uses a flat semantic canvas by default. The Stage and Docs
-background pickers share one saved choice — solid, tint, gradient or optical.
-Only the centre column changes, starting with the first paint of the skeleton.
-Docs omit zoom, the move handle and the Inspector. The centre column keeps
-its heading and description and scrolls as one document. The overview's
-Preview material choice uses the same preference record, so a reload keeps
-the selected tier.
+The overview compares Solid, Frosted and Aurora Glass on the same optical
+target. The toolbar changes the material. The Inspector shows the Surface API,
+preset, backdrop blur, saturation and adapter packages. Its Glass tier choice
+survives material switches and reloads. The two overview actions open the
+Button and Surface pages. The Explorer footer counts families and browsable
+pages, excluding frame-only fixtures.
+
+The overview starts on the optical background. Stage and Docs pages start on
+a flat canvas. A saved background choice — solid, tint, gradient or optical —
+takes precedence on all three, starting with the first paint of the skeleton.
+Only the centre column changes. Docs omit zoom, the move handle and the
+Inspector. The centre column keeps its heading and description and scrolls
+as one document.
 
 A stage specimen route mounts exactly the preview declared by that catalogue
 entry. The keyed Stage section owns the deep-link anchor and focus target;
@@ -1107,10 +1117,9 @@ stay on one line and reveal their full text as space becomes available.
 Language and compact-mode changes use the same clipping behavior: no
 intermediate ellipsis, separate label fade or extra copy. The page crossfade
 is independent of this label treatment.
-Intentional multiline Explorer labels are not constrained. The overview hero's
-glass sample is also a size-motion target: translation changes its copy length,
-so its height animates on the `spatial` role instead of jumping between layouts.
-Its multiline copy is never locked to one line.
+Intentional multiline Explorer labels are not constrained. On the overview,
+translated introductory copy changes height on the `spatial` role while the
+material sample keeps its proportions.
 
 Controls, cards, and visible surfaces declare their own participation: a
 size-motion target carries `data-neoverse-size-motion` and a compact label
@@ -1152,9 +1161,9 @@ specimen a short `spatial` offset. Route changes do not snapshot the Stage
 outside the dedicated Motion specimen. Drawer travel uses the `spatial` role.
 Reduced motion disables the spatial animations.
 
-The shell toolbar shows the FPS counter before the theme and language controls.
-The counter pauses while the document is hidden. Use `?fps=0` to disable it
-without sampling frames. The isolated frame does not mount the counter.
+Use `?fps=1` to show the FPS counter in the shell toolbar. It pauses while
+the document is hidden. The default workspace and the isolated frame do not
+sample frames.
 
 `StateRow layout="wide"` reserves a full row for multi-component comparisons;
 nested QA matrices receive the same space automatically. Preview content wraps

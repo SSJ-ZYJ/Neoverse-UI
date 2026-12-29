@@ -1,12 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { cssVariables } from '@neoverse-ui/tokens';
-import {
-  compositionStageHashes,
-  docsCanvasHashes,
-  stageCanvasHashes,
-  wideDocsCanvasHashes,
-} from '../app/startup-canvas';
+import { startupCatalogue } from '../app/startup-canvas';
 import {
   componentContracts,
   contractLabSummary,
@@ -302,21 +297,20 @@ test('registers Code Block only on its canonical inspection page', () => {
   expect(resolveLabHash('data-display-code-block')).toBeNull();
 });
 
-test('keeps the pre-paint route layout caches equal to the catalogue', () => {
-  const allPages = labFamilies.flatMap((family) => specimensForFamily(family.id));
-  const docsPages = allPages.filter((page) => canvasForSpecimen(page.id) === 'docs');
-  const wideDocsPages = docsPages.filter((page) => page.width === 'wide');
-  const stagePages = allPages.filter((page) => canvasForSpecimen(page.id) === 'stage');
-  const compositionPages = stagePages.filter((page) => page.kind === 'composition');
-
-  expect(docsPages.map((page) => page.id).sort()).toEqual([...docsCanvasHashes].sort());
-  expect(wideDocsPages.map((page) => page.id).sort()).toEqual([...wideDocsCanvasHashes].sort());
-  expect(stagePages.map((page) => page.id).sort()).toEqual([...stageCanvasHashes].sort());
-  expect(compositionPages.map((page) => page.id).sort()).toEqual(
-    [...compositionStageHashes].sort(),
-  );
-  for (const page of docsPages) {
-    expect(page.description, page.id).toBeDefined();
+test('deep links reserve the catalogue canvas and localized heading before mount', () => {
+  const startup = startupCatalogue().flatMap((family) => family.pages);
+  const routes = labSpecimens.filter((specimen) => resolveLabHash(specimen.id) !== null);
+  expect(startup.map((page) => page.id).sort()).toEqual(routes.map((page) => page.id).sort());
+  for (const page of startup) {
+    const specimen = specimenById(page.id);
+    expect(canvasForSpecimen(page.id), page.id).toBe(page.canvas);
+    expect(specimen?.label, page.id).toEqual(page.label);
+    if (page.canvas === 'docs') {
+      expect(specimen?.description, page.id).toEqual(page.description);
+      expect(page.width, page.id).toBe(specimen?.width ?? 'reading');
+    } else {
+      expect(page.composition, page.id).toBe(specimen?.kind === 'composition');
+    }
   }
 });
 

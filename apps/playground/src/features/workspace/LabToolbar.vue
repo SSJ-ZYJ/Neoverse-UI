@@ -130,6 +130,8 @@ function cycleMaterial(): void {
         <LabIcon name="material" />
       </UiIconButton>
       <UiSegmentedControl
+        size="sm"
+        shape="rounded"
         data-playground-theme-control="segments"
         data-neoverse-appearance-chrome
         data-neoverse-layout-handoff="toolbar-theme"
@@ -141,6 +143,8 @@ function cycleMaterial(): void {
         @option-select="(value, button) => emit('theme', value, button)"
       />
       <UiSegmentedControl
+        size="sm"
+        shape="rounded"
         data-playground-material-control="segments"
         data-neoverse-layout-handoff="toolbar-material"
         class="hidden sm:inline-flex"
@@ -150,6 +154,8 @@ function cycleMaterial(): void {
         @update:model-value="emit('material', $event)"
       />
       <UiSegmentedControl
+        size="sm"
+        shape="rounded"
         data-neoverse-layout-handoff="toolbar-language"
         class="hidden sm:inline-flex"
         :aria-label="localize(appCopy.language.label, locale)"

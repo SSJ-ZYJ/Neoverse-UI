@@ -31,6 +31,7 @@ import LabExplorer from '../explorer/LabExplorer.vue';
 import LabInspector from '../inspector/LabInspector.vue';
 import LabStage from '../stage/LabStage.vue';
 import {
+  defaultOverviewBackground,
   defaultStageBackground,
   isStageBackground,
   type StageBackground,
@@ -100,7 +101,7 @@ const session = computed(() => {
 const preferences = readPreferences();
 const parameters = new URLSearchParams(window.location.search);
 const queryLocale = parameters.get('lang');
-const showFps = parameters.get('fps') !== '0';
+const showFps = parameters.get('fps') === '1';
 const fadeTheme = parameters.get('theme-motion') === 'fade';
 const locale = ref(resolveWorkspaceLocale(queryLocale, preferences.locale, navigator.language));
 // Selection follows the user immediately; translated copy waits for the snapshot.
@@ -109,15 +110,21 @@ const theme = ref(resolveInitialThemeMode());
 applyThemeMode(theme.value, false);
 const material = ref(resolveInitialMaterialMode());
 applyMaterialMode(material.value, false);
-const stageBackground = ref<StageBackground>(
-  isStageBackground(preferences.stageBackground)
-    ? preferences.stageBackground
-    : defaultStageBackground,
+const savedBackground = ref<StageBackground | undefined>(
+  isStageBackground(preferences.stageBackground) ? preferences.stageBackground : undefined,
+);
+const stageBackground = computed(
+  () =>
+    savedBackground.value ??
+    (canvas.value === 'overview' ? defaultOverviewBackground : defaultStageBackground),
 );
 const showcaseSurface = ref<ShowcaseSurface>(
   isShowcaseSurface(preferences.showcaseSurface)
     ? preferences.showcaseSurface
     : defaultShowcaseSurface,
+);
+const sampleSurface = computed(() =>
+  material.value === 'glass' ? showcaseSurface.value : material.value,
 );
 document.documentElement.lang = locale.value === 'zh' ? 'zh-CN' : 'en';
 
@@ -137,7 +144,7 @@ function setMaterial(value: string): void {
 
 function setStageBackground(value: string): void {
   if (!isStageBackground(value)) return;
-  stageBackground.value = value;
+  savedBackground.value = value;
   writePreferences({ stageBackground: value });
 }
 
@@ -359,16 +366,14 @@ onBeforeUnmount(() => {
       :role="persistent ? 'complementary' : undefined"
       @update:open="(open) => !open && openPanel === 'explorer' && closePanel()"
     >
-      <div class="ui-scroll-top">
-        <LabExplorer
-          :locale="locale"
-          :persistent="persistent"
-          :route="route"
-          :home-href="hrefFor(null)"
-          @close="closePanel()"
-          @navigate="navigateLink"
-        />
-      </div>
+      <LabExplorer
+        :locale="locale"
+        :persistent="persistent"
+        :route="route"
+        :home-href="hrefFor(null)"
+        @close="closePanel()"
+        @navigate="navigateLink"
+      />
     </UiDrawer>
     <main
       ref="workspace"
@@ -398,10 +403,9 @@ onBeforeUnmount(() => {
         :preview-pending="previewPending"
         :preview-failed="previewFailed"
         :background="stageBackground"
-        :surface="showcaseSurface"
+        :surface="sampleSurface"
         @navigate="navigate"
         @background="setStageBackground"
-        @surface="setShowcaseSurface"
       />
     </main>
     <UiDrawer
@@ -425,6 +429,8 @@ onBeforeUnmount(() => {
           :family="family"
           :specimen="specimen"
           :session="session"
+          :surface="sampleSurface"
+          @surface="setShowcaseSurface"
           @close="closePanel()"
           @edit-preview="editPreview"
         />

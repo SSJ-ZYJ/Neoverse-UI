@@ -1,41 +1,19 @@
 <script setup lang="ts">
-import { glassMaterial } from '@neoverse-ui/tokens';
-import { UiButton, UiSegmentedControl, UiSurface } from '@neoverse-ui/vue';
+import { glassMaterial, materialCatalog } from '@neoverse-ui/tokens';
+import { UiButton, UiSurface } from '@neoverse-ui/vue';
 import { computed } from 'vue';
-import { appCopy, type Locale, localize, localized } from '../../content/playground-content';
+import { appCopy, type Locale, localize } from '../../content/playground-content';
 import type { SpecimenId } from '../catalogue/lab-modules';
-import { type ShowcaseSurface, showcaseSurfaces } from './showcase-surface';
+import LabIcon from './LabIcon.vue';
+import { isShowcaseSurface, type SampleSurface, showcaseTiers } from './showcase-surface';
 
-const props = defineProps<{
-  locale: Locale;
-  surface: ShowcaseSurface;
-  summary: string;
-}>();
-
-const emit = defineEmits<{
-  navigate: [specimen: SpecimenId];
-  surface: [value: string];
-}>();
-
-const copy = {
-  caption: localized('Live specimen', '实时示例'),
-  detail: localized(
-    'Switch material tiers to compare the same surface on this backdrop.',
-    '切换材质层级，在同一背景上对比表面效果。',
-  ),
-  surfaceLabel: localized('Preview material', '预览材质'),
-  components: localized('Components', '查看组件'),
-  materials: localized('Materials', '浏览材质'),
-} as const;
-
-const showcaseOptions = computed(() =>
-  showcaseSurfaces.map((value) => ({
-    value,
-    label: localize(
-      value === 'glass-subtle' ? glassMaterial.tiers.subtle : glassMaterial.tiers.elevated,
-      props.locale,
-    ),
-  })),
+const props = defineProps<{ locale: Locale; surface: SampleSurface }>();
+const emit = defineEmits<{ navigate: [specimen: SpecimenId] }>();
+const name = computed(() =>
+  isShowcaseSurface(props.surface) ? glassMaterial.name : materialCatalog[props.surface].name,
+);
+const tier = computed(() =>
+  isShowcaseSurface(props.surface) ? glassMaterial.tiers[showcaseTiers[props.surface]] : undefined,
 );
 </script>
 
@@ -47,62 +25,49 @@ const showcaseOptions = computed(() =>
       data-neoverse-layout-handoff-resize
       data-neoverse-size-motion
     >
-      <p class="text-label-sm font-label text-secondary">
-        {{ localize(appCopy.overview.eyebrow, locale) }}
-      </p>
-      <h2
-        id="stage-title"
-        tabindex="-1"
-        data-stage-heading
-        class="text-primary font-heading tracking-heading"
-      >
+      <h2 id="stage-title" tabindex="-1" data-stage-heading class="text-primary">
         {{ localize(appCopy.overview.title, locale) }}
       </h2>
-      <p class="max-w-reading text-body-lg text-secondary">
-        {{ localize(appCopy.overview.description, locale) }}
-      </p>
-      <p class="text-caption tabular-nums text-secondary">
-        {{ summary }}
-      </p>
+      <p class="text-secondary">{{ localize(appCopy.overview.description, locale) }}</p>
+      <div class="playground-overview-hero__actions">
+        <UiButton
+          data-overview-link="controls-button"
+          size="md"
+          @click="emit('navigate', 'controls-button')"
+        >
+          {{ localize(appCopy.overview.button, locale) }}
+          <template #trailing><LabIcon name="arrow-right" /></template>
+        </UiButton>
+        <UiButton
+          data-overview-link="materials-surface"
+          size="md"
+          variant="ghost"
+          surface="none"
+          @click="emit('navigate', 'materials-surface')"
+        >
+          {{ localize(appCopy.overview.surface, locale) }}
+        </UiButton>
+      </div>
     </header>
-
     <div class="playground-overview-hero__stage" data-neoverse-layout-handoff="hero-stage">
-      <p class="text-label-sm font-label text-secondary">
-        {{ localize(copy.caption, locale) }}
-      </p>
       <UiSurface
-        :surface="props.surface"
+        :surface="surface"
         data-neoverse-surface-hover="static"
         content-overflow="visible"
-        class="playground-overview-hero__sample grid gap-4 rounded-card p-5"
+        class="playground-overview-hero__sample"
       >
-        <div class="grid gap-1">
-          <h3 class="text-title-sm font-title text-primary">
-            {{ localize(glassMaterial.name, locale) }}
-          </h3>
-          <p class="text-body-sm text-secondary">{{ localize(copy.detail, locale) }}</p>
+        <div class="playground-overview-hero__engraving" aria-hidden="true">
+          <span class="playground-shell__brand-wordmark" />
+          <LabIcon name="layers" />
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <UiButton size="sm" @click="emit('navigate', 'controls-button')">
-            {{ localize(copy.components, locale) }}
-          </UiButton>
-          <UiButton
-            size="sm"
-            variant="ghost"
-            surface="none"
-            @click="emit('navigate', 'materials-surface')"
-          >
-            {{ localize(copy.materials, locale) }}
-          </UiButton>
+        <div class="playground-overview-hero__caption">
+          <h3>
+            {{ localize(name, locale) }}
+            <span v-if="locale === 'zh'" lang="en" aria-hidden="true">{{ name.en }}</span>
+          </h3>
+          <span v-if="tier">{{ localize(tier, locale) }}</span>
         </div>
       </UiSurface>
-      <UiSegmentedControl
-        :aria-label="localize(copy.surfaceLabel, locale)"
-        :model-value="props.surface"
-        :options="showcaseOptions"
-        surface="auto"
-        @update:model-value="emit('surface', $event)"
-      />
     </div>
   </section>
 </template>

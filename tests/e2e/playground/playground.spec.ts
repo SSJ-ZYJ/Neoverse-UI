@@ -332,18 +332,17 @@ test.describe('playground', () => {
     await page.goto('/?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
     const sample = page.locator('[data-overview-hero] .playground-overview-hero__sample');
     await expect(sample).toHaveAttribute('data-surface', 'glass-subtle');
-
-    await page
-      .getByRole('radiogroup', { name: 'Preview material' })
-      .getByRole('radio')
-      .nth(1)
-      .click();
+    const inspector = await showInspector(page, usesDrawers(page));
+    await expect(inspector).toContainText('12 px');
+    await inspector.locator('[data-overview-tier]').getByRole('radio').last().click();
+    await expect(inspector).toContainText('glass-elevated');
+    await expect(inspector).toContainText('18 px');
+    await expect(inspector).toContainText('145%');
     await expect(sample).toHaveAttribute('data-surface', 'glass-elevated');
 
     await page.reload();
-    await expect(sample).toHaveAttribute('data-surface', 'glass-elevated');
-
-    await sample.getByRole('button', { name: 'Components' }).click();
+    await expect(sample).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await page.locator('[data-overview-link="controls-button"]').click();
     await expect(page).toHaveURL(/#controls-button$/);
     await expect(page.locator('[data-design-lab-region="specimen"]')).toBeVisible();
     await expect(page.locator('iframe')).toHaveCount(0);

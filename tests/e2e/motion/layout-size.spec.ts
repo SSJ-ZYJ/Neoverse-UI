@@ -409,17 +409,19 @@ test.describe('layout size motion on cards and surfaces', () => {
   });
 
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-    test(`the overview sample shrinks on language change with motion preference ${reducedMotion}`, async ({
+    test(`the overview introduction shrinks without resizing the sample with motion preference ${reducedMotion}`, async ({
       page,
     }, testInfo) => {
       await page.emulateMedia({ reducedMotion });
       await page.goto('/?theme=light&lang=en&fps=0');
       const sample = page.locator('[data-overview-hero] .playground-overview-hero__sample');
+      const intro = page.locator('[data-overview-hero] header');
       await expect(sample).toBeVisible();
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      const height = () => sample.evaluate((node) => node.getBoundingClientRect().height);
+      const initialSample = await sample.boundingBox();
+      const height = () => intro.evaluate((node) => node.getBoundingClientRect().height);
       const before = await height();
-      const observation = await sample.evaluateHandle((node) => {
+      const observation = await intro.evaluateHandle((node) => {
         const state = { shrinking: false, animated: false };
         document.addEventListener('neoverse-motion-start', () => {
           for (const animation of node.getAnimations()) {
@@ -435,13 +437,13 @@ test.describe('layout size motion on cards and surfaces', () => {
         });
         return state;
       });
-
       await switchToChinese(page, testInfo.project.name === 'mobile');
       await expect.poll(height).toBeLessThan(before);
-      await expect.poll(() => sample.evaluate((node) => node.getAnimations().length)).toBe(0);
+      await expect.poll(() => intro.evaluate((node) => node.getAnimations().length)).toBe(0);
       const animate = reducedMotion === 'no-preference';
       expect(await observation.jsonValue()).toEqual({ animated: animate, shrinking: animate });
       expect(await height()).toBeLessThan(before);
+      expect((await sample.boundingBox())?.height).toBe(initialSample?.height);
       await expectNoPageOverflow(page);
     });
   }
@@ -454,15 +456,12 @@ test.describe('layout size motion on cards and surfaces', () => {
     await page.goto('/?theme=light&lang=zh&fps=0');
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-    // The narrow toolbar only has icon buttons. Its overview still exposes
-    // localized material tiers as a visible text segmented control.
-    const material = mobile
-      ? page.locator('[data-overview-hero]').getByRole('radiogroup')
+    const segments = mobile
+      ? page.getByRole('main').getByRole('radiogroup')
       : page.locator('[data-playground-material-control="segments"]');
-    await expect(material).toBeVisible();
-    const beforeHeight = await material.evaluate((node) => node.getBoundingClientRect().height);
-
-    const capturePromise = material.evaluate((control) => {
+    await expect(segments).toBeVisible();
+    const beforeHeight = await segments.evaluate((node) => node.getBoundingClientRect().height);
+    const capturePromise = segments.evaluate((control) => {
       const app = document.getElementById('app');
       if (!app) throw new Error('Missing playground root');
       return new Promise<{
@@ -540,7 +539,7 @@ test.describe('layout size motion on cards and surfaces', () => {
     expect(sample.maxLines).toBe(1);
     expect(Math.abs(sample.midHeight - beforeHeight)).toBeLessThan(1);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect.poll(() => material.evaluate((node) => node.getAnimations().length)).toBe(0);
+    await expect.poll(() => segments.evaluate((node) => node.getAnimations().length)).toBe(0);
   });
 
   for (const [route, selector] of [

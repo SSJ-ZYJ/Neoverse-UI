@@ -9,13 +9,24 @@ import {
   materials,
 } from '@neoverse-ui/tokens';
 import {
+  catalogueSecondary,
   isLocale,
   type Locale,
   type LocalizedText,
   resolveWorkspaceLocale,
 } from '../content/locale';
-import { adapterPackageNames, appCopy } from '../content/playground-content';
-import { defaultStageBackground, stageBackgrounds } from '../features/stage/stage-background';
+import { appCopy } from '../content/playground-content';
+import { labDomains } from '../features/catalogue/lab-families';
+import {
+  defaultOverviewBackground,
+  defaultStageBackground,
+  stageBackgrounds,
+} from '../features/stage/stage-background';
+import {
+  defaultShowcaseSurface,
+  showcaseSurfaces,
+  showcaseTiers,
+} from '../features/workspace/showcase-surface';
 import { selectInitialMaterialMode } from '../runtime/material-runtime';
 import { playgroundPreferencesKey, readPreferences } from '../runtime/playground-preferences';
 import type { ThemeMode } from '../runtime/playground-types';
@@ -25,12 +36,8 @@ import {
   selectInitialThemeMode,
   themeModes,
 } from '../runtime/theme-runtime';
-import {
-  compositionStageHashes,
-  docsCanvasHashes,
-  stageCanvasHashes,
-  wideDocsCanvasHashes,
-} from './startup-canvas';
+import { startupCatalogue } from './startup-canvas' with { type: 'macro' };
+import { applyStartupLayout } from './startup-layout';
 
 const desktopQuery = `(min-width: ${layoutBreakpoints.xl}px)`;
 const materialRegistry = JSON.stringify(materials);
@@ -70,27 +77,14 @@ export function renderWorkspaceStartupScript(
     );
     root.lang = locale === 'zh' ? 'zh-CN' : 'en';
     root.toggleAttribute('data-startup-persistent', matchMedia(${JSON.stringify(desktopQuery)}).matches);
-    const docsHashes = ${JSON.stringify(docsCanvasHashes)};
-    const wideDocsHashes = ${JSON.stringify(wideDocsCanvasHashes)};
-    const stageHashes = ${JSON.stringify(stageCanvasHashes)};
-    const compositionHashes = ${JSON.stringify(compositionStageHashes)};
-    let hash = location.hash.slice(1);
-    try {
-      hash = decodeURIComponent(hash);
-    } catch {}
-    const docsCanvas = docsHashes.includes(hash);
-    const stageCanvas = !docsCanvas && stageHashes.includes(hash);
-    root.dataset.startupCanvas = docsCanvas ? 'docs' : stageCanvas ? 'stage' : 'overview';
-    if (docsCanvas) {
-      root.dataset.startupDocsWidth = wideDocsHashes.includes(hash) ? 'wide' : 'reading';
-    } else if (stageCanvas) {
-      root.dataset.startupStage = compositionHashes.includes(hash) ? 'composition' : 'component';
+    if (${JSON.stringify(stageBackgrounds)}.includes(preferences.stageBackground)) {
+      root.dataset.startupBackground = preferences.stageBackground;
     }
-    const backgrounds = ${JSON.stringify(stageBackgrounds)};
-    root.dataset.startupBackground = backgrounds.includes(preferences.stageBackground)
-      ? preferences.stageBackground
-      : ${JSON.stringify(defaultStageBackground)};
-    if (query.get('fps') === '0') {
+    root.dataset.startupSurface = material !== 'glass' ? material
+      : ${JSON.stringify(showcaseSurfaces)}.includes(preferences.showcaseSurface)
+        ? preferences.showcaseSurface
+        : ${JSON.stringify(defaultShowcaseSurface)};
+    if (query.get('fps') !== '1') {
       root.dataset.startupFps = '0';
     }
   })();
@@ -126,13 +120,7 @@ const bar = `<span class="${barClass} playground-startup__bar"></span>`;
 const line = (width = '100%') =>
   `<span class="ui-skeleton-line"><span class="${lineBarClass}" style="inline-size:${width}"></span></span>`;
 
-const lines = (count: number, className = '') =>
-  `<span class="ui-skeleton-lines${className ? ` ${className}` : ''}">${`<span class="ui-skeleton-line"><span class="${lineBarClass}"></span></span>`.repeat(count)}</span>`;
-
 const iconSlot = `<span class="playground-startup__icon-slot">${bar}</span>`;
-
-const familyRow = (width: string) =>
-  `<div class="playground-explorer__section"><span class="playground-startup__family-row"><span class="${barClass} playground-startup__bar" style="inline-size:${width}"></span></span></div>`;
 
 // Let the same grid and localized labels size the wells before Vue mounts.
 function segments(
@@ -150,7 +138,7 @@ function segments(
   const option = (text?: LocalizedText) =>
     `<span class="ui-segmented-control__option">${text ? `<span class="ui-segmented-control__label invisible">${label(text)}</span>` : ''}${bar}</span>`;
   const count = typeof options === 'number' ? options : options.length;
-  return `<span class="ui-segmented-control ui-segmented-control--pill ${getSurfaceClass('auto', 'group')} ${toolbar ? 'hidden sm:inline-flex' : className}"
+  return `<span class="ui-segmented-control ui-segmented-control--rounded ${getSurfaceClass('auto', 'group')} ${toolbar ? 'hidden sm:inline-flex' : className}"
     aria-hidden="true" data-surface="auto" data-neoverse-surface-hover="static" data-variant="${variant}"
     style="--segment-count:${count}" ${toolbar ? handoff(toolbar) : ''}>
     <span class="ui-segmented-control__options">${typeof options === 'number' ? option().repeat(count) : options.map(option).join('')}</span>
@@ -168,19 +156,75 @@ const textBarClass = `${lineBarClass} playground-startup__text`;
 const inlineBar = (width: string) =>
   `<span class="${barClass} playground-startup__bar inline-block align-middle" style="inline-size:${width}"></span>`;
 
-const docsCard = `<div class="playground-startup__docs-card ui-surface ${panelSurface}" ${surfaceAttributes}>
-  <span class="text-title-sm font-title">${line('34%')}</span>
-  ${lines(2, 'text-body-sm')}
-  <div class="playground-startup__docs-grid">
-    <span class="${barClass} playground-startup__block"></span>
-    <span class="${barClass} playground-startup__block"></span>
-  </div>
-</div>`;
+const preview = `<p role="status" class="sr-only">${label(appCopy.loadingPreview)}</p>
+  <div class="playground-preview-skeleton" aria-hidden="true"></div>`;
+
+const overview = appCopy.overview;
+const startupFamilies = startupCatalogue();
+const sample = startupFamilies
+  .find((family) => family.id === 'surfaces')
+  ?.pages.find((page) => page.id === 'materials-surface');
+if (sample?.canvas !== 'stage') throw new Error('Missing the overview Surface specimen.');
+
+const inspectorPlaceholder = (text: LocalizedText) =>
+  `<p class="text-body-sm"><span class="${textBarClass}">${label(text)}</span></p>`;
+
+const parts = `<template data-part="block"><span class="${barClass}"></span></template>
+  <template data-part="family">
+    <section class="playground-explorer__section">
+      <h3 class="playground-explorer__heading">
+        <span class="playground-explorer__section-toggle">
+          <span class="playground-explorer__section-label"></span>
+          <span class="playground-explorer__count"></span>
+          ${inlineBar('var(--neoverse-icon-size-sm)')}
+        </span>
+      </h3>
+      <ul class="playground-explorer__specimens"></ul>
+    </section>
+  </template>
+  <template data-part="leaf">
+    <li><span class="playground-explorer__link playground-explorer__leaf ui-navigation-item ui-navigation-item--wrap ui-action ui-action--md">
+      <span class="ui-navigation-item__label"></span>
+    </span></li>
+  </template>
+  <template data-part="code"><code><span class="${textBarClass}"></span></code></template>
+  <template data-part="editable">${inspectorPlaceholder(inspectorCopy.editable)}</template>
+  <template data-part="readonly">${inspectorPlaceholder(inspectorCopy.fixedSpecimen)}</template>
+  <template data-part="states"><section>
+    <h3 class="playground-inspector__label">${label(inspectorCopy.states)}</h3>
+    ${inspectorPlaceholder(inspectorCopy.statesDescription)}
+  </section></template>
+  <template data-part="field">${inspectorField}</template>
+  <template data-part="toggle"><span class="playground-startup__toggle">${line('56%')}</span></template>
+  <template data-part="group"><h4 class="playground-inspector__label">${line('42%')}</h4></template>
+  <template data-part="caption"><span class="text-caption">${line('36%')}</span></template>
+  <template data-part="slider"><div class="grid gap-1">
+    <span class="text-body-sm">${line('52%')}</span>
+    <span class="playground-startup__zoom-range">${bar}</span>
+  </div></template>
+  <template data-part="reset"><span class="playground-startup__action">${bar}</span></template>`;
+
+const sampleClasses = Object.fromEntries(
+  ([...showcaseSurfaces, 'solid', 'frosted'] as const).map((surface) => [
+    surface,
+    getSurfaceClass(surface, 'panel'),
+  ]),
+);
+
+// Keep catalogue strings in JSON, never HTML or selectors derived from the URL.
+const catalogue = JSON.stringify(startupFamilies).replaceAll('<', '\\u003c');
+const startupLayout = `<script data-startup-layout>
+  (${applyStartupLayout.toString()})(
+    ${catalogue}, (${catalogueSecondary.toString()}),
+    ${JSON.stringify({ overview: defaultOverviewBackground, stage: defaultStageBackground })},
+    ${JSON.stringify(sampleClasses)}
+  );
+</script>`;
 
 function panel(side: 'explorer' | 'inspector', body: string) {
   const explorer = side === 'explorer';
   const title = explorer ? appCopy.navigation.label : inspectorCopy.label;
-  return `<aside class="playground-shell__panel playground-shell__${side} ui-drawer ui-surface-floating ${startupDrawerSurface}" data-modal="false" ${surfaceAttributes}>
+  return `<aside class="playground-shell__panel playground-shell__${side} ui-drawer ui-surface-floating ${startupDrawerSurface}" data-modal="false" ${surfaceAttributes} ${explorer ? '' : 'data-startup-for="overview stage"'}>
     <div class="ui-scroll-top">
       <header class="playground-shell__panel-header ui-scroll-top__header">
         <div class="playground-shell__panel-title">
@@ -190,11 +234,13 @@ function panel(side: 'explorer' | 'inspector', body: string) {
       </header>
       <div class="playground-shell__panel-body playground-${side} scrollbar-immersive ui-scroll-top__viewport" ${explorer ? handoff('explorer-body') : ''} aria-hidden="true">${body}</div>
     </div>
+    ${explorer ? `<footer class="playground-explorer__totals" aria-hidden="true">${inlineBar('26%')}${inlineBar('32%')}</footer>` : ''}
   </aside>`;
 }
 
 /** Noninteractive first-paint shell reusing UI skeleton primitives and matching live layout metrics. */
-export const workspaceStartupMarkup = `<div class="playground-shell" data-playground-startup>
+export const workspaceStartupMarkup = `<template data-startup-shell>
+<div class="playground-shell" data-playground-startup>
   <header class="playground-shell__toolbar ui-surface ui-surface-floating ${panelSurface}" ${surfaceAttributes}>
     <div class="playground-shell__identity">
       <span class="playground-startup__menu" aria-hidden="true">${bar}</span>
@@ -210,126 +256,151 @@ export const workspaceStartupMarkup = `<div class="playground-shell" data-playgr
         { toolbar: 'toolbar-material' },
       )}
       ${segments(Object.values(appCopy.language.options), { variant: 'language', toolbar: 'toolbar-language' })}
-      <span class="playground-startup__menu playground-startup__inspector-trigger">${bar}</span>
+      <span class="playground-startup__menu" data-startup-for="overview stage">${bar}</span>
     </div>
   </header>
   ${panel(
     'explorer',
     `
-      <span class="playground-startup__nav-row playground-explorer__overview"><span class="${barClass} playground-startup__bar" style="inline-size:48%"></span></span>
-      <div class="playground-explorer__domain-group">
-        <span class="playground-explorer__domain-eyebrow">${line('36%')}</span>
-        ${familyRow('72%')}${familyRow('62%')}${familyRow('58%')}${familyRow('48%')}
-      </div>
-      <div class="playground-explorer__domain-group">
-        <span class="playground-explorer__domain-eyebrow">${line('44%')}</span>
-        ${familyRow('64%')}${familyRow('54%')}${familyRow('68%')}${familyRow('52%')}${familyRow('60%')}
-      </div>
+      <span class="playground-startup__nav-row playground-explorer__overview">${inlineBar('48%')}</span>
+      ${labDomains
+        .map(
+          (domain) => `<div class="playground-explorer__domain-group" data-domain="${domain.id}">
+            <p class="playground-explorer__domain-eyebrow">${label(domain.label)}</p>
+          </div>`,
+        )
+        .join('')}
   `,
   )}
   <main class="playground-shell__workspace scrollbar-immersive">
-    <div class="playground-stage" data-startup-view="stage">
+    <div class="playground-stage" data-startup-for="overview stage">
       <div class="playground-stage__chrome" ${handoff('stage-chrome')}>
         <div class="playground-stage__identity">
-          <p class="playground-stage__label text-label-sm font-label text-secondary"><span aria-hidden="true"></span>${label(appCopy.previewStage)}</p>
-          <span class="playground-stage__grip" aria-hidden="true"></span>
-          <div class="playground-startup__zoom" aria-hidden="true">
+          <p class="playground-stage__label text-label-sm font-label text-secondary" data-startup-for="stage"><span aria-hidden="true"></span>${label(appCopy.previewStage)}</p>
+          <p class="playground-stage__breadcrumb" data-startup-for="overview">
+            ${label(appCopy.previewStage)}${inlineBar('0.875rem')}${label(appCopy.navigation.overview)}
+          </p>
+          <span class="playground-stage__grip" data-startup-for="stage" aria-hidden="true"></span>
+          <div class="playground-stage__zoom" data-startup-for="stage" aria-hidden="true">
             ${iconSlot}
             <span class="playground-startup__zoom-range">${bar}</span>
-            <span class="playground-startup__zoom-value">${bar}</span>
+            <span class="ui-button ui-button--sm playground-stage__zoom-value"><span class="${textBarClass}">100%</span></span>
             ${iconSlot}
           </div>
         </div>
-        ${backgroundControl}
+        <div class="playground-stage__background">
+          <span class="hidden sm:inline" data-startup-for="overview" aria-hidden="true">${label(appCopy.stageBackground.caption)}</span>
+          ${backgroundControl}
+        </div>
       </div>
-      <section class="playground-overview-hero" data-startup-body="overview">
+      <section class="playground-overview-hero" data-startup-for="overview">
         <header class="playground-stage__heading playground-overview-hero__intro" ${handoff('hero-intro', true)}>
-          <p class="text-label-sm font-label text-secondary">${label(appCopy.overview.eyebrow)}</p>
-          <h2 class="text-primary font-heading tracking-heading">${label(appCopy.overview.title)}</h2>
-          <p class="max-w-reading text-body-lg text-secondary">${label(appCopy.overview.description)}</p>
-          <p class="text-caption tabular-nums text-secondary" aria-hidden="true">${line('11rem')}</p>
+          <h2 class="text-primary">${label(appCopy.overview.title)}</h2>
+          <p class="text-secondary">${label(appCopy.overview.description)}</p>
+          <div class="playground-overview-hero__actions" aria-hidden="true">
+            <span class="ui-button ui-button--md playground-startup__button">
+              <span class="invisible">${label(overview.button)}</span><span class="playground-startup__trailing"></span>
+              <span class="${barClass}"></span>
+            </span>
+            <span class="ui-button ui-button--md playground-startup__button">
+              <span class="invisible">${label(overview.surface)}</span><span class="${barClass}"></span>
+            </span>
+          </div>
         </header>
         <div class="playground-overview-hero__stage" ${handoff('hero-stage')} aria-hidden="true">
-          <span class="text-label-sm font-label">${line('5.5rem')}</span>
-          <div class="playground-overview-hero__sample ui-surface ${panelSurface} grid gap-4 rounded-card p-5" ${surfaceAttributes}>
-            <div class="grid gap-1">
-              <span class="text-title-sm font-title">${line('8.5rem')}</span>
-              ${lines(2, 'text-body-sm')}
+          <div class="playground-overview-hero__sample ui-surface" ${surfaceAttributes}>
+            <div class="playground-overview-hero__engraving">
+              <span class="playground-shell__brand-wordmark"></span>${inlineBar('var(--neoverse-space-7)')}
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="${barClass} playground-startup__button"></span>
-              <span class="${barClass} playground-startup__button"></span>
+            <div class="playground-overview-hero__caption">
+              <h3>${inlineBar('4em')}<span data-startup-language="zh">${inlineBar('6em')}</span></h3>
+              ${inlineBar('3em')}
             </div>
           </div>
-          ${segments([glassMaterial.tiers.subtle, glassMaterial.tiers.elevated])}
         </div>
       </section>
-      <section class="playground-stage__specimen" data-startup-body="specimen">
-        <header class="playground-stage__heading" ${handoff('stage-heading', true)}>
-          <span class="text-label-sm font-label" aria-hidden="true">${line('7.5rem')}</span>
-          <span class="playground-stage__specimen-title text-heading font-heading tracking-heading" aria-hidden="true">${line('min(15rem, 70%)')}</span>
+      <section class="playground-stage__specimen" data-startup-for="stage">
+        <header class="playground-stage__heading" data-startup-heading ${handoff('stage-heading', true)}>
+          <p class="text-label-sm font-label text-secondary" data-startup-family></p>
+          <h2 class="playground-stage__specimen-title text-heading font-heading tracking-heading text-primary"></h2>
         </header>
-        <div class="playground-stage__specimen-content" ${handoff('stage-content')}>
-          <p role="status" class="sr-only">${label(appCopy.loadingPreview)}</p>
-          <div class="playground-startup__specimen-box ui-surface ${panelSurface}" ${surfaceAttributes} aria-hidden="true">
-            <span class="text-title-sm">${line('48%')}</span>
-            <span class="text-body-sm">${line('74%')}</span>
-          </div>
-        </div>
+        <div class="playground-stage__specimen-content" ${handoff('stage-content')}>${preview}</div>
       </section>
     </div>
-    <div class="playground-docs mx-auto w-full" data-startup-view="docs">
+    <div class="playground-docs mx-auto w-full" data-startup-for="docs">
       <section class="playground-docs__page">
-        <header class="playground-docs__heading" ${handoff('docs-heading', true)}>
+        <header class="playground-docs__heading" data-startup-heading ${handoff('docs-heading', true)}>
           <div class="playground-docs__heading-row">
-            <div class="playground-docs__heading-copy" aria-hidden="true">
-              <span class="text-label font-label">${line('7rem')}</span>
-              <span class="playground-docs__title font-heading">${line('min(17rem, 70%)')}</span>
+            <div class="playground-docs__heading-copy">
+              <span class="text-label font-label text-secondary" data-startup-family></span>
+              <h2 class="playground-docs__title font-heading text-primary"></h2>
             </div>
             <div class="playground-scroll-strip playground-docs__backdrop" aria-hidden="true">
               ${backgroundControl}
             </div>
           </div>
-          <div class="max-w-reading-wide" aria-hidden="true">${lines(2, 'text-body-md')}</div>
+          <p class="max-w-reading-wide text-body-md text-secondary" data-startup-description></p>
         </header>
-        <div class="playground-docs__body" ${handoff('docs-body')}>
-          <p role="status" class="sr-only">${label(appCopy.loadingPreview)}</p>
-          <div class="playground-startup__docs-stack" aria-hidden="true">${docsCard}${docsCard}</div>
-        </div>
+        <div class="playground-docs__body" ${handoff('docs-body')}>${preview}</div>
       </section>
     </div>
   </main>
   ${panel(
     'inspector',
     `
-      <section ${handoff('inspector-info', true)}>
-        <h3 class="playground-inspector__label">${label(inspectorCopy.information)}</h3>
-        <div data-startup-inspector="overview">${lines(2, 'text-body-sm')}</div>
-        <div class="grid gap-3" data-startup-inspector="stage">
-          <span class="text-title-sm font-title">${line('56%')}</span>
-          <dl class="playground-inspector__details text-body-sm">
-            <dt>${label(inspectorCopy.family)}</dt><dd>${inlineBar('64%')}</dd>
-            <dt>${label(inspectorCopy.selectionId)}</dt><dd><code>${inlineBar('76%')}</code></dd>
-            <dt>${label(inspectorCopy.apis)}</dt><dd class="flex"><code>${inlineBar('7ch')}</code></dd>
-            <dt>${label(inspectorCopy.packages)}</dt>
-            <dd class="flex flex-wrap gap-x-2 gap-y-1">
-              ${Object.values(adapterPackageNames)
-                .map((name) => `<code><span class="${textBarClass}">${name}</span></code>`)
-                .join('')}
-            </dd>
-          </dl>
-          <span class="playground-startup__action">${bar}</span>
-        </div>
+      <section data-startup-for="overview" ${handoff('inspector-info', true)}>
+        <h3>${label(overview.current)}</h3>
+        <p class="playground-overview-inspector__name">
+          ${label(sample.label)}<span data-startup-language="zh" lang="en">${sample.label.en}</span>
+        </p>
+        <dl>
+          <dt>${label(overview.api)}</dt>
+          <dd><code><span class="${textBarClass}">${sample.apis[0]}</span></code></dd>
+          <dt>${label(overview.preset)}</dt>
+          <dd><code><span class="${textBarClass}" data-startup-preset></span></code></dd>
+        </dl>
       </section>
-      <section ${handoff('inspector-props')}>
+      <section data-startup-for="overview" ${handoff('inspector-props')}>
+        <h3 data-startup-tier-label>${label(overview.tier)}</h3>
+        <h3 data-startup-optics-label>${label(overview.optics)}</h3>
+        ${segments(
+          showcaseSurfaces.map((surface) => glassMaterial.tiers[showcaseTiers[surface]]),
+          { className: 'ui-segmented-control--stretch' },
+        )}
+        <dl>
+          <dt>${label(overview.blur)}</dt><dd>${inlineBar('5ch')}</dd>
+          <dt>${label(overview.saturation)}</dt><dd>${inlineBar('4ch')}</dd>
+        </dl>
+      </section>
+      <section data-startup-for="overview">
+        <h3>${label(inspectorCopy.packages)}</h3>
+        ${sample.packages
+          .map(
+            (name) =>
+              `<p class="playground-overview-inspector__package">${inlineBar('1rem')}<code><span class="${textBarClass}">${name}</span></code></p>`,
+          )
+          .join('')}
+      </section>
+      <p data-startup-for="overview" class="playground-overview-inspector__hint">
+        ${inlineBar('1rem')}<span>${label(overview.hint)}</span>
+      </p>
+      <section data-startup-for="stage" ${handoff('inspector-info', true)}>
+        <h3 class="playground-inspector__label">${label(inspectorCopy.information)}</h3>
+        <p class="text-title-sm font-title"><span class="${textBarClass}" data-inspector-label></span></p>
+        <dl class="playground-inspector__details text-body-sm">
+          <dt>${label(inspectorCopy.family)}</dt>
+          <dd><span class="${textBarClass}" data-inspector-family></span></dd>
+          <dt>${label(inspectorCopy.selectionId)}</dt>
+          <dd><code><span class="${textBarClass}" data-inspector-id></span></code></dd>
+          <dt>${label(inspectorCopy.apis)}</dt><dd class="flex flex-wrap gap-x-2 gap-y-1" data-inspector-apis></dd>
+          <dt>${label(inspectorCopy.packages)}</dt><dd class="flex flex-wrap gap-x-2 gap-y-1" data-inspector-packages></dd>
+        </dl>
+        <span class="playground-startup__action">${bar}</span>
+      </section>
+      <section data-startup-for="stage" data-startup-properties ${handoff('inspector-props')}>
         <h3 class="playground-inspector__label">${label(inspectorCopy.properties)}</h3>
-        <div data-startup-inspector="overview">${lines(2, 'text-body-sm')}</div>
-        <div class="grid gap-3" data-startup-inspector="stage">
-          <p class="text-body-sm"><span class="${textBarClass}">${label(inspectorCopy.editable)}</span></p>
-          ${inspectorField}
-          ${inspectorField}
-        </div>
       </section>
   `,
   )}
-</div>`;
+  ${parts}
+</div></template>${startupLayout}`;

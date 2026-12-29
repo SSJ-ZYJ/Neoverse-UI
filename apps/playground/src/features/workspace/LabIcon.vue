@@ -14,6 +14,7 @@ type LabIconName =
   | 'globe'
   | 'home'
   | 'inspector'
+  | 'layers'
   | 'lock'
   | 'mail'
   | 'material'
@@ -21,6 +22,7 @@ type LabIconName =
   | 'message'
   | 'minus'
   | 'move'
+  | 'package'
   | 'plus'
   | 'replay'
   | 'search'
@@ -52,6 +54,7 @@ const paths: Record<LabIconName, string> = {
     'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-18c2.2 2.5 3.3 5.5 3.3 9S14.2 18.5 12 21c-2.2-2.5-3.3-5.5-3.3-9S9.8 5.5 12 3ZM3 12h18',
   home: 'm4 10 8-7 8 7v10h-5v-6H9v6H4V10Z',
   inspector: 'M3 5h18v14H3V5Zm12 0v14',
+  layers: 'M2 7.5 12 2l10 5.5L12 13z M2 12l10 5.5L22 12 M2 16.5 12 22l10-5.5',
   lock: 'M6 10h12v10H6V10Zm3 0V7a3 3 0 0 1 6 0v3m-3 4v2',
   mail: 'M3 6h18v12H3V6Zm1 1 8 6 8-6',
   material: 'M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm9 0h7v7h-7v-7Z',
@@ -59,6 +62,7 @@ const paths: Record<LabIconName, string> = {
   message: 'M4 5h16v11H8l-4 4V5Z',
   minus: 'M5 12h14',
   move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
+  package: 'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5',
   plus: 'M12 5v14M5 12h14',
   replay: 'M4 10a8 8 0 1 1 2.3 6.2M4 4v6h6',
   search: 'M16 10a6 6 0 1 0-12 0 6 6 0 0 0 12 0Zm-1.8 4.2L20 20',
