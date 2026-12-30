@@ -85,9 +85,7 @@ test('dependent recipes compose at local material owners for consumer overrides'
     expect(effects).toContain(role);
   }
   for (const tier of ['subtle', 'elevated', 'immersive']) {
-    expect(effects).toContain(
-      `--neoverse-material-glass-${tier}-filter: blur(var(--neoverse-material-glass-${tier}-blur))`,
-    );
+    expect(effects).toContain(`var(--neoverse-material-glass-${tier}-blur)`);
     expect(effects).toContain(`var(--neoverse-material-glass-${tier}-transparency)`);
   }
 

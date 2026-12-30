@@ -220,7 +220,7 @@
     );
     --neoverse-effect-choice-selected-fill-light: color-mix(
       in srgb,
-      var(--neoverse-color-blue-500) var(--neoverse-effect-strength-28),
+      var(--neoverse-color-blue-500) var(--neoverse-glass-selection-opacity, 100%),
       transparent
     );
     /* Dark uses the same translucent selection weight and tones the live backdrop instead. */

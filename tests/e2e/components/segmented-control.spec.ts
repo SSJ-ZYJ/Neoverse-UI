@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
-import { expect, sampleControlMotion, test, withPointerDrag } from '../../support/e2e';
+import { colorPixels, expect, sampleControlMotion, test, withPointerDrag } from '../../support/e2e';
 import { cornerSupport } from '../../support/material';
 import { expectDragAt, expectSelectionRebound } from '../../support/motion';
 
@@ -514,7 +514,12 @@ test.describe('segmented control', () => {
       expect(pillMetrics.radius).toBeGreaterThanOrEqual(999);
       expect(pillMetrics.optionRadius).toBeGreaterThanOrEqual(999);
       expect(pillMetrics.sliderRadius).toBeGreaterThanOrEqual(999);
-      expect(pillMetrics.bg).toContain('/ 0.15');
+      const [well, selection] = await colorPixels(page, [
+        pillMetrics.bg,
+        pillMetrics.sliderBgColor,
+      ]);
+      expect(Number(well?.[3]) / 255).toBeCloseTo(0.1, 2);
+      expect(Number(selection?.[3]) / 255).toBeCloseTo(0.22, 2);
       expect(pillMetrics.backdrop).toContain('blur(12px)');
       expect(pillMetrics.sliderBackdrop).toContain('blur(12px)');
       expect(pillMetrics.sliderBackdrop).toContain('saturate(1.32)');

@@ -581,7 +581,7 @@ test.describe('Dock glass boundary', () => {
       await page.goto(url);
       const dock = page.locator(selector).first();
       await dock.scrollIntoViewIfNeeded();
-      await expect(dock).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+      await expect(dock).toHaveCSS('backdrop-filter', /blur\(12px\)/);
       await expect(dock).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
       await expect(dock).toHaveCSS('box-shadow', 'none');
 
@@ -589,7 +589,7 @@ test.describe('Dock glass boundary', () => {
       if (canHover) {
         await dock.hover();
         await expect(dock).toHaveCSS('box-shadow', 'none');
-        await expect(dock).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+        await expect(dock).toHaveCSS('backdrop-filter', /blur\(12px\)/);
       }
     });
 

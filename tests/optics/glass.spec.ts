@@ -525,7 +525,6 @@ test.describe('Aurora Glass optical diagnostics', () => {
         kind,
       );
       try {
-        if (tier === 'elevated') expect(captures.metrics.bodyFilter).toContain('blur(18px)');
         expectContinuousRim(captures.metrics);
         for (const [side, edge] of Object.entries(captures.metrics.sides)) {
           expect(edge.p10, side).toBeGreaterThanOrEqual(minSide);

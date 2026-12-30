@@ -202,9 +202,9 @@
     var(--neoverse-color-neutral-600) 65%,
     var(--neoverse-color-neutral-700)
   );
-  /* Recover shadow detail from the backdrop rather than a constant slate wash.
-     The elevated Dock needs less tint than the lower-alpha group tracks. */
-  --neoverse-glass-track-tone: brightness(1.2);
+  /* Keep the thinner tracks distinct on the canvas without adding slate over black. */
+  --neoverse-glass-track-tone: brightness(1.35) contrast(0.98);
+  --neoverse-glass-group-tone: brightness(1.2);
   --neoverse-glass-group-tint: var(--neoverse-color-neutral-700);
   --neoverse-glass-dock-tint: color-mix(
     in srgb,

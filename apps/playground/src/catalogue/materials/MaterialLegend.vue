@@ -141,8 +141,12 @@ function refresh() {
       const blurScale = element.matches('.ui-button')
         ? Number(style.getPropertyValue('--neoverse-control-button-blur-scale').trim() || '1')
         : 1;
-      const expectedBlur = `${parseFloat(preset.blur) * blurScale}px`;
-      const custom = !fallback && (blur !== expectedBlur || Math.abs(alpha - preset.alpha) > 0.005);
+      const roleBlur = style.getPropertyValue('--neoverse-material-blur');
+      const roleOpacity = style.getPropertyValue('--neoverse-material-transparency');
+      const expectedBlur = `${parseFloat(roleBlur || preset.blur) * blurScale}px`;
+      const expectedAlpha = roleOpacity ? parseFloat(roleOpacity) / 100 : preset.alpha;
+      const custom =
+        !fallback && (blur !== expectedBlur || Math.abs(alpha - expectedAlpha) > 0.005);
       detail = `${element.matches('.ui-notice') ? (props.locale === 'zh' ? '语义状态色 · ' : 'Semantic status tint · ') : ''}${glassMaterial.name[props.locale]} · ${preset.name[props.locale]} · ${tier} · ${blur} / ${Math.round(alpha * 100)}%${fallback ? (props.locale === 'zh' ? ' · 不透明回退' : ' · Opaque fallback') : custom ? (props.locale === 'zh' ? ' · 自定义' : ' · Custom') : ''}`;
     } else {
       detail = `${surface} · ${props.locale === 'zh' ? '语义表面' : 'Semantic surface'}`;

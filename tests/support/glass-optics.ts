@@ -180,7 +180,7 @@ export async function installOpticsProbe(
       `Optics requires SwiftShader, received renderer=${graphics.renderer}, vendor=${graphics.vendor}`,
     );
   }
-  const expectedBlur = { subtle: 12, elevated: 18, immersive: 24 }[tier];
+  const expectedBlur = kind === 'dock' ? 12 : { subtle: 12, elevated: 18, immersive: 24 }[tier];
   const buttonBlurScale = kind.endsWith('-button') && theme === 'dark' ? 0.5 : 1;
   expect(graphics.bodyFilter).toContain(`blur(${expectedBlur * buttonBlurScale}px)`);
 

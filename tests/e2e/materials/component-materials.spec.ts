@@ -19,23 +19,26 @@ test.describe('component material integration', () => {
     });
   }
 
-  test('dark Glass fields, selections, and reading surfaces stay translucent', async ({ page }) => {
+  test('dark Glass keeps controls more translucent than cards and selections', async ({ page }) => {
     await page.goto('/react-fixture?theme=dark&material=glass&lang=en&contract-fixtures=1');
-    for (const [selector, alpha] of [
+    for (const [selector, alpha, blur = 12] of [
       ['[data-react-adapter="UiInput"]', 0.13],
       ['[data-react-adapter="UiSelect"]', 0.13],
       ['[data-react-adapter="UiOTPInput"] .ui-otp__input', 0.13],
       ['[data-react-adapter="UiDisclosure"]', 0.15],
-      ['[data-react-adapter="UiSegmentedControl"] .ui-segmented-control__slider', 0.28],
-      ['[data-react-adapter="UiTabs"] .ui-tabs__indicator', 0.28],
-      ['[data-react-adapter="UiPagination"] .ui-pagination__indicator', 0.28],
-      [
-        '[data-parity-dock] .ui-control-surface__indicator[data-ready="true"] .ui-dock__selection',
-        0.28,
-      ],
+      ['[data-tier-card="glass-elevated"]', 0.2, 18],
+      ['[data-tier-button="glass-subtle"]', 0.1, 6],
+      ['[data-react-adapter="UiControlSurface"]', 0.1],
+      ['[data-react-adapter="UiSegmentedControl"]', 0.1],
+      ['[data-react-adapter="UiTabs"] [role="tablist"]', 0.1],
+      ['[data-parity-dock]', 0.14],
+      ['[data-react-adapter="UiSegmentedControl"] .ui-segmented-control__slider', 0.22],
+      ['[data-react-adapter="UiTabs"] .ui-tabs__indicator', 0.22],
+      ['[data-react-adapter="UiPagination"] .ui-pagination__indicator', 0.22],
+      ['[data-parity-dock] [data-ready="true"] .ui-dock__selection', 0.22],
     ] as const) {
       const plate = page.locator(selector).first();
-      await expect(plate).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+      await expect(plate).toHaveCSS('backdrop-filter', new RegExp(`blur\\(${blur}px\\)`));
       const fill = await plate.evaluate((element) => getComputedStyle(element).backgroundColor);
       const [pixel] = await colorPixels(page, [fill]);
       expect(Number(pixel?.[3]) / 255, selector).toBeCloseTo(alpha, 2);

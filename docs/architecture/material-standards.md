@@ -155,8 +155,7 @@ Glass panels and floating chrome stay dark. Give control groups, docks, and
 table cells their own lighter tint rather than lifting every Glass surface.
 Docks and group tracks use less slate tint than table cells and lift the
 sampled backdrop instead, so changes in dark content remain visible.
-The tier opacity and blur stay the same. Ghost actions and surfaces set to
-`none` still borrow their background.
+Ghost actions and surfaces set to `none` still borrow their background.
 
 ## Material runtime and switching
 
@@ -334,14 +333,19 @@ and transparency describe optical properties, not additional material names.
 
 | Tier | Surface | Blur | Background opacity | Default use |
 | --- | --- | --- | --- | --- |
-| Light | `glass-subtle` | 12px | 15% | Buttons, compact controls, inset/form/reading surfaces, chrome |
+| Light | `glass-subtle` | 12px | 15% | Inset and reading surfaces, chrome |
 | Standard | `glass-elevated` | 18px | 20% | Cards, popovers, select panels, terminal |
 | Immersive | `glass-immersive` | 24px | 30% | Explicit immersive surfaces |
 
 Opacity means the alpha of the background fill, not CSS `opacity` on the whole
-element. Both themes use an opaque base tint and apply the tier alpha exactly once.
-The same tier has the same base alpha across components. Dark filled buttons scale
-the selected tier's blur by `--neoverse-control-button-blur-scale` (0.5), giving
+element. Both themes apply one fill to each surface. Standard Dock uses 14%
+fill and the Light tier's 12px blur while retaining Standard saturation and
+edges. Light-tier buttons, control groups, segmented controls, tab strips and
+slider tracks use 10% fill. These adjustments belong to the control itself;
+cards, overlays and nested surfaces keep their own recipes.
+
+Dark filled buttons scale the selected tier's blur by
+`--neoverse-control-button-blur-scale` (0.5), giving
 6/9/12px sampling so compact controls retain softened background detail. Light
 buttons use scale 1; saturation, contrast and brightness remain tier-owned.
 Two independent
@@ -816,7 +820,7 @@ remain text and future steps retain neutral markers. Container-based horizontal/
 list/date semantics and consumer-owned state remain unchanged.
 
 In Aurora Glass, SegmentedControl, Tabs, Pagination, and NavigationItem use a
-28% resting selection tint in both themes. Light uses the ice-azure plate and
+22% resting selection tint in both themes. Light uses the ice-azure plate and
 Primary-matched feedback. In Dark, Tabs, Pagination, and SegmentedControl
 share the Dock selection's deep blue tint, directional gradient, pale blue
 text, and backdrop tone so the selection stays visible even on a near-black

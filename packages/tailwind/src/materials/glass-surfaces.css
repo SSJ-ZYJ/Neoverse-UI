@@ -14,7 +14,7 @@
       --neoverse-material-background-fallback: var(
         --neoverse-material-glass-subtle-background-fallback
       );
-      --neoverse-material-transparency: var(--neoverse-material-glass-subtle-transparency);
+      --neoverse-material-transparency: var(--neoverse-glass-local-subtle-opacity);
       --neoverse-material-blur: var(--neoverse-material-glass-subtle-blur);
       --neoverse-material-saturation: var(--neoverse-material-glass-subtle-saturation);
       --neoverse-material-filter: var(--neoverse-material-glass-subtle-filter);
@@ -67,8 +67,8 @@
       --neoverse-material-background-fallback: var(
         --neoverse-material-glass-elevated-background-fallback
       );
-      --neoverse-material-transparency: var(--neoverse-material-glass-elevated-transparency);
-      --neoverse-material-blur: var(--neoverse-material-glass-elevated-blur);
+      --neoverse-material-transparency: var(--neoverse-glass-local-elevated-opacity);
+      --neoverse-material-blur: var(--neoverse-glass-local-elevated-blur);
       --neoverse-material-saturation: var(--neoverse-material-glass-elevated-saturation);
       --neoverse-material-filter: var(--neoverse-material-glass-elevated-filter);
       --neoverse-material-edge-filter: var(--neoverse-material-glass-elevated-edge-filter);

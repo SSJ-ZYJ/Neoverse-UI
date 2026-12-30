@@ -234,17 +234,11 @@ test('keeps grouped controls on a compact, shared geometry contract', async () =
 });
 
 test('keeps dark selection states on the same translucent Glass opacity role', async () => {
-  const [controls, materials] = await Promise.all([
-    readTokenCss('semantic/control-effects.css'),
-    readTokenCss('semantic/material-effects.css'),
-  ]);
+  const controls = await readTokenCss('semantic/control-effects.css');
   for (const state of ['', '-hover', '-press']) {
     const name = `--neoverse-effect-choice-selected${state}-fill-dark`;
     const fill = controls.split(`${name}:`)[1]?.split(';')[0];
     expect(fill).toContain('var(--neoverse-glass-selection-opacity, 100%)');
     expect(fill?.trim()).toMatch(/transparent\s*\)$/);
   }
-  expect(materials).toContain(
-    '--neoverse-glass-selection-opacity: var(--neoverse-effect-strength-28);',
-  );
 });
