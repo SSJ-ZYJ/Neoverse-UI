@@ -389,6 +389,36 @@ export async function expectSharedDocumentTransition(page: Page, specimen: Locat
   });
 }
 
+/** Sample real layout keyframes before a slow browser can finish the motion between actions. */
+export function observeLayoutMotion(target: Locator, property: 'height' | 'transform') {
+  return target.evaluateHandle((node, property) => {
+    const samples: number[] = [];
+    function measure() {
+      const track = node
+        .getAnimations()
+        .find(
+          ({ effect }) =>
+            effect instanceof KeyframeEffect &&
+            effect.getKeyframes().some((key) => property in key),
+        );
+      if (!track?.effect) return;
+      document.removeEventListener('neoverse-motion-start', measure);
+      const time = track.currentTime;
+      for (const fraction of [0, 0.25, 1]) {
+        track.currentTime = Number(track.effect.getTiming().duration) * fraction;
+        samples.push(
+          property === 'height'
+            ? Number.parseFloat(getComputedStyle(node).height)
+            : node.getBoundingClientRect().top,
+        );
+      }
+      track.currentTime = time;
+    }
+    document.addEventListener('neoverse-motion-start', measure);
+    return samples;
+  }, property);
+}
+
 /** Records the real size transition without polling for a running animation frame. */
 export function observeStageResize(stage: Locator) {
   return stage.evaluateHandle((element) => {

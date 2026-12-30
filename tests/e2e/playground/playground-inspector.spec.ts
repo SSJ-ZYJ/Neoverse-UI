@@ -1,14 +1,12 @@
 import { expect, type Locator, test } from '@playwright/test';
 import { controlledPanel, expectNoPageOverflow } from '../../support/e2e';
+import { observeLayoutMotion } from '../../support/motion';
 import { chooseOption, showInspector, switchToChinese } from '../../support/playground';
 
 test.describe('playground', () => {
-  test('Inspector uses precise numeric inputs for discrete parameters and sliders only for progress', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
-    await page.goto('/?theme=light&lang=en#content-code-block');
-    const inspector = await showInspector(page, mobile);
+  test('Inspector validates and resets the highlighted line', async ({ page, hasTouch }) => {
+    await page.goto('/playground?theme=light&lang=en#content-code-block');
+    const inspector = await showInspector(page, hasTouch);
     const highlight = inspector.locator('[data-specimen-control="highlightLine"]');
     const number = highlight.getByRole('spinbutton', { name: 'Highlighted line' });
     await expect(number).toHaveValue('3');
@@ -28,28 +26,32 @@ test.describe('playground', () => {
     await expect(code.locator('.line').nth(5)).toHaveClass(/highlighted/);
     await inspector.getByRole('button', { name: 'Reset specimen' }).click();
     await expect(number).toHaveValue('3');
+  });
 
-    for (const [route, fields] of [
-      ['forms-number-input', ['precision']],
-      ['forms-otp-input', ['length', 'groupSize']],
-      ['navigation-toc', ['maxLevel', 'offset']],
-      ['overlays-hover-card', ['openDelay', 'closeDelay']],
-      ['overlays-image-preview', ['minScale', 'maxScale']],
-      ['forms-slider', ['single']],
-    ] as const) {
-      await page.goto(`/?theme=light&lang=en#${route}`);
-      await showInspector(page, mobile);
+  for (const [route, fields] of [
+    ['forms-number-input', ['precision']],
+    ['forms-otp-input', ['length', 'groupSize']],
+    ['navigation-toc', ['maxLevel', 'offset']],
+    ['overlays-hover-card', ['openDelay', 'closeDelay']],
+    ['overlays-image-preview', ['minScale', 'maxScale']],
+    ['forms-slider', ['single']],
+  ] as const) {
+    test(`Inspector uses precise numeric inputs for ${route}`, async ({ page, hasTouch }) => {
+      await page.goto(`/playground?theme=light&lang=en#${route}`);
+      const inspector = await showInspector(page, hasTouch);
       for (const field of fields) {
         const control = inspector.locator(`[data-specimen-control="${field}"]`);
         await expect(control.getByRole('spinbutton')).toBeVisible();
         await expect(control.getByRole('slider')).toHaveCount(0);
       }
-    }
-    await page.goto('/?theme=light&lang=en#status-feedback-progress');
-    await showInspector(page, mobile);
-    await expect(
-      inspector.locator('[data-specimen-control="value"]').getByRole('slider'),
-    ).toBeVisible();
+    });
+  }
+
+  test('Inspector uses a slider for progress', async ({ page, hasTouch }) => {
+    await page.goto('/playground?theme=light&lang=en#status-feedback-progress');
+    const inspector = await showInspector(page, hasTouch);
+    const value = inspector.locator('[data-specimen-control="value"]');
+    await expect(value.getByRole('slider')).toBeVisible();
   });
 
   test('the Inspector shows the Vue and React package owners of a shared component', async ({
@@ -515,14 +517,10 @@ test.describe('playground', () => {
     await expectNoPageOverflow(page);
   });
 
-  test('the Inspector edits a real Button and resets activation state without remounting it', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
-    await page.goto('/?theme=light&lang=en#controls-button', { waitUntil: 'domcontentloaded' });
+  test('Inspector edits and resets a Button without remounting', async ({ page, hasTouch }) => {
+    await page.goto('/playground?theme=light&lang=en#controls-button');
     const live = page.locator('[data-design-lab-region="specimen"]');
     const button = live.locator('.ui-button');
-    const inspector = page.locator('#design-lab-inspector');
     await expect(live).toBeFocused();
     await expect(page.locator('[data-design-lab-region="module"]')).toHaveCount(0);
     await expect(button).toHaveCSS('height', '36px');
@@ -532,24 +530,21 @@ test.describe('playground', () => {
     await expect(live.locator('output')).toHaveText('Activations: 1');
     const instance = await button.elementHandle();
 
-    if (mobile) await page.locator('[data-playground-inspector-trigger]').click();
+    const inspector = await showInspector(page, hasTouch);
     const size = inspector.getByRole('combobox', { name: 'Size' });
     await size.press('ArrowDown');
     const large = (await controlledPanel(size)).getByRole('option', { name: 'Large' });
     await page.keyboard.press('End');
     await expect(large).toBeFocused();
-    await Promise.all([
-      page.waitForFunction(() => {
-        const target = document.querySelector('#controls-button .ui-button');
-        if (!target) return false;
-        const height = Number.parseFloat(getComputedStyle(target).height);
-        return height > 36 && height < 44;
-      }),
-      page.keyboard.press('Enter'),
-    ]);
+    const resize = await observeLayoutMotion(button, 'height');
+    await page.keyboard.press('Enter');
     await expect(size).toBeFocused();
     await expect(size.locator('..')).toContainText('Large');
     await expect(button).toHaveCSS('height', '44px');
+    const [before, during, after] = await resize.jsonValue();
+    expect([before, after]).toEqual([36, 44]);
+    expect(during).toBeGreaterThan(36);
+    expect(during).toBeLessThan(44);
     const sizeField = inspector.locator('[data-specimen-control="size"]');
     await expect(sizeField).toContainText('Modified');
     const initialRadius = await button.evaluate(
@@ -575,7 +570,7 @@ test.describe('playground', () => {
     await expect(button).toHaveAttribute('aria-busy', 'true');
 
     await inspector.getByRole('button', { name: 'Reset specimen' }).press('Enter');
-    if (mobile) await page.keyboard.press('Escape');
+    if (hasTouch) await page.keyboard.press('Escape');
     await expect(button).toBeEnabled();
     await expect(button).toHaveAccessibleName('Run example');
     await expect(button).toHaveCSS('height', '36px');

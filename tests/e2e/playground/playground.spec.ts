@@ -8,66 +8,72 @@ import {
 } from '../../support/playground';
 
 test.describe('playground', () => {
-  test('theme expands from the selected button and language fades without resetting the specimen', async ({
-    page,
-  }) => {
+  test('theme reveal and language fade preserve specimen state', async ({ page }) => {
     const mobile = compactToolbar(page);
-    await page.goto('/?theme=light&lang=en&fps=0#controls-button');
+    await page.goto('/playground?theme=light&lang=en&fps=0#controls-button');
     const specimen = page.locator('#controls-button');
     const specimenButton = specimen.getByRole('button');
     await specimenButton.click();
     await expect(specimen.locator('output')).toHaveText('Activations: 1');
 
-    const theme = page.locator(
-      `[data-playground-theme-control="${mobile ? 'cycle' : 'segments'}"]`,
-    );
+    const mode = mobile ? 'cycle' : 'segments';
+    const theme = page.locator(`[data-playground-theme-control="${mode}"]`);
     const target = mobile ? theme : theme.getByRole('radio', { name: 'Dark' });
     const trigger = mobile ? theme : theme.getByRole('radio', { name: 'Light' });
     const box = await target.boundingBox();
     if (!box) throw new Error('Target theme button has no bounding box');
-    const [mask] = await Promise.all([
-      page.waitForFunction(() => {
-        const snapshot = getComputedStyle(document.documentElement, '::view-transition-old(root)');
-        const stops = [...snapshot.maskImage.matchAll(/\)\s+([\d.]+)px/g)];
-        const feather = Number(stops[1]?.[1]) - Number(stops[0]?.[1]);
-        return feather >= 24 && Number(stops[0]?.[1]) > 0 ? snapshot.maskImage : undefined;
-      }),
-      trigger.press(mobile ? 'Enter' : 'ArrowRight'),
-    ]);
-    const maskImage = await mask.jsonValue();
+    // Hold each snapshot until its real animation can be sampled, even on a slow compositor.
+    await page.addStyleTag({
+      content:
+        ':root[data-neoverse-appearance-motion]::view-transition-old(root) { animation-play-state: paused; }',
+    });
+    const root = page.locator('html');
+    async function midpoint() {
+      const sample = await page.waitForFunction(() => {
+        const pseudo = '::view-transition-old(root)';
+        const track = document
+          .getAnimations()
+          .find(
+            ({ effect }) => effect instanceof KeyframeEffect && effect.pseudoElement === pseudo,
+          );
+        if (!track?.effect || track.playState !== 'paused') return;
+        track.currentTime = Number(track.effect.getComputedTiming().duration) / 2;
+        const { maskImage, opacity } = getComputedStyle(document.documentElement, pseudo);
+        track.play();
+        return { maskImage, opacity: Number(opacity) };
+      });
+      await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
+      return sample.jsonValue();
+    }
+    await trigger.press(mobile ? 'Enter' : 'ArrowRight');
+    const maskImage = (await midpoint())?.maskImage;
     if (!maskImage) throw new Error('Theme reveal mask is missing');
+    const stops = [...maskImage.matchAll(/\)\s+([\d.]+)px/g)];
+    expect(Number(stops[0]?.[1])).toBeGreaterThan(0);
+    expect(Number(stops[1]?.[1]) - Number(stops[0]?.[1])).toBeGreaterThanOrEqual(24);
     const center = maskImage.match(/at ([\d.]+)px ([\d.]+)px/);
     expect(center).not.toBeNull();
     expect(Number(center?.[1])).toBeCloseTo(box.x + box.width / 2, 1);
     expect(Number(center?.[2])).toBeCloseTo(box.y + box.height / 2, 1);
-    const root = page.locator('html');
     await expect(root).toHaveAttribute('data-theme', 'dark');
     await expect(target).toBeFocused();
 
-    const [fading] = await Promise.all([
-      page.waitForFunction(() => {
-        if (document.documentElement.lang !== 'zh-CN') return false;
-        const old = getComputedStyle(document.documentElement, '::view-transition-old(root)');
-        return Number(old.opacity) > 0 && Number(old.opacity) < 1;
-      }),
-      switchToChinese(page, mobile),
-    ]);
-    expect(await fading.jsonValue()).toBe(true);
+    await switchToChinese(page, mobile);
+    const opacity = (await midpoint())?.opacity;
+    expect(opacity).toBeGreaterThan(0);
+    expect(opacity).toBeLessThan(1);
     await expect(root).toHaveAttribute('data-theme', 'dark');
     await expect(page).toHaveURL(/lang=zh.*#controls-button$/);
     await expect(specimenButton).toHaveAccessibleName('运行示例');
     await expect(specimen.locator('output')).toHaveText('触发次数：1');
   });
 
-  test('reduced motion changes preferences without a viewport animation', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
+  test('reduced motion suppresses preference transitions', async ({ page }) => {
+    const mobile = compactToolbar(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/playground?theme=light&lang=en&fps=0');
-    const theme = page.locator(
-      `[data-playground-theme-control="${mobile ? 'cycle' : 'segments'}"]`,
-    );
+    const mode = mobile ? 'cycle' : 'segments';
+    const theme = page.locator(`[data-playground-theme-control="${mode}"]`);
     await (mobile ? theme : theme.getByRole('radio', { name: 'Dark' })).click();
     await switchToChinese(page, mobile);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

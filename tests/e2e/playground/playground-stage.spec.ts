@@ -581,12 +581,12 @@ test('the Slider fill stays aligned with native pointer and keyboard values', as
   expect(geometry.fillRatio).toBeCloseTo(geometry.valueRatio, 2);
 });
 
-test('Slider matches the selected segment and keeps Progress geometry across themes and materials', async ({
-  page,
-}) => {
-  for (const theme of ['light', 'dark'] as const) {
-    for (const material of ['solid', 'frosted', 'glass'] as const) {
-      const url = `/?theme=${theme}&lang=en&material=${material}`;
+for (const theme of ['light', 'dark'] as const) {
+  for (const material of ['solid', 'frosted', 'glass'] as const) {
+    test(`Slider matches the selected segment and keeps Progress geometry (${theme}, ${material})`, async ({
+      page,
+    }) => {
+      const url = `/playground?theme=${theme}&lang=en&material=${material}`;
       await page.goto(`${url}#forms-slider`);
       const slider = page.locator('#forms-slider .ui-slider');
       const rail = slider.locator('.ui-slider__rail');
@@ -676,6 +676,6 @@ test('Slider matches the selected segment and keeps Progress geometry across the
         expect(rim).toBe('none');
         await expect(progress.locator('.ui-progress__fill')).toHaveCSS('background-image', 'none');
       }
-    }
+    });
   }
-});
+}
