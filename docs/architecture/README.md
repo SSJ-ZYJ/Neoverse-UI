@@ -393,6 +393,12 @@ Set `role="tabpanel"` on that panel and bind `aria-labelledby` to the active
 option's ID. Derive both IDs from a per-instance `useId()` prefix for stable
 server rendering. With internal content, Tabs manages the association itself.
 
+Pass `null` as `modelValue` (Vue) or `value` (React) when no panel is current.
+The first enabled tab stays reachable by keyboard. Omitting the value still
+selects the default or first enabled tab. Activating the current tab by click,
+Enter or Space emits `reselect` in Vue or calls `onReselect` in React with its
+value, without reporting a value change.
+
 ### Tree, carousel, file upload, and content folding
 
 - `UiTree` implements the WAI-ARIA TreeView contract (`role="tree"`,

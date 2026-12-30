@@ -16,6 +16,7 @@ Vue 与 React 提供相同的公开组件。两套适配复用 Tokens、Tailwind
 | Checkbox、Switch | `v-model` | `checked` / `defaultChecked` / `onCheckedChange` |
 | TerminalPrompt | `v-model` / `busy` | `value` / `defaultValue` / `onValueChange` / `busy`，同时保留原生 `onChange` |
 | [Tabs 外置面板](README.md#tabs-appearance) | `v-model` / `panelId`，`TabOption.id` | `value` / `onValueChange` / `panelId`，`UiTabOption.id` |
+| [Tabs 无选中项与重选](README.md#tabs-appearance) | `:model-value="null"` / `@reselect` | `value={null}` / `onReselect` |
 | [Toast 单操作与重新计时](overlay-contract.md#toast) | `@action` / `resetKey` | `onAction` / `resetKey` |
 | 只读 | `readonly` | `readOnly` |
 | 弹层展开 | `open` / `update:open` | `open` / `onOpenChange` |

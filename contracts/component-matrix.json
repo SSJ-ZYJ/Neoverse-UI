@@ -402,6 +402,7 @@
       "evidence": [
         "packages/vue/src/tests/overlays/portal-components.test.ts",
         "packages/react/src/tests/overlays/portal-components.test.tsx",
+        "packages/react/src/tests/display/navigation.test.tsx",
         "apps/playground/src/features/specimens/data-display.ts",
         "tests/e2e/components/surfaces.spec.ts",
         "tests/e2e/components/tabs.spec.ts",

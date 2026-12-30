@@ -66,6 +66,35 @@ describe('portal components', () => {
     wrapper.unmount();
   });
 
+  it('lets readers enter an unselected tab set and reactivate the current tab separately', async () => {
+    const wrapper = mount(UiTabs, {
+      props: {
+        ariaLabel: 'Sections',
+        modelValue: null,
+        options: [
+          { value: 'draft', label: 'Draft', disabled: true },
+          { value: 'published', label: 'Published' },
+        ],
+      },
+      slots: { default: (props: { value: string }) => props.value },
+    });
+    const tab = wrapper.get('[role="tab"]:not(:disabled)');
+    expect(tab.attributes('tabindex')).toBe('0');
+    expect(tab.attributes('aria-selected')).toBe('false');
+    expect(wrapper.find('[role="tabpanel"]').exists()).toBe(false);
+    await tab.trigger('click');
+    await wrapper.setProps({ modelValue: 'published' });
+    expect(wrapper.get('[role="tabpanel"]').text()).toBe('published');
+    await tab.trigger('keydown', { key: 'Home' });
+    await tab.trigger('click');
+    expect(wrapper.emitted('update:modelValue')).toEqual([['published']]);
+    expect(wrapper.emitted('reselect')).toEqual([['published']]);
+    await wrapper.setProps({ modelValue: null });
+    expect(tab.attributes('aria-selected')).toBe('false');
+    expect(wrapper.find('[role="tabpanel"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('Avatar shows initials when an image fails and retries when src changes', async () => {
     const wrapper = mount(UiAvatar, {
       props: { name: 'Lin Chen', src: '/missing-image.png' },

@@ -33,9 +33,12 @@ export interface UiTabsProps
   stretch?: boolean;
   /** Reference a consumer-owned tabpanel instead of rendering an internal panel */
   panelId?: string;
-  value?: string;
+  /** Pass null to keep all tabs unselected until a panel is opened */
+  value?: string | null;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
+  /** Handle explicit activation of the already selected tab */
+  onReselect?: (value: string) => void;
   children?: ReactNode | ((value: string) => ReactNode);
 }
 
@@ -49,6 +52,7 @@ export function UiTabs({
   value,
   defaultValue,
   onValueChange,
+  onReselect,
   children,
   className,
   ...rest
@@ -72,9 +76,12 @@ export function UiTabs({
   }, [track]);
   const enabled = options.flatMap((item, index) => (item.disabled ? [] : [index]));
   const requested = value ?? internal;
-  const selected = options.some((item) => !item.disabled && item.value === requested)
-    ? requested
-    : options.find((item) => !item.disabled)?.value;
+  const selected =
+    value === null
+      ? undefined
+      : options.some((item) => !item.disabled && item.value === requested)
+        ? requested
+        : options.find((item) => !item.disabled)?.value;
   const selectedIndex = options.findIndex((item) => item.value === selected);
   const content =
     panelId === undefined && selected !== undefined
@@ -86,7 +93,11 @@ export function UiTabs({
   const controls = panelId ?? (hasPanel ? `${id}-panel` : undefined);
   const tabId = (index: number) => options[index]?.id ?? `${id}-tab-${index}`;
   const tabStop =
-    focusedIndex !== null && enabled.includes(focusedIndex) ? focusedIndex : selectedIndex;
+    focusedIndex !== null && enabled.includes(focusedIndex)
+      ? focusedIndex
+      : selectedIndex < 0
+        ? enabled[0]
+        : selectedIndex;
 
   const select = (index: number, focus = false) => {
     const item = options[index];
@@ -94,6 +105,7 @@ export function UiTabs({
     setFocusedIndex(index);
     if (value === undefined) setInternal(item.value);
     if (item.value !== selected) onValueChange?.(item.value);
+    else if (!focus) onReselect?.(item.value);
     if (focus) {
       const target = tabRefs.current[index];
       focusElement(target, { modality: 'keyboard' });
@@ -159,6 +171,7 @@ export function UiTabs({
               tabIndex={tabStop === index ? 0 : -1}
               disabled={item.disabled}
               onFocus={() => setFocusedIndex(index)}
+              onBlur={() => setFocusedIndex(null)}
               onClick={() => select(index)}
               onKeyDown={(event) => onKeyDown(event, index)}
             >

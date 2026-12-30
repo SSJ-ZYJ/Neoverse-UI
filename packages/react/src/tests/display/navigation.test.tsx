@@ -10,6 +10,7 @@ import {
   UiDock,
   UiNavigationItem,
   UiSegmentedControl,
+  UiTabs,
   useDockSelection,
 } from '../../index';
 
@@ -152,6 +153,46 @@ function installBrowser() {
   };
   return { browser, container, restore };
 }
+
+test('readers can enter unselected tabs and revisit the current panel after hydration', async () => {
+  const { browser, container, restore } = installBrowser();
+  let root: Root | undefined;
+  const changes: string[] = [];
+  const repeats: string[] = [];
+  const tabs = (value: string | null) => (
+    <UiTabs
+      ariaLabel="Sections"
+      options={[
+        { value: 'draft', label: 'Draft', disabled: true },
+        { value: 'published', label: 'Published' },
+      ]}
+      value={value}
+      onValueChange={(next) => changes.push(next)}
+      onReselect={(current) => repeats.push(current)}
+    >
+      {(current) => current}
+    </UiTabs>
+  );
+  try {
+    container.innerHTML = renderToString(tabs(null));
+    const tab = container.querySelector('[role="tab"]:not(:disabled)');
+    if (!(tab instanceof browser.HTMLButtonElement)) throw new Error('Missing section tab');
+    expect(tab.tabIndex).toBe(0);
+    expect(tab.getAttribute('aria-selected')).toBe('false');
+    expect(container.querySelector('[role="tabpanel"]')).toBeNull();
+    await act(async () => {
+      root = hydrateRoot(container as unknown as Element, tabs(null));
+    });
+    await act(async () => tab.click());
+    await act(async () => root?.render(tabs('published')));
+    expect(container.querySelector('[role="tabpanel"]')?.textContent).toBe('published');
+    await act(async () => tab.click());
+    expect(changes).toEqual(['published']);
+    expect(repeats).toEqual(['published']);
+  } finally {
+    await restore(root);
+  }
+});
 
 test('icon and keyboard selections identify the local radio once after reordering', async () => {
   const { browser, container, restore } = installBrowser();
