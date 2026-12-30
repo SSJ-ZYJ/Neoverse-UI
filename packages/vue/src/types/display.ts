@@ -41,7 +41,8 @@ export interface TabsProps {
   stretch?: boolean;
   /** Reference a consumer-owned tabpanel instead of rendering an internal panel */
   panelId?: string;
-  modelValue?: string;
+  /** Pass null to keep all tabs unselected until a panel is opened */
+  modelValue?: string | null;
   defaultValue?: string;
 }
 

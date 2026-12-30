@@ -156,6 +156,28 @@ describe('reading and content components', () => {
     wrapper.unmount();
   });
 
+  it('renders the selected variant as tokens but copies its unmodified source', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const wrapper = mount(UiCodeBlock, {
+      props: {
+        variants: [
+          { language: 'ts', code: 'true' },
+          { language: 'py', code: 'True\n' },
+        ],
+      },
+      slots: {
+        variant: ({ code, language }) => h('span', { lang: language }, code.trim()),
+      },
+    });
+    expect(wrapper.get('code span[lang="ts"]').text()).toBe('true');
+    await wrapper.get('[role="tab"]:last-child').trigger('click');
+    expect(wrapper.get('code span[lang="py"]').text()).toBe('True');
+    await wrapper.get('[aria-label="Copy code"]').trigger('click');
+    expect(writeText).toHaveBeenCalledWith('True\n');
+    wrapper.unmount();
+  });
+
   it('UiCodeBlock stacks language tabs only for multi-variant headers', () => {
     const stacked = mount(UiCodeBlock, {
       props: {

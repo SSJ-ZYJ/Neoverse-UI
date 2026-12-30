@@ -761,7 +761,8 @@
         "collapseLabel"
       ],
       "slots": {
-        "language-icon": "renderLanguageIcon"
+        "language-icon": "renderLanguageIcon",
+        "variant": "renderVariant"
       }
     },
     {

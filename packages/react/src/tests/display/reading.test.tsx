@@ -131,6 +131,18 @@ test('code block switches languages and copies the displayed variant', async () 
   }
 });
 
+test('code block renders tokens from the active variant instead of the single source', () => {
+  const html = renderToStaticMarkup(
+    <UiCodeBlock
+      code="Fallback"
+      variants={[{ language: 'ts', code: 'a < b' }]}
+      renderVariant={({ language, code }) => <span data-syntax={language}>{code}</span>}
+    />,
+  );
+  expect(html).toContain('<span data-syntax="ts">a &lt; b</span>');
+  expect(html).not.toContain('Fallback');
+});
+
 test('code block stacks language tabs only for multi-variant headers', () => {
   const stacked = renderToStaticMarkup(
     <UiCodeBlock

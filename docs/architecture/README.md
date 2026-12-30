@@ -496,8 +496,17 @@ the caller supplies already-tokenized markup through the Vue default slot or
 React `children`. The plain `code` prop renders one unstyled line per source
 line, while a slot or `children` value bypasses line generation entirely.
 
+For switchable sources, use the Vue `#variant="{ code, language }"` slot or
+React `renderVariant={({ code, language }) => ...}`. The renderer receives the
+selected variant and supplies the contents of `<code>`. The copy button uses
+the original variant string, including blank lines and trailing newlines.
+The library site uses Refractor to tokenize examples and maps the resulting
+syntax tree to semantic roles without inserting raw HTML.
+
 The language badge, title, variant tabs and copy control belong to the
-non-scrolling header. A successful copy draws a check at its final size and
+non-scrolling header. Inline language tabs start at the leading edge, before
+the optional title. The copy button stays at the trailing edge. A successful
+copy draws a check at its final size and
 eases back to the copy icon when confirmation ends. Reduced motion switches
 both icons immediately. Structured blocks scroll their `pre` content; bare
 Markdown `pre[data-language]` fences keep the generated language row outside
@@ -518,8 +527,8 @@ override those variables and stay fixed across theme or material changes.
 
 Line numbers come from CSS counters driven by `showLineNumbers` and
 `startLine`. The `highlight` prop applies only to lines generated from `code`;
-it does not mark slot or `children` lines. The copy action reads rendered
-text, so pre-tokenized markup copies as source without its elements.
+it does not mark custom-rendered lines. For single sources, copying uses the
+`code` string or, if absent, the text of the rendered markup.
 
 A highlighter used with these components must emit the markup above:
 
