@@ -63,6 +63,7 @@ const sourceFiles = [
   'components/overlays/overlay.css',
   'components/overlays/drawer.css',
   'components/overlays/context-menu.css',
+  'semantic/semantic.css',
   'semantic/effects.css',
   'semantic/material-effects.css',
   'semantic/effect-fallbacks.css',
