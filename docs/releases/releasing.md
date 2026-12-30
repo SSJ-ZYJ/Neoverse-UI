@@ -15,20 +15,41 @@ Neoverse UI publishes the following public packages under the npm `@neoverse-ui`
 
 `apps/playground` is an internal workspace and is never published.
 
-The published baseline is [0.6.1](release-0.6.1.md). The
-[0.7.0 candidate](release-0.7.0.md) describes the pending Changesets, not
-versions available on npm. Release labels are not shared package versions.
-Review the coordinated versions against `bun changeset status` before versioning
-and the Version Packages PR before publication.
+The published baseline is [0.7.0](release-0.7.0.md). Release labels are not
+shared package versions. Use the version for each package you import.
 
 Earlier baselines remain as dated records:
 
+- [0.6.1 patch record](release-0.6.1.md), published 2026-12-22.
 - [0.6.0 release record](release-0.6.0.md), published 2026-12-09.
 - [0.5.0 release record](release-0.5.0.md), published 2026-12-05.
 - [0.3.1 / 0.4.0 coordinated release](../../.agents/notes/archives/release-0.3.1.md),
   published 2026-11-05.
 - [0.3.0 release notes](../../.agents/notes/archives/release-0.3.0.md), published
   2026-10-21.
+
+## Release candidate
+
+**0.7.1 is not published.** The pending Changesets add local overlay scrollbars,
+continuous corners and radius presets, optional tab selection and reselection,
+and custom rendering of the selected Code Block variant. Check `bun changeset status`
+before versioning and review dependency ranges in the Version Packages PR.
+
+| Packages | Published | Proposed |
+| --- | --- | --- |
+| Vue, React | 0.7.0 | 0.7.1 |
+| Tokens, Tailwind, Overlay Runtime | 0.6.0 | 0.7.0 |
+| Motion | 0.5.0 | 0.5.1 |
+| Glass Runtime | 0.4.0 | 0.4.1 |
+| Giscus Theme | 0.2.2 | 0.2.3 |
+
+**Breaking change:** `^0.7.0` accepts the adapter update despite the removal
+of native scrollbar styling. Update direct dependencies together and replace `.scrollbar-immersive` with
+[`UiScrollbar`](../../packages/tailwind/README.md#scrollbars) or keep the native
+rail. Remove `railInset`, `trackMargin`, `thumbMinLength`, `thumbBorderWidth`
+and `thumbHoverBorderWidth` overrides from `cssVariables.components.scrollbar.immersive`
+and the corresponding CSS variables. For a local rail, pass the scrollable
+element as `target`, or `null` while it mounts. Omitting `target` selects the document.
 
 ## Release preparation versus publishing
 
@@ -235,9 +256,9 @@ Choose the affected packages and the appropriate SemVer bump. Commit the generat
 
 For the 0.2.0 line, breaking changes from 0.1.x use a `minor` bump because every public package is still pre-1.0. The migration contract is documented in [migration-0.2.0.md](../../.agents/notes/archives/migration-0.2.0.md).
 
-For the candidate, use [Migrating from 0.6.x to 0.7.0](migration-0.7.0.md).
-For the published line, use the [0.6.0 migration guide](migration-0.6.0.md)
-with the [0.6.1 patch record](release-0.6.1.md). Earlier upgrade paths are
+For the published line, use [Migrating from 0.6.x to 0.7.0](migration-0.7.0.md).
+For 0.6.x, use the [0.6.0 migration guide](migration-0.6.0.md) with the
+[0.6.1 patch record](release-0.6.1.md). Earlier upgrade paths are
 [0.5.0](migration-0.5.0.md) and [0.3.1 / 0.4.0](migration-0.3.1.md).
 Consumers from 0.2.x first apply the [0.3.0 migration requirements](../../.agents/notes/archives/migration-0.3.0.md).
 

@@ -176,8 +176,8 @@ Browse the [full component list](docs/architecture/README.md#vue-components) sha
 ## Upgrading and requesting components
 
 Update the packages you import directly together, using each package's own version.
-For the published line, see the [0.6.1 versions](docs/releases/release-0.6.1.md) and [0.6.0 migration guide](docs/releases/migration-0.6.0.md).
-For the **unpublished 0.7.0 candidate**, see the [release notes](docs/releases/release-0.7.0.md) and [migration guide](docs/releases/migration-0.7.0.md).
+For the published line, see the [0.7.0 versions](docs/releases/release-0.7.0.md) and [migration guide](docs/releases/migration-0.7.0.md).
+The [unpublished 0.7.1 candidate](docs/releases/releasing.md#release-candidate) removes `.scrollbar-immersive` and its native scrollbar overrides. Review this breaking change before updating from `^0.7.0`.
 
 If an existing component lacks a reusable behavior, [submit a component request](docs/architecture/component-requests.md) with the consumer use case.
 

@@ -3,8 +3,8 @@
 '@neoverse-ui/tailwind': minor
 '@neoverse-ui/tokens': minor
 '@neoverse-ui/giscus-theme': patch
-'@neoverse-ui/vue': minor
-'@neoverse-ui/react': minor
+'@neoverse-ui/vue': patch
+'@neoverse-ui/react': patch
 ---
 
 Use `UiScrollbar` on documents and local containers, with vertical, horizontal or both rails. Pass a scrollable element as `target`, `null` while it mounts, or omit `target` for the document. Scrollable components now use the same overlay rails without reserving layout space.

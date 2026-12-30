@@ -1,19 +1,17 @@
-# Neoverse UI 0.7.0 release candidate
+# Neoverse UI 0.7.0 release record
 
 Status: adopted
 
-**Not published to npm.** This candidate adds four Vue and React components
+Published on 2026-12-28. This release adds four Vue and React components
 and changes how existing surfaces clip content, tags report removal and embedded
 browsers handle scrolling. Start with [Migrating from 0.6.x to 0.7.0](migration-0.7.0.md)
 if the consumer customizes those behaviors.
 
 ## Coordinated versions
 
-The 80 pending Changesets propose seven minor updates and one patch. The
-Version Packages PR determines the final versions and internal dependency ranges.
 `0.7.0` identifies the release, not a common version for all eight packages.
 
-| Packages | [Published baseline](release-0.6.1.md) | Candidate |
+| Packages | [Previous](release-0.6.1.md) | Published |
 | --- | --- | --- |
 | Tokens, Tailwind, Overlay Runtime | 0.5.1 | 0.6.0 |
 | Motion | 0.4.1 | 0.5.0 |
@@ -58,9 +56,10 @@ coverage does not establish real product adoption.
   and portaled overlays retain the opening control's material. Frosted tables
   retain blur in Firefox. Giscus buttons and reactions highlight in place.
 
-## Release boundaries
+## Publication evidence
 
-Follow the [release gates](releasing.md#release-gates) for the versioned build.
-The Glass optical smoke does not replace [manual optical acceptance](../architecture/material-standards.md#glass-repair-guardrails).
-A passing branch build does not establish npm availability; publication requires
-[official registry verification](releasing.md#changeset-validation-and-release-completion).
+[PR #21](https://github.com/SSJ-ZYJ/Neoverse-UI/pull/21) prepared the release and
+[PR #22](https://github.com/SSJ-ZYJ/Neoverse-UI/pull/22) versioned the packages.
+The [release run on `152ae6e`](https://github.com/SSJ-ZYJ/Neoverse-UI/actions/runs/52293941857)
+published all eight packages and verified installation from the official npm
+registry without local overrides.

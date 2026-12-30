@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: a412d9dcc1953756f3a81f6a5e4ed72d30e6829d08579472c1ae5ae9a6bd5ec3 -->
+<!-- Source-SHA256: 943add62ad357e687734c9218dbc68d5d1ba590ba7e5f64ed46c4356d7ce6d93 -->
 
 ## 快速开始
 
@@ -179,8 +179,8 @@ export default function App() {
 ## 升级与组件需求
 
 各包独立管理版本。升级时一起更新项目直接引用的包，分别指定对应版本。
-当前已发布版本见 [0.6.1 版本表](docs/releases/release-0.6.1.md)和 [0.6.0 迁移指南](docs/zh-CN/releases/migration-0.6.0.md)。
-**0.7.0 候选版本尚未发布**，请参阅[发布说明](docs/releases/release-0.7.0.md)和[迁移指南](docs/zh-CN/releases/migration-0.7.0.md)。
+当前已发布版本见 [0.7.0 版本表](docs/releases/release-0.7.0.md)和[迁移指南](docs/zh-CN/releases/migration-0.7.0.md)。
+[尚未发布的 0.7.1 候选版本](docs/releases/releasing.md#release-candidate)移除了 `.scrollbar-immersive` 和对应的原生滚动条样式覆盖。使用 `^0.7.0` 的项目请在升级前检查这项破坏性变更。
 
 如果现有组件缺少可复用的功能，请在[提交组件需求](docs/architecture/component-requests.md)时说明消费项目的具体使用场景。
 
