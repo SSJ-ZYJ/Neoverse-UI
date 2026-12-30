@@ -109,6 +109,35 @@ for (const adapter of adapters) {
     await expect(trigger).toBeFocused();
   });
 
+  test(`${adapter.name}: filtered commands reclaim the scrollbar space when all results fit`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(url);
+    await page.locator('[data-contract-command-trigger]').press('Enter');
+    const dialog = page.locator('dialog.ui-command');
+    const input = dialog.getByRole('combobox');
+    const list = dialog.getByRole('listbox');
+    await list.evaluate((node) => {
+      node.style.maxBlockSize = '7rem';
+    });
+    const inset = await list.evaluate((node) => getComputedStyle(node).paddingLeft);
+    const rail = dialog.locator('.ui-scrollbar[data-orientation="vertical"]');
+    await expect(rail).toHaveAttribute('data-visible', 'true');
+    const reserved = await list.evaluate((node) => getComputedStyle(node).paddingRight);
+    expect(Number.parseFloat(reserved)).toBeGreaterThan(Number.parseFloat(inset));
+    await expect(rail).toHaveAttribute('data-visible', 'false');
+    await expect(list).toHaveCSS('padding-right', reserved);
+
+    await input.fill('docs');
+    await expect(list.getByRole('option')).toHaveCount(1);
+    await expect(list).toHaveCSS('padding-right', inset);
+    await input.clear();
+    await expect(list).toHaveCSS('padding-right', reserved);
+    await list.evaluate((node) => node.style.removeProperty('max-block-size'));
+    await expect(list).toHaveCSS('padding-right', inset);
+  });
+
   test(`${adapter.name}: clearing an unfinished empty search reverses the palette resize and restores keyboard selection`, async ({
     page,
   }) => {

@@ -1,16 +1,17 @@
 @layer utilities {
-  /* Interactive rows must clear the entire pointer target, not just the painted
-     thumb. Reserve it even while idle or filtered. The vertical rail sits on
-     the physical right in both writing directions. */
+  /* Explicit gutters stay stable through filtering. Built-in lists only clear
+     the physical right-hand drag target while they can scroll vertically. */
   .ui-scrollbar-gutter,
-  .ui-sidebar:not([data-collapsed]) > .ui-sidebar__nav,
-  .ui-command__list,
-  .ui-select__popover,
-  .ui-combobox__popover,
-  .ui-dropdown-menu__panel,
-  .ui-context-menu,
-  .ui-context-menu__submenu,
-  .ui-date-picker__choices[data-calendar-choices='year'] {
+  [data-neoverse-scrollbar-overflow-y]:where(
+    .ui-sidebar:not([data-collapsed]) > .ui-sidebar__nav,
+    .ui-command__list,
+    .ui-select__popover,
+    .ui-combobox__popover,
+    .ui-dropdown-menu__panel,
+    .ui-context-menu,
+    .ui-context-menu__submenu,
+    .ui-date-picker__choices[data-calendar-choices='year']
+  ) {
     padding-right: calc(
       var(--neoverse-scrollbar-overlay-inset-inline) +
       var(--neoverse-scrollbar-immersive-size) +

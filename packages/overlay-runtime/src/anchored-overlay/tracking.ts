@@ -1,4 +1,4 @@
-import { bindElementScrollbars } from '../scrollbar/element-scrollbars.js';
+import { bindElementScrollbars, syncOverlayScrollOffset } from '../scrollbar/element-scrollbars.js';
 import { pendingOverlayExit } from './overlay-exit.js';
 import { isOverlayOpen } from './popover-state.js';
 import { positionAnchoredOverlay, resolveLayoutViewportSize } from './positioning.js';
@@ -15,21 +15,17 @@ export function stopOverlayTracking(overlay: HTMLElement): void {
 
 /** Compensate a panel's own scroll without remeasuring its stationary trigger */
 export function overlayScrollHandler(overlay: HTMLElement, position: () => void) {
-  const sync = () => {
-    const { scrollLeft, scrollTop } = overlay;
-    // An empty CSSOM value releases the offset when the list returns to its origin.
-    overlay.style.setProperty(
-      '--neoverse-overlay-scroll-offset',
-      scrollLeft || scrollTop ? `${scrollLeft}px ${scrollTop}px` : '',
-    );
-  };
   // Reopening a mounted list can restore a nonzero scroll position.
-  sync();
+  syncOverlayScrollOffset(overlay);
   if (overlay.matches?.('.ui-overlay-panel')) {
+    const width = overlay.offsetWidth;
     addOverlayCleanup(overlay, bindElementScrollbars(overlay));
+    // An intrinsic menu can widen when the rail first claims its gutter.
+    // Clamp the final width before the first frame, not on the next resize.
+    if (overlay.offsetWidth !== width) position();
   }
   return (event: Event) => {
-    if (event.target === overlay) sync();
+    if (event.target === overlay) syncOverlayScrollOffset(overlay);
     else position();
   };
 }
@@ -39,6 +35,7 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
   const view = options.overlay.ownerDocument.defaultView;
   if (!view) return;
   const update = () => positionAnchoredOverlay(options);
+  const scroll = options.tooltip ? update : overlayScrollHandler(options.overlay, update);
   // A point anchor does not move with the layout, so only the panel's own
   // geometry is sampled; an element trigger also contributes its rect.
   const readGeometry = () => {
@@ -88,7 +85,6 @@ export function startOverlayTracking(options: AnchoredOverlayOptions): void {
     frame = view.requestAnimationFrame(track);
   };
   frame = view.requestAnimationFrame(track);
-  const scroll = options.tooltip ? update : overlayScrollHandler(options.overlay, update);
   view.addEventListener('resize', update);
   view.addEventListener('scroll', scroll, true);
   addOverlayCleanup(options.overlay, () => {

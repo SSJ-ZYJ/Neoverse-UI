@@ -66,7 +66,9 @@ Set `data-neoverse-glass-edge-pass="css"` on a scrolling container to keep its n
 
 Use `UiScrollbar` for overlay rails. Omit `target` for the document or pass a scrollable element for a local rail. Without an overlay, the browser draws its native scrollbar.
 
-For a custom interactive list, put `ui-scrollbar-gutter` on the scrolling element, not the rail. It reserves right padding for the vertical drag target even when the thumb is hidden. Sidebars, menus, command results, select and combobox options, and year grids already handle this. Leave it off ordinary reading surfaces.
+Sidebars, menus, command results, select and combobox options, and year grids reserve space on the right only while they overflow vertically. The space remains when the thumb fades so rows do not move.
+
+To keep a custom list’s row width stable even when filtering removes overflow, put `ui-scrollbar-gutter` on the scrolling element, not the rail. Leave it off ordinary reading surfaces.
 
 ## Prose and headings
 

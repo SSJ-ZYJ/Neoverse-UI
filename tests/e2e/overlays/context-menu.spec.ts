@@ -186,6 +186,11 @@ test.describe('context menu', () => {
         const panel = page.locator('[data-overlay-context-menu]');
         const column = page.locator('.ui-context-menu__submenu');
         const clearance = page.locator('[data-menu-clearance]');
+        const setClearance = (value: number) =>
+          clearance.evaluate((input, value) => {
+            (input as HTMLInputElement).valueAsNumber = value;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+          }, value);
         const bounds = await clearance.evaluateHandle((input) => {
           const state = { overlap: 0, running: true };
           function measure() {
@@ -223,10 +228,7 @@ test.describe('context menu', () => {
           await expect(column.getByRole('menuitemradio').first()).toBeFocused();
           await expect(column).toHaveCSS('opacity', '1');
           if (x > 1) {
-            await clearance.evaluate((input) => {
-              (input as HTMLInputElement).valueAsNumber = 228;
-              input.dispatchEvent(new Event('input', { bubbles: true }));
-            });
+            await setClearance(228);
             await expect.poll(() => column.evaluate((menu) => menu.clientHeight)).toBeLessThan(78);
             await page.setViewportSize({ width: 300, height: 340 });
             await page.keyboard.press('ArrowDown');
@@ -245,6 +247,14 @@ test.describe('context menu', () => {
                 }),
               )
               .toBeLessThan(0.5);
+
+            // Expanding a scrolled submenu must not leave a phantom scroll range.
+            await setClearance(0);
+            await expect
+              .poll(() => column.evaluate((menu) => menu.scrollHeight - menu.clientHeight))
+              .toBeLessThanOrEqual(1);
+            const inset = await column.evaluate((menu) => getComputedStyle(menu).paddingLeft);
+            await expect(column).toHaveCSS('padding-right', inset);
           }
           await page.keyboard.press('Escape');
           await expect(column).toBeHidden();

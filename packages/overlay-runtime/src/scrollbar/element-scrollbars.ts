@@ -3,6 +3,16 @@ import { observeContainerLayout } from './scrollbar-layout.js';
 import { acquireNativeScrollbarHiding } from './scrollbar-owner.js';
 
 type Orientation = 'vertical' | 'horizontal' | 'both';
+const overlayOffset = '--neoverse-overlay-scroll-offset';
+
+/** Keep the panel edge stationary while its rows scroll */
+export function syncOverlayScrollOffset(overlay: HTMLElement) {
+  const { scrollLeft, scrollTop } = overlay;
+  overlay.style.setProperty(
+    overlayOffset,
+    scrollLeft || scrollTop ? `${scrollLeft}px ${scrollTop}px` : '',
+  );
+}
 
 function createRail(target: HTMLElement, frame: HTMLElement, horizontal: boolean) {
   const track = document.createElement('div');
@@ -14,6 +24,8 @@ function createRail(target: HTMLElement, frame: HTMLElement, horizontal: boolean
   track.append(thumb);
   frame.append(track);
   const render = ({ visible, dragging, progress, ratio }: ScrollbarState) => {
+    // Auto-hide changes visibility, not whether rows need to clear the drag target.
+    if (!horizontal) target.toggleAttribute('data-neoverse-scrollbar-overflow-y', ratio < 1);
     track.dataset.visible = String(visible);
     track.style.opacity = visible ? '1' : '0';
     track.style.pointerEvents = visible ? 'auto' : 'none';
@@ -69,6 +81,13 @@ export function bindElementScrollbars(target: HTMLElement, orientation: Orientat
     }
   }
   function layout() {
+    // On resize, the translated frame and rim can extend the scroll range
+    // themselves. Let the browser clamp to the rows before restoring both.
+    if (inside && target.style.getPropertyValue(overlayOffset)) {
+      frame.style.removeProperty('transform');
+      target.style.removeProperty(overlayOffset);
+      syncOverlayScrollOffset(target);
+    }
     frame.style.width = `${target.clientWidth}px`;
     frame.style.height = `${target.clientHeight}px`;
     position();
@@ -86,6 +105,10 @@ export function bindElementScrollbars(target: HTMLElement, orientation: Orientat
     target.removeEventListener('scroll', position);
     window.removeEventListener('resize', position);
     for (const rail of rails) rail.destroy();
+    // Anchored panels keep their measured width until the exit finishes.
+    if (orientation !== 'horizontal' && !target.matches('.ui-overlay-panel')) {
+      target.removeAttribute('data-neoverse-scrollbar-overflow-y');
+    }
     // Vue can keep target.nextSibling as the insertion anchor for a keyed
     // replacement. Leave only the empty anchor until the current patch ends.
     if (target.nextSibling === origin) {

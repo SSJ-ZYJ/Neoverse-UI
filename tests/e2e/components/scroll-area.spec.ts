@@ -271,9 +271,7 @@ for (const adapter of ['Vue', 'React'] as const) {
 }
 
 for (const adapter of adapters) {
-  test(`${adapter.name}: the scrollbar leaves the end of each option clickable`, async ({
-    page,
-  }) => {
+  test(`${adapter.name}: option edges stay clickable beside the scrollbar`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(adapter.url('light'));
     const form = page.locator('[data-text-contract-form]');
@@ -281,6 +279,8 @@ for (const adapter of adapters) {
     const panel = page.locator('.ui-select__popover:visible');
     const option = panel.getByRole('option').last();
     const rail = panel.locator('.ui-scrollbar[data-orientation="vertical"]');
+    const inset = await panel.evaluate((node) => getComputedStyle(node).paddingLeft);
+    await expect(panel).toHaveCSS('padding-right', inset);
     await panel.evaluate((node) => {
       node.style.maxHeight = '5rem';
       node.scrollTop = node.scrollHeight;

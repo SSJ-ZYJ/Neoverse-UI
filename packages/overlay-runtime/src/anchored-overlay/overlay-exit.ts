@@ -116,7 +116,12 @@ function afterPresence(overlay: HTMLElement, finish: () => void) {
 
 /** Follow the panel's actual transitions, including discrete display after a fallback fade */
 export function observeOverlayExit(overlay: HTMLElement, restore?: () => void, hide?: () => void) {
-  const finish = beginOverlayExit(overlay, () => restore?.());
+  const finish = beginOverlayExit(overlay, () => {
+    if (overlay.matches?.('.ui-overlay-panel')) {
+      overlay.removeAttribute('data-neoverse-scrollbar-overflow-y');
+    }
+    restore?.();
+  });
   function measure() {
     if (pendingOverlayExit(overlay) !== finish) return;
     if (!restore) return afterPresence(overlay, finish);

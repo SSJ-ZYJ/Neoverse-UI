@@ -77,15 +77,12 @@
     gap: var(--neoverse-sidebar-gap);
     grid-template-columns: minmax(0, 1fr);
     min-block-size: 0;
+    padding-right: var(--neoverse-sidebar-padding-inline);
     overflow: auto;
   }
 
   /* Keep square compact links centered. The collapsed rail fits in the
      existing side padding instead of reducing the icon track. */
-  .ui-sidebar[data-collapsed] > .ui-sidebar__nav {
-    padding-right: var(--neoverse-sidebar-padding-inline);
-  }
-
   .ui-sidebar[data-collapsed] > .ui-scrollbar-origin {
     --neoverse-scrollbar-overlay-inset-inline: 0;
     --neoverse-scrollbar-immersive-size: var(--neoverse-sidebar-padding-inline);
