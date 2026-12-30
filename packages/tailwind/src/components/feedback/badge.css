@@ -1,5 +1,7 @@
 @layer components {
   .ui-badge {
+    border-radius: var(--neoverse-radius-pill);
+    corner-shape: var(--neoverse-corner-capsule);
     border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid) transparent;
     background: var(--neoverse-badge-background);
     box-shadow: var(--neoverse-badge-shadow);

@@ -122,6 +122,7 @@
       "evidence": [
         ".agents/notes/archives/consumer-migration-2026-10-29.md",
         "tests/e2e/accessibility/action-focus.spec.ts",
+        "tests/e2e/materials/corner-geometry.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
         "tests/e2e/overlays/overlays.spec.ts"
       ]
@@ -295,6 +296,7 @@
       "runtime": "validated",
       "evidence": [
         "tests/e2e/components/forms.spec.ts",
+        "tests/e2e/materials/corner-geometry.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
         "packages/vue/src/tests/forms/forms.test.ts",
         "../Neoverse-Slides/apps/web/app/pages/slides/index.vue",
@@ -857,6 +859,7 @@
         "packages/react/src/tests/runtime/parity.test.tsx",
         "tests/e2e/components/navigation-drag.spec.ts",
         "tests/e2e/components/segmented-control.spec.ts",
+        "tests/e2e/materials/corner-geometry.spec.ts",
         "tests/e2e/motion/segmented-appearance.spec.ts",
         "tests/e2e/parity/parity.spec.ts",
         "tests/e2e/playground/playground-colors.spec.ts",

@@ -30,7 +30,13 @@ const forwardedAttrs = computed(() => {
 </script>
 
 <template>
-  <div ref="region" class="ui-table-region" data-ui-table-region data-neoverse-size-motion>
+  <div
+    ref="region"
+    class="ui-table-region"
+    :data-ui-radius="props.radius"
+    data-ui-table-region
+    data-neoverse-size-motion
+  >
     <table
       v-bind="forwardedAttrs"
       :class="[classes, attrs.class]"

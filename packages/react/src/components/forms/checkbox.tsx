@@ -1,3 +1,4 @@
+import type { ControlRadius } from '@neoverse-ui/tokens';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import {
@@ -9,12 +10,14 @@ import {
 export interface UiCheckboxProps
   extends Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'>,
     FormControlMaterialScope {
+  radius?: ControlRadius;
   validation?: FormControlValidation;
   children?: ReactNode;
   onCheckedChange?: (checked: boolean) => void;
 }
 
 export function UiCheckbox({
+  radius,
   validation = 'none',
   readOnly = false,
   disabled = false,
@@ -53,7 +56,7 @@ export function UiCheckbox({
           onCheckedChange?.(event.currentTarget.checked);
         }}
       />
-      <span className="ui-choice__control" aria-hidden="true">
+      <span className="ui-choice__control" data-ui-radius={radius} aria-hidden="true">
         <svg className="ui-choice__indicator" viewBox="0 0 24 24" aria-hidden="true">
           <path className="ui-checkbox__mixed-mark" d="M5 12h14" pathLength={1} />
           <path className="ui-checkbox__check-mark" d="m5 12 4 4L19 6" pathLength={1} />

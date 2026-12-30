@@ -123,6 +123,7 @@ function handleKeyDown(event: KeyboardEvent) {
   >
     <UiInputGroup
       class="ui-search-box__query"
+      :radius="props.radius"
       :disabled="props.disabled"
       :validation="props.validation"
     >

@@ -1,4 +1,6 @@
+import { writeFile } from 'node:fs/promises';
 import { expect, type TestInfo, test } from '@playwright/test';
+import { measureCornerOptics } from '../support/glass-corner-optics';
 import {
   installOpticsProbe,
   measureOptics,
@@ -25,6 +27,79 @@ function expectContinuousRim({ contour }: OpticsMetrics) {
 }
 
 test.describe('Aurora Glass optical diagnostics', () => {
+  for (const [deviceScaleFactor, zoom] of [
+    [1, 1],
+    [2, 1],
+    [2, 1.25],
+  ] as const) {
+    test.describe(`corner registration at DPR ${deviceScaleFactor} and ${zoom * 100}% zoom`, () => {
+      test.use({ deviceScaleFactor });
+
+      for (const theme of opticsThemes) {
+        const scope = deviceScaleFactor === 2 && zoom === 1 ? '@optics-full' : '@optics-smoke';
+        test(`${theme} Round and Continuous Glass rims follow the visible corners behind Solid and Frosted surfaces ${scope}`, async ({
+          page,
+        }, testInfo) => {
+          const captures = await measureCornerOptics(page, theme, deviceScaleFactor, zoom);
+          const { supported, round, continuous } = captures.metrics;
+          await writeFile(
+            testInfo.outputPath('optics-corners.json'),
+            JSON.stringify(captures.metrics, null, 2),
+          );
+          try {
+            for (const name of ['upperLeft', 'upperRight', 'lowerLeft', 'lowerRight'] as const) {
+              const baseline = round[name];
+              const candidate = continuous[name];
+              // A pair of identical outlines cannot prove Continuous alignment.
+              // The covers use the opposite geometry from the Glass underneath.
+              expect(baseline.diagonal, `${name} round CSS reference`).toBeCloseTo(14, 0);
+              const arcShift = baseline.diagonal - candidate.diagonal;
+              const cutShift = candidate.cssCut - baseline.cssCut;
+              if (supported) {
+                const diagonal = 48 * (1 - Math.cbrt(0.5));
+                expect(candidate.diagonal, `${name} cubic CSS reference`).toBeCloseTo(diagonal, 0);
+                expect(candidate.fringeRatio, `${name} aliased rim`).toBeLessThan(0.5);
+                expect(cutShift, `${name} distinct ${candidate.cover} cuts`).toBeGreaterThan(3);
+              } else {
+                expect(arcShift, `${name} fallback contour`).toBe(0);
+                expect(cutShift, `${name} fallback occlusion`).toBe(0);
+              }
+              for (const [shape, corner] of [
+                ['Round', baseline],
+                ['Continuous', candidate],
+              ] as const) {
+                const label = `${shape} ${name}`;
+                expect(corner.missing, `${label} unlit scanlines`).toBeLessThanOrEqual(3);
+                expect(corner.maxOffset, `${label} peak vs CSS`).toBeLessThanOrEqual(1.5);
+                expect(corner.strayLight, `${label} detached rim`).toBeLessThan(2);
+                const cover = `${label} behind ${corner.cover}`;
+                expect(corner.gaps, `${cover} premature clipping`).toBeLessThanOrEqual(2);
+                expect(Math.abs(corner.cutError), `${cover} rim end vs CSS`).toBeLessThanOrEqual(2);
+                if (theme === 'light') {
+                  expect(corner.strayChroma, `${label} detached saturation`).toBe(0);
+                  if (corner.chromaCoverage !== null && corner.chromaCutError !== null) {
+                    expect(corner.chromaCoverage, `${label} saturation`).toBeGreaterThan(0.9);
+                    expect(
+                      Math.abs(corner.chromaCutError),
+                      `${cover} saturation end vs CSS`,
+                    ).toBeLessThanOrEqual(2);
+                  }
+                }
+              }
+            }
+          } catch (error) {
+            await attachOpticalFailure(testInfo, captures);
+            await testInfo.attach('optics-css-silhouettes', {
+              body: captures.mask,
+              contentType: 'image/png',
+            });
+            throw error;
+          }
+        });
+      }
+    });
+  }
+
   for (const theme of opticsThemes) {
     for (const tier of opticsTiers) {
       const extraBackdrop = theme === 'dark' ? 'dark-canvas' : 'muted-mauve';

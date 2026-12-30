@@ -20,7 +20,7 @@ import {
   showAnchoredOverlay,
   calendarDateString as toIso,
 } from '@neoverse-ui/overlay-runtime';
-import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { type ControlRadius, getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type KeyboardEvent,
   useEffect,
@@ -62,6 +62,7 @@ export interface UiDatePickerProps extends FormControlMaterialScope {
   locale?: string;
   disabled?: boolean;
   readOnly?: boolean;
+  radius?: ControlRadius;
   validation?: FormControlValidation;
   className?: string;
   onValueChange?: (value: string | null) => void;
@@ -88,6 +89,7 @@ export function UiDatePicker({
   locale,
   disabled = false,
   readOnly = false,
+  radius,
   validation = 'none',
   className = '',
   onValueChange,
@@ -352,6 +354,7 @@ export function UiDatePicker({
   return (
     <div
       className={mergeClassNames('ui-date-picker', className)}
+      data-ui-radius={radius}
       data-neoverse-material={material}
       data-neoverse-glass-edge-pass={edgePass}
     >

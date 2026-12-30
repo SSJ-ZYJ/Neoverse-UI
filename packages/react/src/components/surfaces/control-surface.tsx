@@ -1,6 +1,11 @@
 import { attachControlSurfaceIndicator, createDockWidthMotion } from '@neoverse-ui/motion';
 import { focusElement } from '@neoverse-ui/overlay-runtime';
-import { getSurfaceClass, type SurfacePreset, type SurfaceRole } from '@neoverse-ui/tokens';
+import {
+  type ControlRadius,
+  getSurfaceClass,
+  type SurfacePreset,
+  type SurfaceRole,
+} from '@neoverse-ui/tokens';
 import {
   Component,
   type CSSProperties,
@@ -21,6 +26,7 @@ export type SurfaceEdgeMode = 'auto' | 'local';
 export interface UiControlSurfaceProps extends HTMLAttributes<HTMLElement> {
   as?: string | ElementType;
   surface?: SurfacePreset;
+  radius?: ControlRadius;
   scale?: ControlSurfaceScale;
   hoverMode?: SurfaceHoverMode;
   edgeMode?: SurfaceEdgeMode;
@@ -72,6 +78,7 @@ const indicatorHiddenStyle: CSSProperties = { visibility: 'hidden' };
 export function UiControlSurface({
   as = 'div',
   surface = 'auto',
+  radius,
   surfaceRole = 'group',
   scale = 'md',
   hoverMode = 'auto',
@@ -105,6 +112,7 @@ export function UiControlSurface({
       'data-neoverse-size-motion': '',
       className: `ui-control-surface ${getSurfaceClass(surface, surfaceRole)} ui-control-surface--scale-${scale}${navigationIndicator ? ' ui-control-surface--shared-indicator' : ''} ${className}`,
       'data-surface': surface,
+      'data-ui-radius': radius,
       'data-neoverse-navigation-indicator-ready': navigationIndicator && ready ? 'true' : undefined,
       'data-neoverse-surface-hover': hoverMode === 'static' ? 'static' : undefined,
       'data-neoverse-glass-edge-pass': edgeMode === 'local' ? 'css' : undefined,

@@ -22,14 +22,14 @@ const sizeClasses: Record<BadgeSize, string> = {
 };
 
 const classes = computed(() => [
-  'ui-badge inline-flex items-center rounded-pill',
+  'ui-badge inline-flex items-center',
   variantClasses[props.variant as BadgeVariant] ?? variantClasses.neutral,
   sizeClasses[props.size as BadgeSize] ?? sizeClasses.sm,
 ]);
 </script>
 
 <template>
-  <span :class="classes" data-neoverse-size-motion>
+  <span :class="classes" :data-ui-radius="props.radius" data-neoverse-size-motion>
     <span class="ui-badge__label" data-neoverse-size-motion-label><slot /></span>
   </span>
 </template>

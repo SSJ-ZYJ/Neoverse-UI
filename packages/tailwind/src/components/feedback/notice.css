@@ -6,6 +6,7 @@
     gap: var(--neoverse-notice-gap);
     border: 0;
     border-radius: var(--neoverse-notice-radius);
+    corner-shape: var(--neoverse-corner-shape);
     padding: var(--neoverse-notice-padding-block) var(--neoverse-notice-padding-inline);
     color: var(--neoverse-notice-foreground);
     background: var(--neoverse-notice-neutral-background);

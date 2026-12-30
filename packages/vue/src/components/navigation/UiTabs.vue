@@ -97,7 +97,7 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
 
 <template>
   <div class="ui-tabs" :class="{ 'ui-tabs--stretch': stretch }" :data-variant="variant">
-    <div class="ui-tabs__rail">
+    <div class="ui-tabs__rail" :data-ui-radius="radius">
       <div
         ref="track"
         class="ui-tabs__list"

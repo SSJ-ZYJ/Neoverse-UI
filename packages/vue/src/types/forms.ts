@@ -1,3 +1,5 @@
+import type { ControlRadius } from '@neoverse-ui/tokens';
+
 export type FormControlValue = string | number;
 
 export type FormControlValidation = 'none' | 'error' | 'warning' | 'success';
@@ -9,6 +11,7 @@ export interface FormControlStateProps {
 }
 
 export interface InputProps extends FormControlStateProps {
+  radius?: ControlRadius;
   modelValue?: FormControlValue;
   incrementLabel?: string;
   decrementLabel?: string;
@@ -16,6 +19,7 @@ export interface InputProps extends FormControlStateProps {
 
 /** Controlled search input with a localized clear action */
 export interface SearchBoxProps extends FormControlStateProps {
+  radius?: ControlRadius;
   modelValue?: string;
   clearLabel?: string;
   filterLabel?: string;
@@ -42,6 +46,7 @@ export interface SliderProps extends FormControlStateProps {
 }
 
 export interface NumberInputProps extends FormControlStateProps {
+  radius?: ControlRadius;
   modelValue?: number | null;
   /** Control the exact text and receive null for invalid edits instead of clamping */
   draft?: string;
@@ -59,6 +64,7 @@ export interface NumberInputProps extends FormControlStateProps {
 }
 
 export interface InputGroupProps {
+  radius?: ControlRadius | undefined;
   disabled?: boolean;
   validation?: FormControlValidation;
   ariaLabel?: string;
@@ -67,6 +73,7 @@ export interface InputGroupProps {
 export type OTPInputMode = 'numeric' | 'alphanumeric';
 
 export interface OTPInputProps extends FormControlStateProps {
+  radius?: ControlRadius;
   modelValue?: string;
   length?: number;
   mode?: OTPInputMode;
@@ -78,11 +85,13 @@ export interface OTPInputProps extends FormControlStateProps {
 }
 
 export interface TextareaProps extends FormControlStateProps {
+  radius?: ControlRadius;
   modelValue?: string;
 }
 
 /** Controlled 24-hour time entry with a localized wheel dialog. */
 export interface TimePickerProps extends FormControlStateProps {
+  radius?: ControlRadius;
   modelValue?: string;
   name?: string;
   inputId?: string;
@@ -96,6 +105,7 @@ export interface TimePickerProps extends FormControlStateProps {
 }
 
 export interface DatePickerProps extends FormControlStateProps {
+  radius?: ControlRadius;
   id?: string;
   yearLabel?: string;
   monthLabel?: string;
@@ -123,6 +133,7 @@ export interface ComboboxOption {
 }
 
 export interface ComboboxProps extends FormControlStateProps {
+  radius?: ControlRadius;
   modelValue?: FormControlValue | null;
   options: readonly ComboboxOption[];
   filterOption?: (option: ComboboxOption, query: string) => boolean;
@@ -135,6 +146,7 @@ export interface ComboboxProps extends FormControlStateProps {
 }
 
 export interface MultiSelectProps extends FormControlStateProps {
+  radius?: ControlRadius;
   modelValue?: readonly FormControlValue[];
   options: readonly ComboboxOption[];
   placeholder?: string;
@@ -154,12 +166,14 @@ export interface SelectOption {
 }
 
 export interface SelectProps extends FormControlStateProps {
+  radius?: ControlRadius;
   modelValue?: FormControlValue;
   options: readonly SelectOption[];
   placeholder?: string;
 }
 
 export interface CheckboxProps extends FormControlStateProps {
+  radius?: ControlRadius;
   modelValue?: boolean;
 }
 

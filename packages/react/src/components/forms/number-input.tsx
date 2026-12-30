@@ -1,4 +1,4 @@
-import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { type ControlRadius, getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type ChangeEvent,
   type ComponentPropsWithRef,
@@ -32,6 +32,7 @@ export interface UiNumberInputProps
   max?: number;
   step?: number;
   precision?: number;
+  radius?: ControlRadius;
   validation?: FormControlValidation;
   ariaLabel?: string;
   incrementLabel?: string;
@@ -60,6 +61,7 @@ export function UiNumberInput({
   max,
   step = 1,
   precision,
+  radius,
   validation = 'none',
   ariaLabel,
   incrementLabel = 'Increase value',
@@ -186,6 +188,7 @@ export function UiNumberInput({
   return (
     <div
       className="ui-input-number"
+      data-ui-radius={radius}
       data-neoverse-material={material}
       data-disabled={rest.disabled ? '' : undefined}
       data-readonly={rest.readOnly ? '' : undefined}

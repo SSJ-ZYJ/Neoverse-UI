@@ -78,6 +78,7 @@ const forwardedAttrs = computed(() => {
     ]"
     :style="attrs.style"
     :data-surface="surface"
+    :data-ui-radius="props.radius"
     :data-neoverse-navigation-indicator-ready="
       props.navigationIndicator && indicatorReady ? 'true' : undefined
     "

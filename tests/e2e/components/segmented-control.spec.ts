@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
 import { expect, sampleControlMotion, test, withPointerDrag } from '../../support/e2e';
+import { cornerSupport } from '../../support/material';
 import { expectDragAt, expectSelectionRebound } from '../../support/motion';
 
 test.describe('segmented control', () => {
@@ -540,7 +541,8 @@ test.describe('segmented control', () => {
           sliderBoxShadow: sliderStyle?.boxShadow ?? '',
         };
       });
-      expect(roundedMetrics.radius).toBeCloseTo(12, 0);
+      const { continuous } = await cornerSupport(page);
+      expect(roundedMetrics.radius).toBeCloseTo(continuous ? 16 : 12, 0);
       expect(roundedMetrics.sliderRadius).toBeCloseTo(
         roundedMetrics.radius - roundedMetrics.boundary - roundedMetrics.padding,
         2,

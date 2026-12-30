@@ -11,6 +11,7 @@ test('UiSearchBox submits readonly queries and leaves filter submission independ
       form.innerHTML = renderToStaticMarkup(
         <UiSearchBox
           name="query"
+          radius="pill"
           value="neoverse"
           readOnly
           disabled={disabled}
@@ -23,6 +24,11 @@ test('UiSearchBox submits readonly queries and leaves filter submission independ
           }
         />,
       );
+      const query = form.querySelector('input[type="search"]');
+      const plate = form.querySelector('.ui-input-group');
+      expect(query?.closest('[data-ui-radius="pill"]')).toBe(plate);
+      expect(query?.hasAttribute('radius')).toBe(false);
+      expect(form.querySelector('select')?.closest('[data-ui-radius]')).toBeNull();
       return Object.fromEntries(new browser.FormData(form));
     };
 

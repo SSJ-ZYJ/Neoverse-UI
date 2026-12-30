@@ -2,6 +2,7 @@
   /* Embedded editors move with their input without adding a material surface. */
   .ui-input-editor {
     position: relative;
+    corner-shape: var(--neoverse-corner-shape);
     display: grid;
     min-width: 0;
   }
@@ -138,10 +139,23 @@
     padding: 0;
     border: 0;
     border-radius: var(--neoverse-input-step-radius);
+    corner-shape: var(--neoverse-corner-shape);
     color: var(--neoverse-input-step-foreground);
     background-color: var(--neoverse-quiet-control-feedback);
     cursor: pointer;
     touch-action: manipulation;
+  }
+
+  .ui-input-number[data-ui-radius] {
+    --neoverse-input-step-radius: max(
+      var(--neoverse-radius-none),
+      calc(var(--ui-radius) - var(--neoverse-input-step-inset))
+    );
+
+    & > .ui-input-number__steps,
+    & .ui-input-number__step {
+      corner-shape: inherit;
+    }
   }
 
   .ui-input-number__step:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
@@ -192,6 +206,7 @@
     min-block-size: var(--neoverse-textarea-min-block-size);
     overflow: hidden;
     border-radius: var(--neoverse-form-control-radius);
+    corner-shape: var(--neoverse-corner-shape);
     resize: vertical;
   }
 

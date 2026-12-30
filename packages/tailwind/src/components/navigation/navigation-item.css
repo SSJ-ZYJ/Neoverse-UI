@@ -140,6 +140,7 @@
       var(--along-start)
     );
     border-radius: var(--neoverse-radius-pill);
+    corner-shape: var(--neoverse-corner-capsule);
     background: var(--neoverse-navigation-item-indicator-color);
     transition:
       opacity var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
@@ -162,7 +163,9 @@
   }
 
   .ui-navigation-item--indicator-start .ui-navigation-item__indicator,
-  .ui-navigation-selection-track:has(.ui-navigation-item--active.ui-navigation-item--indicator-start)
+  .ui-navigation-selection-track:has(
+      .ui-navigation-item--active.ui-navigation-item--indicator-start
+    )
     > .ui-navigation-selection::after {
     --neoverse-navigation-turn: 1;
     /* The start token defaults to the shared indicator colour; keeping the
@@ -173,8 +176,10 @@
 
   /* Carry the rail through travel, drag and rebound on the plate itself. */
   @media (forced-colors: none) {
-    @scope (.ui-navigation-selection-track:has(> .ui-navigation-selection[data-ready='true']))
-      to (.ui-navigation-selection-track, .ui-dock) {
+    @scope (.ui-navigation-selection-track:has(> .ui-navigation-selection[data-ready='true'])) to (
+      .ui-navigation-selection-track,
+      .ui-dock
+    ) {
       :scope > .ui-navigation-selection::after {
         content: '';
       }
@@ -241,7 +246,10 @@
   .ui-navigation-item.ui-navigation-item--active.ui-button--ghost {
     --neoverse-quiet-control-feedback: transparent;
     --button-foreground: var(--neoverse-navigation-item-active-foreground);
-    background-origin: padding-box;
+    /* The borderless selection needs only the outer contour. A padding-box
+       clip attenuates partially covered corner pixels a second time. */
+    background-origin: border-box;
+    background-clip: border-box;
     background-repeat: no-repeat;
     background-image: var(
       --neoverse-navigation-selection-image,
@@ -252,7 +260,6 @@
       var(--neoverse-navigation-item-active-fill)
     );
     border-color: var(--neoverse-navigation-item-active-border);
-    background-clip: padding-box;
     box-shadow: var(--neoverse-navigation-item-active-shadow);
     /* The selection plate is a sampled material, so it softens the page it
        covers. Without the sample the accent gradient read as a flat overlay on

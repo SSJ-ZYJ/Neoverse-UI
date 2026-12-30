@@ -1,8 +1,11 @@
+import { type ContourMask, type Mat2, resolveContourMask } from './surface-geometry.js';
+
 type ClipBounds = {
   left: number;
   top: number;
   right: number;
   bottom: number;
+  contours?: ContourMask[] | undefined;
 };
 
 export type ClipRect = ClipBounds & {
@@ -64,11 +67,12 @@ const applyAncestorClip = (
   inherited: ClipBounds,
   ancestor: HTMLElement,
   style: CSSStyleDeclaration,
-  requireContainingBlock: boolean,
+  getStyle: (element: Element) => CSSStyleDeclaration,
+  matrixCache: Map<Element, Mat2>,
 ): ClipBounds => {
-  if (requireContainingBlock && !isContainingBlockForFixed(style)) return inherited;
   const clipX = clipsOverflowAxis(style.overflowX || style.overflow);
   const clipY = clipsOverflowAxis(style.overflowY || style.overflow);
+  if (!clipX && !clipY && !style.clipPath?.startsWith('inset(')) return inherited;
   const rect = ancestor.getBoundingClientRect();
   const inset = resolveInsetClip(style, rect);
   if (!clipX && !clipY && inset === undefined) return inherited;
@@ -78,13 +82,22 @@ const applyAncestorClip = (
     right: clipX ? rect.right : Infinity,
     bottom: clipY ? rect.bottom : Infinity,
   };
-  return intersectBounds(inherited, intersectBounds(overflowBounds, inset ?? overflowBounds));
+  const bounds = intersectBounds(
+    inherited,
+    intersectBounds(overflowBounds, inset ?? overflowBounds),
+  );
+  bounds.contours = inherited.contours;
+  if (clipX && clipY && style.borderRadius && style.borderRadius !== '0px') {
+    const mask = resolveContourMask(ancestor, rect, getStyle, matrixCache);
+    bounds.contours = inherited.contours ? [mask, ...inherited.contours] : [mask];
+  }
+  return bounds;
 };
 
 const hasTransformedAxis = (value: string | undefined): boolean =>
   value !== undefined && value !== '' && value !== 'none';
 
-const isContainingBlockForFixed = (style: CSSStyleDeclaration): boolean => {
+export const isContainingBlockForFixed = (style: CSSStyleDeclaration): boolean => {
   if (
     hasTransformedAxis(style.transform) ||
     hasTransformedAxis(style.translate) ||
@@ -121,13 +134,14 @@ const resolveOverflowClip = (
   ancestor: HTMLElement | null,
   getStyle: (element: Element) => CSSStyleDeclaration,
   cache: OverflowClipCache,
+  matrixCache: Map<Element, Mat2>,
 ): ClipBounds => {
   if (ancestor === null) return unclippedBounds;
   const cached = cache.get(ancestor);
   if (cached !== undefined) return cached;
 
-  const inherited = resolveOverflowClip(ancestor.parentElement, getStyle, cache);
-  const bounds = applyAncestorClip(inherited, ancestor, getStyle(ancestor), false);
+  const inherited = resolveOverflowClip(ancestor.parentElement, getStyle, cache, matrixCache);
+  const bounds = applyAncestorClip(inherited, ancestor, getStyle(ancestor), getStyle, matrixCache);
   cache.set(ancestor, bounds);
   return bounds;
 };
@@ -135,23 +149,15 @@ const resolveOverflowClip = (
 const resolveFixedOverflowClip = (
   ancestor: HTMLElement | null,
   getStyle: (element: Element) => CSSStyleDeclaration,
+  cache: OverflowClipCache,
+  matrixCache: Map<Element, Mat2>,
 ): ClipBounds => {
-  let bounds = unclippedBounds;
   for (let current = ancestor; current !== null; current = current.parentElement) {
-    const style = getStyle(current);
-    bounds = applyAncestorClip(bounds, current, style, true);
-    if (isContainingBlockForFixed(style)) {
-      // Once inside the fixed containing block, its own ancestors clip normally.
-      const inherited = resolveOverflowClip(current.parentElement, getStyle, new Map());
-      return {
-        left: Math.max(bounds.left, inherited.left),
-        top: Math.max(bounds.top, inherited.top),
-        right: Math.min(bounds.right, inherited.right),
-        bottom: Math.min(bounds.bottom, inherited.bottom),
-      };
+    if (isContainingBlockForFixed(getStyle(current))) {
+      return resolveOverflowClip(current, getStyle, cache, matrixCache);
     }
   }
-  return bounds;
+  return unclippedBounds;
 };
 
 /** Clip a surface and its tooltip pointer using the current paint's ancestor bounds */
@@ -162,17 +168,40 @@ export const clipSurfaceRect = (
   view: Window,
   cache: OverflowClipCache,
   getStyle: (target: Element) => CSSStyleDeclaration = (target) => view.getComputedStyle(target),
+  matrixCache: Map<Element, Mat2> = new Map(),
 ): ClipRect => {
   const isFixed = getStyle(element).position === 'fixed';
   const bounds = isFixed
-    ? resolveFixedOverflowClip(element.parentElement, getStyle)
-    : resolveOverflowClip(element.parentElement, getStyle, cache);
+    ? resolveFixedOverflowClip(element.parentElement, getStyle, cache, matrixCache)
+    : resolveOverflowClip(element.parentElement, getStyle, cache, matrixCache);
   const left = Math.max(rect.left, bounds.left);
   const top = Math.max(rect.top, bounds.top);
   const right = Math.min(rect.right, bounds.right);
   const bottom = Math.min(rect.bottom + pointerHeight, bounds.bottom);
 
+  // Only a rim in a corner box needs more than the rectangular scissor.
+  let contours: ContourMask[] | undefined;
+  if (bounds.contours) {
+    for (const mask of bounds.contours) {
+      const [tr, br, bl, tl] = mask.radii;
+      const l = left - mask.left;
+      const t = top - mask.top;
+      const r = mask.left + mask.width - right;
+      const b = mask.top + mask.height - bottom;
+      if (
+        mask.rotated ||
+        Math.max(l, t) < tl ||
+        Math.max(r, t) < tr ||
+        Math.max(r, b) < br ||
+        Math.max(l, b) < bl
+      ) {
+        contours ??= [];
+        contours.push(mask);
+      }
+    }
+  }
   return {
+    contours,
     left,
     top,
     right,

@@ -7,6 +7,7 @@ import {
   moduleCopy,
 } from '../../content/playground-content';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
+import CornerComparison from './CornerComparison.vue';
 import {
   borderStyleTokens,
   borderWidthTokens,
@@ -169,6 +170,13 @@ export const layoutSplitPane = withPreload(
 
 export function radius(locale: Locale): VNode {
   return h('div', { class: ['grid gap-grid', previewWidth] }, [
+    docsSection(
+      locale,
+      'radius-corners',
+      moduleCopy.radius.corners.label,
+      moduleCopy.radius.corners.description,
+      h(CornerComparison, { locale }),
+    ),
     docsSection(
       locale,
       'radius-primitive',

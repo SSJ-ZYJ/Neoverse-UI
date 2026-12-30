@@ -1,4 +1,5 @@
 import { observePresenceExit, presenceVanishClassName } from '@neoverse-ui/motion';
+import type { ControlRadius } from '@neoverse-ui/tokens';
 import { type HTMLAttributes, type ReactNode, useLayoutEffect, useState } from 'react';
 import { mergeClassNames } from '../../internal.js';
 
@@ -6,6 +7,7 @@ export type TagVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 export type TagSize = 'sm' | 'md' | 'lg';
 
 export interface UiTagProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'onSelect'> {
+  radius?: ControlRadius;
   variant?: TagVariant;
   size?: TagSize;
   selected?: boolean;
@@ -19,6 +21,7 @@ export interface UiTagProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'onSel
 }
 
 export function UiTag({
+  radius,
   variant = 'neutral',
   size = 'md',
   selected = false,
@@ -51,6 +54,7 @@ export function UiTag({
       {...rest}
       className={mergeClassNames('ui-tag', leaving ? presenceVanishClassName : '', className)}
       data-variant={variant}
+      data-ui-radius={radius}
       data-size={size}
       data-selected={selected ? 'true' : undefined}
       data-interactive={interactive ? '' : undefined}

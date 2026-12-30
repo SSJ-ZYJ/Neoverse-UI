@@ -4,7 +4,11 @@
     max-width: 100%;
     align-items: stretch;
     min-width: 0;
-    border-radius: var(--neoverse-control-surface-corner-radius);
+    --ui-control-surface-radius: var(--neoverse-control-surface-corner-radius);
+    --ui-control-surface-inner-radius: var(--neoverse-control-surface-inner-radius);
+    --ui-control-surface-shape: var(--neoverse-corner-shape);
+    border-radius: var(--ui-control-surface-radius);
+    corner-shape: var(--ui-control-surface-shape);
     gap: var(--neoverse-control-surface-gap);
     padding-block: var(--neoverse-control-surface-padding-block);
     padding-inline: var(--neoverse-control-surface-padding-inline);
@@ -32,11 +36,29 @@
     --neoverse-control-surface-boundary-width: var(--neoverse-border-width-none);
   }
 
-  /* Grouped controls use the same inner corner contract as segmented
-     options. The surrounding ControlSurface uses the segmented shell radius,
-     so both layers stay visually consistent instead of becoming boxier. */
-  .ui-control-surface__group :is(.ui-button, .ui-action, .ui-navigation-item) {
-    border-radius: var(--neoverse-control-surface-inner-radius);
+  .ui-control-surface[data-ui-radius] {
+    --ui-control-surface-radius: var(--ui-radius);
+    --ui-control-surface-shape: var(--ui-radius-shape);
+  }
+
+  /* Dock measures its inset from the navigation plate, not the group box. */
+  .ui-control-surface[data-ui-radius]:not(.ui-dock, [data-ui-radius='pill']) {
+    --ui-control-surface-inner-radius: max(
+      var(--neoverse-radius-none),
+      var(--ui-control-surface-radius) -
+      var(--neoverse-control-surface-boundary-width) -
+      var(--neoverse-control-surface-padding)
+    );
+  }
+
+  .ui-control-surface[data-ui-radius='pill'] {
+    --ui-control-surface-inner-radius: var(--ui-control-surface-radius);
+  }
+
+  .ui-control-surface__group
+    :is(.ui-button, .ui-action, .ui-navigation-item):where(:not([data-ui-radius])) {
+    border-radius: var(--ui-control-surface-inner-radius);
+    corner-shape: var(--ui-control-surface-shape);
   }
 
   .ui-control-surface--scale-md {
@@ -153,7 +175,8 @@
   }
 
   .ui-control-surface__indicator--selection > .ui-navigation-selection {
-    --neoverse-navigation-selection-radius: var(--neoverse-control-surface-inner-radius);
+    --neoverse-navigation-selection-radius: var(--ui-control-surface-inner-radius);
+    corner-shape: var(--ui-control-surface-shape);
     inset: var(--neoverse-selection-block-offset) auto auto var(--neoverse-selection-offset);
     opacity: 1;
     translate: none;
@@ -204,6 +227,7 @@
   .ui-dock > .ui-control-surface__group--trailing {
     border: 0;
     border-radius: var(--neoverse-control-surface-trailing-radius);
+    corner-shape: var(--ui-control-surface-shape);
     padding-block: var(--neoverse-control-surface-trailing-padding);
     padding-inline: var(--neoverse-control-surface-trailing-padding-inline);
     background: var(--neoverse-control-surface-trailing-background);
@@ -236,6 +260,7 @@
       --neoverse-control-segmented-embedded-option-font-size-sm
     );
     border-radius: var(--neoverse-control-segmented-corner-radius);
+    corner-shape: var(--neoverse-corner-capsule);
     padding-block: var(--neoverse-control-surface-trailing-padding);
     padding-inline: var(--neoverse-control-segmented-inset);
     background: var(--neoverse-control-surface-trailing-background);
@@ -246,6 +271,18 @@
   .ui-control-surface__group--trailing:has(.ui-segmented-control--rounded),
   .ui-dock > .ui-control-surface__group--trailing:has(.ui-segmented-control--rounded) {
     border-radius: var(--neoverse-control-segmented-rounded-corner-radius);
+    corner-shape: var(--neoverse-corner-shape);
+  }
+
+  .ui-control-surface__group--trailing:has(> .ui-segmented-control[data-ui-radius]) {
+    border-radius: var(--ui-radius);
+    corner-shape: var(--ui-radius-shape);
+  }
+
+  /* A bare segmented control borrows its well's side clearance from the tray. */
+  .ui-control-surface__group--trailing
+    > .ui-segmented-control[data-surface='none'][data-ui-radius] {
+    --neoverse-control-segmented-internal-inset: var(--neoverse-control-segmented-inset);
   }
 
   .ui-control-surface--scale-lg .ui-control-surface__group--trailing:has(.ui-segmented-control) {

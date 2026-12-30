@@ -56,6 +56,7 @@
   .ui-detail-list[data-inset] {
     padding: var(--neoverse-detail-list-inset-padding);
     border-radius: var(--neoverse-detail-list-inset-radius);
+    corner-shape: var(--neoverse-corner-shape);
     background-color: var(--neoverse-detail-list-inset-background);
   }
 
@@ -89,6 +90,7 @@
     block-size: var(--neoverse-icon-size-lg);
     padding: var(--neoverse-space-1);
     border-radius: var(--neoverse-radius-sm);
+    corner-shape: var(--neoverse-corner-shape);
     color: var(--neoverse-effect-label-info-foreground);
     background-color: var(--neoverse-effect-label-info-background);
   }

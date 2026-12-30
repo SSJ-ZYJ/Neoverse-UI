@@ -20,6 +20,7 @@
   .ui-breadcrumb__link {
     position: relative;
     isolation: isolate;
+    corner-shape: var(--neoverse-corner-shape);
     min-width: 0;
     padding-block: var(--neoverse-hover-link-inset-block);
     padding-inline: var(--neoverse-hover-link-inset-inline);
@@ -33,6 +34,7 @@
       z-index: -1;
       inset: 0;
       border-radius: var(--neoverse-radius-sm);
+      corner-shape: inherit;
       background-color: var(--neoverse-hover-link-background);
       opacity: 0;
       transform: scale(var(--neoverse-hover-link-rest-scale));

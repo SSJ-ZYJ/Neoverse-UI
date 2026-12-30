@@ -20,6 +20,7 @@
     border-inline-end: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
       var(--neoverse-sidebar-border-color);
     border-radius: var(--neoverse-sidebar-radius);
+    corner-shape: var(--neoverse-corner-shape);
     background: var(--neoverse-sidebar-background);
     transition: inline-size var(--nv-sidebar-motion);
   }
@@ -146,6 +147,7 @@
     padding: 0;
     border: 0;
     border-radius: var(--neoverse-sidebar-toggle-radius);
+    corner-shape: var(--neoverse-corner-shape);
     color: var(--neoverse-color-text-secondary);
     --neoverse-quiet-control-hover: var(--neoverse-sidebar-toggle-hover-background);
     background-color: var(--neoverse-quiet-control-feedback);

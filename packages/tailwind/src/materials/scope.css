@@ -1,3 +1,12 @@
+@layer neoverse.tokens {
+  /* Native displacement and its occluders share one document, even across
+     material scopes. Resolve explicit Continuous previews to the same contour. */
+  :root[data-neoverse-glass-renderer='native'] {
+    --neoverse-corner-continuous: var(--neoverse-corner-round);
+    --neoverse-corner-shape: var(--neoverse-corner-round);
+  }
+}
+
 @layer base {
   /* app-region limits this workaround to Blink. Its partial swaps can sample
      the previous frame across a shadow's damage boundary (crbug.com/592699557).

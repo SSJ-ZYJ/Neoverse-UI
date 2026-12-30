@@ -181,6 +181,7 @@ function onKeydown(event: KeyboardEvent) {
   <div
     v-bind="shellAttrs()"
     class="ui-input-number"
+    :data-ui-radius="props.radius"
     :data-disabled="props.disabled ? '' : undefined"
     :data-readonly="props.readonly ? '' : undefined"
   >

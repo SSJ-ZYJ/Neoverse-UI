@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import type { Page, TestInfo } from '@playwright/test';
 import { expect } from '@playwright/test';
+import { captureOpticalFrames } from './glass-capture';
 
 export type OpticsTheme = 'light' | 'dark';
 export type OpticsTier = 'subtle' | 'elevated' | 'immersive';
@@ -183,14 +184,18 @@ export async function installOpticsProbe(
   const buttonBlurScale = kind.endsWith('-button') && theme === 'dark' ? 0.5 : 1;
   expect(graphics.bodyFilter).toContain(`blur(${expectedBlur * buttonBlurScale}px)`);
 
-  // Flush the mutation-triggered edge render; no arbitrary millisecond sleeps.
+  await waitForOpticalRender(page);
+  return graphics;
+}
+
+/** Flush the mutation-triggered edge render before sampling the compositor */
+export async function waitForOpticalRender(page: Page): Promise<void> {
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       }),
   );
-  return graphics;
 }
 
 export async function measureOptics(
@@ -209,39 +214,13 @@ export async function measureOptics(
     width: position.width + 2 * padding,
     height: position.height + 2 * padding,
   };
-  const lit = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
-  const canvasSelector =
-    '[data-neoverse-glass-renderer-canvas], [data-neoverse-glass-chroma-canvas]';
-  await page.locator(canvasSelector).evaluateAll((canvases) => {
-    for (const canvas of canvases) {
-      (canvas as HTMLElement).style.visibility = 'hidden';
-    }
-  });
-  const unlit = await page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
-  await page.locator(canvasSelector).evaluateAll((canvases) => {
-    for (const canvas of canvases) {
-      (canvas as HTMLElement).style.removeProperty('visibility');
-    }
-  });
-
-  const results = await page.evaluate(
-    async ({ first, second, inset, position, screenshotWidth, screenshotHeight }) => {
-      async function readPixels(base64: string): Promise<Uint8ClampedArray> {
-        const imageBytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
-        const image = await createImageBitmap(new Blob([imageBytes]));
-        if (image.width !== screenshotWidth || image.height !== screenshotHeight) {
-          throw new Error('The optical capture must have DPR 1 and fixed dimensions');
-        }
-        const canvas = new OffscreenCanvas(image.width, image.height);
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        if (context === null) throw new Error('Cannot decode optical capture');
-        context.drawImage(image, 0, 0);
-        const pixels = context.getImageData(0, 0, image.width, image.height).data;
-        image.close();
-        return pixels;
-      }
-
-      const [litPixels, unlitPixels] = await Promise.all([readPixels(first), readPixels(second)]);
+  const { lit, unlit, pixels } = await captureOpticalFrames(page, clip);
+  const results = await pixels.evaluate(
+    ({ litPixels, unlitPixels, screenshotWidth, screenshotHeight }, { inset, position }) => {
+      const probe = document.querySelector('[data-neoverse-optics-probe]');
+      if (!probe) throw new Error('The optical probe is missing');
+      const shape = getComputedStyle(probe).getPropertyValue('corner-top-left-shape');
+      const continuous = shape === 'superellipse(1.58496)';
       const strength = new Uint8Array(screenshotWidth * screenshotHeight);
       const signed = new Int16Array(screenshotWidth * screenshotHeight * 3);
       const chroma = (pixels: Uint8ClampedArray, offset: number) => {
@@ -420,7 +399,15 @@ export async function measureOptics(
           const angle = ((i + 0.5) * Math.PI) / (2 * steps);
           const x = Math.cos(angle);
           const y = Math.sin(angle);
-          sample(radius * (1 - x), radius * (1 - y), x, y);
+          if (!continuous) {
+            sample(radius * (1 - x), radius * (1 - y), x, y);
+            continue;
+          }
+          // Aim the continuity probe at the cubic arc. The separate corner
+          // diagnostics measure alignment against Chromium's raster, not this model.
+          const reach = radius / Math.cbrt(x ** 3 + y ** 3);
+          const normal = Math.hypot(x * x, y * y);
+          sample(radius - reach * x, radius - reach * y, (x * x) / normal, (y * y) / normal);
         }
         for (let x = radius; x < width / 2; x++) sample(x + 0.5, 0, 0, 1);
         let gap = 0;
@@ -477,15 +464,9 @@ export async function measureOptics(
         interior: { mean: average(interiorValues), p95: percentile(interiorValues, 0.95) },
       };
     },
-    {
-      first: lit.toString('base64'),
-      second: unlit.toString('base64'),
-      inset: padding,
-      position,
-      screenshotWidth: clip.width,
-      screenshotHeight: clip.height,
-    },
+    { inset: padding, position },
   );
+  await pixels.dispose();
 
   const metrics: OpticsMetrics = { theme, tier, backdrop, ...graphics, ...results };
   await writeFile(

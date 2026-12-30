@@ -77,6 +77,7 @@
     z-index: -1;
     inset: 0;
     border-radius: inherit;
+    corner-shape: inherit;
     background: var(--neoverse-choice-control-active-background);
     content: '';
     opacity: 0;

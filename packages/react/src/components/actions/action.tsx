@@ -1,5 +1,9 @@
 import { markControlPointerFocus } from '@neoverse-ui/overlay-runtime';
-import { type ControlSurfacePreset, getSurfaceClass } from '@neoverse-ui/tokens';
+import {
+  type ControlRadius,
+  type ControlSurfacePreset,
+  getSurfaceClass,
+} from '@neoverse-ui/tokens';
 import {
   type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
@@ -60,6 +64,7 @@ export function uiActionClassName({
 }
 
 export interface UiActionProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
+  radius?: ControlRadius;
   as?: 'a' | 'button';
   asChild?: boolean;
   href?: string;
@@ -91,6 +96,7 @@ type SlottableElementProps = {
 };
 
 export function UiAction({
+  radius,
   as = 'a',
   asChild = false,
   href,
@@ -172,6 +178,7 @@ export function UiAction({
       tabIndex: disabled ? -1 : childProps.tabIndex,
       'aria-disabled': disabled || undefined,
       'data-surface': surface,
+      'data-ui-radius': radius,
       onClick: handleChildClick,
       onPointerDown: handleChildPointerDown,
       children: renderContent(childProps.children),
@@ -186,6 +193,7 @@ export function UiAction({
         type={type}
         disabled={disabled}
         data-surface={surface}
+        data-ui-radius={radius}
         className={classes}
         onClick={onClick}
         onPointerDown={handlePointerDown}
@@ -203,6 +211,7 @@ export function UiAction({
       aria-disabled={disabled || undefined}
       tabIndex={disabled ? -1 : rest.tabIndex}
       data-surface={surface}
+      data-ui-radius={radius}
       className={classes}
       onPointerDown={handlePointerDown}
       onClick={(event) => {

@@ -31,6 +31,11 @@
       backdrop-filter: none;
     }
 
+    .ui-skeleton--title,
+    .ui-skeleton--rect {
+      corner-shape: var(--neoverse-corner-shape);
+    }
+
     .ui-skeleton--title {
       min-height: var(--neoverse-skeleton-title-min-height);
       border-radius: var(--neoverse-radius-xs);
@@ -68,6 +73,7 @@
       block-size: 0.72em;
       min-height: 0;
       border-radius: var(--neoverse-radius-pill);
+      corner-shape: var(--neoverse-corner-capsule);
     }
 
     .ui-skeleton-lines

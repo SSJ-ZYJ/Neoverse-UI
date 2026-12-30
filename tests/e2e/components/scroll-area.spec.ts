@@ -1,5 +1,6 @@
 import { scrollbarCriticalCss } from '../../../packages/overlay-runtime/src/index';
 import { adapters, expect, test, withPointerDrag } from '../../support/e2e';
+import { cornerSupport } from '../../support/material';
 import { chooseOption, showInspector } from '../../support/playground';
 
 for (const adapter of ['Vue', 'React'] as const) {
@@ -38,20 +39,30 @@ for (const adapter of ['Vue', 'React'] as const) {
     );
     await expect(viewport).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(frame).not.toHaveCSS('border-top-left-radius', '0px');
-    const headerCorners = () =>
-      header.evaluate((element) => {
+    const headerCorners = (offset: number) =>
+      header.evaluate((element, inset) => {
         const { left, right, top } = element.getBoundingClientRect();
-        return [left + 2, right - 2].map((x) =>
-          element.contains(document.elementFromPoint(x, top + 2)),
+        return [left + inset, right - inset].map((x) =>
+          element.contains(document.elementFromPoint(x, top + inset)),
         );
-      });
-    expect(await headerCorners()).toEqual([false, false]);
+      }, offset);
+    // A quarter radius sits between the Continuous (21%) and Round (29%) diagonals.
+    const radius = await frame.evaluate((node) =>
+      Number.parseFloat(getComputedStyle(node).borderTopLeftRadius),
+    );
+    const { continuous } = await cornerSupport(page);
+    // The document thumb can cover the header's outermost pixels on narrow screens.
+    await expect(
+      page.locator('[data-scrollbar-scope="document"][data-visible="true"]'),
+    ).toHaveCount(0);
+    expect(await headerCorners(1)).toEqual([false, false]);
+    expect(await headerCorners(radius / 4)).toEqual([continuous, continuous]);
     await expect(viewport).toHaveCSS('border-top-left-radius', '0px');
     await frame.evaluate((element) =>
       element.style.setProperty('--neoverse-scroll-area-radius', '0px'),
     );
     await expect(frame).toHaveCSS('border-top-left-radius', '0px');
-    expect(await headerCorners()).toEqual([true, true]);
+    expect(await headerCorners(1)).toEqual([true, true]);
     await expect(viewport).toHaveCSS('border-bottom-right-radius', '0px');
 
     const moreAbove = viewport.locator('.ui-scroll-area__shadow--block-start');

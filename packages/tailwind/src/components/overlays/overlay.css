@@ -117,6 +117,7 @@
     overflow: auto;
     border: 0;
     border-radius: var(--neoverse-overlay-radius);
+    corner-shape: var(--neoverse-corner-shape);
     font-family: var(--neoverse-overlay-font-family);
     font-size: var(--neoverse-overlay-font-size);
     line-height: var(--neoverse-overlay-line-height);
@@ -184,6 +185,7 @@
     gap: var(--neoverse-overlay-item-gap);
     border: 0;
     border-radius: var(--neoverse-overlay-item-radius);
+    corner-shape: var(--neoverse-corner-shape);
     padding: var(--neoverse-overlay-item-padding-block) var(--neoverse-overlay-item-padding-inline);
     color: var(--neoverse-overlay-item-foreground);
     background: transparent;

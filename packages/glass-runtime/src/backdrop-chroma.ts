@@ -1,5 +1,5 @@
 import type { ClipRect } from './overflow-clip.js';
-import type { Basis2D, Radii } from './surface-geometry.js';
+import { type Basis2D, type ContourMask, maxContourMasks, type Radii } from './surface-geometry.js';
 
 export type ChromaSurface = {
   centerX: number;
@@ -10,6 +10,7 @@ export type ChromaSurface = {
   rotated: boolean;
   clipRect: ClipRect;
   radii: Radii;
+  continuous: boolean;
   pointer: [number, number, number];
   edgeWidth: number;
   opacity: number;
@@ -20,18 +21,6 @@ export type ChromaViewport = {
   top: number;
   width: number;
   height: number;
-};
-
-export type ChromaOccluder = {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-  radius: number;
-  centerX?: number;
-  centerY?: number;
-  basis?: Basis2D;
-  rotated?: boolean;
 };
 
 // The saturation blend targets an absolute channel spread, not a multiplier.
@@ -66,11 +55,48 @@ export function prepareChromaStrokes(context: CanvasRenderingContext2D): void {
   }
 }
 
+// Two symmetric cubics per quarter. The diagonal lies on x^3 + y^3 = 1;
+// the two fitted tangent lengths minimize radial error on the half arc.
+function continuousRect(
+  path: CanvasPath,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  [tr, br, bl, tl]: Radii,
+): void {
+  const right = x + width;
+  const bottom = y + height;
+  path.moveTo(x + tl, y);
+  for (let i = 0; i < 4; i++) {
+    const r = i === 0 ? tr : i === 1 ? br : i === 2 ? bl : tl;
+    const cx = i < 2 ? right : x;
+    const cy = i === 1 || i === 2 ? bottom : y;
+    // Inward vectors along the incoming and outgoing sides of this corner.
+    const ax = i === 0 ? -1 : i === 2 ? 1 : 0;
+    const ay = i === 1 ? -1 : i === 3 ? 1 : 0;
+    const bx = ay;
+    const by = -ax;
+    path.lineTo(cx + ax * r, cy + ay * r);
+    if (r === 0) continue;
+    const side = r * (1 - 0.260438);
+    const diagonal = r * (1 - 0.793701);
+    const tangent = r * 0.209298;
+    const mx = cx + (ax + bx) * diagonal;
+    const my = cy + (ay + by) * diagonal;
+    const dx = (ax - bx) * tangent;
+    const dy = (ay - by) * tangent;
+    path.bezierCurveTo(cx + ax * side, cy + ay * side, mx + dx, my + dy, mx, my);
+    path.bezierCurveTo(mx - dx, my - dy, cx + bx * side, cy + by * side, cx + bx * r, cy + by * r);
+  }
+  path.closePath();
+}
+
 export const paintBackdropChroma = (
   context: CanvasRenderingContext2D,
   style: ChromaSurface,
   viewport: ChromaViewport,
-  occluders: readonly ChromaOccluder[],
+  occluders: readonly ContourMask[],
   gain: number,
 ): void => {
   const opacity = Math.min(style.opacity * gain, 1) * maxChromaOpacity;
@@ -82,9 +108,13 @@ export const paintBackdropChroma = (
   const width = Math.max(style.width - inset * 2, 0);
   const height = Math.max(style.height - inset * 2, 0);
   if (width === 0 || height === 0) return;
-  const radii = [style.radii[3], style.radii[0], style.radii[1], style.radii[2]].map((radius) =>
-    Math.min(Math.max(radius - inset, 0), width / 2, height / 2),
-  );
+  const [tr, br, bl, tl] = style.radii;
+  const radii: Radii = [
+    Math.max(tr - inset, 0),
+    Math.max(br - inset, 0),
+    Math.max(bl - inset, 0),
+    Math.max(tl - inset, 0),
+  ];
   context.save();
   context.beginPath();
   context.rect(
@@ -94,42 +124,29 @@ export const paintBackdropChroma = (
     style.clipRect.height,
   );
   context.clip();
-  for (const occluder of occluders) {
+  const clips = style.clipRect.contours;
+  const count = Math.min(maxContourMasks, occluders.length + (clips?.length ?? 0));
+  for (let i = 0; i < count; i++) {
+    const occluder = occluders[i] ?? clips?.[i - occluders.length];
+    if (!occluder) break;
     context.beginPath();
-    context.rect(0, 0, viewport.width, viewport.height);
-    if (
-      occluder.rotated &&
-      occluder.basis &&
-      occluder.centerX !== undefined &&
-      occluder.centerY !== undefined
-    ) {
+    if (i < occluders.length) context.rect(0, 0, viewport.width, viewport.height);
+    let left = occluder.left - viewport.left;
+    let top = occluder.top - viewport.top;
+    const { width, height, radii, basis, centerX, centerY, rotated } = occluder;
+    if (rotated) {
       context.save();
-      context.translate(occluder.centerX - viewport.left, occluder.centerY - viewport.top);
-      context.transform(
-        occluder.basis[0],
-        occluder.basis[1],
-        occluder.basis[2],
-        occluder.basis[3],
-        0,
-        0,
-      );
-      context.roundRect(
-        -occluder.width / 2,
-        -occluder.height / 2,
-        occluder.width,
-        occluder.height,
-        occluder.radius,
-      );
-      context.restore();
-    } else {
-      context.roundRect(
-        occluder.left - viewport.left,
-        occluder.top - viewport.top,
-        occluder.width,
-        occluder.height,
-        occluder.radius,
-      );
+      context.translate(centerX - viewport.left, centerY - viewport.top);
+      context.transform(basis[0], basis[1], basis[2], basis[3], 0, 0);
+      left = -width / 2;
+      top = -height / 2;
     }
+    if (occluder.continuous) {
+      continuousRect(context, left, top, width, height, radii);
+    } else {
+      context.roundRect(left, top, width, height, [radii[3], radii[0], radii[1], radii[2]]);
+    }
+    if (rotated) context.restore();
     context.clip('evenodd');
   }
   let x: number;
@@ -146,7 +163,7 @@ export const paintBackdropChroma = (
   }
   const path = new Path2D();
   if (style.pointer[2] > 0) {
-    const [topLeft = 0, topRight = 0, bottomRight = 0, bottomLeft = 0] = radii;
+    const [topRight, bottomRight, bottomLeft, topLeft] = radii;
     const right = x + width;
     const bottom = y + height;
     const arrow = x + width / 2 + style.pointer[0];
@@ -164,8 +181,10 @@ export const paintBackdropChroma = (
     path.lineTo(x, y + topLeft);
     path.arcTo(x, y, x + topLeft, y, topLeft);
     path.closePath();
+  } else if (style.continuous) {
+    continuousRect(path, x, y, width, height, radii);
   } else {
-    path.roundRect(x, y, width, height, radii);
+    path.roundRect(x, y, width, height, [radii[3], radii[0], radii[1], radii[2]]);
   }
   // Only the saturation of this signal is used; its hue is never painted.
   context.lineWidth = lineWidth;

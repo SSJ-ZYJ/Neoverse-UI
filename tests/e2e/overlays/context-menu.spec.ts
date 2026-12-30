@@ -8,6 +8,7 @@ import {
   sampleOverlayMotion,
   test,
 } from '../../support/e2e';
+import { cornerSupport, expectCorners, setRound } from '../../support/material';
 
 type SubmenuLog = { count: number };
 function motionLog(page: Page): Promise<SubmenuLog | undefined> {
@@ -106,9 +107,17 @@ test.describe('context menu', () => {
       await expect(submenu).toBeVisible();
       await expect(panel).toHaveCSS('backdrop-filter', 'none');
       await expect(submenu).toHaveCSS('backdrop-filter', 'none');
+      const { round, shape } = await cornerSupport(page);
+      await setRound(scope, true);
+      await expectCorners(panel, round);
+      await expectCorners(submenu, round);
       await setMaterial('glass');
       await expect(panel).toHaveCSS('backdrop-filter', /blur\(18px\)/);
       await expect(submenu).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+      await expectCorners(submenu, round);
+      await setRound(scope, false);
+      await expectCorners(panel, shape);
+      await expectCorners(submenu, shape);
       await setMaterial('frosted');
       await expect(panel).toHaveCSS('backdrop-filter', /blur\(36px\)/);
       await expect(submenu).toHaveCSS('backdrop-filter', /blur\(36px\)/);

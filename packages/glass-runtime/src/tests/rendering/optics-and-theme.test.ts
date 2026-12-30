@@ -59,6 +59,7 @@ describe('Glass renderer optics and theme profiles', () => {
           rotated: false,
           clipRect: { left: 40, top: 40, right: 440, bottom: 168, width: 400, height: 128 },
           radii: [32, 32, 32, 32],
+          continuous: false,
           pointer: [0, 0, 0],
           edgeWidth: 4,
           opacity: 0.4,

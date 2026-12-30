@@ -260,6 +260,11 @@ export function resolveSurfaceGeometry(
   };
 }
 
+/** Read the painted shape, not a requested token or an ancestor's material */
+export function hasContinuousCorners(style: CSSStyleDeclaration): boolean {
+  return style.getPropertyValue('corner-shape') === 'superellipse(1.58496)';
+}
+
 export function getRadii(
   style: CSSStyleDeclaration,
   scaleX: number,
@@ -294,6 +299,65 @@ export function getRadii(
     right > 0 ? height / right : 1,
   );
   return [tr * factor, br * factor, bl * factor, tl * factor];
+}
+
+const identityBasis: Basis2D = [1, 0, 0, 1];
+
+/** Six foreground occluders plus room for intersecting overflow contours */
+export const maxContourMasks = 8;
+export type ContourMask = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  radii: Radii;
+  continuous: boolean;
+  centerX: number;
+  centerY: number;
+  basis: Basis2D;
+  invBasis: Basis2D;
+  rotated: boolean;
+};
+
+/** Share viewport geometry between foreground occlusion and overflow clipping */
+export function resolveContourMask(
+  entry: Element,
+  rect: DOMRect,
+  getStyle: StyleGetter,
+  matrixCache: Map<Element, Mat2>,
+): ContourMask {
+  const style = getStyle(entry);
+  const geometry =
+    'offsetWidth' in entry
+      ? resolveSurfaceGeometry(entry as HTMLElement, rect, getStyle, matrixCache)
+      : undefined;
+  const width = geometry?.width ?? rect.width;
+  const height = geometry?.height ?? rect.height;
+  const centerX = geometry?.centerX ?? rect.left + rect.width / 2;
+  const centerY = geometry?.centerY ?? rect.top + rect.height / 2;
+  const basis = geometry?.basis ?? identityBasis;
+  const rotated = geometry?.rotated ?? false;
+  let invBasis = identityBasis;
+  if (rotated) {
+    const [a, b, c, d] = basis;
+    const det = a * d - b * c;
+    if (Number.isFinite(det) && Math.abs(det) >= 1e-6) {
+      invBasis = [d / det, -c / det, -b / det, a / det];
+    }
+  }
+  return {
+    left: rotated ? centerX - width / 2 : rect.left,
+    top: rotated ? centerY - height / 2 : rect.top,
+    width,
+    height,
+    radii: getRadii(style, geometry?.scaleX ?? 1, geometry?.scaleY ?? 1, width, height),
+    continuous: hasContinuousCorners(style),
+    centerX,
+    centerY,
+    basis,
+    invBasis,
+    rotated,
+  };
 }
 
 const parseFilterBlur = (filter: string): number => {

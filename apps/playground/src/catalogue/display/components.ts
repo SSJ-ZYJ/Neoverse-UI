@@ -1,4 +1,10 @@
-import { UiBreadcrumb, UiPagination, UiStepFlow, UiTimeline } from '@neoverse-ui/vue';
+import {
+  type PaginationProps,
+  UiBreadcrumb,
+  UiPagination,
+  UiStepFlow,
+  UiTimeline,
+} from '@neoverse-ui/vue';
 import { defineComponent, h, type PropType, type VNode } from 'vue';
 import { type Locale, localize, localized, moduleCopy } from '../../content/playground-content';
 import {
@@ -7,6 +13,7 @@ import {
   switchControl as switchSpecimen,
 } from '../../features/specimens/lab-interactive-specimens';
 import { defineSpecimen } from '../../features/specimens/lab-specimen-config';
+import { radius } from '../../features/specimens/shared';
 
 const previewProps = { locale: { type: String as PropType<Locale>, required: true } } as const;
 
@@ -69,7 +76,10 @@ const paginationCopy = {
 };
 const totalPages = 18;
 
-export const pagination = defineSpecimen<{ unknownPageCount: boolean }, { page: number }>()({
+export const pagination = defineSpecimen<
+  Pick<PaginationProps, 'radius'> & { unknownPageCount: boolean },
+  { page: number }
+>()({
   initialProps: { unknownPageCount: false },
   initialState: () => ({ page: 4 }),
   controls: {
@@ -78,13 +88,15 @@ export const pagination = defineSpecimen<{ unknownPageCount: boolean }, { page: 
         kind: 'boolean',
         label: localized('Unknown page count', '总页数未知'),
       },
+      radius,
     },
   },
-  render: ({ locale, props, state, setState }) =>
+  render: ({ locale, props: { unknownPageCount, ...props }, state, setState }) =>
     h(UiPagination, {
+      ...props,
       page: state.page,
       'onUpdate:page': (value: number) => setState('page', value),
-      ...(props.unknownPageCount
+      ...(unknownPageCount
         ? { hasPrevious: state.page > 1, hasNext: state.page < totalPages }
         : { totalPages }),
       ariaLabel: localize(paginationCopy.name, locale),

@@ -24,6 +24,7 @@
     gap: calc(var(--neoverse-space-1) / 2);
     padding: calc(var(--neoverse-space-1) / 2);
     border-radius: var(--neoverse-code-block-language-tabs-radius);
+    corner-shape: var(--neoverse-corner-shape);
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -43,6 +44,7 @@
       var(--neoverse-code-block-tab-padding-inline);
     border: 0;
     border-radius: var(--neoverse-code-block-language-tab-radius);
+    corner-shape: inherit;
     color: var(--neoverse-code-block-tab-foreground);
     --neoverse-quiet-control-hover: var(--neoverse-code-block-tab-hover-background);
     background-color: var(--neoverse-quiet-control-feedback);
@@ -71,6 +73,7 @@
     inset-inline-start: 0;
     width: var(--neoverse-selection-width, 0);
     border-radius: var(--neoverse-code-block-language-tab-radius);
+    corner-shape: inherit;
     background: var(--neoverse-code-block-tab-active-background);
     transform: translateX(var(--neoverse-selection-offset, 0));
     opacity: 0;
@@ -131,6 +134,7 @@
     inset-block: auto 0;
     block-size: var(--neoverse-tabs-underline-marker-width);
     border-radius: var(--neoverse-radius-pill);
+    corner-shape: var(--neoverse-corner-capsule);
     background: var(--neoverse-tabs-underline-marker-color);
     forced-color-adjust: none;
   }

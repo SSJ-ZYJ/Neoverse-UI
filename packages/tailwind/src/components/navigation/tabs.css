@@ -6,6 +6,7 @@
     position: relative;
     display: inline-flex;
     max-width: 100%;
+    corner-shape: var(--neoverse-corner-shape);
   }
 
   .ui-tabs:where([data-variant='underline'], [data-variant='card'], .ui-tabs--stretch)
@@ -40,6 +41,7 @@
     max-width: 100%;
     gap: var(--neoverse-tabs-list-gap);
     border-radius: var(--neoverse-tabs-list-radius);
+    corner-shape: inherit;
     padding: var(--neoverse-tabs-list-padding);
   }
   :where(.ui-tabs[data-variant='underline'] > .ui-tabs__rail > .ui-tabs__list)
@@ -68,6 +70,23 @@
   .ui-tabs:where([data-variant='pill']) > .ui-tabs__rail {
     --neoverse-tabs-list-radius: var(--neoverse-radius-pill);
     --neoverse-tabs-tab-radius: var(--neoverse-radius-pill);
+    corner-shape: var(--neoverse-corner-capsule);
+  }
+  .ui-tabs__rail[data-ui-radius] {
+    --neoverse-tabs-list-radius: var(--ui-radius);
+    --neoverse-tabs-tab-radius: var(--ui-radius);
+    corner-shape: var(--ui-radius-shape);
+  }
+  .ui-tabs__rail[data-ui-radius]:not([data-ui-radius='pill']) {
+    --neoverse-tabs-tab-radius: max(
+      var(--neoverse-radius-none),
+      var(--ui-radius) -
+      var(--neoverse-tabs-list-boundary-width) -
+      var(--neoverse-tabs-list-padding)
+    );
+  }
+  .ui-tabs[data-variant='card'] > .ui-tabs__rail[data-ui-radius] {
+    --neoverse-tabs-list-boundary-width: var(--neoverse-border-width-none);
   }
   .ui-tabs__indicator {
     position: absolute;
@@ -77,6 +96,7 @@
     width: var(--neoverse-selection-width, var(--neoverse-space-0));
     border: var(--neoverse-border-width-thin) solid var(--neoverse-tabs-selected-border);
     border-radius: var(--neoverse-tabs-tab-radius);
+    corner-shape: inherit;
     background-origin: border-box;
     background-repeat: no-repeat;
     background-image: var(--neoverse-tabs-selected-background-image);
@@ -103,6 +123,7 @@
     block-size: var(--neoverse-tabs-underline-marker-width);
     border: 0;
     border-radius: var(--neoverse-radius-pill);
+    corner-shape: var(--neoverse-corner-capsule);
     forced-color-adjust: none;
   }
   :where(
@@ -147,6 +168,7 @@
     justify-content: center;
     border: var(--neoverse-border-width-thin) solid transparent;
     border-radius: var(--neoverse-tabs-tab-radius);
+    corner-shape: inherit;
     padding-inline: var(--neoverse-tabs-tab-padding);
     background-color: var(--neoverse-quiet-control-feedback);
     font-size: var(--neoverse-tabs-tab-font-size);
@@ -282,6 +304,7 @@
         min(var(--neoverse-control-touch-hit-area), var(--neoverse-tabs-list-padding))
       );
       border-radius: inherit;
+      corner-shape: inherit;
       content: '';
       pointer-events: auto;
     }

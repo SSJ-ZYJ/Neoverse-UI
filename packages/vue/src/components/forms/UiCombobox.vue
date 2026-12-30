@@ -269,7 +269,7 @@ onBeforeUnmount(() => {
     :style="attrs.style"
     :data-neoverse-material="attrs['data-neoverse-material']"
   >
-    <div ref="controlRef" class="ui-combobox__control">
+    <div ref="controlRef" class="ui-combobox__control" :data-ui-radius="props.radius">
       <InputEditor v-slot="{ events }">
         <input
           ref="inputRef"

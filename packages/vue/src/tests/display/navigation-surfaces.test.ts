@@ -332,17 +332,26 @@ describe('UiDock', () => {
   it('keeps foreground markers separate from the selection plate across hydration', async () => {
     const app = createSSRApp({
       render: () =>
-        h(UiDock, null, {
-          default: () => h(UiNavigationItem, { href: '/docs', label: 'Docs', active: true }),
-          trailing: () =>
-            h(UiSegmentedControl, {
-              ariaLabel: 'Language',
-              options: [{ value: 'en', label: 'EN' }],
-            }),
-        }),
+        h(
+          UiDock,
+          { radius: 'none', shape: 'pill' },
+          {
+            default: () => h(UiNavigationItem, { href: '/docs', label: 'Docs', active: true }),
+            trailing: () =>
+              h(UiSegmentedControl, {
+                ariaLabel: 'Language',
+                radius: 'pill',
+                shape: 'rounded',
+                options: [{ value: 'en', label: 'EN' }],
+              }),
+          },
+        ),
     });
     const host = document.createElement('div');
     host.innerHTML = await renderToString(app);
+    expect(host.querySelector('nav')?.getAttribute('data-shape')).toBe('rounded');
+    expect(host.querySelector('[role="radiogroup"]')?.getAttribute('data-shape')).toBe('pill');
+    expect(host.querySelector('[radius]')).toBeNull();
     const foreground = () =>
       Array.from(host.querySelectorAll('[data-neoverse-content-reveal]'), (node) => [
         node.textContent,
@@ -358,6 +367,10 @@ describe('UiDock', () => {
     try {
       await nextTick();
       expect(foreground()).toEqual(expected);
+      expect(host.querySelector('nav')?.getAttribute('data-ui-radius')).toBe('none');
+      expect(host.querySelector('[role="radiogroup"]')?.getAttribute('data-ui-radius')).toBe(
+        'pill',
+      );
     } finally {
       app.unmount();
     }

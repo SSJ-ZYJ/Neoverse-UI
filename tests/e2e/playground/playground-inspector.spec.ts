@@ -556,10 +556,10 @@ test.describe('playground', () => {
     const initialRadius = await button.evaluate(
       (element) => getComputedStyle(element).borderTopLeftRadius,
     );
-    await chooseOption(inspector, 'corner', 'Square');
+    await chooseOption(inspector, 'radius', 'Square');
     await expect(button).toHaveCSS('border-top-left-radius', '0px');
-    await chooseOption(inspector, 'corner', 'Pill');
-    await expect(button).not.toHaveCSS('border-top-left-radius', initialRadius);
+    await chooseOption(inspector, 'radius', 'Pill');
+    await expect(button).toHaveCSS('border-top-left-radius', '9999px');
     await expect(button).toHaveCSS('height', '44px');
     await chooseOption(inspector, 'surface', 'None');
     await expect(button).toHaveCSS('backdrop-filter', 'none');

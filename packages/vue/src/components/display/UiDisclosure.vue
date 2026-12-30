@@ -26,6 +26,7 @@ function handleToggle(event: Event): void {
   <details
     v-bind="forwardedAttrs"
     data-neoverse-size-motion
+    :data-ui-radius="props.radius"
     :open="props.open"
     :class="['ui-disclosure', attrs.class]"
     :style="attrs.style"

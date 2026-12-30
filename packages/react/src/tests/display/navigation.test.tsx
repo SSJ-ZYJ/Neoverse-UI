@@ -219,8 +219,15 @@ test('Dock foreground is addressable before and after hydration without fading t
   let root: Root | undefined;
   const dock = (
     <UiDock
+      radius="none"
+      shape="pill"
       trailing={
-        <UiSegmentedControl options={[{ value: 'en', label: 'EN' }]} ariaLabel="Language" />
+        <UiSegmentedControl
+          radius="pill"
+          shape="rounded"
+          options={[{ value: 'en', label: 'EN' }]}
+          ariaLabel="Language"
+        />
       }
     >
       <UiNavigationItem href="/docs" label="Docs" active />
@@ -228,6 +235,9 @@ test('Dock foreground is addressable before and after hydration without fading t
   );
   try {
     container.innerHTML = renderToString(dock);
+    expect(container.querySelector('nav')?.getAttribute('data-shape')).toBe('rounded');
+    expect(container.querySelector('[role="radiogroup"]')?.getAttribute('data-shape')).toBe('pill');
+    expect(container.querySelector('[radius]')).toBeNull();
     const foreground = () =>
       Array.from(container.querySelectorAll('[data-neoverse-content-reveal]'), (node) => [
         node.textContent,
@@ -243,6 +253,10 @@ test('Dock foreground is addressable before and after hydration without fading t
       root = hydrateRoot(container as unknown as Element, dock);
     });
     expect(foreground()).toEqual(expected);
+    expect(container.querySelector('nav')?.getAttribute('data-ui-radius')).toBe('none');
+    expect(container.querySelector('[role="radiogroup"]')?.getAttribute('data-ui-radius')).toBe(
+      'pill',
+    );
   } finally {
     await restore(root);
   }

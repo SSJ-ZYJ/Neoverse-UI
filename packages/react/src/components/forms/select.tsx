@@ -4,7 +4,7 @@ import {
   markPointerModality,
   stopOverlayTracking,
 } from '@neoverse-ui/overlay-runtime';
-import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { type ControlRadius, getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type ComponentPropsWithRef,
   type ReactNode,
@@ -44,6 +44,7 @@ export interface UiSelectProps
   name?: string;
   disabled?: boolean;
   readOnly?: boolean;
+  radius?: ControlRadius;
   validation?: FormControlValidation;
   onValueChange?: (value: FormControlValue) => void;
 }
@@ -55,6 +56,7 @@ export function UiSelect({
   name,
   disabled = false,
   readOnly = false,
+  radius,
   validation = 'none',
   onValueChange,
   className,
@@ -177,6 +179,7 @@ export function UiSelect({
   return (
     <details
       data-neoverse-material={materialMode}
+      data-ui-radius={radius}
       ref={detailsRef}
       className={mergeClassNames(
         'ui-select-shell',

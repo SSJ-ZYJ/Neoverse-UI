@@ -53,6 +53,7 @@ function select() {
     :class="leaving ? presenceVanishClassName : undefined"
     data-neoverse-size-motion
     :data-variant="props.variant"
+    :data-ui-radius="props.radius"
     :data-size="props.size"
     :data-selected="props.selected ? 'true' : undefined"
     :data-interactive="props.interactive ? '' : undefined"

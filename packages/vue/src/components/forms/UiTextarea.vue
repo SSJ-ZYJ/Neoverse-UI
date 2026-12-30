@@ -156,6 +156,7 @@ function onBlur(event: FocusEvent) {
 <template>
   <span
     class="ui-textarea-shell"
+    :data-ui-radius="props.radius"
     :class="attrs.class"
     :style="attrs.style"
     :data-caret="showsCaret ? 'overlay' : 'native'"

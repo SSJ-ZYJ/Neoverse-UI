@@ -2,7 +2,7 @@
   :root {
     --neoverse-pagination-gap: var(--neoverse-space-1);
     --neoverse-pagination-button-size: var(--neoverse-control-surface-control-height);
-    --neoverse-pagination-button-radius: var(--neoverse-control-compact-radius);
+    --neoverse-pagination-button-radius: var(--neoverse-radius-sm);
     --neoverse-pagination-button-font-size: var(--neoverse-font-size-sm);
     --neoverse-pagination-current-background-image: var(--neoverse-effect-choice-selected-field);
     --neoverse-pagination-current-background-color: var(--neoverse-effect-choice-selected-fill);

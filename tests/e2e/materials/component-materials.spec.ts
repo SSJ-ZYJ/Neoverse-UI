@@ -1,9 +1,24 @@
 import { measureContrast } from '../../support/contrast';
 import { canHover, colorPixels, expect, test, themes } from '../../support/e2e';
+import { cornerSupport, expectCorners } from '../../support/material';
 
 const materials = ['solid', 'frosted', 'glass'] as const;
 
 test.describe('component material integration', () => {
+  for (const [adapter, url] of [
+    ['Vue', '/frame?theme=dark&lang=en#data-display'],
+    ['React', '/react-fixture?theme=dark&lang=en'],
+  ] as const) {
+    test(`${adapter}: rounded and circular avatars retain distinct silhouettes`, async ({
+      page,
+    }) => {
+      await page.goto(url);
+      const { round, shape } = await cornerSupport(page);
+      await expectCorners(page.locator('[data-avatar-rounded]'), shape);
+      await expectCorners(page.locator('[data-avatar-sample]'), round, 1, true);
+    });
+  }
+
   test('dark Glass fields, selections, and reading surfaces stay translucent', async ({ page }) => {
     await page.goto('/react-fixture?theme=dark&material=glass&lang=en&contract-fixtures=1');
     for (const [selector, alpha] of [

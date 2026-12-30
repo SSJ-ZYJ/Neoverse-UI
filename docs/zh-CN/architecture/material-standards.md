@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/material-standards.md)
 
 <!-- Source: docs/architecture/material-standards.md -->
-<!-- Source-SHA256: 5c1110fd62a298085717d5e2a6095047ecfc042feaacc1c27799c18f7ebbe935 -->
+<!-- Source-SHA256: 47312773571d23644ae3c8a073efdb243440503225d3758657105a100f69c12b -->
 
 本文是[英文材质标准](../../architecture/material-standards.md)的中文摘要，覆盖消费项目最常用的材质、层级、嵌套与修复边界。具体光学数值、逐组件审计与历史验收记录以英文原文为准。
 
@@ -20,6 +20,31 @@ Status: adopted
 为 Combobox 和 MultiSelect 单独设置材质时，输入区和已打开的选项浮层同步切换。移除设置后，两者恢复继承父级材质。Dock 和 Sidebar 的共享选中底板跟随当前导航项最近的有效材质作用域。
 
 迁移时以 `Material` 替换 `MaterialMode`，以 `SurfaceRole` 替换 `MaterialSurfaceRole`；使用 `getSurfaceClass(selection, role)` 替代旧的预设映射。不要再用自动标记上的 `material-auto`、`material-solid-*` 或 `material-glass-*` 推断材质。
+
+## 连续曲率圆角
+
+圆弧圆角（Round）使用圆弧。连续曲率圆角（Continuous）使用原生 CSS `superellipse(1.58496)`，每个角的单位曲线近似为 `x³ + y³ = 1`。三次曲线让小控件的转弯分布在更多像素上，与直边相接处的曲率仍为零。同一半径下，连续曲线切掉的面积更小，因此默认半径提高一档，控件尺寸不变。内层半径仍按外半径减去边界和内缩量计算，最小为零。
+
+| 默认半径 | 圆弧回退 | 连续曲率 |
+| --- | --- | --- |
+| 紧凑控件、圆角头像 | 8px | 12px |
+| 表单控件、圆角控件组、菜单 | 12px | 16px |
+| 卡片、圆角 Dock | 16px | 24px |
+| 面板 | 24px | 32px |
+
+Vue 和 React 的按钮、操作项、导航控件、表单控件、卡片、表格、滚动区域、轮播、折叠面板、徽章、标签、头像和通知等均支持 `radius`。`ControlRadius` 可选 `none`、`xs`、`sm`、`md`、`lg`、`xl`、`2xl` 和 `pill`。`none` 为直角，`pill` 保留圆弧端点，`radius="sm"` 在两种轮廓下都是 8px。显式值优先于 `shape`，省略时恢复组件原有形状和默认半径。选中底板跟随外框，独立子控件和表单弹层不受影响。卡片式标签页保留底部接缝，下划线式标签页保留指示线。矩形 `UiSkeleton` 仍接受 CSS 长度。
+
+独立小控件默认使用圆弧圆角：复选框和树节点展开按钮使用 `xs`，图标按钮、分页键及其选中底板、表格翻页按钮、日历按键、组合框展开按钮和代码复制按钮使用 `sm`。控件组内的图标按钮仍跟随外框。显式设置的 `radius` 优先。
+
+设置 `--neoverse-corner-shape: var(--neoverse-corner-round)` 可在相同半径下对比子树的圆弧圆角。自定义胶囊时，`--neoverse-radius-pill` 与 `corner-shape: var(--neoverse-corner-capsule)` 配套使用。
+
+- 支持 `corner-shape: superellipse(1.58496)` 时，三种材质的卡片、有底板的表面、滚动区域、浮层面板、圆角控件组、导航栏、标签页、分段控件及其选中底板、文字按钮、输入框、圆角头像、轮播、表格和阅读底板默认使用连续曲率圆角。自定义矩形底板可复用 `rounded-card`、`rounded-panel`、`rounded-control-inner`、`rounded-control` 或 `rounded-control-compact`。`rounded-pill` 和 `rounded-full` 保留圆弧端点。圆形控件、工具提示指针和特殊标记保留各自轮廓。模态抽屉还要求支持曲线裁剪和样式查询，面板、阴影和遮罩开孔一起切换。
+- 浏览器不支持时保留圆弧圆角。启用可选的原生位移后端时，整份文档回退到圆弧圆角，包括其他材质的遮挡物。纯 CSS 边缘和浏览器顶层浮层跟随各自表面，无需运行时。
+- 标题和矩形骨架屏、章节图标底板、正文高亮也跟随作用域的圆角选择。多行骨架条保留胶囊端点。
+- 挂载到其他位置的对话框、抽屉、菜单、通知和表单浮层跟随调用处的 `--neoverse-corner-shape`，不复制触发按钮的轮廓。圆形按钮可以打开连续曲率面板。局部圆弧设置会同步到已打开的嵌套浮层，不影响相邻区域。
+- Tokens、Tailwind、浮层运行时和极光玻璃运行时应配套升级。WebGL 分别读取每个表面和遮罩的实际轮廓、缩放后半径，用解析法线投影估算边缘距离。连续曲率圆角按像素覆盖率衰减最终高光，避免外沿出现亮度突变和锯齿。色彩层和抽屉开孔用两段三次曲线近似每个角，不保证逐像素重合。每个表面最多使用八个轮廓遮罩，优先处理最多六个前景遮挡物，再处理相交的溢出裁剪。任意路径和自定义超椭圆指数不在支持范围内。
+
+在圆角页的“完美圆角”区域检查相同半径的两种轮廓及实际回退状态。光学验收应对照浏览器绘制结果，在深浅主题、混合材质遮挡和缩放变化下同时检查四角、直边、背景模糊和静止时的重绘。
 
 ## 三材质设计规范
 
@@ -177,7 +202,7 @@ Playground、Frame 路由与 React 测试页面共用一个框架无关的材质
 - Vue 与 React 的 `UiSurface` 默认 `glassNesting="local"`；`UiCard` 也保留自己的材质，不需要嵌套覆盖。
 - 只有确实借用父级极光玻璃平面的布局分组才设置 `glassNesting="inherit"`（Vue：`glass-nesting="inherit"`）。
 - 有意不使用材质的组件设置 `surface="none"`，不要依赖全局规则压平所有未标记的嵌套表面。
-- 导航项的持久选中底板属于组件自有平面，而不是临时的 Ghost 反馈；即使交互表面为 `surface="none"`，选中态仍采样背景，hover 与 press 仍只绘制局部洗色。
+- 导航项的选中底板由组件持续绘制，底色和渐变沿同一条外轮廓裁剪一次，避免圆角边缘重复裁剪。即使交互表面为 `surface="none"`，选中态仍采样背景，悬停与按下时只调整局部底色。
 
 ## 减少透明度与强制颜色
 

@@ -19,7 +19,7 @@ import {
 import { bothRails } from '../../runtime/scrollbars';
 import LabIcon from '../workspace/LabIcon.vue';
 import { defineSpecimen } from './lab-specimen-config';
-import { disabled } from './shared';
+import { disabled, radius } from './shared';
 
 const readonly = { kind: 'boolean', label: localized('Read-only', '只读') } as const;
 
@@ -304,7 +304,7 @@ const scrollAreaChanges = [
 
 /** The editable ScrollArea specimen */
 export const scrollArea = defineSpecimen<
-  Pick<ScrollAreaProps, 'orientation' | 'maxHeight' | 'ariaLabel'>
+  Pick<ScrollAreaProps, 'orientation' | 'maxHeight' | 'ariaLabel' | 'radius'>
 >()({
   initialProps: {
     orientation: 'vertical',
@@ -323,6 +323,7 @@ export const scrollArea = defineSpecimen<
         ],
       },
       maxHeight: { kind: 'text', label: localized('Max height', '最大高度') },
+      radius,
       ariaLabel: { kind: 'text', label: localized('Accessible label', '无障碍标签') },
     },
   },
@@ -453,7 +454,10 @@ export const dataTable = defineSpecimen<
 
 /** The editable DatePicker specimen */
 export const datePicker = defineSpecimen<
-  Pick<DatePickerProps, 'disabled' | 'readonly' | 'min' | 'max' | 'placeholder' | 'locale'>,
+  Pick<
+    DatePickerProps,
+    'disabled' | 'readonly' | 'min' | 'max' | 'placeholder' | 'locale' | 'radius'
+  >,
   { value: string | null }
 >()({
   initialProps: {
@@ -471,6 +475,7 @@ export const datePicker = defineSpecimen<
       readonly,
       min: { kind: 'text', label: localized('Minimum', '最早日期') },
       max: { kind: 'text', label: localized('Maximum', '最晚日期') },
+      radius,
       placeholder: { kind: 'text', label: localized('Placeholder', '占位文本') },
       locale: { kind: 'text', label: localized('Locale', '区域') },
     },

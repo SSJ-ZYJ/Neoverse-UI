@@ -1,7 +1,7 @@
 @layer neoverse.tokens {
   :root {
     --neoverse-code-block-copy-size: var(--neoverse-space-6);
-    --neoverse-code-block-copy-radius: var(--neoverse-radius-control-compact);
+    --neoverse-code-block-copy-radius: var(--neoverse-radius-sm);
     --neoverse-code-block-language-tabs-radius: var(--neoverse-radius-control-compact);
     --neoverse-code-block-language-tab-radius: max(
       0px,

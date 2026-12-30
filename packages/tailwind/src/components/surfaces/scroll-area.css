@@ -70,6 +70,9 @@
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* The Glass frame leaves overflow visible for its outer shadow. */
+    border-radius: inherit;
+    corner-shape: inherit;
   }
 
   .ui-scroll-area__header + .ui-scroll-area__port {
@@ -184,6 +187,7 @@
     overflow: clip;
     border-start-start-radius: inherit;
     border-start-end-radius: inherit;
+    corner-shape: inherit;
     padding-block: var(--neoverse-scroll-area-header-padding-block);
     padding-inline: var(--neoverse-scroll-area-header-padding-inline);
     border-block-end: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)

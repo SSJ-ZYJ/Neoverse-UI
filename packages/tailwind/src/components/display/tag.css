@@ -142,6 +142,7 @@
     align-self: stretch;
     min-inline-size: 0;
     border-radius: inherit;
+    corner-shape: inherit;
   }
 
   .ui-tag > .ui-tag__action:not(:last-child) {

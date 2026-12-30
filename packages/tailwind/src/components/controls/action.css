@@ -7,6 +7,7 @@
     justify-content: center;
     gap: var(--neoverse-action-gap);
     border-radius: var(--neoverse-radius-control-compact);
+    corner-shape: var(--neoverse-corner-shape);
     cursor: pointer;
     user-select: none;
     text-decoration: none;

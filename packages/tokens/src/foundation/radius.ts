@@ -15,3 +15,14 @@ export const radiusCssVariables = {
 } as const;
 
 export type RadiusToken = keyof typeof radiusCssVariables;
+
+/** Explicit control sizes stay constant across Continuous and Round renderers. */
+export type ControlRadius = 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'pill';
+
+/** Keep shape keywords separate from the length-only RadiusToken domain */
+export const cornerCssVariables = {
+  shape: '--neoverse-corner-shape',
+  round: '--neoverse-corner-round',
+  continuous: '--neoverse-corner-continuous',
+  capsule: '--neoverse-corner-capsule',
+} as const;

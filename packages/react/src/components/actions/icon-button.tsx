@@ -1,5 +1,9 @@
 import { markControlPointerFocus } from '@neoverse-ui/overlay-runtime';
-import { type ControlSurfacePreset, getSurfaceClass } from '@neoverse-ui/tokens';
+import {
+  type ControlRadius,
+  type ControlSurfacePreset,
+  getSurfaceClass,
+} from '@neoverse-ui/tokens';
 import type {
   ButtonHTMLAttributes,
   ComponentPropsWithRef,
@@ -26,6 +30,7 @@ const iconButtonStretchSizeClasses: Record<ActionSize, string> = {
 };
 
 interface UiIconButtonSharedProps {
+  radius?: ControlRadius;
   label: string;
   variant?: ButtonVariant;
   size?: ActionSize;
@@ -56,6 +61,7 @@ export type UiIconButtonProps =
 export function UiIconButton(props: UiIconButtonProps) {
   const {
     as = 'button',
+    radius,
     label,
     variant = 'primary',
     size = 'md',
@@ -133,6 +139,7 @@ export function UiIconButton(props: UiIconButtonProps) {
         data-loading={loading && !disabled ? '' : undefined}
         tabIndex={isDisabled ? -1 : anchorProps.tabIndex}
         data-surface={surface}
+        data-ui-radius={radius}
         className={classes}
         onClick={handleClick}
         onPointerDown={(event) => {
@@ -165,6 +172,7 @@ export function UiIconButton(props: UiIconButtonProps) {
       aria-busy={ariaBusy}
       data-loading={loading && !disabled ? '' : undefined}
       data-surface={surface}
+      data-ui-radius={radius}
       className={classes}
     >
       {content}

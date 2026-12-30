@@ -243,6 +243,7 @@ onBeforeUnmount(() => {
   <details
     ref="detailsRef"
     class="ui-select-shell"
+    :data-ui-radius="props.radius"
     :data-neoverse-material="attrs['data-neoverse-material']"
     :class="{
       'ui-select-shell--disabled': disabled,

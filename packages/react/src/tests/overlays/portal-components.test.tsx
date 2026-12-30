@@ -13,10 +13,14 @@ test('React tabs expose labels, tab selection and labelled panels on the server'
       ]}
       ariaLabel="Member sections"
       defaultValue="events"
+      variant="card"
+      radius="2xl"
     >
       {(value) => <p>{value}</p>}
     </UiTabs>,
   );
+  expect(html).toContain('class="ui-tabs__rail" data-ui-radius="2xl"');
+  expect(html).not.toContain(' radius=');
   expect(html).toContain('role="tablist"');
   expect(html).toContain('role="tabpanel"');
   expect(html).toContain('aria-selected="true"');
@@ -76,6 +80,7 @@ test('React avatar and pagination preserve readable accessible state', () => {
   const pagination = renderToStaticMarkup(
     <UiPagination
       page={3}
+      radius="none"
       totalPages={12}
       ariaLabel="Pages"
       previousLabel="Previous"
@@ -83,6 +88,8 @@ test('React avatar and pagination preserve readable accessible state', () => {
       onPageChange={() => undefined}
     />,
   );
+  expect(pagination).toMatch(/^<nav\b[^>]*data-ui-radius="none"/);
+  expect(pagination).not.toContain(' radius=');
   expect(pagination).toContain('aria-current="page"');
   expect(pagination).toContain('aria-label="Page 3"');
   expect(pagination).toContain('aria-label="Next"');

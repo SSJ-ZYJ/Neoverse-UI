@@ -69,6 +69,7 @@ watch(() => props.orientation, update, { flush: 'post' });
 <template>
   <UiSurface
     class="ui-scroll-area"
+    :radius="props.radius"
     surface="auto"
     :style="props.maxHeight ? { maxBlockSize: props.maxHeight } : undefined"
     :data-orientation="props.orientation"

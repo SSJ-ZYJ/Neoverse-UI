@@ -7,7 +7,7 @@ import {
   markPointerModality,
   showAnchoredOverlay,
 } from '@neoverse-ui/overlay-runtime';
-import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { type ControlRadius, getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type ComponentPropsWithRef,
   type KeyboardEvent,
@@ -45,6 +45,7 @@ export interface UiComboboxProps
   placeholder?: string;
   emptyLabel?: string;
   allowCustom?: boolean;
+  radius?: ControlRadius;
   validation?: FormControlValidation;
   ariaLabel?: string;
   toggleLabel?: string;
@@ -58,6 +59,7 @@ export function UiCombobox({
   placeholder = '',
   emptyLabel = 'No results',
   allowCustom = false,
+  radius,
   validation = 'none',
   ariaLabel,
   toggleLabel = 'Toggle options',
@@ -239,7 +241,7 @@ export function UiCombobox({
 
   return (
     <div className={mergeClassNames('ui-combobox', className)} data-neoverse-material={material}>
-      <div ref={controlRef} className="ui-combobox__control">
+      <div ref={controlRef} className="ui-combobox__control" data-ui-radius={radius}>
         <InputEditor>
           <input
             {...props}

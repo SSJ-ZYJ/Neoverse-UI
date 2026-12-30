@@ -19,6 +19,7 @@
       --neoverse-navigation-selection-radius,
       var(--neoverse-radius-control-compact)
     );
+    corner-shape: var(--neoverse-corner-shape);
     background-image: var(
       --neoverse-navigation-selection-image,
       var(--neoverse-navigation-item-active-background)

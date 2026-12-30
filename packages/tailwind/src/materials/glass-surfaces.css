@@ -333,7 +333,7 @@
         --neoverse-material-edge-refraction-width: var(
           --neoverse-material-glass-subtle-edge-refraction-width
         );
-        clip-path: inset(0 round var(--neoverse-radius-card));
+        clip-path: border-box;
       }
 
       .ui-surface-rim::before,
@@ -346,6 +346,7 @@
         z-index: 0;
         inset: 0;
         border-radius: inherit;
+        corner-shape: inherit;
         display: var(--neoverse-material-edge-display, block);
         background-color: transparent;
         content: '';
@@ -372,6 +373,7 @@
         z-index: -1;
         display: block;
         border-radius: inherit;
+        corner-shape: inherit;
         pointer-events: none;
         box-shadow: var(--neoverse-material-outer-shadow, none);
         transition: box-shadow var(--neoverse-motion-duration-standard)

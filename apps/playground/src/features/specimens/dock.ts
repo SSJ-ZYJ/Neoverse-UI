@@ -12,6 +12,7 @@ import LabIcon from '../workspace/LabIcon.vue';
 import { defineSpecimen } from './lab-specimen-config';
 import {
   glassOptions,
+  radius,
   shapeLabel,
   shapeOptions,
   surfaceLabel,
@@ -76,6 +77,7 @@ export const dock = defineSpecimen<DockProps, { destination: Destination }>()({
       },
       compact: { kind: 'boolean', label: copy.states.compact.label },
       shape: { kind: 'select', label: shapeLabel, options: shapeOptions },
+      radius,
       scale: {
         kind: 'select',
         label: localized('Scale', '缩放档位'),

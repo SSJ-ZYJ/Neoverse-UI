@@ -105,9 +105,16 @@ export const foundationsModuleCopy = {
   radius: {
     label: localized('Radius', '圆角'),
     description: localized(
-      'Base radius tokens and semantic role aliases.',
-      '基础圆角刻度与语义角色别名。',
+      'Compare corner shapes, base sizes and semantic roles.',
+      '对比圆角轮廓、基础刻度和语义角色。',
     ),
+    corners: {
+      label: localized('Continuous corners', '完美圆角'),
+      description: localized(
+        'Compare circular arcs on the left with continuous curves on the right at the same radius.',
+        '相同半径下，左侧为普通圆弧，右侧为连续曲率圆角。下方标注实际生效的轮廓。',
+      ),
+    },
     primitive: {
       label: localized('Base radius scale', '基础圆角刻度'),
       description: localized(

@@ -1,4 +1,18 @@
 @layer components {
+  .ui-disclosure[data-ui-radius] {
+    border-radius: var(--ui-radius);
+    corner-shape: var(--ui-radius-shape);
+  }
+
+  .ui-disclosure[data-ui-radius] > .ui-disclosure__summary {
+    border-radius: max(
+      var(--neoverse-radius-none),
+      var(--ui-radius) -
+      var(--neoverse-disclosure-padding)
+    );
+    corner-shape: var(--ui-radius-shape);
+  }
+
   :where(.ui-disclosure, .neoverse-prose details) {
     --neoverse-disclosure-state-shadow: var(--neoverse-disclosure-shadow);
     --neoverse-disclosure-rendered-shadow: var(--neoverse-disclosure-state-shadow);
@@ -20,6 +34,7 @@
     );
     border: 0;
     border-radius: var(--neoverse-disclosure-radius);
+    corner-shape: var(--neoverse-corner-shape);
     padding: var(--neoverse-disclosure-padding);
     background-color: var(--neoverse-disclosure-fill);
     background-image: var(--neoverse-disclosure-background);
@@ -61,6 +76,8 @@
     align-items: center;
     gap: var(--neoverse-disclosure-summary-gap);
     border-radius: var(--neoverse-disclosure-summary-radius);
+    /* The native summary is slotted; it may not inherit the details contour. */
+    corner-shape: var(--neoverse-corner-shape);
     padding: var(--neoverse-disclosure-summary-padding-block)
       var(--neoverse-disclosure-summary-padding-inline);
     color: var(--neoverse-disclosure-foreground);

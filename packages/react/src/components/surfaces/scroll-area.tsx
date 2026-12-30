@@ -1,4 +1,5 @@
 // biome-ignore-all lint/a11y/noNoninteractiveTabindex: Scroll viewports must be keyboard focusable and labeled.
+import type { ControlRadius } from '@neoverse-ui/tokens';
 import {
   type CSSProperties,
   type ReactNode,
@@ -16,6 +17,7 @@ import { UiSurface } from './surface.js';
 export type ScrollAreaOrientation = 'vertical' | 'horizontal' | 'both';
 
 export interface UiScrollAreaProps {
+  radius?: ControlRadius;
   orientation?: ScrollAreaOrientation;
   maxHeight?: string;
   /** Override the visible header or generic fallback as the scroll region's accessible name. */
@@ -28,6 +30,7 @@ export interface UiScrollAreaProps {
 }
 
 export function UiScrollArea({
+  radius,
   orientation = 'vertical',
   maxHeight,
   ariaLabel,
@@ -78,6 +81,7 @@ export function UiScrollArea({
 
   return (
     <UiSurface
+      radius={radius}
       className={mergeClassNames('ui-scroll-area', className)}
       surface="auto"
       style={maxHeight ? { maxBlockSize: maxHeight, ...style } : style}

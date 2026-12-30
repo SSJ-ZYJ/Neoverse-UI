@@ -35,6 +35,7 @@
     gap: var(--neoverse-context-menu-item-gap);
     border: 0;
     border-radius: var(--neoverse-overlay-item-radius);
+    corner-shape: var(--neoverse-corner-shape);
     padding: var(--neoverse-overlay-item-padding-block) var(--neoverse-overlay-item-padding-inline);
     color: var(--neoverse-context-menu-item-foreground);
     background: transparent;

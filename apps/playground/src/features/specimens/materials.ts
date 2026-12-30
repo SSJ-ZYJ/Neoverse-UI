@@ -4,7 +4,7 @@ import { lazyComponent, withPreload } from '../../app/lazy-component';
 import { type LocalizedText, localize, localized } from '../../content/playground-content';
 import { comparisonMaterials, materialNames } from '../../runtime/preference-segments';
 import { defineSpecimen } from './lab-specimen-config';
-import { surfaceLabel, surfaceOptions } from './shared';
+import { radius, surfaceLabel, surfaceOptions } from './shared';
 
 const ReferenceCardContent = lazyComponent(
   () => import('../../catalogue/materials/ReferenceCardContent.vue'),
@@ -49,7 +49,10 @@ export const card = withPreload(
     initialProps: { as: 'article', surface: 'auto' },
     initialState: () => ({}),
     controls: {
-      props: { surface: { kind: 'select', label: surfaceLabel, options: surfaceOptions } },
+      props: {
+        surface: { kind: 'select', label: surfaceLabel, options: surfaceOptions },
+        radius,
+      },
     },
     render: ({ props, locale }) =>
       h(
@@ -92,6 +95,7 @@ export const surface = defineSpecimen<SurfaceProps>()({
   controls: {
     props: {
       surface: { kind: 'select', label: surfaceLabel, options: surfaceOptions },
+      radius,
     },
   },
   note: localized(
@@ -104,17 +108,9 @@ export const surface = defineSpecimen<SurfaceProps>()({
       preset !== undefined && preset in glassTierDescriptions
         ? glassTierDescriptions[preset as keyof typeof glassTierDescriptions]
         : surfaceCopy.body;
-    return h(
-      UiSurface,
-      { ...props, class: 'grid w-full max-w-container-sm gap-2 rounded-card p-5' },
-      () => [
-        h(
-          'p',
-          { class: 'text-label font-label text-primary' },
-          localize(surfaceCopy.title, locale),
-        ),
-        h('p', { class: 'text-body-sm text-secondary' }, localize(body, locale)),
-      ],
-    );
+    return h(UiSurface, { ...props, class: 'grid w-full max-w-container-sm gap-2 p-5' }, () => [
+      h('p', { class: 'text-label font-label text-primary' }, localize(surfaceCopy.title, locale)),
+      h('p', { class: 'text-body-sm text-secondary' }, localize(body, locale)),
+    ]);
   },
 });

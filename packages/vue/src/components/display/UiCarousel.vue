@@ -263,7 +263,7 @@ onBeforeUnmount(() => {
     @focusin="focused = true"
     @focusout="focused = false"
   >
-    <div :class="['ui-carousel__frame', frameSurfaceClass]">
+    <div :class="['ui-carousel__frame', frameSurfaceClass]" :data-ui-radius="props.radius">
       <!-- biome-ignore lint/a11y/noStaticElementInteractions: Scroll-snap carousel viewport handles arrow, Home, and End navigation. -->
       <div
         ref="viewportRef"

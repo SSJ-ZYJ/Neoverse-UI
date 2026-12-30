@@ -1,5 +1,6 @@
 import { markPointerModality } from '@neoverse-ui/overlay-runtime';
 import {
+  type ControlRadius,
   type FileUploadRejectionFormatter,
   type FileUploadRejectionReason,
   type FileUploadStatus,
@@ -61,6 +62,7 @@ export interface UiFileUploadProps
   retryLabel?: string;
   ariaLabel?: string;
   name?: string;
+  radius?: ControlRadius;
   validation?: FormControlValidation;
   disabled?: boolean;
   readOnly?: boolean;
@@ -117,6 +119,7 @@ export function UiFileUpload({
   retryLabel = 'Retry',
   ariaLabel,
   name,
+  radius,
   validation = 'none',
   disabled = false,
   readOnly = false,
@@ -247,6 +250,7 @@ export function UiFileUpload({
       <button
         type="button"
         className="ui-file-upload__dropzone"
+        data-ui-radius={radius}
         disabled={disabled}
         aria-label={ariaLabel ?? label}
         aria-disabled={blocked ? true : undefined}

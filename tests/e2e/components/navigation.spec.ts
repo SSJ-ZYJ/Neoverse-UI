@@ -318,8 +318,11 @@ test.describe('navigation', () => {
 
     await expect(marker).toHaveCSS('outline-style', 'none');
     await expect(panel).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    const radius = await panel.evaluate((node) =>
+      getComputedStyle(node).getPropertyValue('--neoverse-radius-card').trim(),
+    );
     for (const surface of [marker, panel]) {
-      await expect(surface).toHaveCSS('border-top-left-radius', '16px');
+      await expect(surface).toHaveCSS('border-top-left-radius', radius);
       await expect(surface).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
       await expect(surface).toHaveCSS('box-shadow', 'none');
     }
@@ -359,6 +362,7 @@ test.describe('navigation', () => {
       const currentSelector = '#controls [data-contract-state="default"] a[aria-current="page"]';
       const current = page.locator(currentSelector);
       await current.scrollIntoViewIfNeeded();
+      await expect(current).toHaveCSS('background-clip', 'border-box');
       const rest = await current.evaluate((node) => getComputedStyle(node).backgroundImage);
       const restBg = await current.evaluate((node) => getComputedStyle(node).backgroundColor);
       const expectReadableSelection = async () => {
@@ -392,6 +396,7 @@ test.describe('navigation', () => {
         if (theme === 'dark') await expect(current).toHaveCSS('background-image', rest);
         else await expect(current).not.toHaveCSS('background-image', hover);
         await expect(current).toHaveCSS('box-shadow', shadow);
+        await expect(current).toHaveCSS('background-clip', 'border-box');
         expect(await current.boundingBox()).toEqual(bounds);
         await expect(current).toHaveAttribute('aria-current', 'page');
         await expect(current).not.toHaveCSS('background-color', hoverBg);

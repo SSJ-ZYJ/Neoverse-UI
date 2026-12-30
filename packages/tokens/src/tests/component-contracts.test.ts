@@ -136,9 +136,6 @@ test('derives each nested radius from its owner contour and inset', async () => 
     '--neoverse-select-option-radius: var(--neoverse-overlay-item-radius);',
   );
   expect(codeBlockCss).toContain('--neoverse-code-block-language-tab-radius: max(');
-  expect(codeBlockCss).toContain(
-    '--neoverse-code-block-copy-radius: var(--neoverse-radius-control-compact);',
-  );
 });
 
 test('keeps grouped controls on a compact, shared geometry contract', async () => {

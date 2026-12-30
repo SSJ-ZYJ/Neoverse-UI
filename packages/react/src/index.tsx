@@ -1,5 +1,6 @@
 export { scrollbarCriticalCss } from '@neoverse-ui/overlay-runtime';
 export {
+  type ControlRadius,
   type ControlSurfacePreset,
   type DetailListAlign,
   type DetailListVariant,

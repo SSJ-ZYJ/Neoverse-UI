@@ -1,4 +1,4 @@
-import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { type ControlRadius, getSurfaceClass } from '@neoverse-ui/tokens';
 import type { ComponentPropsWithRef } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import { InputEditor } from '../motion/input-editor.js';
@@ -9,6 +9,7 @@ import {
 } from './form-control.js';
 
 export interface UiInputProps extends ComponentPropsWithRef<'input'>, FormControlMaterialScope {
+  radius?: ControlRadius;
   validation?: FormControlValidation;
   incrementLabel?: string;
   decrementLabel?: string;
@@ -37,6 +38,7 @@ function stepNumberInput(input: HTMLInputElement | null, direction: number) {
 }
 
 export function UiInput({
+  radius,
   validation = 'none',
   incrementLabel = 'Increase value',
   decrementLabel = 'Decrease value',
@@ -66,7 +68,7 @@ export function UiInput({
   );
   if (props.type === 'number') {
     return (
-      <span className="ui-input-number" data-neoverse-material={material}>
+      <span className="ui-input-number" data-ui-radius={radius} data-neoverse-material={material}>
         <InputEditor>{control}</InputEditor>
         <span className="ui-input-number__steps">
           {[1, -1].map((direction) => (
@@ -97,7 +99,11 @@ export function UiInput({
     );
   }
   return (
-    <InputEditor className="ui-input-shell" data-neoverse-material={material}>
+    <InputEditor
+      className="ui-input-shell"
+      data-ui-radius={radius}
+      data-neoverse-material={material}
+    >
       {control}
     </InputEditor>
   );

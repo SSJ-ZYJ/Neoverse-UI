@@ -288,7 +288,7 @@ test.describe('navigation', () => {
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto('/?theme=light&lang=en&fps=0#controls-surface', {
+      await page.goto('/playground?theme=light&lang=en&fps=0#controls-surface', {
         waitUntil: 'domcontentloaded',
       });
       const surface = page.locator('#controls-surface .ui-control-surface');
@@ -374,27 +374,27 @@ test.describe('navigation', () => {
       await page.goto('/?lang=en&material=glass#dock-component');
       const dock = page.locator('#dock-component[data-design-lab-region="specimen"] nav');
       const inspector = await showInspector(page, hasTouch);
-      await expect(dock.locator('.ui-control-surface__indicator')).toHaveAttribute(
-        'data-ready',
-        'true',
-      );
+      const indicator = dock.locator('.ui-control-surface__indicator');
+      await expect(indicator).toHaveAttribute('data-ready', 'true');
       await expect(dock).toHaveCSS('flex-direction', 'row');
-      for (const [label, shape] of [
-        ['Rounded', 'rounded'],
-        ['Pill', 'pill'],
-      ] as const) {
+      for (const shape of ['rounded', 'pill'] as const) {
+        const label = shape === 'rounded' ? 'Rounded' : 'Pill';
         await chooseOption(inspector, 'shape', label);
         await expect(dock).toHaveAttribute('data-shape', shape);
-        const observed = await dock.evaluate((shell) =>
-          [shell, ...shell.querySelectorAll('.ui-navigation-item, .ui-dock__selection')].map(
-            (element) => {
-              const style = getComputedStyle(element);
-              const radius = Number.parseFloat(style.borderTopLeftRadius);
-              const halfShortSide = Math.min(parseFloat(style.width), parseFloat(style.height)) / 2;
-              return radius >= halfShortSide ? 'pill' : radius > 0 ? 'rounded' : 'square';
-            },
-          ),
-        );
+        const observed = await dock.evaluate((shell) => {
+          const parts = shell.querySelectorAll('.ui-navigation-item, .ui-navigation-selection');
+          return [shell, ...parts].map((node) => {
+            const style = getComputedStyle(node);
+            const r = parseFloat(style.borderTopLeftRadius);
+            const pill = parseFloat(style.getPropertyValue('--neoverse-radius-pill'));
+            const curve = style.getPropertyValue('corner-shape');
+            const contour = 'superellipse(1.58496)';
+            const continuous = curve === contour;
+            if (r === pill) return continuous ? 'distorted' : 'pill';
+            if (CSS.supports('corner-shape', contour) !== continuous) return 'mismatch';
+            return r > 0 ? 'rounded' : 'square';
+          });
+        });
         expect(new Set(observed)).toEqual(new Set([shape]));
       }
       if (hasTouch) await page.keyboard.press('Escape');

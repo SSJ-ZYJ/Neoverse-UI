@@ -2,11 +2,11 @@ import { type TimePickerProps, UiTimePicker } from '@neoverse-ui/vue';
 import { h } from 'vue';
 import { localize, localized } from '../../content/playground-content';
 import { defineSpecimen } from './lab-specimen-config';
-import { disabled } from './shared';
+import { disabled, radius } from './shared';
 
 /** Editable wall time with a separate draft while the wheels are open. */
 export const timePicker = defineSpecimen<
-  Pick<TimePickerProps, 'disabled' | 'readonly' | 'placeholder'>,
+  Pick<TimePickerProps, 'disabled' | 'readonly' | 'placeholder' | 'radius'>,
   { value: string }
 >()({
   initialProps: { disabled: false, readonly: false, placeholder: 'HH:mm' },
@@ -15,6 +15,7 @@ export const timePicker = defineSpecimen<
     props: {
       disabled,
       readonly: { kind: 'boolean', label: localized('Read-only', '只读') },
+      radius,
       placeholder: { kind: 'text', label: localized('Placeholder', '占位文本') },
     },
   },

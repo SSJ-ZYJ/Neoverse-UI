@@ -139,6 +139,10 @@ describe('Glass renderer occluders', () => {
     );
 
     expect(occluders).toMatchObject([{ left: 120, top: 160, width: 160, height: 50 }]);
+    // The other four sample points cannot be covered in this declared scene.
+    expect(
+      hitTest.mock.calls.every(([x, y]) => x <= rect.right && y >= rect.top && y <= rect.bottom),
+    ).toBe(true);
     hitTest.mockClear();
     setRect(breakout, { left: 820, top: 160, width: 160, height: 50 });
     const disjoint = collectOccluders(
@@ -472,6 +476,42 @@ describe('Glass renderer occluders', () => {
     expect(occluders).toHaveLength(0);
   });
 
+  it.each(['superellipse(1.58496)', 'round', ''])(
+    'preserves the painted %s contour and square corners of a scaled non-Glass mask',
+    (shape) => {
+      const surface = document.createElement('div');
+      const panel = document.createElement('aside');
+      panel.dataset.neoverseMaterial = 'solid';
+      panel.dataset.neoverseGlassOccluder = 'topmost';
+      panel.style.cssText = 'border-radius: 12px 24px 0 0; scale: 1.5';
+      document.body.append(surface, panel);
+      setRect(surface, { left: 20, top: 20, width: 200, height: 80 });
+      setRect(panel, { left: 150, top: 10, width: 120, height: 60 });
+      const style = window.getComputedStyle(panel);
+      const property = style.getPropertyValue.bind(style);
+      vi.spyOn(style, 'getPropertyValue').mockImplementation((name) =>
+        name === 'corner-shape' ? shape : property(name),
+      );
+      const masks = collectOccluders(
+        surface,
+        surface.getBoundingClientRect(),
+        document,
+        window,
+        [{ element: panel, rect: panel.getBoundingClientRect() }],
+        false,
+        {
+          getStyle: (node) => (node === panel ? style : window.getComputedStyle(node)),
+          hitTest: () => [surface],
+        },
+      );
+      expect(masks[0]).toMatchObject({
+        continuous: shape === 'superellipse(1.58496)',
+        radii: [36, 0, 0, 18],
+        radius: 30,
+      });
+    },
+  );
+
   it('clamps pill border radii on circular occluders to half the short side', () => {
     const surface = document.createElement('div');
     const badge = document.createElement('button');
@@ -494,6 +534,8 @@ describe('Glass renderer occluders', () => {
 
     expect(occluders).toHaveLength(1);
     expect(occluders[0]?.radius).toBe(12);
+    for (const radius of occluders[0]?.radii ?? []) expect(radius).toBeCloseTo(12);
+    expect(occluders[0]?.continuous).toBe(false);
   });
 
   it('masks a lower Glass edge under a pointer-events: none Glass overlay stacked above it', () => {

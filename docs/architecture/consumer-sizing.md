@@ -58,7 +58,7 @@ Dock 尾部的嵌入式语言切换保持 0.2.0 的独立几何：外层高 30px
 
 ## 圆角几何
 
-嵌套可见表面使用几何同心半径：内半径等于外半径减去可见边界与实际内缩。默认 12px 控制外壳带 1px 边界和 4px 内缩，内层为 7px；无边框的菜单和 Disclosure 使用 12px 外半径和 4px 内缩，内层为 8px。ControlSurface 的横向与纵向内缩统一为 4px，圆角矩形 Dock 默认使用 16px 外半径。`stacked` 布局的 5px 内缩和 1px 边界对应 10px 内半径。独立紧凑控件没有需要追随的外轮廓，统一使用 8px 的 `--neoverse-radius-control-compact`。
+嵌套可见表面使用几何同心半径：内半径等于外半径减去可见边界与实际内缩，最小为零。连续曲率圆角下，ControlSurface 的 16px 外半径减去 1px 边界和 4px 内缩后，内半径为 11px。无边框的菜单和 Disclosure 只减去 4px 内缩，内半径为 12px。圆角矩形 Dock 在 `stacked` 布局下从 24px 外半径减去 5px 内缩和 1px 边界，内半径为 18px。独立紧凑控件使用 `--neoverse-radius-control-compact`。默认值、回退与 `radius` 选项见[连续曲率圆角](../zh-CN/architecture/material-standards.md#连续曲率圆角)。
 
 根字号为 16px 时，Disclosure 的单行摘要高 32px，收起后整体高 40px。独立摘要使用 14px 标签字号，正文中的摘要使用 16px 标签字号。长摘要可换行，展开内容的首尾不叠加正文段落的外边距。
 

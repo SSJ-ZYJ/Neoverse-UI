@@ -23,6 +23,34 @@ const styleFor = (overrides: Record<string, string>): CSSStyleDeclaration =>
 describe('Glass clipping and transition lifecycle', () => {
   registerGlassRendererSuiteHooks();
 
+  it('clips a scrolling rim only where it can enter a rounded ancestor corner', () => {
+    const outer = document.createElement('section');
+    const glass = document.createElement('article');
+    outer.style.cssText = 'overflow: hidden; border-radius: 20px 20px 0 0';
+    outer.append(glass);
+    document.body.append(outer);
+    setRect(outer, { left: 10, top: 20, width: 140, height: 80 });
+    const cache = new Map();
+    const top = clipSurfaceRect(
+      glass,
+      { left: 5, top: 12, right: 80, bottom: 72 },
+      0,
+      window,
+      cache,
+    );
+    expect(top.contours).toMatchObject([{ left: 10, top: 20, radii: [20, 0, 0, 20] }]);
+    const bottom = clipSurfaceRect(
+      glass,
+      { left: 5, top: 65, right: 80, bottom: 120 },
+      0,
+      window,
+      cache,
+    );
+    expect(bottom.bottom).toBe(100);
+    expect(bottom.contours).toBeUndefined();
+    expect(outer.getBoundingClientRect).toHaveBeenCalledTimes(1);
+  });
+
   it('intersects non-fixed WebGL clips with an ancestor inset clip-path', () => {
     const wrapper = document.createElement('div');
     wrapper.style.clipPath = 'inset(10px 20px 30px 40px)';

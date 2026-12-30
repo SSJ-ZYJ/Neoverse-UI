@@ -1,4 +1,5 @@
 import { createNativeGlassRenderer, supportsNativeRefraction } from '../native.js';
+import { maxContourMasks } from '../surface-geometry.js';
 import type { GlassRenderer, GlassRendererOptions, GlassSuspendOptions } from '../types.js';
 import { GlassFrameScheduler } from './frame-scheduler.js';
 import {
@@ -7,7 +8,6 @@ import {
   isDecorativeMotionMutation,
   isRelevantScrollTarget,
 } from './mutation-filter.js';
-import { maxOccluders } from './occlusion.js';
 import { OcclusionCache } from './occlusion-cache.js';
 import { SceneColorCache } from './scene-colors.js';
 import { glassSelector } from './style-resolution.js';
@@ -65,9 +65,9 @@ class GlassRendererImpl implements GlassRenderer {
   private paintedEdges = false;
   private contextLost = false;
   private isRendering = false;
-  private readonly occluderRects = new Float32Array(maxOccluders * 4);
-  private readonly occluderBases = new Float32Array(maxOccluders * 4);
-  private readonly occluderRadii = new Float32Array(maxOccluders);
+  private readonly occluderRects = new Float32Array(maxContourMasks * 4);
+  private readonly occluderBases = new Float32Array(maxContourMasks * 4);
+  private readonly occluderRadii = new Float32Array(maxContourMasks * 4);
   private readonly occlusionCache = new OcclusionCache();
   private readonly sceneColorCache = new SceneColorCache();
   private readonly tracker = new GlassSurfaceTracker();

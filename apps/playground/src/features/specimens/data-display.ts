@@ -1,5 +1,6 @@
 import {
   type AvatarProps,
+  type DisclosureProps,
   type StatCardProps,
   type TableProps,
   type TabsProps,
@@ -22,7 +23,7 @@ import {
 } from '../../content/playground-content';
 import LabIcon from '../workspace/LabIcon.vue';
 import { defineSpecimen } from './lab-specimen-config';
-import { shapeLabel, sizeLabel, sizeOptions, surfaceLabel, surfaceOptions } from './shared';
+import { radius, shapeLabel, sizeLabel, sizeOptions, surfaceLabel, surfaceOptions } from './shared';
 
 const tabsLabel = localized('Member sections', '成员页面分区');
 const tabOptions = [
@@ -54,7 +55,7 @@ const memberPanels = {
 
 /** The editable Tabs specimen */
 export const tabs = defineSpecimen<
-  Pick<TabsProps, 'variant' | 'stretch'>,
+  Pick<TabsProps, 'variant' | 'radius' | 'stretch'>,
   { modelValue: TabValue }
 >()({
   initialProps: { variant: 'standard', stretch: false },
@@ -66,6 +67,7 @@ export const tabs = defineSpecimen<
         label: localized('Appearance', '外观'),
         options: tabsVariantOptions,
       },
+      radius,
       stretch: { kind: 'boolean', label: localized('Fill row', '铺满整行') },
     },
     state: {
@@ -80,8 +82,7 @@ export const tabs = defineSpecimen<
     h(
       UiTabs,
       {
-        variant: props.variant ?? 'standard',
-        stretch: props.stretch ?? false,
+        ...props,
         modelValue: state.modelValue,
         'onUpdate:modelValue': (value: string) => {
           const option = enabledTabs.find((entry) => entry.value === value);
@@ -131,6 +132,7 @@ export const avatar = defineSpecimen<AvatarProps>()({
     props: {
       size: { kind: 'select', label: sizeLabel, options: sizeOptions },
       shape: { kind: 'select', label: shapeLabel, options: avatarShapeOptions },
+      radius,
       src: { kind: 'text', label: localized('Image URL', '图片地址') },
       placeholder: {
         kind: 'select',
@@ -177,6 +179,7 @@ export const table = defineSpecimen<TableProps, { paused: string[] }>()({
       striped: { kind: 'boolean', label: localized('Striped', '斑马纹') },
       hoverable: { kind: 'boolean', label: localized('Hoverable', '悬停高亮') },
       stacked: { kind: 'boolean', label: localized('Stack narrow rows', '窄表格逐行堆叠') },
+      radius,
       glassNesting: {
         kind: 'select',
         label: localized('Backdrop and shadow', '背景采样与阴影'),
@@ -250,16 +253,18 @@ const disclosureCopy = {
 };
 
 /** The editable Disclosure specimen */
-export const disclosure = defineSpecimen<Record<never, never>, { open: boolean }>()({
+export const disclosure = defineSpecimen<Pick<DisclosureProps, 'radius'>, { open: boolean }>()({
   initialProps: {},
   initialState: () => ({ open: false }),
   controls: {
+    props: { radius },
     state: { open: { kind: 'boolean', label: localized('Expanded', '已展开') } },
   },
-  render: ({ state, setState, locale }) =>
+  render: ({ props, state, setState, locale }) =>
     h(
       UiDisclosure,
       {
+        ...props,
         summary: localize(disclosureCopy.summary, locale),
         open: state.open,
         class: 'w-full max-w-container-sm',

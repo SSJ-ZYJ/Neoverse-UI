@@ -1,16 +1,12 @@
 const materialAttribute = 'data-neoverse-material';
 const scopedMaterialProperty = '--neoverse-scope-material';
+const cornerProperty = '--neoverse-corner-shape';
 const materialChanges = { attributeFilter: [materialAttribute] };
-const ancestryChanges = { ...materialChanges, childList: true };
+const scopeChanges = {
+  attributeFilter: [materialAttribute, 'class', 'style', 'data-neoverse-glass-renderer'],
+};
 const inheritedScopeChanges = {
-  attributeFilter: [
-    ...materialChanges.attributeFilter,
-    'class',
-    'style',
-    'dir',
-    'lang',
-    'data-theme',
-  ],
+  attributeFilter: [...scopeChanges.attributeFilter, 'dir', 'lang', 'data-theme'],
 };
 
 function setMaterialAttribute(element: Element, value: string | null) {
@@ -45,14 +41,24 @@ function bridgePortalScope(
 ) {
   const view = host.ownerDocument.defaultView;
   if (!view) return;
-  const attributes = inheritedProperties ? inheritedScopeChanges : materialChanges;
-  const ancestry = inheritedProperties ? { ...attributes, childList: true } : ancestryChanges;
+  const attributes = inheritedProperties ? inheritedScopeChanges : scopeChanges;
+  const ancestry = { ...attributes, childList: true };
 
   const sync = () => {
     // Let CSS validate an explicit panel override on the local invocation marker.
     if (panelOverride) setMaterialAttribute(source, panelOverride.getAttribute(materialAttribute));
     const style = view.getComputedStyle(source);
+    // Bridge the scope token, not the trigger's own contour (it may be a pill).
+    // Leave the normal document cascade intact when both branches agree.
+    const shape = style.getPropertyValue(cornerProperty).trim();
+    const inheritedShape = host.parentElement
+      ? view.getComputedStyle(host.parentElement).getPropertyValue(cornerProperty).trim()
+      : '';
+    const override = shape === inheritedShape ? '' : shape;
     setMaterialAttribute(host, style.getPropertyValue(scopedMaterialProperty).trim() || null);
+    if (host.style.getPropertyValue(cornerProperty) !== override) {
+      host.style.setProperty(cornerProperty, override);
+    }
     if (!inheritedProperties) return;
     const lang = source.closest('[lang]')?.getAttribute('lang');
     if (lang !== undefined && lang !== null) host.lang = lang;

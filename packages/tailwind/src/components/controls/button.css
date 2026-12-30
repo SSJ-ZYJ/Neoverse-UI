@@ -21,6 +21,7 @@
       gap: var(--neoverse-space-2);
       border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid) transparent;
       border-radius: var(--neoverse-radius-control-compact);
+      corner-shape: var(--neoverse-corner-shape);
       padding-block: 0;
       font-family: var(--neoverse-font-family-sans);
       font-weight: var(--neoverse-font-weight-medium);
@@ -75,6 +76,8 @@
        icon-button's own per-size value so a slotted SVG is not left at the
        1rem fallback when the control grows. */
       --ui-action-icon-size: var(--neoverse-icon-button-icon-size);
+      border-radius: var(--neoverse-radius-sm);
+      corner-shape: var(--neoverse-corner-round);
       font-size: var(--neoverse-icon-button-icon-size);
       line-height: 1;
       padding-inline: 0;
@@ -271,6 +274,7 @@
         z-index: -1;
         inset: calc(-1 * var(--neoverse-border-width-thin));
         border-radius: inherit;
+        corner-shape: inherit;
         clip-path: border-box;
         pointer-events: none;
         content: '';
@@ -344,6 +348,7 @@
         position: absolute;
         inset: calc(var(--neoverse-control-hit-area) * -1);
         border-radius: inherit;
+        corner-shape: inherit;
         content: '';
         pointer-events: auto;
       }

@@ -47,6 +47,7 @@ const initials = computed(() => {
     role="img"
     :aria-label="name"
     data-surface="auto"
+    :data-ui-radius="props.radius"
   >
     <img
       v-if="src && status !== 'failed'"

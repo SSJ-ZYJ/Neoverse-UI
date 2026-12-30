@@ -1,5 +1,5 @@
 import { canHover, colorPixels, expect, test, themes } from '../../support/e2e';
-import { expectGlassRim } from '../../support/material';
+import { cornerSupport, expectGlassRim } from '../../support/material';
 
 test.describe('surfaces', () => {
   for (const adapter of ['Vue', 'React'] as const) {
@@ -297,7 +297,8 @@ test.describe('surfaces', () => {
       await expect(circle).toHaveClass(/ui-avatar--circle/);
       await expect(circle).toHaveCSS('border-radius', '9999px');
       await expect(rounded).toHaveClass(/ui-avatar--rounded/);
-      await expect(rounded).toHaveCSS('border-radius', '8px');
+      const { continuous } = await cornerSupport(page);
+      await expect(rounded).toHaveCSS('border-radius', continuous ? '12px' : '8px');
       const small = gallery.locator('[data-avatar-cjk]');
       await expect(small).toHaveAccessibleName('林晓月');
       await expect(small.locator('.ui-avatar__fallback')).toHaveText('林晓');

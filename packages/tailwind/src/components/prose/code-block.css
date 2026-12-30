@@ -9,6 +9,7 @@
     overflow: hidden;
     border: 0;
     border-radius: var(--neoverse-radius-card);
+    corner-shape: var(--neoverse-corner-shape);
     color: var(--neoverse-prose-code-block-foreground);
     background: var(--neoverse-prose-code-block-background);
     box-shadow: var(--neoverse-prose-code-block-shadow);

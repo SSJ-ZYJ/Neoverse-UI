@@ -1,5 +1,5 @@
 import { focusElement, markPointerModality } from '@neoverse-ui/overlay-runtime';
-import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { type ControlRadius, getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type ChangeEvent,
   type ClipboardEvent,
@@ -27,6 +27,7 @@ export interface UiOTPInputProps
   name?: string;
   disabled?: boolean;
   readOnly?: boolean;
+  radius?: ControlRadius;
   validation?: FormControlValidation;
   onValueChange?: (value: string) => void;
   onComplete?: (value: string) => void;
@@ -43,6 +44,7 @@ export function UiOTPInput({
   name,
   disabled = false,
   readOnly = false,
+  radius,
   validation = 'none',
   onValueChange,
   onComplete,
@@ -163,6 +165,7 @@ export function UiOTPInput({
     <fieldset
       {...rest}
       className={mergeClassNames('ui-otp', className)}
+      data-ui-radius={radius}
       aria-label={accessibleLabel}
       disabled={disabled}
       data-disabled={disabled ? '' : undefined}

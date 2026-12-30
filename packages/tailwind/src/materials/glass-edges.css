@@ -178,6 +178,7 @@
               z-index: 0;
               pointer-events: none;
               border-radius: inherit;
+              corner-shape: inherit;
               background: transparent;
               opacity: var(
                 --neoverse-surface-glass-control-edge-opacity,
@@ -310,6 +311,7 @@
           z-index: var(--ui-rim-layer, 0);
           pointer-events: none;
           border-radius: inherit;
+          corner-shape: inherit;
           background-color: transparent;
           opacity: var(
             --neoverse-surface-glass-detail-edge-opacity,

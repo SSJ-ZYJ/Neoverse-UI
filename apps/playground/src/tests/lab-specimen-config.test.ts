@@ -309,6 +309,38 @@ test('every appearance variant is editable and returns to its specimen default',
   }
 });
 
+test('radius edits reach the control and clearing them restores its own corners', () => {
+  for (const id of ['controls-button', 'controls-icon-button', 'controls-action']) {
+    const session = openSession(id);
+    const overrides = () =>
+      renderedProps(session.render('en')).filter((props) => 'radius' in props);
+    expect(overrides()).toEqual([]);
+    for (const radius of ['none', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', 'pill']) {
+      expect(session.edit('props', 'radius', radius)).toBe(true);
+      expect(overrides()).toEqual([expect.objectContaining({ radius })]);
+    }
+    expect(session.edit('props', 'radius', undefined)).toBe(true);
+    expect(overrides()).toEqual([]);
+    expect(session.edit('props', 'radius', 'none')).toBe(true);
+    session.reset();
+    expect(overrides()).toEqual([]);
+  }
+});
+
+test('pagination keeps the current page and radius when the page count becomes unknown', () => {
+  const session = openSession('data-display-pagination');
+  const changePage = session.render('en').props?.['onUpdate:page'];
+  if (typeof changePage !== 'function') throw new Error('Missing page selection');
+  changePage(6);
+  expect(session.edit('props', 'radius', 'xl')).toBe(true);
+  expect(session.edit('props', 'unknownPageCount', true)).toBe(true);
+  const props = session.render('zh').props;
+  expect(props).toMatchObject({ page: 6, radius: 'xl', hasPrevious: true, hasNext: true });
+  expect(props).not.toHaveProperty('totalPages');
+  session.reset();
+  expect(session.render('en').props).not.toHaveProperty('radius');
+});
+
 test('switching a variant is rejected when the value is not a declared option', () => {
   const session = openSession('status-feedback-badge');
   for (const value of ['brand', 'Neutral', '', undefined, 1]) {

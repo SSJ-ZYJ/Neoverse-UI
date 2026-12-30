@@ -140,6 +140,7 @@
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
     border-radius: var(--neoverse-radius-control);
+    corner-shape: var(--neoverse-corner-shape);
   }
 
   /* A single inherited transition keeps long transcripts off per-line effects. */

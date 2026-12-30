@@ -14,7 +14,7 @@ import {
 import { h } from 'vue';
 import { type Locale, localize, localized } from '../../content/playground-content';
 import { defineSpecimen } from './lab-specimen-config';
-import { disabled, validationOptions } from './shared';
+import { disabled, radius, validationOptions } from './shared';
 
 const readonlyControl = { kind: 'boolean', label: localized('Read-only', '只读') } as const;
 
@@ -164,7 +164,7 @@ export const tree = defineSpecimen<
 
 /** Editable UiCarousel specimen */
 export const carousel = defineSpecimen<
-  Pick<CarouselProps, 'loop' | 'showControls' | 'showIndicators' | 'slidesPerView'>,
+  Pick<CarouselProps, 'loop' | 'showControls' | 'showIndicators' | 'slidesPerView' | 'radius'>,
   { index: number }
 >()({
   initialProps: { loop: true, showControls: true, showIndicators: true, slidesPerView: 1 },
@@ -174,6 +174,7 @@ export const carousel = defineSpecimen<
       loop: { kind: 'boolean', label: localized('Loop', '循环播放') },
       showControls: { kind: 'boolean', label: localized('Nav buttons', '前后按钮') },
       showIndicators: { kind: 'boolean', label: localized('Indicators', '分页指示') },
+      radius,
       slidesPerView: {
         kind: 'number',
         label: localized('Slides per view', '每屏可见数'),
@@ -205,8 +206,7 @@ export const carousel = defineSpecimen<
               h(
                 'div',
                 {
-                  class:
-                    'grid min-h-48 content-between gap-4 rounded-card bg-surface-raised p-6 text-primary',
+                  class: 'grid min-h-48 content-between gap-4 bg-surface-raised p-6 text-primary',
                 },
                 [
                   h('div', { class: 'flex items-center justify-between gap-2' }, [
@@ -249,7 +249,7 @@ function uploadFormatter(locale: Locale): NonNullable<FileUploadProps['formatRej
 
 /** Editable UiFileUpload specimen */
 export const fileUpload = defineSpecimen<
-  Pick<FileUploadProps, 'multiple' | 'validation' | 'disabled' | 'readonly'>,
+  Pick<FileUploadProps, 'multiple' | 'validation' | 'disabled' | 'readonly' | 'radius'>,
   { items: FileUploadItem[] }
 >()({
   initialProps: { multiple: true, validation: 'none', disabled: false, readonly: false },
@@ -257,6 +257,7 @@ export const fileUpload = defineSpecimen<
   controls: {
     props: {
       multiple: { kind: 'boolean', label: localized('Multiple files', '允许多选') },
+      radius,
       validation: {
         kind: 'select',
         label: localized('Validation', '校验状态'),

@@ -75,6 +75,7 @@ function handleDisabledClick(event: MouseEvent): void {
     :aria-disabled="props.as === 'button' ? undefined : props.disabled || undefined"
     :tabindex="props.disabled ? -1 : (attrs.tabindex as number | string | undefined)"
     :data-surface="props.surface"
+    :data-ui-radius="props.radius"
     :class="[classes, attrs.class]"
     :style="attrs.style"
     @click.capture="handleDisabledClick"

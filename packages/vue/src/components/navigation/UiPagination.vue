@@ -72,7 +72,7 @@ function label(page: number): string {
 </script>
 
 <template>
-  <nav ref="navigation" class="ui-pagination" :aria-label="ariaLabel">
+  <nav ref="navigation" class="ui-pagination" :aria-label="ariaLabel" :data-ui-radius="radius">
     <button
       type="button"
       class="ui-pagination__button"

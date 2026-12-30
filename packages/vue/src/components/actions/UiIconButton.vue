@@ -86,6 +86,7 @@ function handleDisabledClick(event: MouseEvent): void {
     :aria-busy="ariaBusy"
     :data-loading="props.loading && !props.disabled ? '' : undefined"
     :data-surface="props.surface"
+    :data-ui-radius="props.radius"
     :class="[classes, attrs.class]"
     :style="attrs.style"
     @click.capture="handleDisabledClick"

@@ -41,6 +41,7 @@
     overflow: hidden;
     border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid) transparent;
     border-radius: var(--neoverse-radius-card);
+    corner-shape: var(--neoverse-corner-shape);
     background: var(--neoverse-overlay-background);
     background-image: var(--neoverse-effect-overlay-sheen);
     box-shadow: var(--neoverse-overlay-shadow);
@@ -122,6 +123,7 @@
     padding: 0;
     border: 0;
     border-radius: var(--neoverse-command-option-radius);
+    corner-shape: var(--neoverse-corner-shape);
     color: var(--neoverse-command-shortcut-foreground);
     cursor: pointer;
   }
@@ -190,6 +192,7 @@
     padding-inline: var(--neoverse-command-option-padding-inline);
     border: 0;
     border-radius: var(--neoverse-command-option-radius);
+    corner-shape: var(--neoverse-corner-shape);
     color: inherit;
     background-color: transparent;
     font: inherit;

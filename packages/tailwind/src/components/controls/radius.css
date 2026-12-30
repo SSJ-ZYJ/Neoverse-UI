@@ -1,0 +1,77 @@
+@layer components {
+  /* The trailing tray paints the well for its embedded segmented control. */
+  [data-ui-radius],
+  .ui-control-surface__group--trailing:has(> .ui-segmented-control[data-ui-radius]) {
+    --ui-radius-shape: var(--neoverse-corner-shape);
+  }
+
+  [data-ui-radius='none'],
+  .ui-control-surface__group--trailing:has(> .ui-segmented-control[data-ui-radius='none']) {
+    --ui-radius: var(--neoverse-radius-none);
+  }
+
+  [data-ui-radius='xs'],
+  .ui-control-surface__group--trailing:has(> .ui-segmented-control[data-ui-radius='xs']) {
+    --ui-radius: var(--neoverse-radius-xs);
+  }
+
+  [data-ui-radius='sm'],
+  .ui-control-surface__group--trailing:has(> .ui-segmented-control[data-ui-radius='sm']) {
+    --ui-radius: var(--neoverse-radius-sm);
+  }
+
+  [data-ui-radius='md'],
+  .ui-control-surface__group--trailing:has(> .ui-segmented-control[data-ui-radius='md']) {
+    --ui-radius: var(--neoverse-radius-md);
+  }
+
+  [data-ui-radius='lg'],
+  .ui-control-surface__group--trailing:has(> .ui-segmented-control[data-ui-radius='lg']) {
+    --ui-radius: var(--neoverse-radius-lg);
+  }
+
+  [data-ui-radius='xl'],
+  .ui-control-surface__group--trailing:has(> .ui-segmented-control[data-ui-radius='xl']) {
+    --ui-radius: var(--neoverse-radius-xl);
+  }
+
+  [data-ui-radius='2xl'],
+  .ui-control-surface__group--trailing:has(> .ui-segmented-control[data-ui-radius='2xl']) {
+    --ui-radius: var(--neoverse-radius-2xl);
+  }
+
+  [data-ui-radius='pill'],
+  .ui-control-surface__group--trailing:has(> .ui-segmented-control[data-ui-radius='pill']) {
+    --ui-radius: var(--neoverse-radius-pill);
+    --ui-radius-shape: var(--neoverse-corner-capsule);
+  }
+
+  .ui-segmented-control[data-ui-radius] {
+    --neoverse-control-segmented-corner-radius: var(--ui-radius);
+    --neoverse-control-segmented-option-radius: var(--ui-radius);
+    corner-shape: var(--ui-radius-shape);
+  }
+
+  .ui-segmented-control--rounded[data-ui-radius] {
+    --neoverse-control-segmented-option-radius: max(
+      var(--neoverse-radius-none),
+      var(--ui-radius) -
+      var(--neoverse-control-segmented-boundary-width) -
+      var(--neoverse-control-segmented-internal-inset)
+    );
+  }
+
+  /* Only the selected plate consumes the preset, never its slotted controls. */
+  :is(
+    .ui-button,
+    .ui-surface,
+    .ui-card,
+    .ui-avatar,
+    .ui-badge,
+    .ui-tag,
+    .ui-notice
+  )[data-ui-radius] {
+    border-radius: var(--ui-radius);
+    corner-shape: var(--ui-radius-shape);
+  }
+}

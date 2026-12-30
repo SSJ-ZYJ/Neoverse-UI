@@ -32,6 +32,7 @@ import {
   disabled,
   glassOptions,
   loading,
+  radius,
   shapeLabel,
   shapeOptions,
   sizeLabel,
@@ -53,29 +54,8 @@ const buttonExamples = {
 } as const;
 const buttonClicks = localized('Activations: {count}', '触发次数：{count}');
 
-const cornerRadii = {
-  square: 'var(--neoverse-radius-none)',
-  standard: 'var(--neoverse-radius-control-compact)',
-  pill: 'var(--neoverse-radius-pill)',
-};
-type PreviewCorners = { corner?: keyof typeof cornerRadii };
-
-const cornerControl = {
-  kind: 'select',
-  label: localized('Corners', '圆角'),
-  options: [
-    { value: 'square', label: localized('Square', '直角') },
-    { value: 'standard', label: localized('Standard', '标准') },
-    { value: 'pill', label: localized('Pill', '胶囊形') },
-  ],
-} as const;
-
-function cornerStyle(corner: PreviewCorners['corner']) {
-  return corner === undefined ? undefined : { borderRadius: cornerRadii[corner] };
-}
-
 /** The editable Button specimen */
-export const button = defineSpecimen<ButtonProps & PreviewCorners, { clicks: number }>()({
+export const button = defineSpecimen<ButtonProps, { clicks: number }>()({
   initialProps: {
     variant: 'primary',
     size: 'md',
@@ -88,20 +68,19 @@ export const button = defineSpecimen<ButtonProps & PreviewCorners, { clicks: num
     props: {
       variant: { kind: 'select', label: variantLabel, options: buttonVariantOptions },
       size: { kind: 'select', label: sizeLabel, options: sizeOptions },
-      corner: cornerControl,
+      radius,
       surface: { kind: 'select', label: surfaceLabel, options: glassOptions },
       disabled,
       loading,
     },
   },
-  render: ({ props: { corner, ...props }, state, setState, locale }) => {
+  render: ({ props, state, setState, locale }) => {
     const example = buttonExamples[props.variant ?? 'primary'];
     return h('div', { class: 'grid justify-items-center gap-3' }, [
       h(
         UiButton,
         {
           ...props,
-          style: cornerStyle(corner),
           onClick: () => setState('clicks', state.clicks + 1),
         },
         {
@@ -149,7 +128,7 @@ const layoutFiles = [
 
 /** The editable SegmentedControl specimen */
 export const segmented = defineSpecimen<
-  Pick<SegmentedControlProps, 'shape' | 'variant' | 'disabled' | 'surface' | 'stretch'>,
+  Pick<SegmentedControlProps, 'shape' | 'radius' | 'variant' | 'disabled' | 'surface' | 'stretch'>,
   {
     modelValue: SegmentValue;
     theme: (typeof themeModes)[number];
@@ -167,6 +146,7 @@ export const segmented = defineSpecimen<
   controls: {
     props: {
       shape: { kind: 'select', label: shapeLabel, options: shapeOptions },
+      radius,
       variant: { kind: 'select', label: variantLabel, options: segmentVariantOptions },
       stretch: { kind: 'boolean', label: localized('Equal widths', '等宽填充') },
       disabled,
@@ -253,7 +233,7 @@ export const segmented = defineSpecimen<
 const iconButtonCopy = moduleCopy.iconButton;
 const iconButtonClicks = localized('Additions: {count}', '添加次数：{count}');
 /** The editable IconButton specimen */
-export const iconButton = defineSpecimen<IconButtonProps & PreviewCorners, { clicks: number }>()({
+export const iconButton = defineSpecimen<IconButtonProps, { clicks: number }>()({
   initialProps: {
     variant: 'primary',
     size: 'md',
@@ -266,19 +246,18 @@ export const iconButton = defineSpecimen<IconButtonProps & PreviewCorners, { cli
     props: {
       variant: { kind: 'select', label: variantLabel, options: buttonVariantOptions },
       size: { kind: 'select', label: sizeLabel, options: sizeOptions },
-      corner: cornerControl,
+      radius,
       surface: { kind: 'select', label: surfaceLabel, options: glassOptions },
       disabled,
       loading,
     },
   },
-  render: ({ props: { corner, ...props }, state, setState, locale }) =>
+  render: ({ props, state, setState, locale }) =>
     h('div', { class: 'grid justify-items-center gap-3' }, [
       h(
         UiIconButton,
         {
           ...props,
-          style: cornerStyle(corner),
           label: localize(iconButtonCopy.controls.addItem, locale),
           onClick: () => setState('clicks', state.clicks + 1),
         },
@@ -301,21 +280,21 @@ const actionLabels = {
   accent: localized('Accent', '强调'),
 } as const;
 /** The editable Action specimen */
-export const action = defineSpecimen<ActionProps & PreviewCorners>()({
+export const action = defineSpecimen<ActionProps>()({
   initialProps: { variant: 'primary', size: 'md', surface: 'auto' },
   initialState: () => ({}),
   controls: {
     props: {
       variant: { kind: 'select', label: variantLabel, options: buttonVariantOptions },
       size: { kind: 'select', label: sizeLabel, options: sizeOptions },
-      corner: cornerControl,
+      radius,
       surface: { kind: 'select', label: surfaceLabel, options: glassOptions },
     },
   },
-  render: ({ props: { corner, ...props }, locale }) =>
+  render: ({ props, locale }) =>
     h(
       UiAction,
-      { ...props, href: '#controls-action', style: cornerStyle(corner) },
+      { ...props, href: '#controls-action' },
       {
         default: () => localize(actionLabels[props.variant ?? 'primary'], locale),
         leading: () => h(LabIcon, { name: 'globe' }),
@@ -346,6 +325,7 @@ export const navigationItem = defineSpecimen<NavigationItemProps>()({
       compact: { kind: 'boolean', label: localized('Compact', '紧凑') },
       wrapLabel: { kind: 'boolean', label: localized('Wrap label', '标签换行') },
       size: { kind: 'select', label: sizeLabel, options: sizeOptions },
+      radius,
       indicatorPlacement: {
         kind: 'select',
         label: localized('Indicator placement', '指示器位置'),
@@ -389,6 +369,7 @@ export const controlSurface = defineSpecimen<
         label: localized('Scale', '缩放档位'),
         options: surfaceScaleOptions,
       },
+      radius,
       navigationIndicator: {
         kind: 'boolean',
         label: localized('Navigation indicator', '导航指示器'),

@@ -300,6 +300,7 @@ onMounted(() => {
 <template>
   <div
     class="ui-multiselect"
+    :data-ui-radius="props.radius"
     :class="attrs.class"
     :style="attrs.style"
     :data-neoverse-material="attrs['data-neoverse-material']"

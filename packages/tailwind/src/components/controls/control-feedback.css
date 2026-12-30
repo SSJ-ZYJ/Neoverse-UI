@@ -237,6 +237,7 @@
       z-index: -1;
       inset: 0;
       border-radius: inherit;
+      corner-shape: inherit;
       background-color: var(--neoverse-quiet-control-feedback);
       pointer-events: none;
       content: '';

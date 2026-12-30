@@ -89,6 +89,7 @@ function onBlur(event: FocusEvent) {
   <span
     v-if="isNumber"
     class="ui-input-number"
+    :data-ui-radius="props.radius"
     :data-neoverse-material="attrs['data-neoverse-material']"
   >
     <InputEditor v-slot="{ events }">
@@ -134,6 +135,7 @@ function onBlur(event: FocusEvent) {
     v-else
     v-slot="{ events }"
     class="ui-input-shell"
+    :data-ui-radius="props.radius"
     :data-neoverse-material="attrs['data-neoverse-material']"
   >
     <input

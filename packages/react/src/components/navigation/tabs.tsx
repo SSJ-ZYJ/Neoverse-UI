@@ -1,6 +1,6 @@
 import { attachSelectionIndicator } from '@neoverse-ui/motion';
 import { focusElement } from '@neoverse-ui/overlay-runtime';
-import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { type ControlRadius, getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type HTMLAttributes,
   type KeyboardEvent,
@@ -28,6 +28,7 @@ export interface UiTabsProps
   options: readonly UiTabOption[];
   ariaLabel: string;
   variant?: UiTabsVariant;
+  radius?: ControlRadius;
   /** Fill the row while preserving each label's intrinsic width */
   stretch?: boolean;
   /** Reference a consumer-owned tabpanel instead of rendering an internal panel */
@@ -42,6 +43,7 @@ export function UiTabs({
   options,
   ariaLabel,
   variant = 'standard',
+  radius,
   stretch,
   panelId,
   value,
@@ -124,7 +126,7 @@ export function UiTabs({
       className={['ui-tabs', stretch && 'ui-tabs--stretch', className].filter(Boolean).join(' ')}
       data-variant={variant}
     >
-      <div className="ui-tabs__rail">
+      <div className="ui-tabs__rail" data-ui-radius={radius}>
         <div
           ref={setTrack}
           className={`ui-tabs__list ${getSurfaceClass('auto', 'group')}`}

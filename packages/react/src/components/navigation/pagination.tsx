@@ -1,8 +1,10 @@
 import { attachLayoutReflow, attachSelectionIndicator } from '@neoverse-ui/motion';
+import type { ControlRadius } from '@neoverse-ui/tokens';
 import { type HTMLAttributes, useEffect, useRef } from 'react';
 
 export interface UiPaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onChange'> {
   page: number;
+  radius?: ControlRadius;
   /** Omit for adjacent navigation when the final page is unknown. */
   totalPages?: number;
   /** Available adjacent pages when totalPages is omitted. */
@@ -39,6 +41,7 @@ function numberedPages(current: number, count: number) {
 
 export function UiPagination({
   page,
+  radius,
   totalPages,
   hasPrevious,
   hasNext,
@@ -83,6 +86,7 @@ export function UiPagination({
       {...rest}
       ref={navigationRef}
       className={['ui-pagination', className].filter(Boolean).join(' ')}
+      data-ui-radius={radius}
       aria-label={ariaLabel}
     >
       <button

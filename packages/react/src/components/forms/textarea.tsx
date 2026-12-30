@@ -1,4 +1,4 @@
-import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { type ControlRadius, getSurfaceClass } from '@neoverse-ui/tokens';
 import { type ComponentPropsWithRef, useRef } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import { useTextareaCaret } from '../motion/caret-motion.js';
@@ -11,10 +11,12 @@ import {
 export interface UiTextareaProps
   extends ComponentPropsWithRef<'textarea'>,
     FormControlMaterialScope {
+  radius?: ControlRadius;
   validation?: FormControlValidation;
 }
 
 export function UiTextarea({
+  radius,
   validation = 'none',
   className,
   style,
@@ -28,6 +30,7 @@ export function UiTextarea({
   return (
     <span
       className={mergeClassNames('ui-textarea-shell', className)}
+      data-ui-radius={radius}
       style={style}
       data-caret={caret.showsCaret ? 'overlay' : 'native'}
       data-neoverse-material={material}

@@ -41,6 +41,83 @@ use `getSurfaceClass(selection, role)` for custom surface markup. Replace
 selectors depending on automatic `material-auto`, `material-solid-*` or
 `material-glass-*` classes with the role marker and the material scope.
 
+## Continuous corner geometry
+
+Round uses circular arcs. Continuous uses a native
+[CSS superellipse](https://www.w3.org/TR/css-borders-4/#corner-shaping)
+(`superellipse(1.58496)`, approximately `x³ + y³ = 1` in each quadrant).
+The cubic profile spreads the turn across more pixels on compact controls
+while still joining the straight sides with zero curvature. Capsule pairs the
+pill radius with Round ends. At the same radius Continuous cuts less off the corner than
+a circular arc. Continuous defaults therefore use the next larger size on the
+radius scale without changing box dimensions. Inner plates subtract the
+boundary and inset from the owner's radius, stopping at zero.
+
+| Default radius | Round fallback | Continuous |
+| --- | --- | --- |
+| Compact control and rounded avatar | 8px | 12px |
+| Field, rounded group and menu | 12px | 16px |
+| Card and rounded Dock | 16px | 24px |
+| Panel | 24px | 32px |
+
+Small standalone targets use Round by default. Checkboxes and tree toggles
+use `xs`; icon buttons, pagination keys and their indicator, table page buttons,
+calendar keys, combobox toggles and code copy buttons use `sm`. A grouped
+icon button still follows its control surface. These defaults do not override
+an explicit `radius`.
+
+In both Vue and React, pass `radius="sm"` for an 8px radius regardless of
+renderer. `ControlRadius` accepts `none`, `xs`, `sm`, `md`, `lg`, `xl`, `2xl`
+and `pill`. `none` squares the corners; `pill` uses circular ends. Omit
+`radius` to keep the component's default or its `shape` choice. An explicit
+radius takes precedence over `shape`. It applies to the painted plate and its
+inset selection, not unrelated children or the popup opened by a field.
+Card tabs keep their bottom seam and underline tabs keep their line.
+
+The option is available on buttons, actions, navigation items, grouped controls,
+tabs, pagination, text and selection fields, pickers, checkboxes, file uploads,
+surfaces, cards, scroll areas, tables, carousels, disclosures, badges, tags,
+avatars and notices. `UiSkeleton` still accepts a CSS length for rectangles.
+To compare a subtree against Round at the same radius, set
+`--neoverse-corner-shape: var(--neoverse-corner-round)` on its owner.
+For custom pill geometry pair `--neoverse-radius-pill` with
+`corner-shape: var(--neoverse-corner-capsule)` rather than changing only the length.
+
+- With `@supports (corner-shape: superellipse(1.58496))`, Solid, Frosted and Aurora Glass
+  share Continuous on cards, painted surfaces, scroll areas, overlay panels,
+  rounded groups, docks, tabs, segmented controls and their selection plates.
+  Text buttons, fields, rounded avatars, carousels, tables, title and
+  rectangle skeletons, section icon plates and highlighted text follow the same
+  choice. Skeleton line bars keep their capsule ends. Use `rounded-card`, `rounded-panel`,
+  `rounded-control`, `rounded-control-inner` or `rounded-control-compact` for
+  custom rectangular plates. `rounded-pill` and `rounded-full` keep circular
+  ends. Circular controls, Tooltip pointers and special markers retain their contours.
+  Modal drawers require CSS curve cutouts and style queries as well: the
+  shadow, panel and scrim hole switch together.
+- Without native shape support the Round defaults apply. The optional
+  native displacement backend also selects Round across the document,
+  including non-Glass occluders. CSS-only edges and top-layer overlays
+  follow their own surface; no script or renderer is required for CSS corners.
+- Portaled dialogs, drawers, menus, notifications and form panels follow the
+  invoking scope's `--neoverse-corner-shape`, not the trigger's own silhouette.
+  A circular trigger can open a Continuous panel. A local Round scope also
+  applies to nested panels while open, without changing adjacent scopes.
+- Use matching Tokens, Tailwind, Overlay Runtime and Glass Runtime releases. WebGL reads the
+  computed shape and scaled radii of each surface and mask independently.
+  Near Continuous corners it projects the cubic radial residual onto the
+  analytic normal. Partially covered pixels attenuate the final highlight
+  so a bright catch cannot turn the outer curve into a staircase.
+  The saturation path and drawer cutout approximate each
+  quarter with two cubic curves. These are not pixel-exact distance or
+  rasterization guarantees. The renderer reserves eight contour masks per
+  surface, with up to six foreground occluders before intersecting overflow
+  clips. It does not model arbitrary CSS paths or custom superellipse exponents.
+
+Compare the rendered rim against the browser's painted contour, including
+mixed-material occlusion, scale changes and both themes. Inspect the four
+arcs, adjoining edges, body blur and stationary frames together; the
+[Glass repair guardrails](#glass-repair-guardrails) still apply.
+
 ## Three-material design system
 
 Solid, Frosted, and Aurora Glass are equal first-class materials sharing brand
@@ -726,7 +803,8 @@ share the Dock selection's deep blue tint, directional gradient, pale blue
 text, and backdrop tone so the selection stays visible even on a near-black
 canvas. Dark selection plates preserve more shadow detail while limiting
 bright backdrops for label contrast. Dark navigation items retain their azure indicator and soft shadow
-without a border.
+without a border. Selection tint and gradient share the item's outer contour
+so the curved edge is clipped only once.
 Hover visibly brightens the selected tint without replacing the Dark
 gradient; press or drag deepens it. Reduced transparency preserves the state
 distinction with opaque fills. Solid and Frosted share a neutral wash for

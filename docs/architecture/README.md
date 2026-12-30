@@ -741,6 +741,14 @@ Without an overlay, scrollbar appearance belongs to the browser. Only `UiScrollb
 
 ## Material / Aurora Glass policy
 
+[Continuous corner geometry](material-standards.md#continuous-corner-geometry)
+belongs to the existing Tokens foundation. `cssVariables.radius` still names
+lengths only; `cssVariables.corner` names the contour keywords and inherited
+shape choice. Both adapters expose the shared `ControlRadius` presets through
+`radius`. Tailwind applies the chosen geometry before hydration. The Radius page
+shows Round and Continuous at equal radii in each material, reporting the
+computed result rather than assuming that the browser fulfilled the request.
+
 Material values are token-owned. Ordinary Surface Solid, Subtle, and Elevated use Tailwind composition. Aurora Glass is the single glass material, with Light, Standard, and Immersive tiers: `material-glass-subtle`, `material-glass-elevated`, and `material-glass-immersive`. These stable technical identifiers do not name separate styles. Consumers import `glassMaterial` from `@neoverse-ui/tokens` for `name.zh/en` and `tiers.subtle/elevated/immersive` short names; see [material standards](material-standards.md). CSS supplies the complete baseline: opaque fallback, tint, backdrop sampling, saturation, directional refraction field, shadow, and reduced-transparency behavior.
 
 Independent Aurora Glass surfaces must render their own tint, border, backdrop filter, and shadow **before hover**, including when nested inside an Aurora Glass layout. Vue and React `UiSurface` therefore default to `glassNesting="local"`; `UiCard` also retains its own material without a nesting override. Only a layout grouping that deliberately borrows its parent's Aurora Glass plane should set `glassNesting="inherit"` (Vue: `glass-nesting="inherit"`). A component that intentionally has no material should use `surface="none"` instead. Never flatten all unmarked nested Aurora Glass elements: that silently removes real card surfaces in the Playground and consumer compositions. Normal-state material and reduced-transparency fallbacks must remain independently testable, without relying on hover or the optional WebGL renderer.
@@ -885,9 +893,9 @@ Focus still moves to the stage for deep links and history, but the shell paints 
 
 Compositions sit directly on the selected Stage backdrop. They do not add a
 decorative card or an independent backdrop around the scene; a card or toolbar
-that is itself the specimen retains its configured material. Button, IconButton,
-and Action preview sessions let the Inspector switch corners without adding
-a corner prop to their public API.
+that is itself the specimen retains its configured material. The Inspector
+edits the component's public `radius` prop. Reset restores the component's
+own default rather than forcing one size on every specimen.
 
 Discrete appearance choices in the Inspector use Motion's live region fade; no
 snapshot can cover the shell or Inspector. Compact layout, density and Divider

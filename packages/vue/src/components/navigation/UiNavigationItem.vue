@@ -37,6 +37,7 @@ const ariaCurrent = computed(() => attrs['aria-current'] ?? (props.active ? 'pag
     :disabled="props.disabled"
     :stretch="props.stretch"
     :surface="props.surface"
+    :radius="props.radius"
     :aria-current="ariaCurrent"
     :class="[
       'ui-navigation-item',

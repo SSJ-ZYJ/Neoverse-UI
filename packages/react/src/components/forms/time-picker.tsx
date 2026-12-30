@@ -4,6 +4,7 @@ import {
   parseTimeInput,
   timeColumns,
 } from '@neoverse-ui/overlay-runtime';
+import type { ControlRadius } from '@neoverse-ui/tokens';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import { UiButton } from '../actions/button.js';
@@ -27,6 +28,7 @@ export interface UiTimePickerProps extends FormControlMaterialScope {
   confirmLabel?: string;
   readOnly?: boolean;
   disabled?: boolean;
+  radius?: ControlRadius;
   validation?: FormControlValidation;
   className?: string;
 }
@@ -46,6 +48,7 @@ export function UiTimePicker({
   confirmLabel = 'Done',
   readOnly = false,
   disabled = false,
+  radius,
   validation = 'none',
   className,
   'data-neoverse-material': material,
@@ -95,6 +98,7 @@ export function UiTimePicker({
   return (
     <UiInputGroup
       className={mergeClassNames('ui-time-picker', className)}
+      radius={radius}
       data-neoverse-material={material}
       data-neoverse-glass-edge-pass={edgePass}
       ariaLabel={ariaLabel}

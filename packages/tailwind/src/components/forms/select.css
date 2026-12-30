@@ -110,6 +110,7 @@
     gap: var(--neoverse-form-control-gap);
     border: 0;
     border-radius: var(--neoverse-select-option-radius);
+    corner-shape: var(--neoverse-corner-shape);
     padding: var(--neoverse-select-option-padding-block)
       var(--neoverse-select-option-padding-inline);
     color: var(--neoverse-overlay-item-foreground);

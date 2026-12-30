@@ -7,7 +7,7 @@ import {
   markPointerModality,
   showAnchoredOverlay,
 } from '@neoverse-ui/overlay-runtime';
-import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { type ControlRadius, getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type ComponentPropsWithRef,
   type KeyboardEvent,
@@ -41,6 +41,7 @@ export interface UiMultiSelectProps
   placeholder?: string;
   emptyLabel?: string;
   maxSelected?: number;
+  radius?: ControlRadius;
   validation?: FormControlValidation;
   ariaLabel?: string;
   clearLabel?: string;
@@ -57,6 +58,7 @@ export function UiMultiSelect({
   placeholder = '',
   emptyLabel = 'No results',
   maxSelected = 0,
+  radius,
   validation = 'none',
   ariaLabel,
   clearLabel = 'Clear selection',
@@ -289,6 +291,7 @@ export function UiMultiSelect({
   return (
     <div
       className={mergeClassNames('ui-multiselect', className)}
+      data-ui-radius={radius}
       data-neoverse-material={material}
       data-neoverse-glass-edge-pass={edgePass}
     >

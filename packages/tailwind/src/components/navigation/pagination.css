@@ -1,5 +1,6 @@
 @layer components {
   .ui-pagination {
+    --ui-pagination-shape: var(--neoverse-corner-round);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -9,6 +10,10 @@
     gap: var(--neoverse-pagination-gap);
     flex-wrap: wrap;
     align-content: start;
+  }
+  .ui-pagination[data-ui-radius] {
+    --neoverse-pagination-button-radius: var(--ui-radius);
+    --ui-pagination-shape: var(--ui-radius-shape);
   }
   .ui-pagination__status {
     padding-inline: var(--neoverse-space-2);
@@ -31,6 +36,7 @@
     width: var(--neoverse-selection-width, var(--neoverse-space-0));
     border: var(--neoverse-border-width-thin) solid var(--neoverse-pagination-current-border);
     border-radius: var(--neoverse-pagination-button-radius);
+    corner-shape: var(--ui-pagination-shape);
     background-origin: border-box;
     background-repeat: no-repeat;
     background-image: var(--neoverse-pagination-current-background-image);
@@ -63,6 +69,7 @@
     place-items: center;
     border: var(--neoverse-border-width-thin) solid transparent;
     border-radius: var(--neoverse-pagination-button-radius);
+    corner-shape: var(--ui-pagination-shape);
     padding-inline: var(--neoverse-space-2);
     background-color: var(--neoverse-quiet-control-feedback);
     font-size: var(--neoverse-pagination-button-font-size);
@@ -129,6 +136,7 @@
       position: absolute;
       inset: calc(var(--neoverse-control-touch-hit-area) * -1);
       border-radius: inherit;
+      corner-shape: inherit;
       content: '';
       pointer-events: auto;
     }

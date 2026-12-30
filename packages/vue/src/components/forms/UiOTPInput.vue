@@ -159,6 +159,7 @@ function onBlur(event: FocusEvent): void {
 <template>
   <fieldset
     class="ui-otp"
+    :data-ui-radius="props.radius"
     :aria-label="ariaLabel"
     :disabled="props.disabled"
     :data-disabled="props.disabled ? '' : undefined"

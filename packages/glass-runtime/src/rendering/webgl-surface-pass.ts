@@ -1,7 +1,13 @@
 import { paintBackdropChroma, prepareChromaStrokes } from '../backdrop-chroma.js';
 import { createProgram, type GlassGl } from '../gl-program.js';
 import type { OverflowClipCache } from '../overflow-clip.js';
-import type { Mat2, StyleGetter, SurfaceVisualState } from '../surface-geometry.js';
+import {
+  type ContourMask,
+  type Mat2,
+  maxContourMasks,
+  type StyleGetter,
+  type SurfaceVisualState,
+} from '../surface-geometry.js';
 import { getTableOuterRect } from '../table-edges.js';
 import {
   collectOccluders,
@@ -45,6 +51,7 @@ export type ProgramLocations = {
   occluderBasis: WebGLUniformLocation | null;
   occluderRadii: WebGLUniformLocation | null;
   occluderCount: WebGLUniformLocation | null;
+  maskCount: WebGLUniformLocation | null;
 };
 
 export interface WebGLPassResources {
@@ -125,6 +132,7 @@ export const createWebGLPassResources = (
     occluderBasis: gl.getUniformLocation(program, 'u_occluder_basis'),
     occluderRadii: gl.getUniformLocation(program, 'u_occluder_radii'),
     occluderCount: gl.getUniformLocation(program, 'u_occluder_count'),
+    maskCount: gl.getUniformLocation(program, 'u_mask_count'),
   };
 
   const colorProbe = ownerDocument.createElement('span');
@@ -336,28 +344,32 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
 
   gl.enable(gl.SCISSOR_TEST);
   const overflowClips: OverflowClipCache = new Map();
-  const uploadOccluders = (occluders: readonly Occluder[]): void => {
+  const uploadMasks = (occluders: readonly Occluder[], clips?: ContourMask[]): void => {
     if (locations.occluders === null || locations.occluderCount === null) return;
+    const count = Math.min(maxContourMasks, occluders.length + (clips?.length ?? 0));
     gl.uniform1f(locations.occluderCount, occluders.length);
-    if (occluders.length === 0) return;
-    let count = 0;
-    for (const occluder of occluders) {
-      occluderRects.set(
-        [
-          occluder.left - viewport.left,
-          occluder.top - viewport.top,
-          occluder.width,
-          occluder.height,
-        ],
-        count * 4,
-      );
-      occluderBases.set(occluder.invBasis, count * 4);
-      occluderRadii[count] = occluder.radius;
-      count += 1;
+    gl.uniform1f(locations.maskCount, count);
+    if (count === 0) return;
+    for (let i = 0; i < count; i++) {
+      const mask = occluders[i] ?? clips?.[i - occluders.length];
+      if (!mask) break;
+      const offset = i * 4;
+      occluderRects[offset] = mask.left - viewport.left;
+      occluderRects[offset + 1] = mask.top - viewport.top;
+      occluderRects[offset + 2] = mask.width;
+      occluderRects[offset + 3] = mask.height;
+      occluderBases.set(mask.invBasis, offset);
+      // Signed GPU radii carry the contour without another uniform array.
+      const sign = mask.continuous ? -1 : 1;
+      const [tr, br, bl, tl] = mask.radii;
+      occluderRadii[offset] = sign * tr;
+      occluderRadii[offset + 1] = sign * br;
+      occluderRadii[offset + 2] = sign * bl;
+      occluderRadii[offset + 3] = sign * tl;
     }
     gl.uniform4fv(locations.occluders, occluderRects);
     if (locations.occluderBasis !== null) gl.uniform4fv(locations.occluderBasis, occluderBases);
-    if (locations.occluderRadii !== null) gl.uniform1fv(locations.occluderRadii, occluderRadii);
+    if (locations.occluderRadii !== null) gl.uniform4fv(locations.occluderRadii, occluderRadii);
   };
 
   for (const element of elements) {
@@ -410,7 +422,9 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
     );
     gl.uniform2f(locations.rectSize, style.width, style.height);
     gl.uniform4f(locations.basis, ...style.basis);
-    gl.uniform4f(locations.radii, ...style.radii);
+    const [tr, br, bl, tl] = style.radii;
+    const sign = style.continuous ? -1 : 1;
+    gl.uniform4f(locations.radii, sign * tr, sign * br, sign * bl, sign * tl);
     gl.uniform3f(locations.pointer, ...style.pointer);
     gl.uniform1f(locations.edgeWidth, style.edgeWidth);
     gl.uniform1f(locations.softness, style.softness);
@@ -439,7 +453,7 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
           occlusionContext,
         ),
     );
-    uploadOccluders(occluders);
+    uploadMasks(occluders, style.clipRect.contours);
     if (backdropChroma && chromaContext) {
       paintBackdropChroma(chromaContext, style, viewport, occluders, gain);
     }

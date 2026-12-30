@@ -42,6 +42,7 @@ export function UiSearchBox({
   filters,
   disabled = false,
   readOnly = false,
+  radius,
   validation = 'none',
   onClick,
   onKeyDown,
@@ -102,6 +103,7 @@ export function UiSearchBox({
     >
       <UiInputGroup
         className="ui-search-box__query"
+        radius={radius}
         disabled={disabled}
         validation={validation}
         prefix={

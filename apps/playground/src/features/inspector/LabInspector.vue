@@ -78,10 +78,10 @@ const frameHref = computed(() => {
 
 const visualChoices = new Set([
   'appearance',
-  'corner',
   'measure',
   'orientation',
   'placeholder',
+  'radius',
   'surface',
   'tone',
   'variant',

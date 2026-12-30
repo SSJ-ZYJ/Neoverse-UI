@@ -47,6 +47,7 @@
     padding-block: var(--neoverse-tree-row-padding-block);
     padding-inline: var(--neoverse-tree-row-padding-inline);
     border-radius: var(--neoverse-tree-row-radius);
+    corner-shape: var(--neoverse-corner-shape);
     color: var(--neoverse-tree-foreground);
     font-size: var(--neoverse-typography-body-sm-size);
     line-height: var(--neoverse-typography-body-sm-line-height);

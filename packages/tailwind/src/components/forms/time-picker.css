@@ -42,6 +42,7 @@
   }
   .ui-time-picker__wheels {
     position: relative;
+    corner-shape: var(--neoverse-corner-shape);
     isolation: isolate;
   }
   .ui-time-picker__wheels::before {
@@ -54,6 +55,7 @@
     font-weight: var(--neoverse-font-weight-semibold);
     background: var(--neoverse-time-picker-selected-background);
     border-radius: var(--neoverse-select-option-radius);
+    corner-shape: inherit;
   }
   /* Keep the center row sharp even when only three rows fit. */
   @media (forced-colors: none) and (prefers-reduced-transparency: no-preference) {
@@ -115,6 +117,7 @@
     scrollbar-width: none;
     scroll-snap-type: y mandatory;
     border-radius: var(--neoverse-radius-control);
+    corner-shape: inherit;
   }
   @media (any-pointer: coarse) {
     .ui-time-picker__wheel {
@@ -136,6 +139,7 @@
     scroll-snap-align: center;
     background-color: var(--neoverse-quiet-control-feedback);
     border-radius: var(--neoverse-radius-control-inner);
+    corner-shape: inherit;
     font-variant-numeric: tabular-nums;
     font-size: var(--neoverse-font-size-md);
     color: var(--neoverse-color-text-secondary);

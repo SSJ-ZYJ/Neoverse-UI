@@ -13,6 +13,7 @@
   .ui-empty-state[data-empty-state-variant='outlined'] {
     border: var(--neoverse-border-width-strong) dashed var(--neoverse-empty-state-outline-color);
     border-radius: var(--neoverse-radius-card);
+    corner-shape: var(--neoverse-corner-shape);
   }
 
   .ui-empty-state[data-empty-state-variant='compact'] {
@@ -74,6 +75,7 @@
     height: var(--neoverse-empty-state-icon-size);
     place-items: center;
     border-radius: var(--neoverse-empty-state-icon-radius);
+    corner-shape: var(--neoverse-corner-shape);
     background: var(--neoverse-empty-state-icon-background);
     color: var(--neoverse-empty-state-icon-color);
   }

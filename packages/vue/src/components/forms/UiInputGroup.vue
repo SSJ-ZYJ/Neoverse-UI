@@ -16,6 +16,7 @@ const surfaceClass = getSurfaceClass('auto', 'field');
     class="ui-input-group"
     :class="surfaceClass"
     data-neoverse-size-motion
+    :data-ui-radius="props.radius"
     :aria-label="props.ariaLabel"
     :data-disabled="props.disabled ? '' : undefined"
     :data-validation="props.validation"

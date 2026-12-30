@@ -447,6 +447,18 @@ test.describe('overlay layering', () => {
           await drawer.evaluate((panel) => panel.contains(panel.ownerDocument.activeElement)),
         ).toBe(true);
         await expect.poll(() => drawer.evaluate((panel) => panel.getAnimations().length)).toBe(0);
+        const contour = await drawer.evaluate((panel) => {
+          const scrim = panel.parentElement?.querySelector('.ui-drawer__backdrop');
+          if (!scrim) throw new Error('Missing drawer backdrop');
+          return {
+            panel: getComputedStyle(panel).getPropertyValue('corner-shape'),
+            shadow: getComputedStyle(scrim, '::after').getPropertyValue('corner-shape'),
+            hole: getComputedStyle(scrim, '::before').clipPath,
+          };
+        });
+        expect(contour.shadow).toBe(contour.panel);
+        expect(contour.hole).not.toBe('none');
+        expect(contour.hole.includes('curve')).toBe(contour.panel === 'superellipse(1.58496)');
         if (material === 'glass') {
           await expect(drawer).toHaveCSS('overflow', 'auto');
           const shadow = await drawer

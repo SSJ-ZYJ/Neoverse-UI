@@ -120,6 +120,7 @@
     padding-inline-start: calc(var(--neoverse-toast-padding) + var(--neoverse-space-2));
     padding-inline-end: var(--neoverse-toast-dismiss-clearance);
     border-radius: var(--neoverse-radius-card);
+    corner-shape: var(--neoverse-corner-shape);
   }
 
   .ui-toast[data-presentation='action'] .ui-toast__action {
@@ -139,6 +140,7 @@
     padding-inline-start: calc(var(--neoverse-toast-padding) + var(--neoverse-space-2));
     padding-inline-end: var(--neoverse-toast-dismiss-clearance);
     border-radius: var(--neoverse-radius-card);
+    corner-shape: var(--neoverse-corner-shape);
   }
 
   .ui-toast[data-presentation='notification'] .ui-toast__indicator {

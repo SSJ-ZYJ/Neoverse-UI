@@ -68,9 +68,12 @@ const rovingIndex = computed(() => {
   return activeIndex.value >= 0 ? activeIndex.value : (enabledIndexes.value[0] ?? -1);
 });
 
+const shape = computed(() =>
+  props.radius === undefined ? props.shape : props.radius === 'pill' ? 'pill' : 'rounded',
+);
 const classes = computed(() => [
   'ui-segmented-control',
-  `ui-segmented-control--${props.shape}`,
+  `ui-segmented-control--${shape.value}`,
   { 'ui-segmented-control--stretch': props.stretch },
   getSurfaceClass(props.surface, 'group'),
 ]);
@@ -224,7 +227,8 @@ function optionClasses(option: SegmentOption): string[] {
     v-bind="forwardedAttrs"
     data-neoverse-size-motion
     :aria-label="ariaLabel"
-    :data-shape="props.shape"
+    :data-shape="shape"
+    :data-ui-radius="props.radius"
     :data-variant="props.variant"
     :data-surface="props.surface"
     data-neoverse-surface-hover="static"

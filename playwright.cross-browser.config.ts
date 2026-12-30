@@ -22,6 +22,7 @@ export default defineConfig({
     '**/materials/material-scopes.spec.ts',
     '**/materials/component-materials.spec.ts',
     '**/materials/material-switching.spec.ts',
+    '**/materials/corner-geometry.spec.ts',
     '**/components/forms.spec.ts',
     '**/components/date-field.spec.ts',
     '**/components/form-feedback.spec.ts',
