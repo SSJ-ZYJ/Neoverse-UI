@@ -396,25 +396,24 @@ test.describe('playground', () => {
     const stage = live.locator('.playground-stage__specimen-content');
     const list = live.getByRole('tablist');
     const indicator = live.locator('.ui-tabs__indicator');
-    await chooseOption(await showInspector(page, mobile), 'variant', 'Underline');
-    await dismiss(); // Light Glass pauses backdrop sampling behind the open mobile drawer.
-    await expect(indicator).toHaveCSS('height', '2px');
     await expect(list).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     const glassFilter = await list.evaluate((element) => getComputedStyle(element).backdropFilter);
+    await chooseOption(await showInspector(page, mobile), 'variant', 'Underline');
+    await dismiss();
+    await expect(indicator).toHaveCSS('height', '3px');
+    await expect(list).toHaveCSS('backdrop-filter', 'none');
     await expect(activity).toBeVisible();
     const inspector = await showInspector(page, mobile);
     await chooseOption(inspector, 'materialScope', 'Frosted');
     await expect(stage).toHaveAttribute('data-neoverse-material', 'frosted');
-    await expect(list).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-    await expect(list).not.toHaveCSS('backdrop-filter', glassFilter);
-    const frostedFilter = await list.evaluate(
-      (element) => getComputedStyle(element).backdropFilter,
-    );
+    await expect(list).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(list).toHaveCSS('backdrop-filter', 'none');
     await expect(page.locator('html')).toHaveAttribute('data-neoverse-material', 'glass');
-    await expect(indicator).toHaveCSS('height', '2px');
+    await expect(indicator).toHaveCSS('height', '3px');
     for (const appearance of ['Pill', 'Card']) {
       await chooseOption(inspector, 'variant', appearance);
-      await expect(list).toHaveCSS('backdrop-filter', frostedFilter);
+      await expect(list).toHaveCSS('backdrop-filter', /blur\(/);
+      await expect(list).not.toHaveCSS('backdrop-filter', glassFilter);
       await expect(live.getByRole('tab', { selected: true })).toHaveText('Activity');
       await expect(activity).toBeVisible();
     }

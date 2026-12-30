@@ -101,7 +101,7 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
       <div
         ref="track"
         class="ui-tabs__list"
-        :class="getSurfaceClass('auto', 'group')"
+        :class="getSurfaceClass(variant === 'underline' ? 'none' : 'auto', 'group')"
         data-neoverse-surface-hover="static"
         role="tablist"
         :aria-label="ariaLabel"

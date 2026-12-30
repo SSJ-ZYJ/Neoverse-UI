@@ -129,7 +129,7 @@ export function UiTabs({
       <div className="ui-tabs__rail" data-ui-radius={radius}>
         <div
           ref={setTrack}
-          className={`ui-tabs__list ${getSurfaceClass('auto', 'group')}`}
+          className={`ui-tabs__list ${getSurfaceClass(variant === 'underline' ? 'none' : 'auto', 'group')}`}
           data-neoverse-surface-hover="static"
           role="tablist"
           aria-label={ariaLabel}

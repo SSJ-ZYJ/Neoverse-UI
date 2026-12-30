@@ -135,7 +135,7 @@ test.describe('surfaces', () => {
           )
           .toBeGreaterThan(initialOffset);
       });
-      test(`${adapter}: tab appearances keep the same local material / ${theme}`, async ({
+      test(`${adapter}: only underlined tabs leave the backdrop open / ${theme}`, async ({
         page,
       }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -148,23 +148,20 @@ test.describe('surfaces', () => {
           const tabs = page.locator(`[data-tabs-sample="${variant}"]`);
           const list = tabs.getByRole('tablist');
           const indicator = list.locator('.ui-tabs__indicator');
-          await expect(list).toHaveCSS('backdrop-filter', /blur\(12px\)/);
-          await expect(indicator).toHaveCSS(
-            'backdrop-filter',
-            variant === 'underline' ? 'none' : /blur\(12px\)/,
-          );
+          const filter = variant === 'underline' ? 'none' : /blur\(12px\)/;
+          await expect(list).toHaveCSS('backdrop-filter', filter);
+          await expect(indicator).toHaveCSS('backdrop-filter', filter);
           await expect(indicator).toHaveCSS('opacity', '1');
+          await expect(indicator).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
           if (variant === 'underline' || variant === 'card') {
-            for (const side of ['top', 'right', 'bottom', 'left']) {
-              await expect(list).toHaveCSS(`border-${side}-color`, 'rgba(0, 0, 0, 0)');
-            }
+            await expect(tabs.getByRole('tabpanel')).toHaveCSS('border-top-width', '0px');
+            await expect(list).toHaveCSS('border-width', '0px');
           }
           if (variant === 'underline') {
-            await expect(tabs.getByRole('tabpanel')).toHaveCSS('border-top-width', '0px');
-            await expect(indicator).toHaveCSS('height', '2px');
-            for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
-              await expect(list).not.toHaveCSS(`border-${corner}-radius`, '0px');
-            }
+            await expect(list).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+            await expect(list).toHaveCSS('box-shadow', /inset/);
+            await expect(list.locator('..')).toHaveCSS('box-shadow', 'none');
+            await expect(indicator).toHaveCSS('height', '3px');
             const inactive = list.getByRole('tab', { selected: false }).last();
             if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
               const restingFill = await inactive.evaluate((tab) => {
@@ -175,9 +172,7 @@ test.describe('surfaces', () => {
             }
             await expect(inactive).not.toHaveCSS('border-radius', '0px');
           }
-          await expect(indicator).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
           if (variant === 'card') {
-            await expect(tabs.getByRole('tabpanel')).toHaveCSS('border-top-width', '0px');
             await expect(indicator).toHaveCSS('border-top-width', '0px');
             await expect(indicator).not.toHaveCSS('border-top-left-radius', '0px');
             await expect(indicator).toHaveCSS('border-bottom-left-radius', '0px');
@@ -199,8 +194,8 @@ test.describe('surfaces', () => {
               throw new Error('Selected tab and marker must be visible');
             expect(Math.abs(marker.x - tab.x)).toBeLessThanOrEqual(1);
             expect(Math.abs(marker.width - tab.width)).toBeLessThanOrEqual(1);
-            // Card selection reaches the track edge; every other variant ends with the tab.
-            const bottom = variant === 'card' ? track.y + track.height : tab.y + tab.height;
+            const flush = variant === 'card' || variant === 'underline';
+            const bottom = flush ? track.y + track.height : tab.y + tab.height;
             expect(Math.abs(marker.y + marker.height - bottom)).toBeLessThanOrEqual(1);
           }).toPass({ timeout: 2_000 });
         }

@@ -365,13 +365,13 @@ In Vue and React, `UiTabs` uses `variant` for geometry and the selection marker:
 | Value | Use |
 | --- | --- |
 | `standard` (default) | Compact track with a moving filled selection |
-| `underline` | Borderless, rounded track and a moving underline with rounded ends |
+| `underline` | Open row with a fine divider. Tabs share the available width so the accent line reaches either end. |
 | `pill` | Rounded track and a moving selection pill |
 | `card` | Borderless track with rounded top corners and a rounded-top selection flush on its squared bottom edge |
 
-The track and selection follow the nearest `data-neoverse-material` scope.
-For example, put `variant="underline"` inside a Frosted scope to paint a Frosted
-track without changing the underline. Tabs do not expose a `surface` prop.
+`underline` leaves the parent surface visible in every material. The other
+variants paint their track and selection in the nearest `data-neoverse-material`
+scope. Tabs do not expose a `surface` prop.
 In Aurora Glass, `standard` and `pill` tracks keep the shared directional edge
 and material hairline instead of a flat component border, so the track stays
 visible without replacing the surface's optical rim.
@@ -381,8 +381,10 @@ keyboard navigation, and tab-to-panel associations. Switching a tab replaces
 the panel content in place without replaying an entrance fade or animating the
 Tabs root box size. Arrow keys reveal off-screen tabs within the track.
 
-Use `stretch` to fill the row and share space according to label width. Labels
-keep their text when the row is too narrow; the track then scrolls horizontally.
+Without `stretch`, `standard` and `pill` size to their labels in auto grid columns
+and centered flex rows. Use `stretch` to fill the row and share space according
+to label width. Labels keep their text when the row is too narrow; the track then
+scrolls horizontally.
 On touch screens, the extra hit area ends within the gap or track padding.
 
 With no panel content, Tabs omits the empty panel. For a panel outside Tabs,

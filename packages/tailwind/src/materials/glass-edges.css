@@ -169,7 +169,7 @@
             .ui-multiselect__field,
             .ui-date-picker__field,
             .ui-input-group,
-            .ui-tabs__rail
+            .ui-tabs:not([data-variant='underline']) > .ui-tabs__rail
           ) {
             &::before {
               content: '';
