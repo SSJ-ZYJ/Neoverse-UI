@@ -12,14 +12,41 @@ interface OcclusionCacheEntry {
   signature: string;
   revision: number;
   occluders: Occluder[];
+  inlineStyle: string;
+  bounded: boolean;
 }
+
+// Only recognize ordinary numeric CSS transforms. Custom or compound edits
+// must still invalidate paint order across the document.
+const transformDeclaration = /(^|;)\s*(?:transform|translate|rotate|scale):[-+.,%()\w ]+(?=;|$)/g;
 
 /** Occlusion depends on the surface box, the boxes of the surfaces that can
  * overlap it, and stacking/visibility mutations. Re-probing every point on
  * every animation frame made a Playground refresh cost seconds in WebKit. */
 export class OcclusionCache {
   private readonly entries = new WeakMap<HTMLElement, OcclusionCacheEntry>();
-  private surfaces = new Map<Element, OcclusionCandidate>();
+  private surfaces = new Map<Element, OcclusionCandidate & { transformed?: boolean }>();
+
+  /** A transform changes paint inside the old and new boxes, not sibling layout. */
+  public invalidateTransform(record: MutationRecord): boolean {
+    if (record.attributeName !== 'style') return false;
+    const element = record.target as HTMLElement;
+    const previous = this.surfaces.get(element);
+    const cached = this.entries.get(element);
+    if (!previous || !cached?.bounded) return false;
+    const next = element.getAttribute('style') ?? '';
+    // A throttled frame may coalesce a movement and its reversal.
+    if (
+      next !== cached.inlineStyle &&
+      next.replace(transformDeclaration, '') !==
+        cached.inlineStyle.replace(transformDeclaration, '')
+    ) {
+      return false;
+    }
+    // A rotation can leave the axis-aligned bounds unchanged.
+    previous.transformed = true;
+    return true;
+  }
 
   public updateSurfaceRects(
     candidates: readonly OcclusionCandidate[],
@@ -50,7 +77,10 @@ export class OcclusionCache {
       ) {
         if (previous) changed.push(previous.rect);
         changed.push(rect);
-      } else if (candidate.visible !== undefined && candidate.visible !== previous.visible) {
+      } else if (
+        previous.transformed ||
+        (candidate.visible !== undefined && candidate.visible !== previous.visible)
+      ) {
         changed.push(rect);
       }
     }
@@ -82,6 +112,7 @@ export class OcclusionCache {
     bounds: Bounds,
     changed: readonly DOMRect[],
     revision: number,
+    getStyle: StyleGetter,
     compute: () => Occluder[],
   ): Occluder[] {
     const signature = `${bounds.left}:${bounds.top}:${bounds.width}:${bounds.height}`;
@@ -95,7 +126,16 @@ export class OcclusionCache {
     }
 
     const occluders = compute();
-    this.entries.set(element, { signature, revision, occluders });
+    // Descendants that can paint outside the moving surface need a full probe.
+    const overflow = getStyle(element).overflow;
+    const bounded = element.childElementCount === 0 || overflow === 'hidden' || overflow === 'clip';
+    this.entries.set(element, {
+      signature,
+      revision,
+      occluders,
+      inlineStyle: element.getAttribute('style') ?? '',
+      bounded,
+    });
     return occluders;
   }
 }

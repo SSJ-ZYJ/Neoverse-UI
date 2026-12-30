@@ -169,8 +169,7 @@ class GlassRendererImpl implements GlassRenderer {
   private readonly handleMutations = (records: MutationRecord[]): void => {
     this.planes.syncVisibility(this.resources?.canvas, records);
     if (this.capturingAppearance()) return;
-    // Drag readouts and fill transforms cannot wake an edge animation. Avoid
-    // flushing style through document.getAnimations() for decorative-only batches.
+    // Decorative-only batches must not force animation style resolution.
     if (records.every(isDecorativeMotionMutation)) return;
     if (this.suspended?.length) {
       syncRetainedCanvases(this.resources?.canvas, this.chromaCanvas, true, records);
@@ -182,20 +181,23 @@ class GlassRendererImpl implements GlassRenderer {
         this.chromaCanvas,
       );
     }
-    if (
-      !this.tracker.hasSceneMutation(records, {
+    const change = this.tracker.classifyMutations(
+      records,
+      {
         ownerDocument: this.ownerDocument,
         canvas: this.resources?.canvas,
         chromaCanvas: this.chromaCanvas,
         colorProbe: this.resources?.colorProbe,
-      })
-    ) {
+      },
+      this.occlusionCache,
+    );
+    if (change === 'none') {
       if (this.active && this.scheduler.hasLiveDocumentEdgeMotion()) {
         this.scheduler.scheduleRefresh(true);
       }
       return;
     }
-    this.mutationRevision += 1;
+    if (change === 'scene') this.mutationRevision += 1;
     this.refreshOrProbe(true);
   };
 

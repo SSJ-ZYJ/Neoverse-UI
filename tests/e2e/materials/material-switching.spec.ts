@@ -5,13 +5,16 @@ import { requireViewTransition } from '../../support/motion';
 import { compactToolbar } from '../../support/playground';
 
 test.describe('material switching', () => {
-  test('standalone panels keep a continuous backdrop and stay fixed when the pointer leaves', {
+  test('standalone panels keep their backdrop on text selection and pointer exit', {
     tag: '@desktop-baseline',
   }, async ({ page, browserName }) => {
     // Use the consumer bundle alone: a Design Lab rule must not mask a missing boundary.
-    await page.setContent(`<!doctype html><main style="height:200vh">
+    await page.setContent(`<!doctype html><main style="height:200vh;padding:92px 12px 0">
       <header class="ui-surface material-role-panel"
-        style="position:fixed;inset:12px 12px auto;height:64px"></header>
+        style="position:fixed;inset:12px 12px auto;height:64px">
+        <button class="ui-button ui-button--secondary ui-button--md material-role-control">Edit</button>
+      </header>
+      <article class="ui-card material-role-panel">Selectable account details</article>
     </main>`);
     await page.addStyleTag({
       path: fileURLToPath(new URL('../../../packages/tailwind/dist/index.css', import.meta.url)),
@@ -23,6 +26,14 @@ test.describe('material switching', () => {
     await expect(panel).toHaveCSS('backdrop-filter', /blur\(18px\)/);
     await expect(root).toHaveCSS('filter', boundary);
     const before = await panel.boundingBox();
+    const card = page.getByRole('article');
+    await card.selectText();
+    expect(await page.evaluate(() => window.getSelection()?.isCollapsed)).toBe(false);
+    await expect(root).toHaveCSS('filter', boundary);
+    await expect(panel).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect(panel.getByRole('button')).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await card.click();
+    expect(await page.evaluate(() => window.getSelection()?.isCollapsed)).toBe(true);
     await page.mouse.move(36, 36);
     await page.mouse.move(36, -1);
     await page.evaluate(() => window.scrollTo(0, 200));

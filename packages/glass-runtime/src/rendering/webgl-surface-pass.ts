@@ -442,6 +442,7 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
       style.rect,
       changedSurfaces,
       mutationRevision,
+      getStyle,
       () =>
         collectOccluders(
           element,

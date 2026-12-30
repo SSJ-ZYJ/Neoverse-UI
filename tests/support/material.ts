@@ -45,8 +45,31 @@ export async function observeGlassRims(page: Page) {
     const { getUniformLocation, uniform4f, clear, drawArrays } = gl;
     const locations = new WeakSet<WebGLUniformLocation>();
     const rims: DOMRect[] = [];
+    const projections = new WeakMap<HTMLCanvasElement, DOMRect[]>();
     let pending: DOMRect | undefined;
-    Reflect.set(window, 'glassRims', rims);
+    Reflect.set(window, 'glassRims', projections);
+
+    // Each scroll plane receives a cropped copy before the next WebGL clear.
+    const context = CanvasRenderingContext2D.prototype;
+    context.drawImage = new Proxy(context.drawImage, {
+      apply(draw, target: CanvasRenderingContext2D, args: Parameters<typeof context.drawImage>) {
+        Reflect.apply(draw, target, args);
+        const [source, x, y] = args;
+        if (
+          !(source instanceof HTMLCanvasElement) ||
+          !source.hasAttribute('data-neoverse-glass-renderer-canvas') ||
+          !target.canvas.hasAttribute('data-neoverse-glass-projection')
+        )
+          return;
+        const scale = source.width / source.getBoundingClientRect().width;
+        projections.set(
+          target.canvas,
+          rims.map(
+            (rim) => new DOMRect(rim.x - x / scale, rim.y - y / scale, rim.width, rim.height),
+          ),
+        );
+      },
+    });
     gl.getUniformLocation = function (program, name) {
       const location = getUniformLocation.call(this, program, name);
       if (location && name === 'u_rect') locations.add(location);
@@ -67,21 +90,33 @@ export async function observeGlassRims(page: Page) {
       pending = undefined;
     };
   });
-  return (surface: Element) => {
-    const plane = document.querySelector('[data-neoverse-glass-renderer-canvas]');
-    const origin = plane?.getBoundingClientRect();
+  return (surface: Element, scrollBy = 0) => {
+    if (scrollBy) {
+      const before = window.scrollY;
+      window.scrollBy({ top: scrollBy, behavior: 'instant' });
+      if (window.scrollY === before) return false;
+    }
     const target = surface.getBoundingClientRect();
-    const rims: DOMRect[] = Reflect.get(window, 'glassRims');
-    return (
-      origin !== undefined &&
-      rims.some(
-        (rim) =>
-          Math.abs(rim.left + origin.left - target.left) < 1 &&
-          Math.abs(rim.top + origin.top - target.top) < 1 &&
-          Math.abs(rim.width - target.width) < 1 &&
-          Math.abs(rim.height - target.height) < 1,
-      )
+    const projections: WeakMap<HTMLCanvasElement, DOMRect[]> = Reflect.get(window, 'glassRims');
+    const planes = document.querySelectorAll<HTMLCanvasElement>(
+      'canvas[data-neoverse-glass-projection]',
     );
+    for (const plane of planes) {
+      const rims = projections.get(plane);
+      if (!rims || !plane.checkVisibility()) continue;
+      const origin = plane.getBoundingClientRect();
+      if (
+        rims.some(
+          (rim) =>
+            Math.abs(rim.left + origin.left - target.left) < 1 &&
+            Math.abs(rim.top + origin.top - target.top) < 1 &&
+            Math.abs(rim.width - target.width) < 1 &&
+            Math.abs(rim.height - target.height) < 1,
+        )
+      )
+        return true;
+    }
+    return false;
   };
 }
 

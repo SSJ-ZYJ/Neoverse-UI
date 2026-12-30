@@ -480,7 +480,11 @@ explicit `data-neoverse-glass-occluder` elements over stationary surfaces.
 Elements carrying `data-neoverse-glass-occluder` (any value) also join
 rectangle-based overlap tracking between the five hit-test sample points and
 invalidate cached occlusion when they move, appear or disappear, even if a
-fade leaves the box stationary. Ancestor `clip-path: inset(...)` intersects
+fade leaves the box stationary. A transform-only change on a bounded surface
+rechecks both its previous and current footprint, not distant stationary
+surfaces. A region using `surfaceOcclusionProps` must declare every possible
+cover: the renderer skips hit tests outside their bounds. Leave this optimization
+off for regions with untracked overlays. Ancestor `clip-path: inset(...)` intersects
 the canvas scissor, and `[data-neoverse-particle-capture]` clones paint
 local CSS glass rims because the shared canvas cannot enter a capture texture.
 
@@ -659,6 +663,14 @@ overriding `backdrop-filter`. `cssVariables.material.glass` exposes the public n
 
 ## Interaction policy
 
+- Reserve text underlines for links embedded in prose. Do not underline navigation,
+  breadcrumbs, directory entries, card titles, or standalone actions, including
+  on hover, focus, or selection. Use a persistent selection treatment for the
+  current item and keep keyboard focus visible.
+- Use hover sparingly. Apply one subtle cue to the actionable target only.
+  Do not animate a parent card when only its children are interactive, stack
+  effects on top of shared control feedback, or rely on hover to reveal an action.
+
 - Hover is available only on hover-capable devices. Hover and press do not
   change the Aurora Glass base alpha or filter.
   Filled Button, Action, IconButton, and overlay triggers paint feedback on the
@@ -674,9 +686,9 @@ overriding `backdrop-filter`. `cssVariables.material.glass` exposes the public n
   A scroll panel with a fixed header reserves `::after` for its bottom fade. This
   masked blur stays at the end of the list and must never carry a frame shadow.
   In Chromium, the shared styles group Glass and Frosted surfaces at the
-  document root so partial redraws from browser controls cannot cut through a
-  backdrop sample. The zero-radius foreground filter leaves tier blur and fixed
-  positioning intact. It also covers local material overrides on Solid pages.
+  document root so selecting text in one card or repainting browser controls
+  cannot leave a band across another surface. The zero-radius foreground filter
+  leaves tier blur and fixed positioning intact. It also covers local material overrides on Solid pages.
   Pure Solid pages, forced colors and reduced transparency skip this boundary.
   Reduced transparency paints its fallback shadow directly on the frame.
 - Press takes precedence over hover and restores hover or rest on release.

@@ -174,6 +174,63 @@ describe('Glass clipping and transition lifecycle', () => {
     }
   });
 
+  it('rechecks both ends of a moving plate without probing distant stationary corners', async () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const frames = installFrameQueue();
+    const cards = [10, 160, 340].map((left) => {
+      const card = document.createElement('article');
+      card.className = 'material-glass-elevated';
+      setRect(card, { left, top: 30, width: 120, height: 90 });
+      document.body.append(card);
+      return card;
+    });
+    const plate = document.createElement('button');
+    plate.className = 'material-glass-subtle';
+    plate.style.transform = 'translateX(0px)';
+    setRect(plate, { left: 10, top: 20, width: 60, height: 40 });
+    document.body.append(plate);
+    const hitTest = vi.fn((x: number, y: number) =>
+      [plate, ...cards].filter((node) => {
+        const box = node.getBoundingClientRect();
+        return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+      }),
+    );
+    Reflect.defineProperty(document, 'elementsFromPoint', { configurable: true, value: hitTest });
+    try {
+      const renderer = createTestRenderer();
+      renderer.mount();
+      frames.flush(16);
+      hitTest.mockClear();
+      gl.uniform1f.mockClear();
+      setRect(plate, { left: 160, top: 20, width: 60, height: 40 });
+      plate.style.transform = 'translateX(150px)';
+      await flushMutations();
+      frames.flush(48);
+      const masks = gl.uniform1f.mock.calls
+        .filter(
+          ([location]) =>
+            location &&
+            typeof location === 'object' &&
+            'name' in location &&
+            location.name === 'u_occluder_count',
+        )
+        .map(([, count]) => count);
+      expect(masks.slice(-4)).toEqual([0, 1, 0, 0]);
+      expect(hitTest.mock.calls.some(([x]) => x < 130)).toBe(true);
+      expect(hitTest.mock.calls.some(([x]) => x >= 340)).toBe(false);
+
+      // A simultaneous layout change must not be mistaken for local motion.
+      plate.style.transform = 'translateX(160px)';
+      plate.style.width = '100px';
+      await flushMutations();
+      frames.flush(96);
+      expect(hitTest.mock.calls.some(([x]) => x >= 340)).toBe(true);
+    } finally {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+    }
+  });
+
   it('redraws and reprobes occlusion when the page view transition attribute changes', async () => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });

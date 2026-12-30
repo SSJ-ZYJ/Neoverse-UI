@@ -9,6 +9,7 @@ import {
   type SceneMutationContext,
 } from './mutation-filter.js';
 import type { OcclusionCandidate } from './occlusion.js';
+import type { OcclusionCache } from './occlusion-cache.js';
 import { mixSignature, mixSignatureText } from './scene-colors.js';
 import { canRenderGlassEdge, glassSelector } from './style-resolution.js';
 import type { CanvasViewport } from './viewport.js';
@@ -139,15 +140,24 @@ export class GlassSurfaceTracker {
     this.observedGlassElements.clear();
   }
 
-  public hasSceneMutation(
+  public classifyMutations(
     records: readonly MutationRecord[],
     context: Omit<SceneMutationContext, 'observedGlassElements'>,
-  ): boolean {
+    occlusion: OcclusionCache,
+  ): 'none' | 'motion' | 'scene' {
     const fullContext: SceneMutationContext = {
       ...context,
       observedGlassElements: this.observedGlassElements,
     };
-    return records.some((record) => isSceneMutation(record, fullContext));
+    let moved = false;
+    for (const record of records) {
+      // Renderer-owned canvases and decorative motion can share a batch
+      // with a moving control. They do not invalidate unrelated masks.
+      if (!isSceneMutation(record, fullContext)) continue;
+      if (!occlusion.invalidateTransform(record)) return 'scene';
+      moved = true;
+    }
+    return moved ? 'motion' : 'none';
   }
 
   public hasEffectiveGlass(ownerDocument: Document, view: Window, active: boolean): boolean {

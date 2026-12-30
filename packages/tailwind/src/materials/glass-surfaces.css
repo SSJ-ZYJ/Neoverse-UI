@@ -354,8 +354,7 @@
         pointer-events: none;
       }
 
-      /* Scrollports cannot carry outer shadows. Tabs and modal drawers use
-         a non-scrolling host; scroll panels reserve ::after for their fade. */
+      /* Scrollports need a non-scrolling shadow host; their ::after owns the fade. */
       :is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
@@ -414,15 +413,19 @@
     ) {
       --neoverse-material-hover-transparency: var(--neoverse-material-transparency);
 
-      /* Absolute positioning starts at the padding box. Cast the outer shadow
-         from the border box so it cannot darken the sampled bottom edge. */
+      /* Center the snapped border around the padding box. A negative token
+         inset leaves a bare pixel between the rim and shadow at fractional zoom. */
       &::after {
-        inset: calc(-1 * var(--neoverse-material-border-width));
+        place-self: unsafe center;
+        box-sizing: content-box;
+        width: 100%;
+        height: 100%;
+        border: inherit;
+        border-color: transparent;
       }
     }
 
-    /* Native displacement or the shared WebGL canvas owns refraction.
-     Hide duplicate decorative edge fields while either backend is active. */
+    /* The active renderer owns refraction instead of the local edge. */
     :is([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])
       :is(
         .material-recipe-glass-subtle,
@@ -466,8 +469,7 @@
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
       ):not(:focus-visible) {
-      /* The rim follows the DOM border box; keep the tint there in every state.
-       Focus rings stay outside this selector so the keyboard affordance remains visible. */
+      /* Keep keyboard focus rings separate from the rim. */
       --neoverse-material-outer-shadow: var(--neoverse-material-tier-shadow);
       -webkit-backdrop-filter: var(--neoverse-material-filter);
       backdrop-filter: var(--neoverse-material-filter);
@@ -563,9 +565,7 @@
         box-shadow: var(--neoverse-material-tier-shadow);
       }
 
-      /* SegmentedControl owns a component-specific Aurora Glass shell in the normal
-       state. Repeat the accessibility fallback at matching specificity so
-       reduced transparency cannot be shadowed by that component contract. */
+      /* Match the SegmentedControl shell's specificity for reduced transparency. */
       .ui-segmented-control:is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
