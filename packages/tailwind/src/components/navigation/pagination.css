@@ -44,15 +44,16 @@
     box-shadow: var(--neoverse-pagination-current-shadow);
     -webkit-backdrop-filter: var(--neoverse-pagination-current-filter);
     backdrop-filter: var(--neoverse-pagination-current-filter);
-    transform: translateX(var(--neoverse-selection-offset, var(--neoverse-space-0)));
+    translate: var(--neoverse-selection-offset, var(--neoverse-space-0));
     opacity: 0;
     pointer-events: none;
   }
   .ui-pagination__indicator[data-ready='true'] {
     opacity: 1;
     transition:
-      transform var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
+      translate var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
       width var(--neoverse-motion-spatial-duration) var(--neoverse-motion-spatial-easing),
+      var(--selection-scale-transition),
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
   }
@@ -99,11 +100,15 @@
     background-color: var(--neoverse-pagination-current-press-background-color);
     transition: none;
   }
-  .ui-pagination__pages:has(.ui-pagination__button--current:active:not(:disabled))
+  .ui-pagination__pages:has(
+      .ui-pagination__button--current:is(:active, [data-neoverse-selection-pressed]):not(:disabled)
+    )
     .ui-pagination__indicator[data-ready='true'] {
     background-image: var(--neoverse-pagination-current-press-background-image);
     background-color: var(--neoverse-pagination-current-press-background-color);
-    transition-property: transform, width;
+    --selection-pressed-scale: var(--neoverse-effect-selection-press-scale);
+    --selection-scale-duration: var(--neoverse-motion-duration-fast);
+    transition-property: translate, width, scale;
   }
   .ui-pagination__indicator[data-ready='true'] ~ .ui-pagination__button--current {
     border-color: transparent;

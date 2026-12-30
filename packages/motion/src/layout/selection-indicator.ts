@@ -116,7 +116,7 @@ export function attachSelectionIndicator(
     releaseVelocity = velocity;
     schedule();
   };
-  const detachDrag = preview
+  const detachPointer = preview
     ? attachPointerDrag(track, {
         optionSelector,
         onMove: (drag) => {
@@ -131,7 +131,7 @@ export function attachSelectionIndicator(
         },
         onEnd: end,
       })
-    : undefined;
+    : attachPointerDrag(track, { optionSelector: selectedSelector });
   selectionPaint.add(indicator);
   observeSizes();
   measure();
@@ -139,7 +139,7 @@ export function attachSelectionIndicator(
     selectionPaint.delete(indicator);
     changes.disconnect();
     resize?.disconnect();
-    detachDrag?.();
+    detachPointer();
     preview?.finish();
     indicator.removeAttribute('data-dragging');
     indicator.removeAttribute('data-instant');

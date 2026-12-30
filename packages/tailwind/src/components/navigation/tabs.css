@@ -147,16 +147,17 @@
       var(--neoverse-selection-travel-easing, var(--neoverse-motion-spatial-easing)),
       width var(--neoverse-motion-selection-duration)
       var(--neoverse-selection-size-easing, var(--neoverse-motion-spatial-easing)),
+      var(--selection-scale-transition),
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
   }
-  .ui-tabs__indicator[data-instant] {
+  .ui-tabs__indicator[data-instant],
+  .ui-tabs__indicator[data-dragging] {
     --neoverse-motion-selection-duration: 0s;
   }
   .ui-tabs__indicator[data-dragging] {
     transform: scaleX(var(--neoverse-selection-drag-scale, 1));
     will-change: translate, transform;
-    transition: none;
   }
   .ui-tabs__tab {
     position: relative;
@@ -246,9 +247,11 @@
     )
     .ui-tabs__indicator[data-ready='true'],
   .ui-tabs__indicator[data-ready='true'][data-dragging] {
+    --selection-pressed-scale: var(--neoverse-effect-selection-press-scale);
+    --selection-scale-duration: var(--neoverse-motion-duration-fast);
     background-image: var(--neoverse-tabs-selected-press-background-image);
     background-color: var(--neoverse-tabs-selected-press-background-color);
-    transition-property: translate, width;
+    transition-property: translate, width, scale;
   }
   .ui-tabs__indicator[data-ready='true'] ~ .ui-tabs__tab--active {
     border-color: transparent;

@@ -146,6 +146,11 @@
     &.ui-navigation-selection {
       transition-property: translate, width, height;
     }
+    &.ui-dock__selection {
+      --selection-pressed-scale: var(--neoverse-effect-selection-press-scale);
+      --selection-scale-duration: var(--neoverse-motion-duration-fast);
+      transition-property: scale;
+    }
   }
 
   @media (forced-colors: none) {

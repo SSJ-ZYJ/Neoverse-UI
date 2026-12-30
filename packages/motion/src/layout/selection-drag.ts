@@ -30,7 +30,7 @@ export function activateDragTarget(target: HTMLElement, { focusOnRelease }: Drag
   target.click();
 }
 
-export interface PointerDragOptions<T extends HTMLElement> {
+interface PointerOptions<T extends HTMLElement> {
   /** Candidate selector, relative to the track. */
   readonly optionSelector: string;
   readonly axis?: DragAxis;
@@ -40,12 +40,18 @@ export interface PointerDragOptions<T extends HTMLElement> {
   readonly canStart?: () => boolean;
   readonly clampEdges?: (button: T) => boolean;
   readonly onPress?: (button: T) => void;
+  readonly onEnd?: () => void;
+}
+
+interface DragHandlers<T extends HTMLElement> {
   /** Return only the moving paint, never the track, marker anchor or option content. */
   readonly onMove: (drag: Drag<T>) => HTMLElement | undefined;
   /** The nearest enabled item is absent if the pointer is released off the track's cross-axis. */
   readonly onRelease: (nearest: T | undefined, origin: T, velocity: number) => void;
-  readonly onEnd?: () => void;
 }
+
+type PointerDragOptions<T extends HTMLElement> = PointerOptions<T> &
+  (DragHandlers<T> | { readonly onMove?: never; readonly onRelease?: never });
 
 function dragCenter(
   drag: Drag<HTMLElement>,
@@ -254,6 +260,8 @@ export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
 
   const onPointerDown = (event: PointerEvent) => {
     if (!event.isPrimary || event.button !== 0 || pointerId !== undefined) return;
+    // Non-draggable controls can rely on native :active for mouse presses.
+    if (!options.onMove && event.pointerType === 'mouse') return;
     suppressClick = false;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const button = (event.target as Element).closest<T>(options.optionSelector);
@@ -275,7 +283,7 @@ export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
     previousTime = event.timeStamp;
     velocity = 0;
     speed = 0;
-    view.addEventListener('pointermove', onPointerMove, true);
+    if (options.onMove) view.addEventListener('pointermove', onPointerMove, true);
     view.addEventListener('pointerup', onPointerUp, true);
     view.addEventListener('pointercancel', onPointerCancel, true);
     view.addEventListener('blur', end);
@@ -283,7 +291,7 @@ export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
   };
 
   const onPointerMove = (event: PointerEvent) => {
-    if (event.pointerId !== pointerId || target === undefined) return;
+    if (!options.onMove || event.pointerId !== pointerId || target === undefined) return;
     const deltaX = event.clientX - originX;
     const deltaY = event.clientY - originY;
     const delta = axis === 'x' ? deltaX : deltaY;
@@ -327,7 +335,7 @@ export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
     if (event.pointerId !== pointerId || target === undefined) return;
     const button = target;
     const current = drag;
-    if (!current) {
+    if (!current || !options.onRelease) {
       end();
       return;
     }
@@ -378,8 +386,10 @@ export function attachPointerDrag<T extends HTMLElement = HTMLButtonElement>(
   track.addEventListener('pointerdown', onPointerDown);
   track.addEventListener('lostpointercapture', onLostPointerCapture);
   if (options.onPress) track.addEventListener('pointerout', onPointerOut);
-  track.addEventListener('click', onClick, true);
-  if (options.pressSelector) track.addEventListener('dragstart', onNativeDrag);
+  if (options.onMove) {
+    track.addEventListener('click', onClick, true);
+    if (options.pressSelector) track.addEventListener('dragstart', onNativeDrag);
+  }
 
   return () => {
     track.removeEventListener('pointerdown', onPointerDown);

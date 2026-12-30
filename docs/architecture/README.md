@@ -303,6 +303,12 @@ Customize row feedback through the shared navigation item tokens.
   The brand slot reserves space for avatar shadows and focus rings without
   shifting the collapse button.
 
+Pressing the current selection shrinks its background to 95% around the
+center without scaling the label, icon or hit area. This applies to segmented
+controls, standard, pill and card tabs, stacked Dock, pagination and inline code
+language tabs. Selections with a bottom or leading marker, including Sidebar
+and Table of Contents, keep their size. Reduced motion skips the scale change.
+
 Mouse and touch drags move the selection with the pointer. SegmentedControl,
 Tabs, and Dock drag horizontally; Sidebar drags vertically. Start a navigation
 drag on the current item with the shared indicator enabled. The nearest

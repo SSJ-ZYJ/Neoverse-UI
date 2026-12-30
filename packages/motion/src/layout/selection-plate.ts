@@ -1,5 +1,5 @@
 import { attachNavigationDrag } from './navigation-drag.js';
-import type { DragFocusOptions } from './selection-drag.js';
+import { attachPointerDrag, type DragFocusOptions } from './selection-drag.js';
 import {
   selectionMaterialAttribute,
   selectionPaint,
@@ -356,7 +356,7 @@ export function attachSelectionPlate(
     changes.observe(options.layoutOwner, { attributes: true, attributeFilter: ['data-collapsed'] });
   }
   const draggable = indicator && options.draggable;
-  const detachDrag = draggable
+  const detachPointer = draggable
     ? attachNavigationDrag(track, indicator, {
         axis: 'y',
         ...(options.focusOnRelease ? { focusOnRelease: options.focusOnRelease } : {}),
@@ -373,7 +373,12 @@ export function attachSelectionPlate(
           schedule();
         },
       })
-    : undefined;
+    : indicator
+      ? attachPointerDrag<HTMLElement>(track, {
+          optionSelector: selectedSelector,
+          pressSelector: selectedSelector,
+        })
+      : undefined;
   if (indicator) selectionPaint.add(indicator);
   observeSizes();
   measure();
@@ -382,7 +387,7 @@ export function attachSelectionPlate(
     changes.disconnect();
     material?.select(null);
     resize?.disconnect();
-    detachDrag?.();
+    detachPointer?.();
     if (indicator) {
       selectionPaint.delete(indicator);
       delete indicator.dataset.dragging;

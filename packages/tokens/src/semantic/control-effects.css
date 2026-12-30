@@ -152,6 +152,7 @@
         var(--neoverse-color-blue-200) var(--neoverse-effect-strength-22),
         transparent
       );
+    --neoverse-effect-selection-press-scale: 0.95;
     --neoverse-effect-selection-shadow-light: var(--neoverse-shadow-control);
     --neoverse-effect-selection-shadow-dark: var(--neoverse-shadow-control);
     --neoverse-effect-selection-field-light: linear-gradient(

@@ -184,7 +184,9 @@
 
   @media (prefers-reduced-motion: no-preference) {
     .ui-control-surface__indicator--selection[data-ready='true'] > .ui-navigation-selection {
-      transition: background-color var(--neoverse-motion-feedback-duration)
+      transition:
+        var(--selection-scale-transition),
+        background-color var(--neoverse-motion-feedback-duration)
         var(--neoverse-motion-feedback-easing);
     }
   }

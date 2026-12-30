@@ -255,6 +255,7 @@ test.describe('tabs', () => {
         if (!box) throw new Error('The selected tab must be visible');
         await pointer.start({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
         await expect.poll(thickness).toBeGreaterThan(rest);
+        await expect(marker).toHaveCSS('scale', 'none');
         await expect(selected).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         await pointer.end();
         await expect.poll(thickness).toBe(rest);
@@ -326,7 +327,8 @@ test.describe('tabs', () => {
         expect(held.layout).toBe(initial.layout);
         expect(halfway.layout).toBe(initial.layout);
         const lastWidth = await last.evaluate((node) => node.getBoundingClientRect().width);
-        const interpolated = initial.painted * 0.2 + lastWidth * 0.8;
+        await expect(indicator).toHaveCSS('scale', '0.95');
+        const interpolated = (initial.painted * 0.2 + lastWidth * 0.8) * 0.95;
         expect(held.painted).toBeLessThan(interpolated * 1.2 + 1);
         await expect
           .poll(async () => Math.abs((await size(indicator)).painted - interpolated))
@@ -366,6 +368,7 @@ test.describe('tabs', () => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await expect(indicator).toHaveCSS('transition-duration', '0s');
         await pointer.start(end);
+        await expect(indicator).toHaveCSS('scale', 'none');
         await pointer.move({ x: start.x, y: end.y }, 5);
         await expect.poll(() => distanceFrom(start.x)).toBeLessThan(1.5);
         await expect(last).toHaveAttribute('aria-selected', 'true');

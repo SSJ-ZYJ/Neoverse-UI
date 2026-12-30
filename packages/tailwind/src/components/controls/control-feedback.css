@@ -28,6 +28,30 @@
     outline: none;
   }
 
+  /* Scale the paint independently of travel, drag stretch and the hit target. */
+  :where(
+    .ui-tabs__indicator,
+    .ui-navigation-selection,
+    .ui-pagination__indicator,
+    .ui-code-block__tab-indicator
+  ) {
+    --selection-scale-transition: scale
+      var(--selection-scale-duration, var(--neoverse-motion-state-duration))
+      var(--neoverse-motion-easing-symmetric);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-tabs:not([data-variant='underline']) > .ui-tabs__rail > .ui-tabs__list > .ui-tabs__indicator,
+    .ui-dock--stacked
+      > .ui-control-surface__group--primary
+      > .ui-control-surface__indicator--selection
+      > .ui-dock__selection,
+    .ui-pagination__indicator,
+    .ui-code-block:not([data-appearance='stacked']) .ui-code-block__tab-indicator {
+      scale: var(--selection-pressed-scale, none);
+    }
+  }
+
   @media (pointer: coarse) {
     /* Split gaps even beside disabled items. Each control bounds its outer edges. */
     .ui-tabs__list {
