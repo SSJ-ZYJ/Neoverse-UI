@@ -171,8 +171,7 @@
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
   }
-  .ui-tabs__indicator[data-instant],
-  .ui-tabs__indicator[data-dragging] {
+  .ui-tabs__indicator[data-instant] {
     --neoverse-motion-selection-duration: 0s;
   }
   .ui-tabs__indicator[data-dragging] {
@@ -280,6 +279,12 @@
     background-image: var(--neoverse-tabs-selected-press-background-image);
     background-color: var(--neoverse-tabs-selected-press-background-color);
     transition-property: translate, width, scale;
+
+    /* Hand the settled press scale to the drag stretch. Firefox can otherwise
+       retain the interrupted transition's intermediate scale after it ends. */
+    &[data-dragging] {
+      transition: none;
+    }
   }
   .ui-tabs__indicator[data-ready='true'] ~ .ui-tabs__tab--active {
     border-color: transparent;
@@ -393,7 +398,8 @@
 }
 
 @layer utilities {
-  .ui-tabs__rail > .ui-tabs__list {
+  /* The list scrolls even when the material recipe clips its surface. */
+  .ui-tabs > .ui-tabs__rail > .ui-tabs__list {
     overflow-x: auto;
     overflow-y: hidden;
   }

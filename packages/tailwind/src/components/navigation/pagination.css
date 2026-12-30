@@ -100,10 +100,13 @@
     background-color: var(--neoverse-pagination-current-press-background-color);
     transition: none;
   }
+  /* Direct children let WebKit invalidate the plate on native :active changes. */
   .ui-pagination__pages:has(
-      .ui-pagination__button--current:is(:active, [data-neoverse-selection-pressed]):not(:disabled)
+      > .ui-pagination__button--current:is(:active, [data-neoverse-selection-pressed]):not(
+          :disabled
+        )
     )
-    .ui-pagination__indicator[data-ready='true'] {
+    > .ui-pagination__indicator[data-ready='true'] {
     background-image: var(--neoverse-pagination-current-press-background-image);
     background-color: var(--neoverse-pagination-current-press-background-color);
     --selection-pressed-scale: var(--neoverse-effect-selection-press-scale);
