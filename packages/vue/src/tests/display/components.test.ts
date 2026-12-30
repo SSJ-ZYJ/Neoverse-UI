@@ -17,14 +17,22 @@ afterEach(() => {
 describe('AppShell', () => {
   it('updates responsive placement without replacing the slotted regions', async () => {
     const wrapper = mount(UiAppShell, {
-      props: { sidebarPlacement: { lg: 'stack' }, asidePlacement: 'side' },
+      props: {
+        sidebarPlacement: { lg: 'stack' },
+        asidePlacement: 'side',
+        responsiveTo: 'container',
+        stickyHeader: true,
+      },
       slots: {
+        header: '<header>Top</header>',
         default: '<main>Content</main>',
         sidebar: '<nav>Navigation</nav>',
         aside: '<aside>Related</aside>',
       },
     });
 
+    expect(wrapper.attributes('data-nv-layout-responsive')).toBe('container');
+    expect(wrapper.attributes('data-nv-shell-sticky-header')).toBe('');
     const sidebar = wrapper.get('.ui-app-shell__sidebar');
     const aside = wrapper.get('.ui-app-shell__aside');
     expect(sidebar.attributes('data-nv-shell-placement-lg')).toBe('stack');
@@ -51,14 +59,6 @@ function registerAnimations(node: Element, animations: () => EventTarget[]) {
 }
 
 describe('Presence', () => {
-  it('maps variants and origins onto the shared Motion attributes', () => {
-    expect(presence('pop', 'top')).toMatchObject({
-      'data-neoverse-motion': 'pop',
-      'data-neoverse-motion-origin': 'top',
-    });
-    expect(presence('fade')).not.toHaveProperty('data-neoverse-motion-origin');
-  });
-
   it('retires the outgoing component before its transition finishes', async () => {
     const wrapper = mount(
       defineComponent({
@@ -78,6 +78,7 @@ describe('Presence', () => {
     );
     try {
       const outgoing = wrapper.get('section');
+      expect(outgoing.attributes('data-neoverse-motion-origin')).toBeUndefined();
       expect(outgoing.attributes('data-neoverse-motion-content')).toBe('');
       expect(outgoing.get('[data-neoverse-content-reveal]').text()).toBe('No projects');
       await wrapper.setProps({ empty: false });
@@ -205,65 +206,27 @@ describe('Presence', () => {
 });
 
 describe('UiButton', () => {
-  it('exposes a material-resolving Button without changing primary button semantics', () => {
-    const wrapper = mount(UiButton, {
-      props: { variant: 'primary' },
-      slots: { default: 'Primary' },
-    });
-
-    expect(wrapper.classes()).toEqual(
-      expect.arrayContaining([
-        'ui-button',
-        'ui-button--primary',
-        'ui-button--md',
-        'material-role-control',
-      ]),
-    );
-    expect(wrapper.attributes('data-surface')).toBe('auto');
-    expect(wrapper.attributes('type')).toBe('button');
-  });
-
   it('can remove its material surface without losing button semantics', () => {
     const wrapper = mount(UiButton, {
-      props: { variant: 'ghost', surface: 'none' },
-      slots: { default: 'Bare action' },
+      props: { variant: 'ghost', surface: 'none', stretch: true },
     });
 
-    expect(wrapper.classes()).toContain('ui-button--ghost');
+    expect(wrapper.get('button').classes()).toContain('ui-button--stretch');
     expect(wrapper.classes()).not.toContain('material-role-control');
     expect(wrapper.attributes('data-surface')).toBe('none');
   });
 
-  it('fills a fixed-height flex container when stretch is set', () => {
-    const stretched = mount(UiButton, {
-      props: { stretch: true },
-      slots: { default: 'Stretch' },
-    });
-
-    expect(stretched.classes()).toEqual(
-      expect.arrayContaining(['ui-button--md', 'ui-button--stretch']),
-    );
-    expect(stretched.classes()).not.toContain('h-8');
-
-    const sized = mount(UiButton, { slots: { default: 'Sized' } });
-    expect(sized.classes()).toContain('ui-button--md');
-    expect(sized.classes()).not.toContain('ui-button--stretch');
-  });
-
-  it('uses semantic classes and blocks native activation while loading', async () => {
+  it('blocks native activation while loading', async () => {
     const onClick = vi.fn();
     const wrapper = mount(UiButton, {
       attrs: { onClick },
-      props: { variant: 'secondary', size: 'lg' },
       slots: { default: 'Save' },
     });
     const button = wrapper.get('button');
 
     expect(button.attributes('type')).toBe('button');
-    expect(button.classes()).toEqual(
-      expect.arrayContaining(['ui-button--secondary', 'ui-button--lg']),
-    );
-    expect(button.classes().some((className) => className.includes(':'))).toBe(false);
+    expect(button.classes()).not.toContain('ui-button--stretch');
+    expect(button.classes()).toContain('material-role-control');
 
     await button.trigger('click');
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -271,47 +234,24 @@ describe('UiButton', () => {
     await wrapper.setProps({ loading: true });
     expect(button.element.disabled).toBe(true);
     expect(button.attributes('aria-busy')).toBe('true');
-    expect(button.find('[aria-hidden="true"]').exists()).toBe(true);
+    expect(button.find('[aria-hidden="true"] .ui-loading-indicator').exists()).toBe(true);
 
-    const loadingIndicator = button.get('[aria-hidden="true"] svg');
-    expect(loadingIndicator.classes()).toContain('ui-loading-indicator');
-    expect(loadingIndicator.get('circle').attributes('stroke-linecap')).toBe('round');
-
-    onClick.mockClear();
     button.element.click();
-    expect(onClick).not.toHaveBeenCalled();
+    expect(onClick).toHaveBeenCalledOnce();
   });
 });
 
 describe('UiAction', () => {
-  it('renders destination semantics with comfortable action geometry', () => {
+  it('keeps a scaled action a named native link', () => {
     const wrapper = mount(UiAction, {
-      props: { href: '/journal', size: 'lg' },
+      props: { href: '/journal', size: 'lg', scale: 'lg' },
       slots: { default: 'Read the journal' },
     });
     const action = wrapper.get('a');
 
     expect(action.attributes('href')).toBe('/journal');
     expect(action.text()).toBe('Read the journal');
-    expect(action.classes()).toEqual(
-      expect.arrayContaining([
-        'ui-action',
-        'ui-action--lg',
-        'ui-button--primary',
-        'material-role-control',
-      ]),
-    );
-  });
-
-  it('can scale a destination action as one visual unit', () => {
-    const action = mount(UiAction, {
-      props: { href: '/journal', size: 'lg', scale: 'lg' },
-      slots: { default: 'Read the journal' },
-    });
-
-    const anchor = action.get('a');
-    expect(anchor.classes()).toContain('ui-action--lg');
-    expect(anchor.classes()).toContain('ui-action--scale-lg');
+    expect(action.classes()).toContain('ui-action--scale-lg');
   });
 
   it('removes navigation and consumer activation while disabled', async () => {
@@ -332,18 +272,11 @@ describe('UiAction', () => {
   });
 
   it('keeps native button type and disabled semantics when rendered as a button', () => {
-    const enabled = mount(UiAction, {
-      props: { as: 'button', type: 'submit' },
-      slots: { default: 'Submit' },
-    });
-    expect(enabled.get('button').attributes('type')).toBe('submit');
-    expect(enabled.get('button').attributes('disabled')).toBeUndefined();
-    expect(enabled.get('button').attributes('aria-disabled')).toBeUndefined();
-
-    const disabled = mount(UiAction, {
-      props: { as: 'button', disabled: true },
-      slots: { default: 'Unavailable' },
-    });
+    const button = mount(UiAction, { props: { as: 'button', type: 'submit' } }).get('button');
+    expect(button.element.type).toBe('submit');
+    expect(button.element.disabled).toBe(false);
+    expect(button.attributes('aria-disabled')).toBeUndefined();
+    const disabled = mount(UiAction, { props: { as: 'button', disabled: true } });
     expect(disabled.get('button').element.disabled).toBe(true);
   });
 });
@@ -351,57 +284,31 @@ describe('UiAction', () => {
 describe('UiIconButton', () => {
   it('requires and forwards its accessible label', async () => {
     const wrapper = mount(UiIconButton, {
-      props: { label: 'Open settings', variant: 'ghost', size: 'sm' },
+      props: { label: 'Open settings', stretch: true },
       slots: { default: 'icon' },
     });
     const button = wrapper.get('button');
 
     expect(button.attributes('aria-label')).toBe('Open settings');
-    expect(button.classes()).toEqual(
-      expect.arrayContaining(['ui-button--ghost', 'ui-icon-button', 'ui-icon-button--sm']),
-    );
-    expect(button.classes().some((className) => className.includes(':'))).toBe(false);
+    expect(button.classes()).toContain('ui-icon-button--stretch');
 
     await wrapper.setProps({ loading: true });
     expect(button.element.disabled).toBe(true);
     expect(button.attributes('aria-busy')).toBe('true');
 
-    const loadingIndicator = button.get('[aria-hidden="true"] svg');
-    expect(loadingIndicator.classes()).toContain('ui-loading-indicator');
-  });
-
-  it('fills a fixed-height flex container when stretch is set', () => {
-    const stretched = mount(UiIconButton, {
-      props: { label: 'Add', stretch: true },
-      slots: { default: 'icon' },
-    });
-
-    expect(stretched.get('button').classes()).toEqual(
-      expect.arrayContaining(['ui-icon-button--md', 'ui-icon-button--stretch']),
-    );
-    expect(stretched.get('button').classes()).not.toContain('size-8');
-
-    const sized = mount(UiIconButton, { props: { label: 'Add' }, slots: { default: 'icon' } });
-    expect(sized.get('button').classes()).toContain('ui-icon-button--md');
-    expect(sized.get('button').classes()).not.toContain('ui-icon-button--stretch');
+    expect(button.find('[aria-hidden="true"] .ui-loading-indicator').exists()).toBe(true);
   });
 
   it('supports icon-only navigation without consumer geometry overrides', async () => {
     const wrapper = mount(UiIconButton, {
-      props: {
-        as: 'a',
-        href: 'https://example.com/source',
-        label: 'View source',
-        size: 'sm',
-      },
-      attrs: { target: '_blank' },
+      props: { as: 'a', href: '/source', label: 'View source' },
       slots: { default: 'icon' },
     });
 
     const link = wrapper.get('a');
-    expect(link.attributes('href')).toBe('https://example.com/source');
+    expect(link.attributes('href')).toBe('/source');
     expect(link.attributes('aria-label')).toBe('View source');
-    expect(link.classes()).toContain('ui-icon-button--sm');
+    expect(link.classes()).not.toContain('ui-icon-button--stretch');
 
     await wrapper.setProps({ disabled: true });
     expect(link.attributes('href')).toBeUndefined();

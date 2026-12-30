@@ -1,8 +1,11 @@
 import { expect, test } from 'bun:test';
 import { cssVariables } from '../index.js';
-import { readBuiltTokenCss } from './css-helpers.test-support.js';
+import {
+  readBuiltTokenCss,
+  readDarkTokenCss,
+  readTokenCss as source,
+} from './css-helpers.test-support.js';
 
-const source = (name: string) => Bun.file(new URL(`../${name}`, import.meta.url)).text();
 const glassSurfaces = () =>
   Bun.file(new URL('../../../tailwind/src/materials/glass-surfaces.css', import.meta.url)).text();
 
@@ -33,7 +36,7 @@ test('publishes three monotonic tiers with exactly one background alpha', async 
 
 test('light keeps the restored 0.2.0 edge inputs with a softer surface alpha', async () => {
   const light = await source('themes/light.css');
-  const dark = `${await source('themes/dark.css')}\n${await source('themes/dark-glass.css')}`;
+  const dark = await readDarkTokenCss();
   expect(light).toContain('--neoverse-material-edge-refraction-gain: 1;');
   expect(dark).toContain('--neoverse-material-edge-refraction-gain: 1;');
   for (const [tier, compactOpacity, surfaceOpacity, carrier] of [
@@ -116,27 +119,31 @@ test('reduced transparency disables backdrop sampling', async () => {
   expect(reduced).toContain('backdrop-filter: none;');
 });
 
-test('exposes complete Solid and Frosted token contracts without Glass optical leakage', async () => {
+test('publishes mapped variables and resolves material and control effect references', async () => {
   const built = await readBuiltTokenCss();
   const definedTokens = new Set(
-    [...built.matchAll(/(--neoverse-[\w-]+)\s*:/g)].map((match) => match[1]),
+    Array.from(built.matchAll(/^\s*(--neoverse-[\w-]+)\s*:/gm), (match) => match[1]),
   );
+  const missing = collectValues(cssVariables).filter((name) => !definedTokens.has(name));
+  expect(missing, 'Public variables missing from tokens.css').toEqual([]);
 
-  const solidTokens = collectValues(cssVariables.material.solid);
-  const frostedTokens = collectValues(cssVariables.material.frosted);
-  expect(solidTokens.length).toBeGreaterThanOrEqual(35);
-  expect(frostedTokens.length).toBeGreaterThanOrEqual(65);
-
-  for (const token of [...solidTokens, ...frostedTokens]) {
-    expect(definedTokens.has(token), `Built tokens.css must define ${token}`).toBe(true);
-    expect(token).not.toMatch(/refraction|bloom|seam-glow|inner-glow|edge-filter|glass-tier/);
-  }
-
-  for (const file of ['materials/solid.css', 'materials/frosted.css']) {
+  for (const file of [
+    'materials/solid.css',
+    'materials/frosted.css',
+    'semantic/control-effects.css',
+  ]) {
     const css = await source(file);
     const references = [...css.matchAll(/var\((--neoverse-[\w-]+)\)/g)].map((match) => match[1]);
     const unresolved = [...new Set(references.filter((name) => !definedTokens.has(name)))];
     expect(unresolved, `Unresolved token references in ${file}`).toEqual([]);
+  }
+});
+
+test('keeps Glass optics out of Solid and Frosted token maps', () => {
+  for (const family of [cssVariables.material.solid, cssVariables.material.frosted]) {
+    for (const token of collectValues(family)) {
+      expect(token).not.toMatch(/refraction|bloom|seam-glow|inner-glow|edge-filter|glass-tier/);
+    }
   }
 });
 

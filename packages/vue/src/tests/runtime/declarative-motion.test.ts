@@ -14,20 +14,10 @@ import UiStagger from '../../components/motion/UiStagger.vue';
 describe('declarative motion (Vue)', () => {
   it('UiReveal and UiStagger keep content accessible in SSR without hiding markup', async () => {
     const html = await renderToString(
-      h(
-        defineComponent({
-          components: { UiReveal, UiStagger },
-          template: `
-          <UiReveal as="section" variant="rise">
-            <p>Readable body text</p>
-            <UiStagger as="ul" trigger="visible">
-              <li>First</li>
-              <li>Second</li>
-            </UiStagger>
-          </UiReveal>
-        `,
-        }),
-      ),
+      h(UiReveal, { as: 'section', variant: 'rise' }, () => [
+        h('p', 'Readable body text'),
+        h(UiStagger, { as: 'ul', trigger: 'visible' }, () => [h('li', 'First'), h('li', 'Second')]),
+      ]),
     );
 
     expect(html).toContain('Readable body text');
@@ -67,12 +57,7 @@ describe('declarative motion (Vue)', () => {
 
   it('UiCollapse syncs closed/open accessibility guards cleanly and handles SSR', async () => {
     const ssrClosed = await renderToString(
-      h(
-        defineComponent({
-          components: { UiCollapse },
-          template: '<UiCollapse :open="false"><p>Hidden panel</p></UiCollapse>',
-        }),
-      ),
+      h(UiCollapse, { open: false }, () => h('p', 'Hidden panel')),
     );
     expect(ssrClosed).toContain('hidden');
     expect(ssrClosed).toContain('aria-hidden="true"');

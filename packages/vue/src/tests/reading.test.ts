@@ -13,6 +13,12 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+function mockClipboard() {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  return writeText;
+}
+
 describe('reading and content components', () => {
   it('UiProse keeps the prose recipe and exposes measure control', () => {
     const wrapper = mount(UiProse, {
@@ -79,30 +85,33 @@ describe('reading and content components', () => {
   });
 
   it('UiCodeBlock copies the source and confirms the copy', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    });
+    const writeText = mockClipboard();
     const wrapper = mount(UiCodeBlock, {
-      props: { code: 'npm install neoverse', copyLabel: 'Copy', copiedLabel: 'Copied' },
+      props: {
+        code: 'npm install neoverse',
+        language: 'sh',
+        appearance: 'stacked',
+        copyLabel: 'Copy',
+        copiedLabel: 'Copied',
+      },
     });
+    expect(wrapper.attributes('data-appearance')).toBeUndefined();
+    expect(wrapper.find('.ui-code-block__language-badge').exists()).toBe(true);
     const button = wrapper.get('.ui-code-block__copy');
     expect(button.attributes('aria-label')).toBe('Copy');
     await button.trigger('click');
     await Promise.resolve();
     expect(writeText).toHaveBeenCalledWith('npm install neoverse');
     expect(button.attributes('aria-label')).toBe('Copied');
+    wrapper.unmount();
   });
 
   it('UiCodeBlock switches the displayed language and copies the selected source exactly', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    });
+    const writeText = mockClipboard();
     const wrapper = mount(UiCodeBlock, {
       props: {
+        appearance: 'stacked',
+        title: 'example.ts',
         code: 'Legacy source',
         language: 'legacy',
         languageLabel: 'Example language',
@@ -118,6 +127,9 @@ describe('reading and content components', () => {
           language === 'ts' ? h('svg', { 'data-project-icon': 'typescript' }) : [],
       },
     });
+    expect(wrapper.attributes('data-appearance')).toBe('stacked');
+    expect(wrapper.find('.ui-code-block__language-badge').exists()).toBe(false);
+    expect(wrapper.get('.neoverse-code-block__title').text()).toBe('example.ts');
     const tabs = wrapper.findAll('[role="tab"]');
     const copyButton = wrapper.get('[aria-label="Copy code"]');
     expect(wrapper.find('.ui-code-block__tab-indicator').exists()).toBe(true);
@@ -157,8 +169,7 @@ describe('reading and content components', () => {
   });
 
   it('renders the selected variant as tokens but copies its unmodified source', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const writeText = mockClipboard();
     const wrapper = mount(UiCodeBlock, {
       props: {
         variants: [
@@ -178,42 +189,8 @@ describe('reading and content components', () => {
     wrapper.unmount();
   });
 
-  it('UiCodeBlock stacks language tabs only for multi-variant headers', () => {
-    const stacked = mount(UiCodeBlock, {
-      props: {
-        appearance: 'stacked',
-        title: 'example.ts',
-        variants: [
-          { language: 'ts', label: 'TypeScript', code: 'const count = 2;' },
-          { language: 'py', label: 'Python', code: 'count = 2' },
-        ],
-      },
-    });
-    expect(stacked.attributes('data-appearance')).toBe('stacked');
-    expect(stacked.find('[role="tablist"]').exists()).toBe(true);
-    expect(stacked.find('.ui-code-block__tab-indicator').exists()).toBe(true);
-    expect(stacked.find('.ui-code-block__language-badge').exists()).toBe(false);
-    expect(stacked.get('.neoverse-code-block__title').text()).toBe('example.ts');
-    stacked.unmount();
-
-    const single = mount(UiCodeBlock, {
-      props: {
-        appearance: 'stacked',
-        language: 'ts',
-        code: 'const count = 2;',
-      },
-    });
-    expect(single.attributes('data-appearance')).toBeUndefined();
-    expect(single.find('.ui-code-block__language-badge').exists()).toBe(true);
-    single.unmount();
-  });
-
   it('UiCodeBlock preserves custom slot rendering and copying without variants', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText },
-    });
+    const writeText = mockClipboard();
     const wrapper = mount(UiCodeBlock, {
       props: { language: 'text', variants: [] },
       slots: { default: '<span data-token="comment">Custom source</span>' },

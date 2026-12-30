@@ -1,8 +1,8 @@
 import { expect, spyOn, test } from 'bun:test';
-import { Window } from 'happy-dom';
-import { act, createRef } from 'react';
-import { createRoot } from 'react-dom/client';
+import type { Window } from 'happy-dom';
+import { createRef } from 'react';
 import { UiDrawer, type UiDrawerProps } from '../../index.js';
+import { withBrowser } from '../browser.test-support';
 
 async function withDrawer(
   verify: (fixture: {
@@ -13,31 +13,16 @@ async function withDrawer(
     render: (props: UiDrawerProps) => Promise<void>;
   }) => Promise<void>,
 ) {
-  const browser = new Window();
-  const globals = {
-    window: browser,
-    document: browser.document,
-    IS_REACT_ACT_ENVIRONMENT: true,
-  };
-  const previous = new Map<string, PropertyDescriptor | undefined>();
-  for (const [name, value] of Object.entries(globals)) {
-    previous.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
-  }
-  const container = browser.document.createElement('div');
-  browser.document.body.append(container);
-  const root = createRoot(container as unknown as Element);
-  const ref = createRef<HTMLDialogElement>();
-  const requests: boolean[] = [];
-  const onOpenChange = (open: boolean) => requests.push(open);
-  const render = async (props: UiDrawerProps) => {
-    await act(async () => {
-      root.render(
+  await withBrowser(async ({ browser, container, render }) => {
+    const ref = createRef<HTMLDialogElement>();
+    const requests: boolean[] = [];
+    const show = (props: UiDrawerProps) =>
+      render(
         <UiDrawer
           id="filters"
           aria-labelledby="filters-title"
           className="custom-drawer"
-          onOpenChange={onOpenChange}
+          onOpenChange={(open) => requests.push(open)}
           {...props}
           ref={ref}
         >
@@ -45,25 +30,15 @@ async function withDrawer(
           <button type="button">Apply</button>
         </UiDrawer>,
       );
-    });
-  };
-  const getDrawer = () => {
-    const dialog = browser.document.querySelector('dialog');
-    if (!dialog) throw new Error('Missing Drawer');
-    expect(ref.current).toBe(dialog as unknown as HTMLDialogElement);
-    return dialog;
-  };
-  try {
-    await render({});
-    await verify({ browser, container, getDrawer, requests, render });
-  } finally {
-    await act(async () => root.unmount());
-    await browser.happyDOM.close();
-    for (const [name, descriptor] of previous) {
-      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-      else Reflect.deleteProperty(globalThis, name);
-    }
-  }
+    const getDrawer = () => {
+      const dialog = browser.document.querySelector('dialog');
+      if (!dialog) throw new Error('Missing Drawer');
+      expect(ref.current).toBe(dialog as unknown as HTMLDialogElement);
+      return dialog;
+    };
+    await show({});
+    await verify({ browser, container, getDrawer, requests, render: show });
+  });
 }
 
 test('keeps a controlled modal Drawer in the document layer and an inline Drawer unfocused', () =>
@@ -114,30 +89,20 @@ test('keeps a controlled modal Drawer in the document layer and an inline Drawer
     expect(dialog.contains(browser.document.activeElement)).toBe(true);
 
     opener.focus();
-    const toolbarEscape = new browser.KeyboardEvent('keydown', {
-      key: 'Escape',
-      bubbles: true,
-      cancelable: true,
-    });
+    const keydown = (key: string) =>
+      new browser.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    const toolbarEscape = keydown('Escape');
     opener.dispatchEvent(toolbarEscape);
     expect(toolbarEscape.defaultPrevented).toBe(false);
     expect(requests).toEqual([]);
     dialog.focus();
-    const tab = new browser.KeyboardEvent('keydown', {
-      key: 'Tab',
-      bubbles: true,
-      cancelable: true,
-    });
+    const tab = keydown('Tab');
     dialog.dispatchEvent(tab);
     expect(tab.defaultPrevented).toBe(true);
     const apply = dialog.querySelector('button');
     if (!apply) throw new Error('Missing Apply button');
     expect(browser.document.activeElement).toBe(apply);
-    const escapeEvent = new browser.KeyboardEvent('keydown', {
-      key: 'Escape',
-      bubbles: true,
-      cancelable: true,
-    });
+    const escapeEvent = keydown('Escape');
     browser.document.activeElement?.dispatchEvent(escapeEvent);
     expect(escapeEvent.defaultPrevented).toBe(true);
     expect(requests).toEqual([false]);

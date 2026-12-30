@@ -1,18 +1,17 @@
 import { expect, test } from 'bun:test';
-import { type HTMLElement as HappyHTMLElement, Window } from 'happy-dom';
+import { DOMRect, type HTMLElement as HappyHTMLElement } from 'happy-dom';
 import { act, type ComponentPropsWithoutRef } from 'react';
-import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { UiControlSurface } from '../../components/surfaces/control-surface';
 import {
-  UiButton,
-  UiCard,
   UiDock,
   UiNavigationItem,
   UiSegmentedControl,
+  UiSidebar,
   UiTabs,
   useDockSelection,
 } from '../../index';
+import { immediateFrames, withBrowser } from '../browser.test-support';
 
 const fixture = (
   <UiControlSurface navigationIndicator aria-label="Navigation">
@@ -26,6 +25,25 @@ const fixture = (
     </a>
   </UiControlSurface>
 );
+
+test('sidebar names its toggle and supports opting out of the selection indicator', () => {
+  const html = renderToString(
+    <UiSidebar ariaLabel="Workspace" footer="Account">
+      <a href="/overview">Home</a>
+    </UiSidebar>,
+  );
+  expect(html).toContain('<aside class="ui-sidebar" aria-label="Workspace">');
+  expect(html).toContain('aria-expanded="true"');
+  expect(html).toContain('aria-label="Collapse sidebar"');
+  expect(html).toContain('ui-navigation-selection');
+  expect(html).toContain('Account');
+  const plain = renderToString(
+    <UiSidebar ariaLabel="Workspace" navigationIndicator={false}>
+      Home
+    </UiSidebar>,
+  );
+  expect(plain).not.toContain('class="ui-navigation-selection"');
+});
 
 function QuickActionsRegion(props: ComponentPropsWithoutRef<'section'>) {
   return <section {...props} />;
@@ -69,10 +87,11 @@ test('a stacked Dock renders a named link with its icon and current location bef
   expect(html).not.toContain('sr-only');
 });
 
-test('a capsule Dock renders native navigation and trailing controls on the server', () => {
+test('a compact capsule Dock renders native navigation and trailing controls on the server', () => {
   const html = renderToString(
     <UiDock
       aria-label="Site navigation"
+      compact
       shape="pill"
       navigationIndicator={false}
       trailing={<button type="button">Theme</button>}
@@ -82,31 +101,21 @@ test('a capsule Dock renders native navigation and trailing controls on the serv
   );
   expect(html).toStartWith('<nav aria-label="Site navigation"');
   expect(html).toContain('data-shape="pill"');
+  expect(html).toContain('ui-dock--compact');
   expect(html).toContain('href="/overview"');
+  expect(html).toContain('ui-navigation-item__label sr-only');
   expect(html).toContain('aria-current="page"');
-  expect(html).toContain('Overview');
+  expect(html).toContain('>Overview</span>');
   expect(html.indexOf('href="/overview"')).toBeLessThan(html.indexOf('>Theme</button>'));
   expect(html).not.toContain('ui-control-surface__indicator');
 });
 
-const indicatorRect = (left: number, width = 20) => ({
-  bottom: 32,
-  height: 2,
-  left,
-  right: left + width,
-  top: 30,
-  width,
-  x: left,
-  y: 30,
-  toJSON: () => ({}),
-});
-
-const mockRect = (element: object, left: number, width = 20): void => {
+function mockRect(element: object, left: number, width = 20) {
   Object.defineProperty(element, 'getBoundingClientRect', {
     configurable: true,
-    value: () => indicatorRect(left, width),
+    value: () => new DOMRect(left, 30, width, 2),
   });
-};
+}
 
 // happy-dom delivers MutationObserver records on the microtask queue; two turns
 // drain the observer callback and the React update it schedules.
@@ -115,48 +124,7 @@ const flushObserver = async (): Promise<void> => {
   await Promise.resolve();
 };
 
-function installBrowser() {
-  const browser = new Window();
-  const globals: Record<string, unknown> = {
-    window: browser,
-    document: browser.document,
-    Event: browser.Event,
-    HTMLElement: browser.HTMLElement,
-    Node: browser.Node,
-    MutationObserver: browser.MutationObserver,
-    ResizeObserver: browser.ResizeObserver,
-    getComputedStyle: browser.getComputedStyle.bind(browser),
-    // A synchronous frame shim keeps ready/measure scheduling deterministic.
-    requestAnimationFrame: (callback: FrameRequestCallback) => {
-      callback(0);
-      return 1;
-    },
-    cancelAnimationFrame: () => {
-      // The synchronous frame shim never leaves a pending frame to cancel.
-    },
-    IS_REACT_ACT_ENVIRONMENT: true,
-  };
-  const previous = new Map<string, PropertyDescriptor | undefined>();
-  for (const [name, value] of Object.entries(globals)) {
-    previous.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
-  }
-  const container = browser.document.createElement('div');
-  browser.document.body.append(container);
-  const restore = async (root: Root | undefined) => {
-    if (root) await act(async () => root?.unmount());
-    await browser.happyDOM.close();
-    for (const [name, descriptor] of previous) {
-      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-      else Reflect.deleteProperty(globalThis, name);
-    }
-  };
-  return { browser, container, restore };
-}
-
 test('readers can enter unselected tabs and revisit the current panel after hydration', async () => {
-  const { browser, container, restore } = installBrowser();
-  let root: Root | undefined;
   const changes: string[] = [];
   const repeats: string[] = [];
   const tabs = (value: string | null) => (
@@ -173,30 +141,24 @@ test('readers can enter unselected tabs and revisit the current panel after hydr
       {(current) => current}
     </UiTabs>
   );
-  try {
+  await withBrowser(async ({ browser, container, hydrate, render }) => {
     container.innerHTML = renderToString(tabs(null));
     const tab = container.querySelector('[role="tab"]:not(:disabled)');
     if (!(tab instanceof browser.HTMLButtonElement)) throw new Error('Missing section tab');
     expect(tab.tabIndex).toBe(0);
     expect(tab.getAttribute('aria-selected')).toBe('false');
     expect(container.querySelector('[role="tabpanel"]')).toBeNull();
-    await act(async () => {
-      root = hydrateRoot(container as unknown as Element, tabs(null));
-    });
-    await act(async () => tab.click());
-    await act(async () => root?.render(tabs('published')));
+    await hydrate(tabs(null));
+    await act(() => tab.click());
+    await render(tabs('published'));
     expect(container.querySelector('[role="tabpanel"]')?.textContent).toBe('published');
     await act(async () => tab.click());
     expect(changes).toEqual(['published']);
     expect(repeats).toEqual(['published']);
-  } finally {
-    await restore(root);
-  }
+  }, immediateFrames);
 });
 
 test('icon and keyboard selections identify the local radio once after reordering', async () => {
-  const { browser, container, restore } = installBrowser();
-  let root: Root | undefined;
   const options = [
     { value: 'a', label: 'Alpha', icon: <svg /> },
     { value: 'b', label: 'Beta', disabled: true },
@@ -216,11 +178,9 @@ test('icon and keyboard selections identify the local radio once after reorderin
     </>
   );
 
-  try {
+  await withBrowser(async ({ browser, container, hydrate, render }) => {
     container.innerHTML = renderToString(groups(options));
-    await act(async () => {
-      root = hydrateRoot(container as unknown as Element, groups(options));
-    });
+    await hydrate(groups(options));
     const [other, group] = container.querySelectorAll('[role="radiogroup"]');
     const alpha = group?.querySelector('button[aria-label="Alpha"]');
     const gamma = group?.querySelector('button[aria-label="Show Gamma"]');
@@ -233,7 +193,7 @@ test('icon and keyboard selections identify the local radio once after reorderin
       throw new Error('Missing named options');
     }
     expect(group?.querySelector('button:disabled')?.textContent).toBe('Beta');
-    await act(async () => root?.render(groups([...options].reverse())));
+    await render(groups([...options].reverse()));
     expect(group?.querySelector('button')).toBe(gamma);
     await act(async () => {
       icon.dispatchEvent(new browser.MouseEvent('click', { bubbles: true }));
@@ -250,14 +210,10 @@ test('icon and keyboard selections identify the local radio once after reorderin
     expect(values).toEqual(['c', 'a']);
     expect(other?.querySelector('[aria-checked="true"]')?.textContent).toBe('Alpha');
     expect(browser.document.activeElement).toBe(alpha);
-  } finally {
-    await restore(root);
-  }
+  }, immediateFrames);
 });
 
 test('Dock foreground is addressable before and after hydration without fading the plate', async () => {
-  const { container, restore } = installBrowser();
-  let root: Root | undefined;
   const dock = (
     <UiDock
       radius="none"
@@ -274,7 +230,7 @@ test('Dock foreground is addressable before and after hydration without fading t
       <UiNavigationItem href="/docs" label="Docs" active />
     </UiDock>
   );
-  try {
+  await withBrowser(async ({ container, hydrate }) => {
     container.innerHTML = renderToString(dock);
     expect(container.querySelector('nav')?.getAttribute('data-shape')).toBe('rounded');
     expect(container.querySelector('[role="radiogroup"]')?.getAttribute('data-shape')).toBe('pill');
@@ -290,17 +246,13 @@ test('Dock foreground is addressable before and after hydration without fading t
       ['EN', false],
     ];
     expect(foreground()).toEqual(expected);
-    await act(async () => {
-      root = hydrateRoot(container as unknown as Element, dock);
-    });
+    await hydrate(dock);
     expect(foreground()).toEqual(expected);
     expect(container.querySelector('nav')?.getAttribute('data-ui-radius')).toBe('none');
     expect(container.querySelector('[role="radiogroup"]')?.getAttribute('data-ui-radius')).toBe(
       'pill',
     );
-  } finally {
-    await restore(root);
-  }
+  }, immediateFrames);
 });
 
 function Links({ label, stacked = false }: { label: string; stacked?: boolean }) {
@@ -316,13 +268,9 @@ function Links({ label, stacked = false }: { label: string; stacked?: boolean })
 }
 
 test('hydrated Dock links resize from the previous width until stacked', async () => {
-  const { container, restore } = installBrowser();
-  let root: Root | undefined;
-  try {
+  await withBrowser(async ({ container, hydrate, render }) => {
     container.innerHTML = renderToString(<Links label="Docs" />);
-    await act(async () => {
-      root = hydrateRoot(container as unknown as Element, <Links label="Docs" />);
-    });
+    await hydrate(<Links label="Docs" />);
     const item = container.querySelector('a');
     if (!item) throw new Error('The Dock link was not rendered');
     item.style.setProperty('--neoverse-motion-spatial-duration', '420ms');
@@ -335,19 +283,17 @@ test('hydrated Dock links resize from the previous width until stacked', async (
         return { finished: finished.promise, cancel: finished.resolve };
       },
     });
-    await act(async () => root?.render(<Links label="Documentation" />));
+    await render(<Links label="Documentation" />);
     expect(frames).toEqual([[{ width: '40px' }, { width: '130px' }]]);
     const label = item.querySelector('[data-neoverse-size-motion-label]');
     if (!label) throw new Error('Missing Dock link label');
     expect(label.getAnimations().some((animation) => animation.playState === 'running')).toBe(true);
-    await act(async () => root?.render(<Links label="Menu" stacked />));
+    await render(<Links label="Menu" stacked />);
     expect(label.getAnimations().some((animation) => animation.playState === 'running')).toBe(
       false,
     );
     expect(frames).toHaveLength(1);
-  } finally {
-    await restore(root);
-  }
+  }, immediateFrames);
 });
 
 function Navigation({ push }: { push: (id: string) => Promise<void> }) {
@@ -371,16 +317,12 @@ function Navigation({ push }: { push: (id: string) => Promise<void> }) {
 }
 
 test('an older cancellation cannot clear a newer Dock selection', async () => {
-  const { container, restore } = installBrowser();
-  let root: Root | undefined;
   const older = Promise.withResolvers<void>();
   const latest = Promise.withResolvers<void>();
   const links = <Navigation push={(id) => (id === 'docs' ? older : latest).promise} />;
-  try {
+  await withBrowser(async ({ container, hydrate }) => {
     container.innerHTML = renderToString(links);
-    await act(async () => {
-      root = hydrateRoot(container as unknown as Element, links);
-    });
+    await hydrate(links);
     const buttons = container.querySelectorAll('button');
     const selected = () => container.querySelector('.ui-navigation-item--active')?.textContent;
     await act(async () => {
@@ -393,9 +335,7 @@ test('an older cancellation cannot clear a newer Dock selection', async () => {
     expect(container.querySelector('[aria-current="page"]')?.textContent).toBe('home');
     await act(async () => latest.resolve());
     expect(selected()).toBe('home');
-  } finally {
-    await restore(root);
-  }
+  }, immediateFrames);
 });
 
 function queryFixture(container: HappyHTMLElement) {
@@ -403,184 +343,62 @@ function queryFixture(container: HappyHTMLElement) {
   const indicator = container.querySelector(
     '.ui-control-surface__indicator',
   ) as HappyHTMLElement | null;
-  const markers = container.querySelectorAll('.ui-navigation-item__indicator');
-  const items = container.querySelectorAll('.ui-navigation-item');
-  const firstMarker = markers[0];
-  const secondMarker = markers[1];
-  const firstItem = items[0];
-  const secondItem = items[1];
+  const [firstMarker, secondMarker] = container.querySelectorAll('.ui-navigation-item__indicator');
+  const [firstItem, secondItem] = container.querySelectorAll('.ui-navigation-item');
   if (!group || !indicator || !firstMarker || !secondMarker || !firstItem || !secondItem) {
     throw new Error('Indicator fixture elements are missing');
   }
-  return { group, indicator, firstMarker, secondMarker, firstItem, secondItem };
+  mockRect(group, 0);
+  mockRect(firstMarker, 10);
+  mockRect(secondMarker, 60);
+  return { indicator, secondMarker, firstItem, secondItem };
 }
 
-test('control surface renders the shared indicator hidden until an item is measured', () => {
-  const html = renderToString(fixture);
-  expect(html).toContain('ui-control-surface__indicator');
-  expect(html).toContain('visibility:hidden');
-  const plain = renderToString(<UiControlSurface aria-label="Navigation" />);
-  expect(plain).not.toContain('ui-control-surface__indicator');
-});
+for (const reduced of [false, true]) {
+  const mode = reduced ? 'without motion' : 'after each flight';
+  test(`shared indicator commits its destination ${mode}`, () =>
+    withBrowser(async ({ browser, container, hydrate }) => {
+      container.innerHTML = renderToString(fixture);
+      await hydrate(fixture);
+      const { indicator, firstItem, secondItem, secondMarker } = queryFixture(container);
+      if (reduced) indicator.style.transitionDuration = '0s';
 
-test('material scopes keep server-rendered controls intact through hydration', async () => {
-  const { browser, container, restore } = installBrowser();
-  let root: Root | undefined;
-  let clicks = 0;
-  const content = (
-    <UiCard as="article">
-      <UiControlSurface as="nav" aria-label="Tools">
-        <UiButton onClick={() => clicks++}>Apply</UiButton>
-      </UiControlSurface>
-    </UiCard>
-  );
-  const errors: unknown[] = [];
-  try {
-    container.innerHTML = renderToString(content);
-    const button = container.querySelector('button');
-    const surfaces = [...container.querySelectorAll('[data-surface="auto"]')];
-    expect(surfaces.map((surface) => surface.tagName)).toEqual(['ARTICLE', 'NAV', 'BUTTON']);
-    browser.document.documentElement.dataset.neoverseMaterial = 'solid';
-    await act(async () => {
-      root = hydrateRoot(container as unknown as Element, content, {
-        onRecoverableError: (error) => errors.push(error),
+      // Hydration saw zero-sized layout; remeasure the first marker before moving.
+      await act(async () => {
+        firstItem.setAttribute('aria-current', 'page');
+        await flushObserver();
       });
-    });
-    expect(container.querySelector('button')).toBe(button);
-    expect([...container.querySelectorAll('[data-surface="auto"]')]).toEqual(surfaces);
-    await act(async () => button?.click());
-    expect(clicks).toBe(1);
-    expect(errors).toEqual([]);
-  } finally {
-    await restore(root);
-  }
-});
+      expect(indicator.style.left).toBe('20px');
+      expect(indicator.style.width).toBe('20px');
+      expect(indicator.style.visibility).toBe('inherit');
 
-test('shared indicator flies on transform and commits the settled geometry', async () => {
-  const { browser, container, restore } = installBrowser();
-  let root: Root | undefined;
-  try {
-    container.innerHTML = renderToString(fixture);
-    await act(async () => {
-      root = hydrateRoot(container as unknown as Element, fixture);
-    });
-    const { group, indicator, firstMarker, secondMarker, firstItem, secondItem } =
-      queryFixture(container);
-    mockRect(group, 0);
-    mockRect(firstMarker, 10);
-    mockRect(secondMarker, 60);
+      const move = async (forward: boolean, offset: number, left: number, width = 20) => {
+        const start = indicator.style.left;
+        await act(async () => {
+          firstItem.classList.toggle('ui-navigation-item--active', !forward);
+          secondItem.classList.toggle('ui-navigation-item--active', forward);
+          await flushObserver();
+        });
+        if (!reduced) {
+          expect(indicator.style.transform).toBe(`translate(${offset}px, 0px)`);
+          expect(indicator.style.left).toBe(start);
+          expect(indicator.style.width).toBe(`${width}px`);
+          const end = new browser.Event('transitionend', { bubbles: true });
+          Object.defineProperty(end, 'propertyName', { value: 'transform' });
+          await act(() => {
+            indicator.dispatchEvent(end);
+          });
+        }
+        expect(indicator.style.left).toBe(`${left}px`);
+        expect(indicator.style.width).toBe(`${width}px`);
+        expect(indicator.style.transform).toBe('');
+      };
 
-    // Hydration measured happy-dom's zero-sized layout; an observed attribute
-    // change lets the observer commit the real first geometry before flight.
-    await act(async () => {
-      firstItem.setAttribute('aria-current', 'page');
-      await flushObserver();
-    });
-    expect(indicator.style.left).toBe('20px');
-    expect(indicator.style.visibility).toBe('inherit');
-
-    await act(async () => {
-      firstItem.classList.remove('ui-navigation-item--active');
-      secondItem.classList.add('ui-navigation-item--active');
-      await flushObserver();
-    });
-    expect(indicator.style.transform).toBe('translate(50px, 0px)');
-    expect(indicator.style.left).toBe('20px');
-
-    const end = new browser.Event('transitionend', { bubbles: true });
-    Object.defineProperty(end, 'propertyName', { value: 'transform' });
-    await act(async () => {
-      indicator.dispatchEvent(end);
-    });
-    expect(indicator.style.left).toBe('70px');
-    expect(indicator.style.width).toBe('20px');
-    expect(indicator.style.transform).toBe('');
-
-    await act(async () => {
-      secondItem.classList.remove('ui-navigation-item--active');
-      firstItem.classList.add('ui-navigation-item--active');
-      await flushObserver();
-    });
-    expect(indicator.style.transform).toBe('translate(-50px, 0px)');
-    await act(async () => {
-      indicator.dispatchEvent(end);
-    });
-    expect(indicator.style.left).toBe('20px');
-    expect(indicator.style.transform).toBe('');
-  } finally {
-    await restore(root);
-  }
-});
-
-test('shared indicator takes the destination size before translating one bar', async () => {
-  const { browser, container, restore } = installBrowser();
-  let root: Root | undefined;
-  try {
-    container.innerHTML = renderToString(fixture);
-    await act(async () => {
-      root = hydrateRoot(container as unknown as Element, fixture);
-    });
-    const { group, indicator, firstMarker, secondMarker, firstItem, secondItem } =
-      queryFixture(container);
-    mockRect(group, 0);
-    mockRect(firstMarker, 10);
-    mockRect(secondMarker, 60, 12);
-
-    await act(async () => {
-      firstItem.setAttribute('aria-current', 'page');
-      await flushObserver();
-    });
-    expect(indicator.style.width).toBe('20px');
-
-    await act(async () => {
-      firstItem.classList.remove('ui-navigation-item--active');
-      secondItem.classList.add('ui-navigation-item--active');
-      await flushObserver();
-    });
-    expect(indicator.style.transform).toBe('translate(46px, 0px)');
-    expect(indicator.style.width).toBe('12px');
-    expect(indicator.style.left).toBe('20px');
-
-    const end = new browser.Event('transitionend', { bubbles: true });
-    Object.defineProperty(end, 'propertyName', { value: 'transform' });
-    await act(async () => {
-      indicator.dispatchEvent(end);
-    });
-    expect(indicator.style.left).toBe('66px');
-    expect(indicator.style.width).toBe('12px');
-    expect(indicator.style.transform).toBe('');
-  } finally {
-    await restore(root);
-  }
-});
-
-test('shared indicator commits without a flight when motion is reduced', async () => {
-  const { container, restore } = installBrowser();
-  let root: Root | undefined;
-  try {
-    container.innerHTML = renderToString(fixture);
-    await act(async () => {
-      root = hydrateRoot(container as unknown as Element, fixture);
-    });
-    const { group, indicator, firstMarker, secondMarker, firstItem, secondItem } =
-      queryFixture(container);
-    mockRect(group, 0);
-    mockRect(firstMarker, 10);
-    mockRect(secondMarker, 60);
-    indicator.style.transitionDuration = '0s';
-
-    await act(async () => {
-      firstItem.setAttribute('aria-current', 'page');
-      await flushObserver();
-    });
-    await act(async () => {
-      firstItem.classList.remove('ui-navigation-item--active');
-      secondItem.classList.add('ui-navigation-item--active');
-      await flushObserver();
-    });
-    expect(indicator.style.left).toBe('70px');
-    expect(indicator.style.transform).toBe('');
-  } finally {
-    await restore(root);
-  }
-});
+      await move(true, 50, 70);
+      if (reduced) return;
+      await move(false, -50, 20);
+      // A narrower destination changes the centre offset before the flight starts.
+      mockRect(secondMarker, 60, 12);
+      await move(true, 46, 66, 12);
+    }, immediateFrames));
+}

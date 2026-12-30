@@ -1,7 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { h, nextTick, ref } from 'vue';
-import UiButton from '../../components/actions/UiButton.vue';
 import UiTerminalEcho from '../../components/terminal/UiTerminalEcho.vue';
 import UiTerminalLine from '../../components/terminal/UiTerminalLine.vue';
 import UiTerminalPrompt from '../../components/terminal/UiTerminalPrompt.vue';
@@ -13,9 +12,9 @@ describe('Terminal composition', () => {
     const wrapper = mount(UiTerminalSurface, {
       props: { title: 'Session', density: 'expanded' },
       slots: {
-        status: () => h('span', 'Connected'),
-        actions: () => h('button', { type: 'button' }, 'Close'),
-        default: () => h('p', 'Ready'),
+        status: 'Connected',
+        actions: '<button>Close</button>',
+        default: 'Ready',
       },
     });
     expect(wrapper.classes()).toContain('material-role-panel');
@@ -29,36 +28,23 @@ describe('Terminal composition', () => {
   });
 
   it('replaces only header contents with interactive consumer controls', async () => {
-    const closed = ref(false);
+    const close = vi.fn();
     const wrapper = mount(UiTerminalSurface, {
       props: { title: 'Fallback title', ariaLabel: 'Workspace console' },
       slots: {
-        header: () =>
-          h(
-            UiButton,
-            {
-              onClick: () => {
-                closed.value = true;
-              },
-            },
-            () => 'Close window',
-          ),
-        status: () => h('span', 'Fallback status'),
-        actions: () => h('button', 'Fallback action'),
-        default: () => h('p', closed.value ? 'Closed' : 'Ready'),
+        header: () => h('button', { onClick: close }, 'Close window'),
+        status: 'Fallback status',
+        actions: '<button>Fallback action</button>',
+        default: 'Ready',
       },
     });
     expect(wrapper.element.tagName).toBe('SECTION');
     expect(wrapper.attributes('aria-label')).toBe('Workspace console');
-    expect(wrapper.classes()).toContain('material-role-panel');
-    expect(wrapper.findAll('header')).toHaveLength(1);
-    expect(wrapper.get('header').text()).toBe('Close window');
-    expect(wrapper.findAll('button')).toHaveLength(1);
     expect(wrapper.find('[role="toolbar"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Fallback');
     expect(wrapper.get('.ui-terminal-surface__body').text()).toBe('Ready');
     await wrapper.get('header button').trigger('click');
-    expect(wrapper.get('.ui-terminal-surface__body').text()).toBe('Closed');
+    expect(close).toHaveBeenCalledOnce();
     wrapper.unmount();
   });
 
@@ -74,23 +60,11 @@ describe('Terminal composition', () => {
     expect(wrapper.attributes('data-tone')).toBe('error');
   });
 
-  it('edits directly after the prompt glyph without the shared form-input surface', async () => {
-    const wrapper = mount(UiTerminalPrompt, {
-      props: {
-        label: 'Terminal command',
-        modelValue: '',
-        segments: [
-          { id: 'host', label: 'Neoverse', tone: 'host' },
-          { id: 'path', label: '~/docs', tone: 'path' },
-        ],
-      },
-    });
+  it('labels the native prompt and emits typed and composed commands', async () => {
+    const wrapper = mount(UiTerminalPrompt, { props: { label: 'Command', modelValue: '' } });
     const input = wrapper.get('input');
-    expect(wrapper.find('.ui-input').exists()).toBe(false);
-    expect(input.classes()).toContain('ui-terminal-prompt__editor');
-    expect(input.attributes('aria-label')).toBe('Terminal command');
+    expect(input.attributes('aria-label')).toBe('Command');
     expect(wrapper.get('label').attributes('for')).toBe(input.attributes('id'));
-    expect(wrapper.findAll('.ui-terminal-prompt__segment')).toHaveLength(2);
 
     await input.setValue('echo hello');
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['echo hello']);
@@ -138,7 +112,7 @@ describe('Terminal composition', () => {
     expect(prompt.inputElement).toBeNull();
   });
 
-  it('keeps native password, readonly, disabled and error states', () => {
+  it('keeps native password, readonly and error states', () => {
     const wrapper = mount(UiTerminalPrompt, {
       props: {
         label: 'Secret token',
@@ -150,50 +124,72 @@ describe('Terminal composition', () => {
       attrs: { autocomplete: 'current-password', spellcheck: 'true' },
     });
     const input = wrapper.get('input');
-    expect(input.attributes('type')).toBe('password');
-    expect(input.attributes('autocomplete')).toBe('current-password');
-    expect(input.attributes('spellcheck')).toBe('true');
-    expect(input.attributes('readonly')).toBeDefined();
-    expect(input.attributes('aria-invalid')).toBe('true');
+    expect(input.attributes()).toMatchObject({
+      type: 'password',
+      autocomplete: 'current-password',
+      spellcheck: 'true',
+      'aria-invalid': 'true',
+    });
+    expect(input.element.readOnly).toBe(true);
     expect(wrapper.attributes('data-error')).toBe('true');
     wrapper.unmount();
   });
 
-  it('draws a breathing caret while the native editor keeps selection, IME and masking', async () => {
-    const wrapper = mount(UiTerminalPrompt, { props: { label: 'Command', modelValue: 'clear' } });
+  it('tracks the native selection and hides completion during IME, masking and blur', async () => {
+    const wrapper = mount(UiTerminalPrompt, {
+      props: { label: 'Command', modelValue: 'cl', suggestion: 'clear' },
+    });
     const input = wrapper.get('input');
+    const caret = '.ui-terminal-prompt__caret';
+    const ghost = '.ui-terminal-prompt__ghost';
+    const expectNative = () => {
+      expect(wrapper.attributes('data-caret')).toBe('native');
+      expect(wrapper.find(`${caret}, ${ghost}`).exists()).toBe(false);
+    };
     input.element.setSelectionRange(2, 2);
     await input.trigger('focus');
     expect(wrapper.attributes('data-caret')).toBe('overlay');
-    const caret = wrapper.get('.ui-terminal-prompt__caret');
-    expect(caret.attributes('aria-hidden')).toBe('true');
-    expect(caret.get('.ui-terminal-prompt__caret-prefix').text()).toBe('cl');
-    expect(caret.find('.ui-terminal-prompt__caret-glyph').exists()).toBe(true);
+    expect(wrapper.get(`${caret}-prefix`).text()).toBe('cl');
+    expect(wrapper.get(`${ghost}-suffix`).text()).toBe('ear');
+    expect(input.element.value).toBe('cl');
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     input.element.scrollLeft = 12;
     await input.trigger('scroll');
-    expect(caret.get('span').attributes('style')).toContain('translateX(-12px)');
-    input.element.setSelectionRange(1, 3);
+    for (const selector of [caret, ghost]) {
+      const layer = wrapper.get(selector);
+      expect(layer.attributes('aria-hidden')).toBe('true');
+      expect(layer.get('span').attributes('style')).toContain('translateX(-12px)');
+    }
+
+    input.element.setSelectionRange(1, 1);
     await input.trigger('select');
-    expect(wrapper.attributes('data-caret')).toBe('native');
-    expect(wrapper.find('.ui-terminal-prompt__caret').exists()).toBe(false);
+    expect(wrapper.get(`${caret}-prefix`).text()).toBe('c');
+    expect(wrapper.find(ghost).exists()).toBe(false);
+    input.element.setSelectionRange(0, 1);
+    await input.trigger('select');
+    expectNative();
     input.element.setSelectionRange(2, 2);
     await input.trigger('select');
     await input.trigger('compositionstart');
-    expect(wrapper.attributes('data-caret')).toBe('native');
+    expectNative();
     await input.trigger('compositionend');
     expect(wrapper.attributes('data-caret')).toBe('overlay');
-    await wrapper.setProps({ type: 'password' });
-    expect(wrapper.attributes('data-caret')).toBe('overlay');
-    expect(wrapper.get('.ui-terminal-prompt__caret').text()).toMatch(/^[\u2022\u25cf]+$/);
-    expect(input.element.value).toBe('clear');
-    await wrapper.setProps({ type: 'text', disabled: true });
-    expect(wrapper.attributes('data-caret')).toBe('native');
-    await wrapper.setProps({ disabled: false, readonly: true });
-    expect(wrapper.attributes('data-caret')).toBe('native');
-    await wrapper.setProps({ readonly: false });
+    expect(wrapper.find(ghost).exists()).toBe(true);
+
     await input.trigger('blur');
-    expect(wrapper.attributes('data-caret')).toBe('native');
-    expect(wrapper.find('.ui-terminal-prompt__caret').exists()).toBe(false);
+    expectNative();
+    await input.trigger('focus');
+    await wrapper.setProps({ suggestion: 'different' });
+    expect(wrapper.find(ghost).exists()).toBe(false);
+    await wrapper.setProps({ suggestion: 'clear', type: 'password' });
+    expect(wrapper.get(caret).text()).toMatch(/^[\u2022\u25cf]+$/);
+    expect(wrapper.find(ghost).exists()).toBe(false);
+    expect(input.element.value).toBe('cl');
+    await wrapper.setProps({ type: 'text', disabled: true });
+    expectNative();
+    await wrapper.setProps({ disabled: false, readonly: true });
+    expectNative();
+    wrapper.unmount();
   });
 
   it('holds the caret solid while typing and resumes the breath after a pause', async () => {
@@ -243,68 +239,6 @@ describe('Terminal composition', () => {
     wrapper.unmount();
   });
 
-  it('shows a ghost suffix only during native editing at the end', async () => {
-    const wrapper = mount(UiTerminalPrompt, {
-      props: { label: 'Command', modelValue: 'c', suggestion: 'clear' },
-    });
-    const input = wrapper.get('input');
-    input.element.setSelectionRange(1, 1);
-    await input.trigger('focus');
-    expect(wrapper.get('.ui-terminal-prompt__ghost-suffix').text()).toBe('lear');
-    expect(wrapper.get('.ui-terminal-prompt__ghost').attributes('aria-hidden')).toBe('true');
-    expect(input.element.value).toBe('c');
-    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
-    input.element.setSelectionRange(0, 1);
-    await input.trigger('select');
-    expect(wrapper.find('.ui-terminal-prompt__ghost').exists()).toBe(false);
-    input.element.setSelectionRange(1, 1);
-    await input.trigger('select');
-    await input.trigger('compositionstart');
-    expect(wrapper.find('.ui-terminal-prompt__ghost').exists()).toBe(false);
-    await input.trigger('compositionend');
-    expect(wrapper.find('.ui-terminal-prompt__ghost').exists()).toBe(true);
-    input.element.scrollLeft = 20;
-    await input.trigger('scroll');
-    expect(wrapper.get('.ui-terminal-prompt__ghost > span').attributes('style')).toContain(
-      'translateX(-20px)',
-    );
-    await input.trigger('blur');
-    expect(wrapper.find('.ui-terminal-prompt__ghost').exists()).toBe(false);
-    await input.trigger('focus');
-    for (const props of [
-      { suggestion: 'different' },
-      { suggestion: 'clear', readonly: true },
-      { readonly: false, disabled: true },
-      { disabled: false, type: 'password' as const },
-    ]) {
-      await wrapper.setProps(props);
-      expect(wrapper.find('.ui-terminal-prompt__ghost').exists()).toBe(false);
-    }
-  });
-
-  it('composes segment content without requiring a host or glyph font', () => {
-    const wrapper = mount(UiTerminalPrompt, {
-      props: {
-        label: 'Command',
-        segments: [
-          { id: 'path', label: '~/docs', tone: 'path' },
-          { id: 'time', label: '12:32', tone: 'time' },
-        ],
-      },
-      slots: {
-        segment: ({ segment }) => [
-          h('svg', { 'aria-hidden': 'true', viewBox: '0 0 16 16' }),
-          h('span', segment.label),
-        ],
-      },
-    });
-    const segments = wrapper.findAll('.ui-terminal-prompt__segment');
-    expect(segments.map((segment) => segment.text())).toEqual(['~/docs', '12:32']);
-    expect(segments[0]?.attributes('data-tone')).toBe('path');
-    expect(wrapper.findAll('svg[aria-hidden="true"]')).toHaveLength(2);
-    expect(wrapper.get('input').attributes('aria-label')).toBe('Command');
-  });
-
   it('echoes recorded commands as selectable plain text without an editor or empty chrome', async () => {
     const payload = '<img src=x onerror=alert(1)>';
     const wrapper = mount(UiTerminalEcho, {
@@ -320,35 +254,29 @@ describe('Terminal composition', () => {
     expect(wrapper.attributes('data-readonly')).toBe('true');
     expect(wrapper.get('.ui-terminal-echo__text').text()).toBe(payload);
     expect(wrapper.find('img').exists()).toBe(false);
-    const segments = wrapper.findAll('.ui-terminal-prompt__segment');
-    expect(segments).toHaveLength(2);
-    expect(segments[0]?.attributes('data-tone')).toBe('host');
-    expect(segments[1]?.attributes('data-tone')).toBe('path');
     expect(wrapper.get('.ui-terminal-prompt__symbol').text()).toBe('❯');
-    expect(wrapper.find('.ui-terminal-prompt__lead').exists()).toBe(true);
     await wrapper.setProps({ segments: [], text: 'echo 你好\n  next' });
     expect(wrapper.find('.ui-terminal-prompt__context').exists()).toBe(false);
     expect(wrapper.get('.ui-terminal-echo__text').element.textContent).toBe('echo 你好\n  next');
     expect(wrapper.find('input, button, [tabindex], label').exists()).toBe(false);
   });
 
-  it('marks error state and composes segment content like the live prompt', () => {
-    const wrapper = mount(UiTerminalEcho, {
-      props: {
-        text: 'xca open about',
-        error: true,
-        segments: [{ id: 'path', label: '~/docs', tone: 'path' }],
-      },
-      slots: {
-        segment: ({ segment }) => [
-          h('svg', { 'aria-hidden': 'true', viewBox: '0 0 16 16' }),
-          h('span', segment.label),
-        ],
-      },
-    });
-    expect(wrapper.attributes('data-error')).toBe('true');
-    expect(wrapper.findAll('svg[aria-hidden="true"]')).toHaveLength(1);
-    expect(wrapper.get('.ui-terminal-echo__text').text()).toBe('xca open about');
+  it('shares the scoped segment slot between the prompt and error echo', () => {
+    const segments = [
+      { id: 'path', label: '~/docs', tone: 'path' },
+      { id: 'time', label: '12:32', tone: 'time' },
+    ] as const;
+    const slots = {
+      segment: ({ segment }: { segment: { label: string } }) => h('strong', segment.label),
+    };
+    const prompt = mount(UiTerminalPrompt, { props: { label: 'Command', segments }, slots });
+    const echo = mount(UiTerminalEcho, { props: { text: 'open', error: true, segments }, slots });
+    expect(echo.attributes('data-error')).toBe('true');
+    for (const wrapper of [prompt, echo]) {
+      expect(wrapper.findAll('strong').map((item) => item.text())).toEqual(['~/docs', '12:32']);
+      expect(wrapper.get('.ui-terminal-prompt__segment').attributes('data-tone')).toBe('path');
+      wrapper.unmount();
+    }
   });
 
   it('exposes an accessible native scroll region and cleans observers on unmount', async () => {

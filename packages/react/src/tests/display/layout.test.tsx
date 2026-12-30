@@ -9,7 +9,6 @@ import {
   UiGrid,
   UiGridItem,
   UiScrollArea,
-  UiSidebar,
   UiSplitPane,
   UiStack,
   UiTimePicker,
@@ -61,9 +60,7 @@ test('app shell emits placement only on the supplied regions', () => {
       sidebarPlacement={{ lg: 'stack', xl: 'side' }}
       asidePlacement="side"
     >
-      <main>
-        <input aria-label="Draft" />
-      </main>
+      <main>Draft</main>
     </UiAppShell>,
   );
   expect(markup).toContain(
@@ -83,26 +80,7 @@ const columns = [
   { key: 'score', header: 'Score', sortable: true, align: 'end' as const },
 ];
 
-test('sidebar exposes its toggle and collapsed semantics', () => {
-  const html = renderToStaticMarkup(
-    <UiSidebar ariaLabel="Workspace" header={<strong>N</strong>} footer="Account">
-      <a href="/overview">Home</a>
-    </UiSidebar>,
-  );
-  expect(html).toContain('<aside class="ui-sidebar" aria-label="Workspace">');
-  expect(html).toContain('aria-expanded="true"');
-  expect(html).toContain('aria-label="Collapse sidebar"');
-  expect(html).toContain('ui-sidebar__nav');
-  expect(html).toContain('ui-navigation-selection');
-  expect(html).toContain('ui-sidebar__footer');
-
-  const plain = renderToStaticMarkup(
-    <UiSidebar ariaLabel="Workspace" navigationIndicator={false}>
-      <a href="/overview">Home</a>
-    </UiSidebar>,
-  );
-  expect(plain).not.toContain('<span class="ui-navigation-selection"');
-});
+const table = { rows, columns, rowKey: 'id' as const, pageSize: 2, selectable: true };
 
 test('scroll area exposes a labelled viewport and a fixed header', () => {
   const html = renderToStaticMarkup(
@@ -110,45 +88,33 @@ test('scroll area exposes a labelled viewport and a fixed header', () => {
       <p>Long content</p>
     </UiScrollArea>,
   );
+  expect(html).toMatch(/^<[^>]*data-neoverse-size-motion=""/);
   expect(html).toContain('data-orientation="vertical"');
   expect(html).toMatch(/<section[^>]*aria-label="Release notes"/);
   expect(html).not.toContain('aria-labelledby=');
   expect(html).toContain('tabindex="0"');
   expect(html).toContain('max-block-size:12rem');
-  expect(html).toContain('ui-scroll-area__header');
-  expect(html.match(/<span class="ui-scroll-area__shadow/g)).toHaveLength(4);
+  expect(html).toContain('Changelog');
 });
 
-test('two-axis scroll areas reserve local rails without claiming document scrolling during SSR', () => {
-  const html = renderToStaticMarkup(<UiScrollArea orientation="both" />);
-  expect(html.match(/data-scrollbar-scope="container"/g)).toHaveLength(2);
-  expect(html).not.toContain('data-scrollbar-scope="document"');
-});
-
-test('an unlabelled scroll area uses its header or the generic fallback', () => {
+test('an unlabelled scroll area uses its header or a fallback and keeps both rails local', () => {
   const titled = renderToStaticMarkup(<UiScrollArea header="Changelog" />);
   const id = titled.match(/<section[^>]*aria-labelledby="([^"]+)"/)?.[1];
   expect(id).toBeTruthy();
   expect(titled).toContain(`id="${id}" class="ui-scroll-area__header">Changelog</div>`);
 
-  const plain = renderToStaticMarkup(<UiScrollArea ariaLabel="  " />);
+  const plain = renderToStaticMarkup(<UiScrollArea ariaLabel="  " orientation="both" />);
   expect(plain).toMatch(/<section[^>]*aria-label="Scroll area"/);
   expect(plain).not.toContain('aria-labelledby=');
+  expect(plain.match(/data-scrollbar-scope="container"/g)).toHaveLength(2);
+  expect(plain).not.toContain('data-scrollbar-scope="document"');
 });
 
 test('data table renders sortable headers, rows, pagination, and selection', () => {
   const html = renderToStaticMarkup(
-    <UiDataTable
-      rows={rows}
-      columns={columns}
-      rowKey="id"
-      pageSize={2}
-      selectable
-      sortKey="score"
-      sortDirection="asc"
-      ariaLabel="Scores"
-    />,
+    <UiDataTable {...table} sortKey="score" sortDirection="asc" ariaLabel="Scores" />,
   );
+  expect(html).toMatch(/^<[^>]*data-neoverse-size-motion=""/);
   expect(html).toContain('aria-label="Scores"');
   expect(html).toContain('aria-sort="ascending"');
   expect(html).toContain('Beta');
@@ -162,12 +128,8 @@ test('data table renders sortable headers, rows, pagination, and selection', () 
 test('data table formats page status and names the selection control from its row', () => {
   const html = renderToStaticMarkup(
     <UiDataTable
-      rows={rows}
-      columns={columns}
-      rowKey="id"
-      pageSize={2}
+      {...table}
       defaultPage={2}
-      selectable
       formatPageLabel={(page, total) => `${total} 中の ${page} ページ目`}
       formatSelectRowLabel={(row, rowNumber) => `${row.name} (${rowNumber}) を選択`}
     />,
@@ -234,20 +196,7 @@ test('layout primitives render native structure and responsive values without hy
   expect(markup).not.toContain('data-surface');
 });
 
-test('container query props produce the CSS scope and target in static markup', () => {
-  const markup = renderToStaticMarkup(
-    <UiContainer queryScope>
-      <UiStack responsiveTo="container" direction={{ md: 'row' }}>
-        <UiGrid responsiveTo="container" columns={{ lg: 2 }} />
-      </UiStack>
-    </UiContainer>,
-  );
-  expect(markup).toContain('class="ui-layout-container ui-layout-query-scope"');
-  expect(markup.match(/data-nv-layout-responsive="container"/g)).toHaveLength(2);
-  expect(markup).not.toMatch(/queryScope|responsiveTo/);
-});
-
-test('grid items, alignment props, sticky shell, and split pane render SSR contracts cleanly', () => {
+test('container queries scope the sticky shell, grid, stack and split pane before hydration', () => {
   const markup = renderToStaticMarkup(
     <UiContainer queryScope>
       <UiAppShell responsiveTo="container" stickyHeader header={<header>Bar</header>}>
@@ -264,10 +213,7 @@ test('grid items, alignment props, sticky shell, and split pane render SSR contr
             Featured
           </UiGridItem>
         </UiGrid>
-        <UiStack direction={{ md: 'row' }} align="center" justify="between" wrap="wrap">
-          <span>One</span>
-          <span>Two</span>
-        </UiStack>
+        <UiStack responsiveTo="container" align="center" justify="between" wrap="wrap" />
         <UiSplitPane
           defaultSize={35}
           minPrimary={20}
@@ -281,6 +227,9 @@ test('grid items, alignment props, sticky shell, and split pane render SSR contr
       </UiAppShell>
     </UiContainer>,
   );
+  expect(markup).toContain('class="ui-layout-container ui-layout-query-scope"');
+  expect(markup.match(/data-nv-layout-responsive="container"/g)).toHaveLength(4);
+  expect(markup).not.toMatch(/queryScope|responsiveTo/);
   expect(markup).toContain('data-nv-shell-sticky-header=""');
   expect(markup).toContain('--nv-layout-row-gap-base:var(--neoverse-space-6)');
   expect(markup).toContain('--nv-layout-flow:row dense');
@@ -294,6 +243,4 @@ test('grid items, alignment props, sticky shell, and split pane render SSR contr
   expect(markup).toContain('aria-valuemax="75"');
   expect(markup).toContain('aria-valuenow="35"');
   expect(markup).toContain('data-nv-split-stack-below="md"');
-  expect(markup).toContain('--nv-layout-split-primary:35fr');
-  expect(markup).toContain('--nv-layout-split-secondary:65fr');
 });

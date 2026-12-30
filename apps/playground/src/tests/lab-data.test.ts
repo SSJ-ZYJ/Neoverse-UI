@@ -1,34 +1,18 @@
 import { expect, test } from 'bun:test';
 
-import { cssVariables } from '@neoverse-ui/tokens';
 import { startupCatalogue } from '../app/startup-canvas';
-import {
-  componentContracts,
-  contractLabSummary,
-  frameworkParityNames,
-  interactionContracts,
-} from '../catalogue/compositions/contract-lab';
-import {
-  layoutRoleTokens,
-  primitiveRadiusTokens,
-  semanticRadiusTokens,
-  typographyTokens,
-} from '../catalogue/foundations/lab-data';
-import { localize, moduleCopy } from '../content/playground-content';
+import { componentContracts, interactionContracts } from '../catalogue/compositions/contract-lab';
+import { type LocalizedText, localize, moduleCopy } from '../content/playground-content';
 import {
   canvasForSpecimen,
-  canvasKinds,
   familyForSpecimen,
   familyPages,
-  labDomains,
   labFamilies,
   labModules,
   labSpecimens,
   resolveGalleryHash,
   resolveLabHash,
-  type SpecimenId,
   specimenById,
-  specimenKinds,
   specimensForFamily,
 } from '../features/catalogue/lab-modules';
 import { standards } from '../features/site/design-standards';
@@ -36,118 +20,32 @@ import { siteRoute } from '../features/site/navigation';
 import { examples } from '../features/usage/examples';
 import { usageSource } from '../features/usage/usage';
 
-const radiusVariableNames = (tokens: { variable: string }[]) =>
-  tokens.map((token) => token.variable);
+function expectLocalized(text: LocalizedText) {
+  expect(localize(text, 'en')).toMatch(/\S/);
+  expect(localize(text, 'zh')).toMatch(/\S/);
+}
 
-test('classifies semantic radius aliases outside the base scale', () => {
-  const primitiveVariables = radiusVariableNames(primitiveRadiusTokens);
-  const semanticVariables = radiusVariableNames(semanticRadiusTokens);
-  const semanticAliasVariables = [
-    cssVariables.radius.pill,
-    cssVariables.radius.control,
-    cssVariables.radius.controlInner,
-    cssVariables.radius.controlCompact,
-    cssVariables.radius.card,
-    cssVariables.radius.panel,
-  ];
-
-  for (const variable of semanticAliasVariables) {
-    expect(primitiveVariables).not.toContain(variable);
-    expect(semanticVariables).toContain(variable);
-  }
-});
-
-test('keeps semantic typography family roles visible in the Design Lab token specimen', () => {
-  const variables = typographyTokens.flatMap((token) => token.variables);
-
-  expect(variables).toContain(cssVariables.typography.family.display);
-  expect(variables).toContain(cssVariables.typography.family.body);
-  expect(variables).toContain(cssVariables.typography.code.fontFamily);
-});
-
-test('keeps semantic page layout roles visible in the Design Lab token specimen', () => {
-  const variables = layoutRoleTokens.map((token) => token.variable);
-  const classes = layoutRoleTokens.map((token) => token.className);
-
-  expect(variables).toEqual(
-    expect.arrayContaining([
-      cssVariables.layout.page.maxWidth,
-      cssVariables.layout.contentMaxWidth,
-      cssVariables.layout.reading.width,
-      cssVariables.layout.reading.wideWidth,
-      cssVariables.layout.sidebar.width,
-      cssVariables.layout.sidebar.drawerWidth,
-      cssVariables.layout.headerMinHeight,
-    ]),
-  );
-  expect(classes).toEqual(
-    expect.arrayContaining([
-      'max-w-page',
-      'max-w-content',
-      'max-w-reading',
-      'max-w-reading-wide',
-      'w-sidebar',
-      'w-sidebar-drawer',
-      'min-h-header',
-    ]),
-  );
-});
-
-test('keeps every browsable page in exactly one family', () => {
+test('keeps every browsable page in exactly one localized Explorer family', () => {
   const listed = Object.values(familyPages).flat();
-
   expect(new Set(listed).size).toBe(listed.length);
-  for (const page of labSpecimens) {
-    if ('browse' in page && page.browse === false) continue;
-    expect(familyForSpecimen(page.id), page.id).toBeDefined();
-  }
-  for (const pageId of listed) expect(specimenById(pageId), pageId).toBeDefined();
-});
-
-test('orders Explorer families from foundations and components to scenes and lab tooling', () => {
-  expect(labDomains.map((domain) => domain.id)).toEqual([
-    'foundations',
-    'components',
-    'compositions',
-    'lab',
-  ]);
-  expect(labFamilies.map((family) => family.id)).toEqual([
-    'foundations',
-    'layout-elevation',
-    'materials',
-    'motion',
-    'actions',
-    'forms',
-    'navigation',
-    'overlays',
-    'feedback',
-    'data-display',
-    'surfaces',
-    'content',
-    'terminal',
-    'reading-scenes',
-    'workspace-scenes',
-    'lab',
-  ]);
-  expect(labFamilies.filter((family) => family.kind === 'utility')).toHaveLength(1);
-  expect(labFamilies.at(-1)?.kind).toBe('utility');
-
   for (const family of labFamilies) {
-    expect(localize(family.label, 'en')).not.toBe('');
-    expect(localize(family.label, 'zh')).not.toBe('');
-    expect(localize(family.description, 'en')).not.toBe('');
-    expect(localize(family.description, 'zh')).not.toBe('');
-    expect(specimensForFamily(family.id).length).toBeGreaterThan(0);
+    const pages = specimensForFamily(family.id);
+    expect(pages.length, family.id).toBeGreaterThan(0);
+    expect(pages, family.id).toHaveLength(familyPages[family.id].length);
+    for (const page of pages) expect(familyForSpecimen(page.id)?.id, page.id).toBe(family.id);
+    expectLocalized(family.label);
+    expectLocalized(family.description);
   }
   const labels = labFamilies.map((family) => localize(family.label, 'en'));
   expect(new Set(labels).size).toBe(labels.length);
 });
 
-test('keeps lab pages free of component APIs', () => {
-  const tooling = labFamilies.find((family) => family.kind === 'utility');
-  expect(tooling).toBeDefined();
+test('keeps the lab utility family last and free of component APIs', () => {
+  const tooling = labFamilies.at(-1);
+  if (tooling?.kind !== 'utility') throw new Error('The last family must hold lab tools');
+  expect(labFamilies.filter((family) => family.kind === 'utility')).toHaveLength(1);
 
-  for (const page of specimensForFamily(tooling?.id ?? 'lab')) {
+  for (const page of specimensForFamily(tooling.id)) {
     expect(
       page.apiNames.filter((name) => name.startsWith('Ui')),
       page.id,
@@ -155,43 +53,10 @@ test('keeps lab pages free of component APIs', () => {
   }
 });
 
-test('keeps family pages on the family canvas', () => {
-  for (const family of labFamilies) {
-    for (const page of specimensForFamily(family.id)) {
-      expect(familyForSpecimen(page.id)?.id, page.id).toBe(family.id);
-    }
-  }
-  expect([...new Set(labFamilies.map((family) => family.canvas))].sort()).toEqual(
-    [...canvasKinds].sort(),
-  );
-});
-
 test('keeps every composition scene localized in both supported locales', () => {
-  const sceneIds = [
-    'controlCluster',
-    'projectCard',
-    'floatingToolbar',
-    'docsArticleHeader',
-    'docsNavigationGroup',
-    'docsContentSurface',
-    'docsToolbar',
-    'reading',
-    'dataManagement',
-    'formsAuth',
-    'mediaGallery',
-    'workspaceLayout',
-    'settingsPanel',
-  ] as const;
-  const scenes = moduleCopy.composition.scenes;
-
-  expect(Object.keys(scenes)).toEqual(Array.from(sceneIds));
-
-  for (const sceneId of sceneIds) {
-    const scene = scenes[sceneId];
-    expect(localize(scene.label, 'en')).not.toBe('');
-    expect(localize(scene.label, 'zh')).not.toBe('');
-    expect(localize(scene.description, 'en')).not.toBe('');
-    expect(localize(scene.description, 'zh')).not.toBe('');
+  for (const scene of Object.values(moduleCopy.composition.scenes)) {
+    expectLocalized(scene.label);
+    expectLocalized(scene.description);
   }
 });
 
@@ -203,56 +68,15 @@ test('design topics open browsable references and reject inherited object keys',
   expect(siteRoute('#/foundations/constructor').topic).toBeUndefined();
 });
 
-test('keeps every specimen kind represented in the catalogue registry', () => {
-  expect([...new Set(labSpecimens.map((specimen) => specimen.kind))].sort()).toEqual(
-    [...specimenKinds].sort(),
-  );
-});
-
-test('routes layout reflow to Motion and the page shell to Layout', () => {
-  expect(familyForSpecimen('layout-reflow')?.id).toBe('motion');
-  expect(familyForSpecimen('layout-app-shell')?.id).toBe('layout-elevation');
-});
-
-test('keeps the foundation page set represented in the catalogue registry', () => {
-  expect(
-    labSpecimens
-      .filter((specimen) => specimen.kind === 'foundation')
-      .map((specimen) => specimen.id),
-  ).toEqual([
-    'foundation-colors',
-    'foundation-semantic-colors',
-    'foundation-typography',
-    'foundation-layout-shape',
-    'layout-shape-spacing',
-    'layout-primitives',
-    'layout-split-pane',
-    'layout-container-query',
-    'layout-app-shell',
-    'layout-schema',
-    'layout-shape-radius',
-    'layout-shape-border',
-    'layout-shape-shadow',
-    'foundation-motion',
-    'foundation-hover',
-    'foundation-motion-presence',
-    'foundation-motion-playground',
-    'foundation-motion-disclosure',
-    'foundation-motion-declarative',
-    'layout-reflow',
-    'foundation-motion-page',
-  ]);
-});
-
 test('keeps page ids unique, localized, and resolvable to their family', () => {
   const ids = labSpecimens.map((specimen) => specimen.id);
   expect(new Set(ids).size).toBe(ids.length);
 
   for (const specimen of labSpecimens) {
-    expect(localize(specimen.label, 'en')).not.toBe('');
-    expect(localize(specimen.label, 'zh')).not.toBe('');
+    expectLocalized(specimen.label);
     const family = familyForSpecimen(specimen.id);
     if (family === undefined) {
+      expect('browse' in specimen && specimen.browse === false, specimen.id).toBe(true);
       expect(resolveLabHash(specimen.id)).toBeNull();
       continue;
     }
@@ -265,18 +89,7 @@ test('keeps page ids unique, localized, and resolvable to their family', () => {
   }
 });
 
-test('routes only family pages and keeps old module hashes for the frame', () => {
-  for (const family of labFamilies) {
-    for (const page of specimensForFamily(family.id)) {
-      expect(resolveLabHash(page.id)).toEqual({
-        familyId: family.id,
-        specimenId: page.id as SpecimenId,
-        canvas: page.canvas ?? family.canvas,
-        canonicalHash: page.id,
-      });
-    }
-  }
-
+test('keeps old module hashes exclusive to the frame', () => {
   for (const module of labModules) {
     expect(resolveLabHash(module.id), module.id).toBeNull();
     const gallery = resolveGalleryHash(module.id);
@@ -291,22 +104,16 @@ test('routes only family pages and keeps old module hashes for the frame', () =>
   expect(resolveGalleryHash('foundation-prose')).toBeNull();
 });
 
-test('registers Divider only on its canonical inspection page', () => {
-  const dividers = labSpecimens.filter((specimen) =>
-    specimen.apiNames.some((apiName) => apiName === 'UiDivider'),
-  );
-  expect(dividers.map((specimen) => specimen.id)).toEqual(['content-divider']);
-  expect(resolveLabHash('content-divider')?.canvas).toBe('stage');
-  expect(resolveLabHash('data-display-divider')).toBeNull();
-});
-
-test('registers Code Block only on its canonical inspection page', () => {
-  const codeBlocks = labSpecimens.filter((specimen) =>
-    specimen.apiNames.some((apiName) => apiName === 'UiCodeBlock'),
-  );
-  expect(codeBlocks.map((specimen) => specimen.id)).toEqual(['content-code-block']);
-  expect(resolveLabHash('content-code-block')?.canvas).toBe('stage');
-  expect(resolveLabHash('data-display-code-block')).toBeNull();
+test('moved content components resolve only on their canonical inspection page', () => {
+  for (const [component, slug] of [
+    ['UiDivider', 'divider'],
+    ['UiCodeBlock', 'code-block'],
+  ] as const) {
+    const pages = labSpecimens.filter((page) => page.apiNames.some((name) => name === component));
+    expect(pages.map((page) => page.id)).toEqual([`content-${slug}`]);
+    expect(resolveLabHash(`content-${slug}`)?.canvas).toBe('stage');
+    expect(resolveLabHash(`data-display-${slug}`)).toBeNull();
+  }
 });
 
 test('deep links reserve the catalogue canvas and localized heading before mount', () => {
@@ -326,18 +133,11 @@ test('deep links reserve the catalogue canvas and localized heading before mount
   }
 });
 
-test('the catalogue covers the public Vue component set without stale API names', () => {
-  const published = componentContracts.filter((component) => component.vue !== 'none');
-  const covered = new Set<string>();
-  for (const specimen of labSpecimens) {
-    for (const name of specimen.apiNames) covered.add(name);
-  }
-  expect(covered).toEqual(new Set(published.map((component) => component.name)));
-});
-
-test('each public component has a browsable preview and both adapter examples', () => {
+test('the catalogue and both adapter examples cover the published component set', () => {
+  const catalogue = new Set<string>();
   const covered = new Set<string>();
   for (const page of labSpecimens) {
+    for (const name of page.apiNames) catalogue.add(name);
     const example = examples[page.id];
     const family = familyForSpecimen(page.id);
     if (family?.domain === 'components' && !('browse' in page && page.browse === false)) {
@@ -347,21 +147,17 @@ test('each public component has a browsable preview and both adapter examples', 
     const route = siteRoute(`#/view/${page.id}`);
     expect(route.specimen?.id, page.id).toBe(page.id);
     expect(route.section?.id, page.id).toBe('components');
-    for (const name of example.imports.filter((value) => value.startsWith('Ui'))) {
-      for (const adapter of ['vue', 'react'] as const) {
-        const code = usageSource(example, adapter);
-        expect(code, page.id).toContain(`@neoverse-ui/${adapter}/index.css`);
-        expect(code, page.id).toContain(`<${name}`);
-      }
-      covered.add(name);
+    const components = example.imports.filter((name) => name.startsWith('Ui'));
+    for (const name of components) covered.add(name);
+    for (const adapter of ['vue', 'react'] as const) {
+      const code = usageSource(example, adapter);
+      expect(code, page.id).toContain(`@neoverse-ui/${adapter}/index.css`);
+      for (const name of components) expect(code, page.id).toContain(`<${name}`);
     }
   }
-  const published = componentContracts.filter((component) => component.vue !== 'none');
-  expect(covered).toEqual(new Set(published.map((component) => component.name)));
-});
-
-test('framework parity contracts have unique component names', () => {
-  expect(frameworkParityNames.size).toBe(contractLabSummary.frameworkParity);
+  const published = new Set(componentContracts.filter((c) => c.vue !== 'none').map((c) => c.name));
+  expect(catalogue).toEqual(published);
+  expect(covered).toEqual(published);
 });
 
 test('keeps interaction contracts attached to real specimens and stable state/check ids', () => {

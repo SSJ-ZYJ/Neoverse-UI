@@ -1,142 +1,72 @@
 import { expect, test } from 'bun:test';
 import {
-  extractCssBlock,
-  firstShadowLayer,
   parseShadowLayers,
   readBuiltTokenCss,
   readDarkTokenCss,
   readTokenCss,
-  shadowDeclarations,
   shadowReach,
 } from './css-helpers.test-support.js';
 
-test('keeps default keyboard focus on the primary accent in both themes', async () => {
-  for (const theme of ['light', 'dark']) {
-    const themesCss = await (theme === 'dark'
-      ? readDarkTokenCss()
-      : readTokenCss('themes/light.css'));
-    const focusRings = themesCss.match(/--neoverse-color-focus-ring:\s*([^;]+);/g);
+const [light, dark, geometry] = await Promise.all([
+  readTokenCss('themes/light.css'),
+  readDarkTokenCss(),
+  readTokenCss('foundation/geometry.css'),
+]);
 
-    expect(focusRings).toHaveLength(1);
-    for (const focusRing of focusRings ?? []) {
-      expect(focusRing).toContain('var(--neoverse-color-accent-primary)');
-      expect(focusRing).not.toContain('var(--neoverse-color-accent-secondary)');
-      expect(focusRing).not.toContain('var(--neoverse-color-accent-tertiary)');
-    }
+function declaration(css: string, name: string) {
+  const value = css.match(new RegExp(`--neoverse-${name}:\\s*([^;]+);`))?.[1];
+  if (!value) throw new Error(`Missing --neoverse-${name}`);
+  return value;
+}
+
+test('keeps default keyboard focus on the primary accent in both themes', () => {
+  for (const theme of [light, dark]) {
+    const ring = declaration(theme, 'color-focus-ring');
+    expect(ring).toContain('var(--neoverse-color-accent-primary)');
+    expect(ring).not.toMatch(/accent-(?:secondary|tertiary)/);
   }
 });
 
 test('renders one dark source into matching explicit and system wrappers', async () => {
-  const darkSource = await readDarkTokenCss();
-  const declarations = [...darkSource.matchAll(/^\s*(--neoverse-[\w-]+):/gm)].map(
-    (match) => match[1],
+  const built = (await readBuiltTokenCss()).replace(/\s+/g, ' ');
+  const system = built.match(
+    /:root\[data-theme='system'\], :root:not\(\[data-theme\]\) \{([^}]+)\}/,
   );
-  const builtCss = await readBuiltTokenCss();
-  const systemBody = extractCssBlock(
-    builtCss,
-    ":root[data-theme='system'],\n    :root:not([data-theme])",
-  );
-  const explicitBody = extractCssBlock(builtCss, ":root[data-theme='dark']");
-
-  expect(declarations.length).toBeGreaterThan(0);
-  expect(new Set(declarations).size).toBe(declarations.length);
-  expect(darkSource).not.toMatch(/:root|\[data-theme=|@media/);
-  expect(builtCss).not.toContain('@neoverse-dark-tokens');
-  expect(builtCss).not.toMatch(/:root\.(?:light|dark)/);
-  expect(systemBody.replace(/\s+/g, ' ').trim()).toBe(explicitBody.replace(/\s+/g, ' ').trim());
+  const explicit = built.match(/:root\[data-theme='dark'\] \{([^}]+)\}/);
+  expect(system?.[1]).toContain('--neoverse-color-focus-ring:');
+  expect(system?.[1]).toBe(explicit?.[1]);
+  expect(built).not.toMatch(/@neoverse-dark-tokens|:root\.(?:light|dark)/);
 });
 
-test('keeps dark shadows aligned with the light hierarchy', async () => {
-  const [geometryCss, themesCss] = await Promise.all([
-    readTokenCss('foundation/geometry.css'),
-    readDarkTokenCss(),
-  ]);
-
-  for (const name of ['xs', 'sm', 'md', 'lg', 'xl']) {
-    const lightValue = shadowDeclarations(geometryCss, name)[0];
-    const darkValues = shadowDeclarations(themesCss, name);
-
-    expect(lightValue).toBeDefined();
-    expect(darkValues).toHaveLength(1);
-
-    if (lightValue === undefined) {
-      continue;
-    }
-
-    const lightLayers = parseShadowLayers(lightValue);
-
-    for (const darkValue of darkValues) {
-      expect(parseShadowLayers(darkValue)).toEqual(lightLayers);
-    }
+test('keeps both shadow layers distinct across sizes and consistent across themes', () => {
+  const shadows = ['xs', 'sm', 'md', 'lg', 'xl'].map((size) => {
+    const name = `shadow-${size}`;
+    const layers = parseShadowLayers(declaration(geometry, name));
+    expect(parseShadowLayers(declaration(dark, name)), size).toEqual(layers);
+    return layers;
+  });
+  const base = shadowReach(shadows[0]?.[0]);
+  for (const index of [0, 1]) {
+    const small = shadowReach(shadows[1]?.[index]);
+    expect(small).toBeGreaterThan(base);
+    expect(shadowReach(shadows[2]?.[index])).toBeGreaterThan(small);
   }
 });
 
-test('keeps inset material distinct between light and dark surfaces', async () => {
-  const [geometryCss, materialCss, themesCss] = await Promise.all([
-    readTokenCss('foundation/geometry.css'),
-    readTokenCss('materials/glass.css'),
-    readDarkTokenCss(),
-  ]);
-  const lightValue = shadowDeclarations(geometryCss, 'inset')[0];
-  const lightEdgeHighlight = materialCss.match(
-    /--neoverse-material-edge-highlight-subtle:([\s\S]*?);/,
-  )?.[1];
-  const lightBottomHighlight = materialCss.match(
-    /--neoverse-material-edge-highlight-subtle-bottom:([\s\S]*?);/,
-  )?.[1];
-  const darkValues = shadowDeclarations(themesCss, 'inset');
-  const darkEdgeHighlights = [
-    ...themesCss.matchAll(/--neoverse-material-edge-highlight-subtle:([\s\S]*?);/g),
-  ].flatMap((match) => (match[1] === undefined ? [] : [match[1]]));
-  const darkBottomHighlight = themesCss.match(
-    /--neoverse-material-edge-highlight-subtle-bottom:([\s\S]*?);/,
-  )?.[1];
+test('preserves all four inset edges and the bottom highlight in both themes', async () => {
+  const material = await readTokenCss('materials/glass.css');
+  for (const [shadows, highlights] of [
+    [geometry, material],
+    [dark, dark],
+  ] as const) {
+    const inset = declaration(shadows, 'shadow-inset');
+    const edge = declaration(highlights, 'material-edge-highlight-subtle');
+    const bottom = declaration(highlights, 'material-edge-highlight-subtle-bottom');
 
-  expect(lightValue).toBeDefined();
-  expect(lightEdgeHighlight).toBeDefined();
-  expect(lightBottomHighlight).toBeDefined();
-  expect(darkBottomHighlight).toBeDefined();
-  expect(darkValues).toHaveLength(1);
-  expect(darkEdgeHighlights).toHaveLength(1);
-
-  if (
-    lightValue === undefined ||
-    lightEdgeHighlight === undefined ||
-    lightBottomHighlight === undefined ||
-    darkBottomHighlight === undefined
-  ) {
-    return;
-  }
-
-  expect(
-    parseShadowLayers(
-      lightValue
-        .replace('var(--neoverse-material-edge-highlight-subtle)', lightEdgeHighlight)
-        .replace('var(--neoverse-material-edge-highlight-subtle-bottom)', lightBottomHighlight),
-    ),
-  ).toEqual([
-    [true, 0, 1, 2, 0],
-    [true, 0, -1, 2, 0],
-    [true, 1, 0, 2, 0],
-    [true, -1, 0, 2, 0],
-    [true, 0, -1, 2, 0],
-  ]);
-
-  for (const [index, darkValue] of darkValues.entries()) {
-    const darkEdgeHighlight = darkEdgeHighlights[index];
-
-    expect(darkEdgeHighlight).toBeDefined();
-    if (darkEdgeHighlight === undefined) {
-      continue;
-    }
-
-    expect(
-      parseShadowLayers(
-        darkValue
-          .replace('var(--neoverse-material-edge-highlight-subtle)', darkEdgeHighlight)
-          .replace('var(--neoverse-material-edge-highlight-subtle-bottom)', darkBottomHighlight),
-      ),
-    ).toEqual([
+    const layers = inset
+      .replace('var(--neoverse-material-edge-highlight-subtle)', edge)
+      .replace('var(--neoverse-material-edge-highlight-subtle-bottom)', bottom);
+    expect(parseShadowLayers(layers)).toEqual([
       [true, 0, 1, 2, 0],
       [true, 0, -1, 2, 0],
       [true, 1, 0, 2, 0],
@@ -146,63 +76,11 @@ test('keeps inset material distinct between light and dark surfaces', async () =
   }
 });
 
-test('keeps sm and md shadows visibly separated from xs', async () => {
-  const [geometryCss, themesCss] = await Promise.all([
-    readTokenCss('foundation/geometry.css'),
-    readDarkTokenCss(),
-  ]);
-
-  const lightValue = shadowDeclarations(geometryCss, 'xs')[0];
-  const lightSmValue = shadowDeclarations(geometryCss, 'sm')[0];
-  const lightMdValue = shadowDeclarations(geometryCss, 'md')[0];
-  const darkValues = ['xs', 'sm', 'md'].map((name) => shadowDeclarations(themesCss, name));
-  const shadowSets = [
-    [lightValue, lightSmValue, lightMdValue],
-    ...[0].map((index) => darkValues.map((values) => values[index])),
-  ];
-
-  for (const [xsValue, smValue, mdValue] of shadowSets) {
-    expect(xsValue).toBeDefined();
-    expect(smValue).toBeDefined();
-    expect(mdValue).toBeDefined();
-
-    if (xsValue === undefined || smValue === undefined || mdValue === undefined) {
-      continue;
-    }
-
-    const smLayers = parseShadowLayers(smValue);
-    const mdLayers = parseShadowLayers(mdValue);
-    const xsLayer = firstShadowLayer(xsValue);
-    const smLayer = firstShadowLayer(smValue);
-    const mdLayer = firstShadowLayer(mdValue);
-    const smGroundingLayer = smLayers[1];
-    const mdGroundingLayer = mdLayers[1];
-
-    expect(smGroundingLayer).toBeDefined();
-    expect(mdGroundingLayer).toBeDefined();
-    expect(shadowReach(smLayer)).toBeGreaterThan(shadowReach(xsLayer));
-    expect(shadowReach(mdLayer)).toBeGreaterThan(shadowReach(smLayer));
-
-    if (smGroundingLayer === undefined || mdGroundingLayer === undefined) {
-      continue;
-    }
-
-    expect(shadowReach(smGroundingLayer)).toBeGreaterThan(shadowReach(xsLayer));
-    expect(shadowReach(mdGroundingLayer)).toBeGreaterThan(shadowReach(smGroundingLayer));
-  }
-});
-
-test('resets every light theme custom property in dark theme to prevent system-dark leaks', async () => {
-  const [lightSource, darkSource] = await Promise.all([
-    readTokenCss('themes/light.css'),
-    readDarkTokenCss(),
-  ]);
-  const extractProperties = (source: string) =>
-    new Set([...source.matchAll(/^\s*(--neoverse-[\w-]+):/gm)].map((match) => match[1]));
-
-  const lightProperties = extractProperties(lightSource);
-  const darkProperties = extractProperties(darkSource);
-  const missingInDark = [...lightProperties].filter((property) => !darkProperties.has(property));
-
-  expect(missingInDark).toEqual([]);
+test('dark theme overrides each light property exactly once to prevent system-dark leaks', () => {
+  const properties = (css: string) =>
+    Array.from(css.matchAll(/^\s*(--neoverse-[\w-]+):/gm), (match) => match[1]);
+  const names = properties(dark);
+  const overridden = new Set(names);
+  expect(overridden.size).toBe(names.length);
+  expect(properties(light).filter((name) => !overridden.has(name))).toEqual([]);
 });

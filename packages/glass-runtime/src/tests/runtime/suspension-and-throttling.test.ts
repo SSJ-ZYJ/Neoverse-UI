@@ -1,228 +1,130 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createFakeGl, installCanvasContext } from '../fake-webgl.test-support';
 import {
+  addBox,
+  addGlass,
   createTestRenderer,
   flushMutations,
-  installFrameQueue,
+  glassCanvas,
   installReducedTransparencyMedia,
+  mockAnimation,
+  mockDocumentMethod,
+  mountScene,
   registerGlassRendererSuiteHooks,
   setRect,
 } from '../runtime.test-support';
+
+const cardBox = { left: 40, top: 80, width: 320, height: 180 };
+const dockBox = { left: 120, top: 760, width: 280, height: 48 };
+const elevated = 'material-glass-elevated';
+const rect = { name: 'u_rect' };
+
+function addRoute(left = cardBox.left, tier = elevated) {
+  const route = document.createElement('div');
+  const card = addBox('article', { ...cardBox, left }, tier, route);
+  document.body.append(route);
+  return { route, card };
+}
 
 describe('Glass renderer suspension and frame throttling', () => {
   registerGlassRendererSuiteHooks();
 
   it('deduplicates scheduled frames when input leaves the scene unchanged', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const glass = document.createElement('article');
-    glass.className = 'material-glass-subtle';
-    setRect(glass, {});
-    document.body.append(glass);
-    const frames: Array<(time: number) => void> = [];
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
-      frames.push(callback as (time: number) => void);
-      return frames.length;
-    });
-    const renderer = createTestRenderer();
-    renderer.mount();
+    const glass = addGlass();
+    const { gl, frames } = mountScene();
     gl.drawArrays.mockClear();
-
     window.dispatchEvent(new Event('scroll'));
-    frames.shift()?.(0);
-    expect(gl.drawArrays).not.toHaveBeenCalled();
-
+    frames.flush(0);
     for (let index = 0; index < 2; index += 1) {
       glass.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }));
-      frames.shift()?.(0);
+      frames.flush(0);
     }
     expect(gl.drawArrays).not.toHaveBeenCalled();
   });
 
   it('updates the rim on the next scroll frame even with a pending viewport resize', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const glass = document.createElement('article');
-    glass.className = 'material-glass-subtle';
-    setRect(glass, { left: 20, top: 200 });
-    document.body.append(glass);
-    const frames: Array<(time: number) => void> = [];
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
-      frames.push(callback as (time: number) => void);
-      return frames.length;
-    });
-    const renderer = createTestRenderer();
-    renderer.mount();
-    frames.length = 0;
+    const glass = addGlass({ left: 20, top: 200 });
+    const { gl, frames } = mountScene();
     gl.drawArrays.mockClear();
     setRect(glass, { left: 20, top: 196 });
-
     window.dispatchEvent(new Event('scroll'));
-    frames.shift()?.(1000);
+    frames.flush(1000);
     expect(gl.drawArrays).toHaveBeenCalled();
 
-    gl.uniform4f.mockClear();
     window.dispatchEvent(new Event('resize'));
     setRect(glass, { left: 20, top: 120 });
     window.dispatchEvent(new Event('scroll'));
-    frames.shift()?.(1008);
-    expect(gl.uniform4f).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'u_rect' }),
-      20,
-      120,
-      240,
-      120,
-    );
-    expect(frames, 'a resting scene stops reserving frames').toHaveLength(0);
+    frames.flush(1008);
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, 20, 120, 240, 120);
+    expect(frames.size()).toBe(0);
   });
 
-  it('does not repaint or schedule frames when an unrelated container without glass scrolls', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const glass = document.createElement('article');
-    glass.className = 'material-glass-subtle';
-    setRect(glass, { left: 20, top: 200 });
-    document.body.append(glass);
+  it.each(['unrelated', 'nested'])(
+    'ignores a plain %s scrollport but tracks Glass scrolling',
+    (kind) => {
+      const glass = addGlass({ left: 20, top: 80 });
+      const scroller = document.createElement('div');
+      scroller.textContent = 'plain content';
+      const parent = kind === 'nested' ? glass : document.body;
+      parent.append(scroller);
+      const { gl, frames } = mountScene();
+      gl.drawArrays.mockClear();
+      scroller.dispatchEvent(new Event('scroll'));
+      expect(frames.size()).toBe(0);
+      expect(gl.drawArrays).not.toHaveBeenCalled();
 
-    const plainContainer = document.createElement('div');
-    plainContainer.className = 'plain-scroll-container';
-    const child = document.createElement('p');
-    child.textContent = 'content';
-    plainContainer.append(child);
-    document.body.append(plainContainer);
-
-    const frames: Array<(time: number) => void> = [];
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
-      frames.push(callback as (time: number) => void);
-      return frames.length;
-    });
-
-    const renderer = createTestRenderer();
-    renderer.mount();
-    frames.length = 0;
-    gl.drawArrays.mockClear();
-
-    plainContainer.dispatchEvent(new Event('scroll'));
-    expect(frames).toHaveLength(0);
-    expect(gl.drawArrays).not.toHaveBeenCalled();
-
-    // When the container contains a glass surface, scrolling it must repaint.
-    plainContainer.append(glass);
-    plainContainer.dispatchEvent(new Event('scroll'));
-    expect(frames).not.toHaveLength(0);
-  });
-
-  it('does not repaint when content scrolls inside a Glass surface without Glass children', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const panel = document.createElement('article');
-    panel.className = 'material-glass-elevated';
-    const scroller = document.createElement('div');
-    scroller.className = 'nested-content-scroller';
-    const child = document.createElement('p');
-    child.textContent = 'plain sidebar content';
-    scroller.append(child);
-    panel.append(scroller);
-    document.body.append(panel);
-    setRect(panel, { left: 20, top: 80 });
-
-    const frames: Array<(time: number) => void> = [];
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
-      frames.push(callback as (time: number) => void);
-      return frames.length;
-    });
-
-    const renderer = createTestRenderer();
-    renderer.mount();
-    frames.length = 0;
-    gl.drawArrays.mockClear();
-
-    // The panel perimeter cannot move with its own content scrollport.
-    scroller.dispatchEvent(new Event('scroll'));
-    expect(frames).toHaveLength(0);
-    expect(gl.drawArrays).not.toHaveBeenCalled();
-
-    // A scroll owned by the Glass surface itself still reaches the canvas.
-    panel.dispatchEvent(new Event('scroll'));
-    expect(frames).not.toHaveLength(0);
-  });
+      if (kind === 'unrelated') scroller.append(glass);
+      (kind === 'nested' ? glass : scroller).dispatchEvent(new Event('scroll'));
+      expect(frames.size()).toBe(1);
+    },
+  );
 
   it('caps viewport resize repaints on high-refresh displays', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const glass = document.createElement('article');
-    glass.className = 'material-glass-subtle';
-    setRect(glass, {});
-    document.body.append(glass);
-    const frames: Array<(time: number) => void> = [];
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
-      frames.push(callback as (time: number) => void);
-      return frames.length;
-    });
-    const renderer = createTestRenderer();
-    renderer.mount();
+    const glass = addGlass();
+    const { gl, frames } = mountScene();
     gl.clear.mockClear();
-
-    let timestamp = 1000;
     for (let index = 0; index < 20; index += 1) {
       setRect(glass, { top: 190 - index * 4 });
       window.dispatchEvent(new Event('resize'));
-      frames.shift()?.(timestamp);
-      timestamp += 3;
+      frames.flush(1000 + index * 3);
     }
-
     // 20 frames at ~333 Hz should produce at most a handful of 60 Hz repaints.
     expect(gl.clear.mock.calls.length).toBeGreaterThan(0);
     expect(gl.clear.mock.calls.length).toBeLessThanOrEqual(5);
   });
 
   it('leaves selection indicator motion to CSS instead of repainting the scene', async () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const dock = document.createElement('nav');
-    dock.className = 'material-glass-elevated';
-    const shared = document.createElement('span');
-    shared.className = 'ui-control-surface__indicator';
-    const marker = document.createElement('span');
-    marker.className = 'ui-navigation-item__indicator';
-    dock.append(shared, marker);
-    document.body.append(dock);
-    setRect(dock, {});
-    const frames = installFrameQueue();
-    const renderer = createTestRenderer();
-    renderer.mount();
+    const dock = addBox('nav', {}, elevated);
+    const indicators = ['ui-control-surface__indicator', 'ui-navigation-item__indicator'].map(
+      (name) => {
+        const indicator = document.createElement('span');
+        indicator.className = name;
+        dock.append(indicator);
+        return indicator;
+      },
+    );
+    const { gl, frames } = mountScene();
     gl.drawArrays.mockClear();
-
-    for (const indicator of [shared, marker]) {
-      const flight = new Event('transitionrun', { bubbles: true });
-      Object.defineProperty(flight, 'propertyName', { value: 'transform' });
-      indicator.dispatchEvent(flight);
-      indicator.setAttribute('style', 'transform: translate(50px, 0px)');
+    const startFlight = (target: HTMLElement) => {
+      const event = new Event('transitionrun', { bubbles: true });
+      target.dispatchEvent(Object.assign(event, { propertyName: 'transform' }));
+    };
+    for (const indicator of indicators) {
+      startFlight(indicator);
+      indicator.style.transform = 'translate(50px, 0px)';
     }
     await flushMutations();
     frames.flush(16);
     expect(frames.size()).toBe(0);
     expect(gl.drawArrays).not.toHaveBeenCalled();
-
-    // The surface itself stays on the tracked animation path.
-    const surfaceFlight = new Event('transitionrun', { bubbles: true });
-    Object.defineProperty(surfaceFlight, 'propertyName', { value: 'transform' });
-    dock.dispatchEvent(surfaceFlight);
+    startFlight(dock);
     expect(frames.size()).toBe(1);
   });
 
   it('skips hidden capture frames and draws the new geometry on release', async () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const glass = document.createElement('article');
-    glass.className = 'material-glass-elevated';
-    setRect(glass, { left: 20 });
-    document.body.append(glass);
-    const frames = installFrameQueue();
-    const renderer = createTestRenderer();
-    renderer.mount();
+    const glass = addBox('article', { left: 20 }, elevated);
+    const { gl, frames } = mountScene();
     gl.drawArrays.mockClear();
-
     window.dispatchEvent(new Event('scroll'));
     document.documentElement.setAttribute('data-neoverse-theme-view-transitioning', '');
     try {
@@ -235,40 +137,29 @@ describe('Glass renderer suspension and frame throttling', () => {
     }
     await flushMutations();
     frames.flush(32);
-    const rect = expect.objectContaining({ name: 'u_rect' });
     expect(gl.uniform4f).toHaveBeenCalledWith(rect, 200, 0, 240, 120);
     expect(gl.drawArrays).toHaveBeenCalledTimes(1);
   });
 
-  it('suspend clears the painted frame and resume repaints the settled scene once', async () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const glass = document.createElement('article');
-    glass.className = 'material-glass-elevated';
-    setRect(glass, { left: 20 });
-    document.body.append(glass);
-    const frames = installFrameQueue();
-    // happy-dom has no elementsFromPoint; the renderer treats its absence as
-    // "no occluders", so install a counting probe for this contract.
+  it('clears once, ignores motion, scroll and mutations, then repaints the settled scene on resume', async () => {
+    const glass = addBox('article', { left: 20 }, elevated);
     const hitTest = vi.fn((): Element[] => []);
-    Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: hitTest });
-    const renderer = createTestRenderer();
-    renderer.mount();
+    mockDocumentMethod('elementsFromPoint', hitTest);
+    const { gl, frames, renderer } = mountScene();
     gl.drawArrays.mockClear();
     gl.clear.mockClear();
     hitTest.mockClear();
-
     renderer.suspend();
     expect(gl.clear).toHaveBeenCalledTimes(1);
-    expect(gl.drawArrays).not.toHaveBeenCalled();
-    expect(hitTest).not.toHaveBeenCalled();
 
+    const event = new Event('transitionstart', { bubbles: true });
+    glass.dispatchEvent(Object.assign(event, { propertyName: 'transform' }));
     setRect(glass, { left: 300 });
     glass.setAttribute('data-theme', 'dark');
     window.dispatchEvent(new Event('scroll'));
     await flushMutations();
-    frames.flush(16);
     expect(frames.size()).toBe(0);
+    frames.flush(16);
     expect(gl.clear).toHaveBeenCalledTimes(1);
     expect(gl.drawArrays).not.toHaveBeenCalled();
     expect(hitTest).not.toHaveBeenCalled();
@@ -277,121 +168,57 @@ describe('Glass renderer suspension and frame throttling', () => {
     expect(gl.clear).toHaveBeenCalledTimes(2);
     expect(gl.drawArrays).toHaveBeenCalledTimes(1);
     expect(hitTest).toHaveBeenCalled();
-    expect(gl.uniform4f).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'u_rect' }),
-      300,
-      0,
-      240,
-      120,
-    );
-    Reflect.deleteProperty(document, 'elementsFromPoint');
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, 300, 0, 240, 120);
   });
 
-  it('suspend({ exclude }) omits transitioning containers while keeping stationary surfaces painted', async () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const routeContainer = document.createElement('div');
-    const slidingCard = document.createElement('article');
-    slidingCard.className = 'material-glass-elevated';
-    setRect(slidingCard, { left: 40, top: 80, width: 320, height: 180 });
-    routeContainer.append(slidingCard);
-    const stationaryDock = document.createElement('nav');
-    stationaryDock.className = 'material-glass-elevated';
-    setRect(stationaryDock, { left: 120, top: 760, width: 280, height: 48 });
-    document.body.append(routeContainer, stationaryDock);
-    const frames = installFrameQueue();
+  it('keeps the stationary dock aligned while excluding a sliding route', async () => {
+    const { route, card } = addRoute();
+    const dock = addBox('nav', dockBox, elevated);
     const hitTest = vi.fn((): Element[] => []);
-    Object.defineProperty(document, 'elementsFromPoint', { configurable: true, value: hitTest });
-
-    const renderer = createTestRenderer();
-    renderer.mount();
+    mockDocumentMethod('elementsFromPoint', hitTest);
+    const { gl, frames, renderer } = mountScene();
     expect(gl.drawArrays).toHaveBeenCalledTimes(2);
     gl.drawArrays.mockClear();
     gl.clear.mockClear();
     gl.uniform4f.mockClear();
-    hitTest.mockClear();
-
-    renderer.suspend({ exclude: routeContainer });
+    renderer.suspend({ exclude: route });
     expect(gl.clear).toHaveBeenCalledTimes(1);
     expect(gl.drawArrays).toHaveBeenCalledTimes(1);
-    expect(gl.uniform4f).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'u_rect' }),
-      120,
-      760,
-      280,
-      48,
-    );
-    expect(gl.uniform4f).not.toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'u_rect' }),
-      40,
-      80,
-      320,
-      180,
-    );
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, 120, 760, 280, 48);
+    expect(gl.uniform4f).not.toHaveBeenCalledWith(rect, 40, 80, 320, 180);
 
-    const probesAfterSuspend = hitTest.mock.calls.length;
-    setRect(slidingCard, { left: 500, top: 80, width: 320, height: 180 });
+    hitTest.mockClear();
+    setRect(card, { ...cardBox, left: 500 });
     window.dispatchEvent(new Event('scroll'));
     await flushMutations();
     frames.flush(16);
     expect(frames.size()).toBe(0);
     expect(gl.drawArrays).toHaveBeenCalledTimes(1);
-    expect(hitTest).toHaveBeenCalledTimes(probesAfterSuspend);
+    expect(hitTest).not.toHaveBeenCalled();
 
-    // A viewport resize moves the retained Dock while the route still slides.
-    // Clear its old rim without putting the sliding card back on the canvas.
     gl.clear.mockClear();
-    gl.uniform4f.mockClear();
-    setRect(stationaryDock, { left: 90, top: 710, width: 240, height: 48 });
+    setRect(dock, { left: 90, top: 710, width: 240, height: 48 });
     window.dispatchEvent(new Event('resize'));
     expect(gl.clear).toHaveBeenCalledTimes(1);
     expect(gl.drawArrays).toHaveBeenCalledTimes(2);
-    expect(gl.uniform4f).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'u_rect' }),
-      90,
-      710,
-      240,
-      48,
-    );
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, 90, 710, 240, 48);
 
     gl.uniform4f.mockClear();
     renderer.resume();
     expect(gl.drawArrays).toHaveBeenCalledTimes(4);
-    expect(gl.uniform4f).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'u_rect' }),
-      500,
-      80,
-      320,
-      180,
-    );
-    Reflect.deleteProperty(document, 'elementsFromPoint');
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, 500, 80, 320, 180);
   });
 
   it('a returning header can regain its edge while the captured page remains omitted', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const header = document.createElement('header');
-    const page = document.createElement('main');
-    header.className = 'material-glass-elevated';
-    page.className = 'material-glass-elevated';
-    setRect(header, { left: 40, width: 180, height: 50 });
-    setRect(page, { top: 140, width: 360 });
-    document.body.append(header, page);
-    const renderer = createTestRenderer();
-    renderer.mount();
+    const header = addBox('header', { left: 40, width: 180, height: 50 }, elevated);
+    const page = addBox('main', { top: 140, width: 360 }, elevated);
+    const { gl, renderer } = mountScene();
     renderer.suspend();
     gl.drawArrays.mockClear();
-    gl.uniform4f.mockClear();
     setRect(header, { left: 0, width: 360, height: 50 });
     renderer.suspend({ exclude: page });
     expect(gl.drawArrays).toHaveBeenCalledTimes(1);
-    expect(gl.uniform4f).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'u_rect' }),
-      0,
-      0,
-      360,
-      50,
-    );
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, 0, 0, 360, 50);
 
     gl.clear.mockClear();
     renderer.suspend({ exclude: null });
@@ -401,67 +228,48 @@ describe('Glass renderer suspension and frame throttling', () => {
     expect(gl.drawArrays).toHaveBeenCalledTimes(3);
   });
 
-  it('suspend({ exclude }) keeps the canvas mounted when every surface is excluded', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const routeContainer = document.createElement('div');
-    const slidingCard = document.createElement('article');
-    slidingCard.className = 'material-glass-elevated';
-    setRect(slidingCard, { left: 30, top: 40 });
-    routeContainer.append(slidingCard);
-    document.body.append(routeContainer);
-
-    const renderer = createTestRenderer();
-    renderer.mount();
-    const canvas = document.querySelector('[data-neoverse-glass-renderer-canvas]');
-    expect(canvas).not.toBeNull();
+  it('keeps the canvas mounted when every surface is excluded', () => {
+    const { route, card } = addRoute();
+    const { gl, renderer } = mountScene();
+    const canvas = glassCanvas();
     gl.drawArrays.mockClear();
     gl.clear.mockClear();
-
-    renderer.suspend({ exclude: routeContainer });
-    expect(document.querySelector('[data-neoverse-glass-renderer-canvas]')).toBe(canvas);
+    renderer.suspend({ exclude: route });
+    expect(glassCanvas()).toBe(canvas);
     expect(document.documentElement.getAttribute('data-neoverse-glass-renderer')).toBe('webgl');
     expect(gl.clear).toHaveBeenCalledTimes(1);
     expect(gl.drawArrays).not.toHaveBeenCalled();
 
-    setRect(slidingCard, { left: 260, top: 40 });
+    setRect(card, { left: 260, top: 40 });
     renderer.resume();
-    expect(document.querySelector('[data-neoverse-glass-renderer-canvas]')).toBe(canvas);
+    expect(glassCanvas()).toBe(canvas);
     expect(gl.drawArrays).toHaveBeenCalledTimes(1);
-    expect(gl.uniform4f).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'u_rect' }),
-      260,
-      40,
-      240,
-      120,
-    );
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, 260, 40, 240, 120);
   });
 
-  it('suspend before mount defers the first paint until resume', () => {
+  it.each(['all', 'route'])('suspends %s before mount until resume', (scope) => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });
-    const glass = document.createElement('article');
-    glass.className = 'material-glass-subtle';
-    setRect(glass, {});
-    document.body.append(glass);
+    const { route } = addRoute(40, 'material-glass-subtle');
     const renderer = createTestRenderer();
-    renderer.suspend();
+    if (scope === 'route') {
+      addBox('nav', dockBox, 'material-glass-subtle');
+      renderer.suspend({ exclude: route });
+    } else {
+      renderer.suspend();
+    }
     renderer.mount();
     expect(document.querySelectorAll('[data-neoverse-glass-renderer-canvas]')).toHaveLength(1);
-    expect(gl.drawArrays).not.toHaveBeenCalled();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(scope === 'route' ? 1 : 0);
+    if (scope === 'route') expect(gl.uniform4f).toHaveBeenCalledWith(rect, 120, 760, 280, 48);
+    gl.drawArrays.mockClear();
     renderer.resume();
-    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(scope === 'route' ? 2 : 1);
   });
 
   it('explicit refresh still repaints while suspended', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const glass = document.createElement('article');
-    glass.className = 'material-glass-subtle';
-    setRect(glass, {});
-    document.body.append(glass);
-    const renderer = createTestRenderer();
-    renderer.mount();
+    const glass = addGlass();
+    const { gl, renderer } = mountScene();
     renderer.suspend();
     gl.drawArrays.mockClear();
     setRect(glass, { left: 90 });
@@ -471,15 +279,23 @@ describe('Glass renderer suspension and frame throttling', () => {
     expect(gl.drawArrays).toHaveBeenCalledTimes(2);
   });
 
+  it('refresh while suspended with exclude keeps excluded subtrees unpainted', () => {
+    const { route, card } = addRoute();
+    addBox('nav', dockBox, elevated);
+    const { gl, renderer } = mountScene();
+    renderer.suspend({ exclude: route });
+    gl.drawArrays.mockClear();
+    gl.uniform4f.mockClear();
+    setRect(card, { ...cardBox, left: 280 });
+    renderer.refresh();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, 120, 760, 280, 48);
+    expect(gl.uniform4f).not.toHaveBeenCalledWith(rect, 280, 80, 320, 180);
+  });
+
   it('resume without suspension and repeated suspend stay idempotent', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const glass = document.createElement('article');
-    glass.className = 'material-glass-subtle';
-    setRect(glass, {});
-    document.body.append(glass);
-    const renderer = createTestRenderer();
-    renderer.mount();
+    addGlass();
+    const { gl, renderer } = mountScene();
     gl.drawArrays.mockClear();
     renderer.resume();
     expect(gl.drawArrays).not.toHaveBeenCalled();
@@ -491,15 +307,8 @@ describe('Glass renderer suspension and frame throttling', () => {
   });
 
   it('suspend withdraws a scheduled frame and destroy clears the suspension', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const glass = document.createElement('article');
-    glass.className = 'material-glass-subtle';
-    setRect(glass, {});
-    document.body.append(glass);
-    const frames = installFrameQueue();
-    const renderer = createTestRenderer();
-    renderer.mount();
+    addGlass();
+    const { gl, frames, renderer } = mountScene();
     window.dispatchEvent(new Event('scroll'));
     expect(frames.size()).toBe(1);
     renderer.suspend();
@@ -513,179 +322,41 @@ describe('Glass renderer suspension and frame throttling', () => {
   });
 
   it('reduced transparency releases the canvas even while suspended', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const glass = document.createElement('article');
-    glass.className = 'material-glass-subtle';
-    setRect(glass, {});
-    document.body.append(glass);
-    const transparency = installReducedTransparencyMedia(false);
-    const renderer = createTestRenderer();
-    renderer.mount();
+    addGlass();
+    const transparency = installReducedTransparencyMedia();
+    const { gl, renderer } = mountScene();
     renderer.suspend();
     gl.drawArrays.mockClear();
-
     transparency.setReduced(true);
     expect(document.querySelector('[data-neoverse-glass-renderer-canvas]')).toBeNull();
     renderer.resume();
     expect(gl.drawArrays).not.toHaveBeenCalled();
-
     transparency.setReduced(false);
     expect(document.querySelectorAll('[data-neoverse-glass-renderer-canvas]')).toHaveLength(1);
     expect(gl.drawArrays).toHaveBeenCalledTimes(1);
   });
 
-  it('refresh while suspended with exclude keeps excluded subtrees unpainted', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const routeContainer = document.createElement('div');
-    const slidingCard = document.createElement('article');
-    slidingCard.className = 'material-glass-elevated';
-    setRect(slidingCard, { left: 40, top: 80, width: 320, height: 180 });
-    routeContainer.append(slidingCard);
-    const stationaryDock = document.createElement('nav');
-    stationaryDock.className = 'material-glass-elevated';
-    setRect(stationaryDock, { left: 120, top: 760, width: 280, height: 48 });
-    document.body.append(routeContainer, stationaryDock);
-
-    const renderer = createTestRenderer();
-    renderer.mount();
-    renderer.suspend({ exclude: routeContainer });
-    gl.drawArrays.mockClear();
-    gl.uniform4f.mockClear();
-
-    setRect(slidingCard, { left: 280, top: 80, width: 320, height: 180 });
-    renderer.refresh();
-    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
-    expect(gl.uniform4f).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'u_rect' }),
-      120,
-      760,
-      280,
-      48,
-    );
-    expect(gl.uniform4f).not.toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'u_rect' }),
-      280,
-      80,
-      320,
-      180,
-    );
-  });
-
-  it('suspend({ exclude }) before mount paints only stationary surfaces until resume', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const routeContainer = document.createElement('div');
-    const slidingCard = document.createElement('article');
-    slidingCard.className = 'material-glass-subtle';
-    setRect(slidingCard, { left: 40, top: 80, width: 320, height: 180 });
-    routeContainer.append(slidingCard);
-    const stationaryDock = document.createElement('nav');
-    stationaryDock.className = 'material-glass-subtle';
-    setRect(stationaryDock, { left: 120, top: 760, width: 280, height: 48 });
-    document.body.append(routeContainer, stationaryDock);
-
-    const renderer = createTestRenderer();
-    renderer.suspend({ exclude: routeContainer });
-    renderer.mount();
-    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
-    expect(gl.uniform4f).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'u_rect' }),
-      120,
-      760,
-      280,
-      48,
-    );
-
-    gl.drawArrays.mockClear();
-    renderer.resume();
-    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
-  });
-
-  it('ignores motion events dispatched while suspended', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const glass = document.createElement('article');
-    glass.className = 'material-glass-subtle';
-    setRect(glass, {});
-    document.body.append(glass);
-    const frames = installFrameQueue();
-
-    const renderer = createTestRenderer();
-    renderer.mount();
-    renderer.suspend();
-    gl.drawArrays.mockClear();
-
-    const event = new Event('transitionstart', { bubbles: true });
-    Object.defineProperty(event, 'propertyName', { value: 'transform' });
-    glass.dispatchEvent(event);
-    expect(frames.size()).toBe(0);
-    frames.flush(16);
-    expect(gl.drawArrays).not.toHaveBeenCalled();
-  });
-
-  it('resume schedules follow-up realignment frames when an ancestor edge motion is still active', () => {
-    const gl = createFakeGl();
-    installCanvasContext({ webgl2: gl });
-    const routeContainer = document.createElement('div');
-    const slidingCard = document.createElement('article');
-    slidingCard.className = 'material-glass-elevated';
-    setRect(slidingCard, { left: -80, top: 80, width: 320, height: 180 });
-    routeContainer.append(slidingCard);
-    document.body.append(routeContainer);
-    const frames = installFrameQueue();
+  it('resume realigns a still-moving ancestor through the final frame', () => {
+    const { route, card } = addRoute(-80);
     let playing = true;
-    const mockAnimation = {
-      get playState() {
-        return playing ? 'running' : 'finished';
-      },
-      pending: false,
-      effect: {
-        target: routeContainer,
-        getKeyframes: () => [
-          { transform: 'translate3d(-100%, 0, 0)' },
-          { transform: 'translate3d(0, 0, 0)' },
-        ],
-      },
-    } as unknown as Animation;
-    Object.defineProperty(document, 'getAnimations', {
-      configurable: true,
-      value: () => (playing ? [mockAnimation] : []),
-    });
+    const animation = mockAnimation(route, [
+      { transform: 'translate3d(-100%, 0, 0)' },
+      { transform: 'translate3d(0, 0, 0)' },
+    ]);
+    mockDocumentMethod('getAnimations', () => (playing ? [animation] : []));
+    const { gl, frames, renderer } = mountScene();
+    playing = false;
+    renderer.suspend({ exclude: route });
+    playing = true;
+    gl.uniform4f.mockClear();
+    renderer.resume();
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, -80, 80, 320, 180);
+    expect(frames.size()).toBe(1);
 
-    try {
-      const renderer = createTestRenderer();
-      renderer.mount();
-      playing = false;
-      renderer.suspend({ exclude: routeContainer });
-
-      playing = true;
-      gl.uniform4f.mockClear();
-      renderer.resume();
-      expect(gl.uniform4f).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'u_rect' }),
-        -80,
-        80,
-        320,
-        180,
-      );
-      expect(frames.size()).toBe(1);
-
-      setRect(slidingCard, { left: 0, top: 80, width: 320, height: 180 });
-      playing = false;
-      gl.uniform4f.mockClear();
-      frames.flush(16);
-      expect(gl.uniform4f).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'u_rect' }),
-        0,
-        80,
-        320,
-        180,
-      );
-      expect(frames.size()).toBe(0);
-    } finally {
-      Reflect.deleteProperty(document, 'getAnimations');
-    }
+    setRect(card, { ...cardBox, left: 0 });
+    playing = false;
+    frames.flush(16);
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, 0, 80, 320, 180);
+    expect(frames.size()).toBe(0);
   });
 });

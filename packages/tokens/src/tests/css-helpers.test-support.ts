@@ -1,6 +1,4 @@
-import { expect } from 'bun:test';
-
-export type ShadowLayer = [boolean, number, number, number, number];
+type ShadowLayer = [boolean, number, number, number, number];
 
 const splitShadowLayers = (value: string): string[] => {
   const layers: string[] = [];
@@ -48,70 +46,17 @@ export const parseShadowLayers = (value: string): ShadowLayer[] =>
     return [match[1] !== undefined, toPx(offsetX), toPx(offsetY), toPx(blur), toPx(spread)];
   });
 
-export const firstShadowLayer = (value: string): ShadowLayer => {
-  const layer = parseShadowLayers(value)[0];
-
-  if (layer === undefined) {
-    throw new Error(`Missing shadow layer: ${value}`);
-  }
-
-  return layer;
+export const shadowReach = (layer: ShadowLayer | undefined): number => {
+  if (!layer) throw new Error('Missing shadow layer');
+  const [, x, y, blur, spread] = layer;
+  return Math.abs(x) + Math.abs(y) + blur + spread;
 };
 
-export const shadowDeclarations = (css: string, name: string): string[] =>
-  [...css.matchAll(new RegExp(`--neoverse-shadow-${name}:\\s*([^;]+)`, 'g'))].flatMap((match) =>
-    match[1] === undefined ? [] : [match[1].trim()],
-  );
+const readCss = async (url: URL) => (await Bun.file(url).text()).replace(/\r\n?/g, '\n');
 
-export const shadowReach = ([, offsetX, offsetY, blur, spread]: ShadowLayer): number =>
-  Math.abs(offsetX) + Math.abs(offsetY) + blur + spread;
+export const readTokenCss = (file: string) => readCss(new URL(`../${file}`, import.meta.url));
 
-export const normalizeCss = (css: string): string => css.replace(/\r\n?/g, '\n');
-
-export const readCssFile = async (file: URL): Promise<string> =>
-  normalizeCss(await Bun.file(file).text());
-
-export const readTokenCss = async (fileName: string): Promise<string> => {
-  const localFile = Bun.file(new URL(`../${fileName}`, import.meta.url));
-
-  if (await localFile.exists()) {
-    return normalizeCss(await localFile.text());
-  }
-
-  return normalizeCss(await Bun.file(new URL(`../../src/${fileName}`, import.meta.url)).text());
-};
-
-export const readDarkTokenCss = async (): Promise<string> =>
+export const readDarkTokenCss = async () =>
   (await Promise.all(['themes/dark.css', 'themes/dark-glass.css'].map(readTokenCss))).join('\n');
 
-export const readBuiltTokenCss = (): Promise<string> =>
-  readCssFile(new URL('../../dist/tokens.css', import.meta.url));
-
-const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-export const extractCssBlock = (css: string, selector: string): string => {
-  const selectorPattern = selector.trim().split(/\s+/).map(escapeRegExp).join('\\s*');
-  const selectorMatch = new RegExp(`${selectorPattern}\\s*\\{`).exec(css);
-  const selectorIndex = selectorMatch?.index ?? -1;
-  const openingBrace = selectorMatch === null ? -1 : css.indexOf('{', selectorIndex);
-
-  if (selectorIndex < 0 || openingBrace < 0) {
-    throw new Error(`Unable to find selector block: ${selector}`);
-  }
-
-  let depth = 0;
-  for (let index = openingBrace; index < css.length; index += 1) {
-    if (css[index] === '{') {
-      depth += 1;
-    } else if (css[index] === '}') {
-      depth -= 1;
-      if (depth === 0) {
-        return css.slice(openingBrace + 1, index);
-      }
-    }
-  }
-
-  throw new Error(`Unclosed selector block: ${selector}`);
-};
-
-export { expect };
+export const readBuiltTokenCss = () => readCss(new URL('../../dist/tokens.css', import.meta.url));

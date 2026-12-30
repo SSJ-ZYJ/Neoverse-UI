@@ -1,7 +1,5 @@
 import { expect, test } from 'bun:test';
-import { Window } from 'happy-dom';
 import { act } from 'react';
-import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   UiDivider,
@@ -14,49 +12,37 @@ import {
   UiSpinner,
   UiTag,
 } from '../../index.js';
+import { withBrowser } from '../browser.test-support';
 
-function markup() {
-  return renderToStaticMarkup(
+test('expansion adapters render their shared semantics on the server', () => {
+  const html = renderToStaticMarkup(
     <div>
       <UiDivider variant="strong" label="Section" />
       <UiDivider orientation="vertical" />
       <UiDivider decorative />
       <UiSpinner label="Loading projects" color="teal" labelColor="navy" duration={1250} />
       <UiProgress value={64} label="Build" showValue ariaLabel="Build progress" />
-      <UiProgress variant="circular" indeterminate ariaLabel="Preparing" />
       <UiTag selected interactive removable removeLabel="Remove Design">
         Design
       </UiTag>
       <UiInputGroup prefix={<span>https://</span>} suffix={<span>.dev</span>} ariaLabel="Address">
         <UiInput defaultValue="neoverse" aria-label="Project name" />
       </UiInputGroup>
-      <UiSlider
-        value={[20, 60]}
-        min={0}
-        max={100}
-        step={10}
-        showTicks
-        showValue
-        label="Range"
-        ariaLabel="Visible range"
-      />
-      <UiNumberInput value={4} min={0} max={10} precision={1} ariaLabel="Seats" />
+      <UiSlider value={[20, 60]} ariaLabel="Visible range" />
+      <UiNumberInput value={4} ariaLabel="Seats" />
       <UiOTPInput value="123" length={6} separator="-" groupSize={3} ariaLabel="Code" />
     </div>,
   );
-}
-
-test('expansion adapters render their shared semantics on the server', () => {
-  const html = markup();
-  expect(html).toContain('role="separator"');
+  expect(html).toMatch(/<div[^>]*data-neoverse-size-motion=""[^>]*role="separator"/);
   expect(html).toContain('aria-orientation="vertical"');
-  expect(html).toContain('ui-divider--label');
+  expect(html).toContain('>Section</span>');
+  expect(html).toMatch(/<div[^>]*ui-divider[^>]*aria-hidden="true"/);
   expect(html).toContain('role="status"');
   expect(html).toContain('Loading projects');
   expect(html).toContain('color:teal');
   expect(html).toContain('color:navy');
   expect(html).toContain('--neoverse-spinner-duration:1250ms');
-  expect(html).toContain('role="progressbar"');
+  expect(html).toMatch(/<div[^>]*data-neoverse-size-motion=""[^>]*role="progressbar"/);
   expect(html).toContain('aria-valuenow="64"');
   expect(html).toContain('aria-valuetext="64%"');
   expect(html).toContain('aria-pressed="true"');
@@ -119,70 +105,37 @@ test('expansion adapters keep indeterminate progress free of a current value', (
   expect(html).toContain('ui-progress--indeterminate');
 });
 
-test('expansion adapters commit selection, removal, and range input in the browser', async () => {
-  const browser = new Window();
-  const globals = {
-    window: browser,
-    document: browser.document,
-    IS_REACT_ACT_ENVIRONMENT: true,
-  };
-  const previous = new Map<string, PropertyDescriptor | undefined>();
-  for (const [name, value] of Object.entries(globals)) {
-    previous.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
-  }
-  const container = browser.document.createElement('div');
-  browser.document.body.append(container);
-  const root = createRoot(container as unknown as Element);
-  const ranges: Array<number | [number, number]> = [];
-  const selected: boolean[] = [];
-  const removed: true[] = [];
-
-  try {
-    await act(async () => {
-      root.render(
-        <div>
-          <UiTag
-            selected
-            interactive
-            removable
-            removeLabel="Remove tag"
-            onSelectedChange={(value) => selected.push(value)}
-            onRemove={() => removed.push(true)}
-          >
-            Design
-          </UiTag>
-          <UiSlider value={[20, 60]} step={10} onValueChange={(value) => ranges.push(value)} />
-        </div>,
-      );
-    });
-
-    const action = browser.document.querySelector('.ui-tag__action');
-    await act(async () => {
-      action?.dispatchEvent(new browser.MouseEvent('click', { bubbles: true }));
-    });
+test('expansion adapters commit selection, removal, and range input in the browser', () =>
+  withBrowser(async ({ browser, container, render }) => {
+    const ranges: Array<number | [number, number]> = [];
+    const selected: boolean[] = [];
+    const removed: true[] = [];
+    await render(
+      <>
+        <UiTag
+          selected
+          interactive
+          removable
+          removeLabel="Remove tag"
+          onSelectedChange={(value) => selected.push(value)}
+          onRemove={() => removed.push(true)}
+        >
+          Design
+        </UiTag>
+        <UiSlider value={[20, 60]} step={10} onValueChange={(value) => ranges.push(value)} />
+      </>,
+    );
+    const [action, remove] = container.querySelectorAll('button');
+    await act(() => action?.click());
     expect(selected).toEqual([false]);
-
-    const remove = browser.document.querySelector('.ui-tag__remove');
-    await act(async () => {
-      remove?.dispatchEvent(new browser.MouseEvent('click', { bubbles: true }));
-    });
+    await act(() => remove?.click());
     expect(removed).toEqual([true]);
 
-    const handles = browser.document.querySelectorAll('input[type="range"]');
-    const start = handles[0];
-    if (start) {
-      (start as unknown as { value: string }).value = '80';
-      await act(async () => {
-        start.dispatchEvent(new browser.Event('input', { bubbles: true }));
-      });
-    }
+    const start = container.querySelector('input');
+    if (!start) throw new Error('Missing range input');
+    start.value = '80';
+    await act(() => {
+      start.dispatchEvent(new browser.Event('input', { bubbles: true }));
+    });
     expect(ranges.at(-1)).toEqual([60, 60]);
-  } finally {
-    await act(async () => root.unmount());
-    for (const [name, descriptor] of previous) {
-      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-      else Reflect.deleteProperty(globalThis, name);
-    }
-  }
-});
+  }));

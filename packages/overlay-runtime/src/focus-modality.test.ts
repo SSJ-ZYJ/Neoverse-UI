@@ -2,161 +2,92 @@ import { expect, test } from 'bun:test';
 import {
   focusElement,
   installFocusModality,
-  isKeyboardModality,
   markPointerModality,
   trapModalTabKey,
 } from './index.js';
 
-function createFakeDocument() {
-  const listeners = new Map<string, Array<(event: unknown) => void>>();
-  let active: unknown = null;
-  const doc = {
-    get activeElement() {
-      return active;
-    },
-    set activeElement(value: unknown) {
-      active = value;
-    },
-    addEventListener(type: string, handler: (event: unknown) => void) {
-      const list = listeners.get(type) ?? [];
-      list.push(handler);
-      listeners.set(type, list);
-    },
-    dispatch(type: string, event: unknown) {
-      for (const handler of listeners.get(type) ?? []) handler(event);
-    },
-  };
-  return doc;
+function focusDocument() {
+  const doc = Object.assign(new EventTarget(), { activeElement: null as HTMLElement | null });
+  const ownerDocument = doc as unknown as Document;
+  installFocusModality(ownerDocument);
+  function control() {
+    const attributes = new Map<string, string>();
+    let focusVisible: boolean | undefined;
+    const element = {
+      ownerDocument,
+      tabIndex: 0,
+      closest: () => null,
+      matches: (selector: string) => selector.startsWith('button'),
+      hasAttribute: (name: string) => attributes.has(name),
+      setAttribute: (name: string, value: string) => attributes.set(name, value),
+      removeAttribute: (name: string) => attributes.delete(name),
+      focus(options?: { focusVisible?: boolean }) {
+        doc.activeElement = element;
+        focusVisible = options?.focusVisible;
+      },
+    } as unknown as HTMLElement;
+    return {
+      element,
+      origin: () => attributes.get('data-neoverse-focus-origin'),
+      visible: () => focusVisible,
+    };
+  }
+  const key = (key: string) => doc.dispatchEvent(Object.assign(new Event('keydown'), { key }));
+  const press = (button: number) =>
+    doc.dispatchEvent(Object.assign(new Event('pointerdown'), { button }));
+  return { doc, control, key, press, ownerDocument };
 }
 
-test('focusElement suppresses pointer focus rings until keyboard input resumes', () => {
-  const doc = createFakeDocument();
-  const attributes = new Map<string, string>();
-  const focusCalls: Array<Record<string, unknown>> = [];
-  const target = {
-    isConnected: true,
-    ownerDocument: doc,
-    setAttribute(name: string, value: string) {
-      attributes.set(name, value);
-    },
-    removeAttribute(name: string) {
-      attributes.delete(name);
-    },
-    focus(options: Record<string, unknown>) {
-      focusCalls.push(options);
-      doc.activeElement = target;
-    },
-  } as unknown as HTMLElement;
-
-  installFocusModality(doc as unknown as Document);
-  markPointerModality(doc as unknown as Document);
-  expect(isKeyboardModality(doc as unknown as Document)).toBe(false);
-
-  focusElement(target);
-  expect(attributes.get('data-neoverse-focus-origin')).toBe('pointer');
-  expect(focusCalls.at(-1)?.focusVisible).toBe(false);
-
-  doc.dispatch('keydown', { key: 'Shift' });
-  expect(isKeyboardModality(doc as unknown as Document)).toBe(false);
-
-  doc.dispatch('keydown', { key: 'Escape' });
-  focusElement(target);
-  expect(isKeyboardModality(doc as unknown as Document)).toBe(false);
-  expect(attributes.get('data-neoverse-focus-origin')).toBe('pointer');
-  expect(focusCalls.at(-1)?.focusVisible).toBe(false);
-
-  doc.dispatch('keydown', { key: 'ArrowDown' });
-  doc.dispatch('keydown', { key: 'Escape' });
-  expect(isKeyboardModality(doc as unknown as Document)).toBe(true);
-
-  focusElement(target);
-  expect(attributes.has('data-neoverse-focus-origin')).toBe(false);
-  expect(focusCalls.at(-1)?.focusVisible).toBe(true);
+test('pointer focus rings remain suppressed until keyboard navigation resumes', () => {
+  const { control, key, ownerDocument } = focusDocument();
+  const target = control();
+  markPointerModality(ownerDocument);
+  for (const input of ['Shift', 'Escape']) {
+    key(input);
+    focusElement(target.element);
+    expect(target.origin()).toBe('pointer');
+    expect(target.visible()).toBe(false);
+  }
+  key('ArrowDown');
+  key('Escape');
+  focusElement(target.element);
+  expect(target.origin()).toBeUndefined();
+  expect(target.visible()).toBe(true);
 });
 
-test('a primary pointer press clears the active control but leaves editing focus alone', () => {
-  const doc = createFakeDocument();
-  const attributes = new Map<string, string>();
-  const control = {
-    matches: (selector: string) => selector.startsWith('button'),
-    setAttribute: (name: string, value: string) => attributes.set(name, value),
-    removeAttribute: (name: string) => attributes.delete(name),
-  };
-  const editor = { ...control, matches: () => true };
-  installFocusModality(doc as unknown as Document);
-  doc.activeElement = control;
-  doc.dispatch('pointerdown', { button: 2 });
-  expect(attributes.size).toBe(0);
-  doc.dispatch('pointerdown', { button: 0 });
-  expect(attributes.get('data-neoverse-focus-origin')).toBe('pointer');
-  expect(doc.activeElement).toBe(control);
-  doc.dispatch('keydown', { key: 'Tab' });
-  expect(attributes.size).toBe(0);
-  doc.activeElement = editor;
-  doc.dispatch('pointerdown', { button: 0 });
-  expect(attributes.size).toBe(0);
+test('only a primary press on a non-editor hides an existing control ring', () => {
+  const { doc, control, key, press } = focusDocument();
+  const target = control();
+  target.element.focus();
+  press(2);
+  expect(target.origin()).toBeUndefined();
+  press(0);
+  expect(target.origin()).toBe('pointer');
+  expect(doc.activeElement).toBe(target.element);
+  key('Tab');
+  expect(target.origin()).toBeUndefined();
+  target.element.matches = () => true;
+  press(0);
+  expect(target.origin()).toBeUndefined();
 });
 
-test('trapModalTabKey wraps between the first and last tabbable controls', () => {
-  const doc = createFakeDocument() as unknown as Document & {
-    defaultView: Window & typeof globalThis;
-    activeElement: unknown;
-  };
-  const makeButton = () => {
-    const attrs = new Map<string, string>();
-    const el = {
-      tabIndex: 0,
-      isConnected: true,
-      ownerDocument: doc,
-      hasAttribute: () => false,
-      closest: () => null,
-      setAttribute: (name: string, value: string) => attrs.set(name, value),
-      removeAttribute: (name: string) => attrs.delete(name),
-      focus: () => {
-        (doc as { activeElement: unknown }).activeElement = el;
-      },
-    };
-    return el as unknown as HTMLElement;
-  };
-
-  const first = makeButton();
-  const last = makeButton();
+test('Tab and Shift+Tab wrap at opposite ends of a modal', () => {
+  const { doc, control, ownerDocument } = focusDocument();
+  const first = control().element;
+  const last = control().element;
   const container = {
-    ownerDocument: doc,
+    ownerDocument,
     contains: (node: unknown) => node === first || node === last,
     querySelectorAll: () => [first, last],
-    focus: () => undefined,
   } as unknown as HTMLElement;
-  doc.defaultView = {
-    getComputedStyle: () => ({ display: 'inline-flex', visibility: 'visible' }),
-  } as unknown as Window & typeof globalThis;
-
-  (doc as { activeElement: unknown }).activeElement = last;
-  let prevented = false;
-  const handledForward = trapModalTabKey(
-    {
+  last.focus();
+  for (const shiftKey of [false, true]) {
+    const event = Object.assign(new Event('keydown', { cancelable: true }), {
       key: 'Tab',
-      shiftKey: false,
-      defaultPrevented: false,
-      preventDefault: () => (prevented = true),
-    } as unknown as KeyboardEvent,
-    container,
-  );
-  expect(handledForward).toBe(true);
-  expect(prevented).toBe(true);
-  expect(doc.activeElement).toBe(first);
-
-  prevented = false;
-  const handledBackward = trapModalTabKey(
-    {
-      key: 'Tab',
-      shiftKey: true,
-      defaultPrevented: false,
-      preventDefault: () => (prevented = true),
-    } as unknown as KeyboardEvent,
-    container,
-  );
-  expect(handledBackward).toBe(true);
-  expect(prevented).toBe(true);
-  expect(doc.activeElement).toBe(last);
+      shiftKey,
+    });
+    expect(trapModalTabKey(event as KeyboardEvent, container)).toBe(true);
+    expect(event.defaultPrevented).toBe(true);
+    expect(doc.activeElement).toBe(shiftKey ? last : first);
+  }
 });

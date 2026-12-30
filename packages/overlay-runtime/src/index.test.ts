@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { createRect } from './image-preview-occlusion.js';
 import {
   acquireNativeScrollbarHiding,
   createAnchoredTooltip,
@@ -10,6 +11,19 @@ import {
 } from './index';
 
 const viewport = { width: 1200, height: 800 };
+const panelOptions = {
+  gapVariable: '--gap',
+  leftVariable: '--left',
+  topVariable: '--top',
+  fallbackOpenClass: 'open',
+};
+const panelStyle = {
+  zoom: '1',
+  scale: 'none',
+  translate: 'none',
+  transformOrigin: '0px 0px',
+  getPropertyValue: () => '8px',
+};
 
 function layoutDocument(
   getComputedStyle: (element: HTMLElement) => object,
@@ -29,6 +43,26 @@ function layoutDocument(
     cancelAnimationFrame: () => undefined,
   });
   return Object.assign(document, { defaultView: view });
+}
+
+function fallbackPanel(document = layoutDocument(() => panelStyle), width = 200, height = 100) {
+  const values = new Map<string, string>();
+  const overlay = {
+    ownerDocument: document,
+    isConnected: true,
+    parentElement: null,
+    classList: fakeClassList(),
+    offsetWidth: width,
+    offsetHeight: height,
+    dataset: {},
+    style: { setProperty: (name: string, value: string) => values.set(name, value) },
+    getBoundingClientRect: () => {
+      const left = Number.parseFloat(values.get('--left') ?? '0');
+      const top = Number.parseFloat(values.get('--top') ?? '0');
+      return createRect(left, top, width, height);
+    },
+  } as unknown as HTMLElement;
+  return { overlay, values };
 }
 
 test('submenus use viewport layout bounds when a fallback panel has a transformed containing block', () => {
@@ -60,131 +94,64 @@ test('submenus use viewport layout bounds when a fallback panel has a transforme
 });
 
 test('fallback containing-block correction preserves its own entrance scale and translate', () => {
-  const values = new Map<string, string>();
   const zoom = 1.5;
-  const parentOffset = { left: 100, top: 50 };
   const style = {
+    ...panelStyle,
     zoom: String(zoom),
-    fontSize: '16px',
     scale: '0.97',
     translate: '0px 8px',
     transformOrigin: '200px 0px',
-    getPropertyValue: () => '8px',
   };
-  const overlay = {
-    ownerDocument: layoutDocument(() => style),
-    parentElement: null,
-    classList: { contains: () => true },
-    offsetWidth: 400,
-    offsetHeight: 80,
-    dataset: {},
-    style: { setProperty: (name: string, value: string) => values.set(name, value) },
-    getBoundingClientRect: () => ({
-      left:
-        Number.parseFloat(values.get('--left') ?? '0') * zoom +
-        parentOffset.left +
-        200 * (1 - Number(style.scale)) * zoom,
-      top:
-        Number.parseFloat(values.get('--top') ?? '0') * zoom +
-        parentOffset.top +
-        Number.parseFloat(style.translate.split(' ')[1] ?? '0') * zoom,
-    }),
-  } as unknown as HTMLElement;
-  const trigger = {
-    getBoundingClientRect: () => ({
-      top: 100,
-      bottom: 140,
-      left: 200,
-      right: 300,
-      width: 100,
-      height: 40,
-    }),
-  } as unknown as HTMLElement;
-  positionAnchoredOverlay({
-    trigger,
-    overlay,
-    gapVariable: '--gap',
-    leftVariable: '--left',
-    topVariable: '--top',
-    fallbackOpenClass: 'open',
-  });
-  expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(
-    (200 - parentOffset.left) / zoom,
+  const { overlay, values } = fallbackPanel(
+    layoutDocument(() => style),
+    400,
+    80,
   );
-  expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo((152 - parentOffset.top) / zoom);
+  overlay.classList.add('open');
+  const layout = overlay.getBoundingClientRect;
+  overlay.getBoundingClientRect = () => {
+    const { left, top } = layout();
+    const dy = Number.parseFloat(style.translate.split(' ')[1] ?? '0');
+    return createRect(
+      100 + (left + 200 * (1 - Number(style.scale))) * zoom,
+      50 + (top + dy) * zoom,
+      400 * zoom,
+      80 * zoom,
+    );
+  };
+  const trigger = { getBoundingClientRect: () => createRect(200, 100, 100, 40) } as HTMLElement;
+  positionAnchoredOverlay({ ...panelOptions, trigger, overlay });
+  expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo((200 - 100) / zoom);
+  expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo((152 - 50) / zoom);
   style.scale = '1';
   style.translate = '0px';
   expect(overlay.getBoundingClientRect().left).toBeCloseTo(200);
   expect(overlay.getBoundingClientRect().top).toBeCloseTo(152);
 });
 
-test('clamps to its document viewport and keeps following it after a resize', () => {
-  const values = new Map<string, string>();
-  const style = {
-    zoom: '1',
-    fontSize: '16px',
-    scale: 'none',
-    translate: 'none',
-    transformOrigin: '0px 0px',
-    getPropertyValue: () => '8px',
-  };
-  // Mobile emulation widens `innerWidth` to the document's scrollable overflow,
-  // so a panel that escapes the right edge would grow the value meant to clamp it.
-  const document = layoutDocument(() => style, { width: 800, height: 600 }, 838);
-  const overlay = {
-    ownerDocument: document,
-    isConnected: true,
-    parentElement: null,
-    classList: fakeClassList(),
-    offsetWidth: 200,
-    offsetHeight: 100,
-    dataset: {},
-    style: { setProperty: (name: string, value: string) => values.set(name, value) },
-    getBoundingClientRect: () => {
-      const left = Number.parseFloat(values.get('--left') ?? '0');
-      const top = Number.parseFloat(values.get('--top') ?? '0');
-      return { left, top, right: left + 200, bottom: top + 100 };
-    },
-  } as unknown as HTMLElement;
-  const trigger = {
-    getBoundingClientRect: () => ({
-      top: 100,
-      bottom: 140,
-      left: 700,
-      right: 800,
-      width: 100,
-      height: 40,
-    }),
-  } as unknown as HTMLElement;
-  const options = {
-    trigger,
-    overlay,
-    gapVariable: '--gap',
-    leftVariable: '--left',
-    topVariable: '--top',
-    fallbackOpenClass: 'open',
-  };
+test('clamps to the document viewport instead of its overflow and follows resizes', () => {
+  const document = layoutDocument(() => panelStyle, { width: 800, height: 600 }, 838);
+  const { overlay, values } = fallbackPanel(document);
+  const trigger = { getBoundingClientRect: () => createRect(700, 100, 100, 40) } as HTMLElement;
+  const options = { ...panelOptions, trigger, overlay };
   showAnchoredOverlay(options);
   try {
-    // 800 - 200 - 8, not 838 - 200 - 8; overflow cannot expand its own boundary.
-    expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(592);
-    expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(148);
+    expect(values.get('--left')).toBe('592px');
+    expect(values.get('--top')).toBe('148px');
     document.documentElement.clientWidth = 750;
     document.defaultView.dispatchEvent(new Event('resize'));
-    expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(542);
+    expect(values.get('--left')).toBe('542px');
   } finally {
     hideAnchoredOverlay(options);
   }
 });
 
 test('a tooltip flips at the scrollport edge and its pointer follows the zoomed trigger', () => {
-  const values = new Map<string, string>();
   const document = layoutDocument(() => ({
+    ...panelStyle,
     zoom: '1.25',
-    transformOrigin: '0px 0px',
     overflowX: 'auto',
     overflowY: 'hidden',
-    getPropertyValue: () => '8px',
   }));
   const scrollport = {
     parentElement: null,
@@ -202,29 +169,18 @@ test('a tooltip flips at the scrollport edge and its pointer follows the zoomed 
     parentElement: scrollport,
     getBoundingClientRect: () => rect,
   } as unknown as HTMLElement;
-  const overlay = {
-    ownerDocument: document,
-    parentElement: null,
-    classList: { contains: () => true },
-    offsetWidth: 160,
-    offsetHeight: 32,
-    dataset: {},
-    style: { setProperty: (name: string, value: string) => values.set(name, value) },
-    getBoundingClientRect: () => ({
-      left: Number.parseFloat(values.get('--left') ?? '') * 1.25,
-      top: Number.parseFloat(values.get('--top') ?? '') * 1.25,
-      width: 200,
-      height: 40,
-    }),
-  } as unknown as HTMLElement;
+  const { overlay, values } = fallbackPanel(document, 160, 32);
+  overlay.classList.add('open');
+  const layout = overlay.getBoundingClientRect;
+  overlay.getBoundingClientRect = () => {
+    const { left, top } = layout();
+    return createRect(left * 1.25, top * 1.25, 200, 40);
+  };
   let hidden = false;
   const options = {
+    ...panelOptions,
     trigger,
     overlay,
-    gapVariable: '--gap',
-    leftVariable: '--left',
-    topVariable: '--top',
-    fallbackOpenClass: 'open',
     tooltip: {
       onHidden: () => {
         hidden = true;
@@ -273,91 +229,29 @@ test('late blur and pointer leave cannot dismiss a different focused tooltip', (
   expect(state.active).toBeNull();
 });
 
-test('positions a point-anchored overlay from the cursor and flips above when needed', () => {
-  const values = new Map<string, string>();
-  const style = {
-    zoom: '1',
-    fontSize: '16px',
-    scale: 'none',
-    translate: 'none',
-    transformOrigin: '0px 0px',
-    getPropertyValue: () => '8px',
-  };
-  const overlay = {
-    ownerDocument: layoutDocument(() => style),
-    parentElement: null,
-    classList: { contains: () => true },
-    offsetWidth: 200,
-    offsetHeight: 100,
-    dataset: {},
-    style: { setProperty: (name: string, value: string) => values.set(name, value) },
-    // A laid-out fallback panel reports the position its custom properties ask for.
-    getBoundingClientRect: () => {
-      const left = Number.parseFloat(values.get('--left') ?? '0');
-      const top = Number.parseFloat(values.get('--top') ?? '0');
-      return { left, top, right: left + 200, bottom: top + 100, width: 200, height: 100 };
-    },
-  } as unknown as HTMLElement;
-
-  const options = {
-    overlay,
-    gapVariable: '--gap',
-    leftVariable: '--left',
-    topVariable: '--top',
-    fallbackOpenClass: 'open',
-  };
-
-  // Cursor near the top-left: the panel opens below and to the right.
-  positionAnchoredOverlay({ ...options, point: { x: 240, y: 160 } });
-  expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(240);
-  expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(168);
-  expect(overlay.dataset.neoverseOverlaySide).toBe('bottom');
-
-  // Cursor near the bottom edge: auto placement flips the panel above it.
-  values.clear();
-  positionAnchoredOverlay({ ...options, point: { x: 240, y: 760 } });
-  expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(652);
-  expect(overlay.dataset.neoverseOverlaySide).toBe('top');
-
-  // Cursor near the right edge: the panel clamps inside the viewport gap.
-  values.clear();
-  positionAnchoredOverlay({ ...options, point: { x: 1180, y: 100 } });
-  expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(992);
+test('positions a cursor menu and flips or clamps it near viewport edges', () => {
+  const { overlay, values } = fallbackPanel();
+  overlay.classList.add('open');
+  for (const [x, y, left, top, side] of [
+    [240, 160, 240, 168, 'bottom'],
+    [240, 760, 240, 652, 'top'],
+    [1180, 100, 992, 108, 'bottom'],
+  ] as const) {
+    values.clear();
+    positionAnchoredOverlay({ ...panelOptions, overlay, point: { x, y } });
+    expect(values.get('--left')).toBe(`${left}px`);
+    expect(values.get('--top')).toBe(`${top}px`);
+    expect(overlay.dataset.neoverseOverlaySide).toBe(side);
+  }
 });
 
-type FakeClassList = {
-  add: (name: string) => void;
-  contains: (name: string) => boolean;
-  has: (name: string) => boolean;
-  remove: (name: string) => void;
-};
-
-function fakeClassList(): FakeClassList {
+function fakeClassList() {
   const values = new Set<string>();
   return {
-    add: (name) => values.add(name),
-    contains: (name) => values.has(name),
-    has: (name) => values.has(name),
-    remove: (name) => values.delete(name),
+    add: (name: string) => values.add(name),
+    contains: (name: string) => values.has(name),
+    remove: (name: string) => values.delete(name),
   };
-}
-
-function withScrollbarDocument(
-  run: (root: { classList: FakeClassList }, body: { classList: FakeClassList }) => void,
-): void {
-  const root = { classList: fakeClassList() };
-  const body = { classList: fakeClassList() };
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'document');
-  Object.defineProperty(globalThis, 'document', {
-    configurable: true,
-    value: { documentElement: root, body },
-  });
-  try {
-    run(root, body);
-  } finally {
-    if (original) Object.defineProperty(globalThis, 'document', original);
-    else Reflect.deleteProperty(globalThis, 'document');
-  }
 }
 
 test('document scrollbar distinguishes mobile hosts from standalone and unknown browsers', () => {
@@ -392,206 +286,101 @@ test('document scrollbar distinguishes mobile hosts from standalone and unknown 
   }
 });
 
-test('native scrollbar hiding is reference-counted across overlapping owners', () => {
-  withScrollbarDocument((root, body) => {
-    const releaseFirst = acquireNativeScrollbarHiding();
-    const releaseSecond = acquireNativeScrollbarHiding();
-
-    expect(root.classList.has('ui-scrollbar-target')).toBe(true);
-    expect(body.classList.has('ui-scrollbar-target')).toBe(true);
-
-    releaseFirst();
-    expect(root.classList.has('ui-scrollbar-target')).toBe(true);
-    expect(body.classList.has('ui-scrollbar-target')).toBe(true);
-
-    releaseSecond();
-    expect(root.classList.has('ui-scrollbar-target')).toBe(false);
-    expect(body.classList.has('ui-scrollbar-target')).toBe(false);
+test('only the last scrollbar owner restores the original document classes', () => {
+  const documentElement = { classList: fakeClassList() };
+  const body = { classList: fakeClassList() };
+  const marker = 'ui-scrollbar-target';
+  body.classList.add(marker);
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: { documentElement, body },
   });
+  try {
+    const first = acquireNativeScrollbarHiding();
+    const second = acquireNativeScrollbarHiding();
+    first();
+    first();
+    expect(documentElement.classList.contains(marker)).toBe(true);
+    second();
+    expect(documentElement.classList.contains(marker)).toBe(false);
+    expect(body.classList.contains(marker)).toBe(true);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'document', original);
+    else Reflect.deleteProperty(globalThis, 'document');
+  }
 });
 
-test('native scrollbar hiding preserves a class the page already owned', () => {
-  withScrollbarDocument((root, body) => {
-    root.classList.add('ui-scrollbar-target');
-    body.classList.add('ui-scrollbar-target');
-
-    const release = acquireNativeScrollbarHiding();
-    release();
-    expect(root.classList.has('ui-scrollbar-target')).toBe(true);
-    expect(body.classList.has('ui-scrollbar-target')).toBe(true);
+for (const close of ['manual', 'return to owner', 'light dismiss']) {
+  test(`closing an overlay handles focus for ${close}`, () => {
+    const document: { activeElement: unknown } = { activeElement: null };
+    const owner = {
+      isConnected: true,
+      focus() {
+        document.activeElement = owner;
+      },
+    } as HTMLElement;
+    const focused = {
+      focus() {
+        document.activeElement = focused;
+      },
+      blur() {
+        document.activeElement = null;
+      },
+    };
+    focused.focus();
+    const overlay = {
+      ownerDocument: document,
+      contains: (node: unknown) => node === focused,
+      classList: fakeClassList(),
+    } as unknown as HTMLElement;
+    hideAnchoredOverlay({
+      overlay,
+      fallbackOpenClass: 'open',
+      manual: close !== 'light dismiss',
+      ...(close === 'return to owner' ? { focusReturn: owner } : {}),
+    });
+    const expected = close === 'manual' ? null : close === 'return to owner' ? owner : focused;
+    expect(document.activeElement).toBe(expected);
   });
-});
+}
 
-test('releasing a scrollbar owner more than once cannot drop another owner', () => {
-  withScrollbarDocument((root) => {
-    const releaseFirst = acquireNativeScrollbarHiding();
-    const releaseSecond = acquireNativeScrollbarHiding();
-
-    releaseFirst();
-    releaseFirst();
-    expect(root.classList.has('ui-scrollbar-target')).toBe(true);
-
-    releaseSecond();
-    releaseSecond();
-    expect(root.classList.has('ui-scrollbar-target')).toBe(false);
-  });
-});
-
-test('a closed manual overlay releases focus it still owns', () => {
-  const focused = {
-    focus: () => undefined,
-    blur: () => {
-      released = true;
-    },
-  };
-  let released = false;
-  const panel = {
-    ownerDocument: { activeElement: focused },
-    contains: (node: unknown) => node === focused,
-    matches: () => false,
-    hidePopover: () => undefined,
-    classList: fakeClassList(),
-  } as unknown as HTMLElement;
-  hideAnchoredOverlay({
-    manual: true,
-    overlay: panel,
-    gapVariable: '--gap',
-    leftVariable: '--left',
-    topVariable: '--top',
-    fallbackOpenClass: 'is-open',
-  });
-  expect(released).toBe(true);
-});
-
-test('a closed manual overlay returns focus to the remembered owner', () => {
-  const ownerDocument: { activeElement: unknown } = { activeElement: null };
-  const owner = {
-    isConnected: true,
-    focus: () => {
-      ownerDocument.activeElement = owner;
-    },
-  };
-  const focused = {
-    focus: () => undefined,
-    blur: () => {
-      throw new Error('the owner took focus');
-    },
-  };
-  ownerDocument.activeElement = focused;
-  const panel = {
-    ownerDocument,
-    contains: (node: unknown) => node === focused,
-    matches: () => false,
-    hidePopover: () => undefined,
-    classList: fakeClassList(),
-  } as unknown as HTMLElement;
-  hideAnchoredOverlay({
-    manual: true,
-    overlay: panel,
-    focusReturn: owner as unknown as HTMLElement,
-    previousFocus: () => owner as unknown as HTMLElement,
-    gapVariable: '--gap',
-    leftVariable: '--left',
-    topVariable: '--top',
-    fallbackOpenClass: 'is-open',
-  });
-  expect(ownerDocument.activeElement).toBe(owner);
-});
-
-test('a light-dismissed overlay leaves focus to the engine', () => {
-  const focused = {
-    focus: () => undefined,
-    blur: () => {
-      throw new Error('the engine owns this close');
-    },
-  };
-  const panel = {
-    ownerDocument: { activeElement: focused },
-    contains: (node: unknown) => node === focused,
-    matches: () => false,
-    hidePopover: () => undefined,
-    classList: fakeClassList(),
-  } as unknown as HTMLElement;
-  hideAnchoredOverlay({
-    overlay: panel,
-    gapVariable: '--gap',
-    leftVariable: '--left',
-    topVariable: '--top',
-    fallbackOpenClass: 'is-open',
-  });
-});
-
-test('native top-layer popovers ignore ancestor CSS scale while preserving CSS zoom', () => {
+test('native popovers ignore ancestor scale but inherit zoom for position and width', () => {
   const values = new Map<string, string>();
-  const stageAncestor = { parentElement: null };
-  const styleByElement = new Map<unknown, Record<string, unknown>>();
+  const stage = { parentElement: null };
+  const stageStyle = { zoom: '1', scale: '0.38' };
   const trigger = {
-    parentElement: stageAncestor,
-    getBoundingClientRect: () => ({
-      top: 320,
-      bottom: 352,
-      left: 585.5,
-      right: 633.5,
-      width: 48,
-      height: 32,
-    }),
+    parentElement: stage,
+    getBoundingClientRect: () => createRect(585.5, 320, 48, 32),
   } as unknown as HTMLElement;
   const overlay = {
-    ownerDocument: layoutDocument((element) => styleByElement.get(element) ?? overlayStyle),
-    parentElement: stageAncestor,
+    ownerDocument: layoutDocument((element) => (element === stage ? stageStyle : panelStyle)),
+    parentElement: stage,
     showPopover: () => undefined,
     hidePopover: () => undefined,
     hasAttribute: (name: string) => name === 'popover',
     matches: (selector: string) => selector === ':popover-open',
-    classList: { contains: () => false },
     offsetWidth: 160,
     offsetHeight: 120,
     dataset: {},
     style: { setProperty: (name: string, value: string) => values.set(name, value) },
-    getBoundingClientRect: () => ({ left: 585.5, top: 360, width: 160, height: 120 }),
   } as unknown as HTMLElement;
-  const stageStyle = { zoom: '1', scale: '0.38' };
-  const overlayStyle = {
-    zoom: '1',
-    fontSize: '16px',
-    scale: 'none',
-    translate: 'none',
-    transformOrigin: '0px 0px',
-    getPropertyValue: () => '8px',
-  };
-  styleByElement.set(stageAncestor, stageStyle);
-  styleByElement.set(overlay, overlayStyle);
 
-  positionAnchoredOverlay({
-    trigger,
-    overlay,
-    gapVariable: '--gap',
-    leftVariable: '--left',
-    topVariable: '--top',
-    inlineSizeVariable: '--inline',
-    matchTriggerWidth: true,
-    fallbackOpenClass: 'open',
-  });
-
-  expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(585.5);
-  expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(360);
-  expect(Number.parseFloat(values.get('--inline') ?? '')).toBeCloseTo(48);
-
-  // When an ancestor sets CSS zoom, top-layer popovers still inherit that zoom.
-  values.clear();
-  stageStyle.zoom = '2';
-  positionAnchoredOverlay({
-    trigger,
-    overlay,
-    gapVariable: '--gap',
-    leftVariable: '--left',
-    topVariable: '--top',
-    inlineSizeVariable: '--inline',
-    matchTriggerWidth: true,
-    fallbackOpenClass: 'open',
-  });
-
-  expect(Number.parseFloat(values.get('--left') ?? '')).toBeCloseTo(292.75);
-  expect(Number.parseFloat(values.get('--top') ?? '')).toBeCloseTo(184);
-  expect(Number.parseFloat(values.get('--inline') ?? '')).toBeCloseTo(24);
+  for (const [zoom, left, top, width] of [
+    ['1', 585.5, 360, 48],
+    ['2', 292.75, 184, 24],
+  ] as const) {
+    values.clear();
+    stageStyle.zoom = zoom;
+    positionAnchoredOverlay({
+      ...panelOptions,
+      trigger,
+      overlay,
+      inlineSizeVariable: '--inline',
+      matchTriggerWidth: true,
+    });
+    expect(values.get('--left')).toBe(`${left}px`);
+    expect(values.get('--top')).toBe(`${top}px`);
+    expect(values.get('--inline')).toBe(`${width}px`);
+  }
 });

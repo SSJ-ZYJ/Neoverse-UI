@@ -9,6 +9,7 @@ test('Field binds native required and disabled controls to description and valid
       label="Email"
       description="Release updates"
       message="Invalid email"
+      validation="error"
       descriptionId="release-help"
       messageId="release-error"
       required
@@ -19,7 +20,8 @@ test('Field binds native required and disabled controls to description and valid
   );
   expect(html).toContain('for="release-email"');
   expect(html).toContain('id="release-help"');
-  expect(html).toContain('id="release-error"');
+  expect(html).toContain('data-validation="error"');
+  expect(html).toMatch(/id="release-error"[^>]*><span>Invalid email</);
   expect(html).toContain('aria-describedby="release-help release-error"');
   expect(html).toContain('required=""');
   expect(html).toContain('disabled=""');

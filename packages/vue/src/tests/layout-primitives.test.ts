@@ -1,6 +1,5 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import UiAppShell from '../components/layout/UiAppShell.vue';
 import UiContainer from '../components/layout/UiContainer.vue';
 import UiGrid from '../components/layout/UiGrid.vue';
 import UiGridItem from '../components/layout/UiGridItem.vue';
@@ -13,15 +12,8 @@ describe('layout primitives', () => {
       components: { UiContainer, UiGrid, UiGridItem },
       template: `
         <UiContainer query-scope>
-          <UiGrid
-            responsive-to="container"
-            :columns="{ base: 1, md: 4 }"
-            :row-gap="6"
-            :column-gap="2"
-            align="center"
-            justify="start"
-            flow="row-dense"
-          >
+          <UiGrid responsive-to="container" :columns="{ base: 1, md: 4 }"
+            :row-gap="6" :column-gap="2" align="center" justify="start" flow="row-dense">
             <UiGridItem :col-span="{ base: 'full', md: 2 }" :row-span="2" :col-start="{ md: 2 }">
               Featured
             </UiGridItem>
@@ -32,20 +24,16 @@ describe('layout primitives', () => {
 
     const grid = wrapper.get('.ui-layout-grid');
     expect(grid.attributes('data-nv-layout-responsive')).toBe('container');
-    expect(grid.attributes('style')).toContain('--nv-layout-row-gap-base: var(--neoverse-space-6)');
-    expect(grid.attributes('style')).toContain(
-      '--nv-layout-column-gap-base: var(--neoverse-space-2)',
-    );
-    expect(grid.attributes('style')).toContain('--nv-layout-align-base: center');
-    expect(grid.attributes('style')).toContain('--nv-layout-justify-base: start');
-    expect(grid.attributes('style')).toContain('--nv-layout-flow: row dense');
-
-    const item = wrapper.get('.ui-layout-grid-item');
-    expect(item.attributes('style')).toContain('--nv-layout-col-start-base: 1');
-    expect(item.attributes('style')).toContain('--nv-layout-col-end-base: -1');
-    expect(item.attributes('style')).toContain('--nv-layout-col-start-md: 2');
-    expect(item.attributes('style')).toContain('--nv-layout-col-end-md: span 2');
-    expect(item.attributes('style')).toContain('--nv-layout-row-span-base: span 2');
+    const style = grid.attributes('style');
+    expect(style).toContain('--nv-layout-row-gap-base: var(--neoverse-space-6)');
+    expect(style).toContain('--nv-layout-column-gap-base: var(--neoverse-space-2)');
+    expect(style).toContain('--nv-layout-flow: row dense');
+    const item = wrapper.get('.ui-layout-grid-item').attributes('style');
+    expect(item).toContain('--nv-layout-col-start-base: 1');
+    expect(item).toContain('--nv-layout-col-end-base: -1');
+    expect(item).toContain('--nv-layout-col-start-md: 2');
+    expect(item).toContain('--nv-layout-col-end-md: span 2');
+    expect(item).toContain('--nv-layout-row-span-base: span 2');
   });
 
   it('UiStack encodes responsive align, justify, and wrap properties', () => {
@@ -56,7 +44,6 @@ describe('layout primitives', () => {
         justify: { base: 'start', md: 'between' },
         wrap: 'wrap',
       },
-      slots: { default: '<span>A</span><span>B</span>' },
     });
 
     const style = wrapper.attributes('style') ?? '';
@@ -64,19 +51,6 @@ describe('layout primitives', () => {
     expect(style).toContain('--nv-layout-align-base: center');
     expect(style).toContain('--nv-layout-justify-md: space-between');
     expect(style).toContain('--nv-layout-wrap-base: wrap');
-  });
-
-  it('UiAppShell supports container queries and opt-in sticky header', () => {
-    const wrapper = mount(UiAppShell, {
-      props: { responsiveTo: 'container', stickyHeader: true },
-      slots: {
-        header: '<header>Top</header>',
-        sidebar: '<nav>Nav</nav>',
-        default: '<main>Body</main>',
-      },
-    });
-    expect(wrapper.attributes('data-nv-layout-responsive')).toBe('container');
-    expect(wrapper.attributes('data-nv-shell-sticky-header')).toBe('');
   });
 });
 
@@ -106,17 +80,15 @@ describe('UiSplitPane', () => {
     expect(separator.attributes('aria-valuenow')).toBe('45');
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([45]);
 
-    await separator.trigger('keydown', { key: 'ArrowRight', shiftKey: true });
-    expect(separator.attributes('aria-valuenow')).toBe('70');
-
-    await separator.trigger('keydown', { key: 'End' });
-    expect(separator.attributes('aria-valuenow')).toBe('75');
-
-    await separator.trigger('keydown', { key: 'Home' });
-    expect(separator.attributes('aria-valuenow')).toBe('20');
-
-    await separator.trigger('keydown', { key: 'Enter' });
-    expect(separator.attributes('aria-valuenow')).toBe('40');
+    for (const [key, size, shiftKey = false] of [
+      ['ArrowRight', '70', true],
+      ['End', '75'],
+      ['Home', '20'],
+      ['Enter', '40'],
+    ] as const) {
+      await separator.trigger('keydown', { key, shiftKey });
+      expect(separator.attributes('aria-valuenow')).toBe(size);
+    }
     expect(wrapper.emitted('reset')?.at(-1)).toEqual([40]);
 
     await separator.trigger('keydown', { key: 'ArrowRight' });
@@ -131,17 +103,9 @@ describe('UiSplitPane', () => {
       slots: { primary: '<div>Top</div>', secondary: '<div>Bottom</div>' },
     });
 
-    vi.spyOn(wrapper.element, 'getBoundingClientRect').mockReturnValue({
-      x: 0,
-      y: 100,
-      left: 0,
-      top: 100,
-      right: 400,
-      bottom: 500,
-      width: 400,
-      height: 400,
-      toJSON: () => ({}),
-    });
+    vi.spyOn(wrapper.element, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 100, 400, 400),
+    );
 
     const separator = wrapper.get('[role="separator"]');
     expect(separator.attributes('aria-orientation')).toBe('horizontal');

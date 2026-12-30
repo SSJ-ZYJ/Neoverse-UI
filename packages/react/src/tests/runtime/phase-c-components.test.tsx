@@ -1,7 +1,5 @@
 import { expect, test } from 'bun:test';
-import { Window } from 'happy-dom';
-import { act, useState } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { act, type ComponentProps, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   type CarouselItem,
@@ -12,6 +10,7 @@ import {
   UiFileUpload,
   UiTree,
 } from '../../index.js';
+import { withBrowser } from '../browser.test-support';
 
 const treeItems: readonly TreeNode[] = [
   {
@@ -31,61 +30,6 @@ const carouselItems: readonly CarouselItem[] = [
   { id: 's3', label: 'Solid', caption: 'Opaque semantic surface' },
 ];
 
-function FileUploadHarness({
-  initialItems,
-  onRetry,
-  onRemove,
-}: {
-  initialItems: FileUploadItem[];
-  onRetry: (id: string) => void;
-  onRemove: (id: string) => void;
-}) {
-  const [items, setItems] = useState<FileUploadItem[]>(initialItems);
-  return (
-    <UiFileUpload
-      value={items}
-      accept=".png"
-      maxSize={500}
-      multiple
-      onValueChange={setItems}
-      onRetry={onRetry}
-      onRemove={onRemove}
-    />
-  );
-}
-
-function installBrowser() {
-  const browser = new Window();
-  const globals: Record<string, unknown> = {
-    document: browser.document,
-    File: browser.File,
-    getComputedStyle: browser.getComputedStyle.bind(browser),
-    HTMLElement: browser.HTMLElement,
-    IS_REACT_ACT_ENVIRONMENT: true,
-    KeyboardEvent: browser.KeyboardEvent,
-    MouseEvent: browser.MouseEvent,
-    Node: browser.Node,
-    window: browser,
-  };
-  const previous = new Map<string, PropertyDescriptor | undefined>();
-  for (const [name, value] of Object.entries(globals)) {
-    previous.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
-  }
-  const rawContainer = browser.document.createElement('div');
-  browser.document.body.append(rawContainer);
-  const container = rawContainer as unknown as HTMLElement;
-  const restore = async (root: Root | undefined) => {
-    if (root) await act(async () => root.unmount());
-    await browser.happyDOM.close();
-    for (const [name, descriptor] of previous) {
-      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-      else Reflect.deleteProperty(globalThis, name);
-    }
-  };
-  return { browser, container, restore };
-}
-
 test('UiTree renders SSR semantics and supports keyboard expand, sibling expand, and multi-selection', async () => {
   const html = renderToStaticMarkup(
     <UiTree
@@ -100,121 +44,77 @@ test('UiTree renders SSR semantics and supports keyboard expand, sibling expand,
   expect(html).toContain('aria-selected="true"');
   expect(html).toContain('tokens');
 
-  const { browser, container, restore } = installBrowser();
-  let root: Root | undefined;
-  let lastSelected: string[] = [];
-  try {
-    root = createRoot(container);
-    await act(async () => {
-      root?.render(
-        <UiTree
-          items={treeItems}
-          selectionMode="multiple"
-          showLines
-          ariaLabel="Workspace tree"
-          onSelectedIdsChange={(ids) => {
-            lastSelected = ids;
-          }}
-        />,
-      );
-    });
-
-    const packagesItem = container.querySelector('[data-tree-id="packages"]') as HTMLElement | null;
-    expect(packagesItem?.getAttribute('aria-expanded')).toBe('false');
-
-    await act(async () => {
-      packagesItem?.dispatchEvent(
-        new browser.KeyboardEvent('keydown', {
-          key: 'ArrowRight',
-          bubbles: true,
-        }) as unknown as Event,
-      );
-    });
-    expect(packagesItem?.getAttribute('aria-expanded')).toBe('true');
-
-    const tokensRow = container.querySelector(
-      '[data-tree-id="tokens"] .ui-tree__row',
-    ) as HTMLElement | null;
-    const reactRow = container.querySelector(
-      '[data-tree-id="react"] .ui-tree__row',
-    ) as HTMLElement | null;
-    await act(async () => {
-      tokensRow?.click();
-    });
-    await act(async () => {
-      reactRow?.click();
-    });
+  await withBrowser(async ({ browser, container, render }) => {
+    let lastSelected: string[] = [];
+    await render(
+      <UiTree
+        items={treeItems}
+        selectionMode="multiple"
+        ariaLabel="Workspace tree"
+        onSelectedIdsChange={(ids) => {
+          lastSelected = ids;
+        }}
+      />,
+    );
+    const packages = container.querySelector('[data-tree-id="packages"]');
+    const press = (key: string) =>
+      act(() => {
+        packages?.dispatchEvent(new browser.KeyboardEvent('keydown', { key, bubbles: true }));
+      });
+    expect(packages?.getAttribute('aria-expanded')).toBe('false');
+    await press('ArrowRight');
+    expect(packages?.getAttribute('aria-expanded')).toBe('true');
+    for (const id of ['tokens', 'react']) {
+      const row = container.querySelector(`[data-tree-id="${id}"] .ui-tree__row`);
+      if (!(row instanceof browser.HTMLElement)) throw new Error(`Missing ${id} row`);
+      await act(() => row.click());
+    }
     expect(lastSelected).toEqual(['tokens', 'react']);
-
-    await act(async () => {
-      packagesItem?.dispatchEvent(
-        new browser.KeyboardEvent('keydown', { key: '*', bubbles: true }) as unknown as Event,
-      );
-    });
+    await press('*');
     expect(container.querySelector('[data-tree-id="docs"]')?.getAttribute('aria-expanded')).toBe(
       'true',
     );
-  } finally {
-    await restore(root);
-  }
+  });
 });
 
-test('UiCarousel renders SSR markup and navigates via buttons, dots, and keyboard', async () => {
-  const html = renderToStaticMarkup(
-    <UiCarousel items={carouselItems} ariaLabel="Material showcase" />,
+test('UiCarousel renders slides on the server and loops after keyboard navigation', async () => {
+  const changes: number[] = [];
+  const carousel = (
+    <UiCarousel
+      items={carouselItems}
+      loop
+      ariaLabel="Material showcase"
+      onValueChange={(index) => changes.push(index)}
+    />
   );
+  const html = renderToStaticMarkup(carousel);
   expect(html).toContain('aria-roledescription="carousel"');
   expect(html).toContain('Aurora Glass');
-
-  const { browser, container, restore } = installBrowser();
-  let root: Root | undefined;
-  const changes: number[] = [];
-  try {
-    root = createRoot(container);
-    await act(async () => {
-      root?.render(
-        <UiCarousel
-          items={carouselItems}
-          loop
-          ariaLabel="Material showcase"
-          onValueChange={(index) => changes.push(index)}
-        />,
-      );
+  await withBrowser(async ({ browser, container, render }) => {
+    await render(carousel);
+    const next = container.querySelector('button[aria-label="Next slide"]');
+    if (!(next instanceof browser.HTMLButtonElement)) throw new Error('Missing next slide button');
+    await act(() => next.click());
+    await act(() => {
+      container
+        .querySelector('.ui-carousel__viewport')
+        ?.dispatchEvent(new browser.KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     });
-
-    const nextBtn = container.querySelector(
-      'button[aria-label="Next slide"]',
-    ) as HTMLButtonElement | null;
-    const viewport = container.querySelector('.ui-carousel__viewport') as HTMLDivElement | null;
-    await act(async () => {
-      nextBtn?.click();
-    });
-    await act(async () => {
-      viewport?.dispatchEvent(
-        new browser.KeyboardEvent('keydown', { key: 'End', bubbles: true }) as unknown as Event,
-      );
-    });
-    await act(async () => {
-      nextBtn?.click();
-    });
+    await act(() => next.click());
     expect(changes).toEqual([1, 2, 0]);
-  } finally {
-    await restore(root);
-  }
+  });
 });
 
-test('UiFileUpload keeps the previous file and translates one live alert for a refused batch', async () => {
-  const { browser, container, restore } = installBrowser();
-  const selected: File[][] = [];
-  const updates: FileUploadItem[][] = [];
-  const rejected: FileUploadRejection[][] = [];
-  const image = new File(['ok'], 'new.png', { type: 'image/png' });
-  const text = new File(['bad'], 'notes.txt', { type: 'text/plain' });
-  const large = new File(['large'], 'large.png', { type: 'image/png' });
-  const root = createRoot(container);
-  const render = (label: string) =>
-    act(async () => {
-      root.render(
+test('UiFileUpload keeps the previous file and translates one live alert for a refused batch', () =>
+  withBrowser(async ({ browser, container, render }) => {
+    const selected: File[][] = [];
+    const updates: FileUploadItem[][] = [];
+    const rejected: FileUploadRejection[][] = [];
+    const image = new File(['ok'], 'new.png', { type: 'image/png' });
+    const text = new File(['bad'], 'notes.txt', { type: 'text/plain' });
+    const large = new File(['large'], 'large.png', { type: 'image/png' });
+    const show = (label: string) =>
+      render(
         <UiFileUpload
           value={[{ id: 'original', name: 'original.png', size: 3 }]}
           accept="image/png"
@@ -231,18 +131,14 @@ test('UiFileUpload keeps the previous file and translates one live alert for a r
           onValueChange={(items) => updates.push(items)}
         />,
       );
-    });
-  const drop = (...files: File[]) =>
-    act(async () => {
-      const event = new browser.Event('drop', { bubbles: true });
-      Object.defineProperty(event, 'dataTransfer', { value: { files } });
-      container
-        .querySelector('.ui-file-upload__dropzone')
-        ?.dispatchEvent(event as unknown as Event);
-    });
-  const message = () => container.querySelector('[role="alert"]')?.textContent;
-  try {
-    await render('maximum');
+    const drop = (...files: File[]) =>
+      act(() => {
+        const event = new browser.Event('drop', { bubbles: true });
+        Object.defineProperty(event, 'dataTransfer', { value: { files } });
+        container.querySelector('.ui-file-upload__dropzone')?.dispatchEvent(event);
+      });
+    const message = () => container.querySelector('[role="alert"]')?.textContent;
+    await show('maximum');
     for (const other of [image, text]) {
       await drop(image, other);
       expect(message()).toBe('maximum: 1');
@@ -251,14 +147,14 @@ test('UiFileUpload keeps the previous file and translates one live alert for a r
         [other, 'count'],
       ]);
     }
-    await render('limit');
+    await show('limit');
     expect(message()).toBe('limit: 1');
     expect(rejected).toHaveLength(2);
     await drop(text);
     expect(message()).toBe('limit: image/png');
     await drop(large);
     expect(message()).toBe('limit: 4');
-    await render('');
+    await show('');
     expect(message()).toBeUndefined();
     await drop();
     expect(selected).toEqual([]);
@@ -268,55 +164,34 @@ test('UiFileUpload keeps the previous file and translates one live alert for a r
     expect(selected).toEqual([[image]]);
     expect(updates).toEqual([[expect.objectContaining({ file: image })]]);
     expect(message()).toBeUndefined();
-  } finally {
-    await restore(root);
-  }
-});
+  }));
 
-test('UiFileUpload renders SSR progress/errors and emits remove/retry/select/reject', async () => {
-  const initialItems: FileUploadItem[] = [
+function Upload(props: Pick<ComponentProps<typeof UiFileUpload>, 'onRetry' | 'onRemove'>) {
+  const [items, setItems] = useState<FileUploadItem[]>([
     { id: 'f1', name: 'spec.pdf', size: 2048, status: 'uploading', progress: 45 },
     { id: 'f2', name: 'broken.png', size: 1024, status: 'error', error: 'Network interrupted' },
-  ];
-  const html = renderToStaticMarkup(<UiFileUpload value={initialItems} accept="image/*,.pdf" />);
+  ]);
+  return <UiFileUpload value={items} multiple onValueChange={setItems} {...props} />;
+}
+
+test('UiFileUpload shows progress and errors and allows retry and removal', async () => {
+  const retried: string[] = [];
+  const removed: string[] = [];
+  const upload = <Upload onRetry={(id) => retried.push(id)} onRemove={(id) => removed.push(id)} />;
+  const html = renderToStaticMarkup(upload);
   expect(html).toContain('spec.pdf');
   expect(html).toContain('Network interrupted');
   expect(html).toContain('role="progressbar"');
-
-  const { container, restore } = installBrowser();
-  let root: Root | undefined;
-  const retried: string[] = [];
-  const removed: string[] = [];
-
-  try {
-    root = createRoot(container);
-    await act(async () => {
-      root?.render(
-        <FileUploadHarness
-          initialItems={initialItems}
-          onRetry={(id) => retried.push(id)}
-          onRemove={(id) => removed.push(id)}
-        />,
-      );
-    });
-
-    const retryBtn = container.querySelector(
-      'button[aria-label="Retry broken.png"]',
-    ) as HTMLButtonElement | null;
-    const removeBtn = container.querySelector(
-      'button[aria-label="Remove spec.pdf"]',
-    ) as HTMLButtonElement | null;
-    await act(async () => {
-      retryBtn?.click();
-    });
-    await act(async () => {
-      removeBtn?.click();
-    });
+  await withBrowser(async ({ browser, container, render }) => {
+    await render(upload);
+    for (const label of ['Retry broken.png', 'Remove spec.pdf']) {
+      const button = container.querySelector(`button[aria-label="${label}"]`);
+      if (!(button instanceof browser.HTMLButtonElement)) throw new Error(`Missing ${label}`);
+      await act(() => button.click());
+    }
     expect(retried).toEqual(['f2']);
     expect(removed).toEqual(['f1']);
     expect(container.textContent).not.toContain('spec.pdf');
     expect(container.textContent).toContain('broken.png');
-  } finally {
-    await restore(root);
-  }
+  });
 });

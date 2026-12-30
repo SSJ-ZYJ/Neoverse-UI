@@ -1,7 +1,6 @@
-import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { act, createRef, type ReactNode } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   getSurfaceClass,
@@ -13,8 +12,6 @@ import {
   UiCheckbox,
   UiDatePicker,
   UiDisclosure,
-  UiDock,
-  UiField,
   UiIconButton,
   UiInput,
   UiMultiSelect,
@@ -30,6 +27,7 @@ import {
   UiTimePicker,
   uiActionClassName,
 } from '../../index.js';
+import { withBrowser } from '../browser.test-support';
 
 const options = [
   { value: 'native', label: 'Native' },
@@ -141,23 +139,13 @@ describe('server-rendered consumer markup', () => {
     );
   });
 
-  test('readonly choices and validation messages expose native and accessible state', () => {
+  test('readonly choices expose native and accessible validation state', () => {
     const host = render(
       <>
         <UiSelect readOnly validation="warning" value="native" options={options} />
         <UiSwitch name="sync" defaultChecked validation="success">
           Sync automatically
         </UiSwitch>
-        <UiField
-          controlId="email"
-          label="Email"
-          description="Release notifications"
-          message="Enter a valid email."
-          validation="error"
-          required
-        >
-          <input id="email" />
-        </UiField>
       </>,
     );
     const select = host.querySelector('[role="combobox"]');
@@ -168,10 +156,6 @@ describe('server-rendered consumer markup', () => {
     );
     expect(toggle?.hasAttribute('checked')).toBe(true);
     expect(toggle?.hasAttribute('aria-checked')).toBe(false);
-    expect(host.querySelector('label[for="email"]')?.textContent).toContain('Email');
-    expect(host.querySelector('[data-validation="error"] #email-message')?.textContent).toBe(
-      'Enter a valid email.',
-    );
   });
 
   test('surfaces preserve local and inherited Glass and consumer host semantics', () => {
@@ -201,60 +185,24 @@ describe('server-rendered consumer markup', () => {
     expect(host.querySelector('#nested')?.getAttribute('data-neoverse-glass-nesting')).toBe(
       'inherit',
     );
-    expect(host.querySelector('.material-role-panel[data-surface="auto"]')?.textContent).toBe(
-      'Default card',
-    );
+    const card = host.querySelector('.material-role-panel[data-surface="auto"]');
+    expect(card?.textContent).toBe('Default card');
+    expect(card?.hasAttribute('data-neoverse-size-motion')).toBe(true);
     expect(
       host.querySelector('article#reading-card.docs-card.material-glass-elevated')?.textContent,
     ).toBe('Article content');
     expect(host.querySelector('a.ui-surface-subtle[href="/docs"]')?.textContent).toBe('Open docs');
   });
 
-  test('compact docks expose a named navigation region and trailing controls', () => {
-    const host = render(
-      <UiDock
-        aria-label="Primary navigation"
-        compact
-        trailing={<button type="button">Language</button>}
-      >
-        Navigation
-      </UiDock>,
-    );
-    const nav = host.querySelector('nav[aria-label="Primary navigation"].ui-dock--compact');
-    expect(nav?.getAttribute('data-surface')).toBe('auto');
-    expect(nav?.getAttribute('data-neoverse-surface-hover')).toBe('static');
-    expect(nav?.textContent).toContain('Navigation');
-    expect(nav?.querySelector('button')?.textContent).toBe('Language');
-  });
-
-  test('a scrollable table retains its caption, cells and consumer attributes', () => {
+  test('a stacked table keeps its caption, heading associations and action in the scroll region', () => {
     const host = render(
       <UiTable
-        glassNesting="inherit"
-        caption="Runtime support"
-        aria-label="Runtime support"
+        stacked
+        caption="Members"
         className="consumer-table"
+        aria-label="Team"
+        glassNesting="inherit"
       >
-        <tbody>
-          <tr>
-            <td>Ready</td>
-          </tr>
-        </tbody>
-      </UiTable>,
-    );
-    const table = host.querySelector('[data-ui-table-region] table.consumer-table');
-    expect(table?.getAttribute('aria-label')).toBe('Runtime support');
-    expect(table?.getAttribute('data-neoverse-glass-nesting')).toBe('inherit');
-    expect(table?.hasAttribute('glassNesting')).toBe(false);
-    expect(table?.querySelector('caption')?.textContent).toBe('Runtime support');
-    expect(table?.querySelector('td')?.textContent).toBe('Ready');
-    expect(table?.classList.contains('ui-table--striped')).toBe(true);
-    expect(table?.classList.contains('ui-table--hoverable')).toBe(true);
-  });
-
-  test('stacked tables keep a single readable heading for each labeled action cell', () => {
-    const host = render(
-      <UiTable stacked caption="Members">
         <thead>
           <tr>
             <th id="access" scope="col">
@@ -271,10 +219,16 @@ describe('server-rendered consumer markup', () => {
         </tbody>
       </UiTable>,
     );
-    const table = host.querySelector('table');
+    const table = host.querySelector(
+      '[data-ui-table-region][data-neoverse-size-motion] table.consumer-table',
+    );
+    expect(table?.getAttribute('aria-label')).toBe('Team');
+    expect(table?.getAttribute('data-neoverse-glass-nesting')).toBe('inherit');
+    expect(table?.hasAttribute('glassNesting')).toBe(false);
+    expect(table?.querySelector('caption')?.textContent).toBe('Members');
     expect(table?.textContent).toBe('MembersAccessReview');
-    const header = table?.querySelector('th[scope="col"]');
-    expect(table?.querySelector('td')?.getAttribute('headers')).toBe(header?.id);
+    expect(table?.querySelector('th[scope="col"]')?.id).toBe('access');
+    expect(table?.querySelector('td')?.getAttribute('headers')).toBe('access');
     expect(table?.querySelector('button')?.disabled).toBe(false);
   });
 
@@ -345,178 +299,134 @@ test('consumer classes compose with semantic action and surface presets', () => 
   expect(custom).toContain('docs-specific-layout');
 });
 
-describe('mounted React controls', () => {
-  let browser: Window;
-  let root: Root;
-  let container: HTMLElement;
-  const previous = new Map<string, PropertyDescriptor | undefined>();
-  beforeEach(() => {
-    browser = new Window();
-    for (const [name, value] of Object.entries({
-      window: browser,
-      document: browser.document,
-      IS_REACT_ACT_ENVIRONMENT: true,
-    })) {
-      previous.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
-      Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
-    }
-    container = document.body.appendChild(document.createElement('div'));
-    root = createRoot(container);
-  });
-  afterEach(async () => {
-    try {
-      await act(() => root.unmount());
-      await browser.happyDOM.close();
-    } finally {
-      for (const [name, descriptor] of previous) {
-        if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-        else Reflect.deleteProperty(globalThis, name);
-      }
-    }
-  });
-
-  test('switching a focused input to password removes the clear prefix without replacing the input', async () => {
-    await act(() => root.render(<UiInput type="text" defaultValue="example" />));
+test('switching a focused input to password masks the clear prefix without replacing the input', () =>
+  withBrowser(async ({ browser, container, render }) => {
+    await render(<UiInput type="text" defaultValue="example" />);
     const input = container.querySelector('input');
     if (!input) throw new Error('Missing input');
     await act(() => {
       input.focus();
       input.setSelectionRange(3, 3);
-      document.dispatchEvent(new browser.Event('selectionchange') as unknown as Event);
+      browser.document.dispatchEvent(new browser.Event('selectionchange'));
     });
     expect(container.querySelector('.ui-input-caret')?.textContent).toBe('exa');
-    await act(() => root.render(<UiInput type="password" defaultValue="example" />));
-    expect(document.activeElement).toBe(input);
+    await render(<UiInput type="password" defaultValue="example" />);
+    expect(browser.document.activeElement).toBe(input);
     expect(input.value).toBe('example');
     expect(container.querySelector('.ui-input-caret')?.textContent).toMatch(/^[\u2022\u25cf]{3}$/);
-  });
+  }));
 
-  test('native checkbox and radio clicks update callbacks and submitted values', async () => {
+test('native checkbox and radio clicks update callbacks and submitted values', () =>
+  withBrowser(async ({ browser, container, render }) => {
     const changes: (string | number | boolean)[] = [];
-    await act(() =>
-      root.render(
-        <form>
-          <UiCheckbox
-            name="notifications"
-            value="yes"
-            onCheckedChange={(value) => changes.push(value)}
-          >
-            Release notifications
-          </UiCheckbox>
-          <UiRadioGroup
-            name="runtime"
-            aria-label="Runtime"
-            defaultValue="native"
-            options={options}
-            onValueChange={(value) => changes.push(value)}
-          />
-        </form>,
-      ),
+    await render(
+      <form>
+        <UiCheckbox
+          name="notifications"
+          value="yes"
+          onCheckedChange={(value) => changes.push(value)}
+        >
+          Release notifications
+        </UiCheckbox>
+        <UiRadioGroup
+          name="runtime"
+          aria-label="Runtime"
+          defaultValue="native"
+          options={options}
+          onValueChange={(value) => changes.push(value)}
+        />
+      </form>,
     );
-    const form = browser.document.querySelector('form');
+    const form = container.querySelector('form');
     if (!form) throw new Error('Missing form');
-    const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
-    const remote = container.querySelector<HTMLInputElement>(
-      '[role="radiogroup"] input[type="radio"][value="remote"]',
-    );
+    const checkbox = form.querySelector('input[type="checkbox"]');
+    const remote = form.querySelector('[role="radiogroup"] input[type="radio"][value="remote"]');
+    if (
+      !(checkbox instanceof browser.HTMLInputElement) ||
+      !(remote instanceof browser.HTMLInputElement)
+    ) {
+      throw new Error('Missing checkbox or radio');
+    }
     expect(new browser.FormData(form).get('runtime')).toBe('native');
-    await act(() => checkbox?.click());
-    await act(() => remote?.click());
+    await act(() => checkbox.click());
+    await act(() => remote.click());
     expect(changes).toEqual([true, 'remote']);
     const data = new browser.FormData(form);
     expect(data.getAll('runtime')).toEqual(['remote']);
     expect(data.get('notifications')).toBe('yes');
-    await act(() => checkbox?.click());
+    await act(() => checkbox.click());
     expect(changes).toEqual([true, 'remote', false]);
     expect(new browser.FormData(form).has('notifications')).toBe(false);
-  });
+  }));
 
-  test('a ref activates a native button but loading or disabled buttons cannot submit again', async () => {
+test('a ref activates a native button but loading or disabled buttons cannot submit again', () =>
+  withBrowser(async ({ render }) => {
     const ref = createRef<HTMLButtonElement>();
     let clicks = 0;
-    const click = () => {
-      clicks++;
-    };
-    await act(() =>
-      root.render(
-        <UiButton ref={ref} onClick={click} name="copy" aria-busy={false}>
-          Copy
-        </UiButton>,
-      ),
+    const props = { ref, onClick: () => clicks++ };
+    await render(
+      <UiButton {...props} name="copy" aria-busy={false}>
+        Copy
+      </UiButton>,
     );
-    expect(ref.current).toBe(container.querySelector('button'));
+    expect(ref.current).toBe(document.querySelector('button'));
     expect(ref.current?.name).toBe('copy');
     expect(ref.current?.type).toBe('button');
     expect(ref.current?.getAttribute('aria-busy')).toBe('false');
     await act(() => ref.current?.click());
     expect(clicks).toBe(1);
-    await act(() =>
-      root.render(
-        <UiButton loading ref={ref} onClick={click} type="submit">
-          Save
-        </UiButton>,
-      ),
+    await render(
+      <UiButton {...props} loading type="submit">
+        Save
+      </UiButton>,
     );
     expect(ref.current?.textContent).toContain('Save');
     expect(ref.current?.disabled).toBe(true);
     expect(ref.current?.type).toBe('submit');
     expect(ref.current?.getAttribute('aria-busy')).toBe('true');
     await act(() => ref.current?.click());
-    await act(() =>
-      root.render(
-        <UiButton disabled ref={ref} onClick={click}>
-          Save
-        </UiButton>,
-      ),
+    await render(
+      <UiButton {...props} disabled>
+        Save
+      </UiButton>,
     );
     expect(ref.current?.disabled).toBe(true);
     await act(() => ref.current?.click());
     expect(clicks).toBe(1);
-  });
+  }));
 
-  test('notices expose their action and forward clicks without an empty default action', async () => {
+test('notices expose their action and forward clicks without an empty default action', () =>
+  withBrowser(async ({ container, render }) => {
     let clicks = 0;
-    await act(() =>
-      root.render(
-        <UiNotice
-          as="aside"
-          id="migration-note"
-          variant="warning"
-          className="docs-callout"
-          onClick={() => clicks++}
-          action={<button type="button">Review</button>}
-        >
-          Read before continuing
-        </UiNotice>,
-      ),
+    await render(
+      <UiNotice
+        as="aside"
+        id="migration-note"
+        variant="warning"
+        className="docs-callout"
+        onClick={() => clicks++}
+        action={<button type="button">Review</button>}
+      >
+        Read before continuing
+      </UiNotice>,
     );
     const notice = container.querySelector('aside#migration-note.docs-callout.ui-notice--warning');
     expect(notice?.textContent).toContain('Read before continuing');
     await act(() => notice?.querySelector('button')?.click());
     expect(clicks).toBe(1);
-    await act(() => root.render(<UiNotice>Details</UiNotice>));
+    await render(<UiNotice>Details</UiNotice>);
     expect(container.querySelector('div.ui-notice--neutral')?.textContent).toBe('Details');
     expect(container.querySelector('.ui-notice__action')).toBeNull();
-  });
+  }));
 
-  test('icon buttons expose a label, hide the glyph and block activation during loading', async () => {
+test('icon buttons expose a label, hide the glyph and block activation during loading', () =>
+  withBrowser(async ({ container, render }) => {
     let clicks = 0;
-    const click = () => {
-      clicks++;
-    };
-    await act(() =>
-      root.render(
-        <UiIconButton
-          label="Open settings"
-          variant="ghost"
-          size="sm"
-          surface="none"
-          name="settings"
-          onClick={click}
-        >
-          gear
-        </UiIconButton>,
-      ),
+    const click = () => clicks++;
+    await render(
+      <UiIconButton label="Open settings" surface="none" name="settings" onClick={click}>
+        gear
+      </UiIconButton>,
     );
     const button = container.querySelector('button');
     expect(button?.type).toBe('button');
@@ -526,43 +436,40 @@ describe('mounted React controls', () => {
     expect(button?.querySelector('[aria-hidden="true"]')?.textContent).toBe('gear');
     await act(() => button?.click());
     expect(clicks).toBe(1);
-    await act(() =>
-      root.render(
-        <UiIconButton label="Refresh" loading onClick={click}>
-          refresh
-        </UiIconButton>,
-      ),
+    await render(
+      <UiIconButton label="Refresh" loading onClick={click}>
+        refresh
+      </UiIconButton>,
     );
     const loading = container.querySelector('button');
     expect(loading?.disabled).toBe(true);
     expect(loading?.getAttribute('aria-busy')).toBe('true');
     await act(() => loading?.click());
     expect(clicks).toBe(1);
-  });
+  }));
 
-  test('disabled action and icon links cancel navigation and stop parent activation', async () => {
+test('disabled action and icon links cancel navigation and stop parent activation', () =>
+  withBrowser(async ({ browser, container, render }) => {
     const calls: string[] = [];
     document.body.addEventListener('click', () => calls.push('parent'));
-    await act(() =>
-      root.render(
-        <>
-          <UiIconButton as="a" label="Settings" href="/settings" target="_blank" rel="noreferrer">
-            gear
-          </UiIconButton>
-          <UiIconButton
-            as="a"
-            label="Locked"
-            href="/settings"
-            disabled
-            onClick={() => calls.push('icon')}
-          >
-            gear
-          </UiIconButton>
-          <UiAction href="/docs" size="lg" disabled onClick={() => calls.push('action')}>
-            Read docs
-          </UiAction>
-        </>,
-      ),
+    await render(
+      <>
+        <UiIconButton as="a" label="Settings" href="/settings" target="_blank" rel="noreferrer">
+          gear
+        </UiIconButton>
+        <UiIconButton
+          as="a"
+          label="Locked"
+          href="/settings"
+          disabled
+          onClick={() => calls.push('icon')}
+        >
+          gear
+        </UiIconButton>
+        <UiAction href="/docs" size="lg" disabled onClick={() => calls.push('action')}>
+          Read docs
+        </UiAction>
+      </>,
     );
     const link = container.querySelector('a[aria-label="Settings"][href="/settings"]');
     expect(link?.getAttribute('target')).toBe('_blank');
@@ -574,10 +481,9 @@ describe('mounted React controls', () => {
       expect(anchor.getAttribute('tabindex')).toBe('-1');
       const click = new browser.MouseEvent('click', { bubbles: true, cancelable: true });
       await act(() => {
-        anchor.dispatchEvent(click as unknown as Event);
+        anchor.dispatchEvent(click);
       });
       expect(click.defaultPrevented).toBe(true);
     }
     expect(calls).toEqual([]);
-  });
-});
+  }));

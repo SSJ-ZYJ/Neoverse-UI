@@ -20,14 +20,7 @@ import {
   UiTooltipSurface,
 } from '../../index';
 
-test('navigation retains native link semantics, accessible compact labels and a decorative marker', () => {
-  const html = renderToStaticMarkup(
-    <UiNavigationItem label="Documentation" href="/docs" active compact wrapLabel icon={<svg />} />,
-  );
-  expect(html).toContain('href="/docs"');
-  expect(html).toContain('aria-current="page"');
-  expect(html).toContain('ui-navigation-item__label sr-only');
-  expect(html).toContain('ui-navigation-item__indicator');
+test('navigation disables native links and preserves routed decorations', () => {
   const disabled = renderToStaticMarkup(
     <UiNavigationItem label="Locked" href="/locked" disabled />,
   );
@@ -70,22 +63,17 @@ test('a breadcrumb customizes each separator and can omit its content', () => {
 
 test('control surface forwards semantics and renders trailing content only when supplied', () => {
   const html = renderToStaticMarkup(
-    <UiControlSurface
-      as="nav"
-      aria-label="Navigation"
-      navigationIndicator
-      trailing={<button type="button">Theme</button>}
-    >
-      <UiNavigationItem as="button" label="Home" active />
+    <UiControlSurface as="nav" aria-label="Navigation" navigationIndicator trailing="Theme">
+      Home
     </UiControlSurface>,
   );
-  expect(html).toContain('<nav');
-  expect(html).toContain('aria-label="Navigation"');
-  expect(html).toContain('ui-control-surface--shared-indicator');
-  expect(html).toContain('ui-control-surface__group--trailing');
-  expect(renderToStaticMarkup(<UiControlSurface>Home</UiControlSurface>)).not.toContain(
-    'ui-control-surface__divider',
-  );
+  expect(html).toMatch(/^<nav[^>]*aria-label="Navigation"/);
+  expect(html).toContain('ui-control-surface__indicator');
+  expect(html).toContain('visibility:hidden');
+  expect(html).toContain('Theme');
+  const plain = renderToStaticMarkup(<UiControlSurface>Home</UiControlSurface>);
+  expect(plain).not.toContain('ui-control-surface__divider');
+  expect(plain).not.toContain('ui-control-surface__indicator');
 });
 
 test('segmented selection has one tab stop, skips disabled defaults and respects controlled invalid values', () => {
@@ -115,25 +103,16 @@ test('segmented selection has one tab stop, skips disabled defaults and respects
   expect(rounded).toContain('ui-segmented-control--rounded');
   expect(rounded).toContain('ui-segmented-control--stretch');
   expect(rounded).toContain('--segment-index:2');
-  expect(rounded.match(/aria-checked="true"/g)).toHaveLength(1);
-  // Before the browser measures every option, the slider keeps the selected
-  // content-sized grid column rather than an estimated offset and width.
-  expect(html).toContain('--segment-index');
-  expect(html).not.toContain('--segment-active-offset');
-  expect(html).not.toContain('--segment-active-width');
-  expect(html).not.toContain('--segment-active-column');
+  // SSR selects a grid column without guessing the measured offset or width.
+  expect(html).toContain('--segment-index:1');
+  expect(html).not.toMatch(/--segment-active-(offset|width|column)/);
   const invalid = renderToStaticMarkup(<UiSegmentedControl options={options} value="missing" />);
   expect(invalid).not.toContain('aria-checked="true"');
   expect(invalid).not.toContain('ui-segmented-control__slider');
 });
 
 test('badge and status keep labels accessible while hiding decorative elements', () => {
-  const badge = renderToStaticMarkup(
-    <UiBadge variant="danger" size="lg">
-      Failure
-    </UiBadge>,
-  );
-  expect(badge).toContain('ui-badge__label');
+  const badge = renderToStaticMarkup(<UiBadge>Failure</UiBadge>);
   expect(badge).toContain('>Failure</span>');
   expect(badge).toContain('data-neoverse-size-motion');
   const html = renderToStaticMarkup(
@@ -182,7 +161,7 @@ test('skeleton dimensions preserve caller styles and tooltips forward their sema
       Hint
     </UiTooltipSurface>,
   );
-  expect(tooltip).toContain('<aside');
+  expect(tooltip).toMatch(/^<aside[^>]*data-neoverse-size-motion=""/);
   expect(tooltip).toContain('role="tooltip"');
   expect(tooltip.replace(/<[^>]+>/g, '')).toBe('Hint');
   expect(tooltip).toContain('data-neoverse-surface-overflow="visible"');
@@ -190,6 +169,7 @@ test('skeleton dimensions preserve caller styles and tooltips forward their sema
 
 test('metric, timeline and steps retain semantic values, dates, ordering and custom renderers', () => {
   const metric = renderToStaticMarkup(<UiStatCard label="Latency" value={0} unit="ms" />);
+  expect(metric).toMatch(/^<[^>]*data-neoverse-size-motion=""/);
   expect(metric).toContain('<dt');
   expect(metric).toContain('>0<span');
   expect(metric).not.toContain('ui-stat-card__trend');
@@ -209,7 +189,6 @@ test('metric, timeline and steps retain semantic values, dates, ordering and cus
     />,
   );
   expect(steps.match(/aria-current="step"/g)).toHaveLength(1);
-  expect(steps).toContain('ui-step-flow__status-icon');
   expect(steps).toContain('Running');
   expect(
     renderToStaticMarkup(
@@ -232,7 +211,7 @@ test('metric, timeline and steps retain semantic values, dates, ordering and cus
 
 test('terminal composition forwards native input constraints without leaking suggestions or rendering HTML', () => {
   const html = renderToStaticMarkup(
-    <UiTerminalSurface title="Console" actions={<button type="button">Clear</button>}>
+    <UiTerminalSurface title="Console">
       <UiTerminalTranscript live="off">
         <UiTerminalLine kind="command" preformatted text="<script>no</script>" />
         <UiTerminalPrompt
@@ -255,8 +234,9 @@ test('terminal composition forwards native input constraints without leaking sug
   expect(html).toMatch(/autocomplete="off"/i);
   expect(html).not.toContain('ui-terminal-prompt__ghost');
   expect(html).not.toContain('suggestion=');
-  const ids = [...html.matchAll(/(?:for|id)="([^"]+)"/g)].map((match) => match[1]);
-  expect(ids[0]).toBe(ids[1]);
+  const label = html.match(/<label[^>]*for="([^"]+)"/)?.[1];
+  expect(label).toBeTruthy();
+  expect(html.match(/<input[^>]*>/)?.[0]).toContain(`id="${label}"`);
 });
 
 test('terminal echo renders recorded commands with prompt chrome and no editor', () => {
@@ -274,8 +254,6 @@ test('terminal echo renders recorded commands with prompt chrome and no editor',
   expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
   expect(html).toContain('data-tone="host"');
   expect(html).toContain('data-tone="path"');
-  expect(html).toContain('ui-terminal-prompt__lead');
-  expect(html).toContain('ui-terminal-echo__text');
   const plain = renderToStaticMarkup(<UiTerminalEcho text={'echo 你好\n  next'} />);
   expect(plain).not.toContain('ui-terminal-prompt__context');
   expect(plain).toContain('echo 你好\n  next');

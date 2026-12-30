@@ -25,7 +25,9 @@ test('UiSearchBox submits readonly queries and leaves filter submission independ
         />,
       );
       const query = form.querySelector('input[type="search"]');
+      expect(form.firstElementChild?.hasAttribute('data-neoverse-size-motion')).toBe(true);
       const plate = form.querySelector('.ui-input-group');
+      expect(plate?.hasAttribute('data-neoverse-size-motion')).toBe(true);
       expect(query?.closest('[data-ui-radius="pill"]')).toBe(plate);
       expect(query?.hasAttribute('radius')).toBe(false);
       expect(form.querySelector('select')?.closest('[data-ui-radius]')).toBeNull();
