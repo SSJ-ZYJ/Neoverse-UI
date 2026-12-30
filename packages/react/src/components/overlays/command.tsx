@@ -171,7 +171,7 @@ export function UiCommand({
   }, [resolvedOpen, items]);
 
   useLayoutEffect(() => {
-    if (resolvedOpen && listRef.current) return bindElementScrollbars(listRef.current);
+    if (resolvedOpen && listRef.current) return bindElementScrollbars(listRef.current, 'vertical');
   }, [resolvedOpen]);
 
   useEffect(

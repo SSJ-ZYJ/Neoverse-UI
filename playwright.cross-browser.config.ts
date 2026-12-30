@@ -33,6 +33,7 @@ export default defineConfig({
     '**/overlays/overlay-layering.spec.ts',
     '**/overlays/context-menu.spec.ts',
     '**/components/navigation.spec.ts',
+    '**/components/scroll-containment.spec.ts',
     '**/components/tabs.spec.ts',
     '**/components/dock-indicator.spec.ts',
     '**/components/navigation-drag.spec.ts',

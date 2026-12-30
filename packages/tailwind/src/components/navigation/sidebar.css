@@ -78,7 +78,8 @@
     grid-template-columns: minmax(0, 1fr);
     min-block-size: 0;
     padding-right: var(--neoverse-sidebar-padding-inline);
-    overflow: auto;
+    overflow-x: clip;
+    overflow-y: auto;
   }
 
   /* Keep square compact links centered. The collapsed rail fits in the

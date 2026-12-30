@@ -51,7 +51,8 @@ const activeId = computed(() =>
 );
 
 watchPostEffect((onCleanup) => {
-  if (resolvedOpen.value && listRef.value) onCleanup(bindElementScrollbars(listRef.value));
+  if (resolvedOpen.value && listRef.value)
+    onCleanup(bindElementScrollbars(listRef.value, 'vertical'));
 });
 
 function setOpen(value: boolean) {

@@ -18,8 +18,11 @@ export function overlayScrollHandler(overlay: HTMLElement, position: () => void)
   // Reopening a mounted list can restore a nonzero scroll position.
   syncOverlayScrollOffset(overlay);
   if (overlay.matches?.('.ui-overlay-panel')) {
+    const verticalMenu = overlay.matches(
+      '.ui-dropdown-menu__panel, .ui-context-menu, .ui-context-menu__submenu, .ui-select__popover, .ui-combobox__popover',
+    );
     const width = overlay.offsetWidth;
-    addOverlayCleanup(overlay, bindElementScrollbars(overlay));
+    addOverlayCleanup(overlay, bindElementScrollbars(overlay, verticalMenu ? 'vertical' : 'both'));
     // An intrinsic menu can widen when the rail first claims its gutter.
     // Clamp the final width before the first frame, not on the next resize.
     if (overlay.offsetWidth !== width) position();

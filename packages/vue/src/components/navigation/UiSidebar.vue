@@ -21,7 +21,7 @@ const navRef = ref<HTMLElement | null>(null);
 const indicatorRef = ref<HTMLElement | null>(null);
 
 watchPostEffect((onCleanup) => {
-  if (navRef.value) onCleanup(bindElementScrollbars(navRef.value));
+  if (navRef.value) onCleanup(bindElementScrollbars(navRef.value, 'vertical'));
 });
 
 watchPostEffect((onCleanup) => {

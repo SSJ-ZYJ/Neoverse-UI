@@ -86,7 +86,8 @@
     align-content: start;
     gap: var(--neoverse-space-1);
     block-size: calc(var(--neoverse-date-picker-day-size) * 6);
-    overflow: auto;
+    overflow-x: clip;
+    overflow-y: auto;
     overscroll-behavior: contain;
     padding: var(--neoverse-space-1);
   }

@@ -1,6 +1,10 @@
 @layer components {
   .ui-tabs {
     min-width: 0;
+    max-inline-size: 100%;
+  }
+  .ui-tabs:where([data-variant='underline'], [data-variant='card'], .ui-tabs--stretch) {
+    contain: inline-size;
   }
   .ui-tabs__rail {
     position: relative;
@@ -301,8 +305,8 @@
   @media (pointer: coarse) {
     .ui-tabs__tab::before {
       position: absolute;
-      inset-block: calc(var(--neoverse-control-touch-hit-area) * -1);
-      inset-inline: calc(
+      /* Keep both axes inside the list's padding so touch targets never create vertical inner scroll. */
+      inset: calc(
         -1 *
         min(var(--neoverse-control-touch-hit-area), var(--neoverse-tabs-list-padding))
       );
@@ -310,6 +314,9 @@
       corner-shape: inherit;
       content: '';
       pointer-events: auto;
+    }
+    .ui-tabs[data-variant='card'] .ui-tabs__tab::before {
+      bottom: 0;
     }
     .ui-tabs__tab:disabled::before {
       pointer-events: none;

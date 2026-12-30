@@ -1,5 +1,6 @@
 @layer components {
   .ui-segmented-control {
+    --ui-segmented-pad: var(--neoverse-control-segmented-gap);
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -28,6 +29,8 @@
   }
 
   .ui-segmented-control[data-surface='none'] {
+    --ui-segmented-pad: var(--neoverse-control-segmented-embedded-inset);
+    --neoverse-control-segmented-track-bleed: var(--neoverse-space-0);
     --neoverse-control-segmented-internal-inset: var(--neoverse-control-segmented-embedded-inset);
     --neoverse-control-segmented-boundary-width: var(--neoverse-border-width-none);
     border: 0;
@@ -355,10 +358,6 @@
   }
 
   @media (pointer: coarse) {
-    .ui-segmented-control {
-      overflow: visible;
-    }
-
     .ui-segmented-control .ui-segmented-control__option {
       --neoverse-control-hit-area: var(--neoverse-control-touch-hit-area);
     }
@@ -366,7 +365,7 @@
     .ui-segmented-control .ui-segmented-control__option::before {
       position: absolute;
       z-index: 0;
-      inset: calc(var(--neoverse-control-hit-area) * -1);
+      inset: calc(-1 * min(var(--neoverse-control-hit-area), var(--ui-segmented-pad)));
       border-radius: inherit;
       corner-shape: inherit;
       content: '';

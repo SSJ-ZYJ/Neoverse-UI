@@ -119,6 +119,7 @@
     font-size: var(--neoverse-overlay-item-font-size);
     line-height: var(--neoverse-overlay-item-line-height);
     text-align: left;
+    overflow-wrap: anywhere;
     cursor: pointer;
     transition:
       color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),

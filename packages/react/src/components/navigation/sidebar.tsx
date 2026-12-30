@@ -38,7 +38,7 @@ export function UiSidebar({
   const indicator = useRef<HTMLSpanElement | null>(null);
 
   useLayoutEffect(() => {
-    if (nav.current) return bindElementScrollbars(nav.current);
+    if (nav.current) return bindElementScrollbars(nav.current, 'vertical');
   }, []);
 
   useEffect(() => {

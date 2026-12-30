@@ -139,7 +139,11 @@
   @media (pointer: coarse) {
     .ui-pagination__button::before {
       position: absolute;
-      inset: calc(var(--neoverse-control-touch-hit-area) * -1);
+      /* Meet inside the row gap instead of overlapping neighbours or spilling out. */
+      inset: calc(
+        -1 *
+        min(var(--neoverse-control-touch-hit-area), var(--neoverse-pagination-gap) / 2)
+      );
       border-radius: inherit;
       corner-shape: inherit;
       content: '';

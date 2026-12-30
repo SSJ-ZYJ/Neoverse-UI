@@ -28,7 +28,7 @@ export function DatePickerChoices({
     ? value
     : options.find((option) => !option.disabled)?.value;
   useLayoutEffect(() => {
-    if (list.current) return bindElementScrollbars(list.current);
+    if (list.current) return bindElementScrollbars(list.current, 'vertical');
   }, []);
   useLayoutEffect(() => focusCalendarChoice(list.current), []);
 

@@ -23,7 +23,7 @@ const active = computed(() =>
     : props.options.find((option) => !option.disabled)?.value,
 );
 watchPostEffect((onCleanup) => {
-  if (list.value) onCleanup(bindElementScrollbars(list.value));
+  if (list.value) onCleanup(bindElementScrollbars(list.value, 'vertical'));
 });
 onMounted(() => focusCalendarChoice(list.value));
 </script>

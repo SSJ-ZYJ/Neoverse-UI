@@ -210,6 +210,7 @@
   .ui-dropdown-menu__label {
     flex: 1 1 auto;
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .ui-dropdown-menu__shortcut {
