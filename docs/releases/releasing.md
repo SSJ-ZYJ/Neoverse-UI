@@ -30,9 +30,6 @@ Earlier baselines remain as dated records:
 - [0.3.0 release notes](../../.agents/notes/archives/release-0.3.0.md), published
   2026-10-21.
 
-A complete cross-browser run needs `cross_browser_shards=6`, because one job is
-capped at 20 minutes.
-
 ## Release preparation versus publishing
 
 Normal development and release-candidate preparation may create Changesets, run quality gates, build packages, and verify package contents. Those steps do not publish anything.
@@ -141,6 +138,17 @@ Contract-matrix documentation and non-browser quality scripts run source
 verification, but not Playwright. Unknown file types conservatively select both
 source and browser gates.
 
+When a pull request selects browser checks, Firefox and WebKit run alongside
+Chromium against the same verified build. The Linux aggregate requires all
+six shards per engine to pass. Standalone `dev` pushes and ordinary manual CI
+runs do not add Firefox or WebKit.
+
+For an on-demand run, dispatch **Cross-browser smoke** or select
+`cross_browser_only` in **CI**. Use six shards per engine for a full run
+because each job has a 20-minute limit. The weekly run starts on Mondays at
+02:00 UTC on the default branch. Publication still checks both engines against
+the fresh `main` build before packing.
+
 CI and Release install the Bun version declared in the root `package.json`.
 Cross-browser smoke uses the official Ubuntu 24.04 Playwright image, with Firefox
 headed under Xvfb for WebGL and WebKit headless to avoid a Linux display-backend
@@ -148,7 +156,7 @@ crash in native View Transitions. Both run the full interaction matrix. The
 image supplies browser binaries and system libraries, so shards do not depend
 on package mirrors during setup. Update the image tag and digest alongside
 `@playwright/test`. Standalone and scheduled runs build once and distribute
-the result to the shards. Publication reuses the verified workspace build.
+the result to the shards.
 
 Release also scopes ordinary `main` pushes, but does not repeat a browser matrix
 that already ran: CI gated the pull request that produced the commit, and Release

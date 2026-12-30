@@ -72,6 +72,7 @@ jobs:
       metadata-checks: ${{ needs.scope.outputs.metadata-checks == 'true' }}
       quality-checks: ${{ needs.scope.outputs.quality-checks == 'true' }}
       browser-checks: ${{ needs.scope.outputs.browser-checks == 'true' }}
+      cross-browser-checks: ${{ github.event_name == 'pull_request' && needs.scope.outputs.browser-checks == 'true' }}
       optics-checks: ${{ needs.scope.outputs.optics-checks == 'true' }}
 
   cross-browser:

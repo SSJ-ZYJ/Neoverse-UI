@@ -12,9 +12,13 @@ on:
         type: boolean
         default: true
       browser-checks:
-        description: Run the browser matrix for changes affecting rendered UI.
+        description: Run the Chromium matrix for changes affecting rendered UI.
         type: boolean
         default: true
+      cross-browser-checks:
+        description: Run Firefox and WebKit against the verified workspace build.
+        type: boolean
+        default: false
       optics-checks:
         description: Run the SwiftShader optical smoke suite for Glass changes.
         type: boolean
@@ -127,7 +131,7 @@ jobs:
       # Release always packs assets built on main. Browser jobs in this run
       # consume the same assets, without downloading a PR's build artifact.
       - name: Upload playground assets for browser shards and release packing
-        if: inputs.browser-checks || inputs.optics-checks || inputs.release-assets
+        if: inputs.browser-checks || inputs.cross-browser-checks || inputs.optics-checks || inputs.release-assets
         uses: actions/upload-artifact@v7.0.2
         with:
           name: verified-workspace-assets
@@ -209,6 +213,14 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  cross-browser:
+    name: Cross-browser risk checks
+    needs: quality-linux
+    if: inputs.cross-browser-checks
+    uses: ./.github/workflows/cross-browser-smoke.yml
+    with:
+      verified-assets: true
+
   glass-optics-linux:
     name: Glass optical smoke (Linux)
     needs: quality-linux
@@ -257,7 +269,7 @@ jobs:
   # Preserve the required Linux aggregate check on all change scopes.
   verify-linux:
     name: Verify workspace (Linux)
-    needs: [metadata-linux, quality-linux, browser-linux, glass-optics-linux]
+    needs: [metadata-linux, quality-linux, browser-linux, cross-browser, glass-optics-linux]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -271,11 +283,14 @@ jobs:
       - name: Require all browser shards
         if: inputs.browser-checks
         run: test "${{ needs.browser-linux.result }}" = "success"
+      - name: Require Firefox and WebKit
+        if: inputs.cross-browser-checks
+        run: test "${{ needs.cross-browser.result }}" = "success"
       - name: Require Glass optical smoke
         if: inputs.optics-checks
         run: test "${{ needs.glass-optics-linux.result }}" = "success"
       - name: Complete documentation-only check
-        if: ${{ !inputs.metadata-checks && !inputs.quality-checks && !inputs.browser-checks && !inputs.optics-checks && !inputs.release-assets }}
+        if: ${{ !inputs.metadata-checks && !inputs.quality-checks && !inputs.browser-checks && !inputs.cross-browser-checks && !inputs.optics-checks && !inputs.release-assets }}
         run: echo 'Documentation-only change; no package or browser checks required.'
 
   browser-windows:
