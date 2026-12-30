@@ -116,13 +116,8 @@ aside.library-directory {
 }
 
 .library-header {
-  /* Lift the wide bar off the dark canvas without masking colors scrolling below it. */
-  --neoverse-glass-readable-chrome-fill: color-mix(
-    in srgb,
-    var(--neoverse-glass-group-tint, var(--neoverse-color-text-inverse))
-      var(--neoverse-effect-alpha-soft),
-    transparent
-  );
+  /* Match the panel below the rim, not the compact controls inside it. */
+  --neoverse-glass-readable-chrome-fill: var(--neoverse-material-glass-elevated-background);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 40% minmax(0, 1fr);
   align-items: center;
