@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { scrollbarCriticalCss } from '../../../packages/overlay-runtime/src/index';
 import { adapters, expect, test, withPointerDrag } from '../../support/e2e';
 import { cornerSupport } from '../../support/material';
@@ -250,22 +250,24 @@ for (const adapter of ['Vue', 'React'] as const) {
   });
 }
 
-test('A client-only document rail preserves the usable width of the first paint', async ({
-  page,
-}) => {
-  await page.route('**/frame?*', async (route) => {
+// Injecting critical CSS after navigation can reset WebKit's first keyboard scroll.
+function serveScrollbarShell(page: Page, probe = '') {
+  return page.route('**/{frame,react-fixture}?*', async (route) => {
     const response = await route.fetch();
-    const style = `<style>${scrollbarCriticalCss} body { min-height: 200vh; }</style>`;
-    const measure = `<script>
-      const root = document.documentElement;
-      document.body.dataset.initialWidth = root.clientWidth;
-      document.body.dataset.initialRail = getComputedStyle(root).scrollbarWidth;
-    </script>`;
     const body = (await response.text())
-      .replace('</head>', `${style}</head>`)
-      .replace('</body>', `${measure}</body>`);
+      .replace('</head>', `<style>${scrollbarCriticalCss}</style></head>`)
+      .replace('</body>', `${probe}</body>`);
     await route.fulfill({ response, body });
   });
+}
+
+test('A client-only rail preserves document width on first paint', async ({ page }) => {
+  const probe = `<style>body { min-height: 200vh; }</style><script>
+    const root = document.documentElement;
+    document.body.dataset.initialWidth = root.clientWidth;
+    document.body.dataset.initialRail = getComputedStyle(root).scrollbarWidth;
+  </script>`;
+  await serveScrollbarShell(page, probe);
   await page.goto('/frame?theme=light&lang=en#scrollbar');
   await expect(page.locator('[data-ui-scrollbar-fixture]')).toBeAttached();
   await expect(page.locator('body')).toHaveAttribute('data-initial-rail', 'none');
@@ -287,9 +289,8 @@ function documentRails() {
       if (rule instanceof CSSStyleRule) mirror(rule.style);
     }
   }
-  if (getComputedStyle(document.documentElement).scrollbarWidth === 'none') {
+  if (getComputedStyle(document.documentElement).scrollbarWidth === 'none')
     for (const sheet of document.styleSheets) visit(sheet.cssRules);
-  }
   return [document.documentElement, document.body].map((node) => {
     mirror(node.style);
     const css = getComputedStyle(node);
@@ -337,14 +338,13 @@ for (const [adapter, url] of [
       test.use({ userAgent: host });
       test('Readers see only the appropriate document rail while scrolling', async ({ page }) => {
         const baseline = native ? await page.evaluate(documentRails) : undefined;
+        await serveScrollbarShell(page);
         await page.goto(url);
         const track = page.locator('[data-scrollbar-scope="document"]');
         await expect(track).toHaveCount(1);
-        await page.addStyleTag({ content: scrollbarCriticalCss });
         if (adapter === 'React') await page.locator('[data-parity-native]').click();
         else await expect(page.locator('[data-scrollbar-fixture-surface]')).toBeVisible();
-        await page.evaluate(() => document.fonts.ready);
-        const before = await page.evaluate(() => window.scrollY);
+        const before = await page.evaluate(() => document.fonts.ready.then(() => scrollY));
         await page.keyboard.press('PageDown');
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
         if (baseline) {

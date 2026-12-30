@@ -225,7 +225,23 @@ export async function expectEdgeSpringScroll(page: Page, hasTouch: boolean) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/frame?theme=light&lang=en#foundation-motion-playground');
   const strip = page.locator('[data-motion-edge-scroller]');
+  // Reflow above the strip can move it without resizing its immediate parent.
+  await strip.evaluate(async (element) => {
+    await document.fonts.ready;
+    const section = element.parentElement;
+    if (!section) throw new Error('The horizontal strip must be mounted');
+    section.style.marginBlockStart = '3rem';
+  });
   await strip.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      strip.evaluate((element) => {
+        const frame = element.parentElement?.querySelector('.ui-scrollbar-frame');
+        if (!frame) throw new Error('The horizontal rail is missing');
+        return Math.abs(frame.getBoundingClientRect().top - element.getBoundingClientRect().top);
+      }),
+    )
+    .toBeLessThan(1);
   const box = await strip.boundingBox();
   if (!box) throw new Error('The horizontal strip must be visible');
   const y = box.y + box.height / 2;

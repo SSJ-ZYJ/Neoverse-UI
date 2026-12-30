@@ -73,8 +73,11 @@ export function bindElementScrollbars(target: HTMLElement, orientation: Orientat
     } else {
       const bounds = target.getBoundingClientRect();
       const anchor = origin.getBoundingClientRect();
-      const sx = bounds.width / target.offsetWidth || 1;
-      const sy = bounds.height / target.offsetHeight || 1;
+      // The frame has integer CSS dimensions. Rounding a fractional scrollport
+      // height instead would amplify a small error over a distant origin.
+      const size = frame.getBoundingClientRect();
+      const sx = size.width / frame.offsetWidth || 1;
+      const sy = size.height / frame.offsetHeight || 1;
       const x = (bounds.left - anchor.left) / sx + target.clientLeft;
       const y = (bounds.top - anchor.top) / sy + target.clientTop;
       frame.style.transform = `translate(${x}px, ${y}px)`;
@@ -95,7 +98,15 @@ export function bindElementScrollbars(target: HTMLElement, orientation: Orientat
   }
   const stop = observeContainerLayout(target, layout);
   const resize = new window.ResizeObserver(position);
-  if (!inside) resize.observe(parent);
+  if (!inside) {
+    // A sibling reflow can move the scrollport without resizing its parent.
+    // Track layout changes only as far as the rail's positioning origin.
+    const containingBlock = origin.offsetParent;
+    for (let node: HTMLElement | null = parent; node; node = node.parentElement) {
+      resize.observe(node);
+      if (node === containingBlock) break;
+    }
+  }
   target.addEventListener('scroll', position, { passive: true });
   window.addEventListener('resize', position);
   layout();
