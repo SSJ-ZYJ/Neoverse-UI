@@ -99,12 +99,14 @@ export function bindElementScrollbars(target: HTMLElement, orientation: Orientat
   const stop = observeContainerLayout(target, layout);
   const resize = new window.ResizeObserver(position);
   if (!inside) {
-    // A sibling reflow can move the scrollport without resizing its parent.
-    // Track layout changes only as far as the rail's positioning origin.
-    const containingBlock = origin.offsetParent;
-    for (let node: HTMLElement | null = parent; node; node = node.parentElement) {
-      resize.observe(node);
-      if (node === containingBlock) break;
+    resize.observe(parent);
+    // Siblings can reflow intermediate containers. The positioning root moves
+    // both the rail and scrollport together, so do not track its size animation.
+    const root = origin.offsetParent;
+    if (root && root !== parent) {
+      for (let node = parent.parentElement; node && node !== root; node = node.parentElement) {
+        resize.observe(node);
+      }
     }
   }
   target.addEventListener('scroll', position, { passive: true });
