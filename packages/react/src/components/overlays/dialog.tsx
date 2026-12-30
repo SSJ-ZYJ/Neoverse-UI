@@ -11,6 +11,7 @@ import { getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type ComponentPropsWithRef,
   type ReactNode,
+  type RefObject,
   useEffect,
   useId,
   useLayoutEffect,
@@ -59,6 +60,12 @@ function closeDialogNode(dialog: HTMLDialogElement) {
     dialog.removeAttribute('open');
     dialog.dispatchEvent(new Event('close'));
   }
+}
+
+function restoreFocus(focusReturn: RefObject<HTMLElement | null>) {
+  const target = focusReturn.current;
+  focusReturn.current = null;
+  focusElement(target);
 }
 
 export function UiDialog({
@@ -114,6 +121,8 @@ export function UiDialog({
       focusElement(dialog, { preventScroll: true });
     } else if (!open && dialog.open) {
       closeDialogNode(dialog);
+      // The queued native close event must not take focus back from the next action.
+      restoreFocus(focusReturn);
     }
   }, [open, mounted, motionSource]);
 
@@ -151,9 +160,7 @@ export function UiDialog({
   useEffect(
     () => () => {
       if (element.current?.open) closeDialogNode(element.current);
-      const target = focusReturn.current;
-      focusReturn.current = null;
-      if (target?.isConnected) focusElement(target, { preventScroll: true });
+      restoreFocus(focusReturn);
     },
     [],
   );
@@ -196,9 +203,7 @@ export function UiDialog({
               onClose={(event) => {
                 if (event.currentTarget.open) return;
                 if (open) onOpenChange(false);
-                const target = focusReturn.current;
-                focusReturn.current = null;
-                if (target?.isConnected) focusElement(target, { preventScroll: true });
+                restoreFocus(focusReturn);
               }}
             >
               <header className="ui-dialog__header">

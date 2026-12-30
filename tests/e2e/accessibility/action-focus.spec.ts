@@ -1,5 +1,27 @@
 import type { Locator } from '@playwright/test';
-import { expect, test } from '../../support/e2e';
+import { adapters, expect, test } from '../../support/e2e';
+
+for (const adapter of adapters) {
+  test(`${adapter.name}: a dismissed dialog leaves keyboard focus on the next action`, async ({
+    page,
+  }) => {
+    await page.goto(adapter.url('light', 'overlays'));
+    await page.locator('[data-dialog-open]').press('Enter');
+    const dialog = page.locator('dialog.ui-dialog[open]');
+    await expect(dialog).toBeFocused();
+    const next = page.locator('[data-dialog-open-form]');
+    // Move focus before the queued close reaches the adapter, without racing a frame.
+    await next.evaluate((button) => {
+      document.addEventListener('close', () => button.focus(), { capture: true, once: true });
+    });
+    await page.keyboard.press('Escape');
+    await expect(next).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(next).toBeFocused();
+  });
+}
 
 for (const theme of ['light', 'dark'] as const) {
   test(`custom ${theme} controls use the shared ring with keyboard and forced colors @desktop-baseline`, async ({

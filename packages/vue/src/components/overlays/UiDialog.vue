@@ -61,7 +61,7 @@ watchPostEffect((onCleanup) => {
 function restoreFocus() {
   const target = focusReturn;
   focusReturn = null;
-  if (target?.isConnected) focusElement(target, { preventScroll: true });
+  focusElement(target);
 }
 
 function requestClose() {
@@ -125,6 +125,8 @@ async function syncOpen() {
   } else if (!props.open && dialog.open) {
     setDocumentListeners(false);
     closeDialogNode(dialog);
+    // The queued native close event must not take focus back from the next action.
+    restoreFocus();
   } else {
     setDocumentListeners(props.open && dialog.open);
   }
