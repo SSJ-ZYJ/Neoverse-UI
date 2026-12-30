@@ -33,6 +33,7 @@
   }
 
   .ui-command__panel {
+    position: relative;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     inline-size: min(var(--neoverse-command-inline-size), calc(100vw - var(--neoverse-space-8)));
@@ -40,6 +41,7 @@
     overflow: hidden;
     border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid) transparent;
     border-radius: var(--neoverse-radius-card);
+    corner-shape: var(--neoverse-corner-shape);
     background: var(--neoverse-overlay-background);
     background-image: var(--neoverse-effect-overlay-sheen);
     box-shadow: var(--neoverse-overlay-shadow);
@@ -121,6 +123,7 @@
     padding: 0;
     border: 0;
     border-radius: var(--neoverse-command-option-radius);
+    corner-shape: var(--neoverse-corner-shape);
     color: var(--neoverse-command-shortcut-foreground);
     cursor: pointer;
   }
@@ -143,13 +146,9 @@
   .ui-command__list {
     margin: 0;
     padding: var(--neoverse-command-list-padding);
-    overflow: auto;
+    overflow-x: clip;
+    overflow-y: auto;
     list-style: none;
-  }
-
-  .ui-command__option + .ui-command__group-label,
-  .ui-command__option[data-group-start] {
-    margin-block-start: var(--neoverse-space-1);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -189,6 +188,7 @@
     padding-inline: var(--neoverse-command-option-padding-inline);
     border: 0;
     border-radius: var(--neoverse-command-option-radius);
+    corner-shape: var(--neoverse-corner-shape);
     color: inherit;
     background-color: transparent;
     font: inherit;
@@ -198,6 +198,11 @@
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
     cursor: pointer;
+  }
+
+  .ui-command__option + .ui-command__group-label,
+  .ui-command__option[data-group-start] {
+    margin-block-start: var(--neoverse-space-1);
   }
 
   .ui-command__option[data-active]:not(:disabled) {

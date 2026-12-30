@@ -3,7 +3,7 @@ import { borderCssVariables } from './foundation/border.js';
 import { fontCssVariables } from './foundation/font.js';
 import { iconSizeCssVariables } from './foundation/icon-size.js';
 import { motionCssVariables } from './foundation/motion.js';
-import { radiusCssVariables } from './foundation/radius.js';
+import { cornerCssVariables, radiusCssVariables } from './foundation/radius.js';
 import { shadowCssVariables } from './foundation/shadow.js';
 import { spaceCssVariables } from './foundation/space.js';
 import { materialCssVariables } from './materials/material.js';
@@ -21,6 +21,7 @@ export const cssVariables = {
   font: fontCssVariables,
   typography: typographyCssVariables,
   radius: radiusCssVariables,
+  corner: cornerCssVariables,
   shadow: shadowCssVariables,
   border: borderCssVariables,
   focus: focusCssVariables,

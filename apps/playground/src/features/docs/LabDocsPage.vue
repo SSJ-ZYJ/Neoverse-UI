@@ -7,6 +7,7 @@ import {
   type Locale,
   localize,
 } from '../../content/playground-content';
+import { vRails } from '../../runtime/scrollbars';
 import type { LabFamilyEntry, LabSpecimen } from '../catalogue/lab-modules';
 import type { SpecimenSession } from '../specimens/lab-specimen-config';
 import LabPreviewReveal from '../stage/LabPreviewReveal.vue';
@@ -54,7 +55,7 @@ const backgroundOptions = computed(() =>
     ]"
   >
     <section
-      v-if="specimen"
+      v-if="specimen && family"
       :id="specimen.id"
       :key="specimen.id"
       tabindex="-1"
@@ -70,7 +71,7 @@ const backgroundOptions = computed(() =>
       >
         <div class="playground-docs__heading-row">
           <div class="playground-docs__heading-copy">
-            <span v-if="family" class="text-label font-label text-secondary">
+            <span class="text-label font-label text-secondary">
               {{ localize(family.label, locale) }}
             </span>
             <h2 id="stage-title" class="playground-docs__title font-heading text-primary">
@@ -85,12 +86,17 @@ const backgroundOptions = computed(() =>
               </span>
             </h2>
           </div>
-          <div v-if="props.background" class="playground-scroll-strip playground-docs__backdrop">
+          <div
+            v-if="props.background"
+            v-rails:horizontal
+            class="playground-scroll-strip playground-docs__backdrop"
+          >
             <UiSegmentedControl
               :aria-label="localize(appCopy.stageBackground.label, locale)"
               :model-value="props.background"
               :options="backgroundOptions"
               size="sm"
+              shape="rounded"
               surface="auto"
               @update:model-value="emit('background', $event)"
             />
@@ -101,7 +107,8 @@ const backgroundOptions = computed(() =>
         </p>
       </header>
       <LabPreviewReveal
-        canvas="docs"
+        :specimen="specimen"
+        :family="family"
         :locale="locale"
         :pending="previewPending"
         :failed="previewFailed ?? false"

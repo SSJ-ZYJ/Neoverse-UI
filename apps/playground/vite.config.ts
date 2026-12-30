@@ -3,9 +3,11 @@ import { fileURLToPath, URL } from 'node:url';
 import react from '@vitejs/plugin-react';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig, normalizePath, type Plugin } from 'vite';
-import { playgroundCssPath, seedPlaygroundCss } from '../../scripts/dev/playground-css';
-import { playgroundVueCompiler, playgroundVueTypeUpdates } from './dev/vue-type-updates';
-import { resolvePlaygroundDocument } from './src/app/playground-document';
+import { playgroundCssPath, seedPlaygroundCss } from '../../scripts/dev/playground-css.ts';
+import { editorRuntime } from './dev/editor-runtime.ts';
+import { usagePreviews } from './dev/usage-previews.ts';
+import { playgroundVueCompiler, playgroundVueTypeUpdates } from './dev/vue-type-updates.ts';
+import type * as PlaygroundDocument from './src/app/playground-document';
 
 const playgroundDocuments = (): Plugin => ({
   name: 'playground-documents',
@@ -26,18 +28,21 @@ const playgroundDocuments = (): Plugin => ({
         response.end(JSON.stringify({ service: 'neoverse-ui-playground', status: 'ok' }));
         return;
       }
-      const page = resolvePlaygroundDocument(url, assets);
-      if (page === undefined) {
-        next();
-        return;
-      }
-      if ('error' in page) {
-        response.statusCode = 400;
-        response.setHeader('content-type', 'text/plain; charset=utf-8');
-        response.end(page.error);
-        return;
-      }
+      if (!['/', '/playground', '/playground/', '/frame', '/react-fixture'].includes(url.pathname))
+        return next();
       try {
+        // Resolve catalogue SFC imports through Vite, not the Node config loader.
+        const { resolvePlaygroundDocument } = (await server.ssrLoadModule(
+          '/src/app/playground-document.ts',
+        )) as typeof PlaygroundDocument;
+        const page = resolvePlaygroundDocument(url, assets);
+        if (!page) return next();
+        if ('error' in page) {
+          response.statusCode = 400;
+          response.setHeader('content-type', 'text/plain; charset=utf-8');
+          response.end(page.error);
+          return;
+        }
         const html = await server.transformIndexHtml(url.pathname, page.html, request.url);
         response.setHeader('cache-control', 'no-cache');
         response.setHeader('content-type', 'text/html; charset=utf-8');
@@ -53,6 +58,8 @@ export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/assets/' : '/',
   appType: 'custom',
   plugins: [
+    usagePreviews(),
+    editorRuntime(),
     // Keep the native landmark even though Vue's HTML tag registry omits it.
     vue({
       ...(command === 'serve' && { compiler: playgroundVueCompiler }),
@@ -107,7 +114,7 @@ export default defineConfig(({ command }) => ({
           groups: [
             {
               name: 'vue-runtime',
-              test: /node_modules[\\/]@vue[\\/]/,
+              test: /node_modules[\\/]@vue[\\/](runtime-|shared|reactivity)/,
             },
             {
               name: 'react-runtime',

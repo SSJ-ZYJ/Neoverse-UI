@@ -10,6 +10,17 @@
 | Use semantic utilities in your own Tailwind CSS 4 build | Compile `@neoverse-ui/tailwind/theme.css` as shown below **instead of** loading `index.css`. |
 | Style article content only | `@neoverse-ui/tailwind/prose.css` targets `.neoverse-prose`. |
 
+## Check consumer code and CSS
+
+With `@neoverse-ui/tailwind` installed directly, run the local command from the application root. No checkout of Neoverse UI is required.
+
+```sh
+bun run neoverse-ui-boundary
+bun run neoverse-ui-boundary --source-only
+```
+
+The command scans `app` or `src` and reports the file, line and rule for each violation. The full check also verifies that the positive Disclosure feature query survives the application's production Nuxt PostCSS plugins. Without Nuxt, install PostCSS and Autoprefixer. Use `--source` to select another directory or `--css` to check a built stylesheet instead of the package's `index.css`.
+
 ## Tailwind CSS 4
 
 If your application already builds Tailwind CSS 4, add the theme package as a direct dependency alongside your framework adapter:
@@ -53,9 +64,11 @@ Set `data-neoverse-glass-edge-pass="css"` on a scrolling container to keep its n
 
 ## Scrollbars
 
-Apply `.scrollbar-immersive` to `<html>` or a scroll container. Tracks leave room for rounded corners. For a larger radius, set `--neoverse-scrollbar-immersive-track-margin: var(--neoverse-radius-card)` on the scroll container.
+Use `UiScrollbar` for overlay rails. Omit `target` for the document or pass a scrollable element for a local rail. Without an overlay, the browser draws its native scrollbar.
 
-Keep `scrollbar-width` and `scrollbar-color` fallbacks inside `@supports not selector(::-webkit-scrollbar)` so Chromium retains the custom rail.
+Sidebars, menus, command results, select and combobox options, and year grids reserve space on the right only while they overflow vertically. The space remains when the thumb fades so rows do not move.
+
+To keep a custom list’s row width stable even when filtering removes overflow, put `ui-scrollbar-gutter` on the scrolling element, not the rail. Leave it off ordinary reading surfaces.
 
 ## Prose and headings
 

@@ -1,4 +1,5 @@
 import {
+  bindElementScrollbars,
   type CalendarChoice,
   type CalendarPickerPart,
   focusCalendarChoice,
@@ -26,6 +27,9 @@ export function DatePickerChoices({
   const active = options.some((option) => !option.disabled && option.value === value)
     ? value
     : options.find((option) => !option.disabled)?.value;
+  useLayoutEffect(() => {
+    if (list.current) return bindElementScrollbars(list.current, 'vertical');
+  }, []);
   useLayoutEffect(() => focusCalendarChoice(list.current), []);
 
   return (

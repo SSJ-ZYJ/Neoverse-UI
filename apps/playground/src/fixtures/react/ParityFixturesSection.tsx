@@ -23,6 +23,7 @@ import {
   useDockSelection,
 } from '@neoverse-ui/react';
 import { Fragment, useState } from 'react';
+import { scrollbarItems, scrollbarViewportAttrs } from '../../catalogue/display/scrollbar-items';
 import { appCopy, type Locale, localize } from '../../content/playground-content';
 import {
   followPreviewLink,
@@ -37,6 +38,34 @@ import {
   type TerminalHistoryLine,
   terminalSegmentsFor,
 } from './fixture-copy';
+
+function ContainerScrollbar({ locale }: { locale: Locale }) {
+  const [viewport, setViewport] = useState<HTMLElement | null>(null);
+  return (
+    <div className="relative min-w-0">
+      <section
+        ref={setViewport}
+        className="max-h-72 overflow-auto rounded-control p-2"
+        {...scrollbarViewportAttrs(locale)}
+      >
+        <ol className="grid min-w-[max(36rem,125%)] divide-y divide-subtle">
+          {scrollbarItems.map((item) => (
+            <li key={item.number} className="flex items-center gap-3 px-3 py-4">
+              <span className="text-code text-accent-primary">{item.number}</span>
+              <span className="text-label font-label text-primary">
+                {localize(item.label, locale)}
+              </span>
+              <span className="ms-auto text-caption text-secondary">
+                {localize(item.detail, locale)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <UiScrollbar target={viewport} orientation="both" />
+    </div>
+  );
+}
 
 export default function ParityFixturesSection({
   locale,
@@ -74,7 +103,7 @@ export default function ParityFixturesSection({
   ]);
   const [follow, setFollow] = useState(true);
   const [scrollbar, setScrollbar] = useState(true);
-  const [hideNative, setHideNative] = useState(false);
+  const [hideNative, setHideNative] = useState(!contractMode);
   const [password, setPassword] = useState(false);
   const [mounted, setMounted] = useState(true);
   const text = (en: string, zh: string) => (locale === 'zh' ? zh : en);
@@ -357,6 +386,7 @@ export default function ParityFixturesSection({
             followTail={follow}
             style={{ height: 240 }}
           >
+            <UiTerminalLine preformatted tone="muted" text="Neoverse shell · interactive preview" />
             <UiTerminalLine data-react-adapter="UiTerminalLine" tone="success" text={copy.ready} />
             {lines.map((line, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: This transcript only appends lines or clears the whole list.
@@ -409,7 +439,8 @@ export default function ParityFixturesSection({
           </UiTerminalTranscript>
         </UiTerminalSurface>
       ) : null}
-      {contractMode && scrollbar ? (
+      {contractMode && <ContainerScrollbar locale={locale} />}
+      {scrollbar ? (
         <UiScrollbar
           data-react-adapter="UiScrollbar"
           hideNative={hideNative}

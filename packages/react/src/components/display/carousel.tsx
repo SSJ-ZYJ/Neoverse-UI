@@ -3,6 +3,7 @@
 import { markPointerModality } from '@neoverse-ui/overlay-runtime';
 import {
   type CarouselOrientation,
+  type ControlRadius,
   clampCarouselIndex,
   getSurfaceClass,
   normalizeSlidesPerView,
@@ -42,6 +43,7 @@ export interface CarouselSlideRenderState {
 
 export interface UiCarouselProps
   extends Omit<ComponentPropsWithRef<'section'>, 'children' | 'defaultValue'> {
+  radius?: ControlRadius;
   items: readonly CarouselItem[];
   value?: number | undefined;
   defaultValue?: number;
@@ -89,6 +91,7 @@ function clearPointerFocus(event: FocusEvent<HTMLElement>): void {
 }
 
 export function UiCarousel({
+  radius,
   items,
   value,
   defaultValue = 0,
@@ -262,7 +265,10 @@ export function UiCarousel({
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
     >
-      <div className={mergeClassNames('ui-carousel__frame', frameSurfaceClass)}>
+      <div
+        className={mergeClassNames('ui-carousel__frame', frameSurfaceClass)}
+        data-ui-radius={radius}
+      >
         <div
           ref={viewportRef}
           className="ui-carousel__viewport"

@@ -3,9 +3,11 @@ import {
   UiButton,
   UiCard,
   UiCheckbox,
+  UiDisclosure,
   UiInput,
   UiPopover,
   UiRadioGroup,
+  UiSegmentedControl,
   UiSwitch,
 } from '@neoverse-ui/react';
 import { useCallback, useState } from 'react';
@@ -172,6 +174,24 @@ export default function ContractOnlySection({
         </UiAction>
       </div>
       <UiInput readOnly value="readonly@neoverse.dev" aria-label="Readonly material specimen" />
+      <UiCard radius="none" data-contract-corners="" className="grid justify-items-start gap-3">
+        <UiButton>Default corners</UiButton>
+        <UiAction asChild radius="pill">
+          <a href="#react-runtime-fixture">Pill action</a>
+        </UiAction>
+        <UiInput radius="pill" aria-label="Rounded input" />
+        <UiDisclosure radius="sm" summary="Review changes">
+          Pending changes
+        </UiDisclosure>
+        <UiSegmentedControl
+          ariaLabel="View"
+          radius="none"
+          options={[
+            { value: 'list', label: 'List' },
+            { value: 'grid', label: 'Grid' },
+          ]}
+        />
+      </UiCard>
     </>
   );
 }

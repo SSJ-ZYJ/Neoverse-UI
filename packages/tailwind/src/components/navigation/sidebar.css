@@ -15,17 +15,23 @@
     block-size: 100%;
     gap: var(--neoverse-sidebar-gap);
     padding-block: var(--neoverse-sidebar-padding-block);
-    padding-inline: var(--neoverse-sidebar-padding-inline);
+    padding-left: var(--neoverse-sidebar-padding-inline);
     overflow: hidden;
     border-inline-end: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
       var(--neoverse-sidebar-border-color);
     border-radius: var(--neoverse-sidebar-radius);
+    corner-shape: var(--neoverse-corner-shape);
     background: var(--neoverse-sidebar-background);
     transition: inline-size var(--nv-sidebar-motion);
   }
 
   .ui-sidebar[data-collapsed] {
     inline-size: var(--neoverse-sidebar-collapsed-inline-size);
+  }
+
+  .ui-sidebar__header,
+  .ui-sidebar__footer {
+    margin-right: var(--neoverse-sidebar-padding-inline);
   }
 
   /* The toggle spans both rows. Growing the second track moves it below
@@ -71,7 +77,16 @@
     gap: var(--neoverse-sidebar-gap);
     grid-template-columns: minmax(0, 1fr);
     min-block-size: 0;
-    overflow: auto;
+    padding-right: var(--neoverse-sidebar-padding-inline);
+    overflow-x: clip;
+    overflow-y: auto;
+  }
+
+  /* Keep square compact links centered. The collapsed rail fits in the
+     existing side padding instead of reducing the icon track. */
+  .ui-sidebar[data-collapsed] > .ui-scrollbar-origin {
+    --neoverse-scrollbar-overlay-inset-inline: 0;
+    --neoverse-scrollbar-immersive-size: var(--neoverse-sidebar-padding-inline);
   }
 
   .ui-sidebar__nav .ui-navigation-item:not(.ui-navigation-item--compact) {
@@ -130,10 +145,16 @@
     padding: 0;
     border: 0;
     border-radius: var(--neoverse-sidebar-toggle-radius);
+    corner-shape: var(--neoverse-corner-shape);
     color: var(--neoverse-color-text-secondary);
     --neoverse-quiet-control-hover: var(--neoverse-sidebar-toggle-hover-background);
     background-color: var(--neoverse-quiet-control-feedback);
     cursor: pointer;
+  }
+
+  .ui-sidebar__toggle:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
 
   .ui-sidebar[data-collapsed] .ui-sidebar__toggle {
@@ -141,11 +162,6 @@
       (var(--nv-sidebar-rail-inner) - var(--neoverse-sidebar-toggle-size)) /
       2
     );
-  }
-
-  .ui-sidebar__toggle:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
-    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
 
   .ui-sidebar__toggle-glyph {

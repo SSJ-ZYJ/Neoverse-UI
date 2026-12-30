@@ -8,7 +8,7 @@ import {
 } from './selection-paint.js';
 import { setSelectionRebound, stopSelectionStretch } from './selection-rebound.js';
 
-/** Configure the shared marker and its optional Dock selection plate */
+/** Configure the shared marker and optional Dock interactions */
 export interface ControlSurfaceIndicatorOptions extends DragFocusOptions {
   readonly selection?: boolean;
   readonly onReady: (ready: boolean) => void;
@@ -38,7 +38,7 @@ function trackScale(view: Window, track: HTMLElement): number {
   return scale;
 }
 
-/** Keep the navigation marker and Dock selection in one transform, including during a drag */
+/** Keep the navigation marker and selection background in one transform */
 export function attachControlSurfaceIndicator(
   track: HTMLElement,
   indicator: HTMLElement,
@@ -56,7 +56,11 @@ export function attachControlSurfaceIndicator(
   let dragging = false;
   let releaseVelocity = 0;
   const style = indicator.style;
-  const background = selection ? indicator.querySelector<HTMLElement>('.ui-dock__selection') : null;
+  // Both surfaces can carry a plate. Only Dock opts into drag and width tracking.
+  const background = indicator.querySelector<HTMLElement>(
+    selection ? '.ui-dock__selection' : '.ui-navigation-selection',
+  );
+  const centered = selection || background !== null;
   const material = background && trackSelectionMaterial(track, background);
 
   const place = (rect: IndicatorRect) => {
@@ -114,7 +118,7 @@ export function attachControlSurfaceIndicator(
       background && (wasDragging || target?.marker !== marker)
         ? background.getBoundingClientRect().width
         : 0;
-    if (selection) {
+    if (centered) {
       const plate = item.getBoundingClientRect();
       material?.select(item);
       style.setProperty('--neoverse-selection-offset', `${(plate.left - rect.left) / scale}px`);
@@ -126,8 +130,8 @@ export function attachControlSurfaceIndicator(
     const previous = target;
     target = {
       marker,
-      left: (rect.left - group.left + (selection ? rect.width / 2 : 0)) / scale,
-      top: (rect.top - group.top + (selection ? rect.height / 2 : 0)) / scale,
+      left: (rect.left - group.left + (centered ? rect.width / 2 : 0)) / scale,
+      top: (rect.top - group.top + (centered ? rect.height / 2 : 0)) / scale,
       width: rect.width / scale,
       height: rect.height / scale,
     };
@@ -160,6 +164,7 @@ export function attachControlSurfaceIndicator(
     if (fromResize && !selection && !wasDragging) {
       // A resizing row already drives the marker on the spatial curve.
       // Only interrupt a transform once, not on each ResizeObserver update.
+      if (background) stopSelectionStretch(background);
       if (style.transform) commit(target);
       else place(target);
       return;

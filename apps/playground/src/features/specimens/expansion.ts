@@ -23,6 +23,7 @@ import { localize, localized } from '../../content/playground-content';
 import { defineSpecimen } from './lab-specimen-config';
 import {
   disabled,
+  radius,
   sizeLabel,
   sizeOptions,
   statusVariantOptions,
@@ -87,7 +88,7 @@ export const slider = defineSpecimen<
 
 /** The editable NumberInput specimen */
 export const numberInput = defineSpecimen<
-  Pick<NumberInputProps, 'disabled' | 'readonly' | 'validation' | 'precision'>,
+  Pick<NumberInputProps, 'disabled' | 'readonly' | 'validation' | 'precision' | 'radius'>,
   { value: number | null; draft: string }
 >()({
   initialProps: { disabled: false, readonly: false, precision: 0 },
@@ -107,6 +108,7 @@ export const numberInput = defineSpecimen<
         min: 0,
         max: 3,
       },
+      radius,
     },
   },
   render: ({ props, state, setState, locale }) =>
@@ -296,7 +298,7 @@ export const spinner = defineSpecimen<
 
 /** The editable Tag specimen */
 export const tag = defineSpecimen<
-  Pick<TagProps, 'variant' | 'size' | 'interactive' | 'removable' | 'disabled'>,
+  Pick<TagProps, 'variant' | 'size' | 'interactive' | 'removable' | 'disabled' | 'radius'>,
   { selected: boolean; removed: boolean }
 >()({
   initialProps: {
@@ -321,6 +323,7 @@ export const tag = defineSpecimen<
         ] as const,
       },
       size: { kind: 'select', label: sizeLabel, options: sizeOptions },
+      radius,
       interactive: { kind: 'boolean', label: localized('Selectable', '可选中') },
       removable: { kind: 'boolean', label: localized('Removable', '可移除') },
       disabled,
@@ -367,7 +370,7 @@ export const tag = defineSpecimen<
 
 /** The editable InputGroup specimen */
 export const inputGroup = defineSpecimen<
-  Pick<InputGroupProps, 'disabled' | 'validation'>,
+  Pick<InputGroupProps, 'disabled' | 'validation' | 'radius'>,
   { value: string }
 >()({
   initialProps: { disabled: false },
@@ -375,6 +378,7 @@ export const inputGroup = defineSpecimen<
   controls: {
     props: {
       disabled,
+      radius,
       validation: {
         kind: 'select',
         label: localized('Validation', '校验'),
@@ -405,7 +409,10 @@ export const inputGroup = defineSpecimen<
 
 /** The editable OTPInput specimen */
 export const otpInput = defineSpecimen<
-  Pick<OTPInputProps, 'length' | 'mode' | 'groupSize' | 'separator' | 'disabled' | 'readonly'>,
+  Pick<
+    OTPInputProps,
+    'length' | 'mode' | 'groupSize' | 'separator' | 'disabled' | 'readonly' | 'radius'
+  >,
   { value: string }
 >()({
   initialProps: {
@@ -435,6 +442,7 @@ export const otpInput = defineSpecimen<
         max: 6,
       },
       separator: { kind: 'text', label: localized('Separator', '分隔符') },
+      radius,
       disabled,
       readonly,
     },

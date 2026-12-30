@@ -13,6 +13,7 @@ import { localize, localized, moduleCopy } from '../../content/playground-conten
 import type { LabModuleProps } from '../../features/catalogue/types';
 import type { MotionPageSpecimenProps } from '../../features/specimens/motion';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
+import { vRails } from '../../runtime/scrollbars';
 import MotionPagePresets from './MotionPagePresets.vue';
 import MotionSharedElementExample from './MotionSharedElementExample.vue';
 import { motionPageCopy } from './motion-page-copy';
@@ -136,7 +137,7 @@ async function replayDissolve(): Promise<void> {
   <component :is="props.frame ?? MotionPreviewFrame">
     <div class="grid min-w-0 grid-cols-1 gap-5">
       <div v-if="props.inlineControls && !frameView" class="min-w-0 px-3">
-        <div class="playground-scroll-strip">
+        <div v-rails:horizontal class="playground-scroll-strip">
           <UiSegmentedControl
             data-motion-page-category
             size="sm"
@@ -188,7 +189,11 @@ async function replayDissolve(): Promise<void> {
           </div>
 
           <div class="flex min-w-0 flex-wrap items-center gap-3">
-            <div v-if="props.inlineControls" class="playground-scroll-strip min-w-0">
+            <div
+              v-if="props.inlineControls"
+              v-rails:horizontal
+              class="playground-scroll-strip min-w-0"
+            >
               <UiSegmentedControl
                 :aria-label="localize(pageCopy.pipeline, props.locale)"
                 :options="pipelineOptions"

@@ -4,6 +4,7 @@ import type { ContractStateId } from '../../catalogue/compositions/contract-lab'
 import MaterialLegend from '../../catalogue/materials/MaterialLegend.vue';
 import type { Locale, LocalizedText } from '../../content/playground-content';
 import { localize } from '../../content/playground-content';
+import { vRails } from '../../runtime/scrollbars';
 import LabSpecimenHeader from './LabSpecimenHeader.vue';
 
 interface StateRowProps {
@@ -33,7 +34,7 @@ const props = defineProps<StateRowProps>();
       :title="localize(props.label, props.locale)"
       :description="props.hint && localize(props.hint, props.locale)"
     />
-    <div class="playground-specimen-preview scrollbar-immersive" data-specimen-preview>
+    <div v-rails:horizontal class="playground-specimen-preview" data-specimen-preview>
       <div class="playground-specimen-preview__content flex flex-wrap items-center gap-3">
         <slot />
       </div>

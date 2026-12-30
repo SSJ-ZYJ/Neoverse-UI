@@ -4,7 +4,11 @@
     max-width: 100%;
     align-items: stretch;
     min-width: 0;
-    border-radius: var(--neoverse-control-surface-corner-radius);
+    --ui-control-surface-radius: var(--neoverse-control-surface-corner-radius);
+    --ui-control-surface-inner-radius: var(--neoverse-control-surface-inner-radius);
+    --ui-control-surface-shape: var(--neoverse-corner-shape);
+    border-radius: var(--ui-control-surface-radius);
+    corner-shape: var(--ui-control-surface-shape);
     gap: var(--neoverse-control-surface-gap);
     padding-block: var(--neoverse-control-surface-padding-block);
     padding-inline: var(--neoverse-control-surface-padding-inline);
@@ -32,11 +36,29 @@
     --neoverse-control-surface-boundary-width: var(--neoverse-border-width-none);
   }
 
-  /* Grouped controls use the same inner corner contract as segmented
-     options. The surrounding ControlSurface uses the segmented shell radius,
-     so both layers stay visually consistent instead of becoming boxier. */
-  .ui-control-surface__group :is(.ui-button, .ui-action, .ui-navigation-item) {
-    border-radius: var(--neoverse-control-surface-inner-radius);
+  .ui-control-surface[data-ui-radius] {
+    --ui-control-surface-radius: var(--ui-radius);
+    --ui-control-surface-shape: var(--ui-radius-shape);
+  }
+
+  /* Dock measures its inset from the navigation plate, not the group box. */
+  .ui-control-surface[data-ui-radius]:not(.ui-dock, [data-ui-radius='pill']) {
+    --ui-control-surface-inner-radius: max(
+      var(--neoverse-radius-none),
+      var(--ui-control-surface-radius) -
+      var(--neoverse-control-surface-boundary-width) -
+      var(--neoverse-control-surface-padding)
+    );
+  }
+
+  .ui-control-surface[data-ui-radius='pill'] {
+    --ui-control-surface-inner-radius: var(--ui-control-surface-radius);
+  }
+
+  .ui-control-surface__group
+    :is(.ui-button, .ui-action, .ui-navigation-item):where(:not([data-ui-radius])) {
+    border-radius: var(--ui-control-surface-inner-radius);
+    corner-shape: var(--ui-control-surface-shape);
   }
 
   .ui-control-surface--scale-md {
@@ -98,10 +120,20 @@
     height: var(--neoverse-control-surface-group-height);
   }
 
-  .ui-control-surface--shared-indicator[data-neoverse-navigation-indicator-ready='true']
-    .ui-navigation-item__indicator {
-    visibility: hidden;
-    transition: none;
+  @media (forced-colors: none) {
+    .ui-control-surface--shared-indicator[data-neoverse-navigation-indicator-ready='true']
+      > .ui-control-surface__group--primary
+      .ui-navigation-item__indicator {
+      visibility: hidden;
+      transition: none;
+    }
+  }
+
+  /* Opaque system button faces cover the shared marker. Paint inside the item instead. */
+  @media (forced-colors: active) {
+    .ui-control-surface__indicator--selection {
+      display: none;
+    }
   }
 
   /* The adapters set the destination length once and translate the shared
@@ -114,6 +146,49 @@
     pointer-events: none;
     transform-origin: top left;
     will-change: transform;
+  }
+
+  .ui-control-surface__group--primary:has(> .ui-control-surface__indicator--selection)
+    .ui-navigation-item {
+    z-index: 1;
+  }
+
+  /* Anchor both paints at the marker center so changing width cannot shift the flight. */
+  .ui-control-surface__indicator--selection {
+    --neoverse-control-surface-indicator-duration: var(--neoverse-motion-selection-duration);
+    z-index: 0;
+    translate: -50% -50%;
+    background: none;
+  }
+
+  /* The item paints its own selection until the shared marker takes over. */
+  .ui-control-surface__indicator--selection[data-ready='false'] {
+    opacity: 0;
+  }
+
+  .ui-control-surface__indicator-line {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: var(--neoverse-navigation-item-indicator-color);
+  }
+
+  .ui-control-surface__indicator--selection > .ui-navigation-selection {
+    --neoverse-navigation-selection-radius: var(--ui-control-surface-inner-radius);
+    corner-shape: var(--ui-control-surface-shape);
+    inset: var(--neoverse-selection-block-offset) auto auto var(--neoverse-selection-offset);
+    opacity: 1;
+    translate: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-control-surface__indicator--selection[data-ready='true'] > .ui-navigation-selection {
+      transition:
+        var(--selection-scale-transition),
+        background-color var(--neoverse-motion-feedback-duration)
+        var(--neoverse-motion-feedback-easing);
+    }
   }
 
   .ui-control-surface__indicator[data-ready='true'] {
@@ -154,6 +229,7 @@
   .ui-dock > .ui-control-surface__group--trailing {
     border: 0;
     border-radius: var(--neoverse-control-surface-trailing-radius);
+    corner-shape: var(--ui-control-surface-shape);
     padding-block: var(--neoverse-control-surface-trailing-padding);
     padding-inline: var(--neoverse-control-surface-trailing-padding-inline);
     background: var(--neoverse-control-surface-trailing-background);
@@ -173,8 +249,7 @@
   /* A trailing tray that carries a segmented control adopts that control's
      shape: pill with pill options, rounded with rounded options. A rounded
      tray must never wrap a pill segmented control. */
-  .ui-control-surface__group--trailing:has(.ui-segmented-control),
-  .ui-dock > .ui-control-surface__group--trailing:has(.ui-segmented-control) {
+  .ui-control-surface__group--trailing:has(.ui-segmented-control) {
     --neoverse-control-segmented-option-height-sm: var(--neoverse-control-surface-segmented-height);
     --neoverse-control-segmented-option-min-width: var(
       --neoverse-control-segmented-embedded-option-min-width
@@ -186,6 +261,7 @@
       --neoverse-control-segmented-embedded-option-font-size-sm
     );
     border-radius: var(--neoverse-control-segmented-corner-radius);
+    corner-shape: var(--neoverse-corner-capsule);
     padding-block: var(--neoverse-control-surface-trailing-padding);
     padding-inline: var(--neoverse-control-segmented-inset);
     background: var(--neoverse-control-surface-trailing-background);
@@ -193,9 +269,20 @@
     transition: var(--neoverse-motion-shape-transition);
   }
 
-  .ui-control-surface__group--trailing:has(.ui-segmented-control--rounded),
-  .ui-dock > .ui-control-surface__group--trailing:has(.ui-segmented-control--rounded) {
+  .ui-control-surface__group--trailing:has(.ui-segmented-control--rounded) {
     border-radius: var(--neoverse-control-segmented-rounded-corner-radius);
+    corner-shape: var(--neoverse-corner-shape);
+  }
+
+  .ui-control-surface__group--trailing:has(> .ui-segmented-control[data-ui-radius]) {
+    border-radius: var(--ui-radius);
+    corner-shape: var(--ui-radius-shape);
+  }
+
+  /* A bare segmented control borrows its well's side clearance from the tray. */
+  .ui-control-surface__group--trailing
+    > .ui-segmented-control[data-surface='none'][data-ui-radius] {
+    --neoverse-control-segmented-internal-inset: var(--neoverse-control-segmented-inset);
   }
 
   .ui-control-surface--scale-lg .ui-control-surface__group--trailing:has(.ui-segmented-control) {

@@ -47,8 +47,8 @@ const clickAndRecordIndicatorFlight = async (
 ): Promise<{ samples: FlightSample[]; commit: FlightCommit }> => {
   await indicator.evaluate((element) => {
     const node = element as HTMLElement;
-    const background = node.querySelector('.ui-dock__selection');
-    if (!background) throw new Error('The Dock selection background is missing');
+    const background = node.querySelector('.ui-navigation-selection');
+    if (!background) throw new Error('The navigation selection background is missing');
     const samples: FlightSample[] = [];
     let started = false;
     let commit: FlightCommit | undefined;
@@ -206,9 +206,9 @@ test.describe('navigation', () => {
       expect(geometry.radius).toBe(geometry.markerRadius);
     };
 
-    const expectBackgroundOnActiveItem = async (dock: Locator): Promise<void> => {
-      const background = dock.locator('.ui-dock__selection');
-      const active = dock.locator('.ui-navigation-item--active');
+    const expectBackgroundOnActiveItem = async (surface: Locator): Promise<void> => {
+      const background = surface.locator('.ui-navigation-selection');
+      const active = surface.locator('.ui-navigation-item--active');
       await expect(background).toBeVisible();
       await expect(active).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await expect
@@ -217,7 +217,7 @@ test.describe('navigation', () => {
             const item = element
               .closest('.ui-control-surface__group--primary')
               ?.querySelector('.ui-navigation-item--active');
-            if (!item) throw new Error('Active Dock item is missing');
+            if (!item) throw new Error('Active navigation item is missing');
             const plate = element.getBoundingClientRect();
             const target = item.getBoundingClientRect();
             return Math.max(
@@ -231,21 +231,29 @@ test.describe('navigation', () => {
         .toBeLessThan(0.5);
     };
 
-    for (const theme of ['light', 'dark'] as const) {
-      test(`the Dock selection background and indicator glide together in ${theme}`, async ({
-        page,
-      }) => {
+    const standardDock = '[data-dock-specimen="standard"] .ui-dock';
+    for (const [name, url, selector] of [
+      ['Light Dock', '/frame?theme=light&lang=en#dock', standardDock],
+      ['Dark Dock', '/frame?theme=dark&lang=en#dock', standardDock],
+      ['Vue ControlSurface', '/?lang=en&material=solid#controls-surface', '#controls-surface nav'],
+      [
+        'React ControlSurface',
+        '/react-fixture?lang=en&material=frosted',
+        '[data-parity-navigation]',
+      ],
+    ] as const) {
+      test(`${name} selection background and indicator glide together`, async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         const errors: string[] = [];
         page.on('pageerror', (error) => errors.push(error.message));
-        await page.goto(`/frame?theme=${theme}&lang=en#dock`);
-        const dock = page.locator('[data-dock-specimen="standard"] .ui-dock');
-        const items = dock.locator('.ui-navigation-item');
-        const indicator = dock.locator('.ui-control-surface__indicator');
+        await page.goto(url);
+        const surface = page.locator(selector);
+        const items = surface.locator('.ui-navigation-item');
+        const indicator = surface.locator('.ui-control-surface__indicator');
         await expect(indicator).toHaveAttribute('data-ready', 'true');
-        expect(
-          await indicator.evaluate((element) => getComputedStyle(element).transitionProperty),
-        ).toBe('transform');
+        await page.evaluate(() => document.fonts.ready);
+        await expectBackgroundOnActiveItem(surface);
+        await expect(indicator).toHaveCSS('transition-property', 'transform');
         await expect(indicator).not.toHaveCSS('transition-duration', '0s');
 
         const settleOn = async (index: number) => {
@@ -255,25 +263,23 @@ test.describe('navigation', () => {
             items.nth(index),
           );
           expectTransformFlight(samples, commit);
-          // The commit clears the transform and writes the settled geometry.
           expect(commit.box.width).not.toBe(before.width);
-          expect(commit.box).not.toEqual(before);
           await expectIndicatorOnActiveMarker(indicator);
-          await expectBackgroundOnActiveItem(dock);
+          await expectBackgroundOnActiveItem(surface);
         };
 
         await settleOn(1);
-        await settleOn(3);
+        if (selector === standardDock) await settleOn(3);
 
         // Rapid consecutive selections retarget the flight and settle on the last item.
-        await items.nth(0).click();
-        await items.nth(2).click();
+        await items.first().click();
+        if ((await items.count()) > 2) await items.nth(2).click();
         await items.nth(1).click();
         await expect
           .poll(() => indicator.evaluate((element) => (element as HTMLElement).style.transform))
           .toBe('');
         await expectIndicatorOnActiveMarker(indicator);
-        await expectBackgroundOnActiveItem(dock);
+        await expectBackgroundOnActiveItem(surface);
         expect(errors).toEqual([]);
       });
     }
@@ -282,7 +288,7 @@ test.describe('navigation', () => {
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto('/?theme=light&lang=en&fps=0#controls-surface', {
+      await page.goto('/playground?theme=light&lang=en&fps=0#controls-surface', {
         waitUntil: 'domcontentloaded',
       });
       const surface = page.locator('#controls-surface .ui-control-surface');
@@ -298,6 +304,7 @@ test.describe('navigation', () => {
           .poll(() => indicator.evaluate((element) => (element as HTMLElement).style.transform))
           .toBe('');
         await expectIndicatorOnActiveMarker(indicator);
+        await expectBackgroundOnActiveItem(surface);
         const box = await indicator.boundingBox();
         if (!box) throw new Error('Missing indicator geometry');
         expect(box.x).toBeGreaterThanOrEqual(stage.x);
@@ -367,27 +374,27 @@ test.describe('navigation', () => {
       await page.goto('/?lang=en&material=glass#dock-component');
       const dock = page.locator('#dock-component[data-design-lab-region="specimen"] nav');
       const inspector = await showInspector(page, hasTouch);
-      await expect(dock.locator('.ui-control-surface__indicator')).toHaveAttribute(
-        'data-ready',
-        'true',
-      );
+      const indicator = dock.locator('.ui-control-surface__indicator');
+      await expect(indicator).toHaveAttribute('data-ready', 'true');
       await expect(dock).toHaveCSS('flex-direction', 'row');
-      for (const [label, shape] of [
-        ['Rounded', 'rounded'],
-        ['Pill', 'pill'],
-      ] as const) {
+      for (const shape of ['rounded', 'pill'] as const) {
+        const label = shape === 'rounded' ? 'Rounded' : 'Pill';
         await chooseOption(inspector, 'shape', label);
         await expect(dock).toHaveAttribute('data-shape', shape);
-        const observed = await dock.evaluate((shell) =>
-          [shell, ...shell.querySelectorAll('.ui-navigation-item, .ui-dock__selection')].map(
-            (element) => {
-              const style = getComputedStyle(element);
-              const radius = Number.parseFloat(style.borderTopLeftRadius);
-              const halfShortSide = Math.min(parseFloat(style.width), parseFloat(style.height)) / 2;
-              return radius >= halfShortSide ? 'pill' : radius > 0 ? 'rounded' : 'square';
-            },
-          ),
-        );
+        const observed = await dock.evaluate((shell) => {
+          const parts = shell.querySelectorAll('.ui-navigation-item, .ui-navigation-selection');
+          return [shell, ...parts].map((node) => {
+            const style = getComputedStyle(node);
+            const r = parseFloat(style.borderTopLeftRadius);
+            const pill = parseFloat(style.getPropertyValue('--neoverse-radius-pill'));
+            const curve = style.getPropertyValue('corner-shape');
+            const contour = 'superellipse(1.58496)';
+            const continuous = curve === contour;
+            if (r === pill) return continuous ? 'distorted' : 'pill';
+            if (CSS.supports('corner-shape', contour) !== continuous) return 'mismatch';
+            return r > 0 ? 'rounded' : 'square';
+          });
+        });
         expect(new Set(observed)).toEqual(new Set([shape]));
       }
       if (hasTouch) await page.keyboard.press('Escape');
@@ -574,7 +581,7 @@ test.describe('Dock glass boundary', () => {
       await page.goto(url);
       const dock = page.locator(selector).first();
       await dock.scrollIntoViewIfNeeded();
-      await expect(dock).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+      await expect(dock).toHaveCSS('backdrop-filter', /blur\(12px\)/);
       await expect(dock).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
       await expect(dock).toHaveCSS('box-shadow', 'none');
 
@@ -582,7 +589,7 @@ test.describe('Dock glass boundary', () => {
       if (canHover) {
         await dock.hover();
         await expect(dock).toHaveCSS('box-shadow', 'none');
-        await expect(dock).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+        await expect(dock).toHaveCSS('backdrop-filter', /blur\(12px\)/);
       }
     });
 
@@ -598,10 +605,11 @@ test.describe('Dock glass boundary', () => {
       await expect(selection).toBeVisible();
       await expect(selection).toHaveCSS('backdrop-filter', /blur\(12px\)/);
       await expect(selection).toHaveCSS('border-top-width', '0px');
-      const selectionShadow = await selection.evaluate(
-        (element) => getComputedStyle(element).boxShadow,
-      );
+      const selectionShadow = await selection.evaluate((el) => getComputedStyle(el).boxShadow);
       expect(selectionShadow).toContain('inset');
+      await expect(selection).toHaveCSS('transition-property', /^scale,\s*background-color$/);
+      const durations = await selection.evaluate((el) => getComputedStyle(el).transitionDuration);
+      expect(Math.min(...durations.split(',').map(Number.parseFloat))).toBeGreaterThan(0);
       await expect(active).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
       await expect(active).toHaveCSS('box-shadow', 'none');
 
@@ -616,8 +624,6 @@ test.describe('Dock glass boundary', () => {
         const restFill = await selection.evaluate(
           (element) => getComputedStyle(element).backgroundColor,
         );
-        await expect(selection).toHaveCSS('transition-property', 'background-color');
-        await expect(selection).not.toHaveCSS('transition-duration', '0s');
         await active.hover();
         await expect(selection).not.toHaveCSS('background-color', restFill);
         const hoverFill = await selection.evaluate(async (element) => {

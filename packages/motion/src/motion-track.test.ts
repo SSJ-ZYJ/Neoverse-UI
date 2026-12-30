@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, mock } from 'bun:test';
+import { afterEach, describe, expect, it } from 'bun:test';
 import {
   animateMotionTrack,
   cssTimeToMilliseconds,
@@ -8,26 +8,18 @@ import {
   sampleCubicBezier,
   selectionReboundEasing,
 } from './index.js';
+import { closeMotionDom, motionBox, motionDom } from './motion.test-support.js';
 
-type FakeGlobal = Record<string, unknown>;
+afterEach(closeMotionDom);
 
-const originalGetComputedStyle = (globalThis as FakeGlobal).getComputedStyle;
-const originalDocument = (globalThis as FakeGlobal).document;
-
-afterEach(() => {
-  (globalThis as FakeGlobal).getComputedStyle = originalGetComputedStyle;
-  (globalThis as FakeGlobal).document = originalDocument;
-});
-
-function installComputedStyles(tokens: Record<string, string>, fontSize = '16px'): HTMLElement {
-  const host = { style: { transform: '' } } as unknown as HTMLElement;
-  (globalThis as FakeGlobal).document = { documentElement: host };
-  (globalThis as FakeGlobal).getComputedStyle = () =>
-    ({
-      fontSize,
-      getPropertyValue: (name: string) => tokens[name] ?? '',
-    }) as unknown as CSSStyleDeclaration;
-  return host;
+function installComputedStyles(tokens: Record<string, string>, fontSize = '16px') {
+  const { document, replace } = motionDom();
+  // Preserve raw var() references to exercise the resolver, not happy-dom's CSS parser.
+  replace(globalThis, 'getComputedStyle', () => ({
+    fontSize,
+    getPropertyValue: (name: string) => tokens[name] ?? '',
+  }));
+  return document.documentElement;
 }
 
 describe('CSS durations', () => {
@@ -138,39 +130,10 @@ describe('motion-track helpers', () => {
   });
 
   it('animates across measured track capacity and cancels prior runs on replay', async () => {
-    installComputedStyles({});
-    const track = {
-      clientWidth: 224,
-      getBoundingClientRect: () => ({ width: 224 }),
-    } as unknown as HTMLElement;
-
-    let resolveFirst: (() => void) | undefined;
-    const cancelFirst = mock(() => undefined);
-    const animateCalls: Array<{ keyframes: Keyframe[]; options: KeyframeAnimationOptions }> = [];
-
-    const puck = {
-      parentElement: track,
-      offsetWidth: 24,
-      style: { transform: '' },
-      getBoundingClientRect: () => ({ width: 24 }),
-      animate(keyframes: Keyframe[], options: KeyframeAnimationOptions) {
-        animateCalls.push({ keyframes, options });
-        const finished = new Promise<void>((resolve) => {
-          if (animateCalls.length === 1) {
-            resolveFirst = resolve;
-          } else {
-            resolve();
-          }
-        });
-        return {
-          currentTime: 0,
-          playState: 'running',
-          finished,
-          cancel: animateCalls.length === 1 ? cancelFirst : () => undefined,
-        } as unknown as Animation;
-      },
-    } as unknown as HTMLElement;
-
+    const { document } = motionDom();
+    const track = motionBox(document.body, 224);
+    Object.defineProperty(track, 'clientWidth', { value: 224 });
+    const puck = motionBox(track, 24);
     const first = animateMotionTrack(puck, {
       track,
       distance: 'full',
@@ -181,7 +144,7 @@ describe('motion-track helpers', () => {
     });
 
     expect(first.travelPx).toBe(170);
-    expect(animateCalls[0]?.keyframes).toEqual([
+    expect(puck.animations[0]?.keyframes).toEqual([
       { transform: 'translateX(0px)' },
       { transform: 'translateX(170px)' },
     ]);
@@ -194,10 +157,10 @@ describe('motion-track helpers', () => {
       respectReducedMotion: false,
     });
 
-    expect(cancelFirst).toHaveBeenCalledTimes(1);
+    expect(puck.animations[0]?.canceled).toBe(1);
     expect(second.travelPx).toBe(32);
-    resolveFirst?.();
-    await second.finished;
+    puck.animations[1]?.finish();
+    await Promise.all([first.finished, second.finished]);
     expect(puck.style.transform).toBe('translateX(32px)');
   });
 });

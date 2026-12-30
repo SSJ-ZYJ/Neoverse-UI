@@ -1,0 +1,297 @@
+.playground-shell[data-canvas='overview'] .playground-shell__workspace {
+  scrollbar-gutter: auto;
+}
+
+/* The target provides the colour on the overview. Keep the alignment dots,
+   without the corner lighting used for standalone specimens. */
+.playground-shell[data-canvas='overview'] [data-stage-background='optical'],
+html[data-startup-canvas='overview'][data-startup-background='optical']
+  [data-playground-startup]
+  .playground-shell__workspace {
+  --overview-canvas: color-mix(
+    in srgb,
+    var(--neoverse-color-surface-canvas),
+    var(--neoverse-color-text-primary) 3%
+  );
+  background-color: var(--overview-canvas);
+  background-image:
+    linear-gradient(
+      var(--overview-canvas) var(--neoverse-space-17),
+      transparent 20%,
+      transparent 88%,
+      var(--overview-canvas)
+    ),
+    var(--neoverse-playground-stage-dots);
+  background-size:
+    auto,
+    var(--neoverse-space-6) var(--neoverse-space-6);
+  background-position: center;
+}
+
+.playground-shell[data-canvas='overview'] .playground-stage {
+  max-inline-size: none;
+  grid-template: auto 1fr / minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  container-type: inline-size;
+}
+
+.playground-shell[data-canvas='overview'] .playground-stage__chrome {
+  inline-size: min(100%, 64rem);
+  justify-self: center;
+  min-block-size: var(--neoverse-space-17);
+  padding: var(--neoverse-space-3) clamp(var(--neoverse-space-2), 3cqi, var(--neoverse-space-6));
+}
+
+.playground-reference-link {
+  font-size: var(--neoverse-font-size-sm);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+@container (width < 54rem) {
+  .playground-shell__identity:has(.playground-reference-link) .playground-shell__name {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
+.playground-overview-hero {
+  display: grid;
+  inline-size: min(100%, 64rem);
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  align-items: center;
+  align-content: center;
+  justify-self: center;
+  padding-block-end: var(--neoverse-space-5);
+  line-break: strict;
+}
+
+.playground-overview-hero__intro {
+  min-inline-size: 0;
+  gap: var(--neoverse-space-4);
+  padding-inline-start: clamp(var(--neoverse-space-6), 6cqi, var(--neoverse-space-13));
+}
+
+.playground-overview-hero__intro h2 {
+  max-inline-size: 100%;
+  font-size: clamp(2.25rem, 5.6cqi, 3.5rem);
+  font-weight: var(--neoverse-font-weight-semibold);
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.playground-overview-hero__intro p {
+  max-inline-size: 23rem;
+  font-size: var(--neoverse-font-size-md);
+  line-height: var(--neoverse-space-7);
+  text-wrap: balance;
+}
+
+.playground-overview-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--neoverse-space-3);
+  margin-block-start: var(--neoverse-space-3);
+}
+
+/* The static grating is behind the real surface, never part of its paint. */
+.playground-overview-hero__stage {
+  display: grid;
+  inline-size: min(100%, 32.5rem);
+  aspect-ratio: 1;
+  justify-self: center;
+  place-items: center;
+  background: url('../assets/optical-target.webp') center / contain no-repeat;
+}
+
+.playground-overview-hero__sample {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  inline-size: clamp(min(16rem, 90%), 62%, 20rem);
+  aspect-ratio: 8 / 5;
+  padding: var(--neoverse-space-6);
+  border-radius: var(--neoverse-space-5);
+  color: var(--neoverse-color-text-primary);
+}
+
+.playground-overview-hero__engraving,
+.playground-overview-hero__caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--neoverse-space-2);
+}
+
+.playground-overview-hero__engraving {
+  --ui-action-icon-size: var(--neoverse-space-7);
+}
+
+.playground-overview-hero__engraving .playground-shell__brand-wordmark {
+  inline-size: var(--neoverse-space-24);
+  block-size: var(--neoverse-space-7);
+}
+
+.playground-overview-hero__engraving .lab-icon {
+  stroke-width: 1.5;
+}
+
+.playground-overview-hero__caption {
+  align-items: end;
+  font-size: var(--neoverse-font-size-xs);
+  line-height: var(--neoverse-space-5);
+  font-weight: var(--neoverse-font-weight-medium);
+}
+
+.playground-overview-hero__caption h3 {
+  font-size: var(--neoverse-font-size-2xl);
+  line-height: var(--neoverse-space-8);
+  font-weight: 600;
+}
+
+.playground-overview-hero__caption h3 span {
+  display: block;
+  margin-block-start: var(--neoverse-space-1);
+  font-size: var(--neoverse-font-size-sm);
+  font-weight: var(--neoverse-font-weight-regular);
+  line-height: var(--neoverse-space-5);
+}
+
+@container (width < 50rem) {
+  .playground-overview-hero__intro {
+    padding-inline-start: var(--neoverse-space-6);
+  }
+
+  .playground-overview-hero__sample {
+    padding: var(--neoverse-space-5);
+  }
+
+  .playground-overview-hero__caption h3 {
+    font-size: var(--neoverse-font-size-xl);
+    line-height: var(--neoverse-space-7);
+  }
+}
+
+@container (width < 44rem) {
+  .playground-shell[data-canvas='overview'] .playground-stage__chrome {
+    justify-content: center;
+    gap: var(--neoverse-space-2);
+  }
+
+  .playground-overview-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--neoverse-space-6);
+    padding-block: var(--neoverse-space-6);
+  }
+
+  .playground-overview-hero__intro {
+    inline-size: min(100%, 30rem);
+    justify-self: center;
+    gap: var(--neoverse-space-3);
+    padding-inline: var(--neoverse-space-6);
+  }
+
+  .playground-overview-hero__intro p {
+    max-inline-size: none;
+    line-height: var(--neoverse-space-6);
+    text-wrap: pretty;
+  }
+
+  .playground-overview-hero__actions {
+    column-gap: var(--neoverse-space-2);
+    margin-block-start: var(--neoverse-space-2);
+  }
+
+  .playground-overview-hero__stage {
+    max-inline-size: 26rem;
+  }
+}
+
+.playground-overview-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  scrollbar-gutter: auto;
+  padding-inline: var(--neoverse-space-5);
+  padding-block-end: 0;
+  font-size: var(--neoverse-font-size-xs);
+  line-height: var(--neoverse-space-5);
+  font-variant-numeric: tabular-nums;
+}
+
+.playground-overview-inspector section {
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: var(--neoverse-space-5);
+}
+
+.playground-overview-inspector h3,
+.playground-overview-inspector__hint {
+  color: var(--neoverse-color-text-muted);
+  font-weight: var(--neoverse-font-weight-medium);
+}
+
+.playground-overview-inspector__name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--neoverse-space-2);
+  margin-block-end: var(--neoverse-space-1);
+  font-size: var(--neoverse-font-size-md);
+  font-weight: 600;
+  line-height: var(--neoverse-space-6);
+}
+
+.playground-overview-inspector__name > [lang='en'] {
+  color: var(--neoverse-color-text-muted);
+  font-size: var(--neoverse-font-size-xs);
+  font-weight: var(--neoverse-font-weight-regular);
+}
+
+.playground-overview-inspector dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: var(--neoverse-space-3) var(--neoverse-space-2);
+}
+
+.playground-overview-inspector .ui-segmented-control + dl {
+  margin-block-start: var(--neoverse-space-2);
+}
+
+.playground-overview-inspector dt {
+  color: var(--neoverse-color-text-secondary);
+}
+
+.playground-overview-inspector dd {
+  text-align: end;
+}
+
+.playground-overview-inspector code {
+  font-size: var(--neoverse-font-size-2xs);
+  font-family: var(--neoverse-font-family-code);
+  overflow-wrap: anywhere;
+}
+
+.playground-overview-inspector__package,
+.playground-overview-inspector__hint {
+  display: flex;
+  align-items: center;
+  gap: var(--neoverse-space-2);
+}
+
+.playground-overview-inspector__hint {
+  margin-block-start: auto;
+  padding-block: var(--neoverse-space-4);
+  border-block-start: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
+  font-weight: var(--neoverse-font-weight-regular);
+  text-wrap: pretty;
+}
+
+@media (forced-colors: active) {
+  .playground-overview-hero__stage {
+    background-image: none;
+  }
+}

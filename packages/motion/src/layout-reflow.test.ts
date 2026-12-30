@@ -1,54 +1,29 @@
-import { expect, mock, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { attachLayoutReflow } from './layout/layout-reflow.js';
+import { closeMotionDom, motionBox, motionDom, nextFrame } from './motion.test-support.js';
 
-test('reflow honors reduced motion before an existing media listener receives the change', () => {
+afterEach(closeMotionDom);
+
+test('reflow honors reduced motion before an existing media listener receives the change', async () => {
+  const { win, document, replace } = motionDom();
   let reduced = false;
-  let y = 40;
-  let changed: (() => void) | undefined;
-  const animate = mock(() => ({ cancel: () => undefined }));
-  const events = new EventTarget();
-  const defaultView = {
-    matchMedia: () => Object.assign(new EventTarget(), { matches: reduced }),
-    ResizeObserver: class {
-      observe = () => undefined;
-      disconnect = () => undefined;
-    },
-    MutationObserver: class {
-      constructor(callback: () => void) {
-        changed = callback;
-      }
-      observe = () => undefined;
-      disconnect = () => undefined;
-    },
-    addEventListener: events.addEventListener.bind(events),
-    removeEventListener: events.removeEventListener.bind(events),
-    Event,
-    getComputedStyle: () => ({ height: '100px', getPropertyValue: () => '200ms' }),
-  };
-  const child = { animate, matches: () => true, getBoundingClientRect: () => ({ x: 0, y }) };
-  const root = {
-    ownerDocument: { defaultView },
-    children: [child],
-    offsetWidth: 100,
-    offsetHeight: 100,
-    getBoundingClientRect: () => ({ x: 0, y: 0, width: 100, height: 100 }),
-    animate,
-    dispatchEvent: events.dispatchEvent.bind(events),
-  } as unknown as HTMLElement;
-
-  const dispose = attachLayoutReflow(root, root, '*');
-  try {
-    if (!changed) throw new Error('The reflow observer did not attach');
-    reduced = true;
-    y = 0;
-    changed();
-    expect(animate).not.toHaveBeenCalled();
-
-    reduced = false;
-    y = 40;
-    changed();
-    expect(animate).toHaveBeenCalledTimes(1);
-  } finally {
-    dispose();
-  }
+  // Existing queries remain stale until the change notification.
+  replace(win, 'matchMedia', () => Object.assign(new win.EventTarget(), { matches: reduced }));
+  const root = motionBox(document.body, 100, 100);
+  root.style.setProperty('--neoverse-motion-spatial-duration', '200ms');
+  const child = motionBox(root, 100, 40, 0, 40);
+  const detach = attachLayoutReflow(root, root, '*');
+  reduced = true;
+  child.rect.y = 0;
+  root.append('loading');
+  await nextFrame(win);
+  expect(child.animations).toHaveLength(0);
+  expect(root.animations).toHaveLength(0);
+  reduced = false;
+  child.rect.y = 40;
+  root.lastChild?.remove();
+  await nextFrame(win);
+  expect(child.animations).toHaveLength(1);
+  child.animations[0]?.finish();
+  detach();
 });

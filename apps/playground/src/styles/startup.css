@@ -1,6 +1,13 @@
 /* Shared skeleton ink, material adaptation, and `1lh` line boxes come from
    `@neoverse-ui/tailwind`'s `.ui-skeleton` / `.ui-skeleton-line` rules.
    This sheet owns Design Lab slot geometry, visibility and skeleton handoffs. */
+.playground-route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--neoverse-layout-layer-overlay);
+  pointer-events: none;
+}
+
 [data-playground-startup][inert] {
   position: fixed;
   z-index: var(--neoverse-layout-layer-overlay);
@@ -24,6 +31,21 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Only the new outlet moves. Keep the header, workspace tools and scroll ports still. */
+  .library-site > main,
+  [data-playground-view='shell'] [data-playground-preview-enter='move'],
+  [data-playground-view='shell'] .playground-overview-hero__stage {
+    animation: playground-page-enter var(--neoverse-motion-page-duration)
+      var(--neoverse-motion-easing-standard) backwards;
+  }
+
+  .library-site > aside.library-directory,
+  [data-playground-view='shell'] .playground-stage__heading,
+  [data-playground-view='shell'] .playground-docs__heading {
+    animation: playground-reveal var(--neoverse-motion-page-enter-duration)
+      var(--neoverse-motion-easing-standard) backwards;
+  }
+
   /* A fast chunk can resolve before Vue paints the transition classes.
      Start the same entrance on the ready body and release its opacity at rest. */
   [data-playground-preview-enter='fade'],
@@ -44,6 +66,13 @@
 @media (prefers-reduced-motion: reduce) {
   .playground-swap-leave-active {
     display: none;
+  }
+}
+
+@keyframes playground-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--neoverse-motion-distance-near));
   }
 }
 
@@ -99,6 +128,8 @@
 /* The text still determines line breaks, including wrapped adapter names. */
 .playground-startup__text {
   display: inline;
+  inline-size: auto;
+  min-block-size: 0;
   color: transparent;
   box-decoration-break: clone;
 }
@@ -110,18 +141,10 @@
   padding-inline: var(--neoverse-navigation-item-padding-inline-md);
 }
 
-.playground-startup__family-row {
-  display: flex;
-  min-block-size: var(--neoverse-space-8);
-  align-items: center;
-  padding-block: var(--neoverse-space-1);
-  padding-inline: var(--neoverse-navigation-item-padding-inline-md);
-}
-
-.playground-startup__zoom {
-  flex-wrap: wrap;
-  flex: none;
-  align-items: center;
+[data-playground-startup] .playground-explorer__section-toggle,
+[data-playground-startup] .playground-explorer__leaf,
+[data-playground-startup] .ui-button {
+  pointer-events: none;
 }
 
 .playground-startup__zoom-range {
@@ -138,17 +161,20 @@
   }
 }
 
-.playground-startup__zoom-value {
-  display: inline-flex;
-  min-inline-size: 5ch;
-  block-size: var(--neoverse-button-height-sm);
-  align-items: center;
-  padding-inline: var(--neoverse-button-padding-inline-sm);
+.playground-startup__toggle {
+  font-size: var(--neoverse-form-control-font-size);
+  line-height: var(--neoverse-form-control-line-height);
+  min-block-size: var(--neoverse-switch-block-size);
 }
 
-.playground-startup__button {
-  inline-size: 6rem;
-  block-size: var(--neoverse-button-height-sm);
+.playground-startup__trailing {
+  inline-size: var(--ui-action-icon-size);
+}
+
+.playground-startup__button > .ui-skeleton {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
   --ui-skeleton-radius: var(--neoverse-radius-control-compact);
 }
 
@@ -159,12 +185,8 @@
   align-items: center;
 }
 
-.playground-startup__specimen-box,
-.playground-startup__docs-card {
-  border-radius: var(--neoverse-radius-card);
-}
-
 .playground-startup__specimen-box {
+  border-radius: var(--neoverse-radius-card);
   display: grid;
   inline-size: min(100%, 24rem);
   min-block-size: 9rem;
@@ -179,117 +201,14 @@
   justify-content: center;
 }
 
-.playground-startup__docs-stack {
-  display: grid;
-  gap: var(--neoverse-space-5);
-}
-
-.playground-startup__docs-card {
-  display: grid;
-  gap: var(--neoverse-space-3);
-  padding: var(--neoverse-space-5);
-}
-
-.playground-startup__docs-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: var(--neoverse-space-3);
-}
-
-.playground-startup__block {
-  block-size: 6.5rem;
-  --ui-skeleton-radius: var(--neoverse-radius-control);
-}
-
-[data-playground-startup] .playground-stage__specimen-title,
-[data-playground-startup] .playground-docs__title {
-  inline-size: 100%;
-}
-
-[data-playground-startup] .playground-docs__heading-copy {
-  flex: 1 1 16rem;
-}
-
 html:lang(en) [data-startup-language='zh'],
 html:lang(zh) [data-startup-language='en'],
-[data-playground-startup] .playground-shell__panel,
-:where(html[data-startup-persistent]) .playground-startup__menu,
-html[data-startup-fps='0'] [data-playground-startup] .playground-startup__fps,
-[data-playground-startup] [data-startup-view='docs'],
-[data-playground-startup] [data-startup-body='specimen'],
-[data-playground-startup] .playground-stage__grip,
-[data-playground-startup] .playground-startup__zoom,
-[data-playground-startup] [data-startup-inspector='stage'] {
+[data-playground-startup]:not([data-persistent]) .playground-shell__panel,
+[data-playground-startup][data-persistent] .playground-startup__menu,
+html[data-startup-fps='0'] [data-playground-startup] .playground-startup__fps {
   display: none;
 }
 
-html[data-startup-persistent] [data-playground-startup] .playground-shell__panel {
+[data-playground-startup][data-persistent] .playground-shell__panel {
   display: flex;
-}
-
-/* Stage deep links use the full focused canvas width and stage inspection tools. */
-html[data-startup-canvas='stage'] [data-playground-startup] [data-startup-view='stage'] {
-  max-inline-size: none;
-}
-
-html[data-startup-canvas='stage'] [data-playground-startup] [data-startup-body='overview'],
-html[data-startup-canvas='stage'] [data-playground-startup] [data-startup-inspector='overview'] {
-  display: none;
-}
-
-html[data-startup-canvas='stage'] [data-playground-startup] [data-startup-body='specimen'] {
-  display: grid;
-}
-
-html[data-startup-canvas='stage'] [data-playground-startup] .playground-stage__grip {
-  display: inline-flex;
-}
-
-html[data-startup-canvas='stage'] [data-playground-startup] .playground-startup__zoom {
-  display: flex;
-}
-
-html[data-startup-canvas='stage'] [data-playground-startup] [data-startup-inspector='stage'] {
-  display: grid;
-}
-
-.playground-stage--composition .playground-startup__specimen-box,
-html[data-startup-canvas='stage'][data-startup-stage='composition']
-  [data-playground-startup]
-  .playground-startup__specimen-box {
-  inline-size: 100%;
-  max-inline-size: var(--neoverse-layout-reading-width);
-  min-block-size: 14rem;
-}
-
-html[data-startup-canvas='stage'][data-startup-stage='composition']
-  [data-playground-startup]
-  .playground-stage__specimen-content {
-  align-items: start;
-  padding-block: var(--neoverse-space-6) var(--neoverse-space-12);
-}
-
-/* Docs deep links replace the three-column inspection shell with the reading or wide column. */
-html[data-startup-canvas='docs'][data-startup-persistent] [data-playground-startup] {
-  grid-template:
-    'toolbar toolbar' auto
-    'explorer stage' minmax(0, 1fr)
-    / var(--neoverse-playground-explorer-width) minmax(0, 1fr);
-}
-
-html[data-startup-canvas='docs'] [data-playground-startup] .playground-shell__inspector,
-html[data-startup-canvas='docs'] [data-playground-startup] .playground-startup__inspector-trigger,
-html[data-startup-canvas='docs'] [data-playground-startup] [data-startup-view='stage'] {
-  display: none;
-}
-
-html[data-startup-canvas='docs'] [data-playground-startup] [data-startup-view='docs'] {
-  display: block;
-  max-inline-size: var(--neoverse-layout-reading-wide-width);
-}
-
-html[data-startup-canvas='docs'][data-startup-docs-width='wide']
-  [data-playground-startup]
-  [data-startup-view='docs'] {
-  max-inline-size: var(--neoverse-layout-page-max-width);
 }

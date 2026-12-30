@@ -1,5 +1,6 @@
 import type {
   CarouselOrientation,
+  ControlRadius,
   FileUploadRejectionFormatter,
   FileUploadRejectionReason,
   FileUploadStatus,
@@ -39,6 +40,7 @@ export interface CarouselItem {
 }
 
 export interface CarouselProps {
+  radius?: ControlRadius;
   items: readonly CarouselItem[];
   modelValue?: number | undefined;
   defaultValue?: number;
@@ -74,6 +76,7 @@ export interface FileUploadRejection {
 }
 
 export interface FileUploadProps extends FormControlStateProps {
+  radius?: ControlRadius;
   modelValue?: readonly FileUploadItem[];
   accept?: string;
   multiple?: boolean;

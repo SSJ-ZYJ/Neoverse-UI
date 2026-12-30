@@ -83,7 +83,7 @@
     --neoverse-control-segmented-option-font-weight: var(--neoverse-font-weight-semibold);
     --neoverse-control-segmented-slider-duration: var(--neoverse-motion-state-duration);
     --neoverse-control-segmented-slider-easing: var(--neoverse-motion-state-easing);
-    --neoverse-control-segmented-press-scale: var(--neoverse-effect-press-scale);
+    --neoverse-control-segmented-press-scale: var(--neoverse-effect-selection-press-scale);
     --neoverse-control-segmented-circular-press-scale: var(
       --neoverse-control-segmented-press-scale
     );

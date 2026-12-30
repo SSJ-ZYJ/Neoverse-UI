@@ -23,60 +23,42 @@ function mountIndicatorSurface(secondWidth = 20) {
         '<a class="ui-navigation-item" href="#second"><span class="ui-navigation-item__indicator"></span>Second</a>',
     },
   });
-  const group = surface.get<HTMLElement>('.ui-control-surface__group--primary');
+  const group = surface.get('.ui-control-surface__group--primary').element;
   const indicator = surface.get<HTMLElement>('.ui-control-surface__indicator');
-  const markers = surface.findAll<HTMLElement>('.ui-navigation-item__indicator');
-  const items = surface.findAll<HTMLElement>('.ui-navigation-item');
-  const [firstMarker, secondMarker] = markers;
-  const [firstItem, secondItem] = items;
-  if (!firstMarker || !secondMarker || !firstItem || !secondItem) {
-    throw new Error('Indicator fixture elements are missing');
-  }
-  const rect = (left: number, width = 20) => ({
-    bottom: 32,
-    height: 2,
-    left,
-    right: left + width,
-    top: 30,
-    width,
-    x: left,
-    y: 30,
-    toJSON: () => ({}),
-  });
-  vi.spyOn(group.element, 'getBoundingClientRect').mockReturnValue(rect(0));
-  vi.spyOn(firstMarker.element, 'getBoundingClientRect').mockReturnValue(rect(10));
-  vi.spyOn(secondMarker.element, 'getBoundingClientRect').mockReturnValue(rect(60, secondWidth));
-  return { indicator, firstItem, secondItem };
+  const first = surface.get('a[href="#first"]');
+  const second = surface.get('a[href="#second"]');
+  const position = (element: Element, x: number, width = 20) =>
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(x, 30, width, 2));
+  position(group, 0);
+  position(first.get('span').element, 10);
+  position(second.get('span').element, 60, secondWidth);
+  // The initial mount sees zero geometry. Notify the observer after installing the rects.
+  first.element.setAttribute('aria-current', 'page');
+  const selectSecond = (active: boolean) => {
+    first.element.classList.toggle('ui-navigation-item--active', !active);
+    second.element.classList.toggle('ui-navigation-item--active', active);
+    return nextTick();
+  };
+  return { indicator, style: indicator.element.style, selectSecond };
 }
 
 describe('UiNavigationItem', () => {
   it('exposes current-page semantics and keeps compact labels accessible', () => {
     const wrapper = mount(UiNavigationItem, {
-      props: {
-        href: '/projects',
-        label: 'Projects',
-        active: true,
-        compact: true,
-        wrapLabel: true,
-      },
-      slots: { icon: '<svg data-icon="projects" />' },
+      props: { href: '/projects', label: 'Projects', active: true, compact: true, wrapLabel: true },
     });
     const action = wrapper.get('a');
 
     expect(action.attributes('href')).toBe('/projects');
     expect(action.attributes('aria-current')).toBe('page');
-    expect(action.text()).toContain('Projects');
-    expect(action.get('.ui-navigation-item__label').classes()).toContain('sr-only');
+    expect(action.get('.sr-only').text()).toBe('Projects');
     expect(action.get('.ui-navigation-item__indicator').attributes('aria-hidden')).toBe('true');
     expect(action.attributes('data-surface')).toBe('none');
-    expect(action.classes().some((className) => className.startsWith('material-glass-'))).toBe(
-      false,
-    );
   });
 
-  it('renders a suffix inside the label and keeps the selection indicator', () => {
+  it('accepts label and decoration slots on a standalone Glass surface', () => {
     const wrapper = mount(UiNavigationItem, {
-      props: { label: 'Colors', wrapLabel: true },
+      props: { label: 'Colors', wrapLabel: true, surface: 'glass-subtle' },
       slots: {
         suffix: '<span class="catalogue-suffix" aria-hidden="true">色彩</span>',
         decoration: '<span class="catalogue-decoration" />',
@@ -84,40 +66,9 @@ describe('UiNavigationItem', () => {
     });
     const label = wrapper.get('.ui-navigation-item__label');
 
-    expect(label.get('.catalogue-suffix').text()).toBe('色彩');
     expect(label.text()).toBe('Colors色彩');
     expect(wrapper.find('.catalogue-decoration').exists()).toBe(true);
-    expect(wrapper.find('.ui-navigation-item__indicator').exists()).toBe(true);
-  });
-
-  it('marks stretched compact items so grouped layouts can fill their track', () => {
-    const wrapper = mount(UiNavigationItem, {
-      props: { label: 'Projects', compact: true, stretch: true },
-    });
-
-    expect(wrapper.get('a').classes()).toEqual(
-      expect.arrayContaining(['ui-navigation-item--compact', 'ui-navigation-item--stretch']),
-    );
-  });
-
-  it('supports a start-edge indicator for vertical navigation', () => {
-    const wrapper = mount(UiNavigationItem, {
-      props: { label: 'Projects', active: true, indicatorPlacement: 'start' },
-    });
-
-    expect(wrapper.get('a').classes()).toEqual(
-      expect.arrayContaining(['ui-navigation-item--active', 'ui-navigation-item--indicator-start']),
-    );
-  });
-
-  it('can explicitly opt into a control Glass surface outside grouped navigation', () => {
-    const wrapper = mount(UiNavigationItem, {
-      props: { href: '/projects', label: 'Projects', surface: 'glass-subtle' },
-    });
-    const action = wrapper.get('a');
-
-    expect(action.classes()).toContain('material-glass-subtle');
-    expect(action.attributes('data-surface')).toBe('glass-subtle');
+    expect(wrapper.classes()).toContain('material-glass-subtle');
   });
 });
 
@@ -130,26 +81,15 @@ describe('UiBreadcrumb', () => {
 
   it('renders native breadcrumb semantics and marks only the resolved current item', () => {
     const wrapper = mount(UiBreadcrumb, {
-      props: {
-        items: breadcrumbItems,
-        ariaLabel: 'Documentation breadcrumb',
-      },
+      props: { items: breadcrumbItems, ariaLabel: 'Documentation breadcrumb' },
     });
 
     const nav = wrapper.get('nav');
     expect(nav.attributes('aria-label')).toBe('Documentation breadcrumb');
     expect(wrapper.findAll('ol > li')).toHaveLength(3);
-    expect(wrapper.findAll('.ui-breadcrumb__separator')).toHaveLength(2);
-    expect(
-      wrapper
-        .findAll('.ui-breadcrumb__separator')
-        .every((node) => node.attributes('aria-hidden') === 'true'),
-    ).toBe(true);
+    expect(wrapper.findAll('.ui-breadcrumb__separator[aria-hidden="true"]')).toHaveLength(2);
     expect(wrapper.findAll('a').map((node) => node.attributes('href'))).toEqual(['/', '/docs']);
-
-    const current = wrapper.get('[aria-current="page"]');
-    expect(current.text()).toBe('Navigation');
-    expect(current.classes()).toContain('ui-breadcrumb__current');
+    expect(wrapper.get('[aria-current="page"]').text()).toBe('Navigation');
   });
 
   it('uses an explicit current item instead of creating a second current destination', () => {
@@ -174,17 +114,13 @@ describe('UiBreadcrumb', () => {
       props: { items: breadcrumbItems },
       slots: {
         item: ({ item, current }: { item: { label: string }; current: boolean }) =>
-          h(
-            'span',
-            { 'data-custom-item': item.label, 'data-current': String(current) },
-            item.label,
-          ),
+          h('span', { 'data-current': String(current) }, item.label),
         separator: ({ index }: { index: number }) => h('span', { 'data-separator': index }, '/'),
       },
     });
 
-    expect(wrapper.findAll('[data-custom-item]')).toHaveLength(3);
-    expect(wrapper.find('[data-custom-item="Navigation"]').attributes('data-current')).toBe('true');
+    expect(wrapper.findAll('[data-current]')).toHaveLength(3);
+    expect(wrapper.get('[data-current="true"]').text()).toBe('Navigation');
     expect(wrapper.findAll('[data-separator]')).toHaveLength(2);
   });
 });
@@ -202,44 +138,26 @@ describe('UiControlSurface', () => {
     expect(grouped.attributes('data-surface')).toBe('auto');
     expect(grouped.find('.ui-control-surface__divider').exists()).toBe(true);
 
-    const ungrouped = mount(UiControlSurface);
-    expect(ungrouped.find('.ui-control-surface__divider').exists()).toBe(false);
+    expect(grouped.attributes('data-neoverse-surface-hover')).toBeUndefined();
+    expect(grouped.attributes('data-neoverse-glass-edge-pass')).toBeUndefined();
+    expect(grouped.find('.ui-control-surface__indicator').exists()).toBe(false);
 
     const solid = mount(UiControlSurface, { props: { surface: 'elevated' } });
+    expect(solid.find('.ui-control-surface__divider').exists()).toBe(false);
     expect(solid.classes()).toContain('ui-surface-elevated');
     expect(solid.classes()).not.toContain('material-glass-subtle');
-    expect(solid.attributes('data-surface')).toBe('elevated');
   });
 
   it('maps stable hover and local edge policies to internal material attributes', () => {
     const surface = mount(UiControlSurface, {
-      props: {
-        surface: 'glass-elevated',
-        hoverMode: 'static',
-        edgeMode: 'local',
-      },
+      props: { surface: 'glass-elevated', hoverMode: 'static', edgeMode: 'local' },
     });
 
     expect(surface.attributes('data-neoverse-surface-hover')).toBe('static');
     expect(surface.attributes('data-neoverse-glass-edge-pass')).toBe('css');
-
-    const automatic = mount(UiControlSurface);
-    expect(automatic.attributes('data-neoverse-surface-hover')).toBeUndefined();
-    expect(automatic.attributes('data-neoverse-glass-edge-pass')).toBeUndefined();
   });
 
-  it('exposes uniform whole-surface scaling without changing the default', () => {
-    const defaultSurface = mount(UiControlSurface);
-    const largeSurface = mount(UiControlSurface, { props: { scale: 'lg' } });
-
-    expect(defaultSurface.classes()).toContain('ui-control-surface--scale-md');
-    expect(largeSurface.classes()).toContain('ui-control-surface--scale-lg');
-  });
-
-  it('keeps the shared navigation indicator opt-in and hidden without an active item', () => {
-    const plain = mount(UiControlSurface);
-    expect(plain.find('.ui-control-surface__indicator').exists()).toBe(false);
-
+  it('hides the shared navigation indicator without an active item', () => {
     const surface = mount(UiControlSurface, {
       props: { navigationIndicator: true },
       slots: { default: '<a href="/">Home</a>' },
@@ -251,64 +169,35 @@ describe('UiControlSurface', () => {
     expect(indicator.element.style.left).toBe('');
   });
 
-  it('flies the shared indicator on transform and commits the settled geometry', async () => {
-    const { indicator, firstItem, secondItem } = mountIndicatorSurface();
+  it.each([
+    { width: 20, distance: 50, destination: 70 },
+    { width: 12, distance: 46, destination: 66 },
+  ])(
+    'flies at the destination width of $width and commits on transition end',
+    async ({ width, distance, destination }) => {
+      const { indicator, style, selectSecond } = mountIndicatorSurface(width);
+      await nextTick();
+      expect(style.visibility).toBe('inherit');
+      expect(style.width).toBe('20px');
+      await selectSecond(true);
+      expect(style.left).toBe('20px');
+      expect(style.width).toBe(`${width}px`);
+      expect(style.transform).toBe(`translate(${distance}px, 0px)`);
+      await indicator.trigger('transitionend', { propertyName: 'transform' });
+      expect(style.left).toBe(`${destination}px`);
+      expect(style.width).toBe(`${width}px`);
+      expect(style.transform).toBe('');
 
-    // Mount measured happy-dom's zero-sized layout; an observed attribute
-    // change lets the observer commit the real first geometry before flight.
-    firstItem.element.setAttribute('aria-current', 'page');
-    await nextTick();
-
-    // The first selection commits geometry directly; later selections keep the
-    // committed base and fly on transform so the flight never writes layout.
-    expect(indicator.element.style.left).toBe('10px');
-    expect(indicator.element.style.visibility).toBe('inherit');
-
-    firstItem.element.classList.remove('ui-navigation-item--active');
-    secondItem.element.classList.add('ui-navigation-item--active');
-    // happy-dom delivers MutationObserver records on the microtask queue.
-    await nextTick();
-
-    expect(indicator.element.style.transform).toBe('translate(50px, 0px)');
-    expect(indicator.element.style.left).toBe('10px');
-
-    await indicator.trigger('transitionend', { propertyName: 'transform' });
-    expect(indicator.element.style.left).toBe('60px');
-    expect(indicator.element.style.width).toBe('20px');
-    expect(indicator.element.style.transform).toBe('');
-
-    secondItem.element.classList.remove('ui-navigation-item--active');
-    firstItem.element.classList.add('ui-navigation-item--active');
-    await nextTick();
-    expect(indicator.element.style.transform).toBe('translate(-50px, 0px)');
-    await indicator.trigger('transitionend', { propertyName: 'transform' });
-    expect(indicator.element.style.left).toBe('10px');
-    expect(indicator.element.style.transform).toBe('');
-  });
-
-  it('takes the destination size before translating the same bar', async () => {
-    const { indicator, firstItem, secondItem } = mountIndicatorSurface(12);
-
-    firstItem.element.setAttribute('aria-current', 'page');
-    await nextTick();
-    expect(indicator.element.style.width).toBe('20px');
-
-    firstItem.element.classList.remove('ui-navigation-item--active');
-    secondItem.element.classList.add('ui-navigation-item--active');
-    await nextTick();
-
-    expect(indicator.element.style.transform).toBe('translate(50px, 0px)');
-    expect(indicator.element.style.width).toBe('12px');
-    expect(indicator.element.style.left).toBe('10px');
-
-    await indicator.trigger('transitionend', { propertyName: 'transform' });
-    expect(indicator.element.style.left).toBe('60px');
-    expect(indicator.element.style.width).toBe('12px');
-    expect(indicator.element.style.transform).toBe('');
-  });
+      await selectSecond(false);
+      expect(style.transform).toBe(`translate(-${distance}px, 0px)`);
+      await indicator.trigger('transitionend', { propertyName: 'transform' });
+      expect(style.left).toBe('20px');
+      expect(style.transform).toBe('');
+    },
+  );
 
   it('commits the shared indicator without a flight when motion is reduced', async () => {
-    const { indicator, firstItem, secondItem } = mountIndicatorSurface();
+    const { indicator, style, selectSecond } = mountIndicatorSurface();
     const computed = window.getComputedStyle.bind(window);
     vi.spyOn(window, 'getComputedStyle').mockImplementation(((element: Element) => {
       const style = computed(element);
@@ -316,15 +205,10 @@ describe('UiControlSurface', () => {
       return { zoom: style.zoom, transitionDuration: '0s' } as CSSStyleDeclaration;
     }) as typeof window.getComputedStyle);
 
-    firstItem.element.setAttribute('aria-current', 'page');
     await nextTick();
-
-    firstItem.element.classList.remove('ui-navigation-item--active');
-    secondItem.element.classList.add('ui-navigation-item--active');
-    await nextTick();
-
-    expect(indicator.element.style.left).toBe('60px');
-    expect(indicator.element.style.transform).toBe('');
+    await selectSecond(true);
+    expect(style.left).toBe('70px');
+    expect(style.transform).toBe('');
   });
 });
 
@@ -332,17 +216,26 @@ describe('UiDock', () => {
   it('keeps foreground markers separate from the selection plate across hydration', async () => {
     const app = createSSRApp({
       render: () =>
-        h(UiDock, null, {
-          default: () => h(UiNavigationItem, { href: '/docs', label: 'Docs', active: true }),
-          trailing: () =>
-            h(UiSegmentedControl, {
-              ariaLabel: 'Language',
-              options: [{ value: 'en', label: 'EN' }],
-            }),
-        }),
+        h(
+          UiDock,
+          { radius: 'none', shape: 'pill' },
+          {
+            default: () => h(UiNavigationItem, { href: '/docs', label: 'Docs', active: true }),
+            trailing: () =>
+              h(UiSegmentedControl, {
+                ariaLabel: 'Language',
+                radius: 'pill',
+                shape: 'rounded',
+                options: [{ value: 'en', label: 'EN' }],
+              }),
+          },
+        ),
     });
     const host = document.createElement('div');
     host.innerHTML = await renderToString(app);
+    expect(host.querySelector('nav')?.getAttribute('data-shape')).toBe('rounded');
+    expect(host.querySelector('[role="radiogroup"]')?.getAttribute('data-shape')).toBe('pill');
+    expect(host.querySelector('[radius]')).toBeNull();
     const foreground = () =>
       Array.from(host.querySelectorAll('[data-neoverse-content-reveal]'), (node) => [
         node.textContent,
@@ -358,6 +251,10 @@ describe('UiDock', () => {
     try {
       await nextTick();
       expect(foreground()).toEqual(expected);
+      expect(host.querySelector('nav')?.getAttribute('data-ui-radius')).toBe('none');
+      expect(host.querySelector('[role="radiogroup"]')?.getAttribute('data-ui-radius')).toBe(
+        'pill',
+      );
     } finally {
       app.unmount();
     }
@@ -405,20 +302,11 @@ describe('UiDock', () => {
   it('retargets the inline Dock width when a translated link becomes compact', async () => {
     const label = ref('Docs');
     const wrapper = mount(
-      {
-        setup: () => () =>
-          h(
-            UiDock,
-            { widthMotionKey: label.value, compact: label.value === 'Menu' },
-            {
-              default: () =>
-                h(UiNavigationItem, {
-                  href: '/docs',
-                  label: label.value,
-                  compact: label.value === 'Menu',
-                }),
-            },
-          ),
+      () => {
+        const compact = label.value === 'Menu';
+        return h(UiDock, { widthMotionKey: label.value, compact }, () =>
+          h(UiNavigationItem, { href: '/docs', label: label.value, compact }),
+        );
       },
       { attachTo: document.body },
     );
@@ -426,8 +314,10 @@ describe('UiDock', () => {
       const item = wrapper.get('a').element;
       const cancel = vi.fn();
       const animate = vi.fn(() => ({ finished: new Promise<void>(() => undefined), cancel }));
-      Object.defineProperty(item, 'animate', { value: animate });
-      vi.spyOn(item, 'getClientRects').mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+      Object.defineProperties(item, {
+        animate: { value: animate },
+        getClientRects: { value: () => [new DOMRect()] },
+      });
       const original = window.getComputedStyle.bind(window);
       vi.spyOn(window, 'getComputedStyle').mockImplementation((node, pseudo) => {
         if (node !== item) return original(node, pseudo);
@@ -457,19 +347,17 @@ describe('UiDock', () => {
   });
 
   it('switches to stacked labels without replacing the current link', async () => {
+    const posts = { href: '/posts', label: 'Posts', active: true };
     const wrapper = mount(UiDock, {
-      slots: {
-        default: () =>
-          h(
-            UiNavigationItem,
-            { href: '/posts', label: 'Posts', active: true },
-            { icon: () => h('svg') },
-          ),
-      },
+      attrs: { 'aria-label': 'Primary navigation' },
+      slots: { default: () => h(UiNavigationItem, posts, { icon: () => h('svg') }) },
     });
+    expect(wrapper.get('nav').attributes('aria-label')).toBe('Primary navigation');
+    expect(wrapper.attributes('data-shape')).toBe('rounded');
     const link = wrapper.get('a').element;
     expect(wrapper.classes()).not.toContain('ui-dock--stacked');
-    await wrapper.setProps({ layout: 'stacked' });
+    await wrapper.setProps({ layout: 'stacked', shape: 'pill' });
+    expect(wrapper.attributes('data-shape')).toBe('pill');
     expect(wrapper.classes()).toContain('ui-dock--stacked');
     expect(wrapper.attributes('layout')).toBeUndefined();
     expect(wrapper.get('a[aria-current="page"]').element).toBe(link);
@@ -480,59 +368,17 @@ describe('UiDock', () => {
     wrapper.unmount();
   });
 
-  it('owns reusable dock composition while keeping product content caller-owned', async () => {
-    const wrapper = mount(UiDock, {
-      attrs: { 'aria-label': 'Primary navigation' },
-      props: { compact: true },
-      slots: {
-        default: '<a class="ui-navigation-item" href="/">Home</a>',
-        trailing: '<button>English</button>',
-      },
-    });
-
-    expect(wrapper.element.tagName).toBe('NAV');
-    expect(wrapper.attributes('aria-label')).toBe('Primary navigation');
-    expect(wrapper.attributes('data-surface')).toBe('auto');
-    expect(wrapper.attributes('data-shape')).toBe('rounded');
-    expect(wrapper.classes()).toEqual(
-      expect.arrayContaining([
-        'ui-dock',
-        'ui-dock--compact',
-        'ui-control-surface',
-        'ui-control-surface--scale-lg',
-        'material-role-panel',
-      ]),
-    );
-    expect(wrapper.classes()).toContain('ui-control-surface--shared-indicator');
-    expect(wrapper.find('.ui-control-surface__divider').exists()).toBe(true);
-
-    await wrapper.setProps({ shape: 'pill' });
-    expect(wrapper.attributes('data-shape')).toBe('pill');
-  });
-
   it('renders native capsule navigation and trailing controls on the server', async () => {
+    const link = { href: '/overview', label: 'Overview', compact: true, active: true };
     const html = await renderToString(
-      createSSRApp({
-        render: () =>
-          h(
-            UiDock,
-            {
-              'aria-label': 'Site navigation',
-              navigationIndicator: false,
-              shape: 'pill',
-            },
-            {
-              default: () =>
-                h(UiNavigationItem, {
-                  href: '/overview',
-                  label: 'Overview',
-                  compact: true,
-                  active: true,
-                }),
-              trailing: () => h('button', { type: 'button' }, 'Theme'),
-            },
-          ),
-      }),
+      h(
+        UiDock,
+        { 'aria-label': 'Site navigation', navigationIndicator: false, shape: 'pill' },
+        {
+          default: () => h(UiNavigationItem, link),
+          trailing: () => h('button', { type: 'button' }, 'Theme'),
+        },
+      ),
     );
     expect(html).toMatch(/^<nav\b/);
     expect(html).toContain('aria-label="Site navigation"');

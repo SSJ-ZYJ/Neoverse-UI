@@ -40,6 +40,13 @@
     }
   }
 
+  .ui-input-caret--holding .ui-input-caret__glyph,
+  .ui-textarea-caret--holding .ui-textarea-caret__glyph,
+  .ui-terminal-prompt__caret--holding .ui-terminal-prompt__caret-glyph {
+    animation: none;
+    opacity: 1;
+  }
+
   /* Center the bar on the mask boundary rather than painting over the
      browser's Caps Lock marker when the last dot reaches the scroll edge. */
   :where(input[type='password'])
@@ -51,12 +58,5 @@
     .ui-terminal-prompt__caret-prefix:not(:empty)
     + .ui-terminal-prompt__caret-glyph {
     translate: -50% 0;
-  }
-
-  .ui-input-caret--holding .ui-input-caret__glyph,
-  .ui-textarea-caret--holding .ui-textarea-caret__glyph,
-  .ui-terminal-prompt__caret--holding .ui-terminal-prompt__caret-glyph {
-    animation: none;
-    opacity: 1;
   }
 }

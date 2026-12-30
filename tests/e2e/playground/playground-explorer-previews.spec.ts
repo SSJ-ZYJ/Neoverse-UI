@@ -21,7 +21,7 @@ for (const family of labFamilies) {
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto('/?theme=system&lang=en', { waitUntil: 'domcontentloaded' });
+      await page.goto('/playground?theme=system&lang=en', { waitUntil: 'domcontentloaded' });
       const links = page.locator(`#explorer-pages-${family.id} a[href^="#"]`);
       await expect(links.first()).toBeAttached();
       const hashes = await links.evaluateAll((items: HTMLAnchorElement[]) =>
@@ -37,7 +37,9 @@ for (const family of labFamilies) {
       const stage = page.locator('[data-design-lab-workspace]');
       for (const hash of batch) {
         await test.step(hash, async () => {
-          await page.goto(`/?theme=system&lang=en${hash}`, { waitUntil: 'domcontentloaded' });
+          await page.goto(`/playground?theme=system&lang=en${hash}`, {
+            waitUntil: 'domcontentloaded',
+          });
           const region = stage.locator(
             `:is([data-design-lab-region="docs"], [data-design-lab-region="specimen"])${hash}`,
           );

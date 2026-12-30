@@ -3,6 +3,22 @@
     min-width: 0;
   }
 
+  /* A material class alone does not imply a shape. Markers and the preview
+     toolbar reuse UiSurface for paint but keep their circular end caps. */
+  :where(
+    .ui-card,
+    .ui-surface-rim,
+    .ui-surface-well,
+    .ui-surface:not(
+      [data-surface='none'],
+      .ui-step-flow__marker,
+      .ui-timeline__node,
+      .ui-image-preview__toolbar
+    )
+  ) {
+    corner-shape: var(--neoverse-corner-shape);
+  }
+
   .ui-surface-rim {
     position: relative;
     border-radius: var(--neoverse-radius-card);
@@ -122,6 +138,24 @@
     .ui-surface-interactive:is(:hover, :active) {
       transform: none;
     }
+  }
+}
+
+@layer utilities {
+  /* Consumers composing a plate from semantic radius utilities get the same
+     contour as the component that owns that radius. */
+  .rounded-card,
+  .rounded-panel,
+  .rounded-control,
+  .rounded-control-inner,
+  .rounded-control-compact {
+    corner-shape: var(--neoverse-corner-shape);
+  }
+
+  /* A large radius alone would still produce a superellipse. */
+  .rounded-pill,
+  .rounded-full {
+    corner-shape: var(--neoverse-corner-capsule);
   }
 }
 

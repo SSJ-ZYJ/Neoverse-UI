@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { attachLayoutSizeMotion, attachSelectionIndicator } from '@neoverse-ui/motion';
+import { bindElementScrollbars } from '@neoverse-ui/overlay-runtime';
 import {
   computed,
   nextTick,
@@ -10,7 +11,7 @@ import {
   watch,
   watchPostEffect,
 } from 'vue';
-import type { CodeBlockProps } from '../../types';
+import type { CodeBlockProps, CodeBlockVariant } from '../../types';
 
 const props = withDefaults(defineProps<CodeBlockProps>(), {
   code: '',
@@ -29,6 +30,7 @@ const props = withDefaults(defineProps<CodeBlockProps>(), {
 });
 const slots = defineSlots<{
   default?: () => VNode[];
+  variant?: (props: CodeBlockVariant) => VNode[];
   'language-icon'?: (props: { language: string }) => VNode[];
 }>();
 const codeId = useId();
@@ -40,6 +42,12 @@ const expanded = ref(!props.collapsible);
 const copied = ref(false);
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 let copyVersion = 0;
+
+watchPostEffect((onCleanup) => {
+  if (preRef.value && (!props.collapsible || expanded.value)) {
+    onCleanup(bindElementScrollbars(preRef.value));
+  }
+});
 
 watchPostEffect((onCleanup) => {
   const root = preRef.value?.parentElement;
@@ -255,7 +263,11 @@ onBeforeUnmount(() => {
       :data-neoverse-size-motion="props.collapsible ? '' : undefined"
       :data-language="activeLanguage"
       :style="props.maxHeight ? { maxHeight: props.maxHeight } : undefined"
-    ><code :style="codeStyle"><template v-if="!activeVariant && $slots.default"><slot /></template><template v-else><span
+    ><code :style="codeStyle"><slot
+          v-if="activeVariant && $slots.variant"
+          name="variant"
+          v-bind="activeVariant"
+        /><slot v-else-if="!activeVariant && $slots.default" /><template v-else><span
             v-for="(line, index) in lines"
             :key="index"
             class="line"

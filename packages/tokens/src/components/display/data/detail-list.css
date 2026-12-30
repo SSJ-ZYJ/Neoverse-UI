@@ -7,6 +7,6 @@
     --neoverse-detail-list-term-foreground: var(--neoverse-color-text-secondary);
     --neoverse-detail-list-inset-background: var(--neoverse-surface-inset-plane-background);
     --neoverse-detail-list-inset-padding: var(--neoverse-space-4);
-    --neoverse-detail-list-inset-radius: var(--neoverse-radius-md);
+    --neoverse-detail-list-inset-radius: var(--neoverse-radius-control);
   }
 }

@@ -1,8 +1,21 @@
 <script setup lang="ts">
 import { attachLayoutReflow } from '@neoverse-ui/motion';
-import { closeModalWithMotion, filterCommandItems } from '@neoverse-ui/overlay-runtime';
+import {
+  bindElementScrollbars,
+  closeModalWithMotion,
+  filterCommandItems,
+} from '@neoverse-ui/overlay-runtime';
 import { getSurfaceClass } from '@neoverse-ui/tokens';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useId,
+  watch,
+  watchPostEffect,
+} from 'vue';
 import type { CommandItem, CommandProps } from '../../types';
 import InputEditor from '../motion/InputEditor.vue';
 
@@ -36,6 +49,11 @@ const filtered = computed(() => filterCommandItems(props.items, query.value, pro
 const activeId = computed(() =>
   activeIndex.value >= 0 ? `${listboxId}-option-${activeIndex.value}` : undefined,
 );
+
+watchPostEffect((onCleanup) => {
+  if (resolvedOpen.value && listRef.value)
+    onCleanup(bindElementScrollbars(listRef.value, 'vertical'));
+});
 
 function setOpen(value: boolean) {
   if (props.open === undefined) internalOpen.value = value;
@@ -179,10 +197,10 @@ onBeforeUnmount(() => {
           <circle cx="11" cy="11" r="6" />
           <path d="m16 16 4 4" />
         </svg>
-        <InputEditor v-slot="{ events }">
+        <InputEditor v-slot="{ bindInput }">
           <input
             ref="inputRef"
-            v-on="events"
+            v-bind="bindInput()"
             class="ui-command__input"
             type="text"
             role="combobox"

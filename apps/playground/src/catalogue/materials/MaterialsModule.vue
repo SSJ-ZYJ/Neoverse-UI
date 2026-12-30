@@ -44,10 +44,10 @@ const foundationCopy = {
         />
       </div>
       <div class="flex flex-wrap gap-3 text-body-sm text-primary">
-        <a class="underline" :href="`/frame?theme=light&lang=${props.locale}#materials-core`">{{
+        <a class="ui-hover-link" :href="`/frame?theme=light&lang=${props.locale}#materials-core`">{{
           localize(localized('Compare in light theme', '对照浅色主题'), props.locale)
         }}</a>
-        <a class="underline" :href="`/frame?theme=dark&lang=${props.locale}#materials-core`">{{
+        <a class="ui-hover-link" :href="`/frame?theme=dark&lang=${props.locale}#materials-core`">{{
           localize(localized('Compare in dark theme', '对照深色主题'), props.locale)
         }}</a>
       </div>

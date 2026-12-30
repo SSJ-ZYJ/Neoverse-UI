@@ -5,8 +5,25 @@ import { renderToString } from 'vue/server-renderer';
 import UiDialog from '../../components/overlays/UiDialog.vue';
 import UiScrollbar from '../../components/surfaces/UiScrollbar.vue';
 
+const root = document.documentElement;
+const originalHeight = Object.getOwnPropertyDescriptor(root, 'scrollHeight');
+
+function setPageHeight(height: number) {
+  Object.defineProperty(root, 'scrollHeight', { configurable: true, value: height });
+}
+
+async function mountDocumentRail(autoHideMs = 0) {
+  setPageHeight(window.innerHeight * 2);
+  const wrapper = mount(UiScrollbar, { attachTo: document.body, props: { autoHideMs } });
+  await nextTick();
+  return wrapper;
+}
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
+  if (originalHeight) Object.defineProperty(root, 'scrollHeight', originalHeight);
+  else Reflect.deleteProperty(root, 'scrollHeight');
   document.body.innerHTML = '';
 });
 
@@ -33,12 +50,27 @@ describe('UiScrollbar', () => {
     expect(await render(false)).toContain('data-hide-native="false"');
   });
 
+  it('moves between local viewports without taking over the document', async () => {
+    const first = document.createElement('div');
+    const second = document.createElement('div');
+    document.body.append(first, second);
+    const wrapper = mount(UiScrollbar, { attachTo: document.body, props: { target: null } });
+    expect(document.documentElement.classList).not.toContain('ui-scrollbar-target');
+    await wrapper.setProps({ target: first });
+    expect(first.classList).toContain('ui-scrollbar-target');
+    expect(document.body.classList).not.toContain('ui-scrollbar-target');
+    await wrapper.setProps({ target: second });
+    expect(first.classList).not.toContain('ui-scrollbar-target');
+    expect(second.classList).toContain('ui-scrollbar-target');
+    await wrapper.setProps({ target: null });
+    expect(second.classList).not.toContain('ui-scrollbar-target');
+    expect(document.documentElement.classList).not.toContain('ui-scrollbar-target');
+    expect(wrapper.isVisible()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('reacts when native scrollbar ownership is toggled', async () => {
-    const root = document.documentElement;
-    const wrapper = mount(UiScrollbar, {
-      attachTo: document.body,
-      props: { hideNative: false },
-    });
+    const wrapper = mount(UiScrollbar, { attachTo: document.body, props: { hideNative: false } });
 
     expect(root.classList).not.toContain('ui-scrollbar-target');
     await wrapper.setProps({ hideNative: true });
@@ -48,32 +80,8 @@ describe('UiScrollbar', () => {
     wrapper.unmount();
   });
 
-  it('tracks document geometry and owns native scrollbar visibility', async () => {
-    const root = document.documentElement;
-    Object.defineProperty(root, 'scrollHeight', { configurable: true, value: 1600 });
-    Object.defineProperty(root, 'clientHeight', { configurable: true, value: 800 });
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
-
-    const wrapper = mount(UiScrollbar, {
-      attachTo: document.body,
-      props: { autoHideMs: 0 },
-    });
-    await nextTick();
-
-    expect(wrapper.classes()).toContain('ui-scrollbar');
-    expect(wrapper.attributes('data-visible')).toBe('true');
-    expect(wrapper.get('.ui-scrollbar__thumb').attributes('style')).toContain('height: 50%');
-    expect(root.classList).toContain('ui-scrollbar-target');
-
-    wrapper.unmount();
-    expect(root.classList).not.toContain('ui-scrollbar-target');
-  });
-
   it('reveals and resizes a hidden rail when asynchronous page content grows', async () => {
-    const root = document.documentElement;
-    const originalHeight = Object.getOwnPropertyDescriptor(root, 'scrollHeight');
-    let height = window.innerHeight;
-    Object.defineProperty(root, 'scrollHeight', { configurable: true, get: () => height });
+    setPageHeight(window.innerHeight);
     const wrapper = mount(UiScrollbar, {
       attachTo: document.body,
       props: { autoHideMs: 0 },
@@ -82,26 +90,21 @@ describe('UiScrollbar', () => {
       await nextTick();
       expect(wrapper.attributes('data-visible')).toBe('false');
       const page = document.createElement('main');
-      height = window.innerHeight * 4;
+      setPageHeight(window.innerHeight * 4);
       document.body.append(page);
       await vi.waitFor(() => expect(wrapper.attributes('data-visible')).toBe('true'));
       expect(wrapper.get('.ui-scrollbar__thumb').attributes('style')).toContain('height: 25%');
 
-      height = window.innerHeight;
+      setPageHeight(window.innerHeight);
       page.remove();
       await vi.waitFor(() => expect(wrapper.attributes('data-visible')).toBe('false'));
     } finally {
       wrapper.unmount();
-      if (originalHeight) Object.defineProperty(root, 'scrollHeight', originalHeight);
-      else Reflect.deleteProperty(root, 'scrollHeight');
     }
   });
 
   it('waits for an already open dialog to unmount before measuring the new page', async () => {
-    const root = document.documentElement;
-    const originalHeight = Object.getOwnPropertyDescriptor(root, 'scrollHeight');
-    let height = window.innerHeight * 2;
-    Object.defineProperty(root, 'scrollHeight', { configurable: true, get: () => height });
+    setPageHeight(window.innerHeight * 2);
     const dialog = mount(UiDialog, {
       attachTo: document.body,
       props: { open: true, title: 'Details' },
@@ -112,7 +115,7 @@ describe('UiScrollbar', () => {
       props: { autoHideMs: 0, hideNative: false },
     });
     try {
-      height *= 2;
+      setPageHeight(window.innerHeight * 4);
       await rail.setProps({ refreshKey: 'next' });
       expect(rail.attributes('data-visible')).toBe('false');
       expect(rail.attributes('style')).toContain('pointer-events: none');
@@ -123,34 +126,19 @@ describe('UiScrollbar', () => {
     } finally {
       if (dialog.exists()) dialog.unmount();
       rail.unmount();
-      if (originalHeight) Object.defineProperty(root, 'scrollHeight', originalHeight);
-      else Reflect.deleteProperty(root, 'scrollHeight');
     }
   });
 
   it('maps thumb dragging and track jumps to document scrolling', async () => {
-    const root = document.documentElement;
-    Object.defineProperty(root, 'scrollHeight', { configurable: true, value: 1600 });
-    Object.defineProperty(root, 'clientHeight', { configurable: true, value: 800 });
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
-
-    const wrapper = mount(UiScrollbar, {
-      attachTo: document.body,
-      props: { autoHideMs: 0 },
-    });
-    await nextTick();
-
+    const wrapper = await mountDocumentRail();
     const track = wrapper.get('.ui-scrollbar');
     const thumb = wrapper.get('.ui-scrollbar__thumb');
-    vi.spyOn(track.element, 'getBoundingClientRect').mockReturnValue({
-      top: 0,
-      height: 800,
-    } as DOMRect);
-    vi.spyOn(thumb.element, 'getBoundingClientRect').mockReturnValue({
-      top: 0,
-      height: 400,
-    } as DOMRect);
+    expect(wrapper.attributes('data-visible')).toBe('true');
+    expect(thumb.attributes('style')).toContain('height: 50%');
+    expect(root.classList).toContain('ui-scrollbar-target');
+    vi.spyOn(track.element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 8, 800));
+    vi.spyOn(thumb.element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 8, 400));
 
     await thumb.trigger('pointerdown', { button: 0, clientY: 20, pointerId: 1 });
     expect(wrapper.classes()).toContain('ui-scrollbar--dragging');
@@ -161,19 +149,16 @@ describe('UiScrollbar', () => {
 
     await track.trigger('pointerdown', { button: 0, clientY: 700, pointerId: 2 });
     expect(scrollTo).toHaveBeenCalled();
+    wrapper.unmount();
+    expect(root.classList).not.toContain('ui-scrollbar-target');
   });
 });
 
 describe('UiScrollbar interaction visibility', () => {
   it('keeps the scrollbar visible while the pointer rests on its track', async () => {
     vi.useFakeTimers();
-    const root = document.documentElement;
-    Object.defineProperty(root, 'scrollHeight', { configurable: true, value: 1600 });
-    Object.defineProperty(root, 'clientHeight', { configurable: true, value: 800 });
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
-    const wrapper = mount(UiScrollbar, { attachTo: document.body, props: { autoHideMs: 100 } });
+    const wrapper = await mountDocumentRail(100);
     try {
-      await nextTick();
       const track = wrapper.get('.ui-scrollbar');
       await track.trigger('pointerenter', { pointerType: 'mouse' });
       vi.advanceTimersByTime(250);
@@ -186,7 +171,6 @@ describe('UiScrollbar interaction visibility', () => {
       expect(track.attributes('data-visible')).toBe('false');
     } finally {
       wrapper.unmount();
-      vi.useRealTimers();
     }
   });
 
@@ -194,20 +178,11 @@ describe('UiScrollbar interaction visibility', () => {
     'keeps the scrollbar visible while a drag is held, until %s',
     async (finishEvent) => {
       vi.useFakeTimers();
-      const root = document.documentElement;
-      Object.defineProperty(root, 'scrollHeight', { configurable: true, value: 1600 });
-      Object.defineProperty(root, 'clientHeight', { configurable: true, value: 800 });
-      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
-      const wrapper = mount(UiScrollbar, { attachTo: document.body, props: { autoHideMs: 100 } });
+      const wrapper = await mountDocumentRail(100);
       try {
-        await nextTick();
         const track = wrapper.get('.ui-scrollbar');
         const thumb = wrapper.get('.ui-scrollbar__thumb');
-        vi.spyOn(thumb.element, 'getBoundingClientRect').mockReturnValue({
-          top: 0,
-          bottom: 400,
-          height: 400,
-        } as DOMRect);
+        vi.spyOn(thumb.element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 8, 400));
         await thumb.trigger('pointerdown', { button: 0, clientY: 20, pointerId: 1 });
         await track.trigger('pointerleave', { pointerType: 'mouse' });
         vi.advanceTimersByTime(250);
@@ -224,7 +199,6 @@ describe('UiScrollbar interaction visibility', () => {
         expect(track.attributes('data-visible')).toBe('false');
       } finally {
         wrapper.unmount();
-        vi.useRealTimers();
       }
     },
   );

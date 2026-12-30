@@ -1,5 +1,11 @@
-import { afterEach, beforeEach, vi } from 'vitest';
-import { createGlassRenderer, glassRendererAttribute } from '../index';
+import { afterEach, beforeEach, type Mock, onTestFinished, vi } from 'vitest';
+import {
+  createGlassRenderer,
+  type GlassRenderer,
+  type GlassRendererOptions,
+  glassRendererAttribute,
+} from '../index';
+import { createFakeGl, installCanvasContext } from './fake-webgl.test-support';
 
 export const setRect = (element: HTMLElement, rect: Partial<DOMRect>): void => {
   vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
@@ -15,9 +21,107 @@ export const setRect = (element: HTMLElement, rect: Partial<DOMRect>): void => {
   });
 };
 
+export function addBox<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  rect: Partial<DOMRect>,
+  className = '',
+  parent: HTMLElement = document.body,
+): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  setRect(element, rect);
+  parent.append(element);
+  return element;
+}
+
+export const addGlass = (rect: Partial<DOMRect> = {}, parent: HTMLElement = document.body) =>
+  addBox('article', rect, 'material-glass-subtle', parent);
+
+export function addGlassTable(kind = 'ui-table') {
+  const table = document.createElement('table');
+  if (kind === 'ui-table') {
+    table.className = kind;
+    document.body.append(table);
+  } else {
+    const prose = document.createElement('article');
+    prose.className = 'neoverse-prose';
+    prose.append(table);
+    document.body.append(prose);
+  }
+  const row = table.insertRow();
+  const first = row.insertCell();
+  const second = row.insertCell();
+  first.style.borderRight = '1px solid black';
+  setRect(table, { left: 20, top: 30, width: 200, height: 40 });
+  setRect(row, { left: 20, top: 30, width: 200, height: 40 });
+  setRect(first, { left: 20, top: 30, width: 100, height: 40 });
+  setRect(second, { left: 120, top: 30, width: 100, height: 40 });
+  return { table, row, first, second };
+}
+
+export function glassCanvas(root: ParentNode = document): HTMLCanvasElement {
+  const canvas = root.querySelector<HTMLCanvasElement>('[data-neoverse-glass-renderer-canvas]');
+  if (!canvas) throw new Error('Missing Glass renderer canvas');
+  return canvas;
+}
+
+// happy-dom may not define these methods at all, so a spy alone is insufficient.
+export function mockDocumentMethod<K extends 'getAnimations' | 'elementsFromPoint'>(
+  key: K,
+  value: Document[K],
+) {
+  const original = Object.getOwnPropertyDescriptor(document, key);
+  Object.defineProperty(document, key, { configurable: true, value });
+  onTestFinished(() => {
+    if (original) Object.defineProperty(document, key, original);
+    else Reflect.deleteProperty(document, key);
+  });
+}
+
+export function mockAnimation(
+  target: Element,
+  keyframes: Keyframe[],
+  { iterations = 1, pseudoElement = '', transitionProperty = '' } = {},
+): Animation {
+  return {
+    playState: 'running',
+    pending: false,
+    transitionProperty,
+    effect: {
+      target,
+      pseudoElement,
+      getKeyframes: () => keyframes,
+      getComputedTiming: () => ({ iterations }),
+    },
+  } as unknown as Animation;
+}
+
+export function installResizeObserver(): {
+  observe: Mock<ResizeObserver['observe']>;
+  unobserve: Mock<ResizeObserver['unobserve']>;
+  resize: (target?: Element) => void;
+} {
+  const original = window.ResizeObserver;
+  const observe = vi.fn<ResizeObserver['observe']>();
+  const unobserve = vi.fn<ResizeObserver['unobserve']>();
+  let notify: (target?: Element) => void;
+  window.ResizeObserver = class {
+    observe = observe;
+    unobserve = unobserve;
+    disconnect = vi.fn();
+    constructor(callback: ResizeObserverCallback) {
+      notify = (target) => callback(target ? [{ target } as ResizeObserverEntry] : [], this);
+    }
+  };
+  onTestFinished(() => {
+    window.ResizeObserver = original;
+  });
+  return { observe, unobserve, resize: (target?: Element) => notify(target) };
+}
+
 // A cancel-aware frame queue: suspended renderers must be able to withdraw a
 // pending frame, which a plain callback array cannot express.
-export const installFrameQueue = () => {
+const installFrameQueue = () => {
   const pending = new Map<number, FrameRequestCallback>();
   let nextId = 1;
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
@@ -110,13 +214,22 @@ export function installGlassTierStyles(): HTMLStyleElement {
   return style;
 }
 
-const mountedRenderers: Array<ReturnType<typeof createGlassRenderer>> = [];
+const mountedRenderers: GlassRenderer[] = [];
 
-export const createTestRenderer = (...args: Parameters<typeof createGlassRenderer>) => {
-  const renderer = createGlassRenderer(...args);
+export const createTestRenderer = (options?: GlassRendererOptions) => {
+  const renderer = createGlassRenderer(options);
   mountedRenderers.push(renderer);
   return renderer;
 };
+
+export function mountScene(options?: GlassRendererOptions) {
+  const gl = createFakeGl();
+  installCanvasContext({ webgl2: gl });
+  const frames = installFrameQueue();
+  const renderer = createTestRenderer(options);
+  renderer.mount();
+  return { gl, frames, renderer };
+}
 
 export function registerGlassRendererSuiteHooks(): void {
   let tierStyles: HTMLStyleElement;
@@ -126,6 +239,7 @@ export function registerGlassRendererSuiteHooks(): void {
     }
     mountedRenderers.length = 0;
     tierStyles.remove();
+    vi.restoreAllMocks();
   });
 
   beforeEach(() => {
@@ -134,7 +248,6 @@ export function registerGlassRendererSuiteHooks(): void {
     document.documentElement.style.removeProperty('color-scheme');
     document.documentElement.style.removeProperty('--neoverse-material-edge-refraction-gain');
     document.body.innerHTML = '';
-    vi.restoreAllMocks();
     tierStyles = installGlassTierStyles();
   });
 }

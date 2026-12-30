@@ -20,22 +20,20 @@ import { computed, reactive, ref } from 'vue';
 import { frameView } from '../../app/frame-state';
 import { type Locale, localize, localized } from '../../content/playground-content';
 import { comparisonMaterials, materialNames } from '../../runtime/preference-segments';
+import { vRails } from '../../runtime/scrollbars';
 import MaterialTabsNesting from './MaterialTabsNesting.vue';
-
-type FoundationScene = 'roles' | 'backdrops' | 'nesting' | 'states';
 
 const props = defineProps<{ locale: Locale }>();
 const orderedMaterials = comparisonMaterials;
 const overlaySurface = getSurfaceClass('auto', 'overlay');
 const backdropKinds = ['solid', 'texture', 'image', 'text', 'animated'] as const;
-const activeScene = ref<FoundationScene>('roles');
-
 const sceneTabs = [
-  { value: 'roles' as const, label: localized('Surface roles', '表面角色与圆角') },
-  { value: 'backdrops' as const, label: localized('Backdrop stress', '多背景压力') },
-  { value: 'nesting' as const, label: localized('Nesting matrix', '嵌套矩阵') },
-  { value: 'states' as const, label: localized('States & scroll', '交互状态与滚动') },
+  { value: 'roles', label: localized('Surface roles', '表面角色与圆角') },
+  { value: 'backdrops', label: localized('Backdrop stress', '多背景压力') },
+  { value: 'nesting', label: localized('Nesting matrix', '嵌套矩阵') },
+  { value: 'states', label: localized('States & scroll', '交互状态与滚动') },
 ] as const;
+const activeScene = ref<(typeof sceneTabs)[number]['value']>('roles');
 
 const sceneOptions = computed(() =>
   sceneTabs.map((tab) => ({
@@ -45,9 +43,8 @@ const sceneOptions = computed(() =>
 );
 
 function selectScene(value: string): void {
-  if (value === 'roles' || value === 'backdrops' || value === 'nesting' || value === 'states') {
-    activeScene.value = value;
-  }
+  const scene = sceneTabs.find((tab) => tab.value === value);
+  if (scene) activeScene.value = scene.value;
 }
 
 const copy = {
@@ -107,7 +104,7 @@ const segOptions = computed(() => [
 
 <template>
   <div class="grid min-w-0 gap-6" data-foundation-matrix>
-    <div v-if="!frameView" class="playground-scroll-strip">
+    <div v-if="!frameView" v-rails:horizontal class="playground-scroll-strip">
       <UiSegmentedControl
         data-foundation-scene-tabs
         size="sm"
@@ -483,7 +480,11 @@ const segOptions = computed(() => [
             class="justify-self-start"
           />
           <UiTabs :options="segOptions" v-bind="{ ariaLabel: `${material} tabs` }" />
-          <div class="playground-foundation-scroll-box grid gap-2" :data-scroll-stage="material">
+          <div
+            v-rails:vertical
+            class="playground-foundation-scroll-box grid gap-2"
+            :data-scroll-stage="material"
+          >
             <UiCard v-for="n in 6" :key="n" class="flex items-center justify-between gap-2">
               <span class="text-caption text-primary">{{ material }} item #{{ n }}</span>
               <UiButton size="sm" variant="secondary">Open</UiButton>

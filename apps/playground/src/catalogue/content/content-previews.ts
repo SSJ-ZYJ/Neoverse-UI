@@ -1,8 +1,14 @@
-import { type CodeBlockProps, type DividerProps, UiCodeBlock } from '@neoverse-ui/vue';
+import {
+  type CodeBlockProps,
+  type CodeBlockVariant,
+  type DividerProps,
+  UiCodeBlock,
+} from '@neoverse-ui/vue';
 import { h, type VNode } from 'vue';
 import { lazyComponent, withPreload } from '../../app/lazy-component';
 import { type Locale, localize, localized } from '../../content/playground-content';
 import { defineSpecimen } from '../../features/specimens/lab-specimen-config';
+import HighlightedSource from '../../features/usage/HighlightedSource.vue';
 
 const CalloutExample = lazyComponent(() => import('./CalloutExample.vue'));
 const CodeBlockExample = lazyComponent(() => import('./CodeBlockExample.vue'));
@@ -113,18 +119,30 @@ export const codeBlock = withPreload(
             { class: 'm-0 text-title-sm font-title text-primary' },
             localize(localized('Switch languages', '切换语言'), locale),
           ),
-          h(UiCodeBlock, {
-            ...props,
-            'data-specimen-code-block': '',
-            code: codeVariants[0].code,
-            variants: state.multipleLanguages ? codeVariants : [],
-            languageLabel: localize(localized('Code language', '代码语言'), locale),
-            highlight: state.highlightLine > 0 ? [state.highlightLine] : [],
-            copyLabel: localize(localized('Copy code', '复制代码'), locale),
-            copiedLabel: localize(localized('Copied', '已复制'), locale),
-            expandLabel: localize(localized('Expand code', '展开代码'), locale),
-            collapseLabel: localize(localized('Collapse code', '折叠代码'), locale),
-          }),
+          h(
+            UiCodeBlock,
+            {
+              ...props,
+              'data-specimen-code-block': '',
+              code: codeVariants[0].code,
+              variants: state.multipleLanguages ? codeVariants : [],
+              languageLabel: localize(localized('Code language', '代码语言'), locale),
+              copyLabel: localize(localized('Copy code', '复制代码'), locale),
+              copiedLabel: localize(localized('Copied', '已复制'), locale),
+              expandLabel: localize(localized('Expand code', '展开代码'), locale),
+              collapseLabel: localize(localized('Collapse code', '折叠代码'), locale),
+            },
+            {
+              variant: ({ code, language }: CodeBlockVariant) =>
+                h(HighlightedSource, { code, language, highlightLine: state.highlightLine }),
+              default: () =>
+                h(HighlightedSource, {
+                  code: codeVariants[0].code,
+                  language: props.language ?? 'ts',
+                  highlightLine: state.highlightLine,
+                }),
+            },
+          ),
         ]),
         h(CodeBlockExample, { locale }),
       ]),

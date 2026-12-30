@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import sampleImage from '../../assets/image-preview-sample.svg';
 import fullImage from '../../assets/image-preview-sample.svg?no-inline';
+import { syntaxLines } from '../../features/usage/syntax';
 
 const cold = new URLSearchParams(location.search).has('preview-fixture');
 
@@ -66,7 +67,19 @@ export default function ReadingSection() {
           ]}
           title="Shared contracts"
           showLineNumbers
-          highlight={[4]}
+          renderVariant={({ code, language }) =>
+            syntaxLines(code, language).map(({ number, parts }) => (
+              <span key={number} className={number === 4 ? 'line highlighted' : 'line'}>
+                {parts.length
+                  ? parts.map(({ role, text, column }) => (
+                      <span key={column} data-token={role}>
+                        {text}
+                      </span>
+                    ))
+                  : '\u00a0'}
+              </span>
+            ))
+          }
           collapsible
         />
       </div>
@@ -108,11 +121,7 @@ export default function ReadingSection() {
             </UiButton>
           </UiSurface>
         )}
-        <UiSurface
-          surface="glass-elevated"
-          className="grid w-full max-w-64"
-          data-contract-image-preview-card
-        >
+        <div className="grid w-full max-w-64 rounded-card" data-contract-image-preview-card>
           <UiButton
             type="button"
             surface="none"
@@ -132,7 +141,7 @@ export default function ReadingSection() {
               className="block aspect-video w-full rounded-card object-cover"
             />
           </UiButton>
-        </UiSurface>
+        </div>
         {source && (
           <UiImagePreview
             src={source}

@@ -66,7 +66,6 @@ function handleDisabledClick(event: MouseEvent): void {
 </script>
 
 <template>
-  <!-- biome-ignore lint/a11y/noStaticElementInteractions: the polymorphic tag is a consumer-provided interactive destination. -->
   <component
     :is="tag"
     @pointerdown="markControlPointerFocus"
@@ -75,6 +74,7 @@ function handleDisabledClick(event: MouseEvent): void {
     :aria-disabled="props.as === 'button' ? undefined : props.disabled || undefined"
     :tabindex="props.disabled ? -1 : (attrs.tabindex as number | string | undefined)"
     :data-surface="props.surface"
+    :data-ui-radius="props.radius"
     :class="[classes, attrs.class]"
     :style="attrs.style"
     @click.capture="handleDisabledClick"

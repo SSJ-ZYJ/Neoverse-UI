@@ -1,147 +1,83 @@
-/**
- * Route layout caches read by the inline pre-paint startup script before Vue
- * and the catalogue bundle load. The playground unit suite verifies every list
- * against `labFamilies` and `labSpecimens`.
- */
-export const docsCanvasHashes = [
-  'foundation-colors',
-  'foundation-semantic-colors',
-  'foundation-typography',
-  'layout-shape-spacing',
-  'layout-primitives',
-  'layout-container-query',
-  'layout-split-pane',
-  'layout-app-shell',
-  'layout-schema',
-  'layout-reflow',
-  'layout-shape-radius',
-  'layout-shape-border',
-  'layout-shape-shadow',
-  'foundation-layout-shape',
-  'materials-core',
-  'materials-foundation',
-  'materials-presets',
-  'foundation-motion',
-  'foundation-hover',
-  'foundation-motion-declarative',
-  'foundation-motion-page',
-  'content-callout',
-  'foundation-prose',
-  'composition-reading',
-  'composition-docs-article-header',
-  'composition-docs-navigation-group',
-  'composition-docs-content-surface',
-  'composition-standard-mode',
-  'composition-accessibility-mode',
-  'composition-data-management',
-  'composition-forms-auth',
-  'composition-media-gallery',
-  'composition-workspace-layout',
-  'composition-settings-panel',
-  'lab-consumer-parity',
-  'giscus-themes',
-] as const;
+import type { LocalizedText } from '../content/locale';
+import {
+  type DocsWidthKind,
+  type DomainId,
+  type FamilyId,
+  labFamilies,
+  specimensForFamily,
+} from '../features/catalogue/lab-modules';
+import { inspectorGroups, inspectorPackages } from '../features/inspector/inspector-details';
+import type { FocusedPreview } from '../features/specimens/lab-specimen-config';
+import { type PreviewLayout, previewLayout } from '../features/stage/preview-layout';
 
-export const wideDocsCanvasHashes = [
-  'layout-split-pane',
-  'layout-app-shell',
-  'layout-schema',
-  'materials-core',
-  'materials-foundation',
-  'materials-presets',
-  'foundation-motion-declarative',
-  'foundation-motion-page',
-  'composition-standard-mode',
-  'composition-accessibility-mode',
-  'composition-data-management',
-  'composition-forms-auth',
-  'composition-media-gallery',
-  'composition-workspace-layout',
-  'composition-settings-panel',
-  'lab-consumer-parity',
-  'giscus-themes',
-] as const;
+type StartupPage = {
+  id: string;
+  label: LocalizedText;
+  layout: PreviewLayout;
+  browse: boolean | undefined;
+} & (
+  | { canvas: 'docs'; width: DocsWidthKind; description: LocalizedText }
+  | {
+      canvas: 'stage';
+      composition: boolean;
+      apis: readonly string[];
+      packages: readonly string[];
+      editor: { controls: string[]; note: LocalizedText | undefined } | undefined;
+    }
+);
 
-export const stageCanvasHashes = [
-  'foundation-motion-presence',
-  'foundation-motion-playground',
-  'foundation-motion-disclosure',
-  'controls-button',
-  'controls-icon-button',
-  'controls-action',
-  'forms-input',
-  'forms-search-box',
-  'forms-number-input',
-  'forms-textarea',
-  'forms-select',
-  'forms-slider',
-  'forms-checkbox',
-  'forms-radio-group',
-  'forms-switch',
-  'forms-input-group',
-  'forms-otp-input',
-  'forms-combobox',
-  'forms-multiselect',
-  'forms-date-picker',
-  'forms-time-picker',
-  'forms-file-upload',
-  'controls-segmented-control',
-  'forms-field-states',
-  'controls-breadcrumb',
-  'controls-navigation-item',
-  'data-display-tabs',
-  'data-display-pagination',
-  'dock-component',
-  'navigation-toc',
-  'navigation-sidebar',
-  'overlays-popover',
-  'overlays-dropdown-menu',
-  'overlays-context-menu',
-  'overlays-hover-card',
-  'overlays-image-preview',
-  'overlays-command',
-  'overlays-dialog',
-  'overlays-drawer',
-  'status-feedback-tooltip',
-  'status-feedback-badge',
-  'status-feedback-tag',
-  'status-feedback-indicator',
-  'status-feedback-progress',
-  'status-feedback-spinner',
-  'status-feedback-skeleton',
-  'status-feedback-notice',
-  'status-feedback-toast',
-  'data-display-avatar',
-  'data-display-profile-card',
-  'data-display-detail-list',
-  'data-display-prose',
-  'data-display-table',
-  'data-display-disclosure',
-  'data-display-empty-state',
-  'data-display-stat-card',
-  'data-display-distribution',
-  'data-display-timeline',
-  'data-display-step-flow',
-  'data-display-data-table',
-  'data-display-tree',
-  'data-display-carousel',
-  'materials-surface',
-  'card-card',
-  'controls-surface',
-  'scrollbar-component',
-  'surfaces-scroll-area',
-  'content-code-block',
-  'content-divider',
-  'terminal-composition',
-  'composition-docs-toolbar',
-  'composition-control-cluster',
-  'composition-project-card',
-  'composition-floating-toolbar',
-] as const;
+export type StartupCatalogue = {
+  id: FamilyId;
+  domain: DomainId;
+  label: LocalizedText;
+  pages: StartupPage[];
+}[];
 
-export const compositionStageHashes = [
-  'composition-docs-toolbar',
-  'composition-control-cluster',
-  'composition-project-card',
-  'composition-floating-toolbar',
-] as const;
+function inspectorLayout(preview: FocusedPreview) {
+  if (typeof preview === 'function') return undefined;
+  const session = preview.createSession();
+  const controls: string[] = [];
+  if (session.supportsMaterialScope) controls.push('field');
+  for (const [group, fields] of inspectorGroups(session)) {
+    if (group) controls.push('group');
+    for (const field of fields) {
+      if (field.kind === 'boolean') controls.push('toggle');
+      else if (field.kind === 'number' && field.editor === 'slider') controls.push('slider');
+      else controls.push('field');
+      if (field.inherits && field.kind !== 'select') controls.push('caption');
+    }
+  }
+  return { controls, note: session.note };
+}
+
+/** Project the catalogue once, without sending renderers, sessions or option lists to the page. */
+export function startupCatalogue(): StartupCatalogue {
+  return labFamilies.map((family) => ({
+    id: family.id,
+    domain: family.domain,
+    label: family.label,
+    pages: specimensForFamily(family.id).map((page) => {
+      const common = {
+        id: page.id,
+        label: page.label,
+        browse: page.browse,
+        layout: previewLayout(page, family),
+      };
+      return (page.canvas ?? family.canvas) === 'docs'
+        ? {
+            ...common,
+            canvas: 'docs' as const,
+            width: page.width ?? 'reading',
+            description: page.description ?? family.description,
+          }
+        : {
+            ...common,
+            canvas: 'stage' as const,
+            composition: page.kind === 'composition',
+            apis: page.apiNames,
+            packages: inspectorPackages(page.apiNames),
+            editor: inspectorLayout(page.preview),
+          };
+    }),
+  }));
+}

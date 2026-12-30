@@ -35,16 +35,22 @@ filter) on non-Glass, non-occluder descendants and `::view-transition` masks
 do not spin edge repaints. Layout-affecting CSS/WAAPI animations (including
 non-Glass siblings that shift neighboring Glass controls, `details::details-content`
 unfolds, and `neoverse-motion-start` events) stay tracked across the document,
-and active motion bypasses the passive 60 fps scroll/viewport-resize cap so edges
-remain locked to every display refresh. Element `ResizeObserver` callbacks
+and scrolls that move surfaces, clips or occluders share one update per display
+frame with active motion. Only passive viewport resizes are capped at about
+60 fps. Element `ResizeObserver` callbacks
 repaint synchronously before paint, and one final settle frame is always drawn
 when motion ends.
 
-Set `data-neoverse-glass-edge-pass="css"` on a scrolling container to keep
-the edges of its surfaces in sync with the scroll position without disabling
-the renderer elsewhere. The setting covers the container and its DOM
-descendants, including surfaces inside components. Use a matching version
-of `@neoverse-ui/tailwind` to paint those edges.
+Glass follows document scrolling, nested scrollports, masks, sticky elements
+and fixed controls automatically. One WebGL context draws all rims.
+Transparent scrolling regions retain their fades while the edges blend with
+the visible page rather than darkening pale controls. Where supported, CSS
+anchors keep those edges attached during native scrolling. No per-page
+opt-in is required.
+
+`data-neoverse-glass-edge-pass="css"` explicitly requests CSS edges instead
+for a container and its descendants. Use a matching version of
+`@neoverse-ui/tailwind` to paint those edges.
 
 Fixed-size, single-line text-only readouts may opt in to the
 `data-neoverse-static-readout` attribute. Text node replacement does not wake
@@ -75,7 +81,7 @@ renderer still activates the canvas if the page needs one, but paints on
 
 `suspend()` and `resume()` are an incremental, opt-in lightweight path for
 whole-page position/opacity transitions (for example a route slide). Calling
-`suspend()` clears the viewport-fixed edge canvas so sliding surfaces never leave
+`suspend()` clears the edge layers so sliding surfaces never leave
 frozen edge residue behind, withdraws any pending frame, and skips automatic
 repaints: no document-wide surface enumeration, no `elementsFromPoint` occlusion
 probes, no canvas redraw. Passing `suspend({ exclude })` omits the transitioning

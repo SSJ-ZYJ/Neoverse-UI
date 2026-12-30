@@ -1,89 +1,17 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { Window } from 'happy-dom';
 import {
   applyMotionStagger,
   motionStaticAttribute,
   presenceDataAttribute,
   scrollRevealAttribute,
 } from './index.js';
+import { closeMotionDom, revealDom } from './motion.test-support.js';
 
-function createDom(reducedMotion = false) {
-  const browser = new Window();
-  let observerCb: IntersectionObserverCallback | undefined;
-  let disconnected = false;
-
-  class MockIntersectionObserver implements IntersectionObserver {
-    readonly root = null;
-    readonly rootMargin = '0px';
-    readonly thresholds = [0.15];
-    constructor(cb: IntersectionObserverCallback) {
-      observerCb = cb;
-    }
-    observe(): void {
-      // Observed via mock callback trigger in tests.
-    }
-    unobserve(): void {
-      // Unobserve is a no-op in this mock observer.
-    }
-    disconnect(): void {
-      disconnected = true;
-    }
-    takeRecords(): IntersectionObserverEntry[] {
-      return [];
-    }
-  }
-
-  const win = browser as unknown as Window & typeof globalThis;
-  Object.defineProperty(win, 'IntersectionObserver', {
-    configurable: true,
-    value: MockIntersectionObserver,
-  });
-  Object.defineProperty(win, 'requestAnimationFrame', {
-    configurable: true,
-    value: (cb: FrameRequestCallback) => {
-      cb(0);
-      return 1;
-    },
-  });
-  Object.defineProperty(win, 'cancelAnimationFrame', {
-    configurable: true,
-    value: () => undefined,
-  });
-  Object.defineProperty(win, 'matchMedia', {
-    configurable: true,
-    value: () => ({
-      matches: reducedMotion,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }),
-  });
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: win });
-
-  return {
-    browser,
-    document: browser.document as unknown as Document,
-    intersect(target: Element, isIntersecting: boolean) {
-      observerCb?.(
-        [{ isIntersecting, target } as IntersectionObserverEntry],
-        {} as IntersectionObserver,
-      );
-    },
-    isDisconnected: () => disconnected,
-  };
-}
-
-let cleanup: (() => Promise<void>) | undefined;
-
-afterEach(async () => {
-  await cleanup?.();
-  cleanup = undefined;
-  Reflect.deleteProperty(globalThis, 'window');
-});
+afterEach(closeMotionDom);
 
 describe('applyMotionStagger', () => {
   test('assigns capped sequential delays, skips static children, and cleans up on dispose', () => {
-    const { browser, document } = createDom(false);
-    cleanup = () => browser.happyDOM.close();
+    const { document } = revealDom();
 
     const list = document.createElement('ul');
     for (let i = 0; i < 4; i += 1) {
@@ -103,12 +31,11 @@ describe('applyMotionStagger', () => {
 
     const items = Array.from(list.children) as HTMLElement[];
     expect(items[0]?.getAttribute(presenceDataAttribute)).toBe('pop');
-    expect(items[0]?.style.getPropertyValue('--neoverse-motion-enter-delay')).toBe('20ms');
     expect(items[0]?.getAttribute(scrollRevealAttribute)).toBe('entering');
     expect(items[1]?.hasAttribute(scrollRevealAttribute)).toBe(false);
-    expect(items[2]?.style.getPropertyValue('--neoverse-motion-enter-delay')).toBe('70ms');
-    // Capped at max=1 -> 20 + 1*50 = 70ms
-    expect(items[3]?.style.getPropertyValue('--neoverse-motion-enter-delay')).toBe('70ms');
+    expect(
+      items.map((item) => item.style.getPropertyValue('--neoverse-motion-enter-delay')),
+    ).toEqual(['20ms', '', '70ms', '70ms']);
 
     const added = document.createElement('li');
     list.append(added);
@@ -121,8 +48,7 @@ describe('applyMotionStagger', () => {
   });
 
   test('defers wave until visible when trigger="visible" and supports replay', () => {
-    const { browser, document, intersect, isDisconnected } = createDom(false);
-    cleanup = () => browser.happyDOM.close();
+    const { document, intersect, records } = revealDom();
 
     const grid = document.createElement('div');
     const a = document.createElement('div');
@@ -134,19 +60,19 @@ describe('applyMotionStagger', () => {
     expect(a.getAttribute(scrollRevealAttribute)).toBe('pending');
     expect(b.getAttribute(scrollRevealAttribute)).toBe('pending');
 
-    intersect(grid, true);
+    intersect(grid);
     expect(a.getAttribute(scrollRevealAttribute)).toBe('entering');
     expect(b.getAttribute(scrollRevealAttribute)).toBe('entering');
-    expect(isDisconnected()).toBe(true);
+    expect(records[0]?.disconnected).toBe(true);
 
+    const added = grid.appendChild(document.createElement('div'));
     handle.replay();
-    expect(a.getAttribute(scrollRevealAttribute)).toBe('entering');
+    expect(added.getAttribute(scrollRevealAttribute)).toBe('entering');
     handle.dispose();
   });
 
   test('settles all items visible immediately when reduced motion is preferred', () => {
-    const { browser, document } = createDom(true);
-    cleanup = () => browser.happyDOM.close();
+    const { document } = revealDom(true);
 
     const grid = document.createElement('div');
     const a = document.createElement('div');

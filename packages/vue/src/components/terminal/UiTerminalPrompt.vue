@@ -5,6 +5,7 @@ import type { TerminalPromptProps, TerminalPromptSegment } from '../../types';
 import UiSpinner from '../display/UiSpinner.vue';
 import { deferPointerFocus, watchCaretSelection } from '../motion/caret-motion';
 import TerminalPromptSegments from './TerminalPromptSegments.vue';
+import TerminalScrollRow from './TerminalScrollRow.vue';
 
 defineOptions({ inheritAttrs: false });
 
@@ -156,7 +157,10 @@ defineExpose({ focus, inputElement });
     :data-disabled="props.disabled ? 'true' : 'false'"
     :data-caret="props.busy ? 'hidden' : drawsCaret ? 'overlay' : 'native'"
   >
-    <div v-if="props.segments.length > 0 || $slots.context" class="ui-terminal-prompt__context">
+    <TerminalScrollRow
+      v-if="props.segments.length > 0 || $slots.context"
+      viewport-class="ui-terminal-prompt__context"
+    >
       <slot name="context">
         <TerminalPromptSegments :segments="props.segments">
           <template v-if="$slots.segment" #segment="{ segment }">
@@ -164,7 +168,7 @@ defineExpose({ focus, inputElement });
           </template>
         </TerminalPromptSegments>
       </slot>
-    </div>
+    </TerminalScrollRow>
     <label class="ui-terminal-prompt__entry" :for="resolvedId">
       <span class="ui-terminal-prompt__symbol" aria-hidden="true">{{ props.symbol }}</span>
       <span class="ui-terminal-prompt__input-wrap">

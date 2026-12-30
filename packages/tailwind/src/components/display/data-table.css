@@ -117,6 +117,13 @@
     --neoverse-motion-distance-mid: var(--neoverse-motion-distance-near);
   }
 
+  /* The caption scrollport extends a shadow gutter past the last row. Keep
+     the full drag target at the table edge, above the pagination buttons. */
+  .ui-data-table:has(> .ui-table-region > .ui-table > caption.ui-table__caption)
+    > .ui-scrollbar-origin {
+    --ui-scrollbar-bottom: var(--neoverse-space-8);
+  }
+
   .ui-data-table__footer {
     /* Paint after the positioned caption scrollport's transparent shadow gutter. */
     position: relative;

@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/vue/README.md -->
-<!-- Source-SHA256: fd9986014dc0213f7fc83ae74ab4d651c2e172db4ce882db3d18172cca20344e -->
+<!-- Source-SHA256: e35010a422a9341979b8890130a9fec89202cb0dad4c98b2020ccddaa8f774cd -->
 
 ## 在 Vue 项目中安装
 
@@ -60,9 +60,13 @@ export default defineNuxtConfig({
 
 调用 `const { selected, navigate } = useDockSelection(activeRoute)`，传入响应式引用或取值函数。将 `selected` 绑定到选中项，普通点击调用 `navigate(id, () => router.push(path))`。只有最新请求能清除挂起反馈。为 `UiDock` 绑定 `:width-motion-key="locale"` 可在行内标签变化时平滑调整宽度。
 
-## 文档滚动
+## 文档与容器滚动
 
-仅在始终隐藏原生滚动条时，为客户端挂载的 `UiScrollbar` 在服务端页头内联 `scrollbarCriticalCss`。导航与内容增高会自动刷新滚动条，无需路由键。
+省略 `target` 或传入 `undefined` 时，`UiScrollbar` 装饰文档滚动。仅当文档滚动条在客户端挂载且始终隐藏原生滚动条时，才在服务端页头内联 `scrollbarCriticalCss`。导航与内容增高会自动刷新滚动条，无需路由键。
+
+文档和局部容器的 `orientation` 均支持 `"vertical"`（默认）、`"horizontal"` 和 `"both"`。请在对应方向上启用原生滚动，例如将 `orientation="both"` 与 `overflow: auto` 配合使用。
+
+局部纵向滚动条：用 `const viewport = ref<HTMLElement | null>(null)` 保存滚动元素。将 `ref="viewport"` 绑定到可聚焦、有无障碍名称的 `overflow-y: auto` 元素，并在同级放置 `<UiScrollbar :target="viewport" />`。两者应是与滚动元素等大的 `position: relative` 容器中仅有的两个子元素。`null` 表示元素尚未挂载，此时滚动条不会启用，也不会接管文档滚动条。局部滚动条会跟踪尺寸和子元素变化，不受文档滚动锁定影响。设置 `nativeOnly` 可仅使用原生滚动条。
 
 ## 公开组件
 
@@ -78,7 +82,7 @@ Vue 与 React 共享 CSS 优先的布局原语 `UiGrid`、`UiGridItem`、`UiStac
 
 `UiBadge` 的 `sm` / `md` / `lg` 尺寸共享 `--neoverse-badge-font-family` 与 `--neoverse-badge-font-weight`。字号遵循共享标签尺度（16px 根字号下为 13 / 14 / 16px）；各尺寸的行高与内边距保留既有几何。
 
-终端组合（极光玻璃窗口、多套标题栏预设、命令行系统与应用图标识别、输出行、滚动历史与原生终端输入）记录在[终端组合](../../docs/zh-CN/architecture/terminal-composition.md)。`UiTerminalSurface` 支持 `titlebar`（`default`、`auto`、`macos`、`windows`、`linux`）、`maximized` 与 `@window-action`，`TerminalPromptSegment` 支持内置系统优先、Shell 与运行时 `icon` 识别（`auto` 或显式图标名）与 `iconOnly`。实时提示行与历史回显支持相同的 `preset`，外部图标库接入方式见终端组合文档。内嵌 transcript 使用 `scrollbar-immersive`；`UiScrollbar` 保留给文档滚动。服务端渲染的 `UiScrollbar` 会发布 `data-hide-native`，因此原生滚动条在首次绘制时消失，而不是等到水合后；用 `ClientOnly` 包裹则保留旧的挂载后切换行为。
+终端组合（极光玻璃窗口、多套标题栏预设、命令行系统与应用图标识别、输出行、滚动历史与原生终端输入）记录在[终端组合](../../docs/zh-CN/architecture/terminal-composition.md)。`UiTerminalSurface` 支持 `titlebar`（`default`、`auto`、`macos`、`windows`、`linux`）、`maximized` 与 `@window-action`，`TerminalPromptSegment` 支持内置系统优先、Shell 与运行时 `icon` 识别（`auto` 或显式图标名）与 `iconOnly`。实时提示行与历史回显支持相同的 `preset`，外部图标库接入方式见终端组合文档。内嵌 transcript 已配备 `UiScrollbar` 浮层滚动条。服务端渲染的文档级 `UiScrollbar` 会发布 `data-hide-native`，因此原生滚动条在首次绘制时消失，而不是等到水合后；用 `ClientOnly` 包裹则保留旧的挂载后切换行为。
 
 `UiTerminalEcho` 显示已记录命令的 `text`，沿用实时提示的 `segments`、`symbol`、`error` 状态与内置或 `#segment` 渲染，但没有输入或 Tab 停靠点。提交历史时捕获 segment 值；不要把旧命令绑定到当前目录。
 

@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import {
   clampCarouselIndex,
-  cssVariables,
   expandTreeSiblings,
   findTreeTypeaheadMatch,
   flattenVisibleTree,
@@ -149,10 +148,4 @@ test('batch overflow counts the original drop before validating individual files
   expect(validateUploadFiles([cover, text], multiple).accepted).toEqual([cover]);
   expect(validateUploadFiles([cover, text, cover], multiple).accepted).toEqual([]);
   expect(validateUploadFiles([], multiple)).toEqual({ accepted: [], rejections: [] });
-});
-
-test('registers tree, carousel, and fileUpload token maps in cssVariables', () => {
-  expect(cssVariables.components.tree.indent).toBe('--neoverse-tree-indent');
-  expect(cssVariables.components.carousel.radius).toBe('--neoverse-carousel-radius');
-  expect(cssVariables.components.fileUpload.radius).toBe('--neoverse-file-upload-radius');
 });

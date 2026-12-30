@@ -27,6 +27,7 @@ const sizeMotion = computed(() =>
     :class="[classes, attrs.class]"
     :style="attrs.style"
     :data-surface="props.surface"
+    :data-ui-radius="props.radius"
     :data-neoverse-size-motion="sizeMotion"
   >
     <slot />

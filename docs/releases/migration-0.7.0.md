@@ -4,15 +4,12 @@ Status: adopted
 
 [Chinese](../zh-CN/releases/migration-0.7.0.md)
 
-**0.7.0 is a release candidate, not an npm release.** Use the
-[coordinated versions](release-0.7.0.md#coordinated-versions) to plan the
-upgrade. For production, keep the [published 0.6.1 versions](release-0.6.1.md)
-until the new packages are available. From 0.5.x, follow the
-[0.6.0 guide](migration-0.6.0.md) first.
+Use the [published versions](release-0.7.0.md#coordinated-versions) for each
+package. From 0.5.x, follow the [0.6.0 guide](migration-0.6.0.md) first.
 
 ## Update the dependencies you use
 
-1. After publication, update the adapter and every `@neoverse-ui/*` package
+1. Update the adapter and every `@neoverse-ui/*` package
    imported directly by the consumer in one lockfile change. A range such as
    `^0.6.1` does not accept `0.7.0`. An adapter-only project does not need to
    install its transitive dependencies separately.

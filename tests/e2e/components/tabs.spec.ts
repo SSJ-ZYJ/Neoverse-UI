@@ -2,6 +2,45 @@ import { expect, sampleControlMotion, test, withPointerDrag } from '../../suppor
 import { expectDragAt, expectSelectionRebound } from '../../support/motion';
 
 test.describe('tabs', () => {
+  test('compact tabs fit their labels in auto grid columns and centered flex rows', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/frame?theme=light&material=solid&lang=en#data-display');
+    await page.evaluate(() => document.fonts.ready);
+    for (const variant of ['standard', 'pill']) {
+      const sample = page.locator(`[data-tabs-sample="${variant}"]`);
+      const sizes = await sample.evaluate((tabs) => {
+        const host = document.createElement('div');
+        host.style.cssText = 'position:fixed;inset:0 auto auto 0;width:32rem';
+        const clone = tabs.cloneNode(true) as HTMLElement;
+        host.append(clone);
+        document.body.append(host);
+        const list = clone.querySelector<HTMLElement>('[role="tablist"]');
+        if (!list) throw new Error('Missing tab list');
+        const rows = ['grid', 'flex'].map((display) => {
+          host.style.display = display;
+          host.style.gridTemplateColumns = 'auto 1fr';
+          host.style.justifyContent = 'center';
+          return {
+            display,
+            width: list.clientWidth,
+            overflow: list.scrollWidth - list.clientWidth,
+            spare: host.clientWidth - clone.offsetWidth,
+          };
+        });
+        host.remove();
+        return rows;
+      });
+      for (const row of sizes) {
+        const context = `${variant} in ${row.display}`;
+        expect(row.width, context).toBeGreaterThan(0);
+        expect(row.overflow, context).toBeLessThanOrEqual(1);
+        expect(row.spare, context).toBeGreaterThan(0);
+      }
+    }
+  });
+
   for (const adapter of ['Vue', 'React'] as const) {
     for (const locale of ['en', 'zh']) {
       test(`${adapter}: ${locale} activity filters fit a narrow row and name external results`, async ({
@@ -248,6 +287,14 @@ test.describe('tabs', () => {
       await selected.scrollIntoViewIfNeeded();
       await page.evaluate(() => document.fonts.ready);
       await expect(marker).toHaveAttribute('data-ready', 'true');
+      await expect.poll(() => list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+      const edgeGap = (edge: 'left' | 'right') =>
+        marker.evaluate((node, side) => {
+          const track = node.parentElement;
+          if (!track) throw new Error('Missing tab list');
+          return Math.abs(node.getBoundingClientRect()[side] - track.getBoundingClientRect()[side]);
+        }, edge);
+      await expect.poll(() => edgeGap('left')).toBeLessThan(1);
       const thickness = () => marker.evaluate((node) => node.getBoundingClientRect().height);
       const rest = await thickness();
       await withPointerDrag(page, hasTouch, async (pointer) => {
@@ -255,6 +302,7 @@ test.describe('tabs', () => {
         if (!box) throw new Error('The selected tab must be visible');
         await pointer.start({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
         await expect.poll(thickness).toBeGreaterThan(rest);
+        await expect(marker).toHaveCSS('scale', 'none');
         await expect(selected).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         await pointer.end();
         await expect.poll(thickness).toBe(rest);
@@ -267,6 +315,8 @@ test.describe('tabs', () => {
           }
         }
       });
+      await selected.press('End');
+      await expect.poll(() => edgeGap('right')).toBeLessThan(1);
     });
 
     test(`${adapter}: tabs follow a horizontal drag and snap to the nearest tab on release`, async ({
@@ -326,7 +376,8 @@ test.describe('tabs', () => {
         expect(held.layout).toBe(initial.layout);
         expect(halfway.layout).toBe(initial.layout);
         const lastWidth = await last.evaluate((node) => node.getBoundingClientRect().width);
-        const interpolated = initial.painted * 0.2 + lastWidth * 0.8;
+        await expect(indicator).toHaveCSS('scale', '0.95');
+        const interpolated = (initial.painted * 0.2 + lastWidth * 0.8) * 0.95;
         expect(held.painted).toBeLessThan(interpolated * 1.2 + 1);
         await expect
           .poll(async () => Math.abs((await size(indicator)).painted - interpolated))
@@ -366,6 +417,7 @@ test.describe('tabs', () => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await expect(indicator).toHaveCSS('transition-duration', '0s');
         await pointer.start(end);
+        await expect(indicator).toHaveCSS('scale', 'none');
         await pointer.move({ x: start.x, y: end.y }, 5);
         await expect.poll(() => distanceFrom(start.x)).toBeLessThan(1.5);
         await expect(last).toHaveAttribute('aria-selected', 'true');

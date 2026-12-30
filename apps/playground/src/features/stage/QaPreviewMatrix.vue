@@ -2,6 +2,7 @@
 import MaterialLegend from '../../catalogue/materials/MaterialLegend.vue';
 import type { Locale } from '../../content/playground-content';
 import { localize, localized } from '../../content/playground-content';
+import { vRails } from '../../runtime/scrollbars';
 
 interface QaPreviewMatrixProps {
   locale: Locale;
@@ -50,7 +51,8 @@ const contexts = [
         </p>
       </header>
       <div
-        class="playground-qa-stage scrollbar-immersive"
+        v-rails:horizontal
+        class="playground-qa-stage"
         :class="[
           `playground-qa-stage--${context.id}`,
           context.id === 'reduced' ? 'playground-reduced-transparency-preview' : '',

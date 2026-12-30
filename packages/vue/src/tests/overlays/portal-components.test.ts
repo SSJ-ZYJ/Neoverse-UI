@@ -56,10 +56,42 @@ describe('portal components', () => {
     expect(tabs).toHaveLength(3);
     expect(tabs[0]?.attributes('aria-selected')).toBe('true');
     expect(tabs[1]?.attributes('disabled')).toBeDefined();
+    await wrapper.setProps({ variant: 'pill', radius: 'none' });
+    expect(wrapper.get('.ui-tabs__rail').attributes('data-ui-radius')).toBe('none');
+    expect(wrapper.attributes('radius')).toBeUndefined();
     await tabs[0]?.trigger('keydown', { key: 'ArrowRight' });
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['activity']);
     expect(tabs[2]?.attributes('aria-selected')).toBe('true');
     expect(wrapper.get('[role="tabpanel"]').text()).toBe('activity');
+    wrapper.unmount();
+  });
+
+  it('lets readers enter an unselected tab set and reactivate the current tab separately', async () => {
+    const wrapper = mount(UiTabs, {
+      props: {
+        ariaLabel: 'Sections',
+        modelValue: null,
+        options: [
+          { value: 'draft', label: 'Draft', disabled: true },
+          { value: 'published', label: 'Published' },
+        ],
+      },
+      slots: { default: (props: { value: string }) => props.value },
+    });
+    const tab = wrapper.get('[role="tab"]:not(:disabled)');
+    expect(tab.attributes('tabindex')).toBe('0');
+    expect(tab.attributes('aria-selected')).toBe('false');
+    expect(wrapper.find('[role="tabpanel"]').exists()).toBe(false);
+    await tab.trigger('click');
+    await wrapper.setProps({ modelValue: 'published' });
+    expect(wrapper.get('[role="tabpanel"]').text()).toBe('published');
+    await tab.trigger('keydown', { key: 'Home' });
+    await tab.trigger('click');
+    expect(wrapper.emitted('update:modelValue')).toEqual([['published']]);
+    expect(wrapper.emitted('reselect')).toEqual([['published']]);
+    await wrapper.setProps({ modelValue: null });
+    expect(tab.attributes('aria-selected')).toBe('false');
+    expect(wrapper.find('[role="tabpanel"]').exists()).toBe(false);
     wrapper.unmount();
   });
 
@@ -96,7 +128,7 @@ describe('portal components', () => {
       },
     });
     expect(wrapper.findAll('button:disabled')).toHaveLength(2);
-    await wrapper.setProps({ page: 7, hasNext: true });
+    await wrapper.setProps({ page: 7, hasNext: true, radius: 'pill' });
     expect(wrapper.get('[role="status"][aria-current="page"]').text()).toBe('Batch 7');
     expect(wrapper.get('[aria-label="Back"]').attributes('disabled')).toBeDefined();
     await wrapper.get('[aria-label="More"]').trigger('click');
@@ -106,6 +138,8 @@ describe('portal components', () => {
     await wrapper.get('[aria-label="Back"]').trigger('click');
     expect(wrapper.emitted('update:page')).toEqual([[8], [7]]);
     await wrapper.setProps({ totalPages: 12 });
+    expect(wrapper.attributes('data-ui-radius')).toBe('pill');
+    expect(wrapper.attributes('radius')).toBeUndefined();
     expect(wrapper.find('[role="status"]').exists()).toBe(false);
     await wrapper.get('[aria-label="Batch 12"]').trigger('click');
     expect(wrapper.emitted('update:page')?.at(-1)).toEqual([12]);

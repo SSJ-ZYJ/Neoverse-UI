@@ -17,6 +17,9 @@ const props = withDefaults(defineProps<DockProps>(), {
   navigationIndicator: true,
 });
 
+const shape = computed(() =>
+  props.radius === undefined ? props.shape : props.radius === 'pill' ? 'pill' : 'rounded',
+);
 const attrs = useAttrs();
 const slots = useSlots();
 const forwardedAttrs = computed(() => {
@@ -34,7 +37,8 @@ const forwardedAttrs = computed(() => {
     :hover-mode="props.hoverMode"
     :edge-mode="props.edgeMode"
     :scale="props.scale"
-    :data-shape="props.shape"
+    :radius="props.radius"
+    :data-shape="shape"
     :navigation-indicator="props.navigationIndicator"
     :navigation-width-key="
       props.layout === 'stacked' ? undefined : props.compact || (props.widthMotionKey ?? false)

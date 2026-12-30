@@ -25,7 +25,7 @@ import {
   moduleCopy,
 } from '../../content/playground-content';
 import { defineSpecimen } from './lab-specimen-config';
-import { sizeLabel, statusVariantOptions, variantLabel } from './shared';
+import { radius, sizeLabel, statusVariantOptions, variantLabel } from './shared';
 
 const badgeCopy = moduleCopy.badge;
 const badgeLabels: Record<BadgeVariant, LocalizedText> = {
@@ -49,6 +49,7 @@ export const badge = defineSpecimen<BadgeProps>()({
     props: {
       variant: { kind: 'select', label: variantLabel, options: statusVariantOptions },
       size: { kind: 'select', label: sizeLabel, options: badgeSizeOptions },
+      radius,
     },
   },
   render: ({ props, locale }) =>
@@ -149,12 +150,13 @@ const statusMessages: Record<NoticeVariant, LocalizedText> = {
 };
 
 /** The editable Notice specimen */
-export const notice = defineSpecimen<Pick<NoticeProps, 'variant'>>()({
+export const notice = defineSpecimen<Pick<NoticeProps, 'variant' | 'radius'>>()({
   initialProps: { variant: 'neutral' },
   initialState: () => ({}),
   controls: {
     props: {
       variant: { kind: 'select', label: variantLabel, options: statusVariantOptions },
+      radius,
     },
   },
   render: ({ props, locale }) =>

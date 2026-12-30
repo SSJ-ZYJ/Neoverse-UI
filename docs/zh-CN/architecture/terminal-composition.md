@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/terminal-composition.md)
 
 <!-- Source: docs/architecture/terminal-composition.md -->
-<!-- Source-SHA256: 9b26274f57d9f0ef4cb068f203a2ac43c2476cab64ae819d4132e690c242bbdd -->
+<!-- Source-SHA256: 61def92c3e0e55a2bae254084b613b5a008e89c1949a7d2cd3644168fd1d2934 -->
 
 Neoverse-UI 提供的是**终端展示**，不是 Shell 模拟器或命令运行时。提示行是文本行，不是表单字段表面：半透明极光玻璃留在外层 `UiTerminalSurface` 上；编辑器本身没有边框、填充、阴影或圆角盒子。
 
@@ -58,7 +58,8 @@ function submit(event: KeyboardEvent) {
 
 - `UiTerminalSurface` 把既有极光玻璃表面与无障碍标题和操作插槽组合在一起。
 - `UiTerminalLine` 把字符串渲染为文本，保留复制/选择；`preformatted` 单独处理 ASCII 横幅。
-- `UiTerminalTranscript` 具有原生滚动区域与嵌套实时日志；仅在位于底部时自动跟随，并复用 `scrollbar-immersive`。
+- 预格式化行、`UiTerminalPrompt` 和 `UiTerminalEcho` 的上下文行各自使用横向 `UiScrollbar` 浮层。横向滚动长行不会移动日志或改变原生输入框。
+- `UiTerminalTranscript` 使用带有 `UiScrollbar` 浮层滚动条的原生滚动区域，内嵌实时日志。仅当滚动位置在底部时，才自动跟随新输出。
 - `UiTerminalPrompt` 拥有一个透明的**原生** `<input>`，外观与行内终端文本难以区分。不要在这里使用 `UiInput`。提示行用 `--neoverse-terminal-cursor` 绘制自己的闪烁光标。密码模式保留浏览器原生遮罩，光标只根据遮罩圆点定位。选择、IME 组合、`readonly`/`disabled` 与强制颜色模式会把光标交还浏览器。提示行沿用[表单光标动效](form-control-contract.md)：输入、删除、点击或用键盘移动光标时，竖条先向新位置拉伸，尾缘随后收拢。横向滚动或启用 `prefers-reduced-motion` 时，光标直接到达插入位置。提示行有可组合的 `segments` 数组（host、path、branch、runtime、time）或 `#context` 插槽；`#segment="{ segment }"` 定制每个片段的内容，同时保留共享形状与颜色。text/password/search 类型、禁用、只读、错误与原生属性仍可用。焦点通过 `ref.focus()` 暴露给消费项目。Enter 处理与 IME 组合由消费项目负责。
 - `UiTerminalEcho` 把已记录命令渲染为可选择的转义文本，没有输入、标签或 Tab 停靠点。它的 `text`、`segments`、`symbol` 与 `error` 复用实时提示的内部片段渲染器、几何与变量；Vue `#segment` 与 React `renderSegment` 定制同一外观。空 segments 省略上下文行。提交历史时保留 segment 值，而不是把旧条目绑定到当前工作目录。`UiTerminalPrompt readonly` 仍是原生输入，不是 transcript echo。
 - 浅色与深色主题都通过 `cssVariables.components.terminal` 暴露所有片段颜色。分层上下文颜色派生自 `--neoverse-color-accent-primary` 与主题的中性/文本角色；两种主题中光标都跟随主题主强调色，而命令标记在深色中保留更亮的次强调色，在浅色中使用既有 `mint-700` 调色板角色，以在浅色画布上保持足够对比。浅色使用浅色不透明上下文填充，深色使用更深的不透明填充，在不重叠半透明颜色的前提下保留齐平圆角过渡。branch、runtime 与 time 前景各有独立语义角色。改变主题颜色不改变几何或排版。不捆绑第三方字体。

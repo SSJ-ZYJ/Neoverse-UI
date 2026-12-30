@@ -1,3 +1,44 @@
+@layer neoverse.tokens {
+  /* Native displacement and its occluders share one document, even across
+     material scopes. Resolve explicit Continuous previews to the same contour. */
+  :root[data-neoverse-glass-renderer='native'] {
+    --neoverse-corner-continuous: var(--neoverse-corner-round);
+    --neoverse-corner-shape: var(--neoverse-corner-round);
+  }
+}
+
+@layer base {
+  /* app-region limits this workaround to Blink. Its partial swaps can sample
+     the previous frame across a shadow's damage boundary (crbug.com/592699557).
+     Only the document root groups all plates without reanchoring fixed overlays. */
+  @supports (app-region: drag) and (backdrop-filter: blur(1px)) {
+    @media (forced-colors: none) and (not (prefers-reduced-transparency: reduce)) {
+      :where(
+        :root:is([data-neoverse-material='glass'], [data-neoverse-material='frosted']),
+        :root:has(
+          [data-neoverse-material='glass'],
+          [data-neoverse-material='frosted'],
+          .material-frosted,
+          .material-glass-subtle,
+          .material-glass-elevated,
+          .material-glass-immersive,
+          .ui-surface-inset,
+          :is(
+            .material-recipe-auto,
+            .ui-choice__control,
+            .ui-notice,
+            .ui-badge,
+            .ui-skeleton,
+            .neoverse-prose
+          ):not([data-neoverse-material='solid'] *)
+        )
+      ) {
+        filter: blur(0);
+      }
+    }
+  }
+}
+
 @layer neoverse-glass-nesting {
   @scope (.material-scope-edges) {
     :is(

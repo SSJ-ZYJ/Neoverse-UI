@@ -1,4 +1,4 @@
-import type { SurfacePreset } from '@neoverse-ui/tokens';
+import type { ControlRadius, SurfacePreset } from '@neoverse-ui/tokens';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import {
@@ -20,6 +20,7 @@ export interface UiDockProps extends Omit<HTMLAttributes<HTMLElement>, 'children
   hoverMode?: SurfaceHoverMode;
   edgeMode?: SurfaceEdgeMode;
   shape?: 'rounded' | 'pill';
+  radius?: ControlRadius;
   navigationIndicator?: boolean;
   /** Change with the labels to animate noncompact inline navigation widths */
   widthMotionKey?: string | number;
@@ -36,7 +37,7 @@ export function UiDock({
   compact = false,
   hoverMode = 'static',
   edgeMode = 'auto',
-  shape = 'rounded',
+  shape: requestedShape = 'rounded',
   navigationIndicator = true,
   widthMotionKey,
   trailing,
@@ -44,6 +45,8 @@ export function UiDock({
   className,
   ...rest
 }: UiDockProps) {
+  const shape =
+    rest.radius === undefined ? requestedShape : rest.radius === 'pill' ? 'pill' : 'rounded';
   return (
     <UiControlSurface
       {...rest}

@@ -76,7 +76,7 @@ jobs:
           overwrite: true
 
   cross-browser:
-    name: ${{ matrix.browser }} interaction smoke tests (${{ matrix.shard }}/${{ inputs.shards || '6' }})
+    name: Interaction smoke tests
     needs: build
     if: ${{ !cancelled() && (inputs.verified-assets || needs.build.result == 'success') }}
     runs-on: ubuntu-24.04

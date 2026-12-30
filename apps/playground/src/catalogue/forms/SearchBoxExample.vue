@@ -20,7 +20,7 @@ import {
 } from './search-box-example';
 
 const props = defineProps<
-  Pick<SearchBoxProps, 'disabled' | 'readonly' | 'validation'> & {
+  Pick<SearchBoxProps, 'disabled' | 'readonly' | 'validation' | 'radius'> & {
     locale: Locale;
     contractMode?: boolean;
   }
@@ -114,6 +114,7 @@ function submit(event: Event) {
         >
           <UiSearchBox
             v-model="query"
+            v-bind="radius ? { radius } : {}"
             :class="!contractMode && 'min-w-0 flex-[2_1_16rem]'"
             name="query"
             :aria-label="localize(catalogue.labels.query, locale)"

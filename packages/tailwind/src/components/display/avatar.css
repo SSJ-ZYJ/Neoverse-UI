@@ -8,6 +8,7 @@
     place-items: center;
     overflow: hidden;
     border-radius: var(--neoverse-avatar-rounded-radius);
+    corner-shape: var(--neoverse-corner-shape);
     vertical-align: middle;
     color: var(--neoverse-avatar-fallback-foreground);
     background: var(--neoverse-avatar-fallback-background);
@@ -18,6 +19,7 @@
   }
   .ui-avatar--circle {
     border-radius: var(--neoverse-avatar-radius);
+    corner-shape: var(--neoverse-corner-capsule);
   }
   .ui-avatar--sm {
     width: var(--neoverse-avatar-size-sm);
@@ -37,6 +39,7 @@
     width: 100%;
     height: 100%;
     border-radius: inherit;
+    corner-shape: inherit;
     object-fit: cover;
     opacity: 0;
   }

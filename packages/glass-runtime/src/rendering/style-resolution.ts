@@ -3,6 +3,7 @@ import { type Color, parseColor } from '../style-colors.js';
 import {
   type Basis2D,
   getRadii,
+  hasContinuousCorners,
   type Mat2,
   parseFirstNumber,
   parsePixels,
@@ -57,6 +58,7 @@ export type GlassStyle = {
   rotated: boolean;
   clipRect: ClipRect;
   radii: Radii;
+  continuous: boolean;
   pointer: [number, number, number];
   edgeWidth: number;
   softness: number;
@@ -247,8 +249,8 @@ export const readStyle = (
   if (
     rect.width <= 0 ||
     rect.height <= 0 ||
-    rect.right <= 0 ||
-    rect.bottom <= 0 ||
+    rect.right <= viewport.left ||
+    rect.bottom <= viewport.top ||
     rect.left >= viewport.right ||
     rect.top >= viewport.bottom ||
     style.display === 'none' ||
@@ -331,8 +333,17 @@ export const readStyle = (
     height: geometry.height,
     basis: geometry.basis,
     rotated: geometry.rotated,
-    clipRect: clipSurfaceRect(element, rect, pointer[2], view, overflowClips, getStyle),
+    clipRect: clipSurfaceRect(
+      element,
+      rect,
+      pointer[2],
+      view,
+      overflowClips,
+      getStyle,
+      matrixCache,
+    ),
     radii: getRadii(style, geometry.scaleX, geometry.scaleY, geometry.width, geometry.height),
+    continuous: pointer[2] === 0 && hasContinuousCorners(style),
     pointer,
     edgeWidth,
     softness,

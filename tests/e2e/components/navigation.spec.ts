@@ -238,7 +238,7 @@ test.describe('navigation', () => {
   test('the Design Lab breadcrumb specimen keeps real anchors but stays on its route', async ({
     page,
   }) => {
-    await page.goto('/?lang=en#controls-breadcrumb', { waitUntil: 'domcontentloaded' });
+    await page.goto('/playground?lang=en#controls-breadcrumb');
     const breadcrumb = page.locator('#controls-breadcrumb .ui-breadcrumb');
     const link = breadcrumb.getByRole('link', { name: 'Home' });
 
@@ -318,8 +318,11 @@ test.describe('navigation', () => {
 
     await expect(marker).toHaveCSS('outline-style', 'none');
     await expect(panel).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    const radius = await panel.evaluate((node) =>
+      getComputedStyle(node).getPropertyValue('--neoverse-radius-card').trim(),
+    );
     for (const surface of [marker, panel]) {
-      await expect(surface).toHaveCSS('border-top-left-radius', '16px');
+      await expect(surface).toHaveCSS('border-top-left-radius', radius);
       await expect(surface).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
       await expect(surface).toHaveCSS('box-shadow', 'none');
     }
@@ -359,6 +362,7 @@ test.describe('navigation', () => {
       const currentSelector = '#controls [data-contract-state="default"] a[aria-current="page"]';
       const current = page.locator(currentSelector);
       await current.scrollIntoViewIfNeeded();
+      await expect(current).toHaveCSS('background-clip', 'border-box');
       const rest = await current.evaluate((node) => getComputedStyle(node).backgroundImage);
       const restBg = await current.evaluate((node) => getComputedStyle(node).backgroundColor);
       const expectReadableSelection = async () => {
@@ -392,6 +396,7 @@ test.describe('navigation', () => {
         if (theme === 'dark') await expect(current).toHaveCSS('background-image', rest);
         else await expect(current).not.toHaveCSS('background-image', hover);
         await expect(current).toHaveCSS('box-shadow', shadow);
+        await expect(current).toHaveCSS('background-clip', 'border-box');
         expect(await current.boundingBox()).toEqual(bounds);
         await expect(current).toHaveAttribute('aria-current', 'page');
         await expect(current).not.toHaveCSS('background-color', hoverBg);
@@ -405,9 +410,7 @@ test.describe('navigation', () => {
   test('a compact large navigation item scales its icon with the size token', async ({
     page,
   }, testInfo) => {
-    await page.goto('/?theme=light&lang=en#controls-navigation-item', {
-      waitUntil: 'domcontentloaded',
-    });
+    await page.goto('/playground?theme=light&lang=en#controls-navigation-item');
     const item = page.locator('[data-design-lab-region="specimen"] .ui-navigation-item');
     const dimensions = () =>
       item.evaluate((element) => ({
@@ -431,9 +434,7 @@ test.describe('navigation', () => {
   }, testInfo) => {
     // Read the settled geometry without a placement transition.
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/?theme=light&lang=en#controls-navigation-item', {
-      waitUntil: 'domcontentloaded',
-    });
+    await page.goto('/playground?theme=light&lang=en#controls-navigation-item');
     const item = page.locator('[data-design-lab-region="specimen"] .ui-navigation-item');
     const indicator = item.locator('.ui-navigation-item__indicator');
     const length = (axis: 'width' | 'height') =>
@@ -487,7 +488,7 @@ test.describe('navigation', () => {
 
   test('the navigation marker stays thin around the corner', async ({ page }, testInfo) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/?theme=light&lang=en#controls-navigation-item');
+    await page.goto('/playground?theme=light&lang=en#controls-navigation-item');
     const marker = page.locator('#controls-navigation-item .ui-navigation-item__indicator');
     const thickness = await marker.evaluate((node) => node.getBoundingClientRect().height);
     const inspector = await showInspector(page, testInfo.project.name === 'mobile');
@@ -508,9 +509,7 @@ test.describe('navigation', () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/?theme=light&lang=en#navigation-sidebar', {
-      waitUntil: 'domcontentloaded',
-    });
+    await page.goto('/playground?theme=light&lang=en#navigation-sidebar');
     const workspace = page.locator('#navigation-sidebar');
     const sidebar = workspace.locator('.ui-sidebar');
     const indicator = sidebar.locator('.ui-navigation-selection');

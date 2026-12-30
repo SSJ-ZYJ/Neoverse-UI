@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/react/README.md -->
-<!-- Source-SHA256: a0f8f77d22cdf603ec0c0ee137d049b03a406ce7aec0b5d0baa8464c7cf652fb -->
+<!-- Source-SHA256: 6a287927a0603f829848cc42d852a3b17f34c895242554701606ff42be8e72dd -->
 
 ## 在 React 项目中安装
 
@@ -183,7 +183,11 @@ import { UiPresence } from '@neoverse-ui/react';
 
 ## 终端与滚动条
 
-仅在始终隐藏原生滚动条时，为客户端挂载的 `UiScrollbar` 在服务端页头内联 `scrollbarCriticalCss`。导航与内容增高会自动刷新滚动条，无需路由键。
+省略 `target` 或传入 `undefined` 时，`UiScrollbar` 装饰文档滚动。仅当文档滚动条在客户端挂载且始终隐藏原生滚动条时，才在服务端页头内联 `scrollbarCriticalCss`。导航与内容增高会自动刷新滚动条，无需路由键。
+
+文档和局部容器的 `orientation` 均支持 `"vertical"`（默认）、`"horizontal"` 和 `"both"`。请在对应方向上启用原生滚动，例如将 `orientation="both"` 与 `overflow: auto` 配合使用。
+
+局部纵向滚动条：用 `const [viewport, setViewport] = useState<HTMLElement | null>(null)` 保存滚动元素。将 `ref={setViewport}` 绑定到可聚焦、有无障碍名称的 `overflow-y: auto` 元素，并在同级放置 `<UiScrollbar target={viewport} />`。两者应是与滚动元素等大的 `position: relative` 容器中仅有的两个子元素。`null` 表示元素尚未挂载，此时滚动条不会启用，也不会接管文档滚动条。局部滚动条会跟踪尺寸和子元素变化，不受文档滚动锁定影响。设置 `nativeOnly` 可仅使用原生滚动条。
 
 [终端组合](../../docs/zh-CN/architecture/terminal-composition.md)包含 React 示例。`UiTerminalSurface` 接受 `titlebar`（`default | auto | macos | windows | linux`）、`maximized`、`onWindowAction`、`status` 与 `actions` 内容。`UiTerminalTranscript` 仅在读者位于尾部时跟随输出，并保留嵌套的无障碍日志。`UiTerminalLine` 渲染转义文本或子节点。
 
@@ -191,4 +195,4 @@ import { UiPresence } from '@neoverse-ui/react';
 
 `UiTerminalEcho` 显示转义后的记录 `text`，其 `segments`、`symbol`、`error` 状态与内置或 `renderSegment` 外观和实时提示一致，但没有输入或 Tab 停靠点。提交历史时捕获 segment 值，避免后续目录变化改写旧提示。
 
-`UiScrollbar` 用 `autoHideMs`（1200）、`minThumbRatio`（0.1）、`refreshKey` 与 `hideNative`（true）装饰文档滚动。设置 `autoHideMs={0}` 可在文档有溢出时保持显示。它支持轨道跳转与指针拖拽，并在卸载时恢复原生滚动条所有权。它是装饰性的，不替代原生文档键盘滚动。滚动条在服务端渲染时带 `data-hide-native`，因此服务端渲染的轨道会在首次绘制时移除原生滚动条，而不是等到水合后；`hideNative={false}` 保留原生滚动条。
+`UiScrollbar` 支持 `autoHideMs`（1200）、`minThumbRatio`（0.1）、`refreshKey` 与 `hideNative`（true）。设置 `autoHideMs={0}` 可在内容溢出时保持显示。它支持轨道跳转与指针拖拽，保留原生键盘滚动，并在卸载时恢复原生滚动条所有权。文档滚动条在服务端渲染时带 `data-hide-native`，因此服务端渲染的轨道会在首次绘制时移除原生滚动条，而不是等到水合后；`hideNative={false}` 保留原生滚动条。

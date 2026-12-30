@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import matrix from '../../../contracts/component-matrix.json' with { type: 'json' };
 import { adapters, expect, formValues, test } from '../../support/e2e';
-import { expectEditingCaret } from '../../support/motion';
+import { expectEditingCaret, observeLayoutMotion } from '../../support/motion';
 
 const runtimeAdapters = matrix.components
   .filter((component) => component.runtime === 'validated')
@@ -189,7 +189,7 @@ test.describe('parity', () => {
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-    await page.goto('/?lang=en');
+    await page.goto('/playground?lang=en');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     const toolbar = page.getByRole('banner');
     if (testInfo.project.use.hasTouch) {
@@ -503,25 +503,11 @@ for (const adapter of adapters) {
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const vue = adapter.name === 'Vue';
-    await page.goto(vue ? '/?theme=light&lang=en#data-display-data-table' : adapter.url('light'));
-    const table = page.locator(
-      vue ? '#data-display-data-table' : '[data-react-adapter="UiDataTable"]',
-    );
+    const specimen = '#data-display-data-table';
+    await page.goto(vue ? `/playground?theme=light&lang=en${specimen}` : adapter.url('light'));
+    const table = page.locator(vue ? specimen : '[data-react-adapter="UiDataTable"]');
     const row = table.locator('tbody tr').filter({ hasText: 'Grace Hopper' });
-    const moved = await row.evaluateHandle((element) => {
-      const positions: number[] = [];
-      element.parentElement?.addEventListener('neoverse-motion-start', () => {
-        const move = element.getAnimations().find((effect) => effect.playState === 'running');
-        if (!move?.effect) return;
-        const time = move.currentTime;
-        for (const fraction of [0, 0.5, 1]) {
-          move.currentTime = Number(move.effect.getTiming().duration) * fraction;
-          positions.push(element.getBoundingClientRect().top);
-        }
-        move.currentTime = time;
-      });
-      return positions;
-    });
+    const moved = await observeLayoutMotion(row, 'transform');
     await table.getByRole('button', { name: 'Role' }).click();
     await expect(row).toBeVisible();
     const positions = await moved.jsonValue();
@@ -588,22 +574,11 @@ for (const adapter of adapters) {
     await expect(field).toBeFocused();
   });
 
-  test(`${adapter.name}: browse years and months in one calendar, then commit the clicked day`, async ({
-    page,
-    hasTouch,
-    browserName,
-  }) => {
-    // WebKit needs the motion preference set before navigation.
-    await page.emulateMedia({
-      reducedMotion: browserName === 'webkit' ? 'no-preference' : 'reduce',
-    });
-    await page.goto(adapter.name === 'Vue' ? '/?lang=en#forms-date-picker' : adapter.url('light'));
-    const picker = page.locator(
-      adapter.name === 'Vue' ? '#forms-date-picker' : '[data-react-adapter="UiDatePicker"]',
-    );
-    const field = picker.getByRole('button', {
-      name: adapter.name === 'Vue' ? 'Start date' : 'Fixture date',
-    });
+  async function openCalendar(page: Page, hasTouch: boolean) {
+    const vue = adapter.name === 'Vue';
+    await page.goto(vue ? '/playground?lang=en#forms-date-picker' : adapter.url('light'));
+    const picker = page.locator(vue ? '#forms-date-picker' : '[data-react-adapter="UiDatePicker"]');
+    const field = picker.getByRole('button', { name: vue ? 'Start date' : 'Fixture date' });
     const submitted = picker.locator('input[type="hidden"]');
     const press = async (target: typeof field) => {
       if (hasTouch) await target.tap();
@@ -612,13 +587,25 @@ for (const adapter of adapters) {
 
     await press(field);
     const calendar = page.locator('.ui-date-picker__popover[role="dialog"]:visible');
-    const year = calendar.getByRole('button', { name: 'Year', exact: true });
-    const month = calendar.getByRole('button', { name: 'Month', exact: true });
     const body = calendar.locator('.ui-date-picker__body');
     const height = () => body.evaluate((node) => (node as HTMLElement).offsetHeight);
     await expect(calendar.getByRole('button', { pressed: true })).toBeFocused();
-    const calendarHeight = await height();
+    return { field, submitted, press, calendar, body, height, calendarHeight: await height() };
+  }
 
+  test(`${adapter.name}: browse years and months in one calendar, then commit the clicked day`, async ({
+    page,
+    hasTouch,
+    browserName,
+  }) => {
+    // WebKit needs the motion preference set before navigation.
+    const reducedMotion = browserName === 'webkit' ? 'no-preference' : 'reduce';
+    await page.emulateMedia({ reducedMotion });
+    const { field, submitted, press, calendar, body, height, calendarHeight } = await openCalendar(
+      page,
+      hasTouch,
+    );
+    const year = calendar.getByRole('button', { name: 'Year', exact: true });
     if (browserName !== 'webkit') await page.emulateMedia({ reducedMotion: 'no-preference' });
     await calendar.evaluate((panel) => {
       panel.addEventListener('neoverse-motion-start', (event) => {
@@ -674,8 +661,20 @@ for (const adapter of adapters) {
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await field.press('ArrowDown');
-    await press(month);
-    await expect(months.getByRole('button', { name: 'January', exact: true })).toBeFocused();
+    await expect(calendar.getByRole('button', { name: /January 16, 1970/ })).toBeFocused();
+  });
+
+  test(`${adapter.name}: Escape cancels month browsing before a reduced-motion keyboard commit`, async ({
+    page,
+    hasTouch,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const { field, submitted, press, calendar, body, height, calendarHeight } = await openCalendar(
+      page,
+      hasTouch,
+    );
+    await press(calendar.getByRole('button', { name: 'Month', exact: true }));
+    await expect(calendar.getByRole('button', { name: 'November', exact: true })).toBeFocused();
     expect(await height()).toBeLessThan(calendarHeight);
     const animations = await body.evaluate(
       (node) => node.getAnimations().length + (node.firstElementChild?.getAnimations().length ?? 0),
@@ -683,17 +682,14 @@ for (const adapter of adapters) {
     expect(animations).toBe(0);
     await page.keyboard.press('Escape');
     await expect(calendar).toBeHidden();
-    await expect(submitted).toHaveValue('1970-01-16');
-
+    await expect(submitted).toHaveValue('2026-11-15');
     await field.press('ArrowDown');
-    const selected = calendar.getByRole('button', { name: /January 16, 1970/ });
-    await expect(selected).toBeFocused();
-    await selected.press('ArrowRight');
-    const nextDay = calendar.getByRole('button', { name: /January 17, 1970/ });
-    await expect(nextDay).toBeFocused();
-    await nextDay.press('Enter');
+    await expect(calendar.getByRole('button', { name: /November 15, 2026/ })).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(calendar.getByRole('button', { name: /November 16, 2026/ })).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(calendar).toBeHidden();
     await expect(field).toBeFocused();
-    await expect(submitted).toHaveValue('1970-01-17');
+    await expect(submitted).toHaveValue('2026-11-16');
   });
 }

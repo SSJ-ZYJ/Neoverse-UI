@@ -7,6 +7,7 @@ export const effectsCssVariables = {
     primaryShadow: '--neoverse-effect-primary-rest-shadow',
     primaryHoverShadow: '--neoverse-effect-primary-hover-shadow',
     selectionField: '--neoverse-effect-selection-field',
+    selectionPressScale: '--neoverse-effect-selection-press-scale',
     selectionShadow: '--neoverse-effect-selection-shadow',
     selectedChoiceField: '--neoverse-effect-choice-selected-field',
     selectedChoiceFill: '--neoverse-effect-choice-selected-fill',

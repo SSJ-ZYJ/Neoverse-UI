@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/tailwind/README.md -->
-<!-- Source-SHA256: e7dc0f633e570ede04ca001c116d705adb813b5f7dcf788fe5fd2b2906838b34 -->
+<!-- Source-SHA256: e7ce99fd91f777b98e4d0b450ec9cf06d1d6645c3cd20407592ed86137e57a6a -->
 
 ## 选择样式入口
 
@@ -12,6 +12,17 @@
 | 使用 Vue 或 React 组件，不自行编译 Tailwind | 引入一次 [Vue](../vue/README.zh-CN.md) 或 [React](../react/README.zh-CN.md) 的 `index.css`。两者都加载编译好的 `@neoverse-ui/tailwind/index.css`。 |
 | 在已有的 Tailwind CSS 4 项目中使用语义工具类 | 按下文编译 `@neoverse-ui/tailwind/theme.css`，**不要再引入 `index.css`**。 |
 | 只需要文章排版 | 使用 `@neoverse-ui/tailwind/prose.css`，给正文容器添加 `.neoverse-prose`。 |
+
+## 检查消费项目源码和样式
+
+将 `@neoverse-ui/tailwind` 作为直接依赖，在消费项目根目录运行以下命令，无需检出 Neoverse-UI 仓库。
+
+```sh
+bun run neoverse-ui-boundary
+bun run neoverse-ui-boundary --source-only
+```
+
+命令扫描 `app` 或 `src`，逐条报告违规文件、行号和规则名。完整检查还会验证 Disclosure 正向特性查询能否在 Nuxt 生产环境的 PostCSS 处理后保留。非 Nuxt 项目需安装 PostCSS 和 Autoprefixer。使用 `--source` 指定其他源码目录，或用 `--css` 指定构建后的样式表来替代包内的 `index.css`。
 
 ## Tailwind CSS 4
 
@@ -56,9 +67,11 @@ React 项目把上面的 `@source` 一行**替换为**：
 
 ## 滚动条
 
-在 `<html>` 或滚动容器上添加 `.scrollbar-immersive`。轨道两端会为圆角留出空间。圆角较大时，可在滚动容器上设置 `--neoverse-scrollbar-immersive-track-margin: var(--neoverse-radius-card)`。
+使用 `UiScrollbar` 提供浮层滚动条。省略 `target` 时控制文档滚动，传入滚动元素时控制局部滚动。未启用浮层时，浏览器显示原生滚动条。
 
-把 `scrollbar-width` 和 `scrollbar-color` 的回退声明放在 `@supports not selector(::-webkit-scrollbar)` 内，避免 Chromium 停用自定义滚动条。
+侧栏、菜单、命令结果、选择框和组合框的选项列表、年份网格仅在内容纵向溢出时为右侧滚动条留出空间。滑块淡出时仍保留这段空间，避免列表项移动。
+
+如果自定义列表在筛选后不再溢出时仍需保持行宽稳定，请把 `ui-scrollbar-gutter` 加在滚动元素上，而不是滚动条上。普通阅读区域无需添加。
 
 ## 正文与标题
 

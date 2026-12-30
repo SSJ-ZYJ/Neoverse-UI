@@ -225,7 +225,23 @@ export async function expectEdgeSpringScroll(page: Page, hasTouch: boolean) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/frame?theme=light&lang=en#foundation-motion-playground');
   const strip = page.locator('[data-motion-edge-scroller]');
+  // Reflow above the strip can move it without resizing its immediate parent.
+  await strip.evaluate(async (element) => {
+    await document.fonts.ready;
+    const section = element.parentElement;
+    if (!section) throw new Error('The horizontal strip must be mounted');
+    section.style.marginBlockStart = '3rem';
+  });
   await strip.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      strip.evaluate((element) => {
+        const frame = element.parentElement?.querySelector('.ui-scrollbar-frame');
+        if (!frame) throw new Error('The horizontal rail is missing');
+        return Math.abs(frame.getBoundingClientRect().top - element.getBoundingClientRect().top);
+      }),
+    )
+    .toBeLessThan(1);
   const box = await strip.boundingBox();
   if (!box) throw new Error('The horizontal strip must be visible');
   const y = box.y + box.height / 2;
@@ -387,6 +403,36 @@ export async function expectSharedDocumentTransition(page: Page, specimen: Locat
     opacity: '1',
     delay: 0,
   });
+}
+
+/** Sample real layout keyframes before a slow browser can finish the motion between actions. */
+export function observeLayoutMotion(target: Locator, property: 'height' | 'transform') {
+  return target.evaluateHandle((node, property) => {
+    const samples: number[] = [];
+    function measure() {
+      const track = node
+        .getAnimations()
+        .find(
+          ({ effect }) =>
+            effect instanceof KeyframeEffect &&
+            effect.getKeyframes().some((key) => property in key),
+        );
+      if (!track?.effect) return;
+      document.removeEventListener('neoverse-motion-start', measure);
+      const time = track.currentTime;
+      for (const fraction of [0, 0.25, 1]) {
+        track.currentTime = Number(track.effect.getTiming().duration) * fraction;
+        samples.push(
+          property === 'height'
+            ? Number.parseFloat(getComputedStyle(node).height)
+            : node.getBoundingClientRect().top,
+        );
+      }
+      track.currentTime = time;
+    }
+    document.addEventListener('neoverse-motion-start', measure);
+    return samples;
+  }, property);
 }
 
 /** Records the real size transition without polling for a running animation frame. */

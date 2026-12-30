@@ -61,111 +61,112 @@
   .ui-sticky-below-header {
     --nv-sticky-offset: calc(var(--neoverse-layout-header-min-height) + var(--neoverse-space-4));
   }
+}
 
-  /* Viewport responsive visibility — hides only outside the declared range so active elements keep their natural display.
-     The hide must also win over utility-layer display classes on the same element. */
+/* Override utility-layer display classes only outside the declared range. */
+@layer neoverse-visibility {
   @media (width < 40rem) {
     :where([data-nv-show-from='sm']) {
-      display: none !important;
+      display: none;
     }
   }
   @media (width < 48rem) {
     :where([data-nv-show-from='md']) {
-      display: none !important;
+      display: none;
     }
   }
   @media (width < 64rem) {
     :where([data-nv-show-from='lg']) {
-      display: none !important;
+      display: none;
     }
   }
   @media (width < 80rem) {
     :where([data-nv-show-from='xl']) {
-      display: none !important;
+      display: none;
     }
   }
   @media (width < 96rem) {
     :where([data-nv-show-from='2xl']) {
-      display: none !important;
+      display: none;
     }
   }
 
   @media (min-width: 40rem) {
     :where([data-nv-hide-from='sm']) {
-      display: none !important;
+      display: none;
     }
   }
   @media (min-width: 48rem) {
     :where([data-nv-hide-from='md']) {
-      display: none !important;
+      display: none;
     }
   }
   @media (min-width: 64rem) {
     :where([data-nv-hide-from='lg']) {
-      display: none !important;
+      display: none;
     }
   }
   @media (min-width: 80rem) {
     :where([data-nv-hide-from='xl']) {
-      display: none !important;
+      display: none;
     }
   }
   @media (min-width: 96rem) {
     :where([data-nv-hide-from='2xl']) {
-      display: none !important;
+      display: none;
     }
   }
 
   /* Container responsive visibility against the nearest named nv-layout query scope; unscoped elements stay visible. */
   @container nv-layout (inline-size < 24rem) {
     :where([data-nv-container-show-from='sm']) {
-      display: none !important;
+      display: none;
     }
   }
   @container nv-layout (inline-size < 40rem) {
     :where([data-nv-container-show-from='md']) {
-      display: none !important;
+      display: none;
     }
   }
   @container nv-layout (inline-size < 56rem) {
     :where([data-nv-container-show-from='lg']) {
-      display: none !important;
+      display: none;
     }
   }
   @container nv-layout (inline-size < 72rem) {
     :where([data-nv-container-show-from='xl']) {
-      display: none !important;
+      display: none;
     }
   }
   @container nv-layout (inline-size < 88rem) {
     :where([data-nv-container-show-from='2xl']) {
-      display: none !important;
+      display: none;
     }
   }
 
   @container nv-layout (min-inline-size: 24rem) {
     :where([data-nv-container-hide-from='sm']) {
-      display: none !important;
+      display: none;
     }
   }
   @container nv-layout (min-inline-size: 40rem) {
     :where([data-nv-container-hide-from='md']) {
-      display: none !important;
+      display: none;
     }
   }
   @container nv-layout (min-inline-size: 56rem) {
     :where([data-nv-container-hide-from='lg']) {
-      display: none !important;
+      display: none;
     }
   }
   @container nv-layout (min-inline-size: 72rem) {
     :where([data-nv-container-hide-from='xl']) {
-      display: none !important;
+      display: none;
     }
   }
   @container nv-layout (min-inline-size: 88rem) {
     :where([data-nv-container-hide-from='2xl']) {
-      display: none !important;
+      display: none;
     }
   }
 }

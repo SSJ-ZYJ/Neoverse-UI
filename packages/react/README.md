@@ -178,7 +178,11 @@ Set `variant="icon-label"` to show an option's icon beside its text when space p
 
 ## Terminal and scrollbars
 
-For a client-only `UiScrollbar`, inline `scrollbarCriticalCss` in the server head only when native rails are always hidden. Navigation and content growth refresh the rail without a route key.
+Omit `target` or pass `undefined` for document scrolling. For a client-only document `UiScrollbar`, inline `scrollbarCriticalCss` in the server head only when native rails are always hidden. Navigation and content growth refresh the rail without a route key.
+
+For both document and local scrolling, `orientation` accepts `"vertical"` (default), `"horizontal"` or `"both"`. Enable native overflow on the chosen axes, for example `overflow: auto` with `orientation="both"`.
+
+For a local vertical rail, declare `const [viewport, setViewport] = useState<HTMLElement | null>(null)`. Attach `ref={setViewport}` to a focusable, labeled `overflow-y: auto` element and place `<UiScrollbar target={viewport} />` beside it. Make them the only children of a `position: relative` wrapper sized to the scrolling element. While the ref is `null`, the rail stays inactive without taking over the document. The local rail tracks resize and child changes independently of document scroll locks. Set `nativeOnly` to keep only the native scrollbar.
 
 [Terminal composition](../../docs/architecture/terminal-composition.md) includes a React example. `UiTerminalSurface` accepts `titlebar` (`default | auto | macos | windows | linux`), `maximized`, `onWindowAction`, `status` and `actions` content. `UiTerminalTranscript` follows output only while the reader is at the tail, and retains a nested accessible log. `UiTerminalLine` renders escaped text or children.
 
@@ -186,4 +190,4 @@ For a client-only `UiScrollbar`, inline `scrollbarCriticalCss` in the server hea
 
 `UiTerminalEcho` displays escaped recorded `text` with the same `segments`, `symbol`, `error` state and built-in or `renderSegment` chrome as the live prompt, without an input or tab stop. Capture segment values when committing history so later directory changes do not rewrite old prompts.
 
-`UiScrollbar` decorates document scrolling with `autoHideMs` (1200), `minThumbRatio` (0.1), `refreshKey`, and `hideNative` (true). Set `autoHideMs={0}` to keep it revealed while the document has overflow. It supports track seeking and pointer dragging, and restores native-scrollbar ownership on unmount. It is decorative and does not replace native document keyboard scrolling. The rail renders on the server with `data-hide-native`, so a server-rendered rail removes the native bar on the first paint instead of after hydration; `hideNative={false}` keeps the native bar.
+`UiScrollbar` supports `autoHideMs` (1200), `minThumbRatio` (0.1), `refreshKey`, and `hideNative` (true). Set `autoHideMs={0}` to keep the rail visible while content overflows. It supports track seeking and pointer dragging, preserves native keyboard scrolling and restores native-scrollbar ownership on unmount. The document rail renders on the server with `data-hide-native`, so a server-rendered rail removes the native bar on the first paint instead of after hydration; `hideNative={false}` keeps the native bar.

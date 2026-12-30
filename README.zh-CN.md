@@ -25,7 +25,7 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: ce8a04fea028b5ed35a3311521d89f9b86924c3e9eb236dc9ae5bade09922af5 -->
+<!-- Source-SHA256: 943add62ad357e687734c9218dbc68d5d1ba590ba7e5f64ed46c4356d7ce6d93 -->
 
 ## 快速开始
 
@@ -158,7 +158,7 @@ export default function App() {
 
 ### 接入注意事项
 
-- **滚动条**：文档滚动使用 `UiScrollbar`，局部滚动区域使用 `.scrollbar-immersive`。圆角留白和 Chromium 回退规则见[滚动条样式](packages/tailwind/README.zh-CN.md#滚动条)。
+- **滚动条**：文档和局部滚动区域都使用 `UiScrollbar`。原生回退规则见[滚动条](packages/tailwind/README.zh-CN.md#滚动条)。
 - **容器与阴影**：容器用 `UiCard` 或 `UiControlSurface`，凹槽用 `.ui-surface-well`，无需叠加白色内描边。外层容器裁切内容时，给 `UiTable` 和 `UiSegmentedControl` 的阴影留出空间。
 - **分段控件**：用 `shape` 同时设置外框、选项和滑块的形状。外部托盘也沿用 `pill` 或 `rounded`，不要单独覆盖某一层的圆角。
 - **动效**：展开、调整尺寸和页面过渡使用 [Motion 工具](packages/motion/README.zh-CN.md)。`motionDistances` 返回的是 CSS 变量名，用 `var(...)` 或 `resolveMotionDistance()` 获取长度。消散效果的 `data-neoverse-dissolve` 要直接放在消失的表面上。
@@ -179,8 +179,8 @@ export default function App() {
 ## 升级与组件需求
 
 各包独立管理版本。升级时一起更新项目直接引用的包，分别指定对应版本。
-当前已发布版本见 [0.6.1 版本表](docs/releases/release-0.6.1.md)和 [0.6.0 迁移指南](docs/zh-CN/releases/migration-0.6.0.md)。
-**0.7.0 候选版本尚未发布**，请参阅[发布说明](docs/releases/release-0.7.0.md)和[迁移指南](docs/zh-CN/releases/migration-0.7.0.md)。
+当前已发布版本见 [0.7.0 版本表](docs/releases/release-0.7.0.md)和[迁移指南](docs/zh-CN/releases/migration-0.7.0.md)。
+[尚未发布的 0.7.1 候选版本](docs/releases/releasing.md#release-candidate)移除了 `.scrollbar-immersive` 和对应的原生滚动条样式覆盖。使用 `^0.7.0` 的项目请在升级前检查这项破坏性变更。
 
 如果现有组件缺少可复用的功能，请在[提交组件需求](docs/architecture/component-requests.md)时说明消费项目的具体使用场景。
 

@@ -26,6 +26,19 @@ export const sizeOptions = [
   { value: 'lg', label: localized('Large', '大') },
 ] as const;
 
+export const radius = {
+  kind: 'select',
+  label: localized('Radius', '圆角'),
+  options: [
+    { value: 'none', label: localized('Square', '直角') },
+    { value: 'xs', label: localized('Extra small', '特小') },
+    ...sizeOptions,
+    { value: 'xl', label: localized('Extra large', '特大') },
+    { value: '2xl', label: localized('2XL', '超大') },
+    { value: 'pill', label: localized('Pill', '胶囊形') },
+  ],
+} as const;
+
 export const surfaceScaleOptions = [sizeOptions[1], sizeOptions[2]] as const;
 
 export const shapeOptions = [

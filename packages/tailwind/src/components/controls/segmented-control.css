@@ -1,8 +1,6 @@
 @layer components {
-  /* Compact controls share one recessed Aurora Glass well and one smoothly
-     gliding embedded thumb. Individual options stay transparent so the group
-     reads as a single carved control. */
   .ui-segmented-control {
+    --ui-segmented-pad: var(--neoverse-control-segmented-gap);
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -15,13 +13,13 @@
     transition: var(--neoverse-motion-shape-transition);
   }
 
-  /* `shape` is one geometry contract: the well, option and slider switch together. */
   .ui-segmented-control--pill {
     --neoverse-control-segmented-corner-radius: var(--neoverse-radius-pill);
     --neoverse-control-segmented-option-radius: var(--neoverse-radius-pill);
   }
 
   .ui-segmented-control--rounded {
+    corner-shape: var(--neoverse-corner-shape);
     --neoverse-control-segmented-corner-radius: var(
       --neoverse-control-segmented-rounded-corner-radius
     );
@@ -31,6 +29,8 @@
   }
 
   .ui-segmented-control[data-surface='none'] {
+    --ui-segmented-pad: var(--neoverse-control-segmented-embedded-inset);
+    --neoverse-control-segmented-track-bleed: var(--neoverse-space-0);
     --neoverse-control-segmented-internal-inset: var(--neoverse-control-segmented-embedded-inset);
     --neoverse-control-segmented-boundary-width: var(--neoverse-border-width-none);
     border: 0;
@@ -44,6 +44,7 @@
 
   .ui-segmented-control__options {
     position: relative;
+    corner-shape: inherit;
     display: grid;
     min-width: 0;
     grid-template-columns: repeat(var(--segment-count), auto);
@@ -51,7 +52,6 @@
     gap: var(--neoverse-control-segmented-gap);
   }
 
-  /* The track can shrink; its labels never change the row height. */
   .ui-segmented-control[data-variant='text'] .ui-segmented-control__options {
     flex: 1 1 auto;
   }
@@ -67,10 +67,10 @@
 
   .ui-segmented-control__slider-track {
     position: absolute;
+    corner-shape: inherit;
     z-index: 0;
     inset: calc(var(--neoverse-control-segmented-track-bleed) * -1);
-    /* Keep the paint inside its well with subpixel edge clearance while the
-       buttons' touch hit areas stay unclipped. */
+    /* Clip only thumb paint, not the buttons' touch targets. */
     overflow: hidden;
     border-radius: calc(
       var(--neoverse-control-segmented-option-radius) +
@@ -95,6 +95,7 @@
     border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid)
       var(--neoverse-control-segmented-active-border);
     border-radius: var(--neoverse-control-segmented-option-radius);
+    corner-shape: inherit;
     background-origin: border-box;
     background-repeat: no-repeat;
     background-image: var(--neoverse-control-segmented-active-background);
@@ -115,6 +116,7 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
+    corner-shape: inherit;
     background-color: var(--segment-feedback, transparent);
     content: '';
   }
@@ -204,6 +206,7 @@
     justify-content: center;
     border: var(--neoverse-border-width-thin) var(--neoverse-border-style-solid) transparent;
     border-radius: var(--neoverse-control-segmented-option-radius);
+    corner-shape: inherit;
     padding-block: var(--neoverse-control-segmented-option-padding-block-sm);
     padding-inline: var(--neoverse-control-segmented-option-padding-inline-sm);
     background-image: none;
@@ -231,32 +234,6 @@
   .ui-segmented-control[data-variant='icon'] .ui-segmented-control__option {
     min-width: var(--neoverse-control-segmented-option-height-sm);
     padding-inline: var(--neoverse-space-1);
-  }
-
-  .ui-segmented-control[data-variant='icon-label'] {
-    .ui-segmented-control__option:has(> .ui-segmented-control__icon) {
-      display: inline-grid;
-      grid-template-columns: var(--neoverse-icon-size-md) minmax(0, max-content);
-      column-gap: var(--neoverse-space-1);
-      padding-inline: var(--neoverse-space-1);
-    }
-
-    /* Reserve both columns even when collapsed. The label's available width
-       remains measurable without resizing the buttons or moving the thumb. */
-    .ui-segmented-control__icon + .ui-segmented-control__label {
-      grid-column: 2;
-      grid-row: 1;
-    }
-
-    [data-neoverse-labels-collapsed] .ui-segmented-control__icon {
-      position: absolute;
-      inset: 0;
-      margin: auto;
-    }
-
-    [data-neoverse-labels-collapsed] .ui-segmented-control__icon + .ui-segmented-control__label {
-      visibility: hidden;
-    }
   }
 
   .ui-segmented-control.ui-segmented-control--stretch {
@@ -320,6 +297,32 @@
     outline-offset: var(--neoverse-focus-ring-offset);
   }
 
+  .ui-segmented-control[data-variant='icon-label'] {
+    .ui-segmented-control__option:has(> .ui-segmented-control__icon) {
+      display: inline-grid;
+      grid-template-columns: var(--neoverse-icon-size-md) minmax(0, max-content);
+      column-gap: var(--neoverse-space-1);
+      padding-inline: var(--neoverse-space-1);
+    }
+
+    /* Reserve both columns even when collapsed. The label's available width
+       remains measurable without resizing the buttons or moving the thumb. */
+    .ui-segmented-control__icon + .ui-segmented-control__label {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    [data-neoverse-labels-collapsed] .ui-segmented-control__icon {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+    }
+
+    [data-neoverse-labels-collapsed] .ui-segmented-control__icon + .ui-segmented-control__label {
+      visibility: hidden;
+    }
+  }
+
   /* An active gesture paints one plate, not another full-size wash under the button. */
   .ui-segmented-control .ui-segmented-control__option--active,
   .ui-segmented-control__options:has(
@@ -355,10 +358,6 @@
   }
 
   @media (pointer: coarse) {
-    .ui-segmented-control {
-      overflow: visible;
-    }
-
     .ui-segmented-control .ui-segmented-control__option {
       --neoverse-control-hit-area: var(--neoverse-control-touch-hit-area);
     }
@@ -366,8 +365,9 @@
     .ui-segmented-control .ui-segmented-control__option::before {
       position: absolute;
       z-index: 0;
-      inset: calc(var(--neoverse-control-hit-area) * -1);
+      inset: calc(-1 * min(var(--neoverse-control-hit-area), var(--ui-segmented-pad)));
       border-radius: inherit;
+      corner-shape: inherit;
       content: '';
       pointer-events: auto;
     }

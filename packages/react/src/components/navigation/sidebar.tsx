@@ -1,6 +1,6 @@
 import { attachSelectionPlate } from '@neoverse-ui/motion';
-import { focusElement } from '@neoverse-ui/overlay-runtime';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { bindElementScrollbars, focusElement } from '@neoverse-ui/overlay-runtime';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { mergeClassNames } from '../../internal.js';
 
 export interface UiSidebarProps {
@@ -36,6 +36,10 @@ export function UiSidebar({
   const sidebar = useRef<HTMLElement | null>(null);
   const nav = useRef<HTMLDivElement | null>(null);
   const indicator = useRef<HTMLSpanElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (nav.current) return bindElementScrollbars(nav.current, 'vertical');
+  }, []);
 
   useEffect(() => {
     if (!sidebar.current || !nav.current) return;

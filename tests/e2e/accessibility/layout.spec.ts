@@ -1,4 +1,5 @@
 import { expect, type Locator, test } from '@playwright/test';
+import { cornerSupport } from '../../support/material';
 import { chooseOption, showInspector } from '../../support/playground';
 
 const box = (locator: Locator) =>
@@ -52,6 +53,8 @@ test.describe('layout', () => {
 
     const button = await box(page.locator('#controls-button .ui-button').first());
     expect(button.height).toBeCloseTo(36, 0);
+    const { continuous } = await cornerSupport(page);
+    expect(button.radius).toBe(continuous ? 12 : 8);
     expect(button.paddingInline).toBeCloseTo(12, 0);
     expect(button.fontSize).toBeCloseTo(14, 0);
 
@@ -68,6 +71,8 @@ test.describe('layout', () => {
 
     const input = await box(page.locator('.ui-input').first());
     expect(input.height).toBeCloseTo(40, 0);
+    const { continuous } = await cornerSupport(page);
+    expect(input.radius).toBe(continuous ? 16 : 12);
     expect(input.fontSize).toBeCloseTo(14, 0);
     expect(input.zoom).toBe('1');
   });

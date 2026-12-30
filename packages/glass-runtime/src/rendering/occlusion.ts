@@ -1,9 +1,8 @@
 import {
-  type Basis2D,
+  type ContourMask,
   type Mat2,
   parseFirstNumber,
-  parsePixels,
-  resolveSurfaceGeometry,
+  resolveContourMask,
   type StyleGetter,
 } from '../surface-geometry.js';
 
@@ -15,22 +14,13 @@ const surfaceOcclusionSelector = `[${occlusionAttribute}="${surfaceOcclusionProp
 export const occluderSelector = '[data-neoverse-glass-occluder]';
 export const maxOccluders = 6;
 const occlusionSampleInset = 2;
-const identityBasis: Basis2D = [1, 0, 0, 1];
 const documentPositionFollowing = 4;
 
-export type Occluder = {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
+export type Occluder = ContourMask & {
+  /** Bounding radius retained for consumers of collectOccluders */
   radius: number;
   area: number;
   topmost: boolean;
-  centerX: number;
-  centerY: number;
-  basis: Basis2D;
-  invBasis: Basis2D;
-  rotated: boolean;
 };
 
 export type OcclusionCandidate = {
@@ -44,12 +34,6 @@ export type OcclusionContext = {
   sortedByTop?: boolean;
   getStyle?: StyleGetter;
   matrixCache?: Map<Element, Mat2>;
-};
-
-const invertBasis2D = ([a, b, c, d]: Basis2D): Basis2D => {
-  const det = a * d - b * c;
-  if (!Number.isFinite(det) || Math.abs(det) < 1e-6) return identityBasis;
-  return [d / det, -c / det, -b / det, a / det];
 };
 
 const parseZIndex = (style: CSSStyleDeclaration): number | undefined => {
@@ -160,22 +144,6 @@ export const occlusionSamplePoints = (rect: {
   ];
 };
 
-const occluderRadius = (
-  style: CSSStyleDeclaration,
-  width: number,
-  height: number,
-  scale = 1,
-): number => {
-  const rawRadius =
-    Math.max(
-      parsePixels(style.borderTopLeftRadius, 0),
-      parsePixels(style.borderTopRightRadius, 0),
-      parsePixels(style.borderBottomRightRadius, 0),
-      parsePixels(style.borderBottomLeftRadius, 0),
-    ) * scale;
-  return Math.min(rawRadius, width / 2, height / 2);
-};
-
 const intersectionArea = (rect: DOMRect, bounds: DOMRect): number => {
   const width = Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left);
   const height = Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top);
@@ -223,51 +191,50 @@ export const collectOccluders = (
     ((x: number, y: number): Element[] => ownerDocument.elementsFromPoint?.(x, y) ?? []);
   const getStyle: StyleGetter =
     context.getStyle ?? ((target: Element) => view.getComputedStyle(target));
-  const matrixCache = context.matrixCache ?? new Map<Element, Mat2>();
+  // Authored scenes declare every possible cover. Only ask the browser for
+  // paint order where a candidate can actually reach a probe. Keep the
+  // independent intersection probes below for covers between sample points.
+  const declared = element.closest(surfaceOcclusionSelector) !== null;
+  let samples = declared ? undefined : occlusionSamplePoints(bounds);
+  let sampleMask = declared ? 0 : -1;
+  if (declared) {
+    for (const { element: candidate, rect } of candidates) {
+      if (context.sortedByTop && rect.top >= bounds.bottom) break;
+      if (
+        candidate === element ||
+        !intersectionArea(rect, bounds) ||
+        (!includeInterior && element.contains(candidate)) ||
+        candidate.contains(element)
+      )
+        continue;
+      samples ??= occlusionSamplePoints(bounds);
+      let bit = 1;
+      for (const [x, y] of samples) {
+        if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+          sampleMask |= bit;
+        }
+        bit <<= 1;
+      }
+      if (sampleMask === bit - 1) break;
+    }
+  }
+  if (!samples) return [];
 
-  // In an authored scene, disjoint surfaces cannot hide an edge. When any
-  // overlap exists, keep the original probes for rounded corners and content.
-  const isolated =
-    element.closest(surfaceOcclusionSelector) &&
-    !candidates.some(
-      ({ element: candidate, rect }) =>
-        candidate !== element &&
-        intersectionArea(rect, bounds) > 0 &&
-        (includeInterior || !element.contains(candidate)) &&
-        !candidate.contains(element),
-    );
-  const samples = isolated ? [] : occlusionSamplePoints(bounds);
+  const matrixCache = context.matrixCache ?? new Map<Element, Mat2>();
   const occluders = new Map<Element, Occluder>();
   const addOccluder = (entry: Element, rect: DOMRect): void => {
     if (rect.width <= 0 || rect.height <= 0) return;
-    const style = getStyle(entry);
-    const geometry =
-      'offsetWidth' in entry
-        ? resolveSurfaceGeometry(entry as HTMLElement, rect, getStyle, matrixCache)
-        : undefined;
-    const width = geometry?.width ?? rect.width;
-    const height = geometry?.height ?? rect.height;
-    const centerX = geometry?.centerX ?? rect.left + rect.width / 2;
-    const centerY = geometry?.centerY ?? rect.top + rect.height / 2;
-    const basis = geometry?.basis ?? identityBasis;
-    const rotated = geometry?.rotated ?? false;
-    const scale = geometry ? Math.min(geometry.scaleX, geometry.scaleY) : 1;
+    const mask = resolveContourMask(entry, rect, getStyle, matrixCache);
     occluders.set(entry, {
-      left: rotated ? centerX - width / 2 : rect.left,
-      top: rotated ? centerY - height / 2 : rect.top,
-      width,
-      height,
-      radius: occluderRadius(style, width, height, rotated ? scale : 1),
+      ...mask,
+      radius: Math.min(Math.max(...mask.radii), mask.width / 2, mask.height / 2),
       area: intersectionArea(rect, bounds),
       topmost: entry.getAttribute('data-neoverse-glass-occluder') === 'topmost',
-      centerX,
-      centerY,
-      basis,
-      invBasis: rotated ? invertBasis2D(basis) : identityBasis,
-      rotated,
     });
   };
+  let sampleIndex = 0;
   for (const [x, y] of samples) {
+    if (!(sampleMask & (1 << sampleIndex++))) continue;
     const stack = hitTest(x, y);
     const elementIndex = stack.indexOf(element);
     // A missed hit (rounded corner outside its own silhouette) yields no
@@ -276,7 +243,8 @@ export const collectOccluders = (
     if (elementIndex <= 0) {
       continue;
     }
-    for (const entry of stack.slice(0, elementIndex)) {
+    for (const entry of stack) {
+      if (entry === element) break;
       if (element.contains(entry) || occluders.has(entry)) {
         continue;
       }

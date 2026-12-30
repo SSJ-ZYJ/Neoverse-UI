@@ -1,3 +1,62 @@
+/** A fixed viewport can keep its size while its content grows or is replaced. */
+export function observeContainerLayout(target: HTMLElement, refresh: () => void) {
+  let width = target.clientWidth;
+  let extent = target.scrollWidth;
+  let height = target.clientHeight;
+  let content = target.scrollHeight;
+  let frame: number | undefined;
+  function schedule() {
+    if (frame !== undefined) return;
+    frame = window.requestAnimationFrame(() => {
+      frame = undefined;
+      const nextHeight = target.clientHeight;
+      const nextContent = target.scrollHeight;
+      if (
+        height === nextHeight &&
+        content === nextContent &&
+        width === target.clientWidth &&
+        extent === target.scrollWidth
+      )
+        return;
+      width = target.clientWidth;
+      extent = target.scrollWidth;
+      height = nextHeight;
+      content = nextContent;
+      refresh();
+    });
+  }
+
+  const resize = new window.ResizeObserver(schedule);
+  resize.observe(target);
+  for (const child of target.children) resize.observe(child);
+  const mutation = new window.MutationObserver((records) => {
+    for (const record of records) {
+      if (record.target !== target || record.type !== 'childList') continue;
+      for (const child of record.removedNodes) {
+        if (child instanceof Element) resize.unobserve(child);
+      }
+      for (const child of record.addedNodes) {
+        if (child instanceof Element) resize.observe(child);
+      }
+    }
+    schedule();
+  });
+  mutation.observe(target, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class', 'style', 'hidden', 'open'],
+  });
+  target.addEventListener('load', schedule, true);
+  return () => {
+    resize.disconnect();
+    mutation.disconnect();
+    target.removeEventListener('load', schedule, true);
+    if (frame !== undefined) window.cancelAnimationFrame(frame);
+  };
+}
+
 // Match the document locks in overlay.css, not inline drawers or anchored popovers.
 const lockSelector =
   ':is(.ui-dialog[open], .ui-drawer__host[data-open="true"], .ui-image-preview:modal)';
@@ -11,6 +70,7 @@ export function observeScrollbarLayout(
   let lock = onLockChange ? body.querySelector(lockSelector) : null;
   if (lock) onLockChange?.(true);
   const contentHeight = () => Math.max(documentElement.scrollHeight, body.scrollHeight);
+  let width = documentElement.scrollWidth;
   let height = contentHeight();
   let url = window.location.href;
   let frame: number | undefined;
@@ -24,7 +84,14 @@ export function observeScrollbarLayout(
       frame = undefined;
       const nextHeight = contentHeight();
       const nextUrl = window.location.href;
-      if (!restoring && nextHeight === height && nextUrl === url) return;
+      if (
+        !restoring &&
+        nextHeight === height &&
+        nextUrl === url &&
+        width === documentElement.scrollWidth
+      )
+        return;
+      width = documentElement.scrollWidth;
       restoring = false;
       height = nextHeight;
       url = nextUrl;

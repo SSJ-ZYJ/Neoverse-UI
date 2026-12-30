@@ -1,285 +1,167 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { Window } from 'happy-dom';
 import { attachSegmentedControlSlider } from './layout/segmented-control-slider.js';
+import { closeMotionDom, motionDom, nextFrame } from './motion.test-support.js';
 
-const originalMutationObserver = globalThis.MutationObserver;
-const windows: Window[] = [];
+const appearance = 'data-neoverse-appearance-motion';
+const snapshot = 'data-neoverse-theme-view-transitioning';
+afterEach(closeMotionDom);
 
-afterEach(() => {
-  globalThis.MutationObserver = originalMutationObserver;
-  while (windows.length > 0) {
-    windows.pop()?.close();
-  }
-});
-
-function createTrack(optionSizes: Array<{ width: number; left: number; height: number }>) {
-  const win = new Window();
-  windows.push(win);
-  globalThis.MutationObserver = win.MutationObserver as unknown as typeof MutationObserver;
-  (win as unknown as { matchMedia: () => unknown }).matchMedia = () => ({
-    matches: false,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  });
-  const doc = win.document;
-  const track = doc.createElement('span');
+function createTrack(firstWidth = 32, secondWidth = 32) {
+  const { win, document, replace } = motionDom();
+  replace(globalThis, 'MutationObserver', win.MutationObserver);
+  const track = document.body.appendChild(document.createElement('span'));
   track.className = 'ui-segmented-control__options';
-
-  const sliderTrack = doc.createElement('span');
+  const sliderTrack = track.appendChild(document.createElement('span'));
   sliderTrack.className = 'ui-segmented-control__slider-track';
-  const slider = doc.createElement('span');
+  const slider = sliderTrack.appendChild(document.createElement('span'));
   slider.className = 'ui-segmented-control__slider';
-  Object.defineProperty(slider, 'offsetHeight', {
-    configurable: true,
-    get: () => optionSizes[0]?.height ?? 32,
-  });
-  sliderTrack.append(slider);
-  track.append(sliderTrack);
+  Object.defineProperty(slider, 'offsetHeight', { value: 32 });
 
-  const buttons = optionSizes.map((size, index) => {
-    const button = doc.createElement('button');
+  function option(width: number, left: number) {
+    const button = track.appendChild(document.createElement('button'));
     button.type = 'button';
     button.setAttribute('role', 'radio');
-    button.setAttribute('aria-checked', index === 0 ? 'true' : 'false');
-    Object.defineProperty(button, 'offsetWidth', { configurable: true, get: () => size.width });
-    Object.defineProperty(button, 'offsetLeft', { configurable: true, get: () => size.left });
-    track.append(button);
+    button.setAttribute('aria-checked', String(left === 0));
+    Object.defineProperties(button, { offsetWidth: { value: width }, offsetLeft: { value: left } });
     return button;
-  });
-
-  doc.body.append(track);
-  return {
-    win,
-    track: track as unknown as HTMLElement,
-    slider: slider as unknown as HTMLElement,
-    buttons,
-  };
-}
-
-describe('attachSegmentedControlSlider', () => {
-  test('marks circular options on initial measurement and cleans up on detach', async () => {
-    const { win, track, slider, buttons } = createTrack([
-      { width: 32, left: 0, height: 32 },
-      { width: 32, left: 35, height: 32 },
-    ]);
-
-    const detach = attachSegmentedControlSlider(track);
-    expect(slider.dataset.circular).toBe('true');
-
-    buttons[0]?.dispatchEvent(
-      new win.PointerEvent('pointerdown', {
+  }
+  const first = option(firstWidth, 0);
+  const second = option(secondWidth, firstWidth + 3);
+  function selectSecond() {
+    first.setAttribute('aria-checked', 'false');
+    second.setAttribute('aria-checked', 'true');
+  }
+  function pointer(target: EventTarget, type: string, clientX = 0) {
+    target.dispatchEvent(
+      new win.PointerEvent(type, {
         isPrimary: true,
         button: 0,
         pointerId: 1,
         bubbles: true,
-      }) as unknown as Parameters<NonNullable<(typeof buttons)[0]>['dispatchEvent']>[0],
+        clientX,
+        clientY: 16,
+      }),
     );
-    await new Promise<void>((resolve) => {
-      win.requestAnimationFrame(() => resolve());
-    });
+  }
+  const offset = () => slider.style.getPropertyValue('--segment-active-offset');
+  const root = document.documentElement;
+  return { win, root, track, slider, first, second, selectSecond, pointer, offset };
+}
+
+describe('attachSegmentedControlSlider', () => {
+  test('marks circular options on initial measurement and cleans up on detach', async () => {
+    const { win, track, slider, first, pointer } = createTrack();
+    const detach = attachSegmentedControlSlider(track);
+    expect(slider.dataset.circular).toBe('true');
+    pointer(first, 'pointerdown');
+    await nextFrame(win);
     expect(slider.hasAttribute('data-pressed')).toBe(true);
     expect(slider.dataset.circular).toBe('true');
-
     detach();
     expect(slider.hasAttribute('data-circular')).toBe(false);
     expect(slider.hasAttribute('data-pressed')).toBe(false);
   });
 
   test('marks elongated capsule options as non-circular', () => {
-    const { track, slider } = createTrack([
-      { width: 88, left: 0, height: 32 },
-      { width: 72, left: 91, height: 32 },
-    ]);
-
+    const { track, slider } = createTrack(88, 72);
     const detach = attachSegmentedControlSlider(track);
     expect(slider.dataset.circular).toBe('false');
     detach();
   });
 
   test('settles a quick drag without a click on the starting option', async () => {
-    const { win, track, slider, buttons } = createTrack([
-      { width: 32, left: 0, height: 32 },
-      { width: 32, left: 35, height: 32 },
-    ]);
-    Object.defineProperty(track, 'offsetWidth', { configurable: true, get: () => 67 });
-    Object.defineProperty(track, 'setPointerCapture', { value: () => undefined });
-    Object.defineProperty(track, 'hasPointerCapture', { value: () => false });
-    track.getBoundingClientRect = () =>
-      ({ top: 0, bottom: 32, left: 0, right: 67, width: 67, height: 32, x: 0, y: 0 }) as DOMRect;
+    const { win, track, slider, first, second, pointer, selectSecond, offset } = createTrack();
+    Object.defineProperty(track, 'offsetWidth', { value: 67 });
+    track.setPointerCapture = () => undefined;
+    track.hasPointerCapture = () => false;
+    track.getBoundingClientRect = () => new win.DOMRect(0, 0, 67, 32);
     const clicks: string[] = [];
-    buttons[0]?.addEventListener('click', () => clicks.push('first'));
-    buttons[1]?.addEventListener('click', () => {
+    first.addEventListener('click', () => clicks.push('first'));
+    second.addEventListener('click', () => {
       clicks.push('second');
-      buttons[0]?.setAttribute('aria-checked', 'false');
-      buttons[1]?.setAttribute('aria-checked', 'true');
+      selectSecond();
     });
-
     const detach = attachSegmentedControlSlider(track);
-    buttons[0]?.dispatchEvent(
-      new win.PointerEvent('pointerdown', {
-        isPrimary: true,
-        button: 0,
-        pointerId: 1,
-        clientX: 10,
-        clientY: 16,
-        bubbles: true,
-      }) as unknown as Parameters<NonNullable<(typeof buttons)[0]>['dispatchEvent']>[0],
-    );
-    win.dispatchEvent(
-      new win.PointerEvent('pointermove', {
-        pointerId: 1,
-        clientX: 60,
-        clientY: 16,
-        bubbles: true,
-      }),
-    );
-    win.dispatchEvent(
-      new win.PointerEvent('pointerup', {
-        pointerId: 1,
-        clientX: 60,
-        clientY: 16,
-        bubbles: true,
-      }),
-    );
-
+    pointer(first, 'pointerdown', 10);
+    pointer(win, 'pointermove', 60);
+    pointer(win, 'pointerup', 60);
     expect(clicks).toEqual(['second']);
-    const nativeClick = new win.MouseEvent('click', {
-      bubbles: true,
-      cancelable: true,
-      detail: 1,
-    });
-    buttons[0]?.dispatchEvent(nativeClick);
-    expect(nativeClick.defaultPrevented).toBe(true);
+    const click = new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
+    first.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
     expect(clicks).toEqual(['second']);
-    await new Promise<void>((resolve) => {
-      win.requestAnimationFrame(() => resolve());
-    });
-    expect(slider.style.getPropertyValue('--segment-active-offset')).toBe('35px');
+    await nextFrame(win);
+    expect(offset()).toBe('35px');
     expect(slider.hasAttribute('data-dragging')).toBe(false);
     detach();
   });
 
-  for (const kind of ['theme-reveal', 'material-fade']) {
-    test(`${kind} keeps the pressed destination through capture and delayed radio commit`, async () => {
-      const { win, track, slider, buttons } = createTrack([
-        { width: 32, left: 0, height: 32 },
-        { width: 32, left: 35, height: 32 },
-      ]);
+  test.each(['theme-reveal', 'material-fade'])(
+    '%s keeps the pressed destination through capture and delayed radio commit',
+    async (kind) => {
+      const { win, root, track, slider, second, selectSecond, pointer, offset } = createTrack();
       const detach = attachSegmentedControlSlider(track);
-      const root = win.document.documentElement;
-      const offset = () => slider.style.getPropertyValue('--segment-active-offset');
-      const frame = () =>
-        new Promise<void>((resolve) => win.requestAnimationFrame(() => resolve()));
-      const pointer = { isPrimary: true, button: 0, pointerId: 1, bubbles: true };
-      buttons[1]?.dispatchEvent(new win.PointerEvent('pointerdown', pointer));
-      await frame();
+      pointer(second, 'pointerdown');
+      await nextFrame(win);
       expect(offset()).toBe('35px');
-      win.dispatchEvent(new win.PointerEvent('pointerup', pointer));
-      root.setAttribute('data-neoverse-appearance-motion', kind);
-      root.setAttribute('data-neoverse-theme-view-transitioning', '');
-      await frame();
+      pointer(win, 'pointerup');
+      root.setAttribute(appearance, kind);
+      root.setAttribute(snapshot, '');
+      await nextFrame(win);
       expect(offset()).toBe('35px');
-      root.removeAttribute('data-neoverse-theme-view-transitioning');
+      root.removeAttribute(snapshot);
       await Promise.resolve();
       expect(offset()).toBe('35px');
-      buttons[0]?.setAttribute('aria-checked', 'false');
-      buttons[1]?.setAttribute('aria-checked', 'true');
-      await frame();
+      selectSecond();
+      await nextFrame(win);
       expect(offset()).toBe('35px');
       expect(slider.hasAttribute('data-pressed')).toBe(false);
       detach();
-    });
-  }
-  test('commits the destination immediately while an appearance snapshot is active', async () => {
-    const { win, track, slider, buttons } = createTrack([
-      { width: 32, left: 0, height: 32 },
-      { width: 32, left: 35, height: 32 },
-    ]);
-    const nextFrame = () =>
-      new Promise<void>((resolve) => {
-        win.requestAnimationFrame(() => resolve());
-      });
+    },
+  );
 
-    const detach = attachSegmentedControlSlider(track);
-    expect(slider.hasAttribute('data-instant')).toBe(false);
+  test.each(['theme-reveal', 'locale'])(
+    'respects %s snapshot timing for radio commits',
+    async (kind) => {
+      const { win, root, track, slider, selectSecond, offset } = createTrack();
+      const detach = attachSegmentedControlSlider(track);
+      expect(slider.hasAttribute('data-instant')).toBe(false);
+      expect(offset()).toBe('0px');
+      const locale = kind === 'locale';
+      root.setAttribute(appearance, kind);
+      if (locale) root.setAttribute(snapshot, '');
+      selectSecond();
+      await nextFrame(win);
+      await nextFrame(win);
+      expect(slider.hasAttribute('data-instant')).toBe(!locale);
+      expect(offset()).toBe(locale ? '0px' : '35px');
+      root.removeAttribute(locale ? snapshot : appearance);
+      await nextFrame(win);
+      await nextFrame(win);
+      expect(slider.hasAttribute('data-instant')).toBe(false);
+      expect(offset()).toBe('35px');
+      detach();
+    },
+  );
 
-    win.document.documentElement.setAttribute('data-neoverse-appearance-motion', 'theme-reveal');
-    buttons[0]?.setAttribute('aria-checked', 'false');
-    buttons[1]?.setAttribute('aria-checked', 'true');
-    await nextFrame();
-    await nextFrame();
-
-    expect(slider.hasAttribute('data-instant')).toBe(true);
-    expect(slider.style.getPropertyValue('--segment-active-offset')).toBe('35px');
-
-    win.document.documentElement.removeAttribute('data-neoverse-appearance-motion');
-    await nextFrame();
-    await nextFrame();
-
-    expect(slider.hasAttribute('data-instant')).toBe(false);
-    detach();
-  });
-
-  test('defers locale thumb movement until the outgoing snapshot releases without snapping', async () => {
-    const { win, track, slider, buttons } = createTrack([
-      { width: 32, left: 0, height: 32 },
-      { width: 32, left: 35, height: 32 },
-    ]);
-    const nextFrame = () =>
-      new Promise<void>((resolve) => {
-        win.requestAnimationFrame(() => resolve());
-      });
-
-    const detach = attachSegmentedControlSlider(track);
-    expect(slider.style.getPropertyValue('--segment-active-offset')).toBe('0px');
-
-    win.document.documentElement.setAttribute('data-neoverse-appearance-motion', 'locale');
-    win.document.documentElement.setAttribute('data-neoverse-theme-view-transitioning', '');
-    buttons[0]?.setAttribute('aria-checked', 'false');
-    buttons[1]?.setAttribute('aria-checked', 'true');
-    await nextFrame();
-    await nextFrame();
-
-    expect(slider.hasAttribute('data-instant')).toBe(false);
-    expect(slider.style.getPropertyValue('--segment-active-offset')).toBe('0px');
-
-    win.document.documentElement.removeAttribute('data-neoverse-theme-view-transitioning');
-    await nextFrame();
-    await nextFrame();
-
-    expect(slider.hasAttribute('data-instant')).toBe(false);
-    expect(slider.style.getPropertyValue('--segment-active-offset')).toBe('35px');
-    detach();
-  });
-
-  test('finishes in-flight geometric transitions when theme reveal starts without cutting off background tint', async () => {
-    const { win, track, slider, buttons } = createTrack([
-      { width: 32, left: 0, height: 32 },
-      { width: 32, left: 35, height: 32 },
-    ]);
+  test('theme reveal finishes in-flight geometry without cutting off tint', async () => {
+    const { root, track, slider, selectSecond, offset } = createTrack();
     const finished: string[] = [];
-    const running = ['translate', 'width', 'scale', 'background-color'].map((property) => {
-      const transition = {
-        transitionProperty: property,
-        active: true,
-        finish: () => {
-          transition.active = false;
-          finished.push(property);
-        },
-      };
-      return transition;
+    const running = ['translate', 'width', 'scale', 'background-color'].map(
+      (transitionProperty) => ({
+        transitionProperty,
+        finish: () => finished.push(transitionProperty),
+      }),
+    );
+    Object.defineProperty(slider, 'getAnimations', {
+      value: () => running.filter((item) => !finished.includes(item.transitionProperty)),
     });
-    (slider as unknown as { getAnimations: () => unknown[] }).getAnimations = () =>
-      running.filter((transition) => transition.active);
-
     const detach = attachSegmentedControlSlider(track);
-    buttons[0]?.setAttribute('aria-checked', 'false');
-    buttons[1]?.setAttribute('aria-checked', 'true');
-    win.document.documentElement.setAttribute('data-neoverse-appearance-motion', 'theme-reveal');
+    selectSecond();
+    root.setAttribute(appearance, 'theme-reveal');
     await Promise.resolve();
-
     expect(slider.hasAttribute('data-instant')).toBe(true);
-    expect(slider.style.getPropertyValue('--segment-active-offset')).toBe('35px');
+    expect(offset()).toBe('35px');
     expect(finished).toEqual(['translate', 'width', 'scale']);
     detach();
   });

@@ -118,7 +118,7 @@ async function syncOverlay(value: boolean) {
   if (value && !blocked.value) {
     showAnchoredOverlay(options);
     bind(options.trigger);
-    stopOptionReflow = attachLayoutReflow(options.overlay, options.overlay, '*');
+    stopOptionReflow = attachLayoutReflow(options.overlay, options.overlay, '.nv-appear');
   } else {
     stopOptionReflow?.();
     stopOptionReflow = undefined;
@@ -300,6 +300,7 @@ onMounted(() => {
 <template>
   <div
     class="ui-multiselect"
+    :data-ui-radius="props.radius"
     :class="attrs.class"
     :style="attrs.style"
     :data-neoverse-material="attrs['data-neoverse-material']"
@@ -330,11 +331,10 @@ onMounted(() => {
           }}</UiTag
         >
       </TransitionGroup>
-      <InputEditor v-slot="{ events }">
+      <InputEditor v-slot="{ bindInput }">
         <input
           ref="inputRef"
-          v-on="events"
-          v-bind="forwardedAttrs"
+          v-bind="bindInput(forwardedAttrs)"
           class="ui-multiselect__input"
           type="text"
           role="combobox"

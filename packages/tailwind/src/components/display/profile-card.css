@@ -59,6 +59,7 @@
       z-index: -1;
       inset: 0;
       border-radius: inherit;
+      corner-shape: inherit;
       pointer-events: none;
       background-image:
         radial-gradient(ellipse at top right, var(--neoverse-profile-card-wash), transparent),

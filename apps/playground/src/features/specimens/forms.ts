@@ -26,7 +26,7 @@ import {
 } from '../../catalogue/forms/search-box-example';
 import { type Locale, localize, localized } from '../../content/playground-content';
 import { defineSpecimen } from './lab-specimen-config';
-import { disabled, validationOptions } from './shared';
+import { disabled, radius, validationOptions } from './shared';
 
 const readonly = { kind: 'boolean', label: localized('Read-only', '只读') } as const;
 const validationLabel = localized('Validation', '校验');
@@ -38,7 +38,7 @@ const SearchBoxExample = lazyComponent(() => import('../../catalogue/forms/Searc
 /** Search a project catalogue with independently controlled filters */
 export const searchBox = withPreload(
   defineSpecimen<
-    Pick<SearchBoxProps, 'disabled' | 'readonly' | 'validation'>,
+    Pick<SearchBoxProps, 'disabled' | 'readonly' | 'validation' | 'radius'>,
     { query: string; team: string; status: string }
   >()({
     initialProps: { disabled: false, readonly: false },
@@ -48,6 +48,7 @@ export const searchBox = withPreload(
         disabled,
         readonly,
         validation: { kind: 'select', label: validationLabel, options: validationOptions },
+        radius,
       },
       state: {
         query: { kind: 'text', label: localized('Search query', '搜索词') },
@@ -74,7 +75,7 @@ const inputLabel = localized('Preview text input', '预览文本输入框');
 const inputPlaceholder = localized('Enter a project name', '输入项目名称');
 /** The editable Input specimen */
 export const input = defineSpecimen<
-  Pick<InputProps, 'disabled' | 'readonly' | 'validation'>,
+  Pick<InputProps, 'disabled' | 'readonly' | 'validation' | 'radius'>,
   { modelValue: Extract<InputProps['modelValue'], string> }
 >()({
   initialProps: { disabled: false, readonly: false },
@@ -84,6 +85,7 @@ export const input = defineSpecimen<
       disabled,
       readonly,
       validation: { kind: 'select', label: validationLabel, options: validationOptions },
+      radius,
     },
     state: { modelValue: { kind: 'text', label: valueLabel } },
   },
@@ -104,7 +106,7 @@ const notesLabel = localized('Project notes', '项目备注');
 const notesPlaceholder = localized('Describe the next iteration…', '描述下一轮迭代…');
 /** The editable Textarea specimen */
 export const textarea = defineSpecimen<
-  Pick<TextareaProps, 'disabled' | 'readonly' | 'validation'>,
+  Pick<TextareaProps, 'disabled' | 'readonly' | 'validation' | 'radius'>,
   { modelValue: string }
 >()({
   initialProps: { disabled: false, readonly: false },
@@ -114,6 +116,7 @@ export const textarea = defineSpecimen<
       disabled,
       readonly,
       validation: { kind: 'select', label: validationLabel, options: validationOptions },
+      radius,
     },
     state: { modelValue: { kind: 'text', label: localized('Notes', '备注内容') } },
   },
@@ -147,13 +150,13 @@ const localizedRuntimes = { en: runtimeOptions('en'), zh: runtimeOptions('zh') }
 
 /** The editable Select specimen */
 export const select = defineSpecimen<
-  Pick<SelectProps, 'disabled' | 'readonly'>,
+  Pick<SelectProps, 'disabled' | 'readonly' | 'radius'>,
   { modelValue: Runtime }
 >()({
   initialProps: { disabled: false, readonly: false },
   initialState: () => ({ modelValue: 'native' }),
   controls: {
-    props: { disabled, readonly },
+    props: { disabled, readonly, radius },
     state: { modelValue: { kind: 'select', label: localized('Value', '值'), options: runtimes } },
   },
   stateDisabled: (props) => props.disabled === true || props.readonly === true,
@@ -180,11 +183,14 @@ export const select = defineSpecimen<
 const releaseNotifications = localized('Release notifications', '版本发布通知');
 
 /** The editable Checkbox specimen */
-export const checkbox = defineSpecimen<Pick<CheckboxProps, 'disabled'>, { modelValue: boolean }>()({
+export const checkbox = defineSpecimen<
+  Pick<CheckboxProps, 'disabled' | 'radius'>,
+  { modelValue: boolean }
+>()({
   initialProps: { disabled: false },
   initialState: () => ({ modelValue: true }),
   controls: {
-    props: { disabled },
+    props: { disabled, radius },
     state: { modelValue: { kind: 'boolean', label: checkedLabel } },
   },
   stateDisabled: (props) => props.disabled === true,

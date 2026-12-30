@@ -1,5 +1,5 @@
 import type { PresenceOrigin, PresenceVariant } from '@neoverse-ui/motion';
-import type { TableOfContentsAppearance } from '@neoverse-ui/tokens';
+import type { ControlRadius, TableOfContentsAppearance } from '@neoverse-ui/tokens';
 import type { GlassNestingMode, SurfacePreset } from './controls';
 
 export type DialogSize = 'sm' | 'md' | 'lg';
@@ -36,11 +36,13 @@ export interface TabsProps {
   options: readonly TabOption[];
   ariaLabel: string;
   variant?: TabsVariant;
+  radius?: ControlRadius;
   /** Fill the row while preserving each label's intrinsic width */
   stretch?: boolean;
   /** Reference a consumer-owned tabpanel instead of rendering an internal panel */
   panelId?: string;
-  modelValue?: string;
+  /** Pass null to keep all tabs unselected until a panel is opened */
+  modelValue?: string | null;
   defaultValue?: string;
 }
 
@@ -49,6 +51,7 @@ export type AvatarShape = 'circle' | 'rounded';
 export type AvatarPlaceholder = 'initials' | 'icon';
 
 export interface AvatarProps {
+  radius?: ControlRadius;
   name: string;
   src?: string;
   fallback?: string;
@@ -59,6 +62,7 @@ export interface AvatarProps {
 
 export interface PaginationProps {
   page: number;
+  radius?: ControlRadius;
   /** Omit for adjacent navigation when the final page is unknown. */
   totalPages?: number;
   /** Available adjacent pages when totalPages is omitted. */
@@ -84,6 +88,7 @@ export interface SidebarProps {
 export type ScrollAreaOrientation = 'vertical' | 'horizontal' | 'both';
 
 export interface ScrollAreaProps {
+  radius?: ControlRadius;
   orientation?: ScrollAreaOrientation;
   maxHeight?: string | undefined;
   /** Override the visible header or generic fallback as the scroll region's accessible name. */
@@ -237,6 +242,7 @@ export type TagVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 export type TagSize = 'sm' | 'md' | 'lg';
 
 export interface TagProps {
+  radius?: ControlRadius;
   variant?: TagVariant;
   size?: TagSize;
   selected?: boolean;
@@ -297,6 +303,7 @@ export interface StepFlowProps {
 }
 
 export interface TableProps {
+  radius?: ControlRadius;
   caption?: string | undefined;
   /** Stack simple rows in narrow containers; supply localized data-label on each cell. */
   stacked?: boolean;
@@ -307,6 +314,7 @@ export interface TableProps {
 }
 
 export interface DisclosureProps {
+  radius?: ControlRadius;
   summary: string;
   open?: boolean;
 }
@@ -316,6 +324,7 @@ export type StatusIndicatorSize = 'sm' | 'md';
 export type NoticeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
 export interface NoticeProps {
+  radius?: ControlRadius;
   as?: string;
   variant?: NoticeVariant;
 }
@@ -358,9 +367,12 @@ export interface SkeletonProps {
 }
 
 export interface ScrollbarProps {
+  /** Omit for document scrolling. Pass null while the container is not mounted. */
+  target?: HTMLElement | null | undefined;
+  orientation?: 'vertical' | 'horizontal' | 'both';
   autoHideMs?: number;
   minThumbRatio?: number;
-  refreshKey?: string | number;
+  refreshKey?: string | number | undefined;
   hideNative?: boolean;
-  nativeOnly?: boolean;
+  nativeOnly?: boolean | undefined;
 }

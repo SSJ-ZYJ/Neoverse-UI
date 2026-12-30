@@ -4,7 +4,7 @@
     --neoverse-avatar-size-md: var(--neoverse-space-10);
     --neoverse-avatar-size-lg: var(--neoverse-space-12);
     --neoverse-avatar-radius: var(--neoverse-radius-pill);
-    --neoverse-avatar-rounded-radius: var(--neoverse-radius-sm);
+    --neoverse-avatar-rounded-radius: var(--neoverse-radius-control-compact);
     --neoverse-avatar-fallback-background: var(--neoverse-surface-inset-rest-background);
     --neoverse-avatar-fallback-foreground: var(--neoverse-color-text-primary);
     --neoverse-avatar-font-size: var(--neoverse-font-size-sm);

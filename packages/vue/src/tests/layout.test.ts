@@ -5,6 +5,7 @@ import UiDatePicker from '../components/forms/UiDatePicker.vue';
 import UiTimePicker from '../components/forms/UiTimePicker.vue';
 import UiSidebar from '../components/navigation/UiSidebar.vue';
 import UiScrollArea from '../components/surfaces/UiScrollArea.vue';
+import type { DatePickerProps } from '../types/forms';
 
 const rows = [
   { id: 'a', name: 'Alpha', score: 3 },
@@ -63,6 +64,23 @@ describe('layout shells', () => {
     expect(wrapper.findAll('.ui-scroll-area__shadow')).toHaveLength(4);
   });
 
+  it('changes local scroll axes without replacing the viewport', async () => {
+    const wrapper = mount(UiScrollArea);
+    const viewport = wrapper.get('section').element;
+    const axes = () =>
+      wrapper
+        .findAll('.ui-scroll-area__port > [data-scrollbar-scope="container"]')
+        .map((rail) => rail.attributes('data-orientation'))
+        .sort();
+    expect(axes()).toEqual(['vertical']);
+    await wrapper.setProps({ orientation: 'both' });
+    expect(axes()).toEqual(['horizontal', 'vertical']);
+    await wrapper.setProps({ orientation: 'horizontal' });
+    expect(axes()).toEqual(['horizontal']);
+    expect(wrapper.get('section').element).toBe(viewport);
+    wrapper.unmount();
+  });
+
   it('names an unlabelled ScrollArea from its header or the generic fallback', () => {
     const titled = mount(UiScrollArea, { slots: { header: 'Changelog' } });
     const id = titled.get('section').attributes('aria-labelledby');
@@ -78,14 +96,7 @@ describe('layout shells', () => {
 describe('data table', () => {
   it('UiDataTable sorts, paginates, and selects visible rows', async () => {
     const wrapper = mount(UiDataTable, {
-      props: {
-        rows,
-        columns,
-        rowKey: 'id',
-        pageSize: 2,
-        selectable: true,
-        ariaLabel: 'Scores',
-      },
+      props: { rows, columns, rowKey: 'id', pageSize: 2, selectable: true, ariaLabel: 'Scores' },
     });
     expect(wrapper.get('.ui-data-table__page-info').text()).toBe('Page 1 / 2');
     await wrapper.setProps({
@@ -141,13 +152,14 @@ describe('time picker', () => {
     const wrapper = mount(UiTimePicker, {
       props: { modelValue: '', ariaLabel: 'Start', adjustLabel: 'Adjust start' },
     });
-    await wrapper.get('input').setValue('0859');
+    const input = wrapper.get('input');
+    await input.setValue('0859');
     expect(wrapper.emitted('update:modelValue')).toEqual([['08:59']]);
     await wrapper.setProps({ readonly: true });
-    expect(wrapper.get('input').element.readOnly).toBe(true);
+    expect(input.element.readOnly).toBe(true);
     expect(wrapper.get('button').element.disabled).toBe(true);
     await wrapper.setProps({ readonly: false, disabled: true });
-    expect(wrapper.get('input').element.disabled).toBe(true);
+    expect(input.element.disabled).toBe(true);
     expect(wrapper.get('button').element.disabled).toBe(true);
     wrapper.unmount();
   });
@@ -182,14 +194,19 @@ describe('date picker', () => {
     wrapper.unmount();
   });
 
-  it('UiDatePicker opens a calendar and commits a selected day', async () => {
+  async function openCalendar(props: DatePickerProps = {}) {
     const wrapper = mount(UiDatePicker, {
-      props: { modelValue: '2026-11-15', ariaLabel: 'Start date', locale: 'en-US' },
+      props: { modelValue: '2026-11-15', ariaLabel: 'Start date', locale: 'en-US', ...props },
       global: { stubs: { teleport: true } },
     });
+    await wrapper.get('.ui-date-picker__field').trigger('click');
+    return wrapper;
+  }
+
+  it('UiDatePicker opens a calendar and commits a selected day', async () => {
+    const wrapper = await openCalendar();
     const field = wrapper.get('.ui-date-picker__field');
     expect(field.text()).toContain('Nov 15, 2026');
-    await field.trigger('click');
     expect(field.attributes('aria-expanded')).toBe('true');
     expect(wrapper.findAll('.ui-date-picker__day')).toHaveLength(42);
 
@@ -198,49 +215,34 @@ describe('date picker', () => {
     await day?.trigger('click');
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-11-20']);
     expect(field.attributes('aria-expanded')).toBe('false');
+    wrapper.unmount();
   });
 
   it.each([
     { locale: 'en-US', heading: 'Sun', home: '15', end: '21' },
     { locale: 'en-US', firstDayOfWeek: 6 as const, heading: 'Sat', home: '14', end: '20' },
     { locale: 'en-GB', firstDayOfWeek: 0 as const, heading: 'Sun', home: '15', end: '21' },
-  ])('UiDatePicker moves to the edges of a week beginning on $heading', async (scenario) => {
-    const wrapper = mount(UiDatePicker, {
-      props: {
-        modelValue: '2026-11-18',
-        locale: scenario.locale,
-        ...(scenario.firstDayOfWeek === undefined
-          ? {}
-          : { firstDayOfWeek: scenario.firstDayOfWeek }),
-      },
-      global: { stubs: { teleport: true } },
-    });
-    try {
-      await wrapper.get('.ui-date-picker__field').trigger('click');
-      expect(wrapper.get('th').text()).toBe(scenario.heading);
-      const activeDay = () => wrapper.get('tbody button[tabindex="0"]');
-      await activeDay().trigger('keydown', { key: 'Home' });
-      expect(activeDay().text()).toBe(scenario.home);
-      await activeDay().trigger('keydown', { key: 'End' });
-      expect(activeDay().text()).toBe(scenario.end);
-      await activeDay().trigger('keydown', { key: 'Enter' });
-      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([`2026-11-${scenario.end}`]);
-    } finally {
-      wrapper.unmount();
-    }
-  });
+  ])(
+    '$locale week starting $heading supports Home and End',
+    async ({ heading, home, end, ...props }) => {
+      const wrapper = await openCalendar({ ...props, modelValue: '2026-11-18' });
+      try {
+        expect(wrapper.get('th').text()).toBe(heading);
+        const activeDay = () => wrapper.get('tbody button[tabindex="0"]');
+        await activeDay().trigger('keydown', { key: 'Home' });
+        expect(activeDay().text()).toBe(home);
+        await activeDay().trigger('keydown', { key: 'End' });
+        expect(activeDay().text()).toBe(end);
+        await activeDay().trigger('keydown', { key: 'Enter' });
+        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([`2026-11-${end}`]);
+      } finally {
+        wrapper.unmount();
+      }
+    },
+  );
 
   it('UiDatePicker disables out-of-range days and clears the value', async () => {
-    const wrapper = mount(UiDatePicker, {
-      props: {
-        modelValue: '2026-11-15',
-        min: '2026-11-10',
-        ariaLabel: 'Start date',
-        locale: 'en-US',
-      },
-      global: { stubs: { teleport: true } },
-    });
-    await wrapper.get('.ui-date-picker__field').trigger('click');
+    const wrapper = await openCalendar({ min: '2026-11-10' });
     const days = wrapper.findAll('.ui-date-picker__day');
     const early = days.find(
       (button) => button.text() === '5' && button.attributes('data-outside') === undefined,
@@ -249,16 +251,14 @@ describe('date picker', () => {
 
     await wrapper.get('.ui-date-picker__action--muted').trigger('click');
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([null]);
+    wrapper.unmount();
   });
 
   it('UiDatePicker moves between months with the calendar controls', async () => {
-    const wrapper = mount(UiDatePicker, {
-      props: { modelValue: '2026-11-15', ariaLabel: 'Start date', locale: 'en-US' },
-      global: { stubs: { teleport: true } },
-    });
-    await wrapper.get('.ui-date-picker__field').trigger('click');
+    const wrapper = await openCalendar();
     expect(wrapper.get('[aria-label="Month"]').text()).toBe('November');
     await wrapper.get('[aria-label="Next month"]').trigger('click');
     expect(wrapper.get('[aria-label="Month"]').text()).toBe('December');
+    wrapper.unmount();
   });
 });

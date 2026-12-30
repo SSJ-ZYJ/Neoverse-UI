@@ -120,6 +120,7 @@ new code, comments or documentation.
 | --- | --- | --- |
 | Aurora Glass | the material system and its optical contract; `Glass` is the accepted short form after the first mention, and `glass-*` identifiers stay stable | "glass material" as a proper noun, the Chinese material name in English prose |
 | surface | the shared `UiSurface` plate and its material | panel, plate, box (when the primitive is meant) |
+| Round, Continuous, Capsule | Circular arcs, cubic superellipse corners, and circular ends on a pill radius | Using a radius size to name a corner shape |
 | overlay | anything the runtime positions in the top layer | popover (when the runtime is meant) |
 | popover | the native HTML popover API or `UiPopover` | overlay (when the component is meant) |
 | panel | the positioned plate inside an overlay | popover, dialog |

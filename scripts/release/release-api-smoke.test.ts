@@ -67,10 +67,10 @@ async function execute(
         components: {
           controlSurface: { trailingPadding: '--neoverse-control-surface-trailing-padding' },
           scrollbar: {
-            immersive: {
-              railInset: '--neoverse-scrollbar-immersive-rail-inset',
+            immersive: { size: '--neoverse-scrollbar-immersive-size' },
+            overlay: {
               ...(!options.missingToken && {
-                thumbHoverBorderWidth: '--neoverse-scrollbar-immersive-thumb-hover-border-width',
+                thumbWidth: '--neoverse-scrollbar-overlay-thumb-width',
               }),
             },
           },

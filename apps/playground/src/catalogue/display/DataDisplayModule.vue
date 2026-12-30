@@ -17,6 +17,7 @@ import {
   activityTabOptions,
   localize,
   localized,
+  memberTabOptions,
   packageBatch,
   tabsVariantOptions,
 } from '../../content/playground-content';
@@ -37,11 +38,6 @@ const activityScope = ref('all');
 const activityOptions = computed(() => activityTabOptions(props.locale, activityPanel));
 const avatarName = 'Shenshijun';
 const avatarFallback = 'SSJ';
-const tabOptions = [
-  { value: 'overview', label: 'Overview / 概览' },
-  { value: 'disabled', label: 'Disabled / 未启用', disabled: true },
-  { value: 'activity', label: 'Activity / 动态' },
-] as const;
 const visualFixtureEnabled =
   new URLSearchParams(window.location.search).get('visual-fixture') === '1';
 const milestones = [
@@ -123,6 +119,7 @@ const copy = {
   <div v-else class="grid gap-grid">
     <LabSpecimenSection
       id="data-display-tabs"
+      class="grid-cols-1 max-sm:px-2"
       :title="localize(localized('Tabs', '标签页'), props.locale)"
       :description="
         localize(
@@ -137,7 +134,7 @@ const copy = {
       <div v-for="{ value: variant, label } in tabsVariantOptions" :key="variant">
         <p class="mb-2 text-body-sm text-secondary">{{ localize(label, props.locale) }}</p>
         <UiTabs
-          :options="tabOptions"
+          :options="memberTabOptions[props.locale]"
           :variant="variant"
           v-bind="{ ariaLabel: localize(label, props.locale) }"
           v-slot="{ value }"

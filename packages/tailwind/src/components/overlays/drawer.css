@@ -15,10 +15,7 @@
     overscroll-behavior: contain;
     border: 0;
     border-radius: var(--neoverse-radius-panel);
-    --neoverse-scrollbar-immersive-track-margin: max(
-      calc(var(--neoverse-drawer-fit-radius, var(--neoverse-radius-panel)) / 2),
-      var(--neoverse-space-2)
-    );
+    corner-shape: var(--neoverse-corner-shape);
     padding: 0;
     color: var(--neoverse-color-text-primary);
   }
@@ -113,6 +110,8 @@
       var(--neoverse-drawer-origin);
     width: var(--neoverse-drawer-fit-width);
     border-radius: var(--neoverse-drawer-fit-radius);
+    /* Upgrade the modal panel and shadow only together with the scrim cutout. */
+    corner-shape: var(--neoverse-corner-round);
     translate: var(--neoverse-drawer-shift);
   }
 
@@ -171,6 +170,16 @@
 
   @supports (clip-path: shape(evenodd from 0 0, arc to 100% 100% of 50% cw, close)) {
     .ui-drawer__backdrop::before {
+      --ui-drawer-radius: var(--neoverse-drawer-fit-radius);
+      --ui-drawer-negative-radius: calc(-1 * var(--ui-drawer-radius));
+      --ui-drawer-top-right: arc by var(--ui-drawer-radius) var(--ui-drawer-radius) of
+        var(--ui-drawer-radius) cw;
+      --ui-drawer-bottom-right: arc by var(--ui-drawer-negative-radius) var(--ui-drawer-radius) of
+        var(--ui-drawer-radius) cw;
+      --ui-drawer-bottom-left: arc by var(--ui-drawer-negative-radius)
+        var(--ui-drawer-negative-radius) of var(--ui-drawer-radius) cw;
+      --ui-drawer-top-left: arc by var(--ui-drawer-radius) var(--ui-drawer-negative-radius) of
+        var(--ui-drawer-radius) cw;
       clip-path: shape(
         evenodd from 0 0,
         hline to 100%,
@@ -180,19 +189,58 @@
         move to calc(var(--neoverse-drawer-cutout-left) + var(--neoverse-drawer-fit-radius))
           var(--neoverse-drawer-fit-inset),
         hline to calc(var(--neoverse-drawer-cutout-right) - var(--neoverse-drawer-fit-radius)),
-        arc by var(--neoverse-drawer-fit-radius) var(--neoverse-drawer-fit-radius) of
-          var(--neoverse-drawer-fit-radius) cw,
+        var(--ui-drawer-top-right),
         vline to calc(var(--neoverse-drawer-cutout-bottom) - var(--neoverse-drawer-fit-radius)),
-        arc by calc(-1 * var(--neoverse-drawer-fit-radius)) var(--neoverse-drawer-fit-radius) of
-          var(--neoverse-drawer-fit-radius) cw,
+        var(--ui-drawer-bottom-right),
         hline to calc(var(--neoverse-drawer-cutout-left) + var(--neoverse-drawer-fit-radius)),
-        arc by calc(-1 * var(--neoverse-drawer-fit-radius))
-          calc(-1 * var(--neoverse-drawer-fit-radius)) of var(--neoverse-drawer-fit-radius) cw,
+        var(--ui-drawer-bottom-left),
         vline to calc(var(--neoverse-drawer-fit-inset) + var(--neoverse-drawer-fit-radius)),
-        arc by var(--neoverse-drawer-fit-radius) calc(-1 * var(--neoverse-drawer-fit-radius)) of
-          var(--neoverse-drawer-fit-radius) cw,
+        var(--ui-drawer-top-left),
         close
       );
+    }
+
+    @supports (
+        clip-path: shape(
+          from 0 0,
+          curve by 1px 1px with 1px 0 / 0 -1px from end,
+          smooth by 1px 1px with 0 -1px from end
+        )
+      ) {
+      @container style(--neoverse-corner-shape: superellipse(1.58496)) {
+        .ui-drawer__backdrop::after,
+        .ui-drawer__host > .ui-drawer {
+          corner-shape: var(--neoverse-corner-shape);
+        }
+
+        /* The evenodd hole cannot inherit corner-shape. Two mirrored cubics
+           meet at 2^(-1/3) on each axis. Use the same fitted tangents
+           as the Glass saturation path. */
+        .ui-drawer__backdrop::before {
+          --ui-far: calc(0.793701 * var(--ui-drawer-radius));
+          --ui-near: calc(var(--ui-drawer-radius) - var(--ui-far));
+          --ui-edge: calc(0.260438 * var(--ui-drawer-radius));
+          --ui-diagonal: calc(0.209298 * var(--ui-drawer-radius));
+          --ui-drawer-top-right:
+            curve by var(--ui-far) var(--ui-near) with var(--ui-edge) 0 /
+            calc(-1 * var(--ui-diagonal)) calc(-1 * var(--ui-diagonal)) from end,
+            smooth by var(--ui-near) var(--ui-far) with 0 calc(-1 * var(--ui-edge)) from end;
+          --ui-drawer-bottom-right:
+            curve by calc(-1 * var(--ui-near)) var(--ui-far) with 0 var(--ui-edge) /
+            var(--ui-diagonal) calc(-1 * var(--ui-diagonal)) from end,
+            smooth by calc(-1 * var(--ui-far)) var(--ui-near) with var(--ui-edge) 0 from end;
+          --ui-drawer-bottom-left:
+            curve by calc(-1 * var(--ui-far)) calc(-1 * var(--ui-near)) with
+            calc(-1 * var(--ui-edge)) 0 / var(--ui-diagonal) var(--ui-diagonal) from end,
+            smooth by calc(-1 * var(--ui-near)) calc(-1 * var(--ui-far)) with 0 var(--ui-edge) from
+            end;
+          --ui-drawer-top-left:
+            curve by var(--ui-near) calc(-1 * var(--ui-far)) with 0 calc(-1 * var(--ui-edge)) /
+            calc(-1 * var(--ui-diagonal)) var(--ui-diagonal) from end,
+            smooth by var(--ui-far) calc(-1 * var(--ui-near)) with calc(-1 * var(--ui-edge)) 0 from
+            end;
+        }
+      }
     }
   }
 

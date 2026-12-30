@@ -1,14 +1,12 @@
 import { expect, type Locator, test } from '@playwright/test';
 import { controlledPanel, expectNoPageOverflow } from '../../support/e2e';
+import { observeLayoutMotion } from '../../support/motion';
 import { chooseOption, showInspector, switchToChinese } from '../../support/playground';
 
 test.describe('playground', () => {
-  test('Inspector uses precise numeric inputs for discrete parameters and sliders only for progress', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
-    await page.goto('/?theme=light&lang=en#content-code-block');
-    const inspector = await showInspector(page, mobile);
+  test('Inspector validates and resets the highlighted line', async ({ page, hasTouch }) => {
+    await page.goto('/playground?theme=light&lang=en#content-code-block');
+    const inspector = await showInspector(page, hasTouch);
     const highlight = inspector.locator('[data-specimen-control="highlightLine"]');
     const number = highlight.getByRole('spinbutton', { name: 'Highlighted line' });
     await expect(number).toHaveValue('3');
@@ -28,28 +26,32 @@ test.describe('playground', () => {
     await expect(code.locator('.line').nth(5)).toHaveClass(/highlighted/);
     await inspector.getByRole('button', { name: 'Reset specimen' }).click();
     await expect(number).toHaveValue('3');
+  });
 
-    for (const [route, fields] of [
-      ['forms-number-input', ['precision']],
-      ['forms-otp-input', ['length', 'groupSize']],
-      ['navigation-toc', ['maxLevel', 'offset']],
-      ['overlays-hover-card', ['openDelay', 'closeDelay']],
-      ['overlays-image-preview', ['minScale', 'maxScale']],
-      ['forms-slider', ['single']],
-    ] as const) {
-      await page.goto('/?theme=light&lang=en#' + route);
-      await showInspector(page, mobile);
+  for (const [route, fields] of [
+    ['forms-number-input', ['precision']],
+    ['forms-otp-input', ['length', 'groupSize']],
+    ['navigation-toc', ['maxLevel', 'offset']],
+    ['overlays-hover-card', ['openDelay', 'closeDelay']],
+    ['overlays-image-preview', ['minScale', 'maxScale']],
+    ['forms-slider', ['single']],
+  ] as const) {
+    test(`Inspector uses precise numeric inputs for ${route}`, async ({ page, hasTouch }) => {
+      await page.goto(`/playground?theme=light&lang=en#${route}`);
+      const inspector = await showInspector(page, hasTouch);
       for (const field of fields) {
-        const control = inspector.locator('[data-specimen-control="' + field + '"]');
+        const control = inspector.locator(`[data-specimen-control="${field}"]`);
         await expect(control.getByRole('spinbutton')).toBeVisible();
         await expect(control.getByRole('slider')).toHaveCount(0);
       }
-    }
-    await page.goto('/?theme=light&lang=en#status-feedback-progress');
-    await showInspector(page, mobile);
-    await expect(
-      inspector.locator('[data-specimen-control="value"]').getByRole('slider'),
-    ).toBeVisible();
+    });
+  }
+
+  test('Inspector uses a slider for progress', async ({ page, hasTouch }) => {
+    await page.goto('/playground?theme=light&lang=en#status-feedback-progress');
+    const inspector = await showInspector(page, hasTouch);
+    const value = inspector.locator('[data-specimen-control="value"]');
+    await expect(value.getByRole('slider')).toBeVisible();
   });
 
   test('the Inspector shows the Vue and React package owners of a shared component', async ({
@@ -396,25 +398,24 @@ test.describe('playground', () => {
     const stage = live.locator('.playground-stage__specimen-content');
     const list = live.getByRole('tablist');
     const indicator = live.locator('.ui-tabs__indicator');
-    await chooseOption(await showInspector(page, mobile), 'variant', 'Underline');
-    await dismiss(); // Light Glass pauses backdrop sampling behind the open mobile drawer.
-    await expect(indicator).toHaveCSS('height', '2px');
     await expect(list).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     const glassFilter = await list.evaluate((element) => getComputedStyle(element).backdropFilter);
+    await chooseOption(await showInspector(page, mobile), 'variant', 'Underline');
+    await dismiss();
+    await expect(indicator).toHaveCSS('height', '3px');
+    await expect(list).toHaveCSS('backdrop-filter', 'none');
     await expect(activity).toBeVisible();
     const inspector = await showInspector(page, mobile);
     await chooseOption(inspector, 'materialScope', 'Frosted');
     await expect(stage).toHaveAttribute('data-neoverse-material', 'frosted');
-    await expect(list).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-    await expect(list).not.toHaveCSS('backdrop-filter', glassFilter);
-    const frostedFilter = await list.evaluate(
-      (element) => getComputedStyle(element).backdropFilter,
-    );
+    await expect(list).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(list).toHaveCSS('backdrop-filter', 'none');
     await expect(page.locator('html')).toHaveAttribute('data-neoverse-material', 'glass');
-    await expect(indicator).toHaveCSS('height', '2px');
+    await expect(indicator).toHaveCSS('height', '3px');
     for (const appearance of ['Pill', 'Card']) {
       await chooseOption(inspector, 'variant', appearance);
-      await expect(list).toHaveCSS('backdrop-filter', frostedFilter);
+      await expect(list).toHaveCSS('backdrop-filter', /blur\(/);
+      await expect(list).not.toHaveCSS('backdrop-filter', glassFilter);
       await expect(live.getByRole('tab', { selected: true })).toHaveText('Activity');
       await expect(activity).toBeVisible();
     }
@@ -516,14 +517,10 @@ test.describe('playground', () => {
     await expectNoPageOverflow(page);
   });
 
-  test('the Inspector edits a real Button and resets activation state without remounting it', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
-    await page.goto('/?theme=light&lang=en#controls-button', { waitUntil: 'domcontentloaded' });
+  test('Inspector edits and resets a Button without remounting', async ({ page, hasTouch }) => {
+    await page.goto('/playground?theme=light&lang=en#controls-button');
     const live = page.locator('[data-design-lab-region="specimen"]');
     const button = live.locator('.ui-button');
-    const inspector = page.locator('#design-lab-inspector');
     await expect(live).toBeFocused();
     await expect(page.locator('[data-design-lab-region="module"]')).toHaveCount(0);
     await expect(button).toHaveCSS('height', '36px');
@@ -533,33 +530,30 @@ test.describe('playground', () => {
     await expect(live.locator('output')).toHaveText('Activations: 1');
     const instance = await button.elementHandle();
 
-    if (mobile) await page.locator('[data-playground-inspector-trigger]').click();
+    const inspector = await showInspector(page, hasTouch);
     const size = inspector.getByRole('combobox', { name: 'Size' });
     await size.press('ArrowDown');
     const large = (await controlledPanel(size)).getByRole('option', { name: 'Large' });
     await page.keyboard.press('End');
     await expect(large).toBeFocused();
-    await Promise.all([
-      page.waitForFunction(() => {
-        const target = document.querySelector('#controls-button .ui-button');
-        if (!target) return false;
-        const height = Number.parseFloat(getComputedStyle(target).height);
-        return height > 36 && height < 44;
-      }),
-      page.keyboard.press('Enter'),
-    ]);
+    const resize = await observeLayoutMotion(button, 'height');
+    await page.keyboard.press('Enter');
     await expect(size).toBeFocused();
     await expect(size.locator('..')).toContainText('Large');
     await expect(button).toHaveCSS('height', '44px');
+    const [before, during, after] = await resize.jsonValue();
+    expect([before, after]).toEqual([36, 44]);
+    expect(during).toBeGreaterThan(36);
+    expect(during).toBeLessThan(44);
     const sizeField = inspector.locator('[data-specimen-control="size"]');
     await expect(sizeField).toContainText('Modified');
     const initialRadius = await button.evaluate(
       (element) => getComputedStyle(element).borderTopLeftRadius,
     );
-    await chooseOption(inspector, 'corner', 'Square');
+    await chooseOption(inspector, 'radius', 'Square');
     await expect(button).toHaveCSS('border-top-left-radius', '0px');
-    await chooseOption(inspector, 'corner', 'Pill');
-    await expect(button).not.toHaveCSS('border-top-left-radius', initialRadius);
+    await chooseOption(inspector, 'radius', 'Pill');
+    await expect(button).toHaveCSS('border-top-left-radius', '9999px');
     await expect(button).toHaveCSS('height', '44px');
     await chooseOption(inspector, 'surface', 'None');
     await expect(button).toHaveCSS('backdrop-filter', 'none');
@@ -576,7 +570,7 @@ test.describe('playground', () => {
     await expect(button).toHaveAttribute('aria-busy', 'true');
 
     await inspector.getByRole('button', { name: 'Reset specimen' }).press('Enter');
-    if (mobile) await page.keyboard.press('Escape');
+    if (hasTouch) await page.keyboard.press('Escape');
     await expect(button).toBeEnabled();
     await expect(button).toHaveAccessibleName('Run example');
     await expect(button).toHaveCSS('height', '36px');
@@ -623,12 +617,13 @@ test.describe('playground', () => {
   });
 
   test('SegmentedControl stays put and follows the Inspector', async ({ page, hasTouch }) => {
-    await page.goto('/?lang=en#controls-segmented-control');
+    await page.goto('/playground?lang=en#controls-segmented-control');
     const live = page.locator('#controls-segmented-control');
     const list = live.getByRole('radio', { name: 'List' });
     const grid = live.getByRole('radio', { name: 'Grid' });
     await expect(live.getByRole('radio', { name: 'Timeline' })).toBeDisabled();
     await page.evaluate(() => document.fonts.ready);
+    await expect(live.locator('[data-playground-preview-enter]')).toHaveCSS('transform', 'none');
     const position = await list.boundingBox();
     await list.press('ArrowRight');
     await expect(grid).toBeChecked();

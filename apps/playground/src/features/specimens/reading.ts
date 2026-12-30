@@ -10,6 +10,7 @@ import {
 import { defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue';
 import sampleImage from '../../assets/image-preview-sample.svg';
 import { localize, localized } from '../../content/playground-content';
+import { bothRails } from '../../runtime/scrollbars';
 import ImagePreviewDemo from './ImagePreviewDemo.vue';
 import { defineSpecimen } from './lab-specimen-config';
 import { disabled } from './shared';
@@ -105,6 +106,7 @@ const TableOfContentsReadingPane = defineComponent({
       h(
         'div',
         {
+          ...bothRails,
           ref: pane,
           class:
             'nv-scroll-smooth grid max-h-96 gap-12 overflow-auto rounded-panel border border-subtle bg-surface-subtle p-6',
@@ -235,12 +237,7 @@ export const hoverCard = defineSpecimen<
           ariaLabel: localize(localized('Contributor profile', '贡献者资料'), locale),
         },
         {
-          trigger: () =>
-            h(
-              'span',
-              { class: 'text-body-sm font-medium text-primary underline decoration-dotted' },
-              '@ada',
-            ),
+          trigger: () => h('span', { class: 'text-body-sm font-medium text-primary' }, '@ada'),
           default: () =>
             h('div', { class: 'grid gap-2' }, [
               h('strong', { class: 'text-body font-medium text-primary' }, 'Ada Lovelace'),

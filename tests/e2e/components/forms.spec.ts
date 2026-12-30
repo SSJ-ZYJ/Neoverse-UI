@@ -408,7 +408,7 @@ test.describe('forms', () => {
   test('choice controls preview state with a flowing fill instead of a press shadow', async ({
     page,
   }) => {
-    await page.goto('/?theme=light&lang=en#forms-checkbox', { waitUntil: 'domcontentloaded' });
+    await page.goto('/playground?theme=light&lang=en#forms-checkbox');
     const input = page.locator('[data-form-checkbox]');
     const control = page.locator('[data-form-checkbox] + .ui-choice__control');
     const fillOpacity = () =>

@@ -1,58 +1,19 @@
-import { describe, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 import { waitForAssets } from '../app/asset-state';
 
-describe('waitForAssets', () => {
-  test('returns immediately when every asset is available', async () => {
-    let delayCount = 0;
-
-    await expect(
-      waitForAssets([{ exists: async () => true }, { exists: async () => true }], {
-        attempts: 3,
-        delay: async () => {
-          delayCount += 1;
-        },
-      }),
-    ).resolves.toBe(true);
-    expect(delayCount).toBe(0);
-  });
-
-  test('retries a transiently missing asset before failing the request', async () => {
+for (const [scenario, availableAt, expected, retries] of [
+  ['all assets ready', 1, true, 0],
+  ['one transiently missing asset', 2, true, 1],
+  ['retry budget exhausted', 4, false, 2],
+] as const) {
+  test(`waitForAssets: ${scenario}`, async () => {
     let checks = 0;
-    let delayCount = 0;
-
-    await expect(
-      waitForAssets(
-        [
-          {
-            exists: async () => {
-              checks += 1;
-              return checks >= 2;
-            },
-          },
-          { exists: async () => true },
-        ],
-        {
-          attempts: 3,
-          delay: async () => {
-            delayCount += 1;
-          },
-        },
-      ),
-    ).resolves.toBe(true);
-    expect(delayCount).toBe(1);
+    let delays = 0;
+    const assets = [{ exists: async () => ++checks >= availableAt }, { exists: async () => true }];
+    const delay = async () => {
+      delays += 1;
+    };
+    expect(await waitForAssets(assets, { attempts: 3, delay })).toBe(expected);
+    expect(delays).toBe(retries);
   });
-
-  test('returns false after the configured retry budget is exhausted', async () => {
-    let delayCount = 0;
-
-    await expect(
-      waitForAssets([{ exists: async () => false }], {
-        attempts: 3,
-        delay: async () => {
-          delayCount += 1;
-        },
-      }),
-    ).resolves.toBe(false);
-    expect(delayCount).toBe(2);
-  });
-});
+}

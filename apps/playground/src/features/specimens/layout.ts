@@ -16,9 +16,10 @@ import {
   previewDestinationHref,
   readPreviewDestination,
 } from '../../runtime/navigation-preview-route';
+import { bothRails } from '../../runtime/scrollbars';
 import LabIcon from '../workspace/LabIcon.vue';
 import { defineSpecimen } from './lab-specimen-config';
-import { disabled } from './shared';
+import { disabled, radius } from './shared';
 
 const readonly = { kind: 'boolean', label: localized('Read-only', '只读') } as const;
 
@@ -216,37 +217,41 @@ export const sidebar = defineSpecimen<
               ),
           },
         ),
-        h('section', { class: 'min-w-0 overflow-auto p-4 sm:p-6', 'aria-label': title }, [
-          h('p', { class: 'm-0 mb-2 text-caption font-medium text-secondary' }, workspace),
-          h('h3', { class: 'm-0 mb-2 text-title-sm text-primary' }, title),
-          h(
-            'p',
-            { class: 'm-0 max-w-prose text-body-sm text-secondary' },
-            localize(active.description, locale),
-          ),
-          active.id === 'overview'
-            ? h(
-                'div',
-                { class: 'mt-4 grid max-w-xs gap-1 border-t border-subtle pt-2' },
-                sidebarItems.slice(1).map((item) =>
-                  h(
-                    'a',
-                    {
-                      key: item.id,
-                      ...destinationLink(item.id),
-                      class:
-                        'ui-hover-wash flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-start text-body-sm text-secondary',
-                    },
-                    [
-                      h(LabIcon, { name: item.icon }),
-                      h('span', { class: 'min-w-0 flex-1' }, localize(item.label, locale)),
-                      h(LabIcon, { name: 'chevron' }),
-                    ],
+        h(
+          'section',
+          { ...bothRails, class: 'min-w-0 overflow-auto p-4 sm:p-6', 'aria-label': title },
+          [
+            h('p', { class: 'm-0 mb-2 text-caption font-medium text-secondary' }, workspace),
+            h('h3', { class: 'm-0 mb-2 text-title-sm text-primary' }, title),
+            h(
+              'p',
+              { class: 'm-0 max-w-prose text-body-sm text-secondary' },
+              localize(active.description, locale),
+            ),
+            active.id === 'overview'
+              ? h(
+                  'div',
+                  { class: 'mt-4 grid max-w-xs gap-1 border-t border-subtle pt-2' },
+                  sidebarItems.slice(1).map((item) =>
+                    h(
+                      'a',
+                      {
+                        key: item.id,
+                        ...destinationLink(item.id),
+                        class:
+                          'ui-hover-wash flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-start text-body-sm text-secondary',
+                      },
+                      [
+                        h(LabIcon, { name: item.icon }),
+                        h('span', { class: 'min-w-0 flex-1' }, localize(item.label, locale)),
+                        h(LabIcon, { name: 'chevron' }),
+                      ],
+                    ),
                   ),
-                ),
-              )
-            : null,
-        ]),
+                )
+              : null,
+          ],
+        ),
       ],
     );
   },
@@ -299,7 +304,7 @@ const scrollAreaChanges = [
 
 /** The editable ScrollArea specimen */
 export const scrollArea = defineSpecimen<
-  Pick<ScrollAreaProps, 'orientation' | 'maxHeight' | 'ariaLabel'>
+  Pick<ScrollAreaProps, 'orientation' | 'maxHeight' | 'ariaLabel' | 'radius'>
 >()({
   initialProps: {
     orientation: 'vertical',
@@ -318,6 +323,7 @@ export const scrollArea = defineSpecimen<
         ],
       },
       maxHeight: { kind: 'text', label: localized('Max height', '最大高度') },
+      radius,
       ariaLabel: { kind: 'text', label: localized('Accessible label', '无障碍标签') },
     },
   },
@@ -448,7 +454,10 @@ export const dataTable = defineSpecimen<
 
 /** The editable DatePicker specimen */
 export const datePicker = defineSpecimen<
-  Pick<DatePickerProps, 'disabled' | 'readonly' | 'min' | 'max' | 'placeholder' | 'locale'>,
+  Pick<
+    DatePickerProps,
+    'disabled' | 'readonly' | 'min' | 'max' | 'placeholder' | 'locale' | 'radius'
+  >,
   { value: string | null }
 >()({
   initialProps: {
@@ -466,6 +475,7 @@ export const datePicker = defineSpecimen<
       readonly,
       min: { kind: 'text', label: localized('Minimum', '最早日期') },
       max: { kind: 'text', label: localized('Maximum', '最晚日期') },
+      radius,
       placeholder: { kind: 'text', label: localized('Placeholder', '占位文本') },
       locale: { kind: 'text', label: localized('Locale', '区域') },
     },

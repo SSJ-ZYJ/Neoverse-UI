@@ -12,6 +12,7 @@ import {
 } from '../../runtime/preference-segments';
 import { defaultThemeMode, themeModes } from '../../runtime/theme-runtime';
 import { themeSegments } from '../../runtime/vue-theme-segments';
+import type { LabSpecimen } from '../catalogue/lab-modules';
 import FpsIndicator from './FpsIndicator.vue';
 import LabIcon from './LabIcon.vue';
 
@@ -24,6 +25,8 @@ const props = defineProps<{
   openPanel: 'explorer' | 'inspector' | null;
   showInspector: boolean;
   showFps: boolean;
+  specimen: LabSpecimen | undefined;
+  reference?: string | undefined;
 }>();
 const emit = defineEmits<{
   theme: [value: string, origin: Element | undefined];
@@ -32,6 +35,9 @@ const emit = defineEmits<{
   panel: [panel: 'explorer' | 'inspector', event: MouseEvent];
 }>();
 
+const siteHref = computed(
+  () => `/?lang=${props.locale}&theme=${props.theme}&material=${props.material}`,
+);
 const themeOptions = computed(() => themeSegments(themeModes, props.locale));
 const languageOptions = computed(() => languageSegments(props.locale));
 const materialOptions = computed(() => materialSegments(props.locale));
@@ -84,15 +90,35 @@ function cycleMaterial(): void {
       >
         <LabIcon name="menu" />
       </UiIconButton>
-      <span
+      <a
+        data-playground-link
         data-playground-brand-logo
-        role="img"
-        :aria-label="localize(appCopy.brand, locale)"
-        class="playground-shell__brand-wordmark text-primary"
-      />
+        :href="siteHref"
+        class="min-w-0 text-primary"
+      >
+        <span class="playground-shell__brand-wordmark max-w-full" aria-hidden="true" />
+        <span class="sr-only">{{ localize(appCopy.brand, locale) }}</span>
+      </a>
       <h1 class="playground-shell__name text-label-sm font-label text-secondary sm:text-label-lg">
-        {{ localize(appCopy.designLab, locale) }}
+        Playground
       </h1>
+      <a
+        v-if="specimen && specimen.browse !== false"
+        data-playground-link
+        :href="`${siteHref}${reference ?? `#/view/${specimen.id}`}`"
+        class="playground-reference-link"
+        >{{
+          localize(appCopy.overview.reference, locale)
+        }}</a
+      >
+      <a
+        v-else-if="!specimen"
+        data-playground-link
+        :href="`${siteHref}#/foundations`"
+        class="playground-reference-link"
+      >
+        {{ localized('Design', '设计规范')[locale] }}
+      </a>
     </div>
     <div class="playground-shell__toolbar-actions">
       <FpsIndicator v-if="showFps" />
@@ -130,6 +156,8 @@ function cycleMaterial(): void {
         <LabIcon name="material" />
       </UiIconButton>
       <UiSegmentedControl
+        size="sm"
+        shape="rounded"
         data-playground-theme-control="segments"
         data-neoverse-appearance-chrome
         data-neoverse-layout-handoff="toolbar-theme"
@@ -141,6 +169,8 @@ function cycleMaterial(): void {
         @option-select="(value, button) => emit('theme', value, button)"
       />
       <UiSegmentedControl
+        size="sm"
+        shape="rounded"
         data-playground-material-control="segments"
         data-neoverse-layout-handoff="toolbar-material"
         class="hidden sm:inline-flex"
@@ -150,6 +180,8 @@ function cycleMaterial(): void {
         @update:model-value="emit('material', $event)"
       />
       <UiSegmentedControl
+        size="sm"
+        shape="rounded"
         data-neoverse-layout-handoff="toolbar-language"
         class="hidden sm:inline-flex"
         :aria-label="localize(appCopy.language.label, locale)"

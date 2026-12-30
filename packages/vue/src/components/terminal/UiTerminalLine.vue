@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue';
 import type { TerminalLineProps } from '../../types';
+import TerminalScrollRow from './TerminalScrollRow.vue';
 
 defineOptions({ inheritAttrs: false });
 
@@ -25,6 +26,9 @@ const forwardedAttrs = computed(() => {
     :data-tone="props.tone"
     :data-preformatted="props.preformatted ? 'true' : 'false'"
   >
-    <slot>{{ props.text }}</slot>
+    <TerminalScrollRow v-if="props.preformatted" viewport-class="ui-terminal-line__content">
+      <slot>{{ props.text }}</slot>
+    </TerminalScrollRow>
+    <slot v-else>{{ props.text }}</slot>
   </div>
 </template>

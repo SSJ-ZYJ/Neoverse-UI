@@ -17,6 +17,7 @@ import { sizeLabel, sizeOptions } from '../../features/specimens/shared';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 import LabIcon from '../../features/workspace/LabIcon.vue';
 import { appearanceControls } from '../../runtime/playground-appearance';
+import { vRails } from '../../runtime/scrollbars';
 import { resolveRequestedTheme } from '../../runtime/theme-runtime';
 import { motionPlaygroundCopy as copy } from './motion-playground-copy';
 
@@ -178,7 +179,7 @@ function toggleTheme(event?: MouseEvent): void {
         :title="localize(copy.size.label, locale)"
         :description="localize(copy.size.description, locale)"
       />
-      <div class="playground-scroll-strip min-w-0 justify-self-start">
+      <div v-rails:horizontal class="playground-scroll-strip min-w-0 justify-self-start">
         <UiSegmentedControl
           data-motion-size-control
           size="sm"
@@ -216,7 +217,8 @@ function toggleTheme(event?: MouseEvent): void {
         data-motion-edge-scroller
         :aria-label="localize(copy.scroll.label, locale)"
         tabindex="0"
-        class="scrollbar-immersive col-span-full min-w-0 cursor-grab overflow-x-auto scroll-auto select-none active:cursor-grabbing"
+        v-rails:horizontal
+        class="col-span-full min-w-0 cursor-grab overflow-x-auto scroll-auto select-none active:cursor-grabbing"
       >
         <div class="w-max min-w-full overflow-clip">
           <ol ref="edgeContent" data-motion-edge-content class="flex gap-2 pb-2">

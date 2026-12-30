@@ -116,6 +116,15 @@
     stroke-width: var(--neoverse-progress-circular-stroke-md);
   }
 
+  .ui-progress__circular-fill {
+    fill: none;
+    stroke: var(--neoverse-progress-fill-background);
+    stroke-linecap: round;
+    stroke-width: var(--neoverse-progress-circular-stroke-md);
+    transition: stroke-dashoffset var(--neoverse-motion-spatial-duration)
+      var(--neoverse-motion-spatial-easing);
+  }
+
   .ui-progress--sm .ui-progress__circular-track,
   .ui-progress--sm .ui-progress__circular-fill {
     stroke-width: var(--neoverse-progress-circular-stroke-sm);
@@ -124,15 +133,6 @@
   .ui-progress--lg .ui-progress__circular-track,
   .ui-progress--lg .ui-progress__circular-fill {
     stroke-width: var(--neoverse-progress-circular-stroke-lg);
-  }
-
-  .ui-progress__circular-fill {
-    fill: none;
-    stroke: var(--neoverse-progress-fill-background);
-    stroke-linecap: round;
-    stroke-width: var(--neoverse-progress-circular-stroke-md);
-    transition: stroke-dashoffset var(--neoverse-motion-spatial-duration)
-      var(--neoverse-motion-spatial-easing);
   }
 
   .ui-progress--success .ui-progress__circular-fill {

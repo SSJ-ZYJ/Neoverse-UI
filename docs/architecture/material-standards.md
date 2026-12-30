@@ -41,6 +41,83 @@ use `getSurfaceClass(selection, role)` for custom surface markup. Replace
 selectors depending on automatic `material-auto`, `material-solid-*` or
 `material-glass-*` classes with the role marker and the material scope.
 
+## Continuous corner geometry
+
+Round uses circular arcs. Continuous uses a native
+[CSS superellipse](https://www.w3.org/TR/css-borders-4/#corner-shaping)
+(`superellipse(1.58496)`, approximately `x³ + y³ = 1` in each quadrant).
+The cubic profile spreads the turn across more pixels on compact controls
+while still joining the straight sides with zero curvature. Capsule pairs the
+pill radius with Round ends. At the same radius Continuous cuts less off the corner than
+a circular arc. Continuous defaults therefore use the next larger size on the
+radius scale without changing box dimensions. Inner plates subtract the
+boundary and inset from the owner's radius, stopping at zero.
+
+| Default radius | Round fallback | Continuous |
+| --- | --- | --- |
+| Compact control and rounded avatar | 8px | 12px |
+| Field, rounded group and menu | 12px | 16px |
+| Card and rounded Dock | 16px | 24px |
+| Panel | 24px | 32px |
+
+Small standalone targets use Round by default. Checkboxes and tree toggles
+use `xs`; icon buttons, pagination keys and their indicator, table page buttons,
+calendar keys, combobox toggles and code copy buttons use `sm`. A grouped
+icon button still follows its control surface. These defaults do not override
+an explicit `radius`.
+
+In both Vue and React, pass `radius="sm"` for an 8px radius regardless of
+renderer. `ControlRadius` accepts `none`, `xs`, `sm`, `md`, `lg`, `xl`, `2xl`
+and `pill`. `none` squares the corners; `pill` uses circular ends. Omit
+`radius` to keep the component's default or its `shape` choice. An explicit
+radius takes precedence over `shape`. It applies to the painted plate and its
+inset selection, not unrelated children or the popup opened by a field.
+Card tabs keep their bottom seam and underline tabs keep their line.
+
+The option is available on buttons, actions, navigation items, grouped controls,
+tabs, pagination, text and selection fields, pickers, checkboxes, file uploads,
+surfaces, cards, scroll areas, tables, carousels, disclosures, badges, tags,
+avatars and notices. `UiSkeleton` still accepts a CSS length for rectangles.
+To compare a subtree against Round at the same radius, set
+`--neoverse-corner-shape: var(--neoverse-corner-round)` on its owner.
+For custom pill geometry pair `--neoverse-radius-pill` with
+`corner-shape: var(--neoverse-corner-capsule)` rather than changing only the length.
+
+- With `@supports (corner-shape: superellipse(1.58496))`, Solid, Frosted and Aurora Glass
+  share Continuous on cards, painted surfaces, scroll areas, overlay panels,
+  rounded groups, docks, tabs, segmented controls and their selection plates.
+  Text buttons, fields, rounded avatars, carousels, tables, title and
+  rectangle skeletons, section icon plates and highlighted text follow the same
+  choice. Skeleton line bars keep their capsule ends. Use `rounded-card`, `rounded-panel`,
+  `rounded-control`, `rounded-control-inner` or `rounded-control-compact` for
+  custom rectangular plates. `rounded-pill` and `rounded-full` keep circular
+  ends. Circular controls, Tooltip pointers and special markers retain their contours.
+  Modal drawers require CSS curve cutouts and style queries as well: the
+  shadow, panel and scrim hole switch together.
+- Without native shape support the Round defaults apply. The optional
+  native displacement backend also selects Round across the document,
+  including non-Glass occluders. CSS-only edges and top-layer overlays
+  follow their own surface; no script or renderer is required for CSS corners.
+- Portaled dialogs, drawers, menus, notifications and form panels follow the
+  invoking scope's `--neoverse-corner-shape`, not the trigger's own silhouette.
+  A circular trigger can open a Continuous panel. A local Round scope also
+  applies to nested panels while open, without changing adjacent scopes.
+- Use matching Tokens, Tailwind, Overlay Runtime and Glass Runtime releases. WebGL reads the
+  computed shape and scaled radii of each surface and mask independently.
+  Near Continuous corners it projects the cubic radial residual onto the
+  analytic normal. Partially covered pixels attenuate the final highlight
+  so a bright catch cannot turn the outer curve into a staircase.
+  The saturation path and drawer cutout approximate each
+  quarter with two cubic curves. These are not pixel-exact distance or
+  rasterization guarantees. The renderer reserves eight contour masks per
+  surface, with up to six foreground occluders before intersecting overflow
+  clips. It does not model arbitrary CSS paths or custom superellipse exponents.
+
+Compare the rendered rim against the browser's painted contour, including
+mixed-material occlusion, scale changes and both themes. Inspect the four
+arcs, adjoining edges, body blur and stationary frames together; the
+[Glass repair guardrails](#glass-repair-guardrails) still apply.
+
 ## Three-material design system
 
 Solid, Frosted, and Aurora Glass are equal first-class materials sharing brand
@@ -76,8 +153,9 @@ In Dark, neutral controls separate from the canvas and from the panel or group
 behind them. Check the composited fill, not just the text or the shadow.
 Glass panels and floating chrome stay dark. Give control groups, docks, and
 table cells their own lighter tint rather than lifting every Glass surface.
-The tier opacity and blur stay the same. Ghost actions and surfaces set to
-`none` still borrow their background.
+Docks and group tracks use less slate tint than table cells and lift the
+sampled backdrop instead, so changes in dark content remain visible.
+Ghost actions and surfaces set to `none` still borrow their background.
 
 ## Material runtime and switching
 
@@ -255,14 +333,19 @@ and transparency describe optical properties, not additional material names.
 
 | Tier | Surface | Blur | Background opacity | Default use |
 | --- | --- | --- | --- | --- |
-| Light | `glass-subtle` | 12px | 15% | Buttons, compact controls, inset/form/reading surfaces, chrome |
+| Light | `glass-subtle` | 12px | 15% | Inset and reading surfaces, chrome |
 | Standard | `glass-elevated` | 18px | 20% | Cards, popovers, select panels, terminal |
 | Immersive | `glass-immersive` | 24px | 30% | Explicit immersive surfaces |
 
 Opacity means the alpha of the background fill, not CSS `opacity` on the whole
-element. Both themes use an opaque base tint and apply the tier alpha exactly once.
-The same tier has the same base alpha across components. Dark filled buttons scale
-the selected tier's blur by `--neoverse-control-button-blur-scale` (0.5), giving
+element. Both themes apply one fill to each surface. Standard Dock uses 14%
+fill and the Light tier's 12px blur while retaining Standard saturation and
+edges. Light-tier buttons, control groups, segmented controls, tab strips and
+slider tracks use 10% fill. These adjustments belong to the control itself;
+cards, overlays and nested surfaces keep their own recipes.
+
+Dark filled buttons scale the selected tier's blur by
+`--neoverse-control-button-blur-scale` (0.5), giving
 6/9/12px sampling so compact controls retain softened background detail. Light
 buttons use scale 1; saturation, contrast and brightness remain tier-owned.
 Two independent
@@ -276,8 +359,17 @@ blur.
 
 ## Aurora Glass edge reflection
 
-For a scrolling region, set `data-neoverse-glass-edge-pass="css"` on the
-container. The container and its DOM descendants keep local CSS edges and
+Glass edges follow document scrolling, nested scrollports, sticky elements
+and fixed controls without page configuration. A shared WebGL context draws
+the rims. Independently scrolling regions keep their own clips and fades.
+On a transparent scrollport or masked group the two passes blend against
+the composited page, so light fields and switches brighten instead of showing
+a dark outline. CSS anchors track native scrolling where supported; other
+engines use the scheduled scroll update. An opaque bounded group can host
+both planes directly. The renderer never copies the page background.
+
+To explicitly request CSS edges, set `data-neoverse-glass-edge-pass="css"`
+on a container. The container and its DOM descendants keep local CSS edges and
 their own tier blur. Siblings keep their existing renderer. Removing the
 attribute returns eligible surfaces to the renderer unless another ancestor
 still requests CSS edges. Use matching Tailwind and Glass Runtime releases.
@@ -349,15 +441,13 @@ filters and cached maps unless a whole-page transition suspends it first. While
 and resume with a fresh pass on `visibilitychange`. `mount()`, `refresh()`,
 `suspend()`, `resume()` and `destroy()` retain their contract.
 
-The canvas is fixed to the viewport and the rim is painted in viewport
-coordinates, so every scroll that can move a Glass surface, an occluder or a
-clip has to reach it. A scrollport nested inside a Glass surface whose own
-content holds no Glass surface or occluder cannot move that surface's
-perimeter, so it does not repaint the fixed canvas; sidebar content scrolling
-inside a Glass panel therefore leaves stationary rims above it untouched. The
-frame cap defers a repaint by at most one interval and never drops the request;
-a discarded request would leave the rim painting the previous offset, detached
-from a surface that has already scrolled.
+The compositor moves existing edges with their surfaces. WebGL updates newly
+exposed edges, clips and occlusion as the viewport moves. A scrollport nested
+inside a Glass surface whose own content holds no Glass surface or occluder
+cannot move that surface's perimeter, so it does not repaint it; sidebar content scrolling
+inside a Glass panel therefore leaves stationary rims above it untouched.
+Relevant scrolls share one update per display frame, including on high-refresh
+displays. The viewport resize rate limit never defers a pending scroll update.
 
 The body tint keeps the DOM border box in both the canvas and CSS edge paths.
 For axis-aligned magnification, the runtime derives corner scale from the
@@ -394,9 +484,13 @@ explicit `data-neoverse-glass-occluder` elements over stationary surfaces.
 Elements carrying `data-neoverse-glass-occluder` (any value) also join
 rectangle-based overlap tracking between the five hit-test sample points and
 invalidate cached occlusion when they move, appear or disappear, even if a
-fade leaves the box stationary. Ancestor `clip-path: inset(...)` intersects
+fade leaves the box stationary. A transform-only change on a bounded surface
+rechecks both its previous and current footprint, not distant stationary
+surfaces. A region using `surfaceOcclusionProps` must declare every possible
+cover: the renderer skips hit tests outside their bounds. Leave this optimization
+off for regions with untracked overlays. Ancestor `clip-path: inset(...)` intersects
 the canvas scissor, and `[data-neoverse-particle-capture]` clones paint
-local CSS glass rims because the fixed canvas cannot enter a capture texture.
+local CSS glass rims because the shared canvas cannot enter a capture texture.
 
 ### Elevation without decorative outlines
 
@@ -442,7 +536,13 @@ The `dark-canvas` probe in [Glass optics fixtures](../../tests/support/glass-opt
 is the reference scene for dark wide surfaces. Across all three tiers, both
 diagonal catches stay visible on a flat, dark backdrop. They continue beyond
 the rounded arcs onto the nearby top-left and bottom-right edge ends, then
-fade into the quieter straight middle. All four sides and the other two
+fade into the quieter straight middle. Wide, shallow reading surfaces retain
+the four-sided brightness of a card even when the text fits on one line.
+On the near-black `night-sky` backdrop,
+broad cards lift the brightness of all four edges, not just the strongest
+color channel. On brighter backgrounds, limited coverage keeps the straight
+edges quieter than the two diagonal catches. Compact controls and tall rails
+keep their own light response. All four sides and the other two
 corners remain visible, the outer contour stays fixed, and the glass body
 retains its tier-owned blur. The dark catches lift the live backdrop without
 a separate saturation pass or a painted accent. Their direction matches
@@ -567,6 +667,14 @@ overriding `backdrop-filter`. `cssVariables.material.glass` exposes the public n
 
 ## Interaction policy
 
+- Reserve text underlines for links embedded in prose. Do not underline navigation,
+  breadcrumbs, directory entries, card titles, or standalone actions, including
+  on hover, focus, or selection. Use a persistent selection treatment for the
+  current item and keep keyboard focus visible.
+- Use hover sparingly. Apply one subtle cue to the actionable target only.
+  Do not animate a parent card when only its children are interactive, stack
+  effects on top of shared control feedback, or rely on hover to reveal an action.
+
 - Hover is available only on hover-capable devices. Hover and press do not
   change the Aurora Glass base alpha or filter.
   Filled Button, Action, IconButton, and overlay triggers paint feedback on the
@@ -581,9 +689,11 @@ overriding `backdrop-filter`. `cssVariables.material.glass` exposes the public n
   same pass caused shifted horizontal or vertical partial-damage strips in Chromium.
   A scroll panel with a fixed header reserves `::after` for its bottom fade. This
   masked blur stays at the end of the list and must never carry a frame shadow.
-  The Design Lab groups the Glass workspace at the document root. The zero-radius
-  foreground filter keeps Chromium's partial redraw boundary outside the sampled
-  panels without blurring their content or changing any tier's backdrop blur.
+  In Chromium, the shared styles group Glass and Frosted surfaces at the
+  document root so selecting text in one card or repainting browser controls
+  cannot leave a band across another surface. The zero-radius foreground filter
+  leaves tier blur and fixed positioning intact. It also covers local material overrides on Solid pages.
+  Pure Solid pages, forced colors and reduced transparency skip this boundary.
   Reduced transparency paints its fallback shadow directly on the frame.
 - Press takes precedence over hover and restores hover or rest on release.
   It does not select an option until native activation.
@@ -710,13 +820,14 @@ remain text and future steps retain neutral markers. Container-based horizontal/
 list/date semantics and consumer-owned state remain unchanged.
 
 In Aurora Glass, SegmentedControl, Tabs, Pagination, and NavigationItem use a
-28% resting selection tint in both themes. Light uses the ice-azure plate and
+22% resting selection tint in both themes. Light uses the ice-azure plate and
 Primary-matched feedback. In Dark, Tabs, Pagination, and SegmentedControl
 share the Dock selection's deep blue tint, directional gradient, pale blue
 text, and backdrop tone so the selection stays visible even on a near-black
 canvas. Dark selection plates preserve more shadow detail while limiting
 bright backdrops for label contrast. Dark navigation items retain their azure indicator and soft shadow
-without a border.
+without a border. Selection tint and gradient share the item's outer contour
+so the curved edge is clipped only once.
 Hover visibly brightens the selected tint without replacing the Dark
 gradient; press or drag deepens it. Reduced transparency preserves the state
 distinction with opaque fills. Solid and Frosted share a neutral wash for

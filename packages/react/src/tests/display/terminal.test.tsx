@@ -1,11 +1,12 @@
 import { expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import { act, useState } from 'react';
-import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { UiButton } from '../../components/actions/button';
 import { UiTerminalPrompt } from '../../components/terminal/terminal-prompt';
 import { UiTerminalSurface } from '../../components/terminal/terminal-surface';
+import { UiTerminalTranscript } from '../../components/terminal/terminal-transcript';
+import { withBrowser } from '../browser.test-support';
 
 function Fixture() {
   const [closed, setClosed] = useState(false);
@@ -17,7 +18,7 @@ function Fixture() {
       status="Fallback status"
       actions={<UiButton>Fallback action</UiButton>}
     >
-      <p>{closed ? 'Closed' : 'Ready'}</p>
+      {closed ? <p>Closed</p> : <UiTerminalTranscript>Ready</UiTerminalTranscript>}
     </UiTerminalSurface>
   );
 }
@@ -39,6 +40,7 @@ test('terminal surface retains default title, status, actions and body for nulli
       browser.document.body.innerHTML = html;
       const surface = browser.document.querySelector('section');
       expect(surface?.getAttribute('aria-label')).toBe('Session');
+      expect(surface?.hasAttribute('data-neoverse-size-motion')).toBe(false);
       expect(surface?.querySelector('.ui-terminal-surface__title')?.textContent).toBe('Session');
       expect(surface?.querySelector('.ui-terminal-surface__status')?.textContent).toBe('Connected');
       expect(surface?.querySelector('[role="toolbar"]')?.getAttribute('aria-label')).toBe(
@@ -53,30 +55,9 @@ test('terminal surface retains default title, status, actions and body for nulli
 });
 
 test('terminal custom header replaces fallback controls while preserving the accessible surface and interactive body', async () => {
-  const browser = new Window();
-  const globals = {
-    window: browser,
-    document: browser.document,
-    HTMLElement: browser.HTMLElement,
-    Node: browser.Node,
-    getComputedStyle: browser.getComputedStyle.bind(browser),
-    requestAnimationFrame: browser.requestAnimationFrame.bind(browser),
-    cancelAnimationFrame: browser.cancelAnimationFrame.bind(browser),
-    IS_REACT_ACT_ENVIRONMENT: true,
-  };
-  const previous = new Map<string, PropertyDescriptor | undefined>();
-  for (const [name, value] of Object.entries(globals)) {
-    previous.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
-  }
-  const container = browser.document.createElement('div');
-  browser.document.body.append(container);
-  container.innerHTML = renderToString(<Fixture />);
-  let root: Root | undefined;
-  try {
-    await act(async () => {
-      root = hydrateRoot(container as unknown as Element, <Fixture />);
-    });
+  await withBrowser(async ({ container, hydrate }) => {
+    container.innerHTML = renderToString(<Fixture />);
+    await hydrate(<Fixture />);
     const surface = container.querySelector('section');
     expect(surface?.getAttribute('aria-label')).toBe('Workspace console');
     expect(surface?.classList.contains('material-role-panel')).toBe(true);
@@ -85,24 +66,14 @@ test('terminal custom header replaces fallback controls while preserving the acc
     expect(container.querySelectorAll('button')).toHaveLength(1);
     expect(container.querySelector('[role="toolbar"]')).toBeNull();
     expect(container.textContent).not.toContain('Fallback');
-    expect(container.querySelector('.ui-terminal-surface__body')?.textContent).toBe('Ready');
-    await act(async () => {
-      container
-        .querySelector('header button')
-        ?.dispatchEvent(new browser.MouseEvent('click', { bubbles: true }));
-    });
-    expect(container.querySelector('.ui-terminal-surface__body')?.textContent).toBe('Closed');
-  } finally {
-    if (root)
-      await act(async () => {
-        root?.unmount();
-      });
-    await browser.happyDOM.close();
-    for (const [name, descriptor] of previous) {
-      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-      else Reflect.deleteProperty(globalThis, name);
-    }
-  }
+    const body = container.querySelector('.ui-terminal-surface__body');
+    const railSelector = '[data-scrollbar-scope="container"]';
+    expect(body?.querySelectorAll(railSelector)).toHaveLength(2);
+    expect(body?.querySelector('[role="log"]')?.textContent).toBe('Ready');
+    await act(() => container.querySelector('header')?.querySelector('button')?.click());
+    expect(body?.textContent).toBe('Closed');
+    expect(body?.querySelectorAll(railSelector)).toHaveLength(0);
+  });
 });
 
 test('a busy prompt keeps its command and accessible status without a second input', () => {

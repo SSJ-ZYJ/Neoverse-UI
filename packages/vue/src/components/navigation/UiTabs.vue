@@ -5,11 +5,15 @@ import { getSurfaceClass } from '@neoverse-ui/tokens';
 import type { ComponentPublicInstance } from 'vue';
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import type { TabsProps } from '../../types';
+import UiScrollbar from '../surfaces/UiScrollbar.vue';
 
 const props = withDefaults(defineProps<TabsProps>(), {
   variant: 'standard',
 });
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
+const emit = defineEmits<{
+  'update:modelValue': [value: string];
+  reselect: [value: string];
+}>();
 const id = useId();
 const internalValue = ref(
   props.defaultValue ?? props.options.find((option) => !option.disabled)?.value,
@@ -38,6 +42,7 @@ const enabled = computed(() =>
   props.options.flatMap((option, index) => (option.disabled ? [] : [index])),
 );
 const selected = computed(() => {
+  if (props.modelValue === null) return undefined;
   const value = props.modelValue ?? internalValue.value;
   return props.options.some((option) => !option.disabled && option.value === value)
     ? value
@@ -46,11 +51,12 @@ const selected = computed(() => {
 const selectedIndex = computed(() =>
   props.options.findIndex((option) => option.value === selected.value),
 );
-const tabStop = computed(() =>
-  focusedIndex.value !== null && enabled.value.includes(focusedIndex.value)
-    ? focusedIndex.value
-    : selectedIndex.value,
-);
+const tabStop = computed(() => {
+  if (focusedIndex.value !== null && enabled.value.includes(focusedIndex.value)) {
+    return focusedIndex.value;
+  }
+  return selectedIndex.value < 0 ? enabled.value[0] : selectedIndex.value;
+});
 function tabId(index: number): string {
   return props.options[index]?.id ?? `${id}-tab-${index}`;
 }
@@ -60,9 +66,8 @@ function select(index: number, shouldFocus = false): void {
   const changed = selected.value !== option.value;
   focusedIndex.value = index;
   if (props.modelValue === undefined) internalValue.value = option.value;
-  if (changed) {
-    emit('update:modelValue', option.value);
-  }
+  if (changed) emit('update:modelValue', option.value);
+  else if (!shouldFocus) emit('reselect', option.value);
   if (shouldFocus) {
     const target = tabRefs.value[index];
     focusElement(target, { modality: 'keyboard' });
@@ -96,11 +101,11 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
 
 <template>
   <div class="ui-tabs" :class="{ 'ui-tabs--stretch': stretch }" :data-variant="variant">
-    <div class="ui-tabs__rail">
+    <div class="ui-tabs__rail" :data-ui-radius="radius">
       <div
         ref="track"
         class="ui-tabs__list"
-        :class="getSurfaceClass('auto', 'group')"
+        :class="getSurfaceClass(variant === 'underline' ? 'none' : 'auto', 'group')"
         data-neoverse-surface-hover="static"
         role="tablist"
         :aria-label="ariaLabel"
@@ -124,12 +129,14 @@ function setRef(element: Element | ComponentPublicInstance | null, index: number
           :tabindex="tabStop === index ? 0 : -1"
           :disabled="option.disabled"
           @focus="focusedIndex = index"
+          @blur="focusedIndex = null"
           @click="select(index)"
           @keydown="handleKeydown($event, index)"
         >
           <span data-neoverse-size-motion-label>{{ option.label }}</span>
         </button>
       </div>
+      <UiScrollbar :target="track" orientation="horizontal" />
     </div>
     <div
       v-if="panelId === undefined && selected !== undefined && $slots.default"

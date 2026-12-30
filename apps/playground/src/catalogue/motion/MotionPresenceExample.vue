@@ -21,6 +21,7 @@ import { formatLocalized, localize, localized, moduleCopy } from '../../content/
 import type { LabModuleProps } from '../../features/catalogue/types';
 import LabSpecimenHeader from '../../features/stage/LabSpecimenHeader.vue';
 import LabIcon from '../../features/workspace/LabIcon.vue';
+import { vRails } from '../../runtime/scrollbars';
 import { MotionPreviewFrame } from './motion-preview-frame';
 
 /** `full` keeps the engine's own geometry; the other two are declared profiles. */
@@ -173,7 +174,7 @@ function replayLabel(name: string): string {
         <p class="min-w-0 text-caption text-secondary">
           {{ localize(presenceCopy.fallbackHint, props.locale) }}
         </p>
-        <div class="playground-scroll-strip min-w-0">
+        <div v-rails:horizontal class="playground-scroll-strip min-w-0">
           <UiSegmentedControl
             data-motion-presence-fallback
             :aria-label="localize(presenceCopy.fallbackLabel, props.locale)"

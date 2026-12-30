@@ -226,6 +226,47 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
+test('dark Glass tracks reveal changes in the backdrop without a gray veil over black', {
+  tag: '@desktop-baseline',
+}, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/react-fixture?theme=dark&lang=en&material=glass&contract-fixtures=1');
+  const selectors = [
+    '[data-react-adapter="UiDock"]',
+    '[data-react-adapter="UiControlSurface"]',
+    '[data-react-adapter="UiSegmentedControl"]',
+    '[data-react-adapter="UiTabs"] [role="tablist"]',
+  ];
+  const tracks = page.locator(selectors.join(', '));
+  await expect(tracks).toHaveCount(selectors.length);
+  const sample = async (gray: number) => {
+    await tracks.evaluateAll((elements, value) => {
+      for (const element of elements) {
+        if (!element.parentElement) throw new Error('Missing track backdrop');
+        element.parentElement.style.backgroundColor = `rgb(${value} ${value} ${value})`;
+      }
+    }, gray);
+    const fills = await page.evaluate(
+      measureContrast,
+      selectors.map((fill) => ({ fill })),
+    );
+    expect(fills.map(({ selector }) => selector)).toEqual(selectors);
+    return fills.map(({ foreground }) => {
+      const [r, g, b] = foreground.slice(4, -1).split(' ');
+      return 0.2126 * Number(r) + 0.7152 * Number(g) + 0.0722 * Number(b);
+    });
+  };
+  const black = await sample(0);
+  const dark = await sample(16);
+  const lighter = await sample(64);
+  for (const [index, selector] of selectors.entries()) {
+    expect(black[index], selector).toBeLessThanOrEqual(14);
+    expect(Number(lighter[index]) - Number(dark[index]), selector).toBeGreaterThanOrEqual(
+      (64 - 16) * 0.9,
+    );
+  }
+});
+
 test('dark Glass code and quotes transmit shadow detail and stay legible over white', {
   tag: '@desktop-baseline',
 }, async ({ page }) => {

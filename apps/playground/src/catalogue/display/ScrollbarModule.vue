@@ -15,12 +15,12 @@ const copy = moduleCopy.scrollbar;
 const fixtureCopy = {
   label: localized('UiScrollbar document overlay', 'UiScrollbar 文档级浮层'),
   description: localized(
-    'This is the real UiScrollbar component. In the isolated /frame fixture it binds to document scrolling; the component intentionally does not accept a container target.',
-    '这里渲染的是真实 UiScrollbar 组件。在独立 /frame 场景中它绑定文档滚动；组件刻意不提供容器 target API。',
+    'Without a target, UiScrollbar follows the document. The list above has its own scrollbar.',
+    '不传 target 时，UiScrollbar 跟随文档滚动。上方列表拥有独立的滚动条。',
   ),
   hint: localized(
-    'Scroll the isolated frame to reveal and validate the overlay thumb.',
-    '滚动独立 Frame，即可显示并校验浮层滑块。',
+    'Scroll this page to reveal the thumb at the edge of the window.',
+    '滚动页面，在窗口边缘查看滑块。',
   ),
 } as const;
 
@@ -47,7 +47,6 @@ const tokenRows = [
 
 <template>
   <div class="grid gap-grid">
-    <UiScrollbar data-ui-scrollbar-fixture />
     <div v-if="contractMode" data-scrollbar-owners class="grid gap-2">
       <UiScrollbar v-for="owner in owners" :key="owner" data-scrollbar-owner />
       <button type="button" data-scrollbar-unmount @click="owners = owners.slice(1)">

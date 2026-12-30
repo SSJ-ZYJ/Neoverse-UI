@@ -76,7 +76,6 @@ function handleDisabledClick(event: MouseEvent): void {
 </script>
 
 <template>
-  <!-- biome-ignore lint/a11y/noStaticElementInteractions: the polymorphic tag resolves to an interactive button or destination. -->
   <component
     :is="tag"
     v-bind="{ ...forwardedAttrs, ...targetProps }"
@@ -86,6 +85,7 @@ function handleDisabledClick(event: MouseEvent): void {
     :aria-busy="ariaBusy"
     :data-loading="props.loading && !props.disabled ? '' : undefined"
     :data-surface="props.surface"
+    :data-ui-radius="props.radius"
     :class="[classes, attrs.class]"
     :style="attrs.style"
     @click.capture="handleDisabledClick"

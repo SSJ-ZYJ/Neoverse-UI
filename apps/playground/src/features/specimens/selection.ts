@@ -10,7 +10,7 @@ import {
 import { h } from 'vue';
 import { localize, localized } from '../../content/playground-content';
 import { defineSpecimen } from './lab-specimen-config';
-import { disabled } from './shared';
+import { disabled, radius } from './shared';
 
 const disciplineOptions = [
   {
@@ -53,7 +53,10 @@ const validation = {
 
 /** The editable Combobox specimen */
 export const combobox = defineSpecimen<
-  Pick<ComboboxProps, 'disabled' | 'readonly' | 'allowCustom' | 'validation' | 'placeholder'>,
+  Pick<
+    ComboboxProps,
+    'disabled' | 'readonly' | 'allowCustom' | 'validation' | 'placeholder' | 'radius'
+  >,
   { value: string }
 >()({
   initialProps: {
@@ -70,6 +73,7 @@ export const combobox = defineSpecimen<
       readonly,
       allowCustom: { kind: 'boolean', label: localized('Custom value', '自定义值') },
       validation,
+      radius,
       placeholder: { kind: 'text', label: localized('Placeholder', '占位文本') },
     },
   },
@@ -90,7 +94,10 @@ export const combobox = defineSpecimen<
 
 /** The editable MultiSelect specimen */
 export const multiSelect = defineSpecimen<
-  Pick<MultiSelectProps, 'disabled' | 'readonly' | 'maxSelected' | 'validation' | 'placeholder'>,
+  Pick<
+    MultiSelectProps,
+    'disabled' | 'readonly' | 'maxSelected' | 'validation' | 'placeholder' | 'radius'
+  >,
   { values: string[] }
 >()({
   initialProps: {
@@ -112,6 +119,7 @@ export const multiSelect = defineSpecimen<
         max: 4,
       },
       validation,
+      radius,
       placeholder: { kind: 'text', label: localized('Placeholder', '占位文本') },
     },
   },

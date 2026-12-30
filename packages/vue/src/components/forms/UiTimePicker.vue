@@ -74,6 +74,7 @@ function focus(event: FocusEvent) {
 <template>
   <UiInputGroup
     class="ui-time-picker"
+    :radius="props.radius"
     :aria-label="ariaLabel"
     :disabled="disabled"
     :validation="validation"

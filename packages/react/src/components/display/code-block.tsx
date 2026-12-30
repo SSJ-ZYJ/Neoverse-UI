@@ -1,4 +1,5 @@
 import { attachLayoutSizeMotion, attachSelectionIndicator } from '@neoverse-ui/motion';
+import { bindElementScrollbars } from '@neoverse-ui/overlay-runtime';
 import {
   type HTMLAttributes,
   type KeyboardEvent,
@@ -28,6 +29,8 @@ export interface UiCodeBlockProps extends HTMLAttributes<HTMLElement> {
   language?: string;
   /** When nonempty, variants replace the single source and start on the first entry. */
   variants?: readonly UiCodeBlockVariant[];
+  /** Render tokenized content for the selected variant without changing its copy source. */
+  renderVariant?: (variant: UiCodeBlockVariant) => ReactNode;
   /** Stacked moves multi-variant tabs above the title and copy row. */
   appearance?: UiCodeBlockAppearance;
   languageLabel?: string;
@@ -52,6 +55,7 @@ export function UiCodeBlock({
   code = '',
   language,
   variants,
+  renderVariant,
   appearance = 'inline',
   languageLabel = 'Code language',
   renderLanguageIcon,
@@ -104,6 +108,10 @@ export function UiCodeBlock({
     [lines, startLine],
   );
   const collapsed = collapsible && !expanded;
+
+  useLayoutEffect(() => {
+    if (!collapsed && pre.current) return bindElementScrollbars(pre.current);
+  }, [collapsed]);
 
   useEffect(() => {
     const root = pre.current?.parentElement;
@@ -301,7 +309,7 @@ export function UiCodeBlock({
               : undefined
           }
         >
-          {(activeVariant ? null : children) ??
+          {(activeVariant ? renderVariant?.(activeVariant) : children) ??
             lines.map((line, index) => (
               <span
                 key={lineKeys[index]}

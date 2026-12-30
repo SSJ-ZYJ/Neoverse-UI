@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  bindElementScrollbars,
   bridgeDialogMaterialScope,
   focusElement,
   installFocusModality,
@@ -32,12 +33,24 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ 'update:open': [value: boolean] }>();
 const element = ref<HTMLDialogElement | null>(null);
+const heading = ref<HTMLHeadingElement | null>(null);
+const body = ref<HTMLDivElement | null>(null);
 const materialSource = ref<HTMLSpanElement | null>(null);
 const mounted = ref(false);
 const titleId = `${useId()}-dialog-title`;
 const descriptionId = `${useId()}-dialog-description`;
 let focusReturn: HTMLElement | null = null;
 let keydownListening = false;
+
+watchPostEffect((onCleanup) => {
+  if (props.open && body.value) onCleanup(bindElementScrollbars(body.value));
+});
+
+watchPostEffect((onCleanup) => {
+  if (props.open && props.closeLabel && heading.value) {
+    onCleanup(bindElementScrollbars(heading.value));
+  }
+});
 
 watchPostEffect((onCleanup) => {
   if (!mounted.value || !materialSource.value || !element.value) return;
@@ -48,7 +61,7 @@ watchPostEffect((onCleanup) => {
 function restoreFocus() {
   const target = focusReturn;
   focusReturn = null;
-  if (target?.isConnected) focusElement(target, { preventScroll: true });
+  focusElement(target);
 }
 
 function requestClose() {
@@ -112,6 +125,8 @@ async function syncOpen() {
   } else if (!props.open && dialog.open) {
     setDocumentListeners(false);
     closeDialogNode(dialog);
+    // The queued native close event must not take focus back from the next action.
+    restoreFocus();
   } else {
     setDocumentListeners(props.open && dialog.open);
   }
@@ -179,7 +194,7 @@ onBeforeUnmount(() => {
         @close="onNativeClose"
       >
         <header class="ui-dialog__header">
-          <h2 :id="titleId" class="ui-dialog__title">{{ title }}</h2>
+          <h2 ref="heading" :id="titleId" class="ui-dialog__title">{{ title }}</h2>
           <UiIconButton
             v-if="closeLabel"
             class="ui-dialog__close"
@@ -202,7 +217,7 @@ onBeforeUnmount(() => {
             {{ description }}
           </p>
         </header>
-        <div class="ui-dialog__body"><slot /></div>
+        <div ref="body" class="ui-dialog__body"><slot /></div>
         <footer v-if="$slots.footer" class="ui-dialog__footer"><slot name="footer" /></footer>
       </dialog>
     </div>

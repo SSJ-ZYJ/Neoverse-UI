@@ -5,6 +5,10 @@
   "nodeVersion": "24.11.0",
   "rewrites": [
     {
+      "source": "/playground",
+      "destination": "/playground/index.html"
+    },
+    {
       "source": "/frame",
       "destination": "/frame/index.html"
     }

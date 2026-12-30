@@ -1,0 +1,172 @@
+@import './component-wall.css';
+
+body:has(.playground-guide) {
+  background-image: none;
+}
+
+main:has(> .playground-guide) {
+  margin-inline: calc(50% - 50vw);
+}
+
+/* Content and both optical planes share one scroll transform and fade. */
+.playground-guide {
+  position: relative;
+  margin-block-end: var(--neoverse-space-8);
+}
+
+@media (forced-colors: none) {
+  .playground-guide {
+    mask-image: linear-gradient(to top, transparent 0.75rem, black 19.75rem);
+  }
+}
+
+.library-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  align-items: center;
+  column-gap: clamp(var(--neoverse-space-8), 7cqi, var(--neoverse-space-20));
+  padding-inline: calc(50vw - 50cqi);
+  padding-block: clamp(var(--neoverse-space-12), 10svh, 7rem);
+  line-break: strict;
+}
+
+.library-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--neoverse-space-5);
+}
+
+.library-intro h1 {
+  font-size: clamp(2.5rem, 7.1cqi, 5rem);
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+  font-weight: var(--neoverse-font-weight-semibold);
+}
+
+.library-intro h1 span {
+  font-weight: var(--neoverse-font-weight-regular);
+}
+
+.library-intro p {
+  max-inline-size: 38ch;
+  font-size: var(--neoverse-font-size-lg);
+  line-height: 1.65;
+  white-space: pre-line;
+  text-wrap: balance;
+}
+
+.library-console {
+  min-inline-size: 0;
+}
+
+.library-console__plate {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.library-console__heading,
+.library-console__heading h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--neoverse-space-2);
+}
+
+.library-console__heading {
+  --neoverse-control-segmented-option-font-weight: var(--neoverse-font-weight-regular);
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: var(--neoverse-space-2) var(--neoverse-space-3) var(--neoverse-space-2)
+    var(--neoverse-space-4);
+}
+
+.library-console__heading h2 {
+  font-size: var(--neoverse-font-size-sm);
+  font-weight: var(--neoverse-font-weight-medium);
+}
+
+.library-console__heading .lab-icon {
+  color: var(--neoverse-color-text-secondary);
+  inline-size: var(--neoverse-space-4);
+  block-size: var(--neoverse-space-4);
+}
+
+.library-console__install {
+  --neoverse-prose-code-block-background: transparent;
+  --neoverse-prose-code-block-filter: none;
+  --neoverse-prose-code-block-header-background: transparent;
+  --neoverse-prose-code-block-header-border: var(--neoverse-color-border-subtle);
+  --neoverse-prose-code-block-shadow: none;
+  --neoverse-surface-inset-ambient-shadow: none;
+  border-radius: 0;
+}
+
+@container (width >= 28rem) {
+  .library-console__install {
+    --neoverse-font-size-sm: var(--neoverse-font-size-md);
+    --neoverse-line-height-normal: var(--neoverse-line-height-relaxed);
+  }
+}
+
+@container (width < 24rem) {
+  .library-console__heading {
+    padding-inline: var(--neoverse-space-3) var(--neoverse-space-2);
+  }
+
+  .library-console__heading .lab-icon {
+    display: none;
+  }
+}
+
+@container (width < 48rem) {
+  .library-hero {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--neoverse-space-8);
+    padding-block: var(--neoverse-space-8);
+  }
+
+  .library-intro {
+    gap: var(--neoverse-space-4);
+  }
+
+  .library-intro h1 {
+    font-size: clamp(2.5rem, 13cqi, 4rem);
+  }
+
+  .library-intro p {
+    font-size: var(--neoverse-font-size-md);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .library-intro > *,
+  .library-console__plate {
+    animation: guide-arrive var(--neoverse-motion-duration-expressive)
+      var(--neoverse-motion-easing-standard) backwards;
+  }
+
+  .library-intro p {
+    animation-delay: calc(var(--neoverse-motion-page-enter-delay) / 2);
+  }
+
+  .library-intro a,
+  .library-console__plate {
+    animation-delay: var(--neoverse-motion-page-enter-delay);
+  }
+
+  .library-intro .lab-icon {
+    transition: translate var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing);
+  }
+
+  .library-intro a:is(:hover, :focus-visible) .lab-icon {
+    translate: 16% 0;
+  }
+}
+
+@keyframes guide-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(var(--neoverse-motion-distance-mid));
+  }
+}

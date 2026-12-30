@@ -1,4 +1,4 @@
-import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { type ControlRadius, getSurfaceClass } from '@neoverse-ui/tokens';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { AvatarImage } from './avatar-image.js';
 
@@ -7,6 +7,7 @@ export type UiAvatarShape = 'circle' | 'rounded';
 export type UiAvatarPlaceholder = 'initials' | 'icon';
 
 export interface UiAvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
+  radius?: ControlRadius;
   name: string;
   src?: string;
   fallback?: string;
@@ -24,6 +25,7 @@ const defaultIcon = (
 );
 
 export function UiAvatar({
+  radius,
   name,
   src,
   fallback,
@@ -60,6 +62,7 @@ export function UiAvatar({
       role="img"
       aria-label={name}
       data-surface="auto"
+      data-ui-radius={radius}
     >
       {src ? <AvatarImage key={src} src={src} /> : null}
       {placeholder === 'icon' ? (

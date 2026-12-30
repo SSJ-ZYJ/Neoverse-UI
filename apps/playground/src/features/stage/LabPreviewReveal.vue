@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { layoutHandoffAttribute, prefersReducedMotion } from '@neoverse-ui/motion';
+import { computed } from 'vue';
 import type { Locale } from '../../content/playground-content';
+import type { LabFamilyEntry, LabSpecimen } from '../catalogue/lab-modules';
 import LabPreviewSkeleton from './LabPreviewSkeleton.vue';
+import { previewLayout } from './preview-layout';
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps<{
-  canvas: 'docs' | 'stage';
+  specimen: LabSpecimen;
+  family: LabFamilyEntry;
   locale: Locale;
   pending: boolean;
   failed?: boolean;
@@ -14,6 +18,7 @@ const props = defineProps<{
 // Only a cold preview has a skeleton to crossfade. Direct and cached entries
 // keep their normal spatial entrance without animating a second opacity layer.
 const fromSkeleton = props.pending;
+const layout = computed(() => previewLayout(props.specimen, props.family));
 
 function retireSkeleton(element: Element) {
   element.setAttribute('inert', '');
@@ -34,14 +39,14 @@ function retireSkeleton(element: Element) {
       :data-neoverse-layout-handoff="$attrs[layoutHandoffAttribute]"
       aria-busy="true"
     >
-      <LabPreviewSkeleton :canvas="canvas" :locale="locale" />
+      <LabPreviewSkeleton :layout="layout" :locale="locale" />
     </div>
     <div
       v-else
       v-bind="$attrs"
       :data-playground-preview-enter="failed ? undefined : fromSkeleton ? 'fade' : 'move'"
     >
-      <LabPreviewSkeleton v-if="failed" :canvas="canvas" :locale="locale" failed />
+      <LabPreviewSkeleton v-if="failed" :layout="layout" :locale="locale" failed />
       <slot v-else />
     </div>
   </Transition>

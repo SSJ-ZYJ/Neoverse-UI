@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { vRails } from '../../runtime/scrollbars';
 import { primitiveSpacingTokens } from '../foundations/lab-data';
 
 const scale = ref<HTMLDListElement | null>(null);
@@ -26,7 +27,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <dl ref="scale" class="spacing-scale">
+  <dl ref="scale" v-rails:horizontal class="spacing-scale">
     <div
       v-for="{ step, variable } in primitiveSpacingTokens"
       :key="variable"

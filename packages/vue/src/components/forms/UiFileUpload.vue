@@ -205,6 +205,7 @@ function clearPointerFocus(event: FocusEvent): void {
       ref="dropzone"
       type="button"
       class="ui-file-upload__dropzone"
+      :data-ui-radius="props.radius"
       :disabled="props.disabled"
       :aria-label="props.ariaLabel ?? props.label"
       :aria-disabled="blocked ? 'true' : undefined"

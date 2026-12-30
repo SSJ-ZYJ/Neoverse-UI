@@ -25,7 +25,7 @@
     block-size: var(--neoverse-combobox-toggle-size);
     padding: 0;
     border: 0;
-    border-radius: var(--neoverse-combobox-option-radius);
+    border-radius: var(--neoverse-radius-sm);
     color: var(--neoverse-combobox-toggle-foreground);
     cursor: pointer;
     translate: 0 -50%;
@@ -82,9 +82,11 @@
     padding-inline: var(--neoverse-combobox-option-padding-inline);
     border: 0;
     border-radius: var(--neoverse-combobox-option-radius);
+    corner-shape: var(--neoverse-corner-shape);
     color: inherit;
     font: inherit;
     text-align: start;
+    overflow-wrap: anywhere;
     cursor: pointer;
   }
 

@@ -1,46 +1,14 @@
 import { expect, test } from 'bun:test';
-import { Window } from 'happy-dom';
+import type { Window } from 'happy-dom';
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { UiCombobox, UiCommand, UiMultiSelect } from '../../index.js';
+import { withBrowser } from '../browser.test-support';
 
 const options = [
   { value: 'design', label: 'Design', description: 'Visual systems' },
   { value: 'motion', label: 'Motion', description: 'Timing and easing' },
 ];
-
-async function withSelectionDom(run: (browser: Window, root: Root) => Promise<void>) {
-  const browser = new Window();
-  const globals = {
-    window: browser,
-    document: browser.document,
-    Node: browser.Node,
-    getComputedStyle: browser.getComputedStyle.bind(browser),
-    requestAnimationFrame: browser.requestAnimationFrame.bind(browser),
-    cancelAnimationFrame: browser.cancelAnimationFrame.bind(browser),
-    IS_REACT_ACT_ENVIRONMENT: true,
-  };
-  const previous = new Map<string, PropertyDescriptor | undefined>();
-  for (const [name, value] of Object.entries(globals)) {
-    previous.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
-  }
-  const container = browser.document.createElement('div');
-  browser.document.body.append(container);
-  const root = createRoot(container as unknown as Element);
-
-  try {
-    await run(browser, root);
-  } finally {
-    await act(async () => root.unmount());
-    await browser.happyDOM.close();
-    for (const [name, descriptor] of previous) {
-      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
-      else Reflect.deleteProperty(globalThis, name);
-    }
-  }
-}
 
 function selectionInput(browser: Window) {
   const input = browser.document.querySelector('input');
@@ -64,21 +32,19 @@ function selectionInput(browser: Window) {
 }
 
 test('selection fields and toggles inherit again after a material override', async () => {
-  await withSelectionDom(async (browser, root) => {
+  await withBrowser(async ({ browser, render }) => {
     for (const material of ['solid', 'frosted', undefined]) {
       const attrs = {
         options,
         'aria-describedby': 'hint',
         ...(material === undefined ? {} : { 'data-neoverse-material': material }),
       };
-      await act(async () => {
-        root.render(
-          <div data-neoverse-material="glass">
-            <UiCombobox {...attrs} name="single" value="design" />
-            <UiMultiSelect {...attrs} name="multiple" value={['design']} />
-          </div>,
-        );
-      });
+      await render(
+        <div data-neoverse-material="glass">
+          <UiCombobox {...attrs} name="single" value="design" />
+          <UiMultiSelect {...attrs} name="multiple" value={['design']} />
+        </div>,
+      );
       for (const [selector, name] of [
         ['.ui-combobox', 'single'],
         ['.ui-multiselect', 'multiple'],
@@ -119,22 +85,20 @@ test('combobox exposes a labelled listbox and its selected value', () => {
 });
 
 test('combobox applies a case-sensitive custom filter without creating duplicate labels', async () => {
-  await withSelectionDom(async (browser, root) => {
+  await withBrowser(async ({ browser, render }) => {
     const changes: Array<string | number | null> = [];
-    await act(async () => {
-      root.render(
-        <UiCombobox
-          options={[
-            { value: 'motion', label: 'Motion' },
-            { value: 'archive', label: 'Archive', disabled: true },
-            { value: 'design', label: 'Design' },
-          ]}
-          allowCustom
-          filterOption={(option, query) => query === 'UX' && option.value !== 'motion'}
-          onValueChange={(value) => changes.push(value)}
-        />,
-      );
-    });
+    await render(
+      <UiCombobox
+        options={[
+          { value: 'motion', label: 'Motion' },
+          { value: 'archive', label: 'Archive', disabled: true },
+          { value: 'design', label: 'Design' },
+        ]}
+        allowCustom
+        filterOption={(option, query) => query === 'UX' && option.value !== 'motion'}
+        onValueChange={(value) => changes.push(value)}
+      />,
+    );
     const input = selectionInput(browser);
 
     await input.search('   ');
@@ -187,22 +151,20 @@ test('command palette exposes grouped options and keyboard targets', () => {
 });
 
 test('command palette applies a custom filter and selects its first enabled result', async () => {
-  await withSelectionDom(async (browser, root) => {
+  await withBrowser(async ({ browser, render }) => {
     const selected: string[] = [];
-    await act(async () => {
-      root.render(
-        <UiCommand
-          open
-          items={[
-            { id: 'theme', label: 'Toggle theme' },
-            { id: 'archive', label: 'Archive', group: 'Navigate', disabled: true },
-            { id: 'docs', label: 'Search docs', group: 'Navigate' },
-          ]}
-          filterItem={(item, query) => query === 'Quick' && item.group === 'Navigate'}
-          onSelect={(item) => selected.push(item.id)}
-        />,
-      );
-    });
+    await render(
+      <UiCommand
+        open
+        items={[
+          { id: 'theme', label: 'Toggle theme' },
+          { id: 'archive', label: 'Archive', group: 'Navigate', disabled: true },
+          { id: 'docs', label: 'Search docs', group: 'Navigate' },
+        ]}
+        filterItem={(item, query) => query === 'Quick' && item.group === 'Navigate'}
+        onSelect={(item) => selected.push(item.id)}
+      />,
+    );
     const input = selectionInput(browser);
 
     await input.search('   ');

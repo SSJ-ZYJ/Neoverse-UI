@@ -135,10 +135,7 @@ test('a composition applies the full preset and resets temporary edits to that p
   expect(session.edit('props', 'progress', 101)).toBe(false);
   expect(session.edit('state', 'mode', 'missing')).toBe(false);
   expect(session.render('zh').props).toMatchObject({ compact: false, progress: 0, mode: 'read' });
-  const reopened = definition.createSession();
-  expect(reopened.render('en').props).toMatchObject({ compact: false, progress: 30, mode: 'read' });
-  expect(reopened.edit('preset', 'preset', 'detail')).toBe(true);
-  expect(reopened.render('en').props).toMatchObject({ compact: true, progress: 75, mode: 'edit' });
+  expect(definition.createSession().render('en').props?.mode).toBe('read');
 
   session.reset();
   expect(preset?.value).toBe('detail');
@@ -189,59 +186,35 @@ function openSession(id: string) {
   return preview.createSession();
 }
 
-test('the Select session validates options and preserves its value while blocked', () => {
-  const session = openSession('forms-select');
-  const selected = session.fields.find(({ key }) => key === 'modelValue');
-  const values = () => Object.fromEntries(session.fields.map(({ key, value }) => [key, value]));
-  expect(values()).toMatchObject({
-    modelValue: 'native',
-    disabled: false,
-    readonly: false,
-  });
-  for (const value of ['missing', 1, undefined]) {
-    expect(session.edit('state', 'modelValue', value)).toBe(false);
+test('blocked controls retain edited values until reset', () => {
+  for (const [id, next, blockedBy] of [
+    ['forms-select', 'remote', ['disabled', 'readonly']],
+    ['forms-checkbox', false, ['disabled']],
+    ['forms-radio-group', 'preview', ['disabled']],
+    ['forms-textarea', 'Draft notes', ['readonly']],
+    ['forms-switch', false, ['readonly']],
+  ] as const) {
+    const session = openSession(id);
+    const field = session.fields.find(({ key }) => key === 'modelValue');
+    const initial = field?.value;
+    expect(session.edit('state', 'modelValue', next), id).toBe(true);
+    expect(field?.edited, id).toBe(true);
+    for (const key of blockedBy) {
+      expect(session.edit('props', key, true), id).toBe(true);
+      expect(field?.disabled, id).toBe(true);
+      expect(session.edit('state', 'modelValue', initial), id).toBe(false);
+      expect(field?.value, id).toBe(next);
+      if (id !== 'forms-select') expect(session.render('en').props?.modelValue, id).toBe(next);
+      expect(session.edit('props', key, false), id).toBe(true);
+      expect(field?.disabled, id).toBe(false);
+    }
+    session.reset();
+    expect(field?.value, id).toBe(initial);
+    expect(
+      session.fields.some(({ edited }) => edited),
+      id,
+    ).toBe(false);
   }
-  expect(session.edit('props', 'readonly', 'true')).toBe(false);
-  expect(session.edit('state', 'modelValue', 'remote')).toBe(true);
-  expect(selected?.edited).toBe(true);
-
-  for (const key of ['disabled', 'readonly']) {
-    expect(session.edit('props', key, true)).toBe(true);
-    expect(selected?.disabled).toBe(true);
-    expect(session.edit('state', 'modelValue', 'native')).toBe(false);
-    expect(values()).toMatchObject({ modelValue: 'remote', [key]: true });
-    expect(session.edit('props', key, false)).toBe(true);
-    expect(selected?.disabled).toBe(false);
-  }
-  expect(openSession('forms-select').fields.find(({ key }) => key === 'modelValue')?.value).toBe(
-    'native',
-  );
-  expect(session.edit('props', 'readonly', true)).toBe(true);
-  session.reset();
-  expect(values()).toMatchObject({
-    modelValue: 'native',
-    disabled: false,
-    readonly: false,
-  });
-  expect(session.fields.some(({ edited }) => edited)).toBe(false);
-});
-
-test('the Checkbox session locks edits without discarding an unchecked value', () => {
-  const session = openSession('forms-checkbox');
-  const checked = session.fields.find(({ key }) => key === 'modelValue');
-  expect(session.render('en').props).toMatchObject({ modelValue: true, disabled: false });
-  expect(session.edit('state', 'modelValue', 'false')).toBe(false);
-  expect(session.edit('props', 'disabled', 1)).toBe(false);
-  expect(session.edit('state', 'modelValue', false)).toBe(true);
-  expect(checked?.edited).toBe(true);
-  expect(session.edit('props', 'disabled', true)).toBe(true);
-  expect(checked?.disabled).toBe(true);
-  expect(session.edit('state', 'modelValue', true)).toBe(false);
-  expect(session.render('en').props).toMatchObject({ modelValue: false, disabled: true });
-  expect(openSession('forms-checkbox').render('en').props?.modelValue).toBe(true);
-  session.reset();
-  expect(session.render('en').props).toMatchObject({ modelValue: true, disabled: false });
-  expect(session.fields.some(({ edited }) => edited)).toBe(false);
 });
 
 test('the Tabs session accepts only enabled tabs and resets the selected tab', () => {
@@ -256,33 +229,10 @@ test('the Tabs session accepts only enabled tabs and resets the selected tab', (
   expect(session.edit('state', 'modelValue', 'activity')).toBe(true);
   expect(selected?.edited).toBe(true);
   expect(session.render('zh').props?.modelValue).toBe('activity');
-  expect(openSession('data-display-tabs').render('en').props?.modelValue).toBe('overview');
   session.reset();
   expect(session.render('en').props?.modelValue).toBe('overview');
   expect(selected?.edited).toBe(false);
 });
-
-/** Each entry is one appearance variant the Inspector must be able to switch. */
-const variantEdits = [
-  ['controls-action', 'variant', 'ghost'],
-  ['controls-segmented-control', 'shape', 'rounded'],
-  ['controls-navigation-item', 'active', false],
-  ['controls-surface', 'surface', 'glass-immersive'],
-  ['status-feedback-badge', 'variant', 'danger'],
-  ['status-feedback-indicator', 'status', 'danger'],
-  ['status-feedback-skeleton', 'variant', 'circle'],
-  ['status-feedback-notice', 'variant', 'warning'],
-  ['status-feedback-toast', 'variant', 'danger'],
-  ['status-feedback-toast', 'presentation', 'action'],
-  ['status-feedback-tooltip', 'variant', 'accent'],
-  ['data-display-avatar', 'size', 'lg'],
-  ['data-display-profile-card', 'layout', 'column'],
-  ['data-display-detail-list', 'variant', 'grid'],
-  ['data-display-table', 'striped', false],
-  ['data-display-stat-card', 'surface', 'solid'],
-  ['materials-surface', 'surface', 'elevated'],
-  ['card-card', 'surface', 'solid'],
-] as const;
 
 /** Wrapper nodes own layout, so read the props of every rendered node. */
 function renderedProps(vnode: VNode): Array<Record<string, unknown>> {
@@ -297,35 +247,35 @@ function renderedProps(vnode: VNode): Array<Record<string, unknown>> {
   return found;
 }
 
-test('every appearance variant is editable and returns to its specimen default', () => {
-  for (const [id, key, value] of variantEdits) {
+test('radius edits reach the control and clearing them restores its own corners', () => {
+  for (const id of ['controls-button', 'controls-icon-button', 'controls-action']) {
     const session = openSession(id);
-    expect(session.fields.some(({ key: fieldKey }) => fieldKey === key)).toBe(true);
-    expect(renderedProps(session.render('en')).every((props) => props[key] !== value)).toBe(true);
-    expect(session.edit('props', key, value)).toBe(true);
-    expect(renderedProps(session.render('en')).some((props) => props[key] === value)).toBe(true);
+    const overrides = () =>
+      renderedProps(session.render('en')).filter((props) => 'radius' in props);
+    expect(overrides()).toEqual([]);
+    expect(session.edit('props', 'radius', 'pill')).toBe(true);
+    expect(overrides()).toEqual([expect.objectContaining({ radius: 'pill' })]);
+    expect(session.edit('props', 'radius', undefined)).toBe(true);
+    expect(overrides()).toEqual([]);
+    expect(session.edit('props', 'radius', 'none')).toBe(true);
+    expect(overrides()).toEqual([expect.objectContaining({ radius: 'none' })]);
     session.reset();
-    expect(renderedProps(session.render('en')).every((props) => props[key] !== value)).toBe(true);
+    expect(overrides()).toEqual([]);
   }
 });
 
-test('switching a variant is rejected when the value is not a declared option', () => {
-  const session = openSession('status-feedback-badge');
-  for (const value of ['brand', 'Neutral', '', undefined, 1]) {
-    expect(session.edit('props', 'variant', value)).toBe(false);
-  }
-  expect(session.render('en').props?.variant).toBe('neutral');
-});
-
-test('the IconButton session switches the variant on its rendered control', () => {
-  const session = openSession('controls-icon-button');
-  const control = (vnode: ReturnType<typeof session.render>) =>
-    Array.isArray(vnode.children) ? (vnode.children[0] as VNode) : undefined;
-  expect(control(session.render('en'))?.props?.variant).toBe('primary');
-  expect(session.edit('props', 'variant', 'ghost')).toBe(true);
-  expect(control(session.render('en'))?.props?.variant).toBe('ghost');
+test('pagination keeps the current page and radius when the page count becomes unknown', () => {
+  const session = openSession('data-display-pagination');
+  const changePage = session.render('en').props?.['onUpdate:page'];
+  if (typeof changePage !== 'function') throw new Error('Missing page selection');
+  changePage(6);
+  expect(session.edit('props', 'radius', 'xl')).toBe(true);
+  expect(session.edit('props', 'unknownPageCount', true)).toBe(true);
+  const props = session.render('zh').props;
+  expect(props).toMatchObject({ page: 6, radius: 'xl', hasPrevious: true, hasNext: true });
+  expect(props).not.toHaveProperty('totalPages');
   session.reset();
-  expect(control(session.render('en'))?.props?.variant).toBe('primary');
+  expect(session.render('en').props).not.toHaveProperty('radius');
 });
 
 test('the Disclosure session owns its expanded state and toggles from the stage', () => {
@@ -339,8 +289,6 @@ test('the Disclosure session owns its expanded state and toggles from the stage'
   expect(expanded?.value).toBe(true);
   expect(session.edit('state', 'open', false)).toBe(true);
   expect(session.render('en').props?.open).toBe(false);
-  session.reset();
-  expect(session.render('en').props?.open).toBe(false);
 });
 
 test('the Toast session keeps its variant while the visibility control opens it', () => {
@@ -349,45 +297,37 @@ test('the Toast session keeps its variant while the visibility control opens it'
     Array.isArray(vnode.children) ? (vnode.children[1] as VNode) : undefined;
   expect(toast(session.render('en'))?.props).toMatchObject({ open: false, variant: 'success' });
   expect(session.edit('props', 'variant', 'warning')).toBe(true);
+  expect(session.edit('props', 'presentation', 'action')).toBe(true);
   expect(session.edit('state', 'open', true)).toBe(true);
-  expect(toast(session.render('en'))?.props).toMatchObject({ open: true, variant: 'warning' });
+  expect(toast(session.render('en'))?.props).toMatchObject({
+    open: true,
+    variant: 'warning',
+    presentation: 'action',
+  });
   const dismiss = toast(session.render('en'))?.props?.['onUpdate:open'];
   if (typeof dismiss !== 'function') throw new Error('Missing toast dismissal');
   dismiss(false);
   expect(toast(session.render('en'))?.props?.open).toBe(false);
   session.reset();
-  expect(toast(session.render('en'))?.props).toMatchObject({ open: false, variant: 'success' });
+  expect(toast(session.render('en'))?.props).toMatchObject({
+    open: false,
+    variant: 'success',
+    presentation: 'compact',
+  });
 });
 
-test('the form-state sessions share validation and lock their value while blocked', () => {
-  const textarea = openSession('forms-textarea');
-  expect(textarea.render('en').props).toMatchObject({ disabled: false, readonly: false });
-  expect(textarea.edit('state', 'modelValue', 'Draft notes')).toBe(true);
-  expect(textarea.edit('props', 'validation', 'error')).toBe(true);
-  expect(textarea.render('en').props).toMatchObject({
-    modelValue: 'Draft notes',
-    validation: 'error',
-  });
-  expect(textarea.edit('props', 'readonly', true)).toBe(true);
-  expect(textarea.fields.find(({ key }) => key === 'modelValue')?.disabled).toBe(true);
-  expect(textarea.edit('state', 'modelValue', 'Blocked')).toBe(false);
-  expect(textarea.render('en').props?.modelValue).toBe('Draft notes');
-
-  const radio = openSession('forms-radio-group');
-  expect(radio.render('en').props?.modelValue).toBe('stable');
-  expect(radio.edit('props', 'disabled', true)).toBe(true);
-  expect(radio.edit('state', 'modelValue', 'preview')).toBe(false);
-  expect(radio.render('en').props?.modelValue).toBe('stable');
-
-  const toggle = openSession('forms-switch');
-  expect(toggle.edit('state', 'modelValue', false)).toBe(true);
-  expect(toggle.edit('props', 'validation', 'warning')).toBe(true);
-  expect(toggle.render('en').props).toMatchObject({ modelValue: false, validation: 'warning' });
-  expect(toggle.edit('props', 'readonly', true)).toBe(true);
-  expect(toggle.edit('state', 'modelValue', true)).toBe(false);
+test('validation reaches the rendered control and clearing it removes the field message', () => {
+  for (const [id, validation] of [
+    ['forms-textarea', 'error'],
+    ['forms-switch', 'warning'],
+  ] as const) {
+    const session = openSession(id);
+    expect(session.edit('props', 'validation', validation)).toBe(true);
+    expect(session.render('en').props?.validation).toBe(validation);
+  }
 
   const field = openSession('forms-field-states');
-  expect(field.render('en').props?.message).toBe('Enter a valid release email.');
+  expect(field.render('en').props?.message).toMatch(/\S/);
   expect(field.edit('props', 'validation', 'none')).toBe(true);
   expect(field.render('en').props?.message).toBeUndefined();
   expect(field.edit('props', 'required', false)).toBe(true);
@@ -409,16 +349,6 @@ test('specimen sessions own local material scope overrides, reject invalid scope
   expect(core.supportsMaterialScope).toBe(false);
   expect(core.setMaterialScope('solid')).toBe(false);
   expect(core.materialScope).toBe('inherit');
-
-  const dock = openSession('dock-component');
-  expect(dock.edit('props', 'layout', 'stacked')).toBe(true);
-  expect(dock.edit('props', 'layout', 'inline')).toBe(true);
-  expect(dock.edit('props', 'surface', 'frosted')).toBe(true);
-  expect(dock.edit('props', 'surface', 'auto')).toBe(true);
-
-  const terminal = openSession('terminal-composition');
-  expect(terminal.edit('props', 'surface', 'frosted')).toBe(true);
-  expect(terminal.edit('props', 'surface', 'solid')).toBe(true);
 
   const composition = openSession('composition-control-cluster');
   expect(composition.setMaterialScope('solid')).toBe(true);

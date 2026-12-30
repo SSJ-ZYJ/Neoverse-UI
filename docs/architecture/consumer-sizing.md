@@ -58,7 +58,7 @@ Dock 尾部的嵌入式语言切换保持 0.2.0 的独立几何：外层高 30px
 
 ## 圆角几何
 
-嵌套可见表面使用几何同心半径：内半径等于外半径减去可见边界与实际内缩。默认 12px 控制外壳带 1px 边界和 4px 内缩，内层为 7px；无边框的菜单和 Disclosure 使用 12px 外半径和 4px 内缩，内层为 8px。ControlSurface 的横向与纵向内缩统一为 4px，圆角矩形 Dock 默认使用 16px 外半径。`stacked` 布局的 5px 内缩和 1px 边界对应 10px 内半径。独立紧凑控件没有需要追随的外轮廓，统一使用 8px 的 `--neoverse-radius-control-compact`。
+嵌套可见表面使用几何同心半径：内半径等于外半径减去可见边界与实际内缩，最小为零。连续曲率圆角下，ControlSurface 的 16px 外半径减去 1px 边界和 4px 内缩后，内半径为 11px。无边框的菜单和 Disclosure 只减去 4px 内缩，内半径为 12px。圆角矩形 Dock 在 `stacked` 布局下从 24px 外半径减去 5px 内缩和 1px 边界，内半径为 18px。独立紧凑控件使用 `--neoverse-radius-control-compact`。默认值、回退与 `radius` 选项见[连续曲率圆角](../zh-CN/architecture/material-standards.md#连续曲率圆角)。
 
 根字号为 16px 时，Disclosure 的单行摘要高 32px，收起后整体高 40px。独立摘要使用 14px 标签字号，正文中的摘要使用 16px 标签字号。长摘要可换行，展开内容的首尾不叠加正文段落的外边距。
 
@@ -149,7 +149,7 @@ export default defineConfig(({ command, isPreview }) => {
 
 ## 消费端边界检查
 
-在消费项目根目录执行 `bun ../Neoverse-UI/scripts/gates/check-ui-boundary.ts`，或在 UI 仓库执行 `bun run check:ui-boundary --consumer ../Neoverse`。默认扫描 `app`，没有该目录时扫描 `src`；可用 `--source` 指定源码目录。检查结果包含文件、行号和规则名，覆盖已移除的接口、材质实现细节、自定义模糊、骨架样式及控件内部覆盖。
+将 `@neoverse-ui/tailwind` 作为直接依赖，在消费项目根目录执行 `bun run neoverse-ui-boundary`。命令随锁文件安装，无需检出 UI 仓库。在 UI 仓库调试规则时执行 `bun run check:ui-boundary --consumer ../Neoverse`。默认扫描 `app`，没有该目录时扫描 `src`；可用 `--source` 指定源码目录。检查结果包含文件、行号和规则名，覆盖已移除的接口、材质实现细节、自定义模糊、骨架样式及控件内部覆盖。
 
 命令从消费项目解析 `@neoverse-ui/tailwind/index.css`，使用该项目的 Nuxt 生产 PostCSS 插件顺序检查 Disclosure 正向特性查询。非 Nuxt 项目需安装 PostCSS 和 Autoprefixer。`--css` 可选择待验收的构建产物；`--source-only` 仅检查源码，不验证样式。路径均相对于消费项目。
 

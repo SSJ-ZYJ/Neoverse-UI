@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { canHover, expectNoPageOverflow } from '../../support/e2e';
-import { expectGlassRim } from '../../support/material';
+import { expectGlassRim, observeGlassRims } from '../../support/material';
 import { chooseOption, showInspector } from '../../support/playground';
 
 test('Divider captions glide left and right as alignment changes', async ({ page }, testInfo) => {
@@ -84,6 +84,195 @@ test('an Inspector appearance change fades the preview and leaves the Inspector 
 });
 
 test.describe('playground stage', () => {
+  test('the overview shows only the install command and keeps the package manager', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?lang=zh&theme=dark');
+    const main = page.getByRole('main');
+    await expect(
+      page.locator('.playground-shell, [data-playground-navigation], [data-playground-startup]'),
+    ).toHaveCount(0);
+    const intro = main.getByRole('heading', { level: 1 });
+    const setup = main.getByRole('region');
+    await expect(intro).toBeInViewport();
+    await expect(setup).toBeInViewport();
+    const title = await intro.boundingBox();
+    const guide = await setup.boundingBox();
+    await expect(main.locator('pre')).toHaveCount(1);
+    const command = setup.locator('pre');
+    await expect(command).toBeInViewport({ ratio: 1 });
+    await expect(setup.getByRole('tablist')).toHaveCount(1);
+    if (!title || !guide) throw new Error('Missing home content');
+    const samples = main.locator('[inert]').filter({ has: page.locator('[role="progressbar"]') });
+    await expect(samples).toBeVisible();
+    const wall = await samples.boundingBox();
+    if (!wall) throw new Error('Missing component samples');
+    expect(wall.y).toBeGreaterThanOrEqual(guide.y + guide.height);
+    if (page.viewportSize()?.width === 390) {
+      expect(guide.y).toBeGreaterThan(title.y + title.height);
+    } else {
+      expect(guide.x).toBeGreaterThanOrEqual(title.x + title.width);
+    }
+    const block = setup.locator('figure');
+    for (const surface of [block, samples.locator('[role="progressbar"]').first()]) {
+      expect(
+        await surface.evaluate((node) =>
+          node.closest('[data-neoverse-material]')?.getAttribute('data-neoverse-material'),
+        ),
+      ).toBe('glass');
+    }
+    const offsets = await block.locator('figcaption').evaluate((header) => {
+      const tabs = header.querySelector('[role="tablist"]');
+      const copy = header.querySelector('button:not([role="tab"])');
+      if (!tabs || !copy) throw new Error('Missing code controls');
+      const rect = header.getBoundingClientRect();
+      const style = getComputedStyle(header);
+      return [
+        tabs.getBoundingClientRect().left - rect.left - parseFloat(style.paddingLeft),
+        rect.right - copy.getBoundingClientRect().right - parseFloat(style.paddingRight),
+      ];
+    });
+    for (const offset of offsets) expect(Math.abs(offset)).toBeLessThanOrEqual(1);
+    await main.getByRole('tab', { name: 'pnpm' }).click();
+    for (const adapter of ['react', 'vue']) {
+      await main.getByRole('radio', { name: new RegExp(adapter, 'i') }).click();
+      await expect(command).toHaveText(`pnpm add @neoverse-ui/${adapter}`);
+      for (const manager of ['npm', 'yarn', 'bun', 'pnpm']) {
+        await main.getByRole('tab', { name: manager, exact: true }).click();
+        const verb = manager === 'npm' ? 'install' : 'add';
+        await expect(command).toHaveText(`${manager} ${verb} @neoverse-ui/${adapter}`);
+        await expect(command.locator('[data-token="function"]')).toHaveText(manager);
+      }
+      expect(
+        await main.evaluate((node) => node.scrollWidth - node.clientWidth),
+      ).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('the installation panel casts an unclipped shadow on the light canvas', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?theme=light');
+    const plate = page.getByRole('main').getByRole('region').locator('[data-surface]:has(figure)');
+    await expect(plate).toHaveCSS('overflow', 'visible');
+    const shadow = await plate.evaluate((node) => getComputedStyle(node, '::after').boxShadow);
+    expect(shadow).not.toBe('none');
+  });
+
+  test('the installation panel and fading samples keep their glass rims attached while scrolling', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: page.viewportSize()?.width ?? 1280, height: 640 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const aligned = await observeGlassRims(page);
+    await page.goto('/?theme=dark&material=glass');
+    await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+    const canvas = page.locator('[data-neoverse-glass-renderer-canvas]');
+    await expect(canvas).toHaveCount(1);
+    const setup = page.getByRole('main').getByRole('region');
+    const plate = setup.locator('[data-surface]:has(figure)');
+    await expect(plate).toBeVisible();
+    await expect.poll(() => plate.evaluate(aligned)).toBe(true);
+    expect(await plate.evaluate(aligned, 96)).toBe(true);
+    const samples = page
+      .locator('main [inert]')
+      .filter({ has: page.locator('[role="progressbar"]') });
+    const card = samples
+      .locator('.ui-card')
+      .filter({ has: page.locator('[role="progressbar"]') })
+      .first();
+    expect(await plate.evaluate(aligned)).toBe(true);
+    await expect(plate).toHaveCSS('backdrop-filter', /blur\(/);
+    const command = setup.locator('figure');
+    await expect(command).toHaveCSS('backdrop-filter', 'none');
+    await expect(command).toHaveCSS('box-shadow', 'none');
+    for (const layer of [command, command.locator('figcaption')]) {
+      await expect(layer).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
+    await samples.scrollIntoViewIfNeeded();
+    await expect(card).toBeInViewport();
+    const scene = page
+      .locator('main div')
+      .filter({ has: page.locator('canvas[data-neoverse-glass-projection]') })
+      .filter({ has: page.locator('[inert] [role="progressbar"]') });
+    await expect(scene).toHaveCSS('mask-image', /linear-gradient/);
+    // A jump can bring a previously culled surface into the drawing plane.
+    await expect.poll(() => card.evaluate(aligned)).toBe(true);
+    await expect(card).toHaveCSS('backdrop-filter', /blur\(/);
+    expect(await card.evaluate(aligned, -32)).toBe(true);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect.poll(() => plate.evaluate(aligned)).toBe(true);
+  });
+
+  test('the overview compares materials on the same target and opens the Surface editor', async ({
+    page,
+  }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/playground?theme=dark&lang=zh&material=glass');
+    const mobile = testInfo.project.name === 'mobile';
+    const sample = page.locator('[data-overview-hero] .playground-overview-hero__sample');
+    const target = page.locator('[data-overview-hero] [data-neoverse-layout-handoff="hero-stage"]');
+    await expect(sample).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await expect(target).toHaveCSS('background-image', /url\(/);
+    const original = await sample.boundingBox();
+    const picker = page.locator('[data-playground-material-control]:visible');
+    for (const [index, preset, blur] of [
+      [1, 'solid', 'none'],
+      [2, 'frosted', /blur\(30px\)/],
+      [0, 'glass-subtle', /blur\(12px\)/],
+    ] as const) {
+      await (mobile ? picker : picker.getByRole('radio').nth(index)).click();
+      await expect(sample).toHaveAttribute('data-surface', preset);
+      await expect(sample).toHaveCSS('backdrop-filter', blur);
+      expect(await sample.boundingBox()).toEqual(original);
+    }
+    await expectNoPageOverflow(page);
+    await page.locator('[data-overview-link="materials-surface"]').click();
+    await expect(page.locator('#materials-surface')).toBeVisible();
+    const inspector = await showInspector(page, mobile);
+    await expect(inspector.locator('[data-specimen-control]').first()).toBeVisible();
+  });
+
+  test('a reload paints the saved glass tier before the workspace loads', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/playground?lang=zh&material=glass');
+    const inspector = await showInspector(page, true);
+    await inspector.locator('[data-overview-tier]').getByRole('radio').last().click();
+    await page.keyboard.press('Escape');
+    const sample = page.locator('.playground-overview-hero__sample');
+    await expect(sample).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    const entry = Promise.withResolvers<void>();
+    await page.route(/\/(?:assets\/playground\.js|src\/main\.ts)(?:\?.*)?$/, async (route) => {
+      await entry.promise;
+      await route.continue();
+    });
+    try {
+      await page.reload({ waitUntil: 'commit' });
+      await expect(page.locator('[data-playground-startup]')).toBeVisible();
+      await expect(sample).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    } finally {
+      entry.resolve();
+    }
+    await expect(page.locator('[data-overview-hero]')).toBeVisible();
+    await expect(sample).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+  });
+
+  test('demo actions navigate to their real destinations', async ({ page }) => {
+    await page.goto('/playground?lang=en#composition-reading', { waitUntil: 'domcontentloaded' });
+    const action = page.locator('[data-reading-surface-link]');
+    await expect(action).toHaveAttribute('href', '#materials-surface');
+    await action.click();
+    await expect(page).toHaveURL(/#materials-surface$/);
+    await expect(page.locator('#materials-surface')).toBeVisible();
+
+    await page.goto('/react-fixture?lang=en', { waitUntil: 'domcontentloaded' });
+    const reactAction = page.locator('[data-react-adapter="UiAction"]');
+    await expect(reactAction).toHaveAttribute('href', '#react-runtime-fixture');
+    await reactAction.click();
+    await expect(page).toHaveURL(/\/react-fixture\?lang=en$/);
+    expect(await page.locator('a[href^="https://github.com/"]').count()).toBe(0);
+  });
+
   test('the focused stage remains a plain canvas in both themes', async ({ page }) => {
     for (const theme of ['light', 'dark'] as const) {
       await page.goto(`/?theme=${theme}&lang=en#forms-textarea`, {
@@ -392,13 +581,13 @@ test('the Slider fill stays aligned with native pointer and keyboard values', as
   expect(geometry.fillRatio).toBeCloseTo(geometry.valueRatio, 2);
 });
 
-test('Slider matches the selected segment and keeps Progress geometry across themes and materials', async ({
-  page,
-}) => {
-  for (const theme of ['light', 'dark'] as const) {
-    for (const material of ['solid', 'frosted', 'glass'] as const) {
-      const query = '?theme=' + theme + '&lang=en&material=' + material;
-      await page.goto('/' + query + '#forms-slider');
+for (const theme of ['light', 'dark'] as const) {
+  for (const material of ['solid', 'frosted', 'glass'] as const) {
+    test(`Slider matches the selected segment and keeps Progress geometry (${theme}, ${material})`, async ({
+      page,
+    }) => {
+      const url = `/playground?theme=${theme}&lang=en&material=${material}`;
+      await page.goto(`${url}#forms-slider`);
       const slider = page.locator('#forms-slider .ui-slider');
       const rail = slider.locator('.ui-slider__rail');
       const input = slider.getByRole('slider');
@@ -471,7 +660,7 @@ test('Slider matches the selected segment and keeps Progress geometry across the
       await input.press('ArrowRight');
       await expect(input).toBeFocused();
       expect(Number(await input.inputValue())).toBeGreaterThan(42);
-      await page.goto('/' + query + '#status-feedback-progress');
+      await page.goto(`${url}#status-feedback-progress`);
       const progress = page.locator('#status-feedback-progress .ui-progress');
       const progressTrack = progress.locator('.ui-progress__track');
       await expect(progressTrack).toBeVisible();
@@ -487,6 +676,6 @@ test('Slider matches the selected segment and keeps Progress geometry across the
         expect(rim).toBe('none');
         await expect(progress.locator('.ui-progress__fill')).toHaveCSS('background-image', 'none');
       }
-    }
+    });
   }
-});
+}

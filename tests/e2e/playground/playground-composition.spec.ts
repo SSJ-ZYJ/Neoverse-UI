@@ -417,13 +417,11 @@ const compositionCases = [
   },
 ] as const;
 
-test('Composition presets keep keyboard order and remove hidden actions from the tab sequence', async ({
-  page,
-}, testInfo) => {
-  const mobile = testInfo.project.name === 'mobile';
+test.describe('Composition presets keep keyboard order and remove hidden actions', () => {
   for (const { id, alternate, tabs, compactTabs } of compositionCases) {
-    await test.step(id, async () => {
-      await page.goto(`/?lang=en#${id}`);
+    test(`${id} follows the visible tab sequence`, async ({ page }, testInfo) => {
+      const mobile = testInfo.project.name === 'mobile';
+      await page.goto(`/playground?lang=en#${id}`);
       const specimen = page.locator(`#${id}`);
       await expect(specimen).toBeFocused();
       const control = (name: string) =>

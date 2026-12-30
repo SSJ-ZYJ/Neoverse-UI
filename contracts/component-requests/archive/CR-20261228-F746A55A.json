@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261228-F746A55A",
+  "kind": "enhancement",
+  "target": "scripts/gates/ui-boundary",
+  "summary": "为独立检出的消费项目提供可版本化安装的 UI 门禁入口",
+  "expected": "将 CR-20261224-6C2D2E71 的共享检查以可安装 CLI 或包导出提供，独立 CI 无需相邻 UI 源码仓库。",
+  "acceptanceCriteria": [
+    "仅安装锁定的 npm 依赖即可检查消费端源码及 Nuxt 生产 PostCSS 下的 Disclosure 正向查询",
+    "仍能单独执行源码检查并报告违规文件和行号"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "scripts/check-ui-boundary.ts",
+      "framework": "vue",
+      "scenario": "现有共享脚本只能从 UI 仓库调用，独立检出时替换本地检查会让 bun run check 依赖未检出的兄弟目录。"
+    }
+  ],
+  "createdAt": "2026-12-28T13:11:11.868Z",
+  "updatedAt": "2026-12-28T14:22:29.375Z",
+  "resolution": "packages/tailwind/package.json 将 scripts/gates/check-ui-boundary.ts 打包为 neoverse-ui-boundary，scripts/release/verify-packages.ts 从干净安装运行命令并验证违规行号。4 项门禁单测和 8 个包的本地安装验证通过。Neoverse 隔离副本仅用候选 tarball 和锁定依赖执行 bun install --frozen-lockfile，无相邻 UI 仓库；bun run neoverse-ui-boundary 通过 30 个源码文件和 Nuxt 4.7.1 生产 PostCSS，反向查询单独存在时失败，--source-only 准确报告 app/Example.vue:2。候选包未发布到 npm。"
+}

@@ -67,6 +67,7 @@
       .ui-multiselect
     ):not(:where(.ui-input-group__control > *, .ui-dialog *)) {
       border-radius: var(--neoverse-form-control-radius);
+      corner-shape: var(--neoverse-corner-shape);
       box-shadow: var(--neoverse-surface-inset-ambient-shadow);
     }
 
@@ -91,6 +92,7 @@
   }
 
   :where(.ui-input, .ui-textarea, .ui-select, .ui-input-group) {
+    corner-shape: var(--neoverse-corner-shape);
     --neoverse-form-control-effective-shadow: var(--neoverse-form-control-shadow);
     --neoverse-form-control-effective-hover-shadow: var(--neoverse-form-control-hover-shadow);
     --neoverse-form-control-effective-focus-depth-shadow: var(
@@ -122,6 +124,37 @@
       box-shadow var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       color var(--neoverse-motion-state-duration) var(--neoverse-motion-state-easing),
       var(--neoverse-motion-shape-transition);
+  }
+
+  /* Match the shell's shadow to its field without shaping sibling popovers. */
+  :is(
+    .ui-input-shell,
+    .ui-input-number,
+    .ui-textarea-shell,
+    .ui-select-shell,
+    .ui-combobox__control,
+    .ui-date-picker,
+    .ui-multiselect
+  )[data-ui-radius] {
+    /* A summary inherits non-inherited properties from its native slot, not details. */
+    &,
+    & > :is(.ui-input, .ui-textarea, .ui-select, .ui-input-editor),
+    & > .ui-input-editor > .ui-input {
+      border-radius: var(--ui-radius);
+      corner-shape: var(--ui-radius-shape);
+    }
+  }
+
+  /* Native inputs use their editor's pseudo-element for the Glass rim. */
+  :is(.ui-input-shell, .ui-input-number, .ui-combobox__control)[data-ui-radius] {
+    --neoverse-form-control-radius: var(--ui-radius);
+  }
+
+  .ui-input-group[data-ui-radius],
+  .ui-checkbox > .ui-choice__control[data-ui-radius],
+  .ui-file-upload__dropzone[data-ui-radius] {
+    border-radius: var(--ui-radius);
+    corner-shape: var(--ui-radius-shape);
   }
 
   :where(.ui-input, .ui-textarea, .ui-input-editor > input) {

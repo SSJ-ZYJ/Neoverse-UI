@@ -1,4 +1,5 @@
 import {
+  bindElementScrollbars,
   bridgeDialogMaterialScope,
   focusElement,
   installFocusModality,
@@ -10,6 +11,7 @@ import { getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type ComponentPropsWithRef,
   type ReactNode,
+  type RefObject,
   useEffect,
   useId,
   useLayoutEffect,
@@ -60,6 +62,12 @@ function closeDialogNode(dialog: HTMLDialogElement) {
   }
 }
 
+function restoreFocus(focusReturn: RefObject<HTMLElement | null>) {
+  const target = focusReturn.current;
+  focusReturn.current = null;
+  focusElement(target);
+}
+
 export function UiDialog({
   open,
   title,
@@ -79,6 +87,8 @@ export function UiDialog({
 }: UiDialogProps) {
   const [mounted, setMounted] = useState(false);
   const element = useRef<HTMLDialogElement | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const materialSource = useRef<HTMLSpanElement | null>(null);
   const focusReturn = useRef<HTMLElement | null>(null);
   const id = useId();
@@ -111,8 +121,20 @@ export function UiDialog({
       focusElement(dialog, { preventScroll: true });
     } else if (!open && dialog.open) {
       closeDialogNode(dialog);
+      // The queued native close event must not take focus back from the next action.
+      restoreFocus(focusReturn);
     }
   }, [open, mounted, motionSource]);
+
+  useLayoutEffect(() => {
+    if (mounted && open && body.current) return bindElementScrollbars(body.current);
+  }, [mounted, open]);
+
+  useLayoutEffect(() => {
+    if (mounted && open && closeLabel && heading.current) {
+      return bindElementScrollbars(heading.current);
+    }
+  }, [mounted, open, closeLabel]);
 
   useEffect(() => {
     if (!mounted || !open) return;
@@ -138,9 +160,7 @@ export function UiDialog({
   useEffect(
     () => () => {
       if (element.current?.open) closeDialogNode(element.current);
-      const target = focusReturn.current;
-      focusReturn.current = null;
-      if (target?.isConnected) focusElement(target, { preventScroll: true });
+      restoreFocus(focusReturn);
     },
     [],
   );
@@ -183,13 +203,11 @@ export function UiDialog({
               onClose={(event) => {
                 if (event.currentTarget.open) return;
                 if (open) onOpenChange(false);
-                const target = focusReturn.current;
-                focusReturn.current = null;
-                if (target?.isConnected) focusElement(target, { preventScroll: true });
+                restoreFocus(focusReturn);
               }}
             >
               <header className="ui-dialog__header">
-                <h2 className="ui-dialog__title" id={`${id}-title`}>
+                <h2 ref={heading} className="ui-dialog__title" id={`${id}-title`}>
                   {title}
                 </h2>
                 {closeLabel && (
@@ -217,7 +235,9 @@ export function UiDialog({
                   </p>
                 )}
               </header>
-              <div className="ui-dialog__body">{children}</div>
+              <div ref={body} className="ui-dialog__body">
+                {children}
+              </div>
               {footer && <footer className="ui-dialog__footer">{footer}</footer>}
             </dialog>
           </div>,

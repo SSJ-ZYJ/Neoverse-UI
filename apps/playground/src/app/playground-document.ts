@@ -28,7 +28,9 @@ export const resolvePlaygroundDocument = (
 ): DocumentRoute | undefined => {
   const frame = url.pathname === '/frame';
   const react = url.pathname === '/react-fixture';
-  if (url.pathname !== '/' && !frame && !react) return undefined;
+  const site = url.pathname === '/';
+  const shell = url.pathname === '/playground' || url.pathname === '/playground/';
+  if (!site && !shell && !frame && !react) return undefined;
 
   const queryLocale = url.searchParams.get('lang');
   const explicitLocale = isLocale(queryLocale) ? queryLocale : undefined;
@@ -40,19 +42,22 @@ export const resolvePlaygroundDocument = (
     return { error: localize(appCopy.frame.invalidTheme, locale) };
   }
   const entry = react ? 'react-fixture' : 'playground';
-  const title = react
-    ? 'Neoverse UI React Fixture'
-    : frame && isFrameTheme(theme)
-      ? framePageTitle(locale, theme)
-      : localize(appCopy.pageTitle, locale);
+  const title = site
+    ? appCopy.brand.en
+    : react
+      ? 'Neoverse UI React Fixture'
+      : frame && isFrameTheme(theme)
+        ? framePageTitle(locale, theme)
+        : localize(appCopy.pageTitle, locale);
   const scopedStylesheet = react ? undefined : assets.scopedStylesheet;
   const root = react ? 'react-root' : 'app';
-  const scrollbar = react ? '' : ' class="scrollbar-immersive"';
-  const shell = !frame && !react;
-  const workspace = react ? '' : ` data-playground-view="${frame ? 'frame' : 'shell'}"`;
-  const startupScript = shell
-    ? renderWorkspaceStartupScript(explicitTheme, explicitLocale, explicitMaterial)
-    : renderMaterialStartupScript(explicitMaterial);
+  const workspace = react
+    ? ''
+    : ` data-playground-view="${site ? 'site' : frame ? 'frame' : 'shell'}"`;
+  const startupScript =
+    shell || site
+      ? renderWorkspaceStartupScript(explicitTheme, explicitLocale, explicitMaterial)
+      : renderMaterialStartupScript(explicitMaterial);
   const workspaceLink = react
     ? ''
     : `<link rel="stylesheet" href="${assets.workspaceStylesheet}" />`;
@@ -62,16 +67,17 @@ export const resolvePlaygroundDocument = (
   return {
     entry,
     html: `<!doctype html>
-<html lang="${locale === 'zh' ? 'zh-CN' : 'en'}" data-theme="${theme}" ${materialAttribute}="${initialMaterial}"${scrollbar}${workspace}>
+<html lang="${locale === 'zh' ? 'zh-CN' : 'en'}" data-theme="${theme}" ${materialAttribute}="${initialMaterial}"${workspace}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    ${site ? `<script>if (location.hash && !location.hash.startsWith('#/')) location.replace('/playground' + location.search + location.hash)</script>` : ''}
     ${startupScript}
     <title>${title}</title>
     ${staticSite && frame ? renderStaticFrameStartupScript() : ''}
     ${scopedStylesheet === undefined ? '' : `<link rel="stylesheet" href="${scopedStylesheet}" />`}
     ${workspaceLink}
-    <link rel="stylesheet" href="${assets.stylesheet}" />
+    <link rel="stylesheet" href="${assets.stylesheet}" data-playground-stylesheet />
   </head>
   <body class="min-h-screen bg-surface-canvas font-sans text-primary antialiased">
     <div id="${root}">${shell ? workspaceStartupMarkup : ''}</div>

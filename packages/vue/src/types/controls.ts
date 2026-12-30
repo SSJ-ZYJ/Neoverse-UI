@@ -1,4 +1,4 @@
-import type { ControlSurfacePreset, SurfacePreset } from '@neoverse-ui/tokens';
+import type { ControlRadius, ControlSurfacePreset, SurfacePreset } from '@neoverse-ui/tokens';
 import type { Component } from 'vue';
 
 export type ButtonVariant =
@@ -11,6 +11,7 @@ export type GlassNestingMode = 'inherit' | 'local';
 export type SurfaceOverflowMode = 'clip' | 'visible';
 
 export interface SurfaceProps {
+  radius?: ControlRadius | undefined;
   as?: string | Component;
   surface?: SurfacePreset;
   glassNesting?: GlassNestingMode;
@@ -18,6 +19,7 @@ export interface SurfaceProps {
 }
 
 export interface ButtonProps {
+  radius?: ControlRadius;
   variant?: ButtonVariant;
   size?: ButtonSize;
   type?: ButtonType;
@@ -31,6 +33,7 @@ export type ActionSize = 'sm' | 'md' | 'lg';
 export type ActionScale = 'md' | 'lg';
 
 export interface ActionProps {
+  radius?: ControlRadius | undefined;
   as?: string | Component;
   href?: string;
   variant?: ButtonVariant;
@@ -45,6 +48,7 @@ export interface ActionProps {
 export type NavigationIndicatorPlacement = 'bottom' | 'start';
 
 export interface NavigationItemProps {
+  radius?: ControlRadius;
   as?: string | Component;
   href?: string;
   label: string;
@@ -72,6 +76,7 @@ export interface BreadcrumbProps {
 }
 
 export interface IconButtonProps {
+  radius?: ControlRadius;
   as?: string | Component;
   href?: string;
   label: string;
@@ -88,6 +93,7 @@ export type BadgeVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
 export type BadgeSize = 'sm' | 'md' | 'lg';
 
 export interface BadgeProps {
+  radius?: ControlRadius;
   variant?: BadgeVariant;
   size?: BadgeSize;
 }
@@ -101,6 +107,7 @@ export interface ControlSurfaceProps {
   navigationIndicator?: boolean;
   as?: string | Component;
   surface?: SurfacePreset;
+  radius?: ControlRadius | undefined;
   hoverMode?: SurfaceHoverMode;
   edgeMode?: SurfaceEdgeMode;
   /** Uniformly scale the whole grouped control while preserving internal proportions. */
@@ -117,12 +124,14 @@ export interface DockProps {
   scale?: ControlSurfaceScale;
   compact?: boolean;
   shape?: 'rounded' | 'pill';
+  radius?: ControlRadius;
   navigationIndicator?: boolean;
   /** Change with the labels to animate noncompact inline navigation widths */
   widthMotionKey?: string | number;
 }
 
 export interface CardProps {
+  radius?: ControlRadius;
   as?: string | Component;
   surface?: SurfacePreset;
 }
@@ -146,6 +155,7 @@ export interface SegmentedControlProps {
   defaultValue?: string;
   size?: SegmentedControlSize;
   shape?: SegmentedControlShape;
+  radius?: ControlRadius;
   variant?: SegmentedControlVariant;
   /** Fill the available width with equal-width options */
   stretch?: boolean;

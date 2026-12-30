@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261228-3B320210",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/glass-runtime",
+  "summary": "让正式发布包包含近黑背景下玻璃卡片四边可见性修复",
+  "expected": "将已有 night-sky-card-rims changeset 对应修复纳入下一版 npm 包，避免消费端修改 dist/shader.js。",
+  "acceptanceCriteria": [
+    "从 registry 安装新版本，不使用 patchedDependencies，近黑背景下横向卡片四边仍可辨识",
+    "亮背景不增加宽描边，圆形按钮及模糊强度不变"
+  ],
+  "impact": "normal",
+  "status": "blocked",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "patches/@neoverse-ui%2Fglass-runtime@0.4.0.patch",
+      "framework": "vue",
+      "scenario": "已核对 npm 0.4.0 tarball 缺少上游源码已有的 panelLift 和 panelCoverage 暗色修正，当前只能使用 Bun 补丁。"
+    }
+  ],
+  "createdAt": "2026-12-28T13:11:11.780Z",
+  "updatedAt": "2026-12-28T14:22:29.541Z"
+}

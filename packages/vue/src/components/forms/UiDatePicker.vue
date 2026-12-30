@@ -353,6 +353,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     class="ui-date-picker"
+    :data-ui-radius="props.radius"
     :data-neoverse-material="attrs['data-neoverse-material']"
     :data-neoverse-glass-edge-pass="attrs['data-neoverse-glass-edge-pass']"
   >

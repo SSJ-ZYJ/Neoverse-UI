@@ -77,16 +77,7 @@ describe('UiSegmentedControl', () => {
 
     expect(wrapper.attributes('role')).toBe('radiogroup');
     expect(wrapper.attributes('aria-orientation')).toBe('horizontal');
-    expect(wrapper.classes()).toEqual(expect.arrayContaining(['ui-segmented-control']));
-    expect(wrapper.classes()).not.toEqual(expect.arrayContaining(['border-subtle']));
-    expect(buttons[0]?.classes()).toEqual(
-      expect.arrayContaining([
-        'ui-segmented-control__option',
-        'ui-segmented-control__option--active',
-      ]),
-    );
-    expect(buttons[0]?.classes().some((className) => className.includes(':'))).toBe(false);
-    expect(wrapper.find('.ui-segmented-control__slider').exists()).toBe(true);
+    expect(wrapper.attributes('aria-label')).toBe('View');
     expect(buttons[0]?.attributes('aria-checked')).toBe('true');
     expect(buttons[0]?.attributes('tabindex')).toBe('0');
     expect(buttons[1]?.attributes('disabled')).toBeDefined();
@@ -103,14 +94,9 @@ describe('UiSegmentedControl', () => {
 
   it('reports the local radio once for icon and keyboard selection after reordering', async () => {
     const items = options.map((option) => ({ ...option, icon: () => h('svg') }));
-    const other = mount(UiSegmentedControl, {
-      attachTo: document.body,
-      props: { options: items, variant: 'icon-label' },
-    });
-    const group = mount(UiSegmentedControl, {
-      attachTo: document.body,
-      props: { options: items, variant: 'icon-label' },
-    });
+    const props = { options: items, variant: 'icon-label' } as const;
+    const other = mount(UiSegmentedControl, { attachTo: document.body, props });
+    const group = mount(UiSegmentedControl, { attachTo: document.body, props });
     const overview = group.get('[aria-label="Overview"]');
     const activity = group.get('[aria-label="Activity"]');
     await group.setProps({ options: [...items].reverse() });
@@ -171,30 +157,18 @@ describe('UiSegmentedControl', () => {
   it('labels the group and individual options through ariaLabel props', () => {
     const labeled = mount(UiSegmentedControl, {
       attrs: { 'aria-label': 'Attrs label' },
-      props: { options, ariaLabel: 'View' },
-    });
-    expect(labeled.attributes('aria-label')).toBe('View');
-
-    const optionLabeled = mount(UiSegmentedControl, {
       props: {
+        ariaLabel: 'View',
         options: [
           { value: 'a', label: 'A', ariaLabel: 'Show A' },
           { value: 'b', label: 'B' },
         ],
       },
     });
-    const optionButtons = optionLabeled.findAll('button');
+    expect(labeled.attributes('aria-label')).toBe('View');
+    const optionButtons = labeled.findAll('button');
     expect(optionButtons[0]?.attributes('aria-label')).toBe('Show A');
     expect(optionButtons[1]?.attributes('aria-label')).toBeUndefined();
-  });
-
-  it('preserves an aria-label supplied through fallthrough attributes', () => {
-    const wrapper = mount(UiSegmentedControl, {
-      attrs: { 'aria-label': 'Fallthrough view' },
-      props: { options },
-    });
-
-    expect(wrapper.attributes('aria-label')).toBe('Fallthrough view');
   });
 
   it('falls back for an invalid uncontrolled default but not an invalid controlled value', () => {

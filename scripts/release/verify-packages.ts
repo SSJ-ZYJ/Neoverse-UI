@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, relative } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { glassFragmentShader } from '../../packages/glass-runtime/src/shader';
 import { releaseApiSmoke } from './release-api-smoke';
 import {
   type ReleasePackage,
@@ -376,6 +378,37 @@ try {
   }
   await run(['bun', 'install', ...registryArgs], consumerDir);
   if (published) await verifyInstalledPackages(consumerDir, releasePackages);
+  for (const { name, version } of releasePackages) {
+    if (
+      name === '@neoverse-ui/tailwind' &&
+      (!published || Bun.semver.satisfies(version, '>0.6.0'))
+    ) {
+      await mkdir(join(consumerDir, 'app'));
+      const page = join(consumerDir, 'app/page.vue');
+      const command = ['bun', 'run', 'neoverse-ui-boundary', '--source-only'];
+      await writeFile(page, '<template><UiCard /></template>');
+      await run(command, consumerDir);
+      await writeFile(page, '<template>\n  <UiGlassSurface />\n</template>');
+      const result = Bun.spawnSync(command, { cwd: consumerDir });
+      assert(
+        result.exitCode === 1 &&
+          result.stderr.toString().includes('app/page.vue:2 [removed-glass-wrapper]'),
+        'The installed UI boundary CLI did not report the removed component at app/page.vue:2.',
+      );
+    }
+    if (
+      name === '@neoverse-ui/glass-runtime' &&
+      (!published || Bun.semver.satisfies(version, '>0.4.0'))
+    ) {
+      // Only a runtime import resolves the temporary consumer's copy instead of the workspace.
+      const shader = join(consumerDir, 'node_modules/@neoverse-ui/glass-runtime/dist/shader.js');
+      const installed = await import(pathToFileURL(shader).href);
+      assert(
+        installed.glassFragmentShader === glassFragmentShader,
+        '@neoverse-ui/glass-runtime: installed fragment shader differs from the release source',
+      );
+    }
+  }
   await run(['node', 'smoke.ts'], consumerDir);
   await run(['bunx', 'tsc', '--project', 'tsconfig.json'], consumerDir);
   await run(

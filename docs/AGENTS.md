@@ -26,11 +26,11 @@ docs/                          current state of the repository
     migration-0.3.1.md         upgrade path for 0.3.1 / 0.4.0
     migration-0.5.0.md         upgrade path for 0.5.0
     migration-0.6.0.md         layout, motion and expansion upgrade guide
-    migration-0.7.0.md         upgrade path from 0.6.x to the 0.7.0 candidate
+    migration-0.7.0.md         upgrade path from 0.6.x to 0.7.0
     release-0.5.0.md           published 0.5.0 release record
     release-0.6.0.md           published 0.6.0 release record
     release-0.6.1.md           published 0.6.1 patch record
-    release-0.7.0.md           0.7.0 candidate scope and coordinated versions
+    release-0.7.0.md           published 0.7.0 release record
   testing/
     README.md                  test layers, browser spec ownership and commands
   zh-CN/                       Chinese translations of consumer-facing documents
@@ -72,8 +72,8 @@ Process material belongs in `.agents/notes/` as `<type>-<date>.md`. An audit or 
 | Test layers, spec ownership and commands | [testing/README.md](testing/README.md) |
 | Release process, gates and automation | [releasing.md](releases/releasing.md) |
 | Consumer upgrade steps | `releases/migration-*.md` |
-| Published baseline | [release-0.6.1.md](releases/release-0.6.1.md) |
-| Candidate scope and package versions | [release-0.7.0.md](releases/release-0.7.0.md) |
+| Published baseline | [release-0.7.0.md](releases/release-0.7.0.md) |
+| Candidate scope and package versions | [Release candidate](releases/releasing.md#release-candidate) |
 | What an older release shipped | `.agents/notes/archives/release-*.md` |
 
 ## Status metadata

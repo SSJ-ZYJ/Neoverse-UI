@@ -42,16 +42,23 @@
     .neoverse-prose [data-callout],
     .neoverse-prose :is(code, kbd):not(pre *)
   ) {
+    /* Each surface starts from its tier, even inside a Dock or control group. */
+    --neoverse-glass-local-track-tone: initial;
+    --neoverse-glass-local-subtle-opacity: var(--neoverse-material-glass-subtle-transparency);
+    --neoverse-glass-local-elevated-opacity: var(--neoverse-material-glass-elevated-transparency);
+    --neoverse-glass-local-elevated-blur: var(--neoverse-material-glass-elevated-blur);
     --neoverse-material-glass-subtle-filter: blur(var(--neoverse-material-glass-subtle-blur))
       saturate(var(--neoverse-material-glass-subtle-saturation))
       contrast(var(--neoverse-material-backdrop-contrast))
-      brightness(var(--neoverse-material-backdrop-brightness));
+      brightness(var(--neoverse-material-backdrop-brightness))
+      var(--neoverse-glass-local-track-tone,);
     --neoverse-glass-readable-filter: var(--neoverse-material-glass-subtle-filter)
       var(--neoverse-glass-readable-tone,);
-    --neoverse-material-glass-elevated-filter: blur(var(--neoverse-material-glass-elevated-blur))
+    --neoverse-material-glass-elevated-filter: blur(var(--neoverse-glass-local-elevated-blur))
       saturate(var(--neoverse-material-glass-elevated-saturation))
       contrast(var(--neoverse-material-backdrop-contrast))
-      brightness(var(--neoverse-material-backdrop-brightness));
+      brightness(var(--neoverse-material-backdrop-brightness))
+      var(--neoverse-glass-local-track-tone,);
     --neoverse-material-glass-immersive-filter: blur(var(--neoverse-material-glass-immersive-blur))
       saturate(var(--neoverse-material-glass-immersive-saturation))
       contrast(var(--neoverse-material-backdrop-contrast))
@@ -71,13 +78,12 @@
     --neoverse-control-button-filter: var(--neoverse-material-control-filter);
     --neoverse-material-glass-subtle-background: color-mix(
       in srgb,
-      var(--neoverse-material-glass-subtle-tint) var(--neoverse-material-glass-subtle-transparency),
+      var(--neoverse-material-glass-subtle-tint) var(--neoverse-glass-local-subtle-opacity),
       transparent
     );
     --neoverse-material-glass-elevated-background: color-mix(
       in srgb,
-      var(--neoverse-material-glass-elevated-tint)
-        var(--neoverse-material-glass-elevated-transparency),
+      var(--neoverse-material-glass-elevated-tint) var(--neoverse-glass-local-elevated-opacity),
       transparent
     );
     --neoverse-material-glass-immersive-background: color-mix(
@@ -402,17 +408,13 @@
 
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     :root {
-      --neoverse-glass-selection-opacity: var(--neoverse-effect-strength-28);
+      --neoverse-glass-selection-opacity: var(--neoverse-effect-strength-22);
       --navigation-item-selection-tint: color-mix(
         in srgb,
         var(--neoverse-color-blue-600),
         var(--neoverse-color-blue-400) 36%
       );
-      --navigation-item-selection-hover-tint: color-mix(
-        in srgb,
-        var(--navigation-item-selection-tint),
-        var(--neoverse-color-blue-400) 84%
-      );
+      --navigation-item-selection-hover-tint: var(--neoverse-color-blue-400);
     }
   }
 
@@ -423,17 +425,42 @@
     );
   }
 
-  /* Recessed controls share a tint without changing panels or reading surfaces. */
-  :where(.material-role-group, .ui-disclosure, .ui-slider__rail) {
+  :where(.ui-disclosure) {
     --neoverse-material-glass-subtle-tint: var(
       --neoverse-glass-control-tint,
       var(--neoverse-form-control-rest-tint)
     );
   }
 
+  :where(.material-role-group, .ui-slider__rail) {
+    --neoverse-glass-local-track-tone: var(--neoverse-glass-group-tone,);
+    --neoverse-material-glass-subtle-tint: var(
+      --neoverse-glass-group-tint,
+      var(--neoverse-form-control-rest-tint)
+    );
+  }
+
+  :where(.material-role-control, .ui-button) {
+    --neoverse-glass-local-subtle-opacity: var(--neoverse-effect-alpha-quiet);
+  }
+
+  /* Passive group surfaces such as avatars keep the full Light-tier fill and tone. */
+  :where(
+    .ui-control-surface:not(.ui-dock),
+    .ui-segmented-control,
+    .ui-tabs__list,
+    .ui-slider__rail
+  ) {
+    --neoverse-glass-local-subtle-opacity: var(--neoverse-effect-alpha-quiet);
+    --neoverse-glass-local-track-tone: var(--neoverse-glass-track-tone, brightness(0.98));
+  }
+
   :where(.ui-dock) {
+    --neoverse-glass-local-elevated-opacity: var(--neoverse-effect-strength-14);
+    --neoverse-glass-local-elevated-blur: var(--neoverse-material-glass-subtle-blur);
+    --neoverse-glass-local-track-tone: var(--neoverse-glass-track-tone,);
     --neoverse-material-glass-elevated-tint: var(
-      --neoverse-glass-control-tint,
+      --neoverse-glass-dock-tint,
       var(--neoverse-form-control-rest-tint)
     );
   }

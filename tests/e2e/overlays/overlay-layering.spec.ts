@@ -292,10 +292,15 @@ test.describe('overlay layering', () => {
         await expect.poll(aligned).toBe(true);
       }
       await group.evaluate((node) => {
-        const last = node.querySelector('button:last-child');
-        if (last instanceof HTMLElement) last.style.flexBasis = '320px';
+        const trailing = node.querySelector<HTMLButtonElement>(
+          '[data-contract-tooltip-trigger="publish"]',
+        );
+        if (!trailing) throw new Error('Missing trailing tooltip trigger');
+        trailing.style.flexBasis = '320px';
         node.scrollTo({ left: node.scrollWidth, behavior: 'instant' });
       });
+      await expect(trigger).not.toBeInViewport();
+      await expect(trigger).toBeFocused();
       await expect(panel).toBeHidden();
     });
 
@@ -447,6 +452,18 @@ test.describe('overlay layering', () => {
           await drawer.evaluate((panel) => panel.contains(panel.ownerDocument.activeElement)),
         ).toBe(true);
         await expect.poll(() => drawer.evaluate((panel) => panel.getAnimations().length)).toBe(0);
+        const contour = await drawer.evaluate((panel) => {
+          const scrim = panel.parentElement?.querySelector('.ui-drawer__backdrop');
+          if (!scrim) throw new Error('Missing drawer backdrop');
+          return {
+            panel: getComputedStyle(panel).getPropertyValue('corner-shape'),
+            shadow: getComputedStyle(scrim, '::after').getPropertyValue('corner-shape'),
+            hole: getComputedStyle(scrim, '::before').clipPath,
+          };
+        });
+        expect(contour.shadow).toBe(contour.panel);
+        expect(contour.hole).not.toBe('none');
+        expect(contour.hole.includes('curve')).toBe(contour.panel === 'superellipse(1.58496)');
         if (material === 'glass') {
           await expect(drawer).toHaveCSS('overflow', 'auto');
           const shadow = await drawer
@@ -662,10 +679,12 @@ test.describe('overlay layering', () => {
     const next = page.locator('#overlays-dialog');
     await expect(action).toBeVisible();
     const actionBounds = await action.boundingBox();
+    if (!actionBounds) throw new Error('Missing context menu action');
+    // The fallback corrects its containing block on the frame after scrolling.
+    await next.evaluate((node) => node.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+    await expect.poll(async () => (await action.boundingBox())?.y).toBeCloseTo(actionBounds.y, 2);
     const nextBounds = await next.boundingBox();
-    if (!actionBounds || !nextBounds) {
-      throw new Error('The menu and the next specimen must overlap.');
-    }
+    if (!nextBounds) throw new Error('Missing dialog specimen');
     const left = Math.max(actionBounds.x, nextBounds.x);
     const right = Math.min(actionBounds.x + actionBounds.width, nextBounds.x + nextBounds.width);
     const top = Math.max(actionBounds.y, nextBounds.y);

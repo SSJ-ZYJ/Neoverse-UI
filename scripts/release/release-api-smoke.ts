@@ -44,7 +44,7 @@ export function releaseApiSmoke(versions: ReadonlyMap<string, string>, published
     checks.push(
       `import { cssVariables as releaseCssVariables, glassMaterial } from '@neoverse-ui/tokens';\n` +
         `if (glassMaterial.name.en !== 'Aurora Glass' || glassMaterial.name.zh !== '极光玻璃' || glassMaterial.tiers.subtle.en !== 'Light' || glassMaterial.tiers.elevated.en !== 'Standard' || glassMaterial.tiers.immersive.en !== 'Immersive') throw new Error('public Glass material names are incomplete');\n` +
-        `if (releaseCssVariables.components.controlSurface.trailingPadding !== '--neoverse-control-surface-trailing-padding' || releaseCssVariables.components.scrollbar.immersive.railInset !== '--neoverse-scrollbar-immersive-rail-inset' || releaseCssVariables.components.scrollbar.immersive.thumbHoverBorderWidth !== '--neoverse-scrollbar-immersive-thumb-hover-border-width') throw new Error('public 0.3.1 token map is incomplete');\n`,
+        `if (releaseCssVariables.components.controlSurface.trailingPadding !== '--neoverse-control-surface-trailing-padding' || releaseCssVariables.components.scrollbar.immersive.size !== '--neoverse-scrollbar-immersive-size' || releaseCssVariables.components.scrollbar.overlay.thumbWidth !== '--neoverse-scrollbar-overlay-thumb-width') throw new Error('public 0.3.1 token map is incomplete');\n`,
     );
   }
   if (includesReleaseApi('@neoverse-ui/tokens', '>=0.4.0')) {

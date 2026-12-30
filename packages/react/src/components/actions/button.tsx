@@ -1,5 +1,9 @@
 import { markControlPointerFocus } from '@neoverse-ui/overlay-runtime';
-import { type ControlSurfacePreset, getSurfaceClass } from '@neoverse-ui/tokens';
+import {
+  type ControlRadius,
+  type ControlSurfacePreset,
+  getSurfaceClass,
+} from '@neoverse-ui/tokens';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import { useUiPresence } from '../motion/presence.js';
@@ -20,6 +24,7 @@ const buttonStretchSizeClasses: Record<ActionSize, string> = {
 };
 
 export interface UiButtonProps extends ComponentPropsWithRef<'button'> {
+  radius?: ControlRadius;
   variant?: ButtonVariant;
   size?: ActionSize;
   loading?: boolean;
@@ -32,6 +37,7 @@ export interface UiButtonProps extends ComponentPropsWithRef<'button'> {
 /** Native React 19 refs and attributes stay on the button, including form semantics.
  * `loading` uses the native disabled state to block repeat activation. */
 export function UiButton({
+  radius,
   variant = 'primary',
   size = 'md',
   loading = false,
@@ -60,6 +66,7 @@ export function UiButton({
       aria-busy={loading ? true : rest['aria-busy']}
       data-loading={loading && !disabled ? '' : undefined}
       data-surface={surface}
+      data-ui-radius={radius}
       className={mergeClassNames(
         'ui-button',
         buttonVariantClasses[variant],

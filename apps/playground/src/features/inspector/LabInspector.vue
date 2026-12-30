@@ -9,51 +9,40 @@ import {
   UiSelect,
 } from '@neoverse-ui/vue';
 import { computed } from 'vue';
-import { componentContracts } from '../../catalogue/compositions/contract-lab';
-import {
-  adapterPackageNames,
-  appCopy,
-  type Locale,
-  localize,
-  localized,
-} from '../../content/playground-content';
+import { appCopy, type Locale, localize, localized } from '../../content/playground-content';
 import { readMaterialFromSearch } from '../../runtime/material-runtime';
 import { materialScopeOptions } from '../../runtime/preference-segments';
 import { vScrollEdges } from '../../runtime/scroll-edges';
+import { vRails } from '../../runtime/scrollbars';
 import { resolvedTheme } from '../../runtime/theme-state';
-import type { LabFamilyEntry, LabSpecimen } from '../catalogue/lab-modules';
+import { type LabFamilyEntry, type LabSpecimen, specimenById } from '../catalogue/lab-modules';
 import type { SpecimenField, SpecimenSession } from '../specimens/lab-specimen-config';
 import LabIcon from '../workspace/LabIcon.vue';
+import type { SampleSurface } from '../workspace/showcase-surface';
+import { inspectorGroups, inspectorPackages } from './inspector-details';
 import LabInspectorField from './LabInspectorField.vue';
+import LabOverviewInspector from './LabOverviewInspector.vue';
 
 const props = defineProps<{
   locale: Locale;
   material: Material;
+  surface: SampleSurface;
   persistent: boolean;
   family: LabFamilyEntry | undefined;
   specimen: LabSpecimen | undefined;
   session: SpecimenSession | undefined;
 }>();
-const emit = defineEmits<{ close: []; editPreview: [update: () => void, fade: boolean] }>();
+const emit = defineEmits<{
+  close: [];
+  surface: [value: string];
+  editPreview: [update: () => void, fade: boolean];
+}>();
 const copy = {
   ...appCopy.inspector,
-  overview: localized(
-    'Select a component page in the Explorer to inspect its details.',
-    '在资源浏览中选择组件页面，即可查看详细信息。',
-  ),
   frame: localized('Open isolated preview', '打开独立预览'),
   materialScope: localized('Material scope', '局部材质作用域'),
   modified: localized('Modified', '已修改'),
-  fixedSpecimen: localized(
-    'This page is read-only. Use the stage to interact with it.',
-    '此页面为只读。可在预览区中体验实际交互。',
-  ),
   reset: localized('Reset specimen', '重置示例'),
-  states: localized('Variants and states', '变体与状态'),
-  statesDescription: localized(
-    'Open the isolated preview to compare the available states.',
-    '打开独立预览以对比可用状态。',
-  ),
 } as const;
 const groupLabels = {
   layout: localized('Layout', '布局'),
@@ -67,27 +56,10 @@ const scopeChoices = computed(() =>
     label: localize(label, props.locale),
   })),
 );
-const fieldGroups = computed(() => {
-  const groups = new Map<SpecimenField['group'], SpecimenField[]>();
-  for (const field of props.session?.fields ?? []) {
-    if (!field.visible) continue;
-    const fields = groups.get(field.group);
-    if (fields) fields.push(field);
-    else groups.set(field.group, [field]);
-  }
-  return [...groups];
-});
+const fieldGroups = computed(() => [...inspectorGroups(props.session)]);
 const selection = computed(() => props.specimen);
-const packages = computed(() => {
-  const ownership = new Set<string>();
-  for (const name of props.specimen?.apiNames ?? []) {
-    const contract = componentContracts.find((entry) => entry.name === name);
-    if (contract === undefined) continue;
-    if (contract.vue !== 'none') ownership.add(adapterPackageNames.vue);
-    if (contract.react !== 'none') ownership.add(adapterPackageNames.react);
-  }
-  return [...ownership];
-});
+const sample = computed(() => selection.value ?? specimenById('materials-surface'));
+const packages = computed(() => inspectorPackages(sample.value?.apiNames ?? []));
 const frameHref = computed(() => {
   if (selection.value === undefined) return undefined;
   const query = new URLSearchParams({ theme: resolvedTheme.value, lang: props.locale });
@@ -106,10 +78,10 @@ const frameHref = computed(() => {
 
 const visualChoices = new Set([
   'appearance',
-  'corner',
   'measure',
   'orientation',
   'placeholder',
+  'radius',
   'surface',
   'tone',
   'variant',
@@ -158,14 +130,26 @@ function selectMaterialScope(value: FormControlValue): void {
       >
         <LabIcon name="close" />
       </UiIconButton>
+      <LabIcon v-else-if="!selection" name="sliders" class="text-secondary" />
     </div>
   </header>
   <div
     v-scroll-edges
-    class="playground-shell__panel-body playground-inspector scrollbar-immersive ui-scroll-top__viewport"
+    v-rails:both
+    class="playground-shell__panel-body playground-inspector ui-scroll-top__viewport ui-scrollbar-gutter"
+    :class="{ 'playground-overview-inspector': !selection }"
     v-bind="surfaceOcclusionProps"
   >
+    <LabOverviewInspector
+      v-if="!selection && sample"
+      :locale="locale"
+      :sample="sample"
+      :surface="surface"
+      :packages="packages"
+      @surface="emit('surface', $event)"
+    />
     <section
+      v-if="selection"
       aria-labelledby="inspector-information"
       data-neoverse-layout-handoff="inspector-info"
       data-neoverse-layout-handoff-resize
@@ -174,48 +158,46 @@ function selectMaterialScope(value: FormControlValue): void {
       <h3 id="inspector-information" class="playground-inspector__label">
         {{ localize(copy.information, locale) }}
       </h3>
-      <template v-if="selection">
-        <p class="text-title-sm font-title text-primary">
-          {{ localize(selection.label, locale) }}
-        </p>
-        <dl class="playground-inspector__details text-body-sm">
-          <template v-if="family">
-            <dt>{{ localize(copy.family, locale) }}</dt>
-            <dd>{{ localize(family.label, locale) }}</dd>
-          </template>
-          <dt>{{ localize(copy.selectionId, locale) }}</dt>
-          <dd><code>{{ selection.id }}</code></dd>
-          <template v-if="selection.apiNames.length > 0">
-            <dt>{{ localize(copy.apis, locale) }}</dt>
-            <dd class="flex flex-wrap gap-x-2 gap-y-1">
-              <code v-for="name in selection.apiNames" :key="name">{{ name }}</code>
-            </dd>
-          </template>
-          <template v-if="packages.length > 0">
-            <dt>{{ localize(copy.packages, locale) }}</dt>
-            <dd class="flex flex-wrap gap-x-2 gap-y-1">
-              <code v-for="name in packages" :key="name">{{ name }}</code>
-            </dd>
-          </template>
-        </dl>
-        <UiAction
-          v-if="frameHref"
-          :href="frameHref"
-          tabindex="0"
-          size="sm"
-          variant="ghost"
-          surface="none"
-          class="playground-inspector__frame-link"
-        >
-          <span class="truncate" data-neoverse-size-motion-label>{{
-            localize(copy.frame, locale)
-          }}</span>
-          <template #trailing><LabIcon name="arrow-right" /></template>
-        </UiAction>
-      </template>
-      <p v-else class="text-body-sm text-secondary">{{ localize(copy.overview, locale) }}</p>
+      <p class="text-title-sm font-title text-primary">
+        {{ localize(selection.label, locale) }}
+      </p>
+      <dl class="playground-inspector__details text-body-sm">
+        <template v-if="family">
+          <dt>{{ localize(copy.family, locale) }}</dt>
+          <dd>{{ localize(family.label, locale) }}</dd>
+        </template>
+        <dt>{{ localize(copy.selectionId, locale) }}</dt>
+        <dd><code>{{ selection.id }}</code></dd>
+        <template v-if="selection.apiNames.length > 0">
+          <dt>{{ localize(copy.apis, locale) }}</dt>
+          <dd class="flex flex-wrap gap-x-2 gap-y-1">
+            <code v-for="name in selection.apiNames" :key="name">{{ name }}</code>
+          </dd>
+        </template>
+        <template v-if="packages.length > 0">
+          <dt>{{ localize(copy.packages, locale) }}</dt>
+          <dd class="flex flex-wrap gap-x-2 gap-y-1">
+            <code v-for="name in packages" :key="name">{{ name }}</code>
+          </dd>
+        </template>
+      </dl>
+      <UiAction
+        v-if="frameHref"
+        :href="frameHref"
+        tabindex="0"
+        size="sm"
+        variant="ghost"
+        surface="none"
+        class="playground-inspector__frame-link"
+      >
+        <span class="truncate" data-neoverse-size-motion-label>{{
+          localize(copy.frame, locale)
+        }}</span>
+        <template #trailing><LabIcon name="arrow-right" /></template>
+      </UiAction>
     </section>
     <section
+      v-if="selection"
       aria-labelledby="inspector-properties"
       data-neoverse-layout-handoff="inspector-props"
       data-neoverse-size-motion
@@ -272,7 +254,7 @@ function selectMaterialScope(value: FormControlValue): void {
         </UiButton>
       </template>
       <p v-else class="text-body-sm text-secondary">
-        {{ localize(specimen ? copy.fixedSpecimen : copy.overview, locale) }}
+        {{ localize(copy.fixedSpecimen, locale) }}
       </p>
     </section>
     <section v-if="!session && selection" aria-labelledby="inspector-states">

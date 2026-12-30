@@ -3,7 +3,7 @@
   min-block-size: 0;
   flex-direction: column;
   border: 0;
-  border-radius: var(--neoverse-radius-panel);
+  border-radius: var(--neoverse-radius-card);
   padding: 0;
   color: var(--neoverse-color-text-primary);
 }
@@ -20,8 +20,7 @@
   grid-area: inspector;
 }
 
-.playground-shell[data-persistent] .playground-shell__panel,
-html[data-startup-persistent] [data-playground-startup] .playground-shell__panel {
+.playground-shell[data-persistent] .playground-shell__panel {
   position: relative;
   inset: auto;
   inline-size: auto;

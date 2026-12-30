@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import {
+  bindElementScrollbars,
   type CalendarChoice,
   type CalendarPickerPart,
   focusCalendarChoice,
   navigateCalendarChoices,
 } from '@neoverse-ui/overlay-runtime';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watchPostEffect } from 'vue';
 import UiButton from '../actions/UiButton.vue';
 
 const props = defineProps<{
@@ -21,6 +22,9 @@ const active = computed(() =>
     ? props.value
     : props.options.find((option) => !option.disabled)?.value,
 );
+watchPostEffect((onCleanup) => {
+  if (list.value) onCleanup(bindElementScrollbars(list.value, 'vertical'));
+});
 onMounted(() => focusCalendarChoice(list.value));
 </script>
 

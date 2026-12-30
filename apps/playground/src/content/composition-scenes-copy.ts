@@ -1,4 +1,4 @@
-import { localized } from './locale';
+import { localized } from './locale.ts';
 
 export const compositionModuleCopy = {
   label: localized('Scenes and modes', '场景与模式'),

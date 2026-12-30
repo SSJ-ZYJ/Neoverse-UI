@@ -10,17 +10,11 @@ import {
   localize,
   localized,
 } from '../../content/playground-content';
-import {
-  browsableSpecimensForFamily,
-  type LabFamilyEntry,
-  type LabSpecimen,
-  labFamilies,
-  type SpecimenId,
-} from '../catalogue/lab-modules';
+import type { LabFamilyEntry, LabSpecimen, SpecimenId } from '../catalogue/lab-modules';
 import type { SpecimenSession } from '../specimens/lab-specimen-config';
 import LabIcon from '../workspace/LabIcon.vue';
 import LabOverviewHero from '../workspace/LabOverviewHero.vue';
-import type { ShowcaseSurface } from '../workspace/showcase-surface';
+import type { SampleSurface } from '../workspace/showcase-surface';
 import LabPreviewReveal from './LabPreviewReveal.vue';
 import { type StageBackground, stageBackgrounds } from './stage-background';
 import {
@@ -39,13 +33,14 @@ const props = defineProps<{
   previewPending: boolean;
   previewFailed?: boolean;
   background: StageBackground;
-  surface: ShowcaseSurface;
+  surface: SampleSurface;
+  exampleTitle?: string | undefined;
 }>();
 const emit = defineEmits<{
   navigate: [specimen: SpecimenId];
   background: [value: string];
-  surface: [value: string];
 }>();
+
 const FocusedSpecimen = () => {
   const preview = props.specimen?.preview;
   return typeof preview === 'function'
@@ -54,7 +49,6 @@ const FocusedSpecimen = () => {
 };
 
 const copy = {
-  summary: localized('{families} families · {pages} pages', '{families} 个分类 · {pages} 个页面'),
   move: localized('Move preview', '移动预览'),
   moveHint: localized(
     'Drag, or use the arrow keys. Press Home to recenter.',
@@ -96,15 +90,6 @@ const backgroundOptions = computed(() =>
     label: localize(appCopy.stageBackground.options[value], props.locale),
   })),
 );
-const overviewSummary = computed(() =>
-  formatLocalized(copy.summary, props.locale, {
-    families: labFamilies.length,
-    pages: labFamilies.reduce(
-      (total, family) => total + browsableSpecimensForFamily(family.id).length,
-      0,
-    ),
-  }),
-);
 </script>
 
 <template>
@@ -122,9 +107,13 @@ const overviewSummary = computed(() =>
       v-bind="surfaceOcclusionProps"
     >
       <div class="playground-stage__identity">
-        <p class="playground-stage__label text-label-sm font-label text-secondary">
+        <p v-if="specimen" class="playground-stage__label text-label-sm font-label text-secondary">
           <span aria-hidden="true" />
           {{ localize(appCopy.previewStage, locale) }}
+        </p>
+        <p v-else class="playground-stage__label text-label-sm font-label text-secondary">
+          <span aria-hidden="true" />
+          {{ localize(appCopy.navigation.overview, locale) }}
         </p>
         <button
           v-if="specimen"
@@ -195,17 +184,24 @@ const overviewSummary = computed(() =>
           </span>
         </div>
       </div>
-      <UiSegmentedControl
-        :aria-label="localize(appCopy.stageBackground.label, locale)"
-        :model-value="props.background"
-        :options="backgroundOptions"
-        surface="auto"
-        @update:model-value="emit('background', $event)"
-      />
+      <div class="playground-stage__background">
+        <span v-if="!specimen" class="hidden sm:inline" aria-hidden="true">
+          {{ localize(appCopy.stageBackground.caption, locale) }}
+        </span>
+        <UiSegmentedControl
+          :aria-label="localize(appCopy.stageBackground.label, locale)"
+          :model-value="props.background"
+          :options="backgroundOptions"
+          size="sm"
+          shape="rounded"
+          surface="auto"
+          @update:model-value="emit('background', $event)"
+        />
+      </div>
     </div>
 
     <section
-      v-if="specimen"
+      v-if="specimen && family"
       :id="specimen.id"
       :key="specimen.id"
       tabindex="-1"
@@ -219,16 +215,16 @@ const overviewSummary = computed(() =>
         data-neoverse-layout-handoff-resize
         data-neoverse-size-motion
       >
-        <p v-if="family" class="text-label-sm font-label text-secondary">
+        <p class="text-label-sm font-label text-secondary">
           {{ localize(family.label, locale) }}
         </p>
         <h2
           id="stage-title"
           class="playground-stage__specimen-title text-heading font-heading tracking-heading text-primary"
         >
-          {{ localize(specimen.label, locale) }}
+          {{ exampleTitle ?? localize(specimen.label, locale) }}
           <span
-            v-if="specimenSecondary"
+            v-if="!exampleTitle && specimenSecondary"
             class="playground-stage__title-secondary"
             lang="en"
             aria-hidden="true"
@@ -236,9 +232,11 @@ const overviewSummary = computed(() =>
             {{ specimenSecondary }}
           </span>
         </h2>
+        <slot name="tools" />
       </header>
       <LabPreviewReveal
-        canvas="stage"
+        :specimen="specimen"
+        :family="family"
         :locale="locale"
         :pending="previewPending"
         :failed="previewFailed ?? false"
@@ -259,7 +257,7 @@ const overviewSummary = computed(() =>
         @pointercancel="endDrag"
         @lostpointercapture="endDrag"
       >
-        <FocusedSpecimen />
+        <slot><FocusedSpecimen /></slot>
       </LabPreviewReveal>
     </section>
 
@@ -267,9 +265,7 @@ const overviewSummary = computed(() =>
       v-else
       :locale="locale"
       :surface="props.surface"
-      :summary="overviewSummary"
       @navigate="emit('navigate', $event)"
-      @surface="emit('surface', $event)"
     />
   </div>
 </template>

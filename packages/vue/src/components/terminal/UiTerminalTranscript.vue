@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bindElementScrollbars } from '@neoverse-ui/overlay-runtime';
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { TerminalTranscriptProps } from '../../types';
 
@@ -9,6 +10,7 @@ const props = withDefaults(defineProps<TerminalTranscriptProps>(), {
   live: 'polite',
 });
 const scroller = ref<HTMLElement | null>(null);
+let unbindScrollbars: (() => void) | undefined;
 let mutationObserver: MutationObserver | undefined;
 let resizeObserver: ResizeObserver | undefined;
 let shouldFollow = true;
@@ -51,7 +53,7 @@ function onKeydown(event: KeyboardEvent) {
 function syncTail() {
   if (!props.followTail || !shouldFollow || !scroller.value || pending) return;
   pending = true;
-  void nextTick(() => {
+  void nextTick().then(() => {
     pending = false;
     if (props.followTail && shouldFollow && scroller.value) {
       scroller.value.scrollTop = scroller.value.scrollHeight;
@@ -69,6 +71,7 @@ watch(
 onMounted(() => {
   const element = scroller.value;
   if (!element) return;
+  unbindScrollbars = bindElementScrollbars(element);
   measuredWidth = element.clientWidth;
   measuredHeight = element.clientHeight;
   if (props.followTail) element.scrollTop = element.scrollHeight;
@@ -89,6 +92,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  unbindScrollbars?.();
   mutationObserver?.disconnect();
   resizeObserver?.disconnect();
 });
@@ -97,7 +101,7 @@ onBeforeUnmount(() => {
 <template>
   <section
     ref="scroller"
-    class="ui-terminal-transcript scrollbar-immersive"
+    class="ui-terminal-transcript"
     :data-density="props.density"
     :aria-label="props.label"
     @scroll.passive="onScroll"

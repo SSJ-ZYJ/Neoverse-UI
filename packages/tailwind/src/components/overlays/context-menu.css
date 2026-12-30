@@ -35,6 +35,7 @@
     gap: var(--neoverse-context-menu-item-gap);
     border: 0;
     border-radius: var(--neoverse-overlay-item-radius);
+    corner-shape: var(--neoverse-corner-shape);
     padding: var(--neoverse-overlay-item-padding-block) var(--neoverse-overlay-item-padding-inline);
     color: var(--neoverse-context-menu-item-foreground);
     background: transparent;
@@ -62,6 +63,7 @@
   .ui-context-menu__label {
     flex: 1 1 auto;
     min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   /* A submenu is its own manual popover in the top layer, flush with the panel edge the way

@@ -70,13 +70,14 @@
       "name": "UiButton",
       "vueType": "ButtonProps",
       "reactType": "UiButtonProps",
-      "props": ["variant", "size", "type", "disabled", "loading", "stretch", "surface"]
+      "props": ["radius", "variant", "size", "type", "disabled", "loading", "stretch", "surface"]
     },
     {
       "name": "UiIconButton",
       "vueType": "IconButtonProps",
       "reactType": "UiIconButtonProps",
       "props": [
+        "radius",
         "as",
         "href",
         "label",
@@ -93,25 +94,36 @@
       "name": "UiAction",
       "vueType": "ActionProps",
       "reactType": "UiActionProps",
-      "props": ["as", "href", "variant", "size", "scale", "type", "disabled", "stretch", "surface"]
+      "props": [
+        "radius",
+        "as",
+        "href",
+        "variant",
+        "size",
+        "scale",
+        "type",
+        "disabled",
+        "stretch",
+        "surface"
+      ]
     },
     {
       "name": "UiSurface",
       "vueType": "SurfaceProps",
       "reactType": "UiSurfaceProps",
-      "props": ["as", "surface", "glassNesting", "contentOverflow"]
+      "props": ["radius", "as", "surface", "glassNesting", "contentOverflow"]
     },
     {
       "name": "UiCard",
       "vueType": "CardProps",
       "reactType": "UiCardProps",
-      "props": ["as", "surface"]
+      "props": ["radius", "as", "surface"]
     },
     {
       "name": "UiCheckbox",
       "vueType": "CheckboxProps",
       "reactType": "UiCheckboxProps",
-      "props": ["validation", "disabled"],
+      "props": ["radius", "validation", "disabled"],
       "aliases": {
         "value": ["modelValue", "checked"],
         "readonly": ["readonly", "readOnly"]
@@ -158,7 +170,7 @@
       "name": "UiInput",
       "vueType": "InputProps",
       "reactType": "UiInputProps",
-      "props": ["validation", "disabled", "incrementLabel", "decrementLabel"],
+      "props": ["radius", "validation", "disabled", "incrementLabel", "decrementLabel"],
       "aliases": {
         "value": ["modelValue", "value"],
         "readonly": ["readonly", "readOnly"]
@@ -168,7 +180,7 @@
       "name": "UiTextarea",
       "vueType": "TextareaProps",
       "reactType": "UiTextareaProps",
-      "props": ["validation", "disabled"],
+      "props": ["radius", "validation", "disabled"],
       "aliases": {
         "value": ["modelValue", "value"],
         "readonly": ["readonly", "readOnly"]
@@ -178,7 +190,7 @@
       "name": "UiSelect",
       "vueType": "SelectProps",
       "reactType": "UiSelectProps",
-      "props": ["validation", "disabled", "options", "placeholder"],
+      "props": ["radius", "validation", "disabled", "options", "placeholder"],
       "aliases": {
         "value": ["modelValue", "value"],
         "readonly": ["readonly", "readOnly"]
@@ -188,13 +200,13 @@
       "name": "UiTable",
       "vueType": "TableProps",
       "reactType": "UiTableProps",
-      "props": ["caption", "striped", "hoverable", "glassNesting", "stacked"]
+      "props": ["radius", "caption", "striped", "hoverable", "glassNesting", "stacked"]
     },
     {
       "name": "UiTabs",
       "vueType": "TabsProps",
       "reactType": "UiTabsProps",
-      "props": ["options", "ariaLabel", "defaultValue", "variant", "panelId", "stretch"],
+      "props": ["radius", "options", "ariaLabel", "defaultValue", "variant", "panelId", "stretch"],
       "aliases": {
         "value": ["modelValue", "value"]
       }
@@ -203,13 +215,14 @@
       "name": "UiAvatar",
       "vueType": "AvatarProps",
       "reactType": "UiAvatarProps",
-      "props": ["name", "src", "fallback", "size", "shape", "placeholder"]
+      "props": ["radius", "name", "src", "fallback", "size", "shape", "placeholder"]
     },
     {
       "name": "UiPagination",
       "vueType": "PaginationProps",
       "reactType": "UiPaginationProps",
       "props": [
+        "radius",
         "page",
         "totalPages",
         "hasPrevious",
@@ -235,7 +248,7 @@
       "name": "UiDisclosure",
       "vueType": "DisclosureProps",
       "reactType": "UiDisclosureProps",
-      "props": ["summary", "open"]
+      "props": ["radius", "summary", "open"]
     },
     {
       "name": "UiPresence",
@@ -366,13 +379,14 @@
       "name": "UiControlSurface",
       "vueType": "ControlSurfaceProps",
       "reactType": "UiControlSurfaceProps",
-      "props": ["navigationIndicator", "as", "surface", "hoverMode", "edgeMode", "scale"]
+      "props": ["radius", "navigationIndicator", "as", "surface", "hoverMode", "edgeMode", "scale"]
     },
     {
       "name": "UiDock",
       "vueType": "DockProps",
       "reactType": "UiDockProps",
       "props": [
+        "radius",
         "as",
         "layout",
         "surface",
@@ -390,6 +404,7 @@
       "vueType": "NavigationItemProps",
       "reactType": "UiNavigationItemProps",
       "props": [
+        "radius",
         "as",
         "href",
         "label",
@@ -412,6 +427,7 @@
       "vueType": "SegmentedControlProps",
       "reactType": "UiSegmentedControlProps",
       "props": [
+        "radius",
         "options",
         "defaultValue",
         "size",
@@ -430,7 +446,7 @@
       "name": "UiBadge",
       "vueType": "BadgeProps",
       "reactType": "UiBadgeProps",
-      "props": ["variant", "size"]
+      "props": ["radius", "variant", "size"]
     },
     {
       "name": "UiStatusIndicator",
@@ -442,7 +458,7 @@
       "name": "UiNotice",
       "vueType": "NoticeProps",
       "reactType": "UiNoticeProps",
-      "props": ["as", "variant"]
+      "props": ["radius", "as", "variant"]
     },
     {
       "name": "UiToast",
@@ -566,7 +582,15 @@
       "name": "UiScrollbar",
       "vueType": "ScrollbarProps",
       "reactType": "UiScrollbarProps",
-      "props": ["autoHideMs", "minThumbRatio", "refreshKey", "hideNative", "nativeOnly"]
+      "props": [
+        "target",
+        "orientation",
+        "autoHideMs",
+        "minThumbRatio",
+        "refreshKey",
+        "hideNative",
+        "nativeOnly"
+      ]
     },
     {
       "name": "UiSlider",
@@ -599,6 +623,7 @@
       "vueType": "NumberInputProps",
       "reactType": "UiNumberInputProps",
       "props": [
+        "radius",
         "draft",
         "validateDraft",
         "min",
@@ -622,7 +647,7 @@
       "name": "UiInputGroup",
       "vueType": "InputGroupProps",
       "reactType": "UiInputGroupProps",
-      "props": ["disabled", "validation", "ariaLabel"],
+      "props": ["radius", "disabled", "validation", "ariaLabel"],
       "slots": {
         "prefix": "prefix",
         "suffix": "suffix"
@@ -632,7 +657,7 @@
       "name": "UiSearchBox",
       "vueType": "SearchBoxProps",
       "reactType": "UiSearchBoxProps",
-      "props": ["disabled", "validation", "clearLabel", "filterLabel"],
+      "props": ["radius", "disabled", "validation", "clearLabel", "filterLabel"],
       "aliases": {
         "value": ["modelValue", "value"],
         "readonly": ["readonly", "readOnly"]
@@ -646,6 +671,7 @@
       "vueType": "OTPInputProps",
       "reactType": "UiOTPInputProps",
       "props": [
+        "radius",
         "length",
         "mode",
         "groupSize",
@@ -695,6 +721,7 @@
       "vueType": "TagProps",
       "reactType": "UiTagProps",
       "props": [
+        "radius",
         "variant",
         "size",
         "selected",
@@ -734,7 +761,8 @@
         "collapseLabel"
       ],
       "slots": {
-        "language-icon": "renderLanguageIcon"
+        "language-icon": "renderLanguageIcon",
+        "variant": "renderVariant"
       }
     },
     {
@@ -785,6 +813,7 @@
       "vueType": "ComboboxProps",
       "reactType": "UiComboboxProps",
       "props": [
+        "radius",
         "options",
         "placeholder",
         "emptyLabel",
@@ -806,6 +835,7 @@
       "vueType": "MultiSelectProps",
       "reactType": "UiMultiSelectProps",
       "props": [
+        "radius",
         "options",
         "placeholder",
         "emptyLabel",
@@ -859,7 +889,7 @@
       "name": "UiScrollArea",
       "vueType": "ScrollAreaProps",
       "reactType": "UiScrollAreaProps",
-      "props": ["orientation", "maxHeight", "ariaLabel"],
+      "props": ["radius", "orientation", "maxHeight", "ariaLabel"],
       "slots": {
         "header": "header"
       }
@@ -901,6 +931,7 @@
       "vueType": "TimePickerProps",
       "reactType": "UiTimePickerProps",
       "props": [
+        "radius",
         "name",
         "inputId",
         "placeholder",
@@ -923,6 +954,7 @@
       "vueType": "DatePickerProps",
       "reactType": "UiDatePickerProps",
       "props": [
+        "radius",
         "id",
         "yearLabel",
         "monthLabel",
@@ -969,6 +1001,7 @@
       "vueType": "CarouselProps",
       "reactType": "UiCarouselProps",
       "props": [
+        "radius",
         "items",
         "defaultValue",
         "loop",
@@ -996,6 +1029,7 @@
       "vueType": "FileUploadProps",
       "reactType": "UiFileUploadProps",
       "props": [
+        "radius",
         "accept",
         "multiple",
         "maxSize",
@@ -1136,6 +1170,12 @@
     }
   ],
   "literalUnions": [
+    {
+      "name": "ControlRadius",
+      "vueType": "ControlRadius",
+      "reactType": "ControlRadius",
+      "tokenType": "ControlRadius"
+    },
     {
       "name": "DistributionTone",
       "vueType": "DistributionTone",

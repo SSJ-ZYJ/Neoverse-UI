@@ -150,6 +150,7 @@
   .neoverse-prose blockquote:not(:where(.neoverse-prose blockquote blockquote)) {
     border: 0;
     border-radius: var(--neoverse-radius-card);
+    corner-shape: var(--neoverse-corner-shape);
     padding-block: var(--neoverse-space-4);
     padding-inline-start: var(--neoverse-space-8);
     padding-inline-end: var(--neoverse-space-5);
@@ -251,6 +252,7 @@
   .neoverse-prose :is(code, kbd):not(pre *) {
     border: 0;
     border-radius: var(--neoverse-radius-control-compact);
+    corner-shape: var(--neoverse-corner-shape);
     padding: var(--neoverse-space-1) var(--neoverse-space-2);
     color: var(--neoverse-prose-inline-code-foreground);
     background: var(--neoverse-prose-inline-code-background);
@@ -270,6 +272,7 @@
     overflow: auto;
     border: 0;
     border-radius: var(--neoverse-radius-card);
+    corner-shape: var(--neoverse-corner-shape);
     padding: var(--neoverse-space-4);
     color: var(--neoverse-prose-code-block-foreground);
     background: var(--neoverse-prose-code-block-background);
@@ -279,11 +282,12 @@
     font-family: var(--neoverse-typography-code-font-family);
     font-size: var(--neoverse-font-size-sm);
     line-height: var(--neoverse-line-height-normal);
+  }
 
-    @supports not selector(::-webkit-scrollbar) {
-      scrollbar-color: var(--neoverse-scrollbar-thumb) transparent;
-      scrollbar-width: thin;
-    }
+  .neoverse-prose table:not(.ui-table) {
+    display: block;
+    max-inline-size: 100%;
+    overflow-x: auto;
   }
 
   .neoverse-prose pre code {
@@ -295,12 +299,13 @@
     white-space: pre;
   }
 
-  .neoverse-prose :where(img, video) {
+  .neoverse-prose :where(img, video):not(:where(.ui-avatar__image, .ui-carousel__image)) {
     display: block;
     max-width: 100%;
     height: auto;
     margin-inline: auto;
     border-radius: var(--neoverse-radius-card);
+    corner-shape: var(--neoverse-corner-shape);
     background: var(--neoverse-prose-media-background);
   }
 
@@ -331,6 +336,7 @@
 
   .neoverse-prose mark {
     border-radius: var(--neoverse-radius-xs);
+    corner-shape: var(--neoverse-corner-shape);
     padding-inline: var(--neoverse-space-1);
     color: var(--neoverse-prose-strong-foreground);
     background: var(--neoverse-prose-mark-background);

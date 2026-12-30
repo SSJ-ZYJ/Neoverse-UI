@@ -77,6 +77,7 @@
     z-index: -1;
     inset: 0;
     border-radius: inherit;
+    corner-shape: inherit;
     background: var(--neoverse-choice-control-active-background);
     content: '';
     opacity: 0;
@@ -126,24 +127,56 @@
       var(--neoverse-motion-easing-accelerate);
   }
 
-  .ui-choice__native:is(:checked, .ui-checkbox :indeterminate) + .ui-choice__control::after {
-    opacity: 1;
+  :where(.ui-choice[data-validation='error'], .ui-radio-group[data-validation='error']) {
+    --neoverse-choice-validation-color: var(--neoverse-form-control-validation-error);
   }
 
-  .ui-choice__native:is(:checked, .ui-checkbox :indeterminate) + .ui-choice__control {
-    box-shadow:
-      var(--neoverse-choice-control-painted-active-shadow), var(--neoverse-choice-validation-shadow);
+  :where(.ui-choice[data-validation='warning'], .ui-radio-group[data-validation='warning']) {
+    --neoverse-choice-validation-color: var(--neoverse-form-control-validation-warning);
   }
 
-  .ui-choice__native:is(:checked, .ui-checkbox :indeterminate)
-    + .ui-choice__control
-    .ui-choice__indicator {
-    stroke-dashoffset: 0;
-    opacity: 1;
-    transition:
-      opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
-      stroke-dashoffset var(--neoverse-motion-state-duration)
-      var(--neoverse-motion-easing-emphasized) var(--neoverse-choice-control-check-delay);
+  :where(.ui-choice[data-validation='success'], .ui-radio-group[data-validation='success']) {
+    --neoverse-choice-validation-color: var(--neoverse-form-control-validation-success);
+  }
+
+  :where(.ui-choice[data-validation='error'], .ui-radio-group[data-validation='error'])
+    .ui-choice__control {
+    --neoverse-choice-validation-shadow: var(--neoverse-form-control-validation-error-shadow);
+  }
+
+  :where(.ui-choice[data-validation='warning'], .ui-radio-group[data-validation='warning'])
+    .ui-choice__control {
+    --neoverse-choice-validation-shadow: var(--neoverse-form-control-validation-warning-shadow);
+  }
+
+  :where(.ui-choice[data-validation='success'], .ui-radio-group[data-validation='success'])
+    .ui-choice__control {
+    --neoverse-choice-validation-shadow: var(--neoverse-form-control-validation-success-shadow);
+  }
+
+  .ui-radio-group {
+    display: grid;
+    gap: var(--neoverse-choice-control-group-gap);
+  }
+
+  .ui-radio .ui-choice__control {
+    border-radius: var(--neoverse-radius-pill);
+  }
+
+  .ui-radio .ui-choice__indicator {
+    width: var(--neoverse-radio-indicator-size);
+    height: var(--neoverse-radio-indicator-size);
+    border-radius: var(--neoverse-radius-pill);
+    background: currentColor;
+    stroke: none;
+    transition: opacity var(--neoverse-motion-feedback-duration)
+      var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-switch .ui-choice__control {
+    width: var(--neoverse-switch-inline-size);
+    height: var(--neoverse-switch-block-size);
+    border-radius: var(--neoverse-radius-pill);
   }
 
   .ui-choice__native:not(:indeterminate) + .ui-choice__control .ui-checkbox__mixed-mark,
@@ -185,6 +218,26 @@
     opacity: var(--neoverse-choice-control-disabled-opacity);
   }
 
+  .ui-choice__native:is(:checked, .ui-checkbox :indeterminate) + .ui-choice__control::after {
+    opacity: 1;
+  }
+
+  .ui-choice__native:is(:checked, .ui-checkbox :indeterminate) + .ui-choice__control {
+    box-shadow:
+      var(--neoverse-choice-control-painted-active-shadow), var(--neoverse-choice-validation-shadow);
+  }
+
+  .ui-choice__native:is(:checked, .ui-checkbox :indeterminate)
+    + .ui-choice__control
+    .ui-choice__indicator {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transition:
+      opacity var(--neoverse-motion-feedback-duration) var(--neoverse-motion-feedback-easing),
+      stroke-dashoffset var(--neoverse-motion-state-duration)
+      var(--neoverse-motion-easing-emphasized) var(--neoverse-choice-control-check-delay);
+  }
+
   .ui-choice:not(:has(> :disabled), [data-readonly='true']):active .ui-choice__control::after {
     opacity: var(--neoverse-effect-alpha-intense);
   }
@@ -194,62 +247,10 @@
     color: var(--neoverse-form-control-readonly-foreground);
   }
 
-  :where(.ui-choice[data-validation='error'], .ui-radio-group[data-validation='error']) {
-    --neoverse-choice-validation-color: var(--neoverse-form-control-validation-error);
-  }
-
-  :where(.ui-choice[data-validation='warning'], .ui-radio-group[data-validation='warning']) {
-    --neoverse-choice-validation-color: var(--neoverse-form-control-validation-warning);
-  }
-
-  :where(.ui-choice[data-validation='success'], .ui-radio-group[data-validation='success']) {
-    --neoverse-choice-validation-color: var(--neoverse-form-control-validation-success);
-  }
-
-  :where(.ui-choice[data-validation='error'], .ui-radio-group[data-validation='error'])
-    .ui-choice__control {
-    --neoverse-choice-validation-shadow: var(--neoverse-form-control-validation-error-shadow);
-  }
-
-  :where(.ui-choice[data-validation='warning'], .ui-radio-group[data-validation='warning'])
-    .ui-choice__control {
-    --neoverse-choice-validation-shadow: var(--neoverse-form-control-validation-warning-shadow);
-  }
-
-  :where(.ui-choice[data-validation='success'], .ui-radio-group[data-validation='success'])
-    .ui-choice__control {
-    --neoverse-choice-validation-shadow: var(--neoverse-form-control-validation-success-shadow);
-  }
-
   :where(.ui-choice, .ui-radio-group)[data-validation]:not([data-validation='none'])
     .ui-choice__native:focus-visible:not(:where([data-neoverse-focus-origin='pointer']))
     + .ui-choice__control {
     outline-color: var(--neoverse-choice-validation-color);
-  }
-
-  .ui-radio-group {
-    display: grid;
-    gap: var(--neoverse-choice-control-group-gap);
-  }
-
-  .ui-radio .ui-choice__control {
-    border-radius: var(--neoverse-radius-pill);
-  }
-
-  .ui-radio .ui-choice__indicator {
-    width: var(--neoverse-radio-indicator-size);
-    height: var(--neoverse-radio-indicator-size);
-    border-radius: var(--neoverse-radius-pill);
-    background: currentColor;
-    stroke: none;
-    transition: opacity var(--neoverse-motion-feedback-duration)
-      var(--neoverse-motion-feedback-easing);
-  }
-
-  .ui-switch .ui-choice__control {
-    width: var(--neoverse-switch-inline-size);
-    height: var(--neoverse-switch-block-size);
-    border-radius: var(--neoverse-radius-pill);
   }
 
   @media (forced-colors: none) and (prefers-reduced-transparency: no-preference) {

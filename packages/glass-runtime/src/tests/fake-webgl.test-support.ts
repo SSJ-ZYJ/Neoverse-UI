@@ -1,76 +1,11 @@
-import { vi } from 'vitest';
+import { type Mock, vi } from 'vitest';
 
-type FakeGl = {
-  ARRAY_BUFFER: number;
-  BLEND: number;
-  COLOR_BUFFER_BIT: number;
-  COMPILE_STATUS: number;
-  FRAGMENT_SHADER: number;
-  FLOAT: number;
-  LINK_STATUS: number;
-  SRC_ALPHA: number;
-  ONE: number;
-  ONE_MINUS_SRC_ALPHA: number;
-  TEXTURE0: number;
-  TEXTURE_2D: number;
-  TEXTURE_MIN_FILTER: number;
-  TEXTURE_MAG_FILTER: number;
-  TEXTURE_WRAP_S: number;
-  TEXTURE_WRAP_T: number;
-  LINEAR: number;
-  CLAMP_TO_EDGE: number;
-  RGBA: number;
-  UNSIGNED_BYTE: number;
-  activeTexture: ReturnType<typeof vi.fn>;
-  bindTexture: ReturnType<typeof vi.fn>;
-  createTexture: ReturnType<typeof vi.fn>;
-  deleteTexture: ReturnType<typeof vi.fn>;
-  texParameteri: ReturnType<typeof vi.fn>;
-  texImage2D: ReturnType<typeof vi.fn>;
-  uniform1i: ReturnType<typeof vi.fn>;
-  SCISSOR_TEST: number;
-  STATIC_DRAW: number;
-  TRIANGLE_STRIP: number;
-  VERTEX_SHADER: number;
-  attachShader: ReturnType<typeof vi.fn>;
-  bindBuffer: ReturnType<typeof vi.fn>;
-  blendFunc: ReturnType<typeof vi.fn>;
-  blendFuncSeparate: ReturnType<typeof vi.fn>;
-  bufferData: ReturnType<typeof vi.fn>;
-  clear: ReturnType<typeof vi.fn>;
-  clearColor: ReturnType<typeof vi.fn>;
-  compileShader: ReturnType<typeof vi.fn>;
-  createBuffer: ReturnType<typeof vi.fn>;
-  createProgram: ReturnType<typeof vi.fn>;
-  createShader: ReturnType<typeof vi.fn>;
-  deleteBuffer: ReturnType<typeof vi.fn>;
-  deleteProgram: ReturnType<typeof vi.fn>;
-  deleteShader: ReturnType<typeof vi.fn>;
-  drawArrays: ReturnType<typeof vi.fn>;
-  disable: ReturnType<typeof vi.fn>;
-  enable: ReturnType<typeof vi.fn>;
-  enableVertexAttribArray: ReturnType<typeof vi.fn>;
-  getAttribLocation: ReturnType<typeof vi.fn>;
-  getProgramParameter: ReturnType<typeof vi.fn>;
-  getShaderParameter: ReturnType<typeof vi.fn>;
-  getUniformLocation: ReturnType<typeof vi.fn>;
-  linkProgram: ReturnType<typeof vi.fn>;
-  shaderSource: ReturnType<typeof vi.fn>;
-  scissor: ReturnType<typeof vi.fn>;
-  uniform1f: ReturnType<typeof vi.fn>;
-  uniform2f: ReturnType<typeof vi.fn>;
-  uniform3f: ReturnType<typeof vi.fn>;
-  uniform4f: ReturnType<typeof vi.fn>;
-  uniform4fv: ReturnType<typeof vi.fn>;
-  uniform1fv: ReturnType<typeof vi.fn>;
-  useProgram: ReturnType<typeof vi.fn>;
-  vertexAttribPointer: ReturnType<typeof vi.fn>;
-  viewport: ReturnType<typeof vi.fn>;
-};
+type Location = { name: string };
+const record: () => Mock<(...args: unknown[]) => void> = vi.fn;
 
 /** Create a WebGL stub that records renderer calls */
-export const createFakeGl = (): FakeGl => {
-  const gl = {
+export const createFakeGl = () => {
+  return {
     ARRAY_BUFFER: 0x8892,
     BLEND: 0x0be2,
     COLOR_BUFFER_BIT: 0x4000,
@@ -91,55 +26,55 @@ export const createFakeGl = (): FakeGl => {
     CLAMP_TO_EDGE: 0x812f,
     RGBA: 0x1908,
     UNSIGNED_BYTE: 0x1401,
-    activeTexture: vi.fn(),
-    bindTexture: vi.fn(),
+    activeTexture: record(),
+    bindTexture: record(),
     createTexture: vi.fn(() => ({})),
-    deleteTexture: vi.fn(),
-    texParameteri: vi.fn(),
-    texImage2D: vi.fn(),
-    uniform1i: vi.fn(),
+    deleteTexture: record(),
+    texParameteri: record(),
+    texImage2D: record(),
+    uniform1i: record(),
     SCISSOR_TEST: 0x0c11,
     STATIC_DRAW: 0x88e4,
     TRIANGLE_STRIP: 0x0005,
     VERTEX_SHADER: 0x8b31,
-    attachShader: vi.fn(),
-    bindBuffer: vi.fn(),
-    blendFunc: vi.fn(),
-    blendFuncSeparate: vi.fn(),
-    bufferData: vi.fn(),
-    clear: vi.fn(),
-    clearColor: vi.fn(),
-    compileShader: vi.fn(),
+    attachShader: record(),
+    bindBuffer: record(),
+    blendFunc: record(),
+    blendFuncSeparate: record(),
+    bufferData: record(),
+    clear: record(),
+    clearColor: record(),
+    compileShader: record(),
     createBuffer: vi.fn(() => ({})),
     createProgram: vi.fn(() => ({})),
     createShader: vi.fn(() => ({})),
-    deleteBuffer: vi.fn(),
-    deleteProgram: vi.fn(),
-    deleteShader: vi.fn(),
-    drawArrays: vi.fn(),
-    disable: vi.fn(),
-    enable: vi.fn(),
-    enableVertexAttribArray: vi.fn(),
+    deleteBuffer: record(),
+    deleteProgram: record(),
+    deleteShader: record(),
+    drawArrays: record(),
+    disable: record(),
+    enable: record(),
+    enableVertexAttribArray: record(),
     getAttribLocation: vi.fn(() => 0),
     getProgramParameter: vi.fn(() => true),
     getShaderParameter: vi.fn(() => true),
-    getUniformLocation: vi.fn((_, name: string) => ({ name })),
-    linkProgram: vi.fn(),
-    shaderSource: vi.fn(),
-    scissor: vi.fn(),
-    uniform1f: vi.fn(),
-    uniform2f: vi.fn(),
-    uniform3f: vi.fn(),
-    uniform4f: vi.fn(),
-    uniform4fv: vi.fn(),
-    uniform1fv: vi.fn(),
-    useProgram: vi.fn(),
-    vertexAttribPointer: vi.fn(),
-    viewport: vi.fn(),
-  } satisfies FakeGl;
-
-  return gl;
+    getUniformLocation: vi.fn((_: unknown, name: string) => ({ name })),
+    linkProgram: record(),
+    shaderSource: record(),
+    scissor: vi.fn<WebGLRenderingContext['scissor']>(),
+    uniform1f: vi.fn<(location: Location, value: number) => void>(),
+    uniform2f: vi.fn<(location: Location, x: number, y: number) => void>(),
+    uniform3f: vi.fn<(location: Location, x: number, y: number, z: number) => void>(),
+    uniform4f: vi.fn<(location: Location, x: number, y: number, z: number, w: number) => void>(),
+    uniform4fv: vi.fn<(location: Location, values: Float32Array) => void>(),
+    uniform1fv: record(),
+    useProgram: record(),
+    vertexAttribPointer: record(),
+    viewport: record(),
+  };
 };
+
+type FakeGl = ReturnType<typeof createFakeGl>;
 
 /** Override canvas context selection for a renderer test */
 export const installCanvasContext = (contexts: { webgl2?: FakeGl; webgl?: FakeGl } = {}): void => {

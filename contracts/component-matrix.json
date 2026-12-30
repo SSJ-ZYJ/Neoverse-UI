@@ -122,6 +122,7 @@
       "evidence": [
         ".agents/notes/archives/consumer-migration-2026-10-29.md",
         "tests/e2e/accessibility/action-focus.spec.ts",
+        "tests/e2e/materials/corner-geometry.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
         "tests/e2e/overlays/overlays.spec.ts"
       ]
@@ -295,6 +296,7 @@
       "runtime": "validated",
       "evidence": [
         "tests/e2e/components/forms.spec.ts",
+        "tests/e2e/materials/corner-geometry.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
         "packages/vue/src/tests/forms/forms.test.ts",
         "../Neoverse-Slides/apps/web/app/pages/slides/index.vue",
@@ -400,11 +402,13 @@
       "evidence": [
         "packages/vue/src/tests/overlays/portal-components.test.ts",
         "packages/react/src/tests/overlays/portal-components.test.tsx",
+        "packages/react/src/tests/display/navigation.test.tsx",
         "apps/playground/src/features/specimens/data-display.ts",
         "tests/e2e/components/surfaces.spec.ts",
         "tests/e2e/components/tabs.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
-        "tests/e2e/playground/playground-inspector.spec.ts"
+        "tests/e2e/playground/playground-inspector.spec.ts",
+        "tests/e2e/playground/playground-standards.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",
@@ -857,6 +861,7 @@
         "packages/react/src/tests/runtime/parity.test.tsx",
         "tests/e2e/components/navigation-drag.spec.ts",
         "tests/e2e/components/segmented-control.spec.ts",
+        "tests/e2e/materials/corner-geometry.spec.ts",
         "tests/e2e/motion/segmented-appearance.spec.ts",
         "tests/e2e/parity/parity.spec.ts",
         "tests/e2e/playground/playground-colors.spec.ts",
@@ -1291,6 +1296,7 @@
         "packages/vue/src/tests/display/scrollbar.test.ts",
         "tests/e2e/components/surfaces.spec.ts",
         "tests/e2e/components/scroll-area.spec.ts",
+        "tests/e2e/playground/playground-standards.spec.ts",
         "../XCA-Portal/app/layouts/default.vue",
         "../XCA-Portal/app/components/activity/ActivityPassButton.vue",
         "docs/architecture/framework-parity.md"

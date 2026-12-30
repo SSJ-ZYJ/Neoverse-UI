@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
-import { expect, sampleControlMotion, test, withPointerDrag } from '../../support/e2e';
+import { colorPixels, expect, sampleControlMotion, test, withPointerDrag } from '../../support/e2e';
+import { cornerSupport } from '../../support/material';
 import { expectDragAt, expectSelectionRebound } from '../../support/motion';
 
 test.describe('segmented control', () => {
@@ -418,7 +419,7 @@ test.describe('segmented control', () => {
           await active.hover();
           await page.mouse.down();
         }
-        await expect(thumb).toHaveAttribute('data-pressed', '');
+        await expect(thumb).toHaveCSS('scale', '0.95');
         await expect
           .poll(async () => {
             const [box, button] = await Promise.all([visibleBox(thumb), visibleBox(active)]);
@@ -427,8 +428,7 @@ test.describe('segmented control', () => {
             const offsetX = Math.abs(box.x + box.width / 2 - (button.x + button.width / 2));
             const offsetY = Math.abs(box.y + box.height / 2 - (button.y + button.height / 2));
             return (
-              ratioX < 1 &&
-              ratioX > 0.94 &&
+              Math.abs(ratioX - 0.95) < 0.01 &&
               Math.abs(ratioX - ratioY) < 0.02 &&
               offsetX < 1 &&
               offsetY < 1
@@ -441,6 +441,7 @@ test.describe('segmented control', () => {
         } else {
           await page.mouse.up();
         }
+        await expect(thumb).toHaveCSS('scale', 'none');
       };
 
       await verifyUniformPress(page.locator(selector));
@@ -513,7 +514,12 @@ test.describe('segmented control', () => {
       expect(pillMetrics.radius).toBeGreaterThanOrEqual(999);
       expect(pillMetrics.optionRadius).toBeGreaterThanOrEqual(999);
       expect(pillMetrics.sliderRadius).toBeGreaterThanOrEqual(999);
-      expect(pillMetrics.bg).toContain('/ 0.15');
+      const [well, selection] = await colorPixels(page, [
+        pillMetrics.bg,
+        pillMetrics.sliderBgColor,
+      ]);
+      expect(Number(well?.[3]) / 255).toBeCloseTo(0.1, 2);
+      expect(Number(selection?.[3]) / 255).toBeCloseTo(0.22, 2);
       expect(pillMetrics.backdrop).toContain('blur(12px)');
       expect(pillMetrics.sliderBackdrop).toContain('blur(12px)');
       expect(pillMetrics.sliderBackdrop).toContain('saturate(1.32)');
@@ -540,7 +546,8 @@ test.describe('segmented control', () => {
           sliderBoxShadow: sliderStyle?.boxShadow ?? '',
         };
       });
-      expect(roundedMetrics.radius).toBeCloseTo(12, 0);
+      const { continuous } = await cornerSupport(page);
+      expect(roundedMetrics.radius).toBeCloseTo(continuous ? 16 : 12, 0);
       expect(roundedMetrics.sliderRadius).toBeCloseTo(
         roundedMetrics.radius - roundedMetrics.boundary - roundedMetrics.padding,
         2,

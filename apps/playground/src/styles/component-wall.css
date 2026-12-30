@@ -1,0 +1,180 @@
+/* The samples are a single decorative strip, not another interactive catalogue. */
+.component-wall {
+  container-type: inline-size;
+  overflow: clip;
+}
+
+.component-wall__columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: clamp(var(--neoverse-space-3), 1.3cqi, var(--neoverse-space-6));
+  max-inline-size: 108rem;
+  block-size: 34rem;
+  margin-inline: auto;
+  padding: var(--neoverse-space-3) var(--neoverse-space-4) 0;
+  font-size: var(--neoverse-font-size-sm);
+}
+
+.component-wall__column,
+.component-wall__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.component-wall__column {
+  gap: var(--neoverse-space-4);
+}
+
+.component-wall__column:first-child {
+  margin-block-start: clamp(var(--neoverse-space-10), 6cqi, 6rem);
+}
+
+.component-wall__column:nth-child(2) {
+  margin-block-start: var(--neoverse-space-4);
+}
+
+.component-wall__column:nth-child(3) {
+  margin-block-start: clamp(var(--neoverse-space-8), 4cqi, var(--neoverse-space-16));
+}
+
+.component-wall__column:last-child {
+  display: none;
+}
+
+@container (width >= 82rem) {
+  .component-wall__columns {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .component-wall__column:last-child {
+    display: grid;
+    margin-block-start: 7rem;
+  }
+}
+
+.component-wall__card {
+  gap: var(--neoverse-space-3);
+  padding: clamp(var(--neoverse-space-4), 1.6cqi, var(--neoverse-space-6));
+  border-radius: var(--neoverse-radius-panel);
+}
+
+.component-wall__card strong {
+  font-weight: var(--neoverse-font-weight-semibold);
+}
+
+.component-wall__value {
+  font-size: clamp(1.5rem, 2.2cqi, 2rem);
+  letter-spacing: -0.03em;
+  line-height: var(--neoverse-line-height-tight);
+}
+
+.component-wall__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--neoverse-space-2);
+}
+
+.component-wall__row,
+.component-wall__member {
+  display: flex;
+  align-items: center;
+  gap: var(--neoverse-space-3);
+}
+
+.component-wall__row {
+  justify-content: space-between;
+}
+
+.component-wall__build {
+  padding: var(--neoverse-space-3);
+}
+
+.component-wall__bars {
+  display: flex;
+  align-items: end;
+  gap: var(--neoverse-space-1);
+  inline-size: 40%;
+  block-size: var(--neoverse-space-8);
+}
+
+.component-wall__bars span {
+  flex: 1;
+  border-start-start-radius: var(--neoverse-radius-sm);
+  border-start-end-radius: var(--neoverse-radius-sm);
+  background: var(--neoverse-color-text-muted);
+}
+
+.component-wall__member {
+  padding-block: var(--neoverse-space-2);
+  border-block-start: var(--neoverse-border-width-thin) solid var(--neoverse-color-border-subtle);
+}
+
+.component-wall__member .lab-icon {
+  margin-inline-start: auto;
+  color: var(--neoverse-color-text-muted);
+}
+
+@container (width < 64rem) {
+  .component-wall__columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .component-wall__column:nth-child(4) {
+    display: none;
+  }
+}
+
+@container (width < 48rem) {
+  .component-wall__columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .component-wall__column:nth-child(3) {
+    display: none;
+  }
+}
+
+@container (width < 32rem) {
+  .component-wall__columns {
+    padding-inline: var(--neoverse-space-2);
+    gap: var(--neoverse-space-2);
+    font-size: var(--neoverse-typography-caption-size);
+    block-size: 28rem;
+  }
+
+  .component-wall__column:nth-child(2) {
+    margin-block-start: 0;
+  }
+
+  .component-wall__build {
+    padding: var(--neoverse-space-2);
+  }
+
+  .component-wall__card {
+    padding: var(--neoverse-space-3);
+  }
+
+  .component-wall__row {
+    gap: var(--neoverse-space-1);
+    flex-wrap: wrap;
+  }
+
+  .component-wall__bars {
+    gap: calc(var(--neoverse-space-1) / 2);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .component-wall__columns {
+    animation: guide-arrive var(--neoverse-motion-duration-expressive)
+      var(--neoverse-motion-easing-standard) backwards;
+    animation-delay: calc(2 * var(--neoverse-motion-page-enter-delay));
+  }
+}
+
+@media (forced-colors: active) {
+  .component-wall {
+    display: none;
+  }
+}

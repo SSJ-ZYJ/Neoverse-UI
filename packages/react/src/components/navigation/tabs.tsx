@@ -1,6 +1,6 @@
 import { attachSelectionIndicator } from '@neoverse-ui/motion';
 import { focusElement } from '@neoverse-ui/overlay-runtime';
-import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { type ControlRadius, getSurfaceClass } from '@neoverse-ui/tokens';
 import {
   type HTMLAttributes,
   type KeyboardEvent,
@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { UiScrollbar } from '../surfaces/scrollbar.js';
 
 export interface UiTabOption {
   /** Supply a document-unique tab ID for an external panel's aria-labelledby */
@@ -27,13 +28,17 @@ export interface UiTabsProps
   options: readonly UiTabOption[];
   ariaLabel: string;
   variant?: UiTabsVariant;
+  radius?: ControlRadius;
   /** Fill the row while preserving each label's intrinsic width */
   stretch?: boolean;
   /** Reference a consumer-owned tabpanel instead of rendering an internal panel */
   panelId?: string;
-  value?: string;
+  /** Pass null to keep all tabs unselected until a panel is opened */
+  value?: string | null;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
+  /** Handle explicit activation of the already selected tab */
+  onReselect?: (value: string) => void;
   children?: ReactNode | ((value: string) => ReactNode);
 }
 
@@ -41,11 +46,13 @@ export function UiTabs({
   options,
   ariaLabel,
   variant = 'standard',
+  radius,
   stretch,
   panelId,
   value,
   defaultValue,
   onValueChange,
+  onReselect,
   children,
   className,
   ...rest
@@ -56,10 +63,9 @@ export function UiTabs({
   );
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [track, setTrack] = useState<HTMLDivElement | null>(null);
   const indicatorRef = useRef<HTMLSpanElement | null>(null);
   useEffect(() => {
-    const track = trackRef.current;
     const indicator = indicatorRef.current;
     if (!track || !indicator) return;
     return attachSelectionIndicator(track, indicator, '[role="tab"][aria-selected="true"]', {
@@ -67,12 +73,15 @@ export function UiTabs({
       focusOnRelease: focusElement,
       optionSelector: '[role="tab"]:not(:disabled)',
     });
-  }, []);
+  }, [track]);
   const enabled = options.flatMap((item, index) => (item.disabled ? [] : [index]));
   const requested = value ?? internal;
-  const selected = options.some((item) => !item.disabled && item.value === requested)
-    ? requested
-    : options.find((item) => !item.disabled)?.value;
+  const selected =
+    value === null
+      ? undefined
+      : options.some((item) => !item.disabled && item.value === requested)
+        ? requested
+        : options.find((item) => !item.disabled)?.value;
   const selectedIndex = options.findIndex((item) => item.value === selected);
   const content =
     panelId === undefined && selected !== undefined
@@ -84,7 +93,11 @@ export function UiTabs({
   const controls = panelId ?? (hasPanel ? `${id}-panel` : undefined);
   const tabId = (index: number) => options[index]?.id ?? `${id}-tab-${index}`;
   const tabStop =
-    focusedIndex !== null && enabled.includes(focusedIndex) ? focusedIndex : selectedIndex;
+    focusedIndex !== null && enabled.includes(focusedIndex)
+      ? focusedIndex
+      : selectedIndex < 0
+        ? enabled[0]
+        : selectedIndex;
 
   const select = (index: number, focus = false) => {
     const item = options[index];
@@ -92,10 +105,11 @@ export function UiTabs({
     setFocusedIndex(index);
     if (value === undefined) setInternal(item.value);
     if (item.value !== selected) onValueChange?.(item.value);
+    else if (!focus) onReselect?.(item.value);
     if (focus) {
       const target = tabRefs.current[index];
       focusElement(target, { modality: 'keyboard' });
-      const list = trackRef.current;
+      const list = track;
       if (target && list && list.scrollWidth > list.clientWidth) {
         const left = target.offsetLeft - list.scrollLeft;
         const right = left + target.offsetWidth - list.clientWidth;
@@ -124,10 +138,10 @@ export function UiTabs({
       className={['ui-tabs', stretch && 'ui-tabs--stretch', className].filter(Boolean).join(' ')}
       data-variant={variant}
     >
-      <div className="ui-tabs__rail">
+      <div className="ui-tabs__rail" data-ui-radius={radius}>
         <div
-          ref={trackRef}
-          className={`ui-tabs__list ${getSurfaceClass('auto', 'group')}`}
+          ref={setTrack}
+          className={`ui-tabs__list ${getSurfaceClass(variant === 'underline' ? 'none' : 'auto', 'group')}`}
           data-neoverse-surface-hover="static"
           role="tablist"
           aria-label={ariaLabel}
@@ -157,6 +171,7 @@ export function UiTabs({
               tabIndex={tabStop === index ? 0 : -1}
               disabled={item.disabled}
               onFocus={() => setFocusedIndex(index)}
+              onBlur={() => setFocusedIndex(null)}
               onClick={() => select(index)}
               onKeyDown={(event) => onKeyDown(event, index)}
             >
@@ -164,6 +179,7 @@ export function UiTabs({
             </button>
           ))}
         </div>
+        <UiScrollbar target={track} orientation="horizontal" />
       </div>
       {hasPanel && (
         <div

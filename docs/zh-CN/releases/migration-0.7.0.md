@@ -5,13 +5,13 @@ Status: adopted
 [English](../../releases/migration-0.7.0.md)
 
 <!-- Source: docs/releases/migration-0.7.0.md -->
-<!-- Source-SHA256: bbb68d35f0a0673ca57a31ea7d401bbd075a58d39fe4b7faacbd1dae288bd5ab -->
+<!-- Source-SHA256: b905de614b26e128660e96d9bd696f42ebab24ce56bb51929e91dd1d68c4edff -->
 
-**0.7.0 是候选版本，尚未发布到 npm。** 请按[各包版本表](../../releases/release-0.7.0.md#coordinated-versions)规划升级。新版本发布前，生产环境继续使用 [0.6.1 对应的已发布版本](../../releases/release-0.6.1.md)。从 0.5.x 升级时，先按 [0.6.0 迁移指南](migration-0.6.0.md)完成迁移。
+请按[各包已发布的版本](../../releases/release-0.7.0.md#coordinated-versions)升级。从 0.5.x 升级时，先按 [0.6.0 迁移指南](migration-0.6.0.md)完成迁移。
 
 ## 更新项目使用的依赖
 
-1. 正式发布后，一起升级适配器和消费项目直接导入的 `@neoverse-ui/*` 包，一次更新锁文件。`^0.6.1` 这样的版本范围不包含 `0.7.0`。只使用适配器的项目不必单独安装间接依赖。
+1. 一起升级适配器和消费项目直接导入的 `@neoverse-ui/*` 包，一次更新锁文件。`^0.6.1` 这样的版本范围不包含 `0.7.0`。只使用适配器的项目不必单独安装间接依赖。
 2. 只保留一个 CSS 入口：使用适配器的 `index.css`，或[自行编译 Tailwind CSS 4](../../../packages/tailwind/README.zh-CN.md#tailwind-css-4)，不要同时加载两套样式。自行编译时，使用配套的 Tokens 和 Tailwind 版本重新构建。项目若使用可选的 Glass Runtime，也要同步升级。
 3. 检查实际解析的依赖树，确认依赖覆盖配置没有强制使用旧版运行时或样式包。先运行消费项目的类型检查和生产构建，再检查页面效果。
 

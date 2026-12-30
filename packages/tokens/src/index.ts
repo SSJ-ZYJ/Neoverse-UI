@@ -106,7 +106,7 @@ export type {
   LineHeightToken,
 } from './foundation/font.js';
 export type { MotionDurationToken, MotionEasingToken, MotionToken } from './foundation/motion.js';
-export type { RadiusToken } from './foundation/radius.js';
+export type { ControlRadius, RadiusToken } from './foundation/radius.js';
 export type { ShadowToken } from './foundation/shadow.js';
 export type { SpaceToken } from './foundation/space.js';
 export { glassMaterial } from './materials/glass-material.js';

@@ -1,4 +1,4 @@
-import { getSurfaceClass } from '@neoverse-ui/tokens';
+import { type ControlRadius, getSurfaceClass } from '@neoverse-ui/tokens';
 import type { FieldsetHTMLAttributes, ReactNode } from 'react';
 import { mergeClassNames } from '../../internal.js';
 import type { FormControlValidation } from './form-control.js';
@@ -8,6 +8,7 @@ export interface UiInputGroupProps
   prefix?: ReactNode;
   suffix?: ReactNode;
   disabled?: boolean;
+  radius?: ControlRadius | undefined;
   validation?: FormControlValidation;
   ariaLabel?: string;
   children?: ReactNode;
@@ -17,6 +18,7 @@ export function UiInputGroup({
   prefix,
   suffix,
   disabled = false,
+  radius,
   validation = 'none',
   ariaLabel,
   className = '',
@@ -28,6 +30,7 @@ export function UiInputGroup({
       data-neoverse-size-motion=""
       {...rest}
       className={mergeClassNames('ui-input-group', getSurfaceClass('auto', 'field'), className)}
+      data-ui-radius={radius}
       aria-label={ariaLabel}
       data-disabled={disabled ? '' : undefined}
       data-validation={validation}

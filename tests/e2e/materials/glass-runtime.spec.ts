@@ -12,7 +12,7 @@ const getRenderer = () =>
   };
 
 test.describe('Aurora Glass runtime', () => {
-  test('the shared renderer mounts one fixed noninteractive canvas', async ({ page }) => {
+  test('one noninteractive WebGL canvas follows the document', async ({ page }) => {
     await page.goto(glassPage, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
     await expect(page.locator(canvasSelector)).toHaveCount(1);
@@ -20,15 +20,15 @@ test.describe('Aurora Glass runtime', () => {
       const style = getComputedStyle(canvas);
       return {
         position: style.position,
-        inset: style.inset,
+        origin: canvas.getBoundingClientRect().top,
         pointerEvents: style.pointerEvents,
         zIndex: style.zIndex,
         hidden: canvas.getAttribute('aria-hidden'),
       };
     });
     expect(properties).toEqual({
-      position: 'fixed',
-      inset: '0px',
+      position: 'absolute',
+      origin: 0,
       pointerEvents: 'none',
       zIndex: '2147483646',
       hidden: 'true',
@@ -392,7 +392,7 @@ test('WAAPI layout size motion keeps WebGL edges aligned with resizing and shift
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     const origGetUniformLocation = WebGL2RenderingContext.prototype.getUniformLocation;
-    const origClear = WebGL2RenderingContext.prototype.clear;
+    const origViewport = WebGL2RenderingContext.prototype.viewport;
     const origUniform4f = WebGL2RenderingContext.prototype.uniform4f;
     const names = new WeakMap<WebGLUniformLocation, string>();
     WebGL2RenderingContext.prototype.getUniformLocation = function (program, name) {
@@ -402,11 +402,11 @@ test('WAAPI layout size motion keeps WebGL edges aligned with resizing and shift
     };
     const scope = window as AlignmentWindow;
     let edges: AlignmentRect[] | undefined;
-    WebGL2RenderingContext.prototype.clear = function (...args) {
+    WebGL2RenderingContext.prototype.viewport = function (...args) {
       const trace = scope.__glassAlignment;
       edges = trace ? [] : undefined;
       if (trace && edges) trace.frames.push({ targets: trace.rects(), edges });
-      return origClear.apply(this, args);
+      return origViewport.apply(this, args);
     };
     WebGL2RenderingContext.prototype.uniform4f = function (location, a, b, c, d) {
       if (location && names.get(location) === 'u_rect' && edges) {

@@ -1,6 +1,6 @@
 @layer neoverse.tokens {
   :root {
-    --neoverse-table-radius: var(--neoverse-radius-md);
+    --neoverse-table-radius: var(--neoverse-radius-control);
     --neoverse-table-cell-padding-block: var(--neoverse-space-3);
     --neoverse-table-cell-padding-inline: var(--neoverse-space-4);
     --neoverse-table-caption-gap: var(--neoverse-space-2);

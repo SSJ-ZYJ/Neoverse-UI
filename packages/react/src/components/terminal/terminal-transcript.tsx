@@ -1,4 +1,5 @@
-import { type HTMLAttributes, useEffect, useRef } from 'react';
+import { bindElementScrollbars } from '@neoverse-ui/overlay-runtime';
+import { type HTMLAttributes, useEffect, useLayoutEffect, useRef } from 'react';
 
 export interface UiTerminalTranscriptProps extends HTMLAttributes<HTMLElement> {
   label?: string;
@@ -20,6 +21,9 @@ export function UiTerminalTranscript({
   const follow = useRef(followTail);
   const sync = useRef<() => void>(() => undefined);
   follow.current = followTail;
+  useLayoutEffect(() => {
+    if (scroller.current) return bindElementScrollbars(scroller.current);
+  }, []);
   useEffect(() => {
     const element = scroller.current;
     if (!element) return;
@@ -102,7 +106,7 @@ export function UiTerminalTranscript({
     <section
       {...rest}
       ref={scroller}
-      className={`ui-terminal-transcript scrollbar-immersive ${className}`}
+      className={`ui-terminal-transcript ${className}`}
       data-density={density}
       aria-label={label}
     >

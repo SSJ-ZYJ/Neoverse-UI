@@ -1,18 +1,30 @@
 @layer components {
   .ui-table-region {
+    --ui-table-radius: var(--neoverse-table-radius);
+    --ui-table-shape: var(--neoverse-corner-shape);
     position: relative;
     min-inline-size: 0;
     max-width: 100%;
     overflow-x: auto;
     /* Clip cell fills at the scrollport, but keep its ambient shadow outside. */
-    border-radius: var(--neoverse-table-radius);
+    border-radius: var(--ui-table-radius, var(--neoverse-table-radius));
+    corner-shape: var(--ui-table-shape, var(--neoverse-corner-shape));
     box-shadow: var(--neoverse-table-elevated-shadow);
+  }
+
+  .ui-table-region[data-ui-radius] {
+    --ui-table-radius: var(--ui-radius);
+    --ui-table-shape: var(--ui-radius-shape);
+  }
+
+  .ui-table-region:has(> .ui-table--stacked) {
+    container: ui-table / inline-size;
   }
 
   /* A caption sits above the plate, not inside its blur or shadow. Keep the
      top of the port square and leave room for the plate's own elevation. */
   .ui-table-region:has(> .ui-table > caption.ui-table__caption) {
-    border-radius: 0 0 var(--neoverse-table-radius) var(--neoverse-table-radius);
+    border-radius: 0 0 var(--ui-table-radius) var(--ui-table-radius);
     box-shadow: none;
     padding-block-start: calc(
       var(--neoverse-typography-caption-size) *
@@ -50,7 +62,8 @@
     border: 0;
     border-collapse: separate;
     border-spacing: 0;
-    border-radius: var(--neoverse-table-radius);
+    border-radius: var(--ui-table-radius, var(--neoverse-table-radius));
+    corner-shape: var(--ui-table-shape, var(--neoverse-corner-shape));
     color: var(--neoverse-table-foreground);
     background: transparent;
     box-shadow: var(--neoverse-table-rendered-shadow);
@@ -163,11 +176,13 @@
 
   :where(.ui-table, .neoverse-prose table) > :nth-child(1 of thead, tbody, tfoot) > tr:first-child {
     & > :first-child {
-      border-start-start-radius: var(--neoverse-table-radius);
+      border-start-start-radius: var(--ui-table-radius, var(--neoverse-table-radius));
+      corner-shape: var(--ui-table-shape, var(--neoverse-corner-shape));
     }
 
     & > :last-child {
-      border-start-end-radius: var(--neoverse-table-radius);
+      border-start-end-radius: var(--ui-table-radius, var(--neoverse-table-radius));
+      corner-shape: var(--ui-table-shape, var(--neoverse-corner-shape));
     }
   }
 
@@ -175,11 +190,13 @@
     > :nth-last-child(1 of thead, tbody, tfoot)
     > tr:last-child {
     & > :first-child {
-      border-end-start-radius: var(--neoverse-table-radius);
+      border-end-start-radius: var(--ui-table-radius, var(--neoverse-table-radius));
+      corner-shape: var(--ui-table-shape, var(--neoverse-corner-shape));
     }
 
     & > :last-child {
-      border-end-end-radius: var(--neoverse-table-radius);
+      border-end-end-radius: var(--ui-table-radius, var(--neoverse-table-radius));
+      corner-shape: var(--ui-table-shape, var(--neoverse-corner-shape));
     }
   }
 
@@ -213,10 +230,6 @@
     font-weight: var(--neoverse-font-weight-semibold);
     line-height: var(--neoverse-typography-caption-line-height);
     text-align: start;
-  }
-
-  .ui-table-region:has(> .ui-table--stacked) {
-    container: ui-table / inline-size;
   }
 
   @container ui-table (max-width: --theme(--breakpoint-md)) {

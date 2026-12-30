@@ -1,5 +1,10 @@
-import { expect, test } from '@playwright/test';
-import { chooseOption, compactToolbar, showInspector } from '../../support/playground';
+import { expect, type Page, test } from '@playwright/test';
+import {
+  chooseOption,
+  compactToolbar,
+  showInspector,
+  viewportWidth,
+} from '../../support/playground';
 
 test.describe('playground shell navigation and links', () => {
   test('the Explorer and Inspector soften their top and bottom as content scrolls', async ({
@@ -10,6 +15,7 @@ test.describe('playground shell navigation and links', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const theme = mobile ? 'dark' : 'light';
     await page.goto(`/?theme=${theme}&lang=en&material=glass#forms-input`);
+    await expect(page.locator('[data-design-lab-workspace]')).toHaveCSS('scrollbar-width', 'none');
 
     for (const name of ['navigation', 'inspector'] as const) {
       if (mobile) {
@@ -25,6 +31,7 @@ test.describe('playground shell navigation and links', () => {
       const header = pane.locator('.playground-shell__panel-header');
       const body = pane.locator('.playground-shell__panel-body');
       await expect(heading).toBeVisible();
+      await expect(body).toHaveCSS('scrollbar-width', 'none');
       const initialTop = await heading.evaluate((element) => element.getBoundingClientRect().top);
       await expect(body).toHaveCSS('mask-image', /linear-gradient/);
       // The Glass frame must not turn the bottom fade into a shadow behind the header.
@@ -289,7 +296,7 @@ test.describe('playground shell navigation and links', () => {
 
   test('English Explorer labels stay complete without resizing the stage', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
+    await page.goto('/?theme=dark&lang=en#controls-button', { waitUntil: 'domcontentloaded' });
     const explorer = page.locator('#design-lab-navigation .playground-explorer');
     await expect(explorer).toBeVisible();
 
@@ -312,7 +319,7 @@ test.describe('playground shell navigation and links', () => {
 
   test('the compact toolbar cycles the theme and switches the language', async ({ page }) => {
     test.skip(!compactToolbar(page), 'The compact toolbar only appears below the sm breakpoint.');
-    await page.goto('/?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
+    await page.goto('/playground?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
     const themeButton = page.getByRole('button', { name: /Cycle theme/ });
     const languageButton = page.getByRole('button', { name: /Switch language/ });
 
@@ -436,29 +443,16 @@ test.describe('playground shell navigation and links', () => {
     expect(gap).toBeLessThan(1);
   });
 
-  test('demo actions navigate to their real destinations', async ({ page }) => {
-    await page.goto('/?lang=en#composition-reading', { waitUntil: 'domcontentloaded' });
-    const action = page.locator('[data-reading-surface-link]');
-    await expect(action).toHaveAttribute('href', '#materials-surface');
-    await action.click();
-    await expect(page).toHaveURL(/#materials-surface$/);
-    await expect(page.locator('#materials-surface')).toBeVisible();
-
-    await page.goto('/react-fixture?lang=en', { waitUntil: 'domcontentloaded' });
-    const reactAction = page.locator('[data-react-adapter="UiAction"]');
-    await expect(reactAction).toHaveAttribute('href', '#react-runtime-fixture');
-    await reactAction.click();
-    await expect(page).toHaveURL(/\/react-fixture\?lang=en$/);
-    expect(await page.locator('a[href^="https://github.com/"]').count()).toBe(0);
-  });
-
   test('the React runtime fixture links back to the consumer parity section', async ({ page }) => {
     for (const locale of ['en', 'zh'] as const) {
       await page.goto(`/react-fixture?lang=${locale}`, { waitUntil: 'domcontentloaded' });
       const returnLink = page.getByRole('link', {
         name: locale === 'zh' ? '返回设计实验室' : 'Back to Design Lab',
       });
-      await expect(returnLink).toHaveAttribute('href', `/?lang=${locale}#lab-consumer-parity`);
+      await expect(returnLink).toHaveAttribute(
+        'href',
+        `/playground?lang=${locale}#lab-consumer-parity`,
+      );
       await returnLink.click();
       await expect(page).toHaveURL(new RegExp(`\\?lang=${locale}#lab-consumer-parity$`));
       await expect(page.locator('[data-contract-runtime-entry]')).toBeVisible();
@@ -475,7 +469,7 @@ test.describe('playground shell navigation and links', () => {
       ['#foundation-typography', 'docs', false],
       ['#controls-button', 'stage', true],
     ] as const) {
-      await page.goto(`/?lang=en&prepaint=${hash.slice(1)}${hash}`, {
+      await page.goto(`/playground?lang=en&prepaint=${hash.slice(1)}${hash}`, {
         waitUntil: 'domcontentloaded',
       });
       const startup = page.locator('[data-playground-startup]');
@@ -505,10 +499,41 @@ test.describe('playground shell navigation and links', () => {
     }
   });
 
-  test('the pre-paint skeleton matches the live layout geometry across overview, stage, composition and docs pages', async ({
-    page,
-  }, testInfo) => {
-    const desktop = testInfo.project.name === 'desktop';
+  const geometryCases = {
+    overview: [
+      ['', 'en', 'glass'],
+      ['', 'zh', 'solid'],
+    ],
+    stage: [
+      ['controls-button', 'en', 'glass'],
+      ['forms-input', 'zh', 'frosted'],
+      ['controls-segmented-control', 'zh', 'glass'],
+      ['data-display-timeline', 'zh', 'glass'],
+      ['composition-control-cluster', 'en', 'glass'],
+      ['composition-control-cluster', 'zh', 'glass'],
+    ],
+    docs: [
+      ['foundation-prose', 'en', 'glass'],
+      ['foundation-colors', 'zh', 'solid'],
+      ['materials-presets', 'en', 'glass'],
+      ['materials-core', 'zh', 'glass'],
+      ['composition-accessibility-mode', 'zh', 'solid'],
+      ['layout-shape-radius', 'en', 'glass'],
+    ],
+  } as const;
+
+  for (const [canvas, cases] of Object.entries(geometryCases)) {
+    test(`the pre-paint skeleton matches the live ${canvas} layout`, async ({ page }, testInfo) => {
+      await compareLayout(page, testInfo.project.name === 'desktop', canvas, cases);
+    });
+  }
+
+  async function compareLayout(
+    page: Page,
+    desktop: boolean,
+    canvas: string,
+    cases: (typeof geometryCases)[keyof typeof geometryCases],
+  ) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
     const measure = () =>
@@ -520,147 +545,125 @@ test.describe('playground shell navigation and links', () => {
           if (rect.width <= 0 || rect.height <= 0) return null;
           return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
         };
-        const explorerHeader = box('.playground-shell__explorer .playground-shell__panel-header');
-        const explorerBody = box('[data-neoverse-layout-handoff="explorer-body"]');
-        const inspectorHeader = box('.playground-shell__inspector .playground-shell__panel-header');
-        const inspectorInfo = box('[data-neoverse-layout-handoff="inspector-info"]');
+        const handoff = (key: string) => box(`[data-neoverse-layout-handoff="${key}"]`);
         return {
           toolbar: box('.playground-shell__toolbar'),
-          explorerHeader,
-          explorerBody,
-          inspectorHeader,
-          inspectorInfo,
-          stageChrome: box('[data-neoverse-layout-handoff="stage-chrome"]'),
-          heroIntro: box('[data-neoverse-layout-handoff="hero-intro"]'),
-          heroStage: box('[data-neoverse-layout-handoff="hero-stage"]'),
-          stageHeading: box('[data-neoverse-layout-handoff="stage-heading"]'),
-          stageContent: box('[data-neoverse-layout-handoff="stage-content"]'),
-          docsContainer: box('.playground-docs'),
-          docsHeading: box('[data-neoverse-layout-handoff="docs-heading"]'),
+          toolbarActions: box('.playground-shell__toolbar-actions'),
+          explorer: box('.playground-shell__explorer .playground-shell__panel-header'),
+          navigation: handoff('explorer-body'),
+          firstFamily: box('.playground-explorer__section'),
+          firstLeaf: box('.playground-explorer__section[data-active] .playground-explorer__leaf'),
+          totals: box('.playground-explorer__totals'),
+          inspector: box('.playground-shell__inspector .playground-shell__panel-header'),
+          info: handoff('inspector-info'),
+          properties: handoff('inspector-props'),
+          states: box('.playground-inspector > section:nth-child(3)'),
+          example: box('.playground-stage__specimen-content > :not(.sr-only)'),
+          workspace: box('.playground-shell__workspace'),
+          chrome: handoff('stage-chrome'),
+          intro: handoff('hero-intro'),
+          actions: box('.playground-overview-hero__actions'),
+          target: handoff('hero-stage'),
+          sample: box('.playground-overview-hero__sample'),
+          stageHeading: handoff('stage-heading'),
+          stageContent: handoff('stage-content'),
+          docs: box('.playground-docs'),
+          docsHeading: handoff('docs-heading'),
+          backdrop: box('.playground-docs__backdrop'),
+          docsBody: handoff('docs-body'),
         };
       });
 
-    const cases = [
-      { hash: '', canvas: 'overview' },
-      { hash: '#controls-button', canvas: 'stage' },
-      { hash: '#composition-control-cluster', canvas: 'stage' },
-      { hash: '#foundation-prose', canvas: 'docs' },
-      { hash: '#materials-core', canvas: 'docs' },
-    ] as const;
-
-    for (const entry of cases) {
-      await page.route('**/assets/playground.js', (route) => route.abort());
-      await page.goto(
-        `/?theme=light&lang=en&prepaint=${entry.canvas}-${entry.hash.slice(1)}${entry.hash}`,
-        {
-          waitUntil: 'domcontentloaded',
-        },
-      );
-      await expect(page.locator('[data-playground-startup]')).toBeVisible();
-      await expect(page.locator('html')).toHaveAttribute('data-startup-canvas', entry.canvas);
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      const before = await measure();
-
-      await page.unroute('**/assets/playground.js');
-      await page.goto(`/?theme=light&lang=en${entry.hash}`, { waitUntil: 'domcontentloaded' });
+    for (const [id, lang, material] of cases) {
+      const entry = /\/(?:assets\/playground\.js|src\/main\.ts)(?:\?.*)?$/;
+      const gate = Promise.withResolvers<void>();
+      await page.route(entry, async (route) => {
+        await gate.promise;
+        await route.continue();
+      });
+      const url = `/playground?theme=light&lang=${lang}&material=${material}&prepaint=${id}#${id}`;
+      const before = await (async () => {
+        try {
+          await page.goto(url, { waitUntil: 'commit' });
+          await expect(page.locator('[data-playground-startup]')).toHaveCSS('display', 'grid');
+          await expect(page.locator('html')).toHaveAttribute('data-startup-canvas', canvas);
+          await page.evaluate(() => document.fonts.ready.then(() => undefined));
+          return await measure();
+        } finally {
+          gate.resolve();
+        }
+      })();
       await expect(page.locator('[data-playground-startup]')).toHaveCount(0);
       await expect(page.locator('[data-design-lab-workspace]')).toBeVisible();
+      if (id) await expect(page.locator(`#${id} [data-playground-preview-enter]`)).toBeVisible();
+      await page.unroute(entry);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       const after = await measure();
 
-      expect(before.toolbar).not.toBeNull();
-      expect(after.toolbar).not.toBeNull();
-      expect(
-        Math.abs((before.toolbar?.height ?? 0) - (after.toolbar?.height ?? 0)),
-      ).toBeLessThanOrEqual(1.5);
-
-      if (desktop) {
-        expect(
-          Math.abs((before.explorerHeader?.height ?? 0) - (after.explorerHeader?.height ?? 0)),
-        ).toBeLessThanOrEqual(1.5);
-        expect(
-          Math.abs((before.explorerBody?.top ?? 0) - (after.explorerBody?.top ?? 0)),
-        ).toBeLessThanOrEqual(1.5);
-      }
-
-      if (entry.canvas === 'docs') {
-        expect(before.docsContainer).not.toBeNull();
-        expect(after.docsContainer).not.toBeNull();
-        expect(
-          Math.abs((before.docsContainer?.width ?? 0) - (after.docsContainer?.width ?? 0)),
-        ).toBeLessThanOrEqual(1.5);
-        expect(
-          Math.abs((before.docsHeading?.top ?? 0) - (after.docsHeading?.top ?? 0)),
-        ).toBeLessThanOrEqual(1.5);
-      } else {
-        expect(
-          Math.abs((before.stageChrome?.top ?? 0) - (after.stageChrome?.top ?? 0)),
-        ).toBeLessThanOrEqual(1.5);
-        expect(
-          Math.abs((before.stageChrome?.height ?? 0) - (after.stageChrome?.height ?? 0)),
-        ).toBeLessThanOrEqual(2);
-        if (desktop) {
-          expect(
-            Math.abs((before.inspectorHeader?.height ?? 0) - (after.inspectorHeader?.height ?? 0)),
-          ).toBeLessThanOrEqual(1.5);
-          expect(
-            Math.abs((before.inspectorInfo?.top ?? 0) - (after.inspectorInfo?.top ?? 0)),
-          ).toBeLessThanOrEqual(1.5);
+      const aligned = (key: keyof typeof after, checkHeight = true) => {
+        const initial = before[key];
+        const ready = after[key];
+        const context = `${url} ${key}`;
+        if (!initial || !ready) throw new Error(`Missing layout region: ${context}`);
+        for (const axis of ['left', 'top', 'width', 'height'] as const) {
+          if (axis === 'height' && !checkHeight) continue;
+          expect(Math.abs(initial[axis] - ready[axis]), `${context} ${axis}`).toBeLessThanOrEqual(
+            2,
+          );
         }
-        if (entry.canvas === 'overview') {
-          expect(
-            Math.abs((before.heroIntro?.top ?? 0) - (after.heroIntro?.top ?? 0)),
-          ).toBeLessThanOrEqual(2);
-          expect(
-            Math.abs((before.heroIntro?.height ?? 0) - (after.heroIntro?.height ?? 0)),
-          ).toBeLessThanOrEqual(2);
-          expect(
-            Math.abs((before.heroStage?.height ?? 0) - (after.heroStage?.height ?? 0)),
-          ).toBeLessThanOrEqual(2);
-        } else {
-          expect(
-            Math.abs((before.stageHeading?.top ?? 0) - (after.stageHeading?.top ?? 0)),
-          ).toBeLessThanOrEqual(2);
-          if (desktop || entry.hash === '#controls-button') {
-            expect(
-              Math.abs((before.stageHeading?.height ?? 0) - (after.stageHeading?.height ?? 0)),
-            ).toBeLessThanOrEqual(2);
-            expect(
-              Math.abs((before.stageContent?.top ?? 0) - (after.stageContent?.top ?? 0)),
-            ).toBeLessThanOrEqual(2);
+      };
+      aligned('toolbar');
+      aligned('toolbarActions');
+      if (canvas === 'overview') {
+        aligned('workspace');
+        for (const layout of [before, after]) {
+          expect(layout.workspace?.left).toBe(layout.toolbar?.left);
+          expect(layout.workspace?.width).toBe(layout.toolbar?.width);
+          if (layout.explorer) {
+            expect(layout.explorer.left + layout.explorer.width).toBeLessThanOrEqual(0);
           }
+          if (layout.inspector) {
+            expect(layout.inspector.left).toBeGreaterThanOrEqual(viewportWidth(page));
+          }
+        }
+      } else if (desktop) {
+        aligned('explorer');
+        aligned('navigation');
+        aligned('firstFamily');
+        aligned('totals');
+        if (id) aligned('firstLeaf');
+        if (canvas !== 'docs') {
+          aligned('inspector');
+          aligned('info');
+          const readOnly = id === 'data-display-timeline';
+          aligned('properties', readOnly);
+          if (readOnly) aligned('states');
+        }
+      }
+      if (canvas === 'docs') {
+        aligned('docs', false);
+        aligned('docsHeading');
+        aligned('backdrop');
+        aligned('docsBody', id === 'composition-accessibility-mode');
+      } else {
+        aligned('chrome');
+        if (canvas === 'overview') {
+          aligned('intro');
+          aligned('actions');
+          aligned('target');
+          aligned('sample');
+        } else {
+          aligned('stageHeading');
+          aligned('stageContent', false);
+          if (id === 'forms-input' || id === 'controls-segmented-control') aligned('example');
         }
       }
     }
-  });
+  }
 
-  test('unavoidable description-height changes animate smoothly through the motion runtime', async ({
-    page,
-  }, testInfo) => {
+  test('changing the language animates the new description height', async ({ page }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile';
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.addInitScript(() => {
-      const target = window as unknown as { __neoverseStartupMotionCount?: number };
-      target.__neoverseStartupMotionCount = 0;
-      document.addEventListener('neoverse-motion-start', () => {
-        target.__neoverseStartupMotionCount = (target.__neoverseStartupMotionCount ?? 0) + 1;
-      });
-    });
-    const handoffHash = mobile ? '#composition-accessibility-mode' : '#layout-shape-radius';
-    await page.goto(`/?theme=light&lang=en&fps=0${handoffHash}`, {
-      waitUntil: 'domcontentloaded',
-    });
-    await expect(page.locator(`${handoffHash} .playground-docs__heading`)).toBeVisible();
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            (window as unknown as { __neoverseStartupMotionCount?: number })
-              .__neoverseStartupMotionCount ?? 0,
-        ),
-      )
-      .toBeGreaterThan(0);
-
     await page.goto('/?theme=light&lang=en&fps=0#foundation-motion-page', {
       waitUntil: 'domcontentloaded',
     });

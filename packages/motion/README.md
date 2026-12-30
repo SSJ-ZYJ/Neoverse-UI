@@ -215,9 +215,9 @@ navigation markers:
   move focus or scroll ancestors. Pass `null` for the indicator to reveal rows
   without a moving plate.
 - `attachControlSurfaceIndicator(track, indicator, { selection, onReady })`
-  keeps a ControlSurface or Dock navigation marker and optional Dock selection
-  plate in one transform, dividing out CSS `zoom` and ancestor `scale` so
-  geometry stays in layout pixels.
+  moves the ControlSurface or Dock marker and its selection plate in one
+  transform. It divides out CSS `zoom` and ancestor `scale` to keep geometry
+  in layout pixels. Dock enables `selection` for drag and width tracking.
 - `attachSegmentedControlSlider(track, options)` moves the segmented thumb,
   previews the pressed option, and commits the nearest enabled choice on
   release.

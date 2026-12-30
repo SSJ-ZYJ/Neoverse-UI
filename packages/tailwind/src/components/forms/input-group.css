@@ -27,9 +27,15 @@
       inset: 0;
       z-index: -1;
       border-radius: inherit;
+      corner-shape: inherit;
       pointer-events: none;
       box-shadow: var(--neoverse-surface-inset-ambient-shadow);
     }
+  }
+
+  .ui-input-group:where([data-disabled]) {
+    cursor: not-allowed;
+    background: var(--neoverse-form-control-disabled-background);
   }
 
   .ui-input-group:has(
@@ -88,11 +94,6 @@
   .ui-input-group__addon--suffix {
     border-start-start-radius: 0;
     border-end-start-radius: 0;
-  }
-
-  .ui-input-group:where([data-disabled]) {
-    cursor: not-allowed;
-    background: var(--neoverse-form-control-disabled-background);
   }
 
   .ui-input-group[data-disabled] .ui-input-group__addon {

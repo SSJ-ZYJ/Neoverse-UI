@@ -1,6 +1,6 @@
 @layer neoverse.tokens {
   :root {
-    --neoverse-radius-none: 0;
+    --neoverse-radius-none: 0px;
     --neoverse-radius-xs: 0.35rem;
     --neoverse-radius-sm: 8px;
     --neoverse-radius-md: 12px;
@@ -8,6 +8,12 @@
     --neoverse-radius-xl: 24px;
     --neoverse-radius-2xl: 32px;
     --neoverse-radius-pill: 9999px;
+    /* Shape never changes the radius or participates in inset arithmetic.
+       A capsule uses the pill radius with circular, not superelliptic, ends. */
+    --neoverse-corner-round: round;
+    --neoverse-corner-capsule: var(--neoverse-corner-round);
+    --neoverse-corner-continuous: var(--neoverse-corner-round);
+    --neoverse-corner-shape: var(--neoverse-corner-continuous);
     /* Nested controls stay geometrically concentric. The inner radius is the
        owner's outer radius minus the visible boundary and the actual inset;
        the standard compact control has a 1px boundary and a 4px inset. */
@@ -58,5 +64,22 @@
     --neoverse-focus-ring-width: 2px;
     --neoverse-focus-ring-offset: 2px;
     --neoverse-focus-ring-offset-color: var(--neoverse-color-surface-canvas);
+  }
+
+  @supports (corner-shape: superellipse(1.58496)) {
+    :root {
+      /* CSS uses a base-two exponent. log2(3) spreads the turn across
+         more pixels than a squircle while meeting the straight edge smoothly. */
+      --neoverse-corner-continuous: superellipse(1.58496);
+    }
+
+    /* A cubic corner cuts less off the diagonal than a circular arc.
+       Advance semantic defaults one step, never explicit lengths or capsules. */
+    :root:where(:not([data-neoverse-glass-renderer='native'])) {
+      --neoverse-radius-control-compact: var(--neoverse-radius-md);
+      --neoverse-radius-control: var(--neoverse-radius-lg);
+      --neoverse-radius-card: var(--neoverse-radius-xl);
+      --neoverse-radius-panel: var(--neoverse-radius-2xl);
+    }
   }
 }

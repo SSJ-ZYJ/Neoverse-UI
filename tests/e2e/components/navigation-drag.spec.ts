@@ -16,6 +16,73 @@ async function expectSelectionOn(plate: Locator, item: Locator, axis: Axis): Pro
     .toBeLessThanOrEqual(1.5);
 }
 
+test('only selections without a bottom or leading marker shrink on press', async ({
+  page,
+  hasTouch,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await withPointerDrag(page, hasTouch, async (pointer) => {
+    const check = async (host: string, button: string, plate: string, shrinks: boolean) => {
+      const control = page.locator(host);
+      const active = control.locator(button);
+      const selection = control.locator(plate);
+      await active.scrollIntoViewIfNeeded();
+      await expect(selection).toBeVisible();
+      const origin = await center(selection);
+      await pointer.start(await center(active));
+      await expect(
+        control.locator(`${button}:is(:active, [data-neoverse-selection-pressed])`),
+      ).toBeVisible();
+      await expect(selection).toHaveCSS('scale', shrinks ? '0.95' : 'none');
+      const held = await center(selection);
+      expect(Math.abs(held.x - origin.x), host).toBeLessThan(1);
+      expect(Math.abs(held.y - origin.y), host).toBeLessThan(1);
+      await pointer.end();
+      await expect(selection).toHaveCSS('scale', 'none');
+    };
+
+    await page.goto('/react-fixture?lang=en&material=solid');
+    await page.evaluate(() => document.fonts.ready);
+    for (const variant of ['standard', 'pill', 'card', 'underline']) {
+      await check(
+        `[data-tabs-sample="${variant}"]`,
+        '.ui-tabs__tab--active',
+        '.ui-tabs__indicator',
+        variant !== 'underline',
+      );
+    }
+    await check(
+      '[data-react-adapter="UiPagination"]',
+      '.ui-pagination__button--current',
+      '.ui-pagination__indicator',
+      true,
+    );
+    const language = '.ui-code-block__language-tab[aria-selected="true"]';
+    const marker = '.ui-code-block__tab-indicator';
+    await check('[data-react-adapter="UiCodeBlock"]', language, marker, true);
+    for (const component of ['UiSidebar', 'UiTableOfContents']) {
+      await check(
+        `[data-react-adapter="${component}"]`,
+        '.ui-navigation-item--active',
+        '.ui-navigation-selection',
+        false,
+      );
+    }
+    await page.goto('/frame?theme=light&lang=en&material=glass#content-code-block');
+    await check('[data-specimen-code-block]', language, marker, false);
+    await page.goto('/frame?theme=light&lang=en&material=glass#dock');
+    await page.evaluate(() => document.fonts.ready);
+    for (const layout of ['standard', 'compact', 'stacked']) {
+      await check(
+        `[data-dock-specimen="${layout}"]`,
+        '.ui-navigation-item--active',
+        '.ui-dock__selection',
+        layout === 'stacked',
+      );
+    }
+  });
+});
+
 async function expectNavigationDrag(
   page: Page,
   hasTouch: boolean,
@@ -54,6 +121,25 @@ async function expectNavigationDrag(
     await drag.start(start);
     await expect(plate).not.toHaveCSS('background-image', rest);
     await expectDragAt(plate, () => drag.move(held, 5), held[axis], axis);
+    if (axis === 'y') {
+      await expect(current.locator('.ui-navigation-item__indicator')).toHaveCSS(
+        'visibility',
+        'hidden',
+      );
+      const rail = await plate.evaluate((node) => {
+        const style = getComputedStyle(node, '::after');
+        return {
+          content: style.content,
+          height: Number.parseFloat(style.height),
+          width: Number.parseFloat(style.width),
+          offset: Number.parseFloat(style.left),
+        };
+      });
+      expect(rail.content).toBe('""');
+      expect(rail.width).toBeGreaterThan(0);
+      expect(rail.height).toBeGreaterThan(rail.width);
+      expect(rail.offset).toBe(0);
+    }
     await expect(plate).not.toHaveCSS('background-image', rest);
     await expect(destination).not.toHaveAttribute('aria-current');
     expect(page.url()).toBe(url);
@@ -206,6 +292,32 @@ test('a mouse drag responds to small movements and reverses at the Dock edge @de
   await expectSelectionOn(plate, first, 'x');
 });
 
+test('navigation markers stay distinct from the canvas when forced colors hide the plate', async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/react-fixture?theme=light&material=solid&lang=en');
+  const highlight = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.cssText = 'forced-color-adjust: none; background: Highlight';
+    document.body.append(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
+  for (const host of [
+    '[data-parity-navigation]',
+    '[data-parity-dock]',
+    '[data-react-adapter="UiSidebar"]',
+  ]) {
+    const surface = page.locator(host);
+    await expect(surface.locator('.ui-navigation-selection')).toBeHidden();
+    const line = surface.locator('.ui-navigation-item--active .ui-navigation-item__indicator');
+    await expect(line).toBeVisible();
+    await expect(line).toHaveCSS('background-color', highlight);
+  }
+});
+
 test('stacked Dock keeps keyboard navigation and a distinct current link when forced colors hide the plate', async ({
   page,
 }) => {
@@ -275,8 +387,12 @@ for (const [adapter, path, selector] of [
             const bounds = node.getBoundingClientRect();
             const row = node.querySelector('a[aria-current]')?.getBoundingClientRect();
             const marker = node.querySelector('.ui-navigation-selection')?.getBoundingClientRect();
-            if (!row || !marker) return Infinity;
+            const rail = node.parentElement
+              ?.querySelector('.ui-scrollbar[data-orientation="vertical"]')
+              ?.getBoundingClientRect();
+            if (!row || !marker || !rail) return Infinity;
             return Math.max(
+              Math.max(row.right, marker.right) - rail.left,
               bounds.top - Math.min(row.top, marker.top),
               Math.max(row.bottom, marker.bottom) - bounds.bottom,
             );

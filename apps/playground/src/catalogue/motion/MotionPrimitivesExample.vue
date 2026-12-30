@@ -316,7 +316,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div
-            class="motion-token-card__track ui-surface-well"
+            class="motion-token-card__track ui-surface-well rounded-pill"
             :data-kind="group.kind.toLowerCase()"
             aria-hidden="true"
           >
@@ -443,7 +443,6 @@ onBeforeUnmount(() => {
   align-items: center;
   block-size: 2.25rem;
   padding-inline: var(--neoverse-space-2);
-  border-radius: var(--neoverse-radius-pill);
 }
 
 .motion-token-card__lane {

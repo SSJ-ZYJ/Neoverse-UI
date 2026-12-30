@@ -1,17 +1,11 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { Window } from 'happy-dom';
 import { attachEdgeSpringScroll, type EdgeSpringScrollOptions } from './index.js';
+import { closeMotionDom, motionDom, pendingFrames } from './motion.test-support.js';
 
-const windows: Window[] = [];
-
-afterEach(() => {
-  for (const browser of windows.splice(0)) browser.close();
-});
+afterEach(closeMotionDom);
 
 function setup(options: EdgeSpringScrollOptions = {}) {
-  const browser = new Window();
-  windows.push(browser);
-  const view = browser as unknown as typeof window;
+  const { win: view, media } = motionDom();
   const scroller = view.document.createElement('div');
   const extent = view.document.createElement('div');
   const content = view.document.createElement('button');
@@ -31,13 +25,7 @@ function setup(options: EdgeSpringScrollOptions = {}) {
   scroller.releasePointerCapture = () => {
     captured = undefined;
   };
-  let frameId = 0;
-  const frames = new Map<number, FrameRequestCallback>();
-  view.requestAnimationFrame = (callback) => {
-    frames.set(++frameId, callback);
-    return frameId;
-  };
-  view.cancelAnimationFrame = (id) => frames.delete(id);
+  const frames = pendingFrames(view);
   const advance = (time: number) => {
     const pending = [...frames.values()];
     frames.clear();
@@ -55,12 +43,8 @@ function setup(options: EdgeSpringScrollOptions = {}) {
     Object.defineProperty(event, 'timeStamp', { value: time });
     return content.dispatchEvent(event);
   };
-  const media = new view.EventTarget();
-  let reduced = false;
-  Object.defineProperty(media, 'matches', { get: () => reduced });
-  Object.defineProperty(view, 'matchMedia', { value: () => media });
   const reduce = () => {
-    reduced = true;
+    media.matches = true;
     media.dispatchEvent(new view.Event('change'));
   };
   scroller.style.touchAction = 'manipulation';

@@ -2,6 +2,7 @@
 import { UiButton, UiStack } from '@neoverse-ui/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { Locale } from '../../content/locale';
+import { vRails } from '../../runtime/scrollbars';
 import { attachPresetLayoutMotion } from './preset-layout-motion';
 import { type LayoutPreset, sampleSchema } from './schema/fixture';
 import { parseLayoutSchema } from './schema/parse';
@@ -60,7 +61,7 @@ const SchemaPreview = () => renderSchemaVue(layout.value.root, actions);
     </div>
     <details class="min-w-0 text-body-sm text-secondary">
       <summary class="cursor-pointer">{{ locale === 'zh' ? '查看 JSON' : 'View JSON' }}</summary>
-      <pre class="max-w-full overflow-auto"><code>{{ source }}</code></pre>
+      <pre v-rails:both class="max-w-full overflow-auto"><code>{{ source }}</code></pre>
     </details>
   </UiStack>
 </template>

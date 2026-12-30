@@ -1,6 +1,10 @@
 import { attachSegmentedControlSlider } from '@neoverse-ui/motion';
 import { focusElement } from '@neoverse-ui/overlay-runtime';
-import { type ControlSurfacePreset, getSurfaceClass } from '@neoverse-ui/tokens';
+import {
+  type ControlRadius,
+  type ControlSurfacePreset,
+  getSurfaceClass,
+} from '@neoverse-ui/tokens';
 import {
   type CSSProperties,
   type HTMLAttributes,
@@ -30,6 +34,7 @@ export interface UiSegmentedControlProps
   defaultValue?: string;
   size?: SegmentedControlSize;
   shape?: SegmentedControlShape;
+  radius?: ControlRadius;
   variant?: SegmentedControlVariant;
   /** Fill the available width with equal-width options */
   stretch?: boolean;
@@ -46,7 +51,8 @@ export function UiSegmentedControl({
   value,
   defaultValue,
   size: _size = 'sm',
-  shape = 'pill',
+  shape: requestedShape = 'pill',
+  radius,
   variant = 'text',
   stretch = false,
   disabled = false,
@@ -58,6 +64,7 @@ export function UiSegmentedControl({
   style,
   ...rest
 }: UiSegmentedControlProps) {
+  const shape = radius === undefined ? requestedShape : radius === 'pill' ? 'pill' : 'rounded';
   const [internal, setInternal] = useState(
     () =>
       options.find((option) => !option.disabled && option.value === defaultValue)?.value ??
@@ -112,6 +119,7 @@ export function UiSegmentedControl({
         setFocused(null);
       }}
       data-shape={shape}
+      data-ui-radius={radius}
       data-variant={variant}
       data-surface={surface}
       data-neoverse-surface-hover="static"

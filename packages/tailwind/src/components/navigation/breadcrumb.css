@@ -1,16 +1,20 @@
 @layer components {
   .ui-breadcrumb {
     min-width: 0;
-    max-width: calc(100% + 2 * var(--neoverse-breadcrumb-link-plate-inset-inline));
+    max-inline-size: calc(100% + var(--neoverse-breadcrumb-link-plate-inset-inline));
     /* The padded link box is the hover surface, and hit testing stops at this
        container's box even though `overflow-clip-margin` lets the plate paint
        past it. The container therefore carries the same insets on both axes,
        pulled back by negative margins so the trail keeps its footprint, and
        the link's whole padded box stays clickable. The clip margin then only
-       has to cover the focus ring. */
+       has to cover the focus ring. Capping inline size at one inset keeps the
+       border box inside the parent's inline-end edge so an overflow:auto
+       ancestor never gains a horizontal scrollbar (and its height cascade). */
     padding-block: var(--neoverse-breadcrumb-link-plate-inset);
     padding-inline: var(--neoverse-breadcrumb-link-plate-inset-inline);
-    margin-block: calc(var(--neoverse-breadcrumb-link-plate-inset) * -1);
+    /* Block margins stay zero so the border box ends at the flow edge instead of
+       adding a 2px bottom spill to an overflow:auto host. */
+    margin-block: 0;
     margin-inline: calc(var(--neoverse-breadcrumb-link-plate-inset-inline) * -1);
     overflow: clip;
     overflow-clip-margin: var(--neoverse-breadcrumb-clip-margin);

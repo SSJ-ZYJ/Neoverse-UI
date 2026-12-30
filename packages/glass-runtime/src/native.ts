@@ -3,6 +3,7 @@ import {
   glassSelector,
   materialModeAttribute,
 } from './rendering/style-resolution.js';
+import { getRadii } from './surface-geometry.js';
 import type { GlassRenderer, GlassSuspendOptions } from './types.js';
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -207,18 +208,9 @@ export class NativeGlassRenderer implements GlassRenderer {
         if (entry) this.remove(element, entry);
         continue;
       }
-      const radius = (value: string) =>
-        Math.min(
-          number(value) * (value.includes('%') ? Math.min(width, height) / 100 : 1),
-          width / 2,
-          height / 2,
-        );
-      const radii = [
-        style.borderTopRightRadius,
-        style.borderBottomRightRadius,
-        style.borderBottomLeftRadius,
-        style.borderTopLeftRadius,
-      ].map(radius);
+      // The native renderer marker selects Round across all material scopes.
+      // The displacement map is in layout pixels, before zoom and transforms.
+      const radii = getRadii(style, 1, 1, width, height);
       const bevel = Math.min(
         Math.max(
           4,

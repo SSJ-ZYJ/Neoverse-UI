@@ -1,4 +1,5 @@
 // biome-ignore-all lint/a11y/noNoninteractiveTabindex: Scroll viewports must be keyboard focusable and labeled.
+import type { ControlRadius } from '@neoverse-ui/tokens';
 import {
   type CSSProperties,
   type ReactNode,
@@ -10,11 +11,13 @@ import {
   useState,
 } from 'react';
 import { mergeClassNames } from '../../internal.js';
+import { UiScrollbar } from './scrollbar.js';
 import { UiSurface } from './surface.js';
 
 export type ScrollAreaOrientation = 'vertical' | 'horizontal' | 'both';
 
 export interface UiScrollAreaProps {
+  radius?: ControlRadius;
   orientation?: ScrollAreaOrientation;
   maxHeight?: string;
   /** Override the visible header or generic fallback as the scroll region's accessible name. */
@@ -27,6 +30,7 @@ export interface UiScrollAreaProps {
 }
 
 export function UiScrollArea({
+  radius,
   orientation = 'vertical',
   maxHeight,
   ariaLabel,
@@ -38,7 +42,7 @@ export function UiScrollArea({
 }: UiScrollAreaProps) {
   const headerId = useId();
   const label = ariaLabel?.trim();
-  const viewportRef = useRef<HTMLElement | null>(null);
+  const [viewport, setViewport] = useState<HTMLElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [atBlockStart, setAtBlockStart] = useState(true);
   const [atBlockEnd, setAtBlockEnd] = useState(true);
@@ -46,7 +50,6 @@ export function UiScrollArea({
   const [atInlineEnd, setAtInlineEnd] = useState(true);
 
   const update = useCallback(() => {
-    const viewport = viewportRef.current;
     if (viewport === null) return;
     setAtBlockStart(orientation === 'horizontal' || viewport.scrollTop <= 1);
     setAtBlockEnd(
@@ -63,33 +66,22 @@ export function UiScrollArea({
       setAtInlineStart(offset <= 1);
       setAtInlineEnd(viewport.scrollWidth - viewport.clientWidth - offset <= 1);
     }
-  }, [orientation]);
+  }, [orientation, viewport]);
 
   useEffect(() => {
-    const viewport = viewportRef.current;
     const content = contentRef.current;
     if (viewport === null || content === null) return;
-    const updateLayout = () => {
-      viewport.style.setProperty(
-        '--ui-scroll-edge-vertical-rail',
-        `${viewport.offsetWidth - viewport.clientWidth}px`,
-      );
-      viewport.style.setProperty(
-        '--ui-scroll-edge-horizontal-rail',
-        `${viewport.offsetHeight - viewport.clientHeight}px`,
-      );
-      update();
-    };
-    updateLayout();
+    update();
     if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(updateLayout);
+    const observer = new ResizeObserver(update);
     observer.observe(viewport);
     observer.observe(content);
     return () => observer.disconnect();
-  }, [update]);
+  }, [update, viewport]);
 
   return (
     <UiSurface
+      radius={radius}
       className={mergeClassNames('ui-scroll-area', className)}
       surface="auto"
       style={maxHeight ? { maxBlockSize: maxHeight, ...style } : style}
@@ -104,37 +96,40 @@ export function UiScrollArea({
           {header}
         </div>
       ) : null}
-      <section
-        ref={viewportRef}
-        className="ui-scroll-area__viewport scrollbar-immersive"
-        tabIndex={0}
-        aria-label={label || 'Scroll area'}
-        aria-labelledby={!label && header ? headerId : undefined}
-        onScroll={(event) => {
-          update();
-          onScroll?.(event);
-        }}
-      >
-        <div ref={contentRef} className="ui-scroll-area__body">
-          <div className="ui-scroll-area__content">{children}</div>
-          <span
-            className="ui-scroll-area__shadow ui-scroll-area__shadow--block-start"
-            aria-hidden="true"
-          />
-          <span
-            className="ui-scroll-area__shadow ui-scroll-area__shadow--block-end"
-            aria-hidden="true"
-          />
-          <span
-            className="ui-scroll-area__shadow ui-scroll-area__shadow--inline-start"
-            aria-hidden="true"
-          />
-          <span
-            className="ui-scroll-area__shadow ui-scroll-area__shadow--inline-end"
-            aria-hidden="true"
-          />
-        </div>
-      </section>
+      <div className="ui-scroll-area__port">
+        <section
+          ref={setViewport}
+          className="ui-scroll-area__viewport"
+          tabIndex={0}
+          aria-label={label || 'Scroll area'}
+          aria-labelledby={!label && header ? headerId : undefined}
+          onScroll={(event) => {
+            update();
+            onScroll?.(event);
+          }}
+        >
+          <div ref={contentRef} className="ui-scroll-area__body">
+            <div className="ui-scroll-area__content">{children}</div>
+            <span
+              className="ui-scroll-area__shadow ui-scroll-area__shadow--block-start"
+              aria-hidden="true"
+            />
+            <span
+              className="ui-scroll-area__shadow ui-scroll-area__shadow--block-end"
+              aria-hidden="true"
+            />
+            <span
+              className="ui-scroll-area__shadow ui-scroll-area__shadow--inline-start"
+              aria-hidden="true"
+            />
+            <span
+              className="ui-scroll-area__shadow ui-scroll-area__shadow--inline-end"
+              aria-hidden="true"
+            />
+          </div>
+        </section>
+        <UiScrollbar target={viewport} orientation={orientation} />
+      </div>
     </UiSurface>
   );
 }

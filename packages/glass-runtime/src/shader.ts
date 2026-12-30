@@ -1,3 +1,5 @@
+import { maxContourMasks } from './surface-geometry.js';
+
 export const glassVertexShader = `
   attribute vec2 a_position;
 
@@ -45,19 +47,40 @@ export const glassFragmentShader = `
   uniform vec3 u_primary;
   uniform vec3 u_secondary;
   uniform vec3 u_tertiary;
-  uniform vec4 u_occluders[6];
-  uniform vec4 u_occluder_basis[6];
-  uniform float u_occluder_radii[6];
+  uniform vec4 u_occluders[${maxContourMasks}];
+  uniform vec4 u_occluder_basis[${maxContourMasks}];
+  uniform vec4 u_occluder_radii[${maxContourMasks}];
   uniform float u_occluder_count;
+  uniform float u_mask_count;
 
   varying vec2 v_local;
   varying vec2 v_viewport;
 
+  float cornerRadius(vec2 point, vec4 radii) {
+    vec2 pair = point.x > 0.0 ? radii.xy : radii.wz;
+    return point.y > 0.0 ? pair.y : pair.x;
+  }
+
+  // CSS superellipse(log2(3)): |x|^3 + |y|^3 = 1. Project the
+  // radial residual onto the analytic unit normal for a first-order distance
+  // near the rim. Scale before taking powers to stay in mediump range.
+  vec3 continuousEdge(vec2 point, vec2 half_size, float radius) {
+    vec2 q = abs(point) - half_size + radius;
+    if (min(q.x, q.y) <= 0.0) {
+      vec2 axis = q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+      return vec3(sign(point) * axis, max(q.x, q.y) - radius);
+    }
+    float scale = max(q.x, q.y);
+    vec2 p = q / scale;
+    vec2 squared = p * p;
+    float norm = pow(dot(squared, p), 1.0 / 3.0);
+    vec2 normal = normalize(squared);
+    return vec3(sign(point) * normal, (scale - radius / norm) * dot(p, normal));
+  }
+
   float roundedBoxSdf(vec2 point, vec2 half_size, vec4 radii) {
-    vec2 signedPoint = point;
-    vec2 cornerPair = signedPoint.x > 0.0 ? radii.xy : radii.wz;
-    float radius = signedPoint.y > 0.0 ? cornerPair.y : cornerPair.x;
-    vec2 q = abs(signedPoint) - half_size + radius;
+    float radius = cornerRadius(point, radii);
+    vec2 q = abs(point) - half_size + radius;
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - radius;
   }
 
@@ -90,16 +113,28 @@ export const glassFragmentShader = `
     vec2 pixelSize = vec2(1.0 / max(u_pixel_ratio, 1.0));
     float antiAlias = max(max(pixelSize.x, pixelSize.y) * 0.75, 0.35);
     vec2 sampleStep = max(pixelSize, vec2(0.35));
-    float distance = edgeDistance(point, halfSize, u_radii);
-    // These samples are transparent for every light and dark edge profile.
-    // Skip normal probes, corner lighting and occlusion for the panel interior.
+    // Only GPU uniforms use the sign bit for Continuous. Lighting and
+    // the pointer/circle/capsule path always consume unsigned lengths.
+    vec4 radii = abs(u_radii);
+    float signedRadius = cornerRadius(point, u_radii);
+    float distance;
+    vec2 gradient;
+    if (signedRadius < 0.0) {
+      vec3 edge = continuousEdge(point, halfSize, -signedRadius);
+      distance = edge.z;
+      gradient = edge.xy;
+    } else {
+      distance = edgeDistance(point, halfSize, radii);
+    }
     float edgeFalloff = clamp(u_softness * 0.05, 0.2, 0.42);
     if (distance >= antiAlias || -distance >= u_edge_width + edgeFalloff + 0.61) discard;
-    float distanceX = edgeDistance(point + vec2(sampleStep.x, 0.0), halfSize, u_radii)
-      - edgeDistance(point - vec2(sampleStep.x, 0.0), halfSize, u_radii);
-    float distanceY = edgeDistance(point + vec2(0.0, sampleStep.y), halfSize, u_radii)
-      - edgeDistance(point - vec2(0.0, sampleStep.y), halfSize, u_radii);
-    vec2 gradient = vec2(distanceX, distanceY) * (0.5 / sampleStep.x);
+    if (signedRadius >= 0.0) {
+      float distanceX = edgeDistance(point + vec2(sampleStep.x, 0.0), halfSize, radii)
+        - edgeDistance(point - vec2(sampleStep.x, 0.0), halfSize, radii);
+      float distanceY = edgeDistance(point + vec2(0.0, sampleStep.y), halfSize, radii)
+        - edgeDistance(point - vec2(0.0, sampleStep.y), halfSize, radii);
+      gradient = vec2(distanceX, distanceY) * (0.5 / sampleStep.x);
+    }
 
     float edgeLightLuminance = dot(u_edge_light, vec3(0.2126, 0.7152, 0.0722));
     float lightSurface = u_light_surface >= 0.0
@@ -124,7 +159,20 @@ export const glassFragmentShader = `
     vec2 weighted = gradient * mix(eased, vec2(1.0), roundButton);
     vec2 normal = weighted * inversesqrt(max(dot(weighted, weighted), 0.0001));
 
-    float inside = 1.0 - smoothstep(-antiAlias, antiAlias, distance);
+    // Project one device pixel onto the curve normal. Coverage belongs
+    // after the nonlinear light transfer: otherwise a sliver of the rim can
+    // saturate as brightly as a fully covered pixel.
+    float silhouette = 1.0;
+    float inside = 1.0;
+    if (signedRadius < 0.0) {
+      float halfSpan = 0.5 * pixelSize.x * max(1.0, slope.x + slope.y);
+      // Keep the highlight just inside the CSS fill. An eighth of a device
+      // pixel leaves the full transition width on shallow, low-density arcs.
+      float rimDistance = distance + 0.125 * pixelSize.x;
+      silhouette = 1.0 - smoothstep(-halfSpan, halfSpan, rimDistance);
+    } else {
+      inside = 1.0 - smoothstep(-antiAlias, antiAlias, distance);
+    }
 
     vec2 keyDirection = normalize(vec2(0.63, 0.78));
     float lighting = dot(normal, keyDirection);
@@ -139,8 +187,9 @@ export const glassFragmentShader = `
     float diagonalArc = 2.0 * max(diagonal, 0.0);
 
     // Let shallow rails share the panel transfer without changing compact controls.
+    float elongated = smoothstep(3.0, 5.0, aspect);
     float darkPanelResponse = darkSurface ? max(darkSurfaceScale,
-      smoothstep(40.0, 54.0, shortSide) * smoothstep(3.0, 5.0, aspect)) : 0.0;
+      smoothstep(40.0, 54.0, shortSide) * elongated) : 0.0;
 
     // Edge width controls light gain while the perimeter stays narrow.
     float thicknessScale = clamp(0.82 + (u_edge_width * 0.55), 0.9, 1.65);
@@ -195,7 +244,7 @@ export const glassFragmentShader = `
     if (darkSurface) {
       // On a pill the radius alone can exceed the panel's entire reach.
       // Carry a fraction of the catch past the tangent, never past the far end.
-      float radius = topLeftDistance < bottomRightDistance ? u_radii.w : u_radii.y;
+      float radius = topLeftDistance < bottomRightDistance ? radii.w : radii.y;
       float end = reach * 1.375 + compact * max(radius - reach * 0.375, 0.0);
       float shoulder = 1.0 - smoothstep(reach * 0.25, end, diagonalDistance);
       shoulder *= mix(0.85, 0.55, compact) * (1.0 - roundButton);
@@ -249,8 +298,8 @@ export const glassFragmentShader = `
     // below those overlays already supplies the correct blurred silhouette,
     // so fade the crisp canvas edge out under each occluding rect.
     float occlusionMask = 1.0;
-    for (int i = 0; i < 6; i++) {
-      if (float(i) >= u_occluder_count) {
+    for (int i = 0; i < ${maxContourMasks}; i++) {
+      if (float(i) >= u_mask_count) {
         break;
       }
       vec4 occluder = u_occluders[i];
@@ -260,13 +309,15 @@ export const glassFragmentShader = `
         dot(occluderDelta, occluderBasis.xy),
         dot(occluderDelta, occluderBasis.zw)
       );
-      float occluderRadius = max(u_occluder_radii[i], 0.0);
-      float occluderDistance = roundedBoxSdf(
-        occluderPoint,
-        occluder.zw * 0.5,
-        vec4(occluderRadius)
-      );
-      occlusionMask *= smoothstep(-antiAlias, 0.0, occluderDistance);
+      vec4 maskRadii = u_occluder_radii[i];
+      float maskRadius = cornerRadius(occluderPoint, maskRadii);
+      float occluderDistance = maskRadius < 0.0
+        ? continuousEdge(occluderPoint, occluder.zw * 0.5, -maskRadius).z
+        : roundedBoxSdf(occluderPoint, occluder.zw * 0.5, maskRadii);
+      // Foreground plates exclude their interiors; overflow ancestors keep them.
+      occlusionMask *= float(i) < u_occluder_count
+        ? smoothstep(-antiAlias, 0.0, occluderDistance)
+        : 1.0 - smoothstep(-antiAlias, antiAlias, occluderDistance);
     }
     alpha *= occlusionMask;
     if (alpha <= 0.0001) discard;
@@ -317,6 +368,21 @@ export const glassFragmentShader = `
         // in the current compositor, without adding a flat painted stroke.
         float shoulder = 1.0 - clamp(max(darkCorner, abs(diagonalArc)), 0.0, 1.0);
         lift = mix(lift, max(lift, 0.78 * edgeGain), darkPanelResponse * shoulder);
+
+        // Dodge adds min(lift * channel, coverage * remaining headroom).
+        // Steepen the response near black, but limit the area lit on brighter
+        // backdrops. Only the diagonal catches need the extra headroom.
+        float panel = smoothstep(88.0, 144.0, shortSide) * (1.0 - roundButton);
+        if (u_rect_size.y > u_rect_size.x) {
+          panel *= 1.0 - smoothstep(1.0, 2.0, aspect);
+        } else {
+          // Wide reading surfaces reach card strength above compact toolbar heights.
+          panel = max(panel, smoothstep(64.0, 88.0, shortSide) * elongated);
+        }
+        float panelLift = min(4.2 * edgeGain, 0.56 + 0.14 * darkCorner);
+        float panelCoverage = edgeGain * (0.74 + 1.2 * darkCorner);
+        lift = mix(lift, max(lift, panelLift), panel);
+        coverage = mix(coverage, min(coverage, panelCoverage), panel);
       }
       if (uprightCrest > 0.0) {
         // Preserve the brighter corner response and the backdrop's channel headroom.
@@ -327,7 +393,7 @@ export const glassFragmentShader = `
       if (lift <= 0.0) discard;
       // Covered dodge yields lift = coverage * dodge / (1 - dodge) before clipping.
       float dodge = lift / (coverage + lift);
-      gl_FragColor = vec4(vec3(dodge), coverage);
+      gl_FragColor = vec4(vec3(dodge), coverage * silhouette);
       return;
     }
 
@@ -355,6 +421,6 @@ export const glassFragmentShader = `
     // Each live backdrop channel contributes only its available headroom;
     // a colored pale backdrop can brighten without clipping to a white rim.
     vec3 encodedGain = (vec3(1.0) + channelGain) * 0.5;
-    gl_FragColor = vec4(encodedGain, 1.0);
+    gl_FragColor = vec4(encodedGain, silhouette);
   }
 `;

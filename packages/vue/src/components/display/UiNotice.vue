@@ -26,6 +26,7 @@ const sizeMotion = computed(() =>
     :class="[classes, attrs.class]"
     :style="attrs.style"
     :data-neoverse-size-motion="sizeMotion"
+    :data-ui-radius="props.radius"
   >
     <div class="ui-notice__content" data-neoverse-size-motion-label="flow">
       <div><slot /></div>

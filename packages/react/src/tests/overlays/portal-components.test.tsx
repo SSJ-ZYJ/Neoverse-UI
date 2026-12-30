@@ -13,10 +13,14 @@ test('React tabs expose labels, tab selection and labelled panels on the server'
       ]}
       ariaLabel="Member sections"
       defaultValue="events"
+      variant="card"
+      radius="2xl"
     >
       {(value) => <p>{value}</p>}
     </UiTabs>,
   );
+  expect(html).toContain('class="ui-tabs__rail" data-ui-radius="2xl"');
+  expect(html).not.toContain(' radius=');
   expect(html).toContain('role="tablist"');
   expect(html).toContain('role="tabpanel"');
   expect(html).toContain('aria-selected="true"');
@@ -59,56 +63,45 @@ test('React tabs link external results before hydration and omit absent panel re
   expect(empty).not.toContain('aria-controls');
 });
 
-test('React avatar and pagination preserve readable accessible state', () => {
+test('avatars name both initials and icon fallbacks', () => {
   const avatar = renderToStaticMarkup(<UiAvatar name="Lin Chen" />);
   expect(avatar).toContain('role="img"');
   expect(avatar).toContain('aria-label="Lin Chen"');
   expect(avatar).toContain('ui-avatar--rounded');
   expect(avatar).toContain('>LC</span>');
-  const circleAvatar = renderToStaticMarkup(<UiAvatar name="Lin Chen" shape="circle" />);
-  expect(circleAvatar).toContain('ui-avatar--circle');
-  expect(circleAvatar).not.toContain('ui-avatar--rounded');
-  const iconAvatar = renderToStaticMarkup(<UiAvatar name="Anonymous" placeholder="icon" />);
-  expect(iconAvatar).toContain('ui-avatar__icon');
+  const iconAvatar = renderToStaticMarkup(
+    <UiAvatar name="Anonymous" shape="circle" placeholder="icon" />,
+  );
+  expect(iconAvatar).toContain('ui-avatar--circle');
+  expect(iconAvatar).not.toContain('ui-avatar--rounded');
   expect(iconAvatar).toContain('aria-label="Anonymous"');
   expect(iconAvatar).not.toContain('ui-avatar__fallback');
   expect(iconAvatar).toContain('<svg');
-  const pagination = renderToStaticMarkup(
-    <UiPagination
-      page={3}
-      totalPages={12}
-      ariaLabel="Pages"
-      previousLabel="Previous"
-      nextLabel="Next"
-      onPageChange={() => undefined}
-    />,
+});
+
+const pagination = {
+  ariaLabel: 'Pages',
+  previousLabel: 'Previous',
+  nextLabel: 'Next',
+  onPageChange: () => undefined,
+};
+
+test('numbered pagination marks the current page only when results exist', () => {
+  const html = renderToStaticMarkup(
+    <UiPagination {...pagination} page={3} radius="none" totalPages={12} />,
   );
-  expect(pagination).toContain('aria-current="page"');
-  expect(pagination).toContain('aria-label="Page 3"');
-  expect(pagination).toContain('aria-label="Next"');
-  const empty = renderToStaticMarkup(
-    <UiPagination
-      page={1}
-      totalPages={0}
-      ariaLabel="Pages"
-      previousLabel="Previous"
-      nextLabel="Next"
-      pageLabel="Page"
-      onPageChange={() => undefined}
-    />,
-  );
+  expect(html).toMatch(/^<nav\b[^>]*data-ui-radius="none"/);
+  expect(html).not.toContain(' radius=');
+  expect(html).toContain('aria-current="page"');
+  expect(html).toContain('aria-label="Page 3"');
+  expect(html).toContain('aria-label="Next"');
+  const empty = renderToStaticMarkup(<UiPagination {...pagination} page={1} totalPages={0} />);
   expect(empty).not.toContain('aria-current="page"');
   expect(empty).not.toContain('aria-label="Page 1"');
 });
 
 test('readers see only available directions and a localized status without a total', () => {
-  const labels = {
-    ariaLabel: 'Results',
-    previousLabel: 'Back',
-    nextLabel: 'More',
-    pageLabel: 'Batch',
-    onPageChange: () => undefined,
-  };
+  const labels = { ...pagination, previousLabel: 'Back', nextLabel: 'More', pageLabel: 'Batch' };
   const single = renderToStaticMarkup(<UiPagination {...labels} page={1} />);
   expect(single.match(/<button\b[^>]*disabled/g)).toHaveLength(2);
   const nextOnly = renderToStaticMarkup(<UiPagination {...labels} page={7} hasNext />);
@@ -124,13 +117,10 @@ test('readers see only available directions and a localized status without a tot
 test('React Pagination formats each numbered page without changing the visible number', () => {
   const html = renderToStaticMarkup(
     <UiPagination
+      {...pagination}
       page={3}
       totalPages={12}
-      ariaLabel="Pages"
-      previousLabel="Previous"
-      nextLabel="Next"
       formatPageLabel={(page) => `${page} ページ目`}
-      onPageChange={() => undefined}
     />,
   );
   expect(html).toMatch(/aria-label="3 ページ目" aria-current="page">3<\/button>/);

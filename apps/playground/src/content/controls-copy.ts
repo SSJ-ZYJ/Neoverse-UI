@@ -1,4 +1,4 @@
-import { localized } from './locale';
+import { localized } from './locale.ts';
 
 export const controlsModuleCopy = {
   controls: {

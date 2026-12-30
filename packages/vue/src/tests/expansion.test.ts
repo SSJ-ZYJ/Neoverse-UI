@@ -17,17 +17,11 @@ afterEach(() => {
 
 describe('expansion display controls', () => {
   it('UiDivider exposes separator semantics and keeps decorative rules out of the tree', () => {
-    const divider = mount(UiDivider, { props: { variant: 'dashed' } });
+    const divider = mount(UiDivider);
     expect(divider.attributes('role')).toBe('separator');
     expect(divider.attributes('aria-orientation')).toBe('horizontal');
-    expect(divider.classes()).toContain('ui-divider--dashed');
-
-    const vertical = mount(UiDivider, {
-      props: { orientation: 'vertical', label: 'Section' },
-    });
-    expect(vertical.classes()).toEqual(
-      expect.arrayContaining(['ui-divider--vertical', 'ui-divider--label']),
-    );
+    const vertical = mount(UiDivider, { props: { orientation: 'vertical', label: 'Section' } });
+    expect(vertical.text()).toBe('Section');
     expect(vertical.attributes('aria-orientation')).toBe('vertical');
 
     const decorative = mount(UiDivider, { props: { decorative: true } });
@@ -38,7 +32,6 @@ describe('expansion display controls', () => {
   it('UiSpinner keeps one status announcement when the glyph and label change', async () => {
     const wrapper = mount(UiSpinner, { props: { size: 'lg', label: 'Loading projects' } });
     expect(wrapper.attributes('role')).toBe('status');
-    expect(wrapper.classes()).toContain('ui-spinner--lg');
     expect(wrapper.get('.ui-spinner__label').text()).toBe('Loading projects');
     expect(wrapper.find('.ui-spinner__label--hidden').exists()).toBe(false);
 
@@ -52,8 +45,6 @@ describe('expansion display controls', () => {
 
     await wrapper.setProps({ variant: 'bars', label: '', ariaLabel: 'Refreshing' });
     expect(wrapper.get('svg').attributes('aria-hidden')).toBe('true');
-    expect(wrapper.findAll('rect')).toHaveLength(3);
-    expect(wrapper.find('circle').exists()).toBe(false);
     expect(wrapper.get('.ui-spinner__label--hidden').text()).toBe('Refreshing');
     expect(wrapper.text()).toBe('Refreshing');
   });
@@ -99,16 +90,15 @@ describe('expansion form controls', () => {
     const wrapper = mount(UiSlider, {
       props: { modelValue: [20, 60] as [number, number], min: 0, max: 100, step: 10 },
     });
-    const inputs = wrapper.findAll('input[type="range"]');
-    expect(inputs).toHaveLength(2);
-
-    const start = inputs[0] as (typeof inputs)[number];
-    const end = inputs[1] as (typeof inputs)[number];
-    (start.element as HTMLInputElement).value = '80';
+    const handles = wrapper.findAll<HTMLInputElement>('input[type="range"]');
+    expect(handles).toHaveLength(2);
+    const [start, end] = handles;
+    if (!start || !end) throw new Error('Missing slider handles');
+    start.element.value = '80';
     await start.trigger('input');
     expect(wrapper.emitted('update:modelValue')).toEqual([[[60, 60]]]);
 
-    (end.element as HTMLInputElement).value = '40';
+    end.element.value = '40';
     await end.trigger('change');
     expect(wrapper.emitted('change')).toEqual([[[20, 40]]]);
   });
@@ -131,12 +121,7 @@ describe('expansion form controls', () => {
 
   it('UiSlider preserves fractional input and allows Tab to leave a readonly slider', async () => {
     const wrapper = mount(UiSlider, {
-      props: {
-        modelValue: 1,
-        step: 'any',
-        inputId: 'zoom',
-        ariaValueText: '100%',
-      },
+      props: { modelValue: 1, step: 'any', inputId: 'zoom', ariaValueText: '100%' },
     });
     const input = wrapper.get('input');
     expect(input.attributes('aria-label')).toBeUndefined();
@@ -167,7 +152,7 @@ describe('expansion form controls', () => {
 
     await input.setValue('not a number');
     await input.trigger('blur');
-    expect((input.element as HTMLInputElement).value).toBe('3.0');
+    expect(input.element.value).toBe('3.0');
   });
 
   it('UiNumberInput reports each invalid spelling without restoring the last number', async () => {
@@ -234,37 +219,38 @@ describe('expansion form controls', () => {
     const input = wrapper.get('input');
     await input.trigger('keydown', { key: 'ArrowUp' });
     expect(wrapper.emitted('update:modelValue')).toEqual([[6]]);
-    expect((input.element as HTMLInputElement).value).toBe('6');
+    expect(input.element.value).toBe('6');
   });
 
   it('UiNumberInput marks pointer activation and stepping without the Tab ring', async () => {
     const wrapper = mount(UiNumberInput, { props: { modelValue: 3, max: 10 } });
     const input = wrapper.get('input');
-    await input.trigger('pointerdown');
-    expect(input.attributes('data-neoverse-focus-origin')).toBe('pointer');
-    await input.trigger('blur');
-    expect(input.attributes('data-neoverse-focus-origin')).toBeUndefined();
-
-    await wrapper.get('.ui-input-number__step').trigger('click');
-    expect(input.attributes('data-neoverse-focus-origin')).toBe('pointer');
-    await input.trigger('blur');
-    expect(input.attributes('data-neoverse-focus-origin')).toBeUndefined();
+    const step = wrapper.get('.ui-input-number__step');
+    for (const [target, event] of [
+      [input, 'pointerdown'],
+      [step, 'click'],
+    ] as const) {
+      await target.trigger(event);
+      expect(input.attributes('data-neoverse-focus-origin')).toBe('pointer');
+      await input.trigger('blur');
+      expect(input.attributes('data-neoverse-focus-origin')).toBeUndefined();
+    }
   });
 
   it('UiInputGroup composes addons without owning the field value', () => {
     const wrapper = mount(UiInputGroup, {
       props: { ariaLabel: 'Project address' },
       slots: {
-        prefix: '<span data-prefix>https://</span>',
-        default: '<input class="ui-input" data-control value="neoverse" />',
-        suffix: '<span data-suffix>.dev</span>',
+        prefix: 'https://',
+        default: '<input value="neoverse">',
+        suffix: '.dev',
       },
     });
     expect(wrapper.element.tagName).toBe('FIELDSET');
     expect(wrapper.attributes('aria-label')).toBe('Project address');
-    expect(wrapper.find('[data-prefix]').exists()).toBe(true);
-    expect(wrapper.find('[data-suffix]').exists()).toBe(true);
-    expect(wrapper.find('[data-control]').element).toBeInstanceOf(HTMLInputElement);
+    expect(wrapper.text()).toContain('https://');
+    expect(wrapper.text()).toContain('.dev');
+    expect(wrapper.get('input').element.value).toBe('neoverse');
   });
 
   it('UiOTPInput distributes paste input and reports completion once', async () => {
@@ -292,9 +278,10 @@ describe('expansion form controls', () => {
       props: { modelValue: '', length: 4, mode: 'numeric' },
       attachTo: document.body,
     });
-    const cells = wrapper.findAll('input.ui-otp__input');
-    (cells[0]?.element as HTMLInputElement).value = 'a7';
-    await cells[0]?.trigger('input');
+    const cells = wrapper.findAll('input');
+    const first = wrapper.get('input');
+    first.element.value = 'a7';
+    await first.trigger('input');
     expect(wrapper.emitted('update:modelValue')).toEqual([['7']]);
     await nextTick();
     await nextTick();

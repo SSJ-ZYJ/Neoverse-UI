@@ -93,6 +93,7 @@ const assetContentType = (pathname: string): string => {
   if (pathname.endsWith('.css')) return 'text/css; charset=utf-8';
   if (pathname.endsWith('.svg')) return 'image/svg+xml';
   if (pathname.endsWith('.png')) return 'image/png';
+  if (pathname.endsWith('.webp')) return 'image/webp';
   return 'application/octet-stream';
 };
 

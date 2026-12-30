@@ -8,66 +8,72 @@ import {
 } from '../../support/playground';
 
 test.describe('playground', () => {
-  test('theme expands from the selected button and language fades without resetting the specimen', async ({
-    page,
-  }) => {
+  test('theme reveal and language fade preserve specimen state', async ({ page }) => {
     const mobile = compactToolbar(page);
-    await page.goto('/?theme=light&lang=en&fps=0#controls-button');
+    await page.goto('/playground?theme=light&lang=en&fps=0#controls-button');
     const specimen = page.locator('#controls-button');
     const specimenButton = specimen.getByRole('button');
     await specimenButton.click();
     await expect(specimen.locator('output')).toHaveText('Activations: 1');
 
-    const theme = page.locator(
-      `[data-playground-theme-control="${mobile ? 'cycle' : 'segments'}"]`,
-    );
+    const mode = mobile ? 'cycle' : 'segments';
+    const theme = page.locator(`[data-playground-theme-control="${mode}"]`);
     const target = mobile ? theme : theme.getByRole('radio', { name: 'Dark' });
     const trigger = mobile ? theme : theme.getByRole('radio', { name: 'Light' });
     const box = await target.boundingBox();
     if (!box) throw new Error('Target theme button has no bounding box');
-    const [mask] = await Promise.all([
-      page.waitForFunction(() => {
-        const snapshot = getComputedStyle(document.documentElement, '::view-transition-old(root)');
-        const stops = [...snapshot.maskImage.matchAll(/\)\s+([\d.]+)px/g)];
-        const feather = Number(stops[1]?.[1]) - Number(stops[0]?.[1]);
-        return feather >= 24 && Number(stops[0]?.[1]) > 0 ? snapshot.maskImage : undefined;
-      }),
-      trigger.press(mobile ? 'Enter' : 'ArrowRight'),
-    ]);
-    const maskImage = await mask.jsonValue();
+    // Hold each snapshot until its real animation can be sampled, even on a slow compositor.
+    await page.addStyleTag({
+      content:
+        ':root[data-neoverse-appearance-motion]::view-transition-old(root) { animation-play-state: paused; }',
+    });
+    const root = page.locator('html');
+    async function midpoint() {
+      const sample = await page.waitForFunction(() => {
+        const pseudo = '::view-transition-old(root)';
+        const track = document
+          .getAnimations()
+          .find(
+            ({ effect }) => effect instanceof KeyframeEffect && effect.pseudoElement === pseudo,
+          );
+        if (!track?.effect || track.playState !== 'paused') return;
+        track.currentTime = Number(track.effect.getComputedTiming().duration) / 2;
+        const { maskImage, opacity } = getComputedStyle(document.documentElement, pseudo);
+        track.play();
+        return { maskImage, opacity: Number(opacity) };
+      });
+      await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
+      return sample.jsonValue();
+    }
+    await trigger.press(mobile ? 'Enter' : 'ArrowRight');
+    const maskImage = (await midpoint())?.maskImage;
     if (!maskImage) throw new Error('Theme reveal mask is missing');
+    const stops = [...maskImage.matchAll(/\)\s+([\d.]+)px/g)];
+    expect(Number(stops[0]?.[1])).toBeGreaterThan(0);
+    expect(Number(stops[1]?.[1]) - Number(stops[0]?.[1])).toBeGreaterThanOrEqual(24);
     const center = maskImage.match(/at ([\d.]+)px ([\d.]+)px/);
     expect(center).not.toBeNull();
     expect(Number(center?.[1])).toBeCloseTo(box.x + box.width / 2, 1);
     expect(Number(center?.[2])).toBeCloseTo(box.y + box.height / 2, 1);
-    const root = page.locator('html');
     await expect(root).toHaveAttribute('data-theme', 'dark');
     await expect(target).toBeFocused();
 
-    const [fading] = await Promise.all([
-      page.waitForFunction(() => {
-        if (document.documentElement.lang !== 'zh-CN') return false;
-        const old = getComputedStyle(document.documentElement, '::view-transition-old(root)');
-        return Number(old.opacity) > 0 && Number(old.opacity) < 1;
-      }),
-      switchToChinese(page, mobile),
-    ]);
-    expect(await fading.jsonValue()).toBe(true);
+    await switchToChinese(page, mobile);
+    const opacity = (await midpoint())?.opacity;
+    expect(opacity).toBeGreaterThan(0);
+    expect(opacity).toBeLessThan(1);
     await expect(root).toHaveAttribute('data-theme', 'dark');
     await expect(page).toHaveURL(/lang=zh.*#controls-button$/);
     await expect(specimenButton).toHaveAccessibleName('运行示例');
     await expect(specimen.locator('output')).toHaveText('触发次数：1');
   });
 
-  test('reduced motion changes preferences without a viewport animation', async ({
-    page,
-  }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile';
+  test('reduced motion suppresses preference transitions', async ({ page }) => {
+    const mobile = compactToolbar(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/?theme=light&lang=en&fps=0');
-    const theme = page.locator(
-      `[data-playground-theme-control="${mobile ? 'cycle' : 'segments'}"]`,
-    );
+    await page.goto('/playground?theme=light&lang=en&fps=0');
+    const mode = mobile ? 'cycle' : 'segments';
+    const theme = page.locator(`[data-playground-theme-control="${mode}"]`);
     await (mobile ? theme : theme.getByRole('radio', { name: 'Dark' })).click();
     await switchToChinese(page, mobile);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -116,12 +122,9 @@ test.describe('playground', () => {
   test('the Explorer opens component pages directly from their family', async ({
     page,
   }, testInfo) => {
-    await page.goto('/?lang=en', { waitUntil: 'domcontentloaded' });
+    await page.goto('/playground?lang=en', { waitUntil: 'domcontentloaded' });
     const mobile = testInfo.project.name === 'mobile';
-    const openExplorer = async () => {
-      if (mobile) await page.getByRole('button', { name: 'Open Explorer' }).click();
-    };
-    await openExplorer();
+    await page.locator('[data-playground-nav-trigger]').click();
     const explorer = page.locator('[data-playground-navigation]');
 
     await explorer.locator('#explorer-family-navigation').click();
@@ -132,7 +135,7 @@ test.describe('playground', () => {
     await expect(page.locator('#data-display-tabs')).toBeVisible();
     await expect(page.locator('#data-display-avatar')).toHaveCount(0);
 
-    await openExplorer();
+    if (mobile) await page.locator('[data-playground-nav-trigger]').click();
     await explorer.locator('#explorer-family-surfaces').click();
     await expect(explorer.locator('#explorer-family-surfaces')).toBeVisible();
     await expect(explorer.locator('a[href="#card-card"]')).toBeVisible();
@@ -164,13 +167,9 @@ test.describe('playground', () => {
     ).toBeVisible();
   });
 
-  test('Explorer lists component pages directly without aggregate fixtures', async ({
-    page,
-  }, testInfo) => {
-    await page.goto('/?lang=en', { waitUntil: 'domcontentloaded' });
-    if (testInfo.project.name === 'mobile') {
-      await page.getByRole('button', { name: 'Open Explorer' }).click();
-    }
+  test('Explorer lists component pages directly without aggregate fixtures', async ({ page }) => {
+    await page.goto('/playground?lang=en', { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-playground-nav-trigger]').click();
     const explorer = page.locator('[data-playground-navigation]');
     await explorer.locator('#explorer-family-forms').click();
     await expect(explorer.locator('a[href="#forms-choice-controls"]')).toHaveCount(0);
@@ -207,21 +206,22 @@ test.describe('playground', () => {
     const active = page.locator('.playground-explorer__leaf[href="#foundation-prose"]');
     await expect(active).toBeVisible();
 
-    const rail = await active.evaluate((node) => {
+    const plate = page.locator('.playground-explorer > .ui-navigation-selection');
+    await expect(plate).toHaveAttribute('data-ready', 'true');
+    const rail = await plate.evaluate((node) => {
       const probe = document.createElement('span');
       probe.style.color = 'var(--neoverse-color-accent-primary)';
       document.body.append(probe);
       const accent = getComputedStyle(probe).color;
       probe.remove();
-      const bar = node.querySelector('.ui-navigation-item__indicator');
-      if (!bar) throw new Error('The selected specimen has no indicator');
-      const row = node.getBoundingClientRect();
-      const indicator = bar.getBoundingClientRect();
+      const bar = getComputedStyle(node, '::after');
+      const height = Number.parseFloat(bar.height);
+      const rowHeight = Number.parseFloat(getComputedStyle(node).height);
       return {
         accent,
-        color: getComputedStyle(bar).backgroundColor,
-        fraction: indicator.height / row.height,
-        centerOffset: indicator.top + indicator.height / 2 - (row.top + row.height / 2),
+        color: bar.backgroundColor,
+        fraction: height / rowHeight,
+        centerOffset: Number.parseFloat(bar.bottom) + height / 2 - rowHeight / 2,
       };
     });
 
@@ -329,21 +329,20 @@ test.describe('playground', () => {
   test('the overview keeps the chosen material after reload and opens a component page', async ({
     page,
   }) => {
-    await page.goto('/?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
+    await page.goto('/playground?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
     const sample = page.locator('[data-overview-hero] .playground-overview-hero__sample');
     await expect(sample).toHaveAttribute('data-surface', 'glass-subtle');
-
-    await page
-      .getByRole('radiogroup', { name: 'Preview material' })
-      .getByRole('radio')
-      .nth(1)
-      .click();
+    const inspector = await showInspector(page, true);
+    await expect(inspector).toContainText('12 px');
+    await inspector.locator('[data-overview-tier]').getByRole('radio').last().click();
+    await expect(inspector).toContainText('glass-elevated');
+    await expect(inspector).toContainText('18 px');
+    await expect(inspector).toContainText('145%');
     await expect(sample).toHaveAttribute('data-surface', 'glass-elevated');
 
     await page.reload();
-    await expect(sample).toHaveAttribute('data-surface', 'glass-elevated');
-
-    await sample.getByRole('button', { name: 'Components' }).click();
+    await expect(sample).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await page.locator('[data-overview-link="controls-button"]').click();
     await expect(page).toHaveURL(/#controls-button$/);
     await expect(page.locator('[data-design-lab-region="specimen"]')).toBeVisible();
     await expect(page.locator('iframe')).toHaveCount(0);

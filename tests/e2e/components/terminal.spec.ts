@@ -258,6 +258,38 @@ test.describe('terminal', () => {
   });
 
   for (const adapter of ['React', 'Vue'] as const) {
+    test(`${adapter}: long rows scroll independently of the transcript`, async ({ page }) => {
+      await page.goto(
+        adapter === 'React'
+          ? '/react-fixture?theme=light&lang=en&contract-fixtures=1'
+          : '/frame?theme=light&lang=en#terminal',
+      );
+      const terminal = page.locator('.ui-terminal-surface').first();
+      const transcript = terminal.locator('.ui-terminal-transcript');
+      for (const selector of [
+        '.ui-terminal-line__content',
+        '.ui-terminal-echo .ui-terminal-prompt__context',
+        '.ui-terminal-prompt .ui-terminal-prompt__context',
+      ]) {
+        const viewport = terminal.locator(selector).first();
+        const row = viewport.locator('..');
+        await row.evaluate((element) => {
+          element.style.maxWidth = '10rem';
+        });
+        await expect(viewport).toHaveCSS('scrollbar-width', 'none');
+        await viewport.scrollIntoViewIfNeeded();
+        const rail = row.locator('[data-orientation="horizontal"]');
+        await expect(rail).toHaveAttribute('data-visible', 'true');
+        const before = await transcript.evaluate((element) => element.scrollTop);
+        const width = await rail.evaluate((element) => element.clientWidth);
+        await rail.click({ position: { x: width - 2, y: 4 } });
+        await expect
+          .poll(() => viewport.evaluate((element) => element.scrollLeft))
+          .toBeGreaterThan(0);
+        expect(await transcript.evaluate((element) => element.scrollTop)).toBe(before);
+      }
+    });
+
     test(`${adapter}: reader intent wins over a same-frame column resize`, async ({ page }) => {
       await page.goto(
         adapter === 'React'
@@ -270,6 +302,9 @@ test.describe('terminal', () => {
       );
       const input = terminal.locator('input').first();
       const transcript = terminal.locator('.ui-terminal-transcript');
+      const rails = transcript.locator('..').locator(':scope > .ui-scrollbar-origin .ui-scrollbar');
+      await expect(rails).toHaveCount(2);
+      await expect(transcript).toHaveCSS('scrollbar-width', 'none');
 
       for (let index = 0; index < 12; index += 1) {
         await input.fill(`${index}: ${'output wraps when the column resizes '.repeat(4)}`);
