@@ -1,5 +1,26 @@
 # @neoverse-ui/tokens
 
+## 0.7.0
+
+### Minor Changes
+
+- 6b421ff: Use `UiScrollbar` on documents and local containers, with vertical, horizontal or both rails. Pass a scrollable element as `target`, `null` while it mounts, or omit `target` for the document. Scrollable components now use the same overlay rails without reserving layout space.
+  
+  Preformatted terminal lines, prompts and recorded commands now use independent horizontal overlay scrollbars. The standalone Giscus themes leave comment field scrollbars to the browser.
+  
+  Breaking change: remove `.scrollbar-immersive` from your markup. Use `UiScrollbar` for a styled overlay or keep the browser default. Remove native-only overrides for `railInset`, `trackMargin`, `thumbMinLength`, `thumbBorderWidth` and `thumbHoverBorderWidth` from `cssVariables.components.scrollbar.immersive` and their corresponding CSS variables.
+- 35ef13e: Increase default radii for continuous corners without changing control dimensions or round fallback sizes. Use the shared `radius` prop on buttons, form fields, navigation controls and content surfaces to choose square corners, a fixed size from `xs` through `2xl`, or circular `pill` ends. Update all four packages together.
+
+### Patch Changes
+
+- 35ef13e: Use native continuous corners on rounded surfaces, controls, rectangular skeletons, reading content and semantic radius utilities without changing sizes or capsule ends. Portaled overlays follow the invoking scope's corner choice. Match Aurora Glass edges, clipping and mixed-material occlusion to the painted contour, and avoid repeat hit tests on distant surfaces during motion. Update all four packages together. Unsupported browsers and the native displacement backend retain round corners.
+- 35ef13e: Smooth continuous corners across components with a more gradual cubic curve. Update the three packages together to keep Glass edges, overlapping surfaces and drawer cutouts aligned. Radius values, circles and capsule ends are unchanged.
+- 4fd0006: Show more of the dark backdrop through Aurora Glass docks, control groups, segmented controls, tab strips, and slider tracks while preserving their blur and opaque accessibility fallbacks.
+- 3ce102c: Unify press feedback across segmented controls, tabs, stacked Dock, pagination and code language tabs. Selection backgrounds shrink to 95% while pressed unless they have a bottom or leading marker or reduced motion is enabled.
+- f6c4b4e: Let more of the backdrop show through Aurora Glass controls and selections. The Dock uses a lighter tint and less blur without changing the depth of cards or overlays.
+- a8b5738: Include the primary action, disabled action foreground and secondary accent foreground color variables in the published token stylesheet and precompiled Tailwind bundle.
+- 35ef13e: Use circular arcs on small standalone controls such as checkboxes, icon buttons, pagination keys and calendar days. Keep continuous corners on larger surfaces and respect explicit radius choices.
+
 ## 0.6.0
 
 ### Minor Changes

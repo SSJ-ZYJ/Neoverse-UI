@@ -1,5 +1,17 @@
 # @neoverse-ui/glass-runtime
 
+## 0.4.1
+
+### Patch Changes
+
+- 35ef13e: Use native continuous corners on rounded surfaces, controls, rectangular skeletons, reading content and semantic radius utilities without changing sizes or capsule ends. Portaled overlays follow the invoking scope's corner choice. Match Aurora Glass edges, clipping and mixed-material occlusion to the painted contour, and avoid repeat hit tests on distant surfaces during motion. Update all four packages together. Unsupported browsers and the native displacement backend retain round corners.
+- 35ef13e: Smooth continuous corners across components with a more gradual cubic curve. Update the three packages together to keep Glass edges, overlapping surfaces and drawer cutouts aligned. Radius values, circles and capsule ends are unchanged.
+- 35ef13e: Smooth the highlights along continuous Aurora Glass corners, especially on lower-density displays. Round corners and capsule ends keep their previous appearance.
+- 1376e94: Keep all four edges of dark Aurora Glass cards visible over near-black backgrounds without widening the rim or changing the backdrop blur.
+- 1776570: Keep WebGL Glass edges aligned during page and nested scrolling, including alongside fixed controls and inside faded regions. Glass inside transparent sticky containers keeps its highlights instead of showing a dark outline. No per-page configuration is needed.
+- 1776570: Fix dark outlines on light Glass controls inside transparent scroll areas and masked panels. Highlights now brighten the visible backdrop while following scrolling and edge fades.
+- 4fd0006: Keep all four edges of wide, shallow Aurora Glass surfaces visible in dark mode without widening the rim or changing the background blur.
+
 ## 0.4.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@neoverse-ui/giscus-theme",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "license": "SEE LICENSE IN LICENSE",
   "description": "Standalone Neoverse UI themes for the cross-origin Giscus widget.",
   "type": "module",

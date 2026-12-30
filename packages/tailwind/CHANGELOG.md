@@ -1,5 +1,54 @@
 # @neoverse-ui/tailwind
 
+## 0.7.0
+
+### Minor Changes
+
+- 6b421ff: Use `UiScrollbar` on documents and local containers, with vertical, horizontal or both rails. Pass a scrollable element as `target`, `null` while it mounts, or omit `target` for the document. Scrollable components now use the same overlay rails without reserving layout space.
+  
+  Preformatted terminal lines, prompts and recorded commands now use independent horizontal overlay scrollbars. The standalone Giscus themes leave comment field scrollbars to the browser.
+  
+  Breaking change: remove `.scrollbar-immersive` from your markup. Use `UiScrollbar` for a styled overlay or keep the browser default. Remove native-only overrides for `railInset`, `trackMargin`, `thumbMinLength`, `thumbBorderWidth` and `thumbHoverBorderWidth` from `cssVariables.components.scrollbar.immersive` and their corresponding CSS variables.
+- 35ef13e: Increase default radii for continuous corners without changing control dimensions or round fallback sizes. Use the shared `radius` prop on buttons, form fields, navigation controls and content surfaces to choose square corners, a fixed size from `xs` through `2xl`, or circular `pill` ends. Update all four packages together.
+
+### Patch Changes
+
+- a2b68e8: Give `UiTabs` with `variant="underline"` an open row instead of a raised track. The selected label takes the accent color and the moving underline reaches both ends of the divider without gaps.
+- d618e73: Keep both sides of menus and option lists evenly padded when all rows fit. Reserve space for the vertical scrollbar only while content overflows, without shifting rows when the thumb fades.
+- 35ef13e: Use native continuous corners on rounded surfaces, controls, rectangular skeletons, reading content and semantic radius utilities without changing sizes or capsule ends. Portaled overlays follow the invoking scope's corner choice. Match Aurora Glass edges, clipping and mixed-material occlusion to the painted contour, and avoid repeat hit tests on distant surfaces during motion. Update all four packages together. Unsupported browsers and the native displacement backend retain round corners.
+- 35ef13e: Smooth continuous corners across components with a more gradual cubic curve. Update the three packages together to keep Glass edges, overlapping surfaces and drawer cutouts aligned. Radius values, circles and capsule ends are unchanged.
+- 4fd0006: Show more of the dark backdrop through Aurora Glass docks, control groups, segmented controls, tab strips, and slider tracks while preserving their blur and opaque accessibility fallbacks.
+- c37e439: Keep the horizontal scrollbar on the bottom edge of captioned data tables so it remains draggable without blocking the pagination buttons on narrow screens.
+- 3ce102c: Unify press feedback across segmented controls, tabs, stacked Dock, pagination and code language tabs. Selection backgrounds shrink to 95% while pressed unless they have a bottom or leading marker or reduced motion is enabled.
+- 7b108b2: Keep Glass card and surface shadows flush with the rim at fractional display scales, removing a bright gap over colored content.
+- 6b421ff: Keep scrollbar drag targets clear of sidebar links, menu items, selection lists, command results and calendar years without resizing rows when the thumb hides. Use `ui-scrollbar-gutter` on custom interactive scrollports for the same clearance.
+  
+  Keep replacement scrollports mountable when a Vue component switches views, including the year-to-month transition in the date picker.
+- a2b68e8: Keep non-stretched `standard` and `pill` tabs from collapsing in auto-sized grid columns and centered flex layouts. Narrow lists still scroll within their available width.
+- 345f8c3: Align inline Code Block language tabs at the start of the header, before the optional title, and keep the copy button at the opposite edge.
+- f6c4b4e: Let more of the backdrop show through Aurora Glass controls and selections. The Dock uses a lighter tint and less blur without changing the depth of cards or overlays.
+- d974835: Keep the navigation marker attached to the moving selection background during Sidebar drags, route changes and table of contents updates. ControlSurface now moves both together when `navigationIndicator` is enabled, including between items of different widths. Navigation markers use the system highlight color in forced colors mode.
+- 8da4e52: Prevent navigation controls and segmented controls from creating unexpected horizontal or cascaded vertical scrollbars. Contain touch hit-area pseudo-elements and bare slider track bleed within each component's own box, keep tab lists inside outer grid tracks while scrolling internally, keep breadcrumb boxes within their parent's inline-end edge, and bind vertical scrollbars only for vertical navigation lists and menus.
+- a8b5738: Include the primary action, disabled action foreground and secondary accent foreground color variables in the published token stylesheet and precompiled Tailwind bundle.
+- 4946d57: Prevent stray bands on Aurora Glass and Frosted surfaces when selecting text in a nearby card or when Chromium repaints browser controls such as bookmarks and vertical tabs. The shared styles preserve text selection, backdrop blur, shadows and fixed overlay positions without requiring the Glass Runtime.
+- 35ef13e: Use circular arcs on small standalone controls such as checkboxes, icon buttons, pagination keys and calendar days. Keep continuous corners on larger surfaces and respect explicit radius choices.
+- 843461e: Restore horizontal scrolling for overflowing `UiTabs` lists on Glass surfaces without clipping the rail shadow.
+- 35ef13e: Smooth the corners of the selected navigation item by painting its tint and gradient to the same outer edge.
+- 843461e: Restore the current page’s press feedback in WebKit and keep the tab selection at 95% scale when a drag interrupts a press in Firefox.
+- ccd4eb5: Run `bun run neoverse-ui-boundary` from a consumer project to check source violations and the Disclosure feature query after production PostCSS processing. Use `--source-only` for file and line diagnostics without loading CSS tooling.
+- Updated dependencies [6b421ff]
+- Updated dependencies [35ef13e]
+- Updated dependencies [35ef13e]
+- Updated dependencies [35ef13e]
+- Updated dependencies [4fd0006]
+- Updated dependencies [3ce102c]
+- Updated dependencies [f6c4b4e]
+- Updated dependencies [d974835]
+- Updated dependencies [a8b5738]
+- Updated dependencies [35ef13e]
+  - @neoverse-ui/tokens@0.7.0
+  - @neoverse-ui/motion@0.5.1
+
 ## 0.6.0
 
 ### Minor Changes
