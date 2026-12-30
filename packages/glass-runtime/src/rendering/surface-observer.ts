@@ -103,6 +103,36 @@ export class GlassSurfaceTracker {
     }
   }
 
+  // Move both planes, not their pixels. A bounded scene then scrolls and
+  // clips as a unit even when the compositor scrolls ahead of the main thread.
+  public syncCanvasHost(
+    canvas: HTMLCanvasElement,
+    chroma: HTMLCanvasElement | undefined,
+    local: HTMLElement | undefined,
+    view: Window,
+  ): void {
+    const { body, documentElement: root } = canvas.ownerDocument;
+    const host = local ?? body;
+    const moving =
+      !local && (root.scrollHeight > root.clientHeight || root.scrollWidth > root.clientWidth);
+    const position = moving || local ? 'absolute' : 'fixed';
+    const top = moving ? `${view.scrollY}px` : '0px';
+    const left = moving ? `${view.scrollX}px` : '0px';
+    const sync = (plane: HTMLCanvasElement) => {
+      const style = plane.style;
+      if (style.position !== position) style.position = position;
+      if (style.top !== top) style.top = top;
+      if (style.left !== left) style.left = left;
+      if (plane.parentElement !== host) host.append(plane);
+    };
+    if (chroma) sync(chroma);
+    const changed = canvas.parentElement !== host;
+    sync(canvas);
+    if (!changed) return;
+    if (local) this.resizeObserver?.observe(canvas);
+    else this.resizeObserver?.unobserve(canvas);
+  }
+
   public disconnectResizes(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;

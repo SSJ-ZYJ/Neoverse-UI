@@ -39,7 +39,7 @@ describe('Glass renderer suspension and frame throttling', () => {
     expect(gl.drawArrays).not.toHaveBeenCalled();
   });
 
-  it('keeps a scroll repaint the frame cap deferred instead of dropping it', () => {
+  it('updates the rim on the next scroll frame even with a pending viewport resize', () => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });
     const glass = document.createElement('article');
@@ -61,16 +61,11 @@ describe('Glass renderer suspension and frame throttling', () => {
     frames.shift()?.(1000);
     expect(gl.drawArrays).toHaveBeenCalled();
 
-    // The last scroll event of a gesture can land inside the 16 ms cap window.
-    // Defer that frame, never discard it: a discarded request leaves the fixed
-    // canvas painting the previous offset, so the rim stays misaligned.
     gl.uniform4f.mockClear();
+    window.dispatchEvent(new Event('resize'));
     setRect(glass, { left: 20, top: 120 });
     window.dispatchEvent(new Event('scroll'));
     frames.shift()?.(1008);
-    expect(frames, 'a capped scroll frame stays scheduled').not.toHaveLength(0);
-
-    frames.shift()?.(1024);
     expect(gl.uniform4f).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'u_rect' }),
       20,
@@ -152,7 +147,7 @@ describe('Glass renderer suspension and frame throttling', () => {
     expect(frames).not.toHaveLength(0);
   });
 
-  it('caps repaints on high-refresh displays instead of rendering every RAF', () => {
+  it('caps viewport resize repaints on high-refresh displays', () => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });
     const glass = document.createElement('article');
@@ -171,7 +166,7 @@ describe('Glass renderer suspension and frame throttling', () => {
     let timestamp = 1000;
     for (let index = 0; index < 20; index += 1) {
       setRect(glass, { top: 190 - index * 4 });
-      window.dispatchEvent(new Event('scroll'));
+      window.dispatchEvent(new Event('resize'));
       frames.shift()?.(timestamp);
       timestamp += 3;
     }

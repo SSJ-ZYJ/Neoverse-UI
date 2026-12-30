@@ -219,7 +219,7 @@ export const removeStaleGlassCanvases = (
 ): void => {
   if (!ownerDocument) return;
   const stale = ownerDocument.querySelectorAll<HTMLCanvasElement>(
-    '[data-neoverse-glass-renderer-canvas], [data-neoverse-glass-chroma-canvas]',
+    '[data-neoverse-glass-renderer-canvas], [data-neoverse-glass-chroma-canvas], [data-neoverse-glass-projection]',
   );
   for (const canvas of stale) canvas.remove();
   if (
@@ -378,7 +378,7 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
       element.localName === 'table' && element.matches(tableGlassSelector)
         ? getTableOuterRect(element as HTMLTableElement, measuredRect)
         : measuredRect;
-    // Skip surfaces the fixed canvas cannot show before reading their style:
+    // Skip surfaces outside the drawing plane before reading their style:
     // a document-wide refresh otherwise resolves computed style and the
     // ancestor opacity chain for every offscreen control.
     if (!intersectsViewport(rect, viewport)) continue;

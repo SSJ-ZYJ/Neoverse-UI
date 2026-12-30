@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { expect, type TestInfo, test } from '@playwright/test';
+import { captureOpticalFrames } from '../support/glass-capture';
 import { measureCornerOptics } from '../support/glass-corner-optics';
 import {
   installOpticsProbe,
@@ -228,6 +229,68 @@ test.describe('Aurora Glass optical diagnostics', () => {
       }
     });
   }
+
+  test('light fields and switches brighten inside a transparent fading scrollport @optics-smoke', async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 820 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/playground?theme=light&material=glass&lang=zh&fps=0#dock-component');
+    await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+    const inspector = page.locator('#design-lab-inspector');
+    const field = inspector.getByRole('combobox').first();
+    const track = inspector.locator('.ui-switch__control').first();
+    await expect(field).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    await field.evaluate(async (node) => {
+      await document.fonts.ready;
+      node.scrollIntoView({ block: 'center', behavior: 'instant' });
+      // Capture only after layout and the compositor have both applied the scroll.
+      const frame = Promise.withResolvers<number>();
+      requestAnimationFrame(() => requestAnimationFrame(frame.resolve));
+      await frame.promise;
+    });
+    await expect(track).toBeInViewport({ ratio: 1 });
+    for (const control of [field, track]) {
+      const clip = await control.evaluate((node) => {
+        const { left, top, right, bottom } = node.getBoundingClientRect();
+        return {
+          x: Math.round(left),
+          y: Math.round(top),
+          width: Math.round(right) - Math.round(left),
+          height: Math.round(bottom) - Math.round(top),
+        };
+      });
+      const frames = await captureOpticalFrames(page, clip);
+      try {
+        const sides = await frames.pixels.evaluate(
+          ({ litPixels, unlitPixels, screenshotWidth: width, screenshotHeight: height }) => {
+            const lift = (x: number, y: number) => {
+              const green = (y * width + x) * 4 + 1;
+              return (litPixels[green] ?? 0) - (unlitPixels[green] ?? 0);
+            };
+            // Follow each painted edge, not the shadow immediately outside it.
+            const x = Math.floor(width / 2);
+            const y = Math.floor(height / 2);
+            const strip = [-2, -1, 0, 1, 2];
+            return {
+              top: strip.map((i) => lift(x + i, 0)),
+              bottom: strip.map((i) => lift(x + i, height - 1)),
+              left: strip.map((i) => lift(0, y + i)),
+              right: strip.map((i) => lift(width - 1, y + i)),
+            };
+          },
+        );
+        for (const [side, changes] of Object.entries(sides)) {
+          expect(Math.min(...changes), `${control} ${side} highlight`).toBeGreaterThan(0);
+        }
+      } catch (error) {
+        await attachOpticalFailure(testInfo, frames);
+        throw error;
+      } finally {
+        await frames.pixels.dispose();
+      }
+    }
+  });
 
   for (const theme of opticsThemes) {
     test(`${theme} floating panel keeps both long sides visible between the corner catches @optics-smoke`, async ({

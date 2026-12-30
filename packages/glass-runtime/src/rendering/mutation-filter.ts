@@ -88,6 +88,7 @@ export const isSceneMutation = (record: MutationRecord, context: SceneMutationCo
     target === context.colorProbe ||
     target === context.canvas ||
     target === context.chromaCanvas ||
+    element?.hasAttribute('data-neoverse-glass-projection') ||
     (record.attributeName === glassRendererAttribute &&
       element === context.ownerDocument?.documentElement) ||
     element?.closest('[data-neoverse-particle-capture]') ||
@@ -103,7 +104,10 @@ export const isSceneMutation = (record: MutationRecord, context: SceneMutationCo
       owned.length > 0 &&
       owned.every(
         (node) =>
-          node === context.canvas || node === context.chromaCanvas || node === context.colorProbe,
+          node === context.canvas ||
+          node === context.chromaCanvas ||
+          node === context.colorProbe ||
+          (node.nodeType === 1 && (node as Element).hasAttribute('data-neoverse-glass-projection')),
       )
     ) {
       return false;
@@ -131,6 +135,7 @@ export const isSceneMutation = (record: MutationRecord, context: SceneMutationCo
 export const isRelevantScrollTarget = (
   event: Event | undefined,
   ownerDocument: Document | undefined,
+  canvas: HTMLCanvasElement | undefined,
 ): boolean => {
   const target = event?.target;
   const isRootScroll =
@@ -141,9 +146,10 @@ export const isRelevantScrollTarget = (
     target === ownerDocument?.body ||
     target === ownerDocument?.defaultView;
 
-  if (isRootScroll || !target || typeof (target as Element).matches !== 'function') {
-    return true;
-  }
+  // The compositor already moves a local plane with the entire document.
+  // Nested scrollports can still move a surface relative to that plane.
+  if (isRootScroll) return !canvas || canvas.parentElement === ownerDocument?.body;
+  if (!target || typeof (target as Element).matches !== 'function') return true;
 
   const element = target as Element;
   // A relevant nested scroll can also move an ancestor clip independently of the rim.

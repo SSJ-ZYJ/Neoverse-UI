@@ -208,6 +208,51 @@ describe('Glass renderer surfaces and geometry', () => {
     expect(gl.disable).toHaveBeenLastCalledWith(gl.SCISSOR_TEST);
   });
 
+  it('keeps the entire scrolling scene painted and reuses its context for mixed scenes', () => {
+    const gl = createFakeGl();
+    installCanvasContext({ webgl2: gl });
+    const host = document.createElement('section');
+    host.style.maskImage = 'linear-gradient(black, transparent)';
+    host.style.backgroundColor = 'rgb(244, 249, 252)';
+    host.style.position = 'relative';
+    const plate = document.createElement('article');
+    plate.className = 'material-glass-elevated';
+    host.append(plate);
+    document.body.append(host);
+    setRect(plate, { left: 40, top: 30, width: 120, height: 60 });
+    const renderer = createTestRenderer();
+    renderer.mount();
+    const canvas = host.querySelector<HTMLCanvasElement>('[data-neoverse-glass-renderer-canvas]');
+    if (!canvas) throw new Error('Missing local WebGL canvas');
+    expect(canvas.style.position).toBe('absolute');
+
+    // Refresh while the top of the scene is above the fold. Scrolling back
+    // must reveal the original rim without waiting for a new draw.
+    setRect(canvas, { left: 10, top: -120, width: 300, height: 450 });
+    setRect(plate, { left: 40, top: -90, width: 120, height: 60 });
+    gl.uniform4f.mockClear();
+    renderer.refresh();
+    expect(gl.uniform4f).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'u_rect' }),
+      30,
+      30,
+      120,
+      60,
+    );
+
+    const outside = document.createElement('aside');
+    outside.className = 'material-glass-subtle';
+    setRect(outside, { left: 20, top: 40, width: 100, height: 50 });
+    document.body.append(outside);
+    renderer.refresh();
+    expect(canvas.parentElement).toBe(document.body);
+    expect(canvas.style.position).toBe('fixed');
+    outside.remove();
+    renderer.refresh();
+    expect(canvas.parentElement).toBe(host);
+    expect(canvas.style.position).toBe('absolute');
+  });
+
   it('clips WebGL edges to overflow-clipping ancestors', () => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });
@@ -274,7 +319,7 @@ describe('Glass renderer surfaces and geometry', () => {
         ],
       ],
       [
-        1030,
+        1008,
         45,
         [
           [35, 55, 40, 50],

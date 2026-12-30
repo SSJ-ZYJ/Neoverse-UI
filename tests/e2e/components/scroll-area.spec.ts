@@ -3,6 +3,110 @@ import { adapters, expect, test, withPointerDrag } from '../../support/e2e';
 import { cornerSupport } from '../../support/material';
 import { chooseOption, showInspector } from '../../support/playground';
 
+test('Glass rims track nested scrolling without moving fixed controls', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/frame?theme=light&lang=en#materials');
+  const canvas = page.locator('[data-neoverse-glass-renderer-canvas]');
+  await expect(canvas).toBeVisible();
+  const result = await canvas.evaluate(async (main) => {
+    const outer = document.createElement('div');
+    outer.style.cssText =
+      'overflow:auto;width:290px;height:240px;mask-image:linear-gradient(black,transparent)';
+    const fixed = document.createElement('aside');
+    fixed.className = 'material-glass-subtle';
+    fixed.style.cssText = 'position:fixed;top:20px;left:12px;width:80px;height:36px';
+    const inner = document.createElement('div');
+    inner.style.cssText = 'position:relative;overflow:auto;height:120px';
+    const plate = document.createElement('article');
+    plate.className = 'material-glass-elevated';
+    plate.style.cssText = 'height:80px;width:150px;margin:40px 0 340px';
+    const card = plate.cloneNode() as HTMLElement;
+    card.style.margin = '10px 0';
+    inner.append(plate);
+    outer.append(card, inner, plate.cloneNode());
+    document.body.prepend(outer, fixed);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const api = Reflect.get(window, '__neoverseGlassRenderer');
+    const selector = 'canvas[data-neoverse-glass-projection]';
+    const size = [outer.scrollHeight, inner.scrollHeight];
+    // Retain the fixture without letting a scroll redraw correct a detached rim.
+    api.suspend({ exclude: document.querySelector('#app') });
+    inner.replaceChildren(plate);
+    api.refresh();
+    const offset = (a: Element, b: Element) =>
+      a.getBoundingClientRect().top - b.getBoundingClientRect().top;
+    const fixedPlane = document.body.querySelector(`:scope > ${selector}`);
+    if (!fixedPlane) throw new Error('Missing fixed rim');
+    const inside = (port: HTMLElement) =>
+      [...document.querySelectorAll(selector)].filter(
+        (plane) => plane.getBoundingClientRect().height === port.offsetHeight,
+      );
+    const track = (port: HTMLElement, surface: HTMLElement) =>
+      inside(port).map((plane) => {
+        const clip = plane.closest('body > [data-neoverse-glass-projection]');
+        if (!clip) throw new Error('Missing scroll clip');
+        return () => [offset(surface, plane), offset(port, clip)];
+      });
+    const edges = [...track(outer, card), ...track(inner, plate)];
+    const measure = () => [
+      offset(outer, main),
+      offset(fixed, fixedPlane),
+      ...edges.flatMap((measureEdge) => measureEdge()),
+    ];
+    const before = measure();
+    window.scrollBy({ top: 32, behavior: 'instant' });
+    outer.scrollTop = 25;
+    inner.scrollTop = 19;
+    // Anchor positions resolve at the browser's next layout snapshot.
+    const { promise, resolve } = Promise.withResolvers<number>();
+    requestAnimationFrame(() => requestAnimationFrame(resolve));
+    await promise;
+    const after = measure();
+    const moved = [window.scrollY, outer.scrollTop, inner.scrollTop];
+    api.refresh();
+    const heights = [outer.scrollHeight, inner.scrollHeight];
+    api.suspend();
+    const suspended = document.querySelectorAll(selector).length;
+    api.resume();
+    const resumed = inside(inner).length;
+    outer.remove();
+    fixed.remove();
+    api.refresh();
+    return { before, after, size, heights, moved, suspended, resumed };
+  });
+  expect(result.moved).toEqual([32, 25, 19]);
+  expect(result.before).toEqual([0, 20, 10, 0, 10, 0, 40, 0, 40, 0]);
+  expect(result.after).toEqual(result.before);
+  expect(result.heights).toEqual(result.size);
+  expect(result.suspended).toBe(0);
+  expect(result.resumed).toBe(2);
+});
+
+test('Glass at the document end does not extend the page after resizing', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/frame?theme=dark&lang=en#materials');
+  const canvas = page.locator('[data-neoverse-glass-renderer-canvas]');
+  await expect(canvas).toBeVisible();
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+  );
+  await expect.poll(() => canvas.evaluate((node) => node.getBoundingClientRect().top)).toBe(0);
+  const size = page.viewportSize();
+  if (!size) throw new Error('Missing viewport');
+  await page.setViewportSize({ ...size, height: size.height + 140 });
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const content = document.querySelector('#app');
+        if (!content) throw new Error('Missing app');
+        return (
+          document.documentElement.scrollHeight - content.getBoundingClientRect().bottom - scrollY
+        );
+      }),
+    )
+    .toBeLessThan(1);
+});
+
 for (const adapter of ['Vue', 'React'] as const) {
   test(`${adapter}: Scroll area keeps its header flush as content scrolls and grows`, async ({
     page,

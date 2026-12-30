@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/material-standards.md)
 
 <!-- Source: docs/architecture/material-standards.md -->
-<!-- Source-SHA256: 47312773571d23644ae3c8a073efdb243440503225d3758657105a100f69c12b -->
+<!-- Source-SHA256: 879cfd72e2f89805b6f08c4dd7e8f67c0be96bc0673c673ecdf6597165253e8b -->
 
 本文是[英文材质标准](../../architecture/material-standards.md)的中文摘要，覆盖消费项目最常用的材质、层级、嵌套与修复边界。具体光学数值、逐组件审计与历史验收记录以英文原文为准。
 
@@ -111,7 +111,8 @@ Playground、Frame 路由与 React 测试页面共用一个框架无关的材质
 - ControlSurface 与 Dock 的尾部分组复用外层底板的背景采样，保留局部分组对比度，不另外应用背景滤镜。
 - 当 ControlSurface 绘制底板时，直接放在分组中的 `surface="none"` 分段控件复用托盘的模糊，不在移动的选中块上重复采样。独立分段控件不受影响。
 - 在极光玻璃和磨砂滚动区域中，无论内容是否需要滚动，内部表单控件的背景采样范围都保持一致。只有仍有内容未显示的一侧才出现渐隐。
-- 滚动容器设置 `data-neoverse-glass-edge-pass="css"` 后，自身与 DOM 后代使用局部 CSS 边缘，保留各自层级的模糊，不影响兄弟区域。移除标记后，未被其他祖先标记覆盖的合格表面重新交给渲染器。请配套升级 Tailwind 和 Glass Runtime。
+- 玻璃边缘自动跟随文档、嵌套滚动区域、吸顶元素和固定控件，无需逐页配置。一个 WebGL 上下文绘制全部边缘。透明滚动区域和遮罩分组保留裁剪与渐隐，两层画布与页面实际底色混合，浅色表单控件和开关的高光不会变成暗边。支持 CSS 锚点定位时，边缘跟随原生滚动；其他浏览器沿用滚动更新。尺寸较小且底色不透明的分组可直接承载两层画布。渲染器不复制页面背景。
+- 在容器上设置 `data-neoverse-glass-edge-pass="css"` 后，自身与 DOM 后代使用局部 CSS 边缘，保留各自层级的模糊，不影响兄弟区域。移除标记后，未被其他祖先标记覆盖的合格表面重新交给渲染器。请配套升级 Tailwind 和 Glass Runtime。
 - 只截取正文时，在 `<html>` 和 `<body>` 上保留 `view-transition-name: none`，仅为正文命名。在 `<html>` 设置 `data-neoverse-view-transitioning`，截取前调用 `renderer.suspend({ exclude: outlet })`，让固定页头保留实时边缘。页头仍在移动时先调用 `suspend()`，归位后即可改用局部排除，无需等待淡出结束。完成或取消时移除过渡标记并调用 `resume()`。整页、外观和条目快照仍排除两张画布。请配套升级 Glass Runtime 和 Motion。
 - 暂停边缘绘制不会改变主体模糊。需要暂停单个极光玻璃表面的背景采样时，直接在该表面设置 `data-neoverse-glass-sampling="paused"`。Tailwind 使用对应层级的不透明回退底色，不影响边缘或子表面的独立采样。截取完成或取消后移除属性，表面恢复当前主题、材质和透明度偏好。
 - Dock 尾部只有一个设置了 `variant="ghost"` 和 `surface="none"` 的图标按钮时，按钮直接放在共享表面上，不另设托盘。
@@ -208,9 +209,11 @@ Playground、Frame 路由与 React 测试页面共用一个框架无关的材质
 
 透明度效果不可用或用户偏好减少透明度时，表面必须保持可读。CSS 回退使用仅含 alpha 的渐变遮罩与背景亮度；减少透明度会禁用可选渲染器。强制颜色模式下，原生控件与系统颜色语义优先，材质不得覆盖可见焦点或文本对比。
 
-渲染器仅在存在可绘制的合格光学表面时激活。纯实体与纯磨砂页面不创建画布、WebGL 上下文、Shader Program 或 Buffer。最后一个合格表面消失后会释放上下文、原生 SVG 滤镜与缓存映射，整页过渡先暂停时除外。当 `document.hidden` 为真时，已调度的边缘重绘与激活探测会暂停，页面重新可见后通过 `visibilitychange` 刷新一次。极光玻璃表面内部的滚动容器若自身不含玻璃表面或遮挡层，不会移动该表面的外缘，因此不重绘固定画布；侧栏内容滚动不会刷新其上方的静态边缘。
+渲染器仅在存在可绘制的合格光学表面时激活。纯实体与纯磨砂页面不创建画布、WebGL 上下文、Shader Program 或 Buffer。最后一个合格表面消失后会释放上下文、原生 SVG 滤镜与缓存映射，整页过渡先暂停时除外。当 `document.hidden` 为真时，已调度的边缘重绘与激活探测会暂停，页面重新可见后通过 `visibilitychange` 刷新一次。极光玻璃表面内部的滚动容器若自身不含玻璃表面或遮挡层，不会移动该表面的外缘，因此不重绘边缘；侧栏内容滚动不会刷新其上方的静态边缘。
 
-通过 `@neoverse-ui/motion` 启动的原生 View Transition 会在 `<html>` 上设置 `data-neoverse-view-transitioning`，默认隐藏固定 WebGL 与色度画布，不改变层级模糊。无快照的 WAAPI 回退过渡仍逐帧跟踪几何，包括固定/粘性栏与显式 `data-neoverse-glass-occluder` 元素的位移；任何值的 `data-neoverse-glass-occluder` 元素都会参与固定采样点之间的矩形重叠追踪。祖先的 `clip-path: inset(...)` 会与画布裁剪区域求交，`[data-neoverse-particle-capture]` 克隆绘制本地 CSS 玻璃边缘，因为固定画布无法进入离屏捕获纹理。
+影响玻璃边缘的滚动按显示帧合并更新，高刷新率屏幕也不例外。视口缩放的帧率限制不会推迟滚动更新。
+
+通过 `@neoverse-ui/motion` 启动的原生 View Transition 会在 `<html>` 上设置 `data-neoverse-view-transitioning`，默认隐藏 WebGL 与增色图层，不改变层级模糊。无快照的 WAAPI 回退过渡仍逐帧跟踪几何，包括固定/粘性栏与显式 `data-neoverse-glass-occluder` 元素的位移；任何值的 `data-neoverse-glass-occluder` 元素都会参与固定采样点之间的矩形重叠追踪。祖先的 `clip-path: inset(...)` 会与画布裁剪区域求交，`[data-neoverse-particle-capture]` 克隆绘制本地 CSS 玻璃边缘，因为共享画布无法进入离屏捕获纹理。
 
 ## Glass 修复守则
 

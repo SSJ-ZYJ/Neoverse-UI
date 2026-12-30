@@ -249,8 +249,8 @@ export const readStyle = (
   if (
     rect.width <= 0 ||
     rect.height <= 0 ||
-    rect.right <= 0 ||
-    rect.bottom <= 0 ||
+    rect.right <= viewport.left ||
+    rect.bottom <= viewport.top ||
     rect.left >= viewport.right ||
     rect.top >= viewport.bottom ||
     style.display === 'none' ||

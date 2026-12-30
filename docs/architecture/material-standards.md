@@ -355,8 +355,17 @@ blur.
 
 ## Aurora Glass edge reflection
 
-For a scrolling region, set `data-neoverse-glass-edge-pass="css"` on the
-container. The container and its DOM descendants keep local CSS edges and
+Glass edges follow document scrolling, nested scrollports, sticky elements
+and fixed controls without page configuration. A shared WebGL context draws
+the rims. Independently scrolling regions keep their own clips and fades.
+On a transparent scrollport or masked group the two passes blend against
+the composited page, so light fields and switches brighten instead of showing
+a dark outline. CSS anchors track native scrolling where supported; other
+engines use the scheduled scroll update. An opaque bounded group can host
+both planes directly. The renderer never copies the page background.
+
+To explicitly request CSS edges, set `data-neoverse-glass-edge-pass="css"`
+on a container. The container and its DOM descendants keep local CSS edges and
 their own tier blur. Siblings keep their existing renderer. Removing the
 attribute returns eligible surfaces to the renderer unless another ancestor
 still requests CSS edges. Use matching Tailwind and Glass Runtime releases.
@@ -428,15 +437,13 @@ filters and cached maps unless a whole-page transition suspends it first. While
 and resume with a fresh pass on `visibilitychange`. `mount()`, `refresh()`,
 `suspend()`, `resume()` and `destroy()` retain their contract.
 
-The canvas is fixed to the viewport and the rim is painted in viewport
-coordinates, so every scroll that can move a Glass surface, an occluder or a
-clip has to reach it. A scrollport nested inside a Glass surface whose own
-content holds no Glass surface or occluder cannot move that surface's
-perimeter, so it does not repaint the fixed canvas; sidebar content scrolling
-inside a Glass panel therefore leaves stationary rims above it untouched. The
-frame cap defers a repaint by at most one interval and never drops the request;
-a discarded request would leave the rim painting the previous offset, detached
-from a surface that has already scrolled.
+The compositor moves existing edges with their surfaces. WebGL updates newly
+exposed edges, clips and occlusion as the viewport moves. A scrollport nested
+inside a Glass surface whose own content holds no Glass surface or occluder
+cannot move that surface's perimeter, so it does not repaint it; sidebar content scrolling
+inside a Glass panel therefore leaves stationary rims above it untouched.
+Relevant scrolls share one update per display frame, including on high-refresh
+displays. The viewport resize rate limit never defers a pending scroll update.
 
 The body tint keeps the DOM border box in both the canvas and CSS edge paths.
 For axis-aligned magnification, the runtime derives corner scale from the
@@ -475,7 +482,7 @@ rectangle-based overlap tracking between the five hit-test sample points and
 invalidate cached occlusion when they move, appear or disappear, even if a
 fade leaves the box stationary. Ancestor `clip-path: inset(...)` intersects
 the canvas scissor, and `[data-neoverse-particle-capture]` clones paint
-local CSS glass rims because the fixed canvas cannot enter a capture texture.
+local CSS glass rims because the shared canvas cannot enter a capture texture.
 
 ### Elevation without decorative outlines
 

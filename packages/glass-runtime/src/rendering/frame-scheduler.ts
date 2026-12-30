@@ -27,7 +27,7 @@ export const glassMotionEvents = [
   motionWakeEventName,
 ] as const;
 
-// Cap passive scroll and viewport-resize bursts at roughly 60 fps while keeping
+// Cap viewport-resize bursts at roughly 60 fps while keeping scroll,
 // active motion and element resizes locked to vsync. Using 15 ms avoids 60 Hz
 // frame-timestamp jitter dropping to 30 fps.
 const minFrameIntervalMs = 15;

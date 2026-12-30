@@ -10,6 +10,7 @@ import {
 } from './mutation-filter.js';
 import { OcclusionCache } from './occlusion-cache.js';
 import { SceneColorCache } from './scene-colors.js';
+import { ScrollPlanes } from './scroll-planes.js';
 import { glassSelector } from './style-resolution.js';
 import {
   computeSceneSignature,
@@ -35,7 +36,6 @@ import { getDocument, getWindow, observeGlassViewport } from './viewport-observa
 import {
   createChromaCanvas,
   createWebGLPassResources,
-  drawGlassSurfacesPass,
   getChromaContext,
   removeStaleGlassCanvases,
   syncChromaCanvasVisibility,
@@ -70,6 +70,7 @@ class GlassRendererImpl implements GlassRenderer {
   private readonly occluderRadii = new Float32Array(maxContourMasks * 4);
   private readonly occlusionCache = new OcclusionCache();
   private readonly sceneColorCache = new SceneColorCache();
+  private readonly planes = new ScrollPlanes();
   private readonly tracker = new GlassSurfaceTracker();
   private readonly scheduler: GlassFrameScheduler;
   private mutationRevision = 0;
@@ -139,9 +140,9 @@ class GlassRendererImpl implements GlassRenderer {
   };
 
   private readonly handleScroll = (event?: Event): void => {
-    if (!isRelevantScrollTarget(event, this.ownerDocument)) return;
+    if (!isRelevantScrollTarget(event, this.ownerDocument, this.resources?.canvas)) return;
     if ((event?.target as Node | null)?.nodeType === 1) this.sceneSignature = 0;
-    this.scheduler.scheduleRefresh(false);
+    this.scheduler.scheduleRefresh(true);
   };
 
   private readonly handleToggle = (): void => {
@@ -166,8 +167,7 @@ class GlassRendererImpl implements GlassRenderer {
   };
 
   private readonly handleMutations = (records: MutationRecord[]): void => {
-    // Motion hides both canvases for the outgoing capture. Removing the
-    // attribute invalidates the scene before the incoming page is painted.
+    this.planes.syncVisibility(this.resources?.canvas, records);
     if (this.capturingAppearance()) return;
     // Drag readouts and fill transforms cannot wake an edge animation. Avoid
     // flushing style through document.getAnimations() for decorative-only batches.
@@ -208,6 +208,7 @@ class GlassRendererImpl implements GlassRenderer {
     event.preventDefault();
     if (!this.active) return;
     this.contextLost = true;
+    this.planes.clear();
     this.scheduler.cancel();
     this.scheduler.clearMotionState();
     this.tracker.disconnectResizes();
@@ -349,6 +350,7 @@ class GlassRendererImpl implements GlassRenderer {
   }
 
   private detachResources(deleteGpuObjects: boolean): void {
+    this.planes.clear();
     if (this.resources) {
       this.resources.canvas.removeEventListener('webglcontextlost', this.handleContextLoss);
       this.resources.canvas.removeEventListener('webglcontextrestored', this.handleContextRestore);
@@ -368,6 +370,7 @@ class GlassRendererImpl implements GlassRenderer {
   }
 
   private clearSuspendedFrame(): void {
+    this.planes.clear();
     if (!this.resources) return;
     clearGlassCanvases(this.resources, this.chromaCanvas, this.chromaContext);
     syncRetainedCanvases(this.resources.canvas, this.chromaCanvas, false);
@@ -391,9 +394,9 @@ class GlassRendererImpl implements GlassRenderer {
     if (!this.active || !this.ownerDocument || !this.resources || !view) return;
     this.isRendering = true;
     try {
+      this.planes.releaseExtent(this.resources.canvas, this.chromaCanvas);
       const getStyle = createStyleGetter(view);
       const topLayer = this.tracker.getTopLayer(this.ownerDocument);
-      const viewport = getCanvasViewport(this.resources.canvas, this.ownerDocument, view);
       const candidates = querySurfaceCandidates(
         this.ownerDocument,
         `${glassSelector}, [data-neoverse-glass-occluder]`,
@@ -412,6 +415,9 @@ class GlassRendererImpl implements GlassRenderer {
         else this.releaseOptics();
         return;
       }
+      const local = this.planes.prepare(elements, getStyle, view);
+      this.tracker.syncCanvasHost(this.resources.canvas, this.chromaCanvas, local, view);
+      const viewport = getCanvasViewport(this.resources.canvas, this.ownerDocument, view);
       const visibleCandidates = candidates
         .filter(({ rect }) => intersectsViewport(rect, viewport))
         .sort((first, second) => first.rect.top - second.rect.top);
@@ -455,7 +461,7 @@ class GlassRendererImpl implements GlassRenderer {
       if (excluded.length > 0) {
         syncRetainedCanvases(this.resources.canvas, this.chromaCanvas, true);
       }
-      drawGlassSurfacesPass({
+      this.planes.draw({
         ownerDocument: this.ownerDocument,
         view,
         resources: this.resources,

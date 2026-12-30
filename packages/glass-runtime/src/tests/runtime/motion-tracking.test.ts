@@ -142,7 +142,7 @@ describe('Glass motion tracking', () => {
     Reflect.deleteProperty(document, 'getAnimations');
   });
 
-  it('repaints every 240 Hz frame during active motion while keeping scroll capped', () => {
+  it('tracks scroll and active motion at 240 Hz without retaining the previous rim', () => {
     const gl = createFakeGl();
     installCanvasContext({ webgl2: gl });
     const card = document.createElement('article');
@@ -169,16 +169,19 @@ describe('Glass motion tracking', () => {
     renderer.mount();
     gl.clear.mockClear();
 
-    // Scroll stays capped at 15 ms, even when it changes the drawn geometry.
-    setRect(card, { left: 24, top: 20, width: 200, height: 100 });
-    window.dispatchEvent(new Event('scroll'));
-    frames.flush(1000);
-    setRect(card, { left: 28, top: 20, width: 200, height: 100 });
-    window.dispatchEvent(new Event('scroll'));
-    frames.flush(1004);
-    expect(gl.clear).toHaveBeenCalledTimes(1);
-    frames.flush(1020);
-    expect(gl.clear).toHaveBeenCalledTimes(2);
+    for (const [index, left] of [24, 28, 32, 16, 20].entries()) {
+      gl.uniform4f.mockClear();
+      setRect(card, { left, top: 20, width: 200, height: 100 });
+      window.dispatchEvent(new Event('scroll'));
+      frames.flush(1000 + index * 4);
+      expect(gl.uniform4f).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'u_rect' }),
+        left,
+        20,
+        200,
+        100,
+      );
+    }
 
     // Active motion bypasses the cap and renders every 4 ms frame.
     gl.clear.mockClear();
