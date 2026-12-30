@@ -503,10 +503,9 @@ for (const adapter of adapters) {
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const vue = adapter.name === 'Vue';
-    await page.goto(vue ? '/?theme=light&lang=en#data-display-data-table' : adapter.url('light'));
-    const table = page.locator(
-      vue ? '#data-display-data-table' : '[data-react-adapter="UiDataTable"]',
-    );
+    const specimen = '#data-display-data-table';
+    await page.goto(vue ? `/playground?theme=light&lang=en${specimen}` : adapter.url('light'));
+    const table = page.locator(vue ? specimen : '[data-react-adapter="UiDataTable"]');
     const row = table.locator('tbody tr').filter({ hasText: 'Grace Hopper' });
     const moved = await row.evaluateHandle((element) => {
       const positions: number[] = [];

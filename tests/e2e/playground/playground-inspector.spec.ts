@@ -622,12 +622,13 @@ test.describe('playground', () => {
   });
 
   test('SegmentedControl stays put and follows the Inspector', async ({ page, hasTouch }) => {
-    await page.goto('/?lang=en#controls-segmented-control');
+    await page.goto('/playground?lang=en#controls-segmented-control');
     const live = page.locator('#controls-segmented-control');
     const list = live.getByRole('radio', { name: 'List' });
     const grid = live.getByRole('radio', { name: 'Grid' });
     await expect(live.getByRole('radio', { name: 'Timeline' })).toBeDisabled();
     await page.evaluate(() => document.fonts.ready);
+    await expect(live.locator('[data-playground-preview-enter]')).toHaveCSS('transform', 'none');
     const position = await list.boundingBox();
     await list.press('ArrowRight');
     await expect(grid).toBeChecked();

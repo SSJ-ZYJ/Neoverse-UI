@@ -605,10 +605,11 @@ test.describe('Dock glass boundary', () => {
       await expect(selection).toBeVisible();
       await expect(selection).toHaveCSS('backdrop-filter', /blur\(12px\)/);
       await expect(selection).toHaveCSS('border-top-width', '0px');
-      const selectionShadow = await selection.evaluate(
-        (element) => getComputedStyle(element).boxShadow,
-      );
+      const selectionShadow = await selection.evaluate((el) => getComputedStyle(el).boxShadow);
       expect(selectionShadow).toContain('inset');
+      await expect(selection).toHaveCSS('transition-property', /^scale,\s*background-color$/);
+      const durations = await selection.evaluate((el) => getComputedStyle(el).transitionDuration);
+      expect(Math.min(...durations.split(',').map(Number.parseFloat))).toBeGreaterThan(0);
       await expect(active).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
       await expect(active).toHaveCSS('box-shadow', 'none');
 
@@ -623,8 +624,6 @@ test.describe('Dock glass boundary', () => {
         const restFill = await selection.evaluate(
           (element) => getComputedStyle(element).backgroundColor,
         );
-        await expect(selection).toHaveCSS('transition-property', 'background-color');
-        await expect(selection).not.toHaveCSS('transition-duration', '0s');
         await active.hover();
         await expect(selection).not.toHaveCSS('background-color', restFill);
         const hoverFill = await selection.evaluate(async (element) => {

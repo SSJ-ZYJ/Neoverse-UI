@@ -195,26 +195,30 @@ for (const theme of themes) {
     page,
   }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile';
-    await page.setViewportSize({ width: mobile ? 390 : 1440, height: 900 });
+    // Fit Input Group's radius editor while keeping the longer OTP form scrollable.
+    await page.setViewportSize({ width: mobile ? 390 : 1440, height: 1000 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
-    const scopeFill = async (id: string, fade: string | RegExp) => {
+    const scopeFill = async (id: string, scrolls: boolean) => {
       await page.goto(`/?theme=${theme}&lang=zh&material=glass#${id}`);
       await expect(page.locator(`#${id}`)).toBeVisible();
       const inspector = await showInspector(page, mobile);
       const viewport = inspector.locator('.playground-shell__panel-body');
       const scope = inspector.locator('[data-specimen-control="materialScope"] .ui-select');
       await expect(scope).toBeVisible();
-      await expect(viewport).toHaveCSS('mask-image', fade);
+      await expect
+        .poll(() => viewport.evaluate((node) => node.scrollHeight > node.clientHeight))
+        .toBe(scrolls);
+      await expect(viewport).toHaveCSS('mask-image', scrolls ? /linear-gradient/ : 'none');
       // Equal translucent fills can still paint differently across backdrop roots.
       await expect(viewport).toHaveCSS('clip-path', 'inset(0px)');
       await expect(scope).toHaveCSS('backdrop-filter', /blur\(/);
       return scope.evaluate((element) => getComputedStyle(element).backgroundColor);
     };
 
-    const fill = await scopeFill('forms-input-group', 'none');
+    const fill = await scopeFill('forms-input-group', false);
     if (mobile) await page.keyboard.press('Escape');
-    expect(await scopeFill('forms-otp-input', /linear-gradient/)).toBe(fill);
+    expect(await scopeFill('forms-otp-input', true)).toBe(fill);
     await expect(page.locator('[data-specimen-control="length"] .ui-input')).toHaveCSS(
       'background-color',
       fill,

@@ -66,7 +66,7 @@ test('foundation and comparison entries open the docs canvas without stage inspe
     '#materials-presets',
     '#content-callout',
   ] as const) {
-    await page.goto(`/?theme=system&lang=en${hash}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`/playground?theme=system&lang=en${hash}`, { waitUntil: 'domcontentloaded' });
     const docs = page.locator(`[data-design-lab-region="docs"]${hash}`);
     await expect(docs).toBeVisible();
     await expect(docs.locator('#stage-title')).toBeVisible();

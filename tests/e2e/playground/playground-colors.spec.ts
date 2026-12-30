@@ -81,12 +81,14 @@ test('Colors offers separate palette and semantic previews without sideways scro
 test('the primitive palette reports the color painted by an overridden token', {
   tag: '@desktop-baseline',
 }, async ({ page }) => {
-  await page.goto('/?lang=en#foundation-semantic-colors');
+  await page.goto('/playground?lang=en#foundation-semantic-colors');
   await expect(page.locator('[data-color-swatch-variable]').first()).toBeVisible();
   await page.locator('html').evaluate((root) => {
     root.style.setProperty('--neoverse-color-neutral-50', '#123456');
   });
-  await page.goto('/?lang=en#foundation-colors');
+  await page.evaluate(() => {
+    location.hash = 'foundation-colors';
+  });
   const swatch = page.locator('[data-primitive-color="--neoverse-color-neutral-50"]');
   await expect(swatch).toHaveCSS('background-color', 'rgb(18, 52, 86)');
   await expect(swatch.locator('..')).toContainText('#123456');

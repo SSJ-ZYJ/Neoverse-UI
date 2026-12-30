@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { scrollbarCriticalCss } from '../../../packages/overlay-runtime/src/index';
 import { adapters, expect, test, withPointerDrag } from '../../support/e2e';
 import { cornerSupport } from '../../support/material';
@@ -10,8 +11,9 @@ test('Glass rims track nested scrolling without moving fixed controls', async ({
   await expect(canvas).toBeVisible();
   const result = await canvas.evaluate(async (main) => {
     const outer = document.createElement('div');
+    // Otherwise WebKit can anchor the document to a child moving inside this scrollport.
     outer.style.cssText =
-      'overflow:auto;width:290px;height:240px;mask-image:linear-gradient(black,transparent)';
+      'overflow:auto;overflow-anchor:none;width:290px;height:240px;mask-image:linear-gradient(black,transparent)';
     const fixed = document.createElement('aside');
     fixed.className = 'material-glass-subtle';
     fixed.style.cssText = 'position:fixed;top:20px;left:12px;width:80px;height:36px';
@@ -108,17 +110,13 @@ test('Glass at the document end does not extend the page after resizing', async 
 });
 
 for (const adapter of ['Vue', 'React'] as const) {
+  const area = '[data-specimen-scroll-area], [data-react-adapter="UiScrollArea"]';
+  const [path, hash] = adapter === 'Vue' ? ['/', '#surfaces-scroll-area'] : ['/react-fixture', ''];
   test(`${adapter}: Scroll area keeps its header flush as content scrolls and grows`, async ({
     page,
   }) => {
-    await page.goto(
-      adapter === 'Vue'
-        ? '/?theme=dark&lang=en#surfaces-scroll-area'
-        : '/react-fixture?theme=dark&lang=en',
-    );
-    const viewport = page
-      .locator('[data-specimen-scroll-area], [data-react-adapter="UiScrollArea"]')
-      .getByRole('region');
+    await page.goto(`${path}?theme=dark&lang=en${hash}`);
+    const viewport = page.locator(area).getByRole('region');
     const frame = viewport.locator('../..');
     const header = frame.locator('.ui-scroll-area__header');
     if (adapter === 'React') await expect(viewport).toHaveAccessibleName(await header.innerText());
@@ -194,14 +192,8 @@ for (const adapter of ['Vue', 'React'] as const) {
   test(`${adapter}: Scroll area follows its material scope without interrupting scrolling`, async ({
     page,
   }) => {
-    await page.goto(
-      adapter === 'Vue'
-        ? '/?theme=light&lang=en&material=glass#surfaces-scroll-area'
-        : '/react-fixture?theme=light&lang=en&material=glass',
-    );
-    const viewport = page
-      .locator('[data-specimen-scroll-area], [data-react-adapter="UiScrollArea"]')
-      .getByRole('region');
+    await page.goto(`${path}?theme=light&lang=en&material=glass${hash}`);
+    const viewport = page.locator(area).getByRole('region');
     const frame = viewport.locator('../..');
     const header = frame.locator('.ui-scroll-area__header');
     const headerBackdrop = () =>
@@ -242,14 +234,9 @@ for (const adapter of ['Vue', 'React'] as const) {
         await expect(header).not.toHaveCSS('border-block-end-color', 'rgba(0, 0, 0, 0)');
       }
       await expect(fade).toHaveCSS('backdrop-filter', headerFilter);
-      await expect(fade).toHaveCSS(
-        'mask-image',
-        material === 'frosted' ? /linear-gradient/ : 'none',
-      );
-      await expect(viewport).toHaveCSS(
-        'mask-image',
-        material === 'frosted' ? /linear-gradient/ : 'none',
-      );
+      const mask = material === 'frosted' ? /linear-gradient/ : 'none';
+      await expect(fade).toHaveCSS('mask-image', mask);
+      await expect(viewport).toHaveCSS('mask-image', mask);
       expect(await viewport.evaluate((element) => element.scrollTop)).toBe(32);
     }
 
@@ -268,19 +255,15 @@ test('A client-only document rail preserves the usable width of the first paint'
 }) => {
   await page.route('**/frame?*', async (route) => {
     const response = await route.fetch();
+    const style = `<style>${scrollbarCriticalCss} body { min-height: 200vh; }</style>`;
+    const measure = `<script>
+      const root = document.documentElement;
+      document.body.dataset.initialWidth = root.clientWidth;
+      document.body.dataset.initialRail = getComputedStyle(root).scrollbarWidth;
+    </script>`;
     const body = (await response.text())
-      .replace(
-        '</head>',
-        `<style>${scrollbarCriticalCss} body { min-height: 200vh; }</style></head>`,
-      )
-      .replace(
-        '</body>',
-        `<script>
-          const root = document.documentElement;
-          document.body.dataset.initialWidth = root.clientWidth;
-          document.body.dataset.initialRail = getComputedStyle(root).scrollbarWidth;
-        </script></body>`,
-      );
+      .replace('</head>', `${style}</head>`)
+      .replace('</body>', `${measure}</body>`);
     await route.fulfill({ response, body });
   });
   await page.goto('/frame?theme=light&lang=en#scrollbar');
@@ -290,27 +273,58 @@ test('A client-only document rail preserves the usable width of the first paint'
   await expect(page.locator('body')).toHaveAttribute('data-initial-width', String(width));
 });
 
+function documentRails() {
+  // Headless Firefox forces scrollbar-width:none !important in the UA sheet.
+  // Mirror the author cascade so this override cannot conceal a matching hide rule.
+  const key = '--author-scrollbar-width';
+  const mirror = (style: CSSStyleDeclaration) => {
+    if (style.scrollbarWidth)
+      style.setProperty(key, style.scrollbarWidth, style.getPropertyPriority('scrollbar-width'));
+  };
+  function visit(rules: CSSRuleList) {
+    for (const rule of rules) {
+      if (rule instanceof CSSGroupingRule) visit(rule.cssRules);
+      if (rule instanceof CSSStyleRule) mirror(rule.style);
+    }
+  }
+  if (getComputedStyle(document.documentElement).scrollbarWidth === 'none') {
+    for (const sheet of document.styleSheets) visit(sheet.cssRules);
+  }
+  return [document.documentElement, document.body].map((node) => {
+    mirror(node.style);
+    const css = getComputedStyle(node);
+    const rail = getComputedStyle(node, '::-webkit-scrollbar');
+    return [css.scrollbarWidth, css.getPropertyValue(key) || 'auto', rail.display, rail.width];
+  });
+}
+
 for (const javaScriptEnabled of [true, false]) {
   test.describe(javaScriptEnabled ? 'Without hydration' : 'Without scripting', () => {
     test.use({ javaScriptEnabled });
     test('Readers can still scroll past the first screen with the keyboard', async ({ page }) => {
-      // Headless Firefox can hide native scrollbars even on an unstyled page.
-      const root = page.locator('html');
-      const nativeWidth = await root.evaluate((node) => getComputedStyle(node).scrollbarWidth);
+      const baseline = javaScriptEnabled ? undefined : await page.evaluate(documentRails);
       await page.setContent(
         `<!doctype html><style>${scrollbarCriticalCss}</style><main style="height:300vh"></main>`,
       );
       expect(await page.evaluate(() => matchMedia('(scripting: enabled)').matches)).toBe(
         javaScriptEnabled,
       );
-      await expect(root).toHaveCSS('scrollbar-width', javaScriptEnabled ? 'none' : nativeWidth);
+      if (baseline) expect(await page.evaluate(documentRails)).toEqual(baseline);
+      else await expect(page.locator('html')).toHaveCSS('scrollbar-width', 'none');
       await page.keyboard.press('PageDown');
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     });
   });
 }
 
-for (const adapter of ['Vue', 'React'] as const) {
+function thumbMetric(thumb: Locator, key: 'top' | 'bottom' | 'left' | 'right' | 'height') {
+  return () => thumb.evaluate((node, side) => node.getBoundingClientRect()[side], key);
+}
+
+for (const [adapter, url] of [
+  ['Vue', '/frame?theme=light&lang=en#scrollbar'],
+  ['React', '/react-fixture?theme=light&lang=en&contract-fixtures=1'],
+] as const) {
   for (const [host, native] of [
     ['MicroMessenger/8.0', true],
     ['QQ/9.0', true],
@@ -322,26 +336,24 @@ for (const adapter of ['Vue', 'React'] as const) {
     test.describe(`${adapter} ${host}`, () => {
       test.use({ userAgent: host });
       test('Readers see only the appropriate document rail while scrolling', async ({ page }) => {
-        await page.goto(
-          adapter === 'Vue'
-            ? '/frame?theme=light&lang=en#scrollbar'
-            : '/react-fixture?theme=light&lang=en&contract-fixtures=1',
-        );
-        const track = page.locator(
-          '[data-ui-scrollbar-fixture], [data-react-adapter="UiScrollbar"]',
-        );
-        await expect(track).toBeAttached();
+        const baseline = native ? await page.evaluate(documentRails) : undefined;
+        await page.goto(url);
+        const track = page.locator('[data-scrollbar-scope="document"]');
+        await expect(track).toHaveCount(1);
         await page.addStyleTag({ content: scrollbarCriticalCss });
         if (adapter === 'React') await page.locator('[data-parity-native]').click();
-        await page.evaluate(() => window.scrollBy({ top: 150, behavior: 'instant' }));
-        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-        if (!native) {
-          await expect(track).toHaveAttribute('data-visible', 'true');
-        } else {
+        else await expect(page.locator('[data-scrollbar-fixture-surface]')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        const before = await page.evaluate(() => window.scrollY);
+        await page.keyboard.press('PageDown');
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+        if (baseline) {
           await expect(track).toBeHidden();
-          for (const selector of ['html', 'body']) {
-            await expect(page.locator(selector)).not.toHaveCSS('scrollbar-width', 'none');
-          }
+          expect(await page.evaluate(documentRails)).toEqual(baseline);
+        } else {
+          await expect(track).toHaveAttribute('data-visible', 'true');
+          await expect(track).toBeVisible();
+          await expect(page.locator('html')).toHaveCSS('scrollbar-width', 'none');
         }
       });
     });
@@ -349,12 +361,8 @@ for (const adapter of ['Vue', 'React'] as const) {
   test(`${adapter}: the document rail returns at the correct position after content grows`, async ({
     page,
   }) => {
-    await page.goto(
-      adapter === 'Vue'
-        ? '/frame?theme=light&lang=en#scrollbar'
-        : '/react-fixture?theme=light&lang=en&contract-fixtures=1',
-    );
-    const track = page.locator('[data-ui-scrollbar-fixture], [data-react-adapter="UiScrollbar"]');
+    await page.goto(url);
+    const track = page.locator('[data-scrollbar-scope="document"]');
     const thumb = track.locator('.ui-scrollbar__thumb');
     await expect(thumb).toBeAttached();
     await page.evaluate(async () => {
@@ -363,14 +371,13 @@ for (const adapter of ['Vue', 'React'] as const) {
     });
     await expect(track).toHaveAttribute('data-visible', 'true');
     await expect(track).toHaveAttribute('data-visible', 'false');
-    const before = await thumb.evaluate((element) => element.getBoundingClientRect().top);
+    const top = thumbMetric(thumb, 'top');
+    const before = await top();
     await page.evaluate(() => {
       document.body.style.paddingBlockEnd = '200vh';
     });
     await expect(track).toHaveAttribute('data-visible', 'true');
-    await expect
-      .poll(() => thumb.evaluate((element) => element.getBoundingClientRect().top))
-      .toBeLessThan(before);
+    await expect.poll(top).toBeLessThan(before);
   });
 }
 
@@ -428,6 +435,8 @@ for (const adapter of adapters) {
     expect(track.y).toBeGreaterThanOrEqual(bounds.y);
     expect(track.y + track.height).toBeLessThanOrEqual(bounds.y + bounds.height);
     expect(track.x + track.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+    // The native End scroll can finish before React moves the thumb off the track midpoint.
+    await expect.poll(thumbMetric(thumb, 'bottom')).toBeCloseTo(track.y + track.height, 0);
 
     await withPointerDrag(page, hasTouch, async (drag) => {
       const middle = { x: track.x + track.width / 2, y: track.y + track.height / 2 };
@@ -451,9 +460,7 @@ for (const adapter of adapters) {
     await viewport.locator('ol').evaluate((list) => {
       list.style.paddingBlockEnd = '24rem';
     });
-    await expect
-      .poll(() => thumb.evaluate((node) => node.getBoundingClientRect().height))
-      .toBeLessThan(original.height);
+    await expect.poll(thumbMetric(thumb, 'height')).toBeLessThan(original.height);
     const afterGrowth = await progress();
     expect(afterGrowth).toBeLessThan(1);
     await page.evaluate(() => window.scrollBy({ top: 80, behavior: 'instant' }));
@@ -489,14 +496,8 @@ for (const adapter of adapters) {
       const track = await rail.boundingBox();
       if (!track) throw new Error('The local horizontal track is missing');
       const right = track.x + track.width;
-      await expect
-        .poll(() =>
-          thumb.evaluate((node, rtl) => {
-            const rect = node.getBoundingClientRect();
-            return rtl ? rect.right : rect.left;
-          }, rtl),
-        )
-        .toBeCloseTo(rtl ? right : track.x, 0);
+      const start = thumbMetric(thumb, rtl ? 'right' : 'left');
+      await expect.poll(start).toBeCloseTo(rtl ? right : track.x, 0);
       const grip = await thumb.boundingBox();
       if (!grip) throw new Error('The local horizontal thumb is missing');
       await withPointerDrag(page, hasTouch, async (drag) => {

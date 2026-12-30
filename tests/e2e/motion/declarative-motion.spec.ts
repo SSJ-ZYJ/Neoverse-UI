@@ -169,9 +169,7 @@ test.describe('declarative motion', () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/?theme=light&lang=en#foundation-motion-declarative', {
-      waitUntil: 'domcontentloaded',
-    });
+    await page.goto('/playground?theme=light&lang=en#foundation-motion-declarative');
 
     const stage = page.locator('[data-contract-declarative-motion]');
     await expect(stage).toBeVisible();
