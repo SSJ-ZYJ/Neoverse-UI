@@ -142,8 +142,10 @@ jobs:
           retention-days: 7
           overwrite: true
 
+  # Skipped jobs display name expressions literally. Let Actions append the
+  # matrix values only when it expands the job; ci-evidence matches those names.
   browser-linux:
-    name: Browser checks (Linux, ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }})
+    name: Chromium on Linux
     needs: quality-linux
     if: inputs.browser-checks
     runs-on: ubuntu-24.04
@@ -153,12 +155,12 @@ jobs:
       matrix:
         # Desktop cases take more worker time despite similar test counts.
         include:
-          - { project: desktop, shard: 1, total: 4 }
-          - { project: desktop, shard: 2, total: 4 }
-          - { project: desktop, shard: 3, total: 4 }
-          - { project: desktop, shard: 4, total: 4 }
-          - { project: mobile, shard: 1, total: 2 }
-          - { project: mobile, shard: 2, total: 2 }
+          - { project: desktop, shard: '1/4' }
+          - { project: desktop, shard: '2/4' }
+          - { project: desktop, shard: '3/4' }
+          - { project: desktop, shard: '4/4' }
+          - { project: mobile, shard: '1/2' }
+          - { project: mobile, shard: '2/2' }
 
     steps:
       - name: Checkout repository
@@ -200,13 +202,13 @@ jobs:
         run: bunx playwright install --with-deps chromium
 
       - name: Run browser checks
-        run: bunx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.total }} --workers=2 --reporter=list,html
+        run: bunx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }} --workers=2 --reporter=list,html
 
       - name: Upload failed browser check evidence
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: playwright-linux-${{ matrix.project }}-shard-${{ matrix.shard }}-attempt-${{ github.run_attempt }}
+          name: playwright-linux-${{ matrix.project }}-job-${{ strategy.job-index }}-attempt-${{ github.run_attempt }}
           path: |
             test-results/
             playwright-report/
@@ -294,7 +296,7 @@ jobs:
         run: echo 'Documentation-only change; no package or browser checks required.'
 
   browser-windows:
-    name: Browser checks (Windows, shard ${{ matrix.shard }}/2)
+    name: Chromium on Windows
     needs: quality-linux
     if: inputs.browser-checks
     runs-on: windows-latest
