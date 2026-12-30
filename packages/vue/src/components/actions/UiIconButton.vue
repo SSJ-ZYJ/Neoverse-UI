@@ -76,7 +76,6 @@ function handleDisabledClick(event: MouseEvent): void {
 </script>
 
 <template>
-  <!-- biome-ignore lint/a11y/noStaticElementInteractions: the polymorphic tag resolves to an interactive button or destination. -->
   <component
     :is="tag"
     v-bind="{ ...forwardedAttrs, ...targetProps }"

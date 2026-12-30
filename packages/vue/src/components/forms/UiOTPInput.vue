@@ -175,10 +175,10 @@ function onBlur(event: FocusEvent): void {
           props.separator
         }}</span
       >
-      <InputEditor v-slot="{ events }" centered>
+      <InputEditor v-slot="{ bindInput }" centered>
         <input
           :ref="(element) => setInput(element, index)"
-          v-on="events"
+          v-bind="bindInput()"
           class="ui-input ui-otp__input"
           data-neoverse-size-motion
           :class="fieldSurfaceClass"

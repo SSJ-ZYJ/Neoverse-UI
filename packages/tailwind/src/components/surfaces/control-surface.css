@@ -249,8 +249,7 @@
   /* A trailing tray that carries a segmented control adopts that control's
      shape: pill with pill options, rounded with rounded options. A rounded
      tray must never wrap a pill segmented control. */
-  .ui-control-surface__group--trailing:has(.ui-segmented-control),
-  .ui-dock > .ui-control-surface__group--trailing:has(.ui-segmented-control) {
+  .ui-control-surface__group--trailing:has(.ui-segmented-control) {
     --neoverse-control-segmented-option-height-sm: var(--neoverse-control-surface-segmented-height);
     --neoverse-control-segmented-option-min-width: var(
       --neoverse-control-segmented-embedded-option-min-width
@@ -270,8 +269,7 @@
     transition: var(--neoverse-motion-shape-transition);
   }
 
-  .ui-control-surface__group--trailing:has(.ui-segmented-control--rounded),
-  .ui-dock > .ui-control-surface__group--trailing:has(.ui-segmented-control--rounded) {
+  .ui-control-surface__group--trailing:has(.ui-segmented-control--rounded) {
     border-radius: var(--neoverse-control-segmented-rounded-corner-radius);
     corner-shape: var(--neoverse-corner-shape);
   }

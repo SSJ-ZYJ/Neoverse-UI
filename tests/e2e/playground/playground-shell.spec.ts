@@ -1,5 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
-import { chooseOption, compactToolbar, showInspector } from '../../support/playground';
+import {
+  chooseOption,
+  compactToolbar,
+  showInspector,
+  viewportWidth,
+} from '../../support/playground';
 
 test.describe('playground shell navigation and links', () => {
   test('the Explorer and Inspector soften their top and bottom as content scrolls', async ({
@@ -618,7 +623,7 @@ test.describe('playground shell navigation and links', () => {
             expect(layout.explorer.left + layout.explorer.width).toBeLessThanOrEqual(0);
           }
           if (layout.inspector) {
-            expect(layout.inspector.left).toBeGreaterThanOrEqual(page.viewportSize()!.width);
+            expect(layout.inspector.left).toBeGreaterThanOrEqual(viewportWidth(page));
           }
         }
       } else if (desktop) {

@@ -194,7 +194,7 @@ test.describe('corner inheritance', () => {
       await setRound(scope, localRound);
       for (const variant of ['rect', 'title']) {
         await expectCorners(
-          scope.locator('.ui-skeleton--' + variant).first(),
+          scope.locator(`.ui-skeleton--${variant}`).first(),
           localRound ? round : shape,
         );
       }
@@ -221,29 +221,28 @@ test.describe('corner inheritance', () => {
   });
 
   for (const adapter of adapters) {
-    test(
-      adapter.name + ': open dialogs follow a local corner change without reshaping peers',
-      async ({ page }) => {
-        await page.goto(adapter.url('light', 'overlays'));
-        const { round, shape } = await cornerSupport(page);
-        const scope = page.locator(
-          adapter.name === 'Vue' ? '#overlays-dialog' : '[data-react-adapter="UiDialog"]',
-        );
-        const trigger = scope.locator('[data-dialog-open]');
-        await setRound(scope, true);
-        await trigger.press('Enter');
-        const panel = page.locator('dialog.ui-dialog[open]');
-        await expect(panel).toBeVisible();
-        await expectCorners(panel, round);
-        await expectCorners(page.locator('[data-drawer-open]').first(), shape);
-        await setRound(scope, false);
-        await expectCorners(panel, shape);
-        await setRound(scope, true);
-        await expectCorners(panel, round);
-        await page.keyboard.press('Escape');
-        await expect(trigger).toBeFocused();
-      },
-    );
+    test(`${adapter.name}: open dialogs follow a local corner change without reshaping peers`, async ({
+      page,
+    }) => {
+      await page.goto(adapter.url('light', 'overlays'));
+      const { round, shape } = await cornerSupport(page);
+      const scope = page.locator(
+        adapter.name === 'Vue' ? '#overlays-dialog' : '[data-react-adapter="UiDialog"]',
+      );
+      const trigger = scope.locator('[data-dialog-open]');
+      await setRound(scope, true);
+      await trigger.press('Enter');
+      const panel = page.locator('dialog.ui-dialog[open]');
+      await expect(panel).toBeVisible();
+      await expectCorners(panel, round);
+      await expectCorners(page.locator('[data-drawer-open]').first(), shape);
+      await setRound(scope, false);
+      await expectCorners(panel, shape);
+      await setRound(scope, true);
+      await expectCorners(panel, round);
+      await page.keyboard.press('Escape');
+      await expect(trigger).toBeFocused();
+    });
 
     test(`${adapter.name}: the date panel follows its scope while calendar keys stay round`, async ({
       page,

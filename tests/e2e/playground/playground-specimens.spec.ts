@@ -629,7 +629,7 @@ test('Code Block language headers remain anchored during horizontal code scrolli
   page,
 }) => {
   for (const theme of ['light', 'dark'] as const) {
-    await page.goto('/?theme=' + theme + '&lang=en#content-code-block', {
+    await page.goto(`/?theme=${theme}&lang=en#content-code-block`, {
       waitUntil: 'domcontentloaded',
     });
     const legacy = page.locator('[data-content-code-block]');
@@ -692,7 +692,7 @@ test('Code Block language headers remain anchored during horizontal code scrolli
       if (!first || !last) throw new Error('Missing source text');
       const highlighted = measure(first, last, last.length);
       const longest = code.textContent ?? '';
-      code.textContent = longest + '\nshort';
+      code.textContent = `${longest}\nshort`;
       const raw = code.firstChild;
       if (!(raw instanceof Text)) throw new Error('Missing plain source');
       const plain = measure(raw, raw, longest.length);

@@ -117,7 +117,7 @@ function onTriggerKeydown(event: KeyboardEvent) {
 
 function closeAndRestoreFocus() {
   setOpen(false);
-  void nextTick(() => focusElement(triggerRef.value, { preventScroll: true }));
+  void nextTick().then(() => focusElement(triggerRef.value, { preventScroll: true }));
 }
 
 function onPanelToggle(event: Event) {

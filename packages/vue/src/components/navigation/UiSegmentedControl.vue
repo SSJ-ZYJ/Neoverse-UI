@@ -159,7 +159,7 @@ function selectOption(option: SegmentOption, focus = false): void {
     emit('option-select', option.value, button);
     emit('update:modelValue', option.value);
   }
-  if (focus) void nextTick(() => button.focus());
+  if (focus) void nextTick().then(() => button.focus());
 }
 
 function selectAndFocus(index: number): void {

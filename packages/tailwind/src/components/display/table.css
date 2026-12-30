@@ -17,6 +17,10 @@
     --ui-table-shape: var(--ui-radius-shape);
   }
 
+  .ui-table-region:has(> .ui-table--stacked) {
+    container: ui-table / inline-size;
+  }
+
   /* A caption sits above the plate, not inside its blur or shadow. Keep the
      top of the port square and leave room for the plate's own elevation. */
   .ui-table-region:has(> .ui-table > caption.ui-table__caption) {
@@ -226,10 +230,6 @@
     font-weight: var(--neoverse-font-weight-semibold);
     line-height: var(--neoverse-typography-caption-line-height);
     text-align: start;
-  }
-
-  .ui-table-region:has(> .ui-table--stacked) {
-    container: ui-table / inline-size;
   }
 
   @container ui-table (max-width: --theme(--breakpoint-md)) {

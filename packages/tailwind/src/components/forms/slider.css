@@ -94,6 +94,12 @@
     transform-origin: right center;
   }
 
+  .ui-slider[data-disabled] .ui-slider__fill {
+    background: var(--neoverse-slider-fill-disabled-background);
+    background-image: none;
+    box-shadow: none;
+  }
+
   .ui-slider__control:has(.ui-slider__input:active) .ui-slider__fill {
     will-change: transform;
   }
@@ -114,8 +120,14 @@
     --ui-slider-thumb-scale: 1;
   }
 
-  .ui-slider:not([data-range]) .ui-slider__input {
-    pointer-events: auto;
+  .ui-slider__input:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+    outline: none;
+    --ui-slider-thumb-focus: 0 0 0 var(--neoverse-focus-ring-width) var(--neoverse-color-focus-ring);
+  }
+
+  .ui-slider__input:disabled {
+    --ui-slider-thumb-color: var(--neoverse-slider-fill-disabled-background);
+    --neoverse-slider-thumb-border-color: var(--neoverse-color-border-default);
   }
 
   .ui-slider[data-disabled] .ui-slider__control,
@@ -124,12 +136,8 @@
     --ui-slider-thumb-cursor: not-allowed;
   }
 
-  .ui-slider[data-range]
-    .ui-slider__input:is(
-      :focus-visible:not(:where([data-neoverse-focus-origin='pointer'])),
-      :active
-    ) {
-    z-index: 1;
+  .ui-slider:not([data-range]) .ui-slider__input {
+    pointer-events: auto;
   }
 
   @media (hover: hover) {
@@ -143,6 +151,14 @@
     --ui-slider-thumb-cursor: grabbing;
     --ui-slider-thumb-color: var(--neoverse-slider-thumb-press-background);
     --ui-slider-thumb-scale: var(--neoverse-slider-thumb-press-scale);
+  }
+
+  .ui-slider[data-range]
+    .ui-slider__input:is(
+      :focus-visible:not(:where([data-neoverse-focus-origin='pointer'])),
+      :active
+    ) {
+    z-index: 1;
   }
 
   .ui-slider__input::-webkit-slider-runnable-track {
@@ -194,11 +210,6 @@
       var(--neoverse-motion-feedback-easing);
   }
 
-  .ui-slider__input:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
-    outline: none;
-    --ui-slider-thumb-focus: 0 0 0 var(--neoverse-focus-ring-width) var(--neoverse-color-focus-ring);
-  }
-
   .ui-slider__ticks {
     position: absolute;
     inset-inline: calc(var(--neoverse-slider-thumb-size) / 2);
@@ -244,17 +255,6 @@
 
   .ui-slider[data-disabled] :is(.ui-slider__header, .ui-slider__ticks) {
     opacity: var(--neoverse-slider-disabled-opacity);
-  }
-
-  .ui-slider[data-disabled] .ui-slider__fill {
-    background: var(--neoverse-slider-fill-disabled-background);
-    background-image: none;
-    box-shadow: none;
-  }
-
-  .ui-slider__input:disabled {
-    --ui-slider-thumb-color: var(--neoverse-slider-fill-disabled-background);
-    --neoverse-slider-thumb-border-color: var(--neoverse-color-border-default);
   }
 
   @media (pointer: coarse) {

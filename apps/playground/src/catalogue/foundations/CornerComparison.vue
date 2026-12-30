@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { glassRendererAttribute } from '@neoverse-ui/glass-runtime';
 import type { Material } from '@neoverse-ui/tokens';
 import { UiCard } from '@neoverse-ui/vue';
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -51,7 +52,7 @@ onMounted(() => {
   measureCorners();
   rendererObserver = new MutationObserver(measureCorners);
   rendererObserver.observe(document.documentElement, {
-    attributeFilter: ['data-neoverse-glass-renderer'],
+    attributeFilter: [glassRendererAttribute],
   });
 });
 watch(resolvedTheme, measureCorners, { flush: 'post' });

@@ -66,7 +66,6 @@ function handleDisabledClick(event: MouseEvent): void {
 </script>
 
 <template>
-  <!-- biome-ignore lint/a11y/noStaticElementInteractions: the polymorphic tag is a consumer-provided interactive destination. -->
   <component
     :is="tag"
     @pointerdown="markControlPointerFocus"

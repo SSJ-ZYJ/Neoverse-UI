@@ -197,10 +197,10 @@ onBeforeUnmount(() => {
           <circle cx="11" cy="11" r="6" />
           <path d="m16 16 4 4" />
         </svg>
-        <InputEditor v-slot="{ events }">
+        <InputEditor v-slot="{ bindInput }">
           <input
             ref="inputRef"
-            v-on="events"
+            v-bind="bindInput()"
             class="ui-command__input"
             type="text"
             role="combobox"

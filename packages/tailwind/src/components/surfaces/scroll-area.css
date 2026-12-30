@@ -75,6 +75,10 @@
     corner-shape: inherit;
   }
 
+  .ui-scroll-area__viewport:focus-visible {
+    outline: none;
+  }
+
   .ui-scroll-area__header + .ui-scroll-area__port {
     border-start-start-radius: 0;
     border-start-end-radius: 0;
@@ -173,10 +177,6 @@
   ) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
-  }
-
-  .ui-scroll-area__viewport:focus-visible {
-    outline: none;
   }
 
   .ui-scroll-area__header {

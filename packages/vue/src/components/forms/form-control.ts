@@ -37,7 +37,7 @@ export function restoreControlledChecked(
   // Wait for the parent's model write to land before comparing. A controlled
   // parent that accepts the update moves the prop; only a value that still
   // disagrees with the *current* prop is a rejected update to roll back.
-  void nextTick(() => {
+  void nextTick().then(() => {
     const expected = readExpected();
     if (input.checked !== expected) input.checked = expected;
     const ariaChecked = input.getAttribute('aria-checked');

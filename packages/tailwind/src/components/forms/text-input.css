@@ -146,6 +146,16 @@
     touch-action: manipulation;
   }
 
+  .ui-input-number__step:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
+  }
+
+  .ui-input-number__step:disabled {
+    color: var(--neoverse-form-control-disabled-foreground);
+    cursor: not-allowed;
+  }
+
   .ui-input-number[data-ui-radius] {
     --neoverse-input-step-radius: max(
       var(--neoverse-radius-none),
@@ -156,16 +166,6 @@
     & .ui-input-number__step {
       corner-shape: inherit;
     }
-  }
-
-  .ui-input-number__step:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
-    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
-  }
-
-  .ui-input-number__step:disabled {
-    color: var(--neoverse-form-control-disabled-foreground);
-    cursor: not-allowed;
   }
 
   .ui-input-number:has(.ui-input:disabled) {

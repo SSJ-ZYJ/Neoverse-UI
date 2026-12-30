@@ -151,11 +151,6 @@
     list-style: none;
   }
 
-  .ui-command__option + .ui-command__group-label,
-  .ui-command__option[data-group-start] {
-    margin-block-start: var(--neoverse-space-1);
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     /* Retained rows move with the list. Only new foreground content arrives;
        the search field and material panel keep their own modal lifecycle. */
@@ -203,6 +198,11 @@
       background-color var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
     cursor: pointer;
+  }
+
+  .ui-command__option + .ui-command__group-label,
+  .ui-command__option[data-group-start] {
+    margin-block-start: var(--neoverse-space-1);
   }
 
   .ui-command__option[data-active]:not(:disabled) {

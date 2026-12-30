@@ -92,12 +92,11 @@ function onBlur(event: FocusEvent) {
     :data-ui-radius="props.radius"
     :data-neoverse-material="attrs['data-neoverse-material']"
   >
-    <InputEditor v-slot="{ events }">
+    <InputEditor v-slot="{ bindInput }">
       <input
         ref="numberInput"
-        v-on="events"
         @change="onEdit"
-        v-bind="forwardedAttrs"
+        v-bind="bindInput(forwardedAttrs)"
         class="ui-input"
         data-neoverse-size-motion
         :class="[fieldSurfaceClass, attrs.class]"
@@ -133,16 +132,15 @@ function onBlur(event: FocusEvent) {
   </span>
   <InputEditor
     v-else
-    v-slot="{ events }"
+    v-slot="{ bindInput }"
     class="ui-input-shell"
     :data-ui-radius="props.radius"
     :data-neoverse-material="attrs['data-neoverse-material']"
   >
     <input
       v-model="value"
-      v-on="events"
       @change="onEdit"
-      v-bind="forwardedAttrs"
+      v-bind="bindInput(forwardedAttrs)"
       class="ui-input"
       data-neoverse-size-motion
       :class="[fieldSurfaceClass, attrs.class]"

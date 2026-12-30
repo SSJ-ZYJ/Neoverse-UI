@@ -132,14 +132,14 @@
     box-shadow: var(--neoverse-surface-inset-active-highlight);
   }
 
-  .ui-select__option:focus-visible:not([data-neoverse-focus-origin='pointer']) {
-    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
-  }
-
   .ui-select__option:disabled {
     cursor: not-allowed;
     opacity: var(--neoverse-select-option-disabled-opacity);
+  }
+
+  .ui-select__option:focus-visible:not([data-neoverse-focus-origin='pointer']) {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
 
   @media (prefers-reduced-motion: reduce) {

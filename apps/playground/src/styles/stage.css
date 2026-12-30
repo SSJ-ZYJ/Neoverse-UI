@@ -92,16 +92,19 @@ html[data-startup-background='optical'] [data-playground-startup] .playground-sh
   gap: var(--neoverse-layout-grid-gap);
 }
 
+/* Keep the heading box on its text measure so the keyboard focus ring hugs the
+   title instead of drawing a full-width field around the heading. */
+.playground-stage__specimen-title,
+.playground-stage__heading > [data-stage-heading] {
+  justify-self: start;
+}
+
 /* Deep links and history moves focus to the stage for assistive technology.
    The visible ring is reserved for keyboard navigation: on a pointer or an
    initial load, a ring around a static title reads as a rendering defect. */
 .playground-stage__specimen:focus,
 .playground-stage__heading > [data-stage-heading]:focus {
   outline: none;
-}
-
-.playground-stage__specimen-title {
-  justify-self: start;
 }
 
 /* The English term beside a stage title is the same reading aid the Explorer
@@ -123,12 +126,6 @@ html[data-startup-background='optical'] [data-playground-startup] .playground-sh
   font-size: 0.5em;
   font-weight: var(--neoverse-font-weight-regular);
   letter-spacing: var(--neoverse-letter-spacing-normal);
-}
-
-/* Keep the heading box on its text measure so the keyboard focus ring hugs the
-   title instead of drawing a full-width field around the heading. */
-.playground-stage__heading > [data-stage-heading] {
-  justify-self: start;
 }
 
 [data-focus-reveal] .playground-stage__specimen:focus-visible .playground-stage__specimen-title,

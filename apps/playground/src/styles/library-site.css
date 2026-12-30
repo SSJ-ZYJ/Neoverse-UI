@@ -83,10 +83,6 @@ html[data-playground-view='site'] {
   container-type: inline-size;
 }
 
-.library-site--directory:has(> aside.library-directory) .library-page {
-  padding-block-start: var(--neoverse-space-8);
-}
-
 aside.library-directory {
   display: flex;
   flex-direction: column;
@@ -123,7 +119,8 @@ aside.library-directory {
   /* Lift the wide bar off the dark canvas without masking colors scrolling below it. */
   --neoverse-glass-readable-chrome-fill: color-mix(
     in srgb,
-    var(--neoverse-glass-group-tint, var(--neoverse-color-text-inverse)) var(--neoverse-effect-alpha-soft),
+    var(--neoverse-glass-group-tint, var(--neoverse-color-text-inverse))
+      var(--neoverse-effect-alpha-soft),
     transparent
   );
   display: grid;
@@ -158,6 +155,10 @@ aside.library-directory {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--neoverse-space-8);
   padding-block: clamp(var(--neoverse-space-6), 6cqi, var(--neoverse-space-16));
+}
+
+.library-site--directory:has(> aside.library-directory) .library-page {
+  padding-block-start: var(--neoverse-space-8);
 }
 
 .library-page h1 {

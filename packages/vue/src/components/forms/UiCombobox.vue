@@ -270,11 +270,10 @@ onBeforeUnmount(() => {
     :data-neoverse-material="attrs['data-neoverse-material']"
   >
     <div ref="controlRef" class="ui-combobox__control" :data-ui-radius="props.radius">
-      <InputEditor v-slot="{ events }">
+      <InputEditor v-slot="{ bindInput }">
         <input
           ref="inputRef"
-          v-on="events"
-          v-bind="forwardedAttrs"
+          v-bind="bindInput(forwardedAttrs)"
           class="ui-input ui-combobox__input"
           data-neoverse-size-motion
           :class="fieldSurfaceClass"

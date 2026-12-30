@@ -236,32 +236,6 @@
     padding-inline: var(--neoverse-space-1);
   }
 
-  .ui-segmented-control[data-variant='icon-label'] {
-    .ui-segmented-control__option:has(> .ui-segmented-control__icon) {
-      display: inline-grid;
-      grid-template-columns: var(--neoverse-icon-size-md) minmax(0, max-content);
-      column-gap: var(--neoverse-space-1);
-      padding-inline: var(--neoverse-space-1);
-    }
-
-    /* Reserve both columns even when collapsed. The label's available width
-       remains measurable without resizing the buttons or moving the thumb. */
-    .ui-segmented-control__icon + .ui-segmented-control__label {
-      grid-column: 2;
-      grid-row: 1;
-    }
-
-    [data-neoverse-labels-collapsed] .ui-segmented-control__icon {
-      position: absolute;
-      inset: 0;
-      margin: auto;
-    }
-
-    [data-neoverse-labels-collapsed] .ui-segmented-control__icon + .ui-segmented-control__label {
-      visibility: hidden;
-    }
-  }
-
   .ui-segmented-control.ui-segmented-control--stretch {
     box-sizing: border-box;
     inline-size: 100%;
@@ -321,6 +295,32 @@
     ) {
     outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
     outline-offset: var(--neoverse-focus-ring-offset);
+  }
+
+  .ui-segmented-control[data-variant='icon-label'] {
+    .ui-segmented-control__option:has(> .ui-segmented-control__icon) {
+      display: inline-grid;
+      grid-template-columns: var(--neoverse-icon-size-md) minmax(0, max-content);
+      column-gap: var(--neoverse-space-1);
+      padding-inline: var(--neoverse-space-1);
+    }
+
+    /* Reserve both columns even when collapsed. The label's available width
+       remains measurable without resizing the buttons or moving the thumb. */
+    .ui-segmented-control__icon + .ui-segmented-control__label {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    [data-neoverse-labels-collapsed] .ui-segmented-control__icon {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+    }
+
+    [data-neoverse-labels-collapsed] .ui-segmented-control__icon + .ui-segmented-control__label {
+      visibility: hidden;
+    }
   }
 
   /* An active gesture paints one plate, not another full-size wash under the button. */

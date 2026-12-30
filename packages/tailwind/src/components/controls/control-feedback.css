@@ -41,7 +41,10 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .ui-tabs:not([data-variant='underline']) > .ui-tabs__rail > .ui-tabs__list > .ui-tabs__indicator,
+    .ui-tabs:not([data-variant='underline'])
+      > .ui-tabs__rail
+      > .ui-tabs__list
+      > .ui-tabs__indicator,
     .ui-dock--stacked
       > .ui-control-surface__group--primary
       > .ui-control-surface__indicator--selection

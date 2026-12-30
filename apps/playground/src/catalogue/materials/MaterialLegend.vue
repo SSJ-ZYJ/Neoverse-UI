@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { glassMaterial } from '@neoverse-ui/tokens';
+import { cssVariables, type GlassTier, getSurfaceClass, glassMaterial } from '@neoverse-ui/tokens';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import type { Locale } from '../../content/playground-content';
+import { glassVariants } from '../foundations/lab-data';
 
 const props = defineProps<{ locale: Locale }>();
 const host = ref<HTMLElement>();
@@ -16,18 +17,13 @@ const minRefreshInterval = 200;
 const locationOnlySelector = '[data-overlay-panel], .ui-overlay-panel, .ui-select__popover, canvas';
 const glassTierProperty = '--neoverse-glass-tier';
 const surfaceSelector = '[class*="material-role-"], [class*="material-glass-"]';
-const tiers = {
-  'glass-subtle': { name: glassMaterial.tiers.subtle, blur: '12px', alpha: 0.15 },
-  'glass-elevated': { name: glassMaterial.tiers.elevated, blur: '18px', alpha: 0.2 },
-  'glass-immersive': { name: glassMaterial.tiers.immersive, blur: '24px', alpha: 0.3 },
-} as const;
-const tierKeys = Object.keys(tiers) as (keyof typeof tiers)[];
+const blurPattern = /blur\(([^)]+)\)/;
 
-function glassTier(element: Element, style = getComputedStyle(element)): keyof typeof tiers | null {
-  const resolved = `glass-${style.getPropertyValue(glassTierProperty).trim()}`;
-  if (resolved in tiers) return resolved as keyof typeof tiers;
-  for (const tier of tierKeys) {
-    if (element.classList.contains(`material-${tier}`)) return tier;
+function glassTier(element: Element, style = getComputedStyle(element)): GlassTier | null {
+  const resolved = style.getPropertyValue(glassTierProperty).trim();
+  if (Object.hasOwn(glassMaterial.tiers, resolved)) return resolved as GlassTier;
+  for (const tier of glassVariants) {
+    if (element.classList.contains(getSurfaceClass(`glass-${tier}`))) return tier;
   }
   return null;
 }
@@ -93,7 +89,7 @@ function refresh() {
             ? 'Inherited; no local plate'
             : 'No surface';
     } else if (element.matches('.ui-badge')) {
-      const blur = style.backdropFilter.match(/blur\(([^)]+)\)/)?.[1];
+      const blur = style.backdropFilter.match(blurPattern)?.[1];
       detail =
         props.locale === 'zh'
           ? `语义色背景 · ${blur ? `${blur} 模糊` : '无背景模糊'}`
@@ -105,7 +101,7 @@ function refresh() {
           : `Shared semantic effect (no independent ${glassMaterial.name.en} sampling)`;
     } else if (isFrosted) {
       const filter = style.backdropFilter;
-      const blur = filter.match(/blur\(([^)]+)\)/)?.[1] ?? '0px';
+      const blur = filter.match(blurPattern)?.[1] ?? '0px';
       const alpha = Number(
         style.backgroundColor.match(/\/\s*([\d.]+)\s*\)/)?.[1] ??
           style.backgroundColor.match(/rgba\([^)]*,\s*([\d.]+)\)/)?.[1] ??
@@ -120,7 +116,7 @@ function refresh() {
     } else if (isSolid) {
       detail = props.locale === 'zh' ? '实体 · 不透明表面' : 'Solid · Opaque surface';
     } else if (tier) {
-      const preset = tiers[tier];
+      const tokens = cssVariables.material.glass[tier];
       const filter = style.backdropFilter;
       // Read the filter the browser actually applies, including absolute CSSOM URLs.
       const nativeId = filter.match(/url\(["']?[^#)]*#([^"')]+)["']?\)/)?.[1];
@@ -130,7 +126,7 @@ function refresh() {
             ?.querySelector('feGaussianBlur')
             ?.getAttribute('stdDeviation')
         : null;
-      const blur = filter.match(/blur\(([^)]+)\)/)?.[1] ?? (nativeBlur ? `${nativeBlur}px` : '0px');
+      const blur = filter.match(blurPattern)?.[1] ?? (nativeBlur ? `${nativeBlur}px` : '0px');
       // CSSOM may serialize alpha in rgb(), color() or oklab().
       const alpha = Number(
         style.backgroundColor.match(/\/\s*([\d.]+)\s*\)/)?.[1] ??
@@ -139,15 +135,20 @@ function refresh() {
       );
       const fallback = filter === 'none' && alpha >= 0.99;
       const blurScale = element.matches('.ui-button')
-        ? Number(style.getPropertyValue('--neoverse-control-button-blur-scale').trim() || '1')
+        ? Number(style.getPropertyValue(cssVariables.components.button.blurScale).trim() || '1')
         : 1;
-      const roleBlur = style.getPropertyValue('--neoverse-material-blur');
-      const roleOpacity = style.getPropertyValue('--neoverse-material-transparency');
-      const expectedBlur = `${parseFloat(roleBlur || preset.blur) * blurScale}px`;
-      const expectedAlpha = roleOpacity ? parseFloat(roleOpacity) / 100 : preset.alpha;
+      // The composed filter and tint include control and Dock adjustments to the tier.
+      const roleBlur =
+        style.getPropertyValue(tokens.filter).match(blurPattern)?.[1] ??
+        style.getPropertyValue(tokens.blur);
+      const roleOpacity =
+        style.getPropertyValue(tokens.background).match(/([\d.]+)%\s*,\s*transparent\s*\)/)?.[1] ??
+        style.getPropertyValue(tokens.transparency);
+      const expectedBlur = `${parseFloat(roleBlur) * blurScale}px`;
+      const expectedAlpha = parseFloat(roleOpacity) / 100;
       const custom =
         !fallback && (blur !== expectedBlur || Math.abs(alpha - expectedAlpha) > 0.005);
-      detail = `${element.matches('.ui-notice') ? (props.locale === 'zh' ? '语义状态色 · ' : 'Semantic status tint · ') : ''}${glassMaterial.name[props.locale]} · ${preset.name[props.locale]} · ${tier} · ${blur} / ${Math.round(alpha * 100)}%${fallback ? (props.locale === 'zh' ? ' · 不透明回退' : ' · Opaque fallback') : custom ? (props.locale === 'zh' ? ' · 自定义' : ' · Custom') : ''}`;
+      detail = `${element.matches('.ui-notice') ? (props.locale === 'zh' ? '语义状态色 · ' : 'Semantic status tint · ') : ''}${glassMaterial.name[props.locale]} · ${glassMaterial.tiers[tier][props.locale]} · glass-${tier} · ${blur} / ${Math.round(alpha * 100)}%${fallback ? (props.locale === 'zh' ? ' · 不透明回退' : ' · Opaque fallback') : custom ? (props.locale === 'zh' ? ' · 自定义' : ' · Custom') : ''}`;
     } else {
       detail = `${surface} · ${props.locale === 'zh' ? '语义表面' : 'Semantic surface'}`;
     }

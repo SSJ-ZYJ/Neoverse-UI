@@ -103,7 +103,11 @@
   .ui-terminal-scroll-row {
     /* Keep the grip below the text baseline without shrinking its hit area. */
     --ui-scrollbar-bottom: 0;
-    --ui-scrollbar-thumb-center: calc(100% - var(--neoverse-scrollbar-overlay-thumb-width-hover) / 2);
+    --ui-scrollbar-thumb-center: calc(
+      100% -
+      var(--neoverse-scrollbar-overlay-thumb-width-hover) /
+      2
+    );
     position: relative;
     min-width: 0;
   }
@@ -199,6 +203,12 @@
     width: var(--neoverse-space-2);
     background: var(--neoverse-terminal-segment-host-background);
     opacity: var(--neoverse-effect-terminal-dim-opacity);
+  }
+
+  .ui-terminal-prompt__ghost > span,
+  .ui-terminal-prompt__caret > span:first-child {
+    display: block;
+    width: max-content;
   }
 
   .ui-terminal-prompt__lead > span:nth-child(2) {
@@ -349,12 +359,6 @@
     line-height: var(--neoverse-line-height-normal);
   }
 
-  .ui-terminal-prompt__ghost > span,
-  .ui-terminal-prompt__caret > span:first-child {
-    display: block;
-    width: max-content;
-  }
-
   .ui-terminal-prompt__ghost-prefix,
   .ui-terminal-prompt__caret-prefix {
     visibility: hidden;
@@ -413,20 +417,14 @@
     background: var(--neoverse-terminal-selection);
   }
 
-  .ui-terminal-prompt[data-caret='hidden'] .ui-terminal-prompt__editor {
-    box-sizing: border-box;
-    padding-inline-start: calc(var(--neoverse-spinner-size-sm) + var(--neoverse-space-1));
-    caret-color: transparent;
-  }
-
   :where(.ui-terminal-prompt[data-caret='overlay']) .ui-terminal-prompt__editor {
     caret-color: transparent;
   }
 
-  .ui-terminal-prompt__entry:has(.ui-terminal-prompt__editor:focus-visible)
-    .ui-terminal-prompt__symbol {
-    text-decoration: underline;
-    text-underline-offset: var(--neoverse-space-1);
+  .ui-terminal-prompt[data-caret='hidden'] .ui-terminal-prompt__editor {
+    box-sizing: border-box;
+    padding-inline-start: calc(var(--neoverse-spinner-size-sm) + var(--neoverse-space-1));
+    caret-color: transparent;
   }
 
   .ui-terminal-prompt[data-disabled='true'] {
@@ -467,6 +465,12 @@
 
   .ui-terminal-echo[data-error='true'] .ui-terminal-prompt__symbol {
     color: var(--neoverse-effect-status-danger-text);
+  }
+
+  .ui-terminal-prompt__entry:has(.ui-terminal-prompt__editor:focus-visible)
+    .ui-terminal-prompt__symbol {
+    text-decoration: underline;
+    text-underline-offset: var(--neoverse-space-1);
   }
 
   .ui-terminal-echo ::selection,

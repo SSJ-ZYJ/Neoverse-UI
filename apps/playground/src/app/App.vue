@@ -50,7 +50,7 @@ function switchView(href: string, push = true) {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     if (site.value || !url.hash) {
       const target = site.value ? '.library-site > main' : '[data-stage-heading]';
-      void nextTick(() =>
+      void nextTick().then(() =>
         document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true }),
       );
     }

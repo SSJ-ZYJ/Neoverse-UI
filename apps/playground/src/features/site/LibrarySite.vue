@@ -104,7 +104,7 @@ function navigate() {
     adapter.value = 'vue';
     previewFailed.value = failed;
     hash.value = url.hash;
-    void nextTick(() => {
+    void nextTick().then(() => {
       if (document.activeElement?.id !== activeTab.value?.id) {
         main.value?.focus({ preventScroll: true });
       }

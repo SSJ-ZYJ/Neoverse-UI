@@ -52,7 +52,8 @@
   .ui-tabs:where([data-variant='underline']) > .ui-tabs__rail > .ui-tabs__list {
     --neoverse-tabs-list-gap: var(--neoverse-space-0);
     --neoverse-tabs-underline-marker-width: calc(
-      var(--neoverse-border-width-strong) + var(--neoverse-border-width-thin)
+      var(--neoverse-border-width-strong) +
+      var(--neoverse-border-width-thin)
     );
     padding-inline: 0;
     border-radius: 0;
@@ -197,7 +198,9 @@
     touch-action: pan-y pinch-zoom;
     user-select: none;
   }
-  :where(.ui-tabs:is([data-variant='underline'], .ui-tabs--stretch) > .ui-tabs__rail > .ui-tabs__list)
+  :where(
+      .ui-tabs:is([data-variant='underline'], .ui-tabs--stretch) > .ui-tabs__rail > .ui-tabs__list
+    )
     > .ui-tabs__tab {
     flex: 1 0 auto;
   }
@@ -336,14 +339,14 @@
       content: '';
       pointer-events: auto;
     }
-    .ui-tabs[data-variant='underline'] > .ui-tabs__rail > .ui-tabs__list > .ui-tabs__tab::before {
-      inset-inline: 0;
+    .ui-tabs__tab:disabled::before {
+      pointer-events: none;
     }
     .ui-tabs[data-variant='card'] .ui-tabs__tab::before {
       bottom: 0;
     }
-    .ui-tabs__tab:disabled::before {
-      pointer-events: none;
+    .ui-tabs[data-variant='underline'] > .ui-tabs__rail > .ui-tabs__list > .ui-tabs__tab::before {
+      inset-inline: 0;
     }
   }
   @media (prefers-reduced-motion: reduce) {

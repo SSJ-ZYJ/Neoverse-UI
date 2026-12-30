@@ -37,10 +37,10 @@ test.describe('playground', () => {
       ['overlays-image-preview', ['minScale', 'maxScale']],
       ['forms-slider', ['single']],
     ] as const) {
-      await page.goto('/?theme=light&lang=en#' + route);
+      await page.goto(`/?theme=light&lang=en#${route}`);
       await showInspector(page, mobile);
       for (const field of fields) {
-        const control = inspector.locator('[data-specimen-control="' + field + '"]');
+        const control = inspector.locator(`[data-specimen-control="${field}"]`);
         await expect(control.getByRole('spinbutton')).toBeVisible();
         await expect(control.getByRole('slider')).toHaveCount(0);
       }

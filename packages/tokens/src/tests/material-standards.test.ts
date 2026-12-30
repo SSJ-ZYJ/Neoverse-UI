@@ -33,7 +33,7 @@ test('publishes three monotonic tiers with exactly one background alpha', async 
 
 test('light keeps the restored 0.2.0 edge inputs with a softer surface alpha', async () => {
   const light = await source('themes/light.css');
-  const dark = (await source('themes/dark.css')) + '\n' + (await source('themes/dark-glass.css'));
+  const dark = `${await source('themes/dark.css')}\n${await source('themes/dark-glass.css')}`;
   expect(light).toContain('--neoverse-material-edge-refraction-gain: 1;');
   expect(dark).toContain('--neoverse-material-edge-refraction-gain: 1;');
   for (const [tier, compactOpacity, surfaceOpacity, carrier] of [

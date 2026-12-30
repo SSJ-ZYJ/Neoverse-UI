@@ -331,11 +331,10 @@ onMounted(() => {
           }}</UiTag
         >
       </TransitionGroup>
-      <InputEditor v-slot="{ events }">
+      <InputEditor v-slot="{ bindInput }">
         <input
           ref="inputRef"
-          v-on="events"
-          v-bind="forwardedAttrs"
+          v-bind="bindInput(forwardedAttrs)"
           class="ui-multiselect__input"
           type="text"
           role="combobox"

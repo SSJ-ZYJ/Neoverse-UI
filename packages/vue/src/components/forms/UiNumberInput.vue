@@ -104,7 +104,7 @@ function onInput(event: Event) {
   if (controlled.value) {
     if (!props.disabled && !props.readonly) updateDraft(input.value);
     // A rejected edit need not trigger a parent render.
-    void nextTick(() => {
+    void nextTick().then(() => {
       if (input.value !== draft.value && !composing.value) input.value = draft.value;
     });
     return;
@@ -185,16 +185,15 @@ function onKeydown(event: KeyboardEvent) {
     :data-disabled="props.disabled ? '' : undefined"
     :data-readonly="props.readonly ? '' : undefined"
   >
-    <InputEditor v-slot="{ events }">
+    <InputEditor v-slot="{ bindInput }">
       <input
         ref="inputElement"
-        v-on="events"
         class="ui-input"
         data-neoverse-size-motion
         :class="fieldSurfaceClass"
         inputmode="decimal"
         autocomplete="off"
-        v-bind="inputAttrs()"
+        v-bind="bindInput(inputAttrs())"
         type="text"
         role="spinbutton"
         :value="draft"

@@ -143,12 +143,6 @@
     opacity: var(--neoverse-effect-disabled-content-opacity);
   }
 
-  .ui-carousel__control:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])),
-  .ui-carousel__dot:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
-    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-    outline-offset: var(--neoverse-focus-ring-offset);
-  }
-
   .ui-carousel__indicators {
     display: inline-flex;
     align-items: center;
@@ -180,6 +174,12 @@
     background-color: var(--neoverse-carousel-indicator-color);
     transition: opacity var(--neoverse-motion-feedback-duration)
       var(--neoverse-motion-feedback-easing);
+  }
+
+  .ui-carousel__control:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])),
+  .ui-carousel__dot:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: var(--neoverse-focus-ring-offset);
   }
 
   .ui-carousel__dot[aria-current='true'] {

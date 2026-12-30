@@ -2,7 +2,8 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { layoutBreakpoints } from '../../packages/tokens/src/semantic/layout';
 import { controlledPanel } from './e2e';
 
-function viewportWidth(page: Page): number {
+/** Read the fixed viewport width used by Design Lab layout tests. */
+export function viewportWidth(page: Page): number {
   const viewport = page.viewportSize();
   if (!viewport) throw new Error('The Design Lab tests require a fixed viewport');
   return viewport.width;

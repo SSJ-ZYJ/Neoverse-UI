@@ -15,7 +15,8 @@
     padding-right: calc(
       var(--neoverse-scrollbar-overlay-inset-inline) +
       var(--neoverse-scrollbar-immersive-size) +
-      var(--neoverse-space-1) / 2
+      var(--neoverse-space-1) /
+      2
     );
   }
 

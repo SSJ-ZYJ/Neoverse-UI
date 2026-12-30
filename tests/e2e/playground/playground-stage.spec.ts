@@ -586,8 +586,8 @@ test('Slider matches the selected segment and keeps Progress geometry across the
 }) => {
   for (const theme of ['light', 'dark'] as const) {
     for (const material of ['solid', 'frosted', 'glass'] as const) {
-      const query = '?theme=' + theme + '&lang=en&material=' + material;
-      await page.goto('/' + query + '#forms-slider');
+      const url = `/?theme=${theme}&lang=en&material=${material}`;
+      await page.goto(`${url}#forms-slider`);
       const slider = page.locator('#forms-slider .ui-slider');
       const rail = slider.locator('.ui-slider__rail');
       const input = slider.getByRole('slider');
@@ -660,7 +660,7 @@ test('Slider matches the selected segment and keeps Progress geometry across the
       await input.press('ArrowRight');
       await expect(input).toBeFocused();
       expect(Number(await input.inputValue())).toBeGreaterThan(42);
-      await page.goto('/' + query + '#status-feedback-progress');
+      await page.goto(`${url}#status-feedback-progress`);
       const progress = page.locator('#status-feedback-progress .ui-progress');
       const progressTrack = progress.locator('.ui-progress__track');
       await expect(progressTrack).toBeVisible();

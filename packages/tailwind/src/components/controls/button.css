@@ -380,6 +380,20 @@
 
 @layer utilities {
   @scope (.material-scopes) {
+    .ui-button:is(.ui-button--ghost, [data-surface='none']) {
+      /* A quiet button owns the feedback wash, not a glass material plate. */
+      --neoverse-material-filter: none;
+      --neoverse-material-background: transparent;
+      --neoverse-material-shadow: var(--neoverse-shadow-none);
+      --neoverse-material-edge-refraction-opacity: 0;
+      --neoverse-material-edge-display: none;
+      background-color: var(--neoverse-quiet-control-feedback, transparent);
+      border-color: transparent;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
     /* Same layer as Aurora Glass; interactions change feedback, never the base plate. */
     .ui-button:is(
       .material-recipe-glass-subtle,
@@ -441,20 +455,6 @@
       ):not(.ui-button--ghost) {
         border-color: ButtonText;
       }
-    }
-
-    .ui-button:is(.ui-button--ghost, [data-surface='none']) {
-      /* A quiet button owns the feedback wash, not a glass material plate. */
-      --neoverse-material-filter: none;
-      --neoverse-material-background: transparent;
-      --neoverse-material-shadow: var(--neoverse-shadow-none);
-      --neoverse-material-edge-refraction-opacity: 0;
-      --neoverse-material-edge-display: none;
-      background-color: var(--neoverse-quiet-control-feedback, transparent);
-      border-color: transparent;
-      box-shadow: none;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
     }
   }
 }

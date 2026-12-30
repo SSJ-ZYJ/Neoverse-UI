@@ -53,7 +53,7 @@ function onKeydown(event: KeyboardEvent) {
 function syncTail() {
   if (!props.followTail || !shouldFollow || !scroller.value || pending) return;
   pending = true;
-  void nextTick(() => {
+  void nextTick().then(() => {
     pending = false;
     if (props.followTail && shouldFollow && scroller.value) {
       scroller.value.scrollTop = scroller.value.scrollHeight;

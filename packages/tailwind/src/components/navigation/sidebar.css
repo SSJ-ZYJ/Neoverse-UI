@@ -152,16 +152,16 @@
     cursor: pointer;
   }
 
+  .ui-sidebar__toggle:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
+    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
+  }
+
   .ui-sidebar[data-collapsed] .ui-sidebar__toggle {
     margin-inline-end: calc(
       (var(--nv-sidebar-rail-inner) - var(--neoverse-sidebar-toggle-size)) /
       2
     );
-  }
-
-  .ui-sidebar__toggle:focus-visible:not(:where([data-neoverse-focus-origin='pointer'])) {
-    outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
-    outline-offset: calc(var(--neoverse-focus-ring-offset) * -1);
   }
 
   .ui-sidebar__toggle-glyph {

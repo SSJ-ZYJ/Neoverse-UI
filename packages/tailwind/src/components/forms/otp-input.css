@@ -51,10 +51,6 @@
     letter-spacing: normal;
   }
 
-  .ui-otp__input.ui-input:focus-visible:not([data-neoverse-focus-origin='pointer']) {
-    box-shadow: var(--neoverse-otp-cell-focus-shadow);
-  }
-
   .ui-otp__separator {
     flex: 0 0 auto;
     padding-inline: var(--neoverse-otp-separator-gap);
@@ -74,6 +70,10 @@
 
   .ui-otp__input.ui-input:disabled {
     background: var(--neoverse-otp-cell-disabled-background);
+  }
+
+  .ui-otp__input.ui-input:focus-visible:not([data-neoverse-focus-origin='pointer']) {
+    box-shadow: var(--neoverse-otp-cell-focus-shadow);
   }
 
   @media (forced-colors: active) {

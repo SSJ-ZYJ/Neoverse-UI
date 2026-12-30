@@ -26,7 +26,7 @@ async function bundle(alias: Record<string, string>) {
   const output = Array.isArray(result) ? result[0] : result;
   if (!output || !('output' in output)) throw new Error('Missing editor runtime output');
   const script = output.output.find((part) => part.type === 'chunk' && part.isEntry);
-  if (!script || script.type !== 'chunk') throw new Error('Missing editor runtime entry');
+  if (script?.type !== 'chunk') throw new Error('Missing editor runtime entry');
   return `export default ${JSON.stringify(script.code)}`;
 }
 

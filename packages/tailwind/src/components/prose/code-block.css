@@ -85,6 +85,16 @@
     line-height: var(--neoverse-line-height-normal);
   }
 
+  :where(.neoverse-prose pre, .neoverse-code-block pre) code {
+    display: block;
+    min-width: max-content;
+  }
+
+  :where(.neoverse-prose pre[data-line-numbers], .neoverse-code-block[data-line-numbers] pre) code,
+  :where(.neoverse-prose pre, .neoverse-code-block pre) code[data-line-numbers] {
+    counter-reset: neoverse-code-line;
+  }
+
   /* Standalone GFM fences keep the language row outside the inner code scrollport. */
   .neoverse-prose
     pre[data-language]:not(:where(.neoverse-code-block pre, figure[data-code-block] pre)) {
@@ -140,11 +150,6 @@
     }
   }
 
-  :where(.neoverse-prose pre, .neoverse-code-block pre) code {
-    display: block;
-    min-width: max-content;
-  }
-
   :where(.neoverse-prose pre, .neoverse-code-block pre) code :where(.line, [data-line]) {
     position: relative;
     display: block;
@@ -172,11 +177,6 @@
     :where(.line.diff.remove, [data-diff='remove']) {
     background: var(--neoverse-prose-code-block-diff-remove-background);
     border-inline-start-color: var(--neoverse-prose-code-block-diff-remove-border);
-  }
-
-  :where(.neoverse-prose pre[data-line-numbers], .neoverse-code-block[data-line-numbers] pre) code,
-  :where(.neoverse-prose pre, .neoverse-code-block pre) code[data-line-numbers] {
-    counter-reset: neoverse-code-line;
   }
 
   :where(.neoverse-prose pre[data-line-numbers], .neoverse-code-block[data-line-numbers] pre)
