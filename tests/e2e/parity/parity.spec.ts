@@ -189,7 +189,7 @@ test.describe('parity', () => {
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-    await page.goto('/?lang=en');
+    await page.goto('/playground?lang=en');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     const toolbar = page.getByRole('banner');
     if (testInfo.project.use.hasTouch) {

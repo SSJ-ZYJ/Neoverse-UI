@@ -6,7 +6,7 @@ test.describe('segmented control', () => {
   test('theme icons glide under the running reveal through a live cutout', async ({ page }) => {
     test.skip(compactToolbar(page), 'The compact toolbar has no theme thumb.');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/?theme=light&lang=en&fps=0');
+    await page.goto('/playground?theme=light&lang=en&fps=0');
     await requireViewTransition(page, 'mask');
     const theme = page.locator('[data-playground-theme-control="segments"]');
     const thumb = theme.locator('.ui-segmented-control__slider');
@@ -63,7 +63,7 @@ test.describe('segmented control', () => {
   }) => {
     test.skip(compactToolbar(page), 'The compact toolbar has no theme segments.');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/?theme=light&lang=en&fps=0');
+    await page.goto('/playground?theme=light&lang=en&fps=0');
     await requireViewTransition(page, 'mask');
     const theme = page.locator('[data-playground-theme-control="segments"]');
     const dark = theme.getByRole('radio', { name: 'Dark', exact: true });
@@ -137,7 +137,7 @@ test.describe('segmented control', () => {
   }) => {
     test.skip(compactToolbar(page), 'The compact toolbar has no theme segments.');
     await page.emulateMedia({ reducedMotion: 'no-preference', colorScheme: 'light' });
-    await page.goto('/?theme=light&lang=en&fps=0');
+    await page.goto('/playground?theme=light&lang=en&fps=0');
     await requireViewTransition(page, 'mask');
     const root = page.locator('html');
     const theme = page.locator('[data-playground-theme-control="segments"]');

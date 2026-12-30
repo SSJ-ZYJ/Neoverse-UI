@@ -1,0 +1,85 @@
+.playground-shell[data-example] .playground-shell__workspace {
+  container-type: inline-size;
+}
+
+.playground-shell[data-example] .playground-stage {
+  min-block-size: auto;
+  padding-block-end: 0;
+}
+
+.playground-shell[data-example] .playground-stage__specimen-content {
+  padding-block: 0;
+}
+
+.playground-example-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--neoverse-space-2);
+}
+
+@container (width >= 40rem) {
+  .playground-stage__heading:has(.playground-example-tools) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .playground-example-tools {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+}
+
+.playground-live {
+  position: relative;
+  inline-size: 100%;
+  min-block-size: 16rem;
+}
+
+.playground-live > p {
+  position: absolute;
+  inset-block-start: 50%;
+  inline-size: 100%;
+  text-align: center;
+  pointer-events: none;
+}
+
+.playground-edit-frame {
+  display: block;
+  border: none;
+  inline-size: 100%;
+  min-block-size: 16rem;
+  max-block-size: 65dvh;
+  color-scheme: normal;
+}
+
+.playground-source {
+  position: relative;
+  min-inline-size: 0;
+  padding: clamp(var(--neoverse-space-3), 2vw, var(--neoverse-space-8));
+}
+
+.playground-source__editor {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 9rem;
+  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+
+.playground-source__editor:focus-visible {
+  outline: var(--neoverse-focus-ring-width) solid var(--neoverse-color-focus-ring);
+  outline-offset: var(--neoverse-focus-ring-offset);
+}
+
+.playground-source__error {
+  margin-block-end: var(--neoverse-space-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--neoverse-color-status-danger);
+}

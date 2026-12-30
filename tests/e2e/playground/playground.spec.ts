@@ -64,7 +64,7 @@ test.describe('playground', () => {
   }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile';
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/?theme=light&lang=en&fps=0');
+    await page.goto('/playground?theme=light&lang=en&fps=0');
     const theme = page.locator(
       `[data-playground-theme-control="${mobile ? 'cycle' : 'segments'}"]`,
     );
@@ -116,12 +116,9 @@ test.describe('playground', () => {
   test('the Explorer opens component pages directly from their family', async ({
     page,
   }, testInfo) => {
-    await page.goto('/?lang=en', { waitUntil: 'domcontentloaded' });
+    await page.goto('/playground?lang=en', { waitUntil: 'domcontentloaded' });
     const mobile = testInfo.project.name === 'mobile';
-    const openExplorer = async () => {
-      if (mobile) await page.getByRole('button', { name: 'Open Explorer' }).click();
-    };
-    await openExplorer();
+    await page.locator('[data-playground-nav-trigger]').click();
     const explorer = page.locator('[data-playground-navigation]');
 
     await explorer.locator('#explorer-family-navigation').click();
@@ -132,7 +129,7 @@ test.describe('playground', () => {
     await expect(page.locator('#data-display-tabs')).toBeVisible();
     await expect(page.locator('#data-display-avatar')).toHaveCount(0);
 
-    await openExplorer();
+    if (mobile) await page.locator('[data-playground-nav-trigger]').click();
     await explorer.locator('#explorer-family-surfaces').click();
     await expect(explorer.locator('#explorer-family-surfaces')).toBeVisible();
     await expect(explorer.locator('a[href="#card-card"]')).toBeVisible();
@@ -164,13 +161,9 @@ test.describe('playground', () => {
     ).toBeVisible();
   });
 
-  test('Explorer lists component pages directly without aggregate fixtures', async ({
-    page,
-  }, testInfo) => {
-    await page.goto('/?lang=en', { waitUntil: 'domcontentloaded' });
-    if (testInfo.project.name === 'mobile') {
-      await page.getByRole('button', { name: 'Open Explorer' }).click();
-    }
+  test('Explorer lists component pages directly without aggregate fixtures', async ({ page }) => {
+    await page.goto('/playground?lang=en', { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-playground-nav-trigger]').click();
     const explorer = page.locator('[data-playground-navigation]');
     await explorer.locator('#explorer-family-forms').click();
     await expect(explorer.locator('a[href="#forms-choice-controls"]')).toHaveCount(0);
@@ -330,10 +323,10 @@ test.describe('playground', () => {
   test('the overview keeps the chosen material after reload and opens a component page', async ({
     page,
   }) => {
-    await page.goto('/?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
+    await page.goto('/playground?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
     const sample = page.locator('[data-overview-hero] .playground-overview-hero__sample');
     await expect(sample).toHaveAttribute('data-surface', 'glass-subtle');
-    const inspector = await showInspector(page, usesDrawers(page));
+    const inspector = await showInspector(page, true);
     await expect(inspector).toContainText('12 px');
     await inspector.locator('[data-overview-tier]').getByRole('radio').last().click();
     await expect(inspector).toContainText('glass-elevated');

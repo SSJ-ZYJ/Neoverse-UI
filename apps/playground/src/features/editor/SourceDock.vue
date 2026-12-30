@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import { UiCodeBlock } from '@neoverse-ui/vue';
+import { type Locale, localized } from '../../content/playground-content';
+import type { Draft } from './drafts';
+
+const props = defineProps<{ draft: Draft; locale: Locale }>();
+function editSource(event: Event) {
+  if (!(event.target instanceof HTMLTextAreaElement)) return;
+  // Attribute offsets from the previous parse are no longer valid.
+  props.draft.components = [];
+  props.draft.source = event.target.value;
+}
+const copy = localized('Copy source', '复制源码');
+const copied = localized('Copied', '已复制');
+const edit = localized('Edit source', '编辑源码');
+</script>
+
+<template>
+  <div class="playground-source">
+    <p v-if="draft.error" role="alert" class="playground-source__error text-body-sm">
+      {{ draft.error }}
+    </p>
+    <UiCodeBlock
+      :key="draft.filename"
+      :title="draft.filename"
+      :code="draft.source"
+      :copy-label="copy[locale]"
+      :copied-label="copied[locale]"
+      :show-line-numbers="false"
+    >
+      <textarea
+        :value="draft.source"
+        @input="editSource"
+        class="playground-source__editor"
+        :aria-label="`${edit[locale]} ${draft.filename}`"
+        :aria-invalid="Boolean(draft.error)"
+        spellcheck="false"
+        autocorrect="off"
+        autocapitalize="off"
+        autocomplete="off"
+        rows="12"
+        wrap="soft"
+      />
+    </UiCodeBlock>
+  </div>
+</template>

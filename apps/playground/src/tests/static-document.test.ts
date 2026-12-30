@@ -9,10 +9,13 @@ function readStartup(route: string, location: string) {
     { staticSite: true },
   );
   if (!exported || 'error' in exported) throw new Error(`Missing document for ${route}`);
+  const dataset: Record<string, string | undefined> = {
+    playgroundView: exported.html.match(/data-playground-view="([^"]+)"/)?.[1],
+  };
   const document = {
     title: '',
     documentElement: {
-      dataset: {},
+      dataset,
       lang: '',
       toggleAttribute: () => false,
       removeAttribute: () => undefined,
@@ -33,11 +36,28 @@ function readStartup(route: string, location: string) {
 
 describe('static Playground documents', () => {
   test('the workspace reads an explicit locale, theme and material before paint', () => {
-    const { document } = readStartup('/', '/?lang=zh&theme=dark&material=solid');
+    const { document } = readStartup(
+      '/playground',
+      '/playground?lang=zh&theme=dark&material=solid',
+    );
     expect(document.documentElement.lang).toBe('zh-CN');
     expect(document.documentElement.dataset).toMatchObject({
       theme: 'dark',
       neoverseMaterial: 'solid',
+    });
+  });
+
+  test('the library site paints the requested appearance without a workspace skeleton', () => {
+    const { document, html } = readStartup(
+      '/',
+      '/?lang=zh&theme=dark&material=frosted#/components',
+    );
+    expect(html).not.toContain('data-playground-startup');
+    expect(document.documentElement.lang).toBe('zh-CN');
+    expect(document.documentElement.dataset).toEqual({
+      playgroundView: 'site',
+      theme: 'dark',
+      neoverseMaterial: 'frosted',
     });
   });
 
@@ -50,6 +70,7 @@ describe('static Playground documents', () => {
     expect(html).not.toContain('data-playground-startup');
     expect(document.documentElement.lang).toBe('zh-CN');
     expect(document.documentElement.dataset).toEqual({
+      playgroundView: 'frame',
       theme: 'dark',
       neoverseMaterial: 'frosted',
     });
@@ -62,6 +83,10 @@ describe('static Playground documents', () => {
       '/frame?lang=unknown&theme=system&material=invalid',
     );
     expect(document.documentElement.lang).toBe('en');
-    expect(document.documentElement.dataset).toEqual({ theme: 'light', neoverseMaterial: 'glass' });
+    expect(document.documentElement.dataset).toEqual({
+      playgroundView: 'frame',
+      theme: 'light',
+      neoverseMaterial: 'glass',
+    });
   });
 });

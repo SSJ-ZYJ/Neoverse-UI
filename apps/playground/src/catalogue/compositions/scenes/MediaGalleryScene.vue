@@ -115,7 +115,7 @@ function openPreview(work: Work, event: MouseEvent) {
           >
             <button
               type="button"
-              class="group flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-control text-left"
+              class="ui-hover-wash flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-control text-left"
               aria-haspopup="dialog"
               @click="openPreview(work, $event)"
             >
@@ -129,7 +129,7 @@ function openPreview(work: Work, event: MouseEvent) {
                 <span class="text-label-lg font-label text-primary">{{
                   localize(work.title, props.locale)
                 }}</span>
-                <span class="text-body-sm text-secondary group-hover:underline">
+                <span class="text-body-sm text-secondary">
                   {{ props.locale === 'zh' ? '全屏预览' : 'Full screen' }}
                 </span>
               </span>

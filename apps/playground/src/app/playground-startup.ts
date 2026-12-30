@@ -76,6 +76,7 @@ export function renderWorkspaceStartupScript(
       ${JSON.stringify(locale) ?? 'undefined'} ?? query.get('lang'), preferences.locale, navigator.language, (${isLocale.toString()})
     );
     root.lang = locale === 'zh' ? 'zh-CN' : 'en';
+    if (root.dataset.playgroundView === 'site') return;
     root.toggleAttribute('data-startup-persistent', matchMedia(${JSON.stringify(desktopQuery)}).matches);
     if (${JSON.stringify(stageBackgrounds)}.includes(preferences.stageBackground)) {
       root.dataset.startupBackground = preferences.stageBackground;
@@ -84,7 +85,7 @@ export function renderWorkspaceStartupScript(
       : ${JSON.stringify(showcaseSurfaces)}.includes(preferences.showcaseSurface)
         ? preferences.showcaseSurface
         : ${JSON.stringify(defaultShowcaseSurface)};
-    if (query.get('fps') !== '1') {
+    if (query.get('fps') === '0') {
       root.dataset.startupFps = '0';
     }
   })();
@@ -232,7 +233,7 @@ function panel(side: 'explorer' | 'inspector', body: string) {
         </div>
         ${explorer ? field + segments(5, { className: 'playground-explorer__domains ui-segmented-control--stretch' }) : ''}
       </header>
-      <div class="playground-shell__panel-body playground-${side} ui-scroll-top__viewport ui-scrollbar-gutter" ${explorer ? handoff('explorer-body') : ''} aria-hidden="true">${body}</div>
+      <div class="playground-shell__panel-body playground-${side} ui-scroll-top__viewport ui-scrollbar-gutter" data-scrollbar-target ${explorer ? handoff('explorer-body') : ''} aria-hidden="true">${body}</div>
     </div>
     ${explorer ? `<footer class="playground-explorer__totals" aria-hidden="true">${inlineBar('26%')}${inlineBar('32%')}</footer>` : ''}
   </aside>`;
@@ -245,7 +246,7 @@ export const workspaceStartupMarkup = `<template data-startup-shell>
     <div class="playground-shell__identity">
       <span class="playground-startup__menu" aria-hidden="true">${bar}</span>
       <span class="playground-shell__brand-wordmark text-primary" role="img" aria-label="${appCopy.brand.en}"></span>
-      <h1 class="playground-shell__name text-label-sm font-label text-secondary sm:text-label-lg">${label(appCopy.designLab)}</h1>
+      <h1 class="playground-shell__name text-label-sm font-label text-secondary sm:text-label-lg">Playground</h1>
     </div>
     <div class="playground-shell__toolbar-actions" aria-hidden="true">
       <span class="playground-shell__fps playground-startup__fps text-code text-secondary" ${handoff('toolbar-fps')}><span>FPS</span><span class="playground-shell__fps-value">—</span></span>
@@ -272,14 +273,12 @@ export const workspaceStartupMarkup = `<template data-startup-shell>
         .join('')}
   `,
   )}
-  <main class="playground-shell__workspace">
+  <main class="playground-shell__workspace" data-scrollbar-target>
     <div class="playground-stage" data-startup-for="overview stage">
       <div class="playground-stage__chrome" ${handoff('stage-chrome')}>
         <div class="playground-stage__identity">
           <p class="playground-stage__label text-label-sm font-label text-secondary" data-startup-for="stage"><span aria-hidden="true"></span>${label(appCopy.previewStage)}</p>
-          <p class="playground-stage__breadcrumb" data-startup-for="overview">
-            ${label(appCopy.previewStage)}${inlineBar('0.875rem')}${label(appCopy.navigation.overview)}
-          </p>
+          <p class="playground-stage__label text-label-sm font-label text-secondary" data-startup-for="overview"><span aria-hidden="true"></span>${label(appCopy.navigation.overview)}</p>
           <span class="playground-stage__grip" data-startup-for="stage" aria-hidden="true"></span>
           <div class="playground-stage__zoom" data-startup-for="stage" aria-hidden="true">
             ${iconSlot}
@@ -295,8 +294,8 @@ export const workspaceStartupMarkup = `<template data-startup-shell>
       </div>
       <section class="playground-overview-hero" data-startup-for="overview">
         <header class="playground-stage__heading playground-overview-hero__intro" ${handoff('hero-intro', true)}>
-          <h2 class="text-primary">${label(appCopy.overview.title)}</h2>
-          <p class="text-secondary">${label(appCopy.overview.description)}</p>
+          <h2 class="text-primary">${label(overview.compare)}</h2>
+          <p class="text-secondary">${label(overview.compareHint)}</p>
           <div class="playground-overview-hero__actions" aria-hidden="true">
             <span class="ui-button ui-button--md playground-startup__button">
               <span class="invisible">${label(overview.button)}</span><span class="playground-startup__trailing"></span>

@@ -489,7 +489,7 @@ test('the theme thumb blends into its pressed tint when reversing a reveal', asy
     'The thumb needs a wide toolbar and hover.',
   );
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/?theme=light&lang=en&fps=0');
+  await page.goto('/playground?theme=light&lang=en&fps=0');
   await requireViewTransition(page, 'mask');
   const theme = page.locator('[data-playground-theme-control="segments"]');
   const light = theme.getByRole('radio', { name: 'Light', exact: true });

@@ -30,24 +30,40 @@ html[data-startup-canvas='overview'][data-startup-background='optical']
 
 .playground-shell[data-canvas='overview'] .playground-stage {
   max-inline-size: none;
+  grid-template: auto 1fr / minmax(0, 1fr);
   gap: 0;
   padding: 0;
   container-type: inline-size;
 }
 
 .playground-shell[data-canvas='overview'] .playground-stage__chrome {
+  inline-size: min(100%, 64rem);
+  justify-self: center;
   min-block-size: var(--neoverse-space-17);
-  padding: var(--neoverse-space-3) var(--neoverse-space-6);
+  padding: var(--neoverse-space-3) clamp(var(--neoverse-space-2), 3cqi, var(--neoverse-space-6));
+}
+
+.playground-reference-link {
+  font-size: var(--neoverse-font-size-sm);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+@container (width < 54rem) {
+  .playground-shell__identity:has(.playground-reference-link) .playground-shell__name {
+    position: absolute;
+    clip-path: inset(50%);
+  }
 }
 
 .playground-overview-hero {
   display: grid;
   inline-size: min(100%, 64rem);
-  grid-template-columns: minmax(0, 39fr) minmax(0, 61fr);
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
   align-items: center;
   align-content: center;
   justify-self: center;
-  padding-block-end: var(--neoverse-space-12);
+  padding-block-end: var(--neoverse-space-5);
   line-break: strict;
 }
 
@@ -59,14 +75,15 @@ html[data-startup-canvas='overview'][data-startup-background='optical']
 
 .playground-overview-hero__intro h2 {
   max-inline-size: 100%;
-  font-size: var(--neoverse-font-size-4xl);
-  font-weight: 600;
-  line-height: var(--neoverse-space-11);
+  font-size: clamp(2.25rem, 5.6cqi, 3.5rem);
+  font-weight: var(--neoverse-font-weight-semibold);
+  letter-spacing: -0.045em;
+  line-height: 1.12;
   text-wrap: balance;
 }
 
 .playground-overview-hero__intro p {
-  max-inline-size: 18rem;
+  max-inline-size: 23rem;
   font-size: var(--neoverse-font-size-md);
   line-height: var(--neoverse-space-7);
   text-wrap: balance;
@@ -148,11 +165,6 @@ html[data-startup-canvas='overview'][data-startup-background='optical']
     padding-inline-start: var(--neoverse-space-6);
   }
 
-  .playground-overview-hero__intro h2 {
-    font-size: var(--neoverse-font-size-3xl);
-    line-height: var(--neoverse-space-10);
-  }
-
   .playground-overview-hero__sample {
     padding: var(--neoverse-space-5);
   }
@@ -164,6 +176,11 @@ html[data-startup-canvas='overview'][data-startup-background='optical']
 }
 
 @container (width < 44rem) {
+  .playground-shell[data-canvas='overview'] .playground-stage__chrome {
+    justify-content: center;
+    gap: var(--neoverse-space-2);
+  }
+
   .playground-overview-hero {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--neoverse-space-6);
@@ -184,6 +201,7 @@ html[data-startup-canvas='overview'][data-startup-background='optical']
   }
 
   .playground-overview-hero__actions {
+    column-gap: var(--neoverse-space-2);
     margin-block-start: var(--neoverse-space-2);
   }
 

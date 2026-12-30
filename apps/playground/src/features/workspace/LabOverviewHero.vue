@@ -19,36 +19,38 @@ const tier = computed(() =>
 
 <template>
   <section data-overview-hero aria-labelledby="stage-title" class="playground-overview-hero">
-    <header
-      class="playground-stage__heading playground-overview-hero__intro"
-      data-neoverse-layout-handoff="hero-intro"
-      data-neoverse-layout-handoff-resize
-      data-neoverse-size-motion
-    >
-      <h2 id="stage-title" tabindex="-1" data-stage-heading class="text-primary">
-        {{ localize(appCopy.overview.title, locale) }}
-      </h2>
-      <p class="text-secondary">{{ localize(appCopy.overview.description, locale) }}</p>
-      <div class="playground-overview-hero__actions">
-        <UiButton
-          data-overview-link="controls-button"
-          size="md"
-          @click="emit('navigate', 'controls-button')"
-        >
-          {{ localize(appCopy.overview.button, locale) }}
-          <template #trailing><LabIcon name="arrow-right" /></template>
-        </UiButton>
-        <UiButton
-          data-overview-link="materials-surface"
-          size="md"
-          variant="ghost"
-          surface="none"
-          @click="emit('navigate', 'materials-surface')"
-        >
-          {{ localize(appCopy.overview.surface, locale) }}
-        </UiButton>
-      </div>
-    </header>
+    <slot>
+      <header
+        class="playground-stage__heading playground-overview-hero__intro"
+        data-neoverse-layout-handoff="hero-intro"
+        data-neoverse-layout-handoff-resize
+        data-neoverse-size-motion
+      >
+        <h2 id="stage-title" tabindex="-1" data-stage-heading class="text-primary">
+          {{ localize(appCopy.overview.compare, locale) }}
+        </h2>
+        <p class="text-secondary">{{ localize(appCopy.overview.compareHint, locale) }}</p>
+        <div class="playground-overview-hero__actions">
+          <UiButton
+            size="md"
+            data-overview-link="controls-button"
+            @click="emit('navigate', 'controls-button')"
+          >
+            {{ localize(appCopy.overview.button, locale) }}
+            <template #trailing><LabIcon name="arrow-right" /></template>
+          </UiButton>
+          <UiButton
+            data-overview-link="materials-surface"
+            size="md"
+            variant="ghost"
+            surface="none"
+            @click="emit('navigate', 'materials-surface')"
+          >
+            {{ localize(appCopy.overview.surface, locale) }}
+          </UiButton>
+        </div>
+      </header>
+    </slot>
     <div class="playground-overview-hero__stage" data-neoverse-layout-handoff="hero-stage">
       <UiSurface
         :surface="surface"

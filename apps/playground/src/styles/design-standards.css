@@ -1,0 +1,106 @@
+.design-standards {
+  line-break: strict;
+  align-content: start;
+}
+.design-standards__links,
+.library-guidance {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--neoverse-space-2);
+}
+
+.design-standards__spread {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(var(--neoverse-space-6), 5cqi, var(--neoverse-space-16));
+  align-items: start;
+}
+
+.design-standards__copy,
+.design-standards__copy ul,
+.standard-example {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--neoverse-space-4);
+}
+
+.design-standards__copy h2 {
+  font-size: clamp(var(--neoverse-font-size-xl), 3cqi, var(--neoverse-font-size-2xl));
+  line-height: var(--neoverse-line-height-snug);
+  font-weight: var(--neoverse-font-weight-semibold);
+  text-wrap: balance;
+}
+
+.design-standards__copy ul {
+  gap: var(--neoverse-space-3);
+  padding-inline-start: 1.2em;
+  list-style: disc;
+  line-height: 1.65;
+  color: var(--neoverse-color-text-secondary);
+  text-wrap: pretty;
+}
+
+.design-standards__copy li::marker {
+  color: var(--neoverse-color-accent-primary);
+}
+
+.standard-example__stage {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  min-block-size: 18rem;
+  padding: clamp(var(--neoverse-space-3), 3cqi, var(--neoverse-space-8));
+  background-color: var(--neoverse-color-accent-soft);
+  background-image: var(--neoverse-playground-stage-dots);
+  background-size: var(--neoverse-space-6) var(--neoverse-space-6);
+  background-position: center;
+}
+
+.standard-example__stage--optical {
+  background-image: url('../assets/optical-target.webp');
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.standard-example__stage > * {
+  inline-size: min(100%, 25rem);
+  min-inline-size: 0;
+}
+
+.standard-example figcaption,
+.library-guidance {
+  font-size: var(--neoverse-font-size-sm);
+  line-height: 1.6;
+  color: var(--neoverse-color-text-secondary);
+}
+
+.standard-example figcaption {
+  padding: 0 var(--neoverse-space-4) var(--neoverse-space-4);
+}
+
+.library-guidance {
+  column-gap: var(--neoverse-space-5);
+  padding-inline-start: var(--neoverse-space-4);
+  border-inline-start: var(--neoverse-border-width-strong) solid
+    var(--neoverse-color-border-default);
+}
+
+.library-guidance a {
+  display: inline-flex;
+  gap: var(--neoverse-space-2);
+  align-items: center;
+  color: var(--neoverse-color-text-primary);
+  font-weight: var(--neoverse-font-weight-semibold);
+}
+
+.library-guidance .lab-icon {
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+@container (width < 52rem) {
+  .design-standards__spread {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

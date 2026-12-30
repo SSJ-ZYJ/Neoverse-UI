@@ -291,7 +291,7 @@ test.describe('playground shell navigation and links', () => {
 
   test('English Explorer labels stay complete without resizing the stage', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
+    await page.goto('/?theme=dark&lang=en#controls-button', { waitUntil: 'domcontentloaded' });
     const explorer = page.locator('#design-lab-navigation .playground-explorer');
     await expect(explorer).toBeVisible();
 
@@ -314,7 +314,7 @@ test.describe('playground shell navigation and links', () => {
 
   test('the compact toolbar cycles the theme and switches the language', async ({ page }) => {
     test.skip(!compactToolbar(page), 'The compact toolbar only appears below the sm breakpoint.');
-    await page.goto('/?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
+    await page.goto('/playground?theme=dark&lang=en', { waitUntil: 'domcontentloaded' });
     const themeButton = page.getByRole('button', { name: /Cycle theme/ });
     const languageButton = page.getByRole('button', { name: /Switch language/ });
 
@@ -438,29 +438,16 @@ test.describe('playground shell navigation and links', () => {
     expect(gap).toBeLessThan(1);
   });
 
-  test('demo actions navigate to their real destinations', async ({ page }) => {
-    await page.goto('/?lang=en#composition-reading', { waitUntil: 'domcontentloaded' });
-    const action = page.locator('[data-reading-surface-link]');
-    await expect(action).toHaveAttribute('href', '#materials-surface');
-    await action.click();
-    await expect(page).toHaveURL(/#materials-surface$/);
-    await expect(page.locator('#materials-surface')).toBeVisible();
-
-    await page.goto('/react-fixture?lang=en', { waitUntil: 'domcontentloaded' });
-    const reactAction = page.locator('[data-react-adapter="UiAction"]');
-    await expect(reactAction).toHaveAttribute('href', '#react-runtime-fixture');
-    await reactAction.click();
-    await expect(page).toHaveURL(/\/react-fixture\?lang=en$/);
-    expect(await page.locator('a[href^="https://github.com/"]').count()).toBe(0);
-  });
-
   test('the React runtime fixture links back to the consumer parity section', async ({ page }) => {
     for (const locale of ['en', 'zh'] as const) {
       await page.goto(`/react-fixture?lang=${locale}`, { waitUntil: 'domcontentloaded' });
       const returnLink = page.getByRole('link', {
         name: locale === 'zh' ? '返回设计实验室' : 'Back to Design Lab',
       });
-      await expect(returnLink).toHaveAttribute('href', `/?lang=${locale}#lab-consumer-parity`);
+      await expect(returnLink).toHaveAttribute(
+        'href',
+        `/playground?lang=${locale}#lab-consumer-parity`,
+      );
       await returnLink.click();
       await expect(page).toHaveURL(new RegExp(`\\?lang=${locale}#lab-consumer-parity$`));
       await expect(page.locator('[data-contract-runtime-entry]')).toBeVisible();
@@ -477,7 +464,7 @@ test.describe('playground shell navigation and links', () => {
       ['#foundation-typography', 'docs', false],
       ['#controls-button', 'stage', true],
     ] as const) {
-      await page.goto(`/?lang=en&prepaint=${hash.slice(1)}${hash}`, {
+      await page.goto(`/playground?lang=en&prepaint=${hash.slice(1)}${hash}`, {
         waitUntil: 'domcontentloaded',
       });
       const startup = page.locator('[data-playground-startup]');
@@ -567,8 +554,7 @@ test.describe('playground shell navigation and links', () => {
           properties: handoff('inspector-props'),
           states: box('.playground-inspector > section:nth-child(3)'),
           example: box('.playground-stage__specimen-content > :not(.sr-only)'),
-          packages: box('.playground-overview-inspector__package'),
-          tier: box('.playground-overview-inspector .ui-segmented-control'),
+          workspace: box('.playground-shell__workspace'),
           chrome: handoff('stage-chrome'),
           intro: handoff('hero-intro'),
           actions: box('.playground-overview-hero__actions'),
@@ -590,7 +576,7 @@ test.describe('playground shell navigation and links', () => {
         await gate.promise;
         await route.continue();
       });
-      const url = `/?theme=light&lang=${lang}&material=${material}&prepaint=${id}#${id}`;
+      const url = `/playground?theme=light&lang=${lang}&material=${material}&prepaint=${id}#${id}`;
       const before = await (async () => {
         try {
           await page.goto(url, { waitUntil: 'commit' });
@@ -623,7 +609,19 @@ test.describe('playground shell navigation and links', () => {
       };
       aligned('toolbar');
       aligned('toolbarActions');
-      if (desktop) {
+      if (canvas === 'overview') {
+        aligned('workspace');
+        for (const layout of [before, after]) {
+          expect(layout.workspace?.left).toBe(layout.toolbar?.left);
+          expect(layout.workspace?.width).toBe(layout.toolbar?.width);
+          if (layout.explorer) {
+            expect(layout.explorer.left + layout.explorer.width).toBeLessThanOrEqual(0);
+          }
+          if (layout.inspector) {
+            expect(layout.inspector.left).toBeGreaterThanOrEqual(page.viewportSize()!.width);
+          }
+        }
+      } else if (desktop) {
         aligned('explorer');
         aligned('navigation');
         aligned('firstFamily');
@@ -633,13 +631,8 @@ test.describe('playground shell navigation and links', () => {
           aligned('inspector');
           aligned('info');
           const readOnly = id === 'data-display-timeline';
-          aligned('properties', canvas === 'overview' || readOnly);
+          aligned('properties', readOnly);
           if (readOnly) aligned('states');
-          if (canvas === 'overview') {
-            aligned('packages');
-            if (material === 'glass') aligned('tier');
-            else expect(before.tier).toBeNull();
-          }
         }
       }
       if (canvas === 'docs') {

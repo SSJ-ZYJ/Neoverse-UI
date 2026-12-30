@@ -5,14 +5,17 @@
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
-    "dev": "vite --configLoader runner",
-    "build:client": "vite build --mode production --configLoader runner",
+    "dev": "vite --configLoader bundle",
+    "build:client": "vite build --mode production --configLoader bundle",
     "build": "bun run build:client && bun build ./src/index.ts --outdir ./dist --target bun --sourcemap",
     "export:site": "bun src/export-site.ts",
     "typecheck": "vue-tsc --noEmit",
     "test": "bun run --filter @neoverse-ui/tokens build && bun run --filter @neoverse-ui/motion build && bun test src/tests"
   },
   "dependencies": {
+    "@iconify-icons/logos": "2.0.8",
+    "@iconify-icons/lucide": "2.0.46",
+    "@iconify/vue": "5.0.6",
     "@neoverse-ui/giscus-theme": "workspace:*",
     "@neoverse-ui/glass-runtime": "workspace:*",
     "@neoverse-ui/motion": "workspace:*",
@@ -23,9 +26,11 @@
     "@neoverse-ui/vue": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "refractor": "5.0.0",
     "vue": "^3.5.48"
   },
   "devDependencies": {
+    "@types/hast": "^3.0.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

@@ -44,7 +44,7 @@ export function applyStartupLayout(
   root.dataset.startupCanvas = canvas;
   root.dataset.startupBackground ??= page ? backgrounds.stage : backgrounds.overview;
   shell.dataset.canvas = canvas;
-  const persistent = root.hasAttribute('data-startup-persistent');
+  const persistent = canvas !== 'overview' && root.hasAttribute('data-startup-persistent');
   shell.toggleAttribute('data-persistent', persistent);
   for (const node of shell.querySelectorAll<HTMLElement>('[data-startup-for]')) {
     if (!node.dataset.startupFor?.split(' ').includes(canvas)) node.remove();

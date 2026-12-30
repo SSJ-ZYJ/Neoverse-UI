@@ -180,7 +180,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       });
     });
 
-    // Force a cold docs preview to stay pending until the placeholder is checked.
+    // A cold destination must not evict a usable preview while its chunk loads.
     let releasePreview: (() => void) | undefined;
     const previewGate = new Promise<void>((resolve) => {
       releasePreview = resolve;
@@ -207,9 +207,9 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       const region = page.locator(`#${visit.id}`);
       if (index === 0) {
         try {
-          const placeholder = region.locator('[aria-busy="true"]');
-          await expect(placeholder).toBeVisible();
-          await expect(placeholder).toHaveCSS('animation-name', 'none');
+          await expect(page.getByRole('progressbar', { name: 'Loading preview…' })).toBeVisible();
+          await expect(page.locator('#controls-button output')).toBeVisible();
+          await expect(region).toHaveCount(0);
         } finally {
           releasePreview?.();
         }
@@ -228,6 +228,40 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     }
   });
 }
+
+test('a delayed destination cannot replace a later selection or its focus', async ({ page }) => {
+  const chunk = /\/AppShellExample(?:-[^/]+\.js|\.vue)(?:\?.*)?$/;
+  const gate = Promise.withResolvers<void>();
+  await page.route(chunk, async (route) => {
+    await gate.promise;
+    await route.continue();
+  });
+  await page.goto('/playground?lang=en&fps=0#controls-button');
+  await expect(page.locator('#controls-button output')).toBeVisible();
+  try {
+    const requested = page.waitForRequest(chunk);
+    await page.evaluate(() => {
+      location.hash = 'layout-app-shell';
+    });
+    await requested;
+    await page.evaluate(() => {
+      location.hash = 'data-display-tabs';
+    });
+    const tabs = page.locator('#data-display-tabs');
+    await expect(tabs).toBeFocused();
+    const response = page.waitForResponse(chunk);
+    gate.resolve();
+    await (await response).finished();
+    await expect(page.getByRole('progressbar', { name: 'Loading preview…' })).toHaveCount(0);
+    await expect(tabs).toBeFocused();
+    await page.goBack();
+    await expect(page.locator('#layout-app-shell')).toBeFocused();
+    await page.goForward();
+    await expect(tabs).toBeFocused();
+  } finally {
+    gate.resolve();
+  }
+});
 
 test('an older slow preview cannot clear the current preview skeleton', async ({ page }) => {
   const firstChunk = /\/AppShellExample(?:-[^/]+\.js|\.vue)(?:\?.*)?$/;
@@ -269,6 +303,21 @@ test('an older slow preview cannot clear the current preview skeleton', async ({
     releaseFirst();
     releaseSecond();
   }
+});
+
+test('failed page changes offer recovery and leave history usable', async ({ page }) => {
+  await page.route(/\/AppShellExample(?:-[^/]+\.js|\.vue)(?:\?.*)?$/, (route) => route.abort());
+  await page.goto('/playground?lang=en&fps=0#controls-button');
+  const output = page.locator('#controls-button output');
+  await expect(output).toBeVisible();
+  await page.evaluate(() => {
+    location.hash = 'layout-app-shell';
+  });
+  const destination = page.locator('#layout-app-shell');
+  await expect(destination.getByRole('button', { name: 'Reload preview' })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'Loading preview…' })).toHaveCount(0);
+  await page.goBack();
+  await expect(output).toBeVisible();
 });
 
 test('a failed preview clears its skeleton and offers a reload', async ({ page }) => {

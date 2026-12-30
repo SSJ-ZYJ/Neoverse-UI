@@ -1,5 +1,5 @@
 import { glassMaterial } from '@neoverse-ui/tokens';
-import { localized, localizedTerm } from './locale';
+import { localized, localizedTerm } from './locale.ts';
 
 export const workspaceModuleCopy = {
   scrollbar: {

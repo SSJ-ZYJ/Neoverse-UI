@@ -1,5 +1,5 @@
 import { glassMaterial } from '@neoverse-ui/tokens';
-import { localized } from './locale';
+import { localized } from './locale.ts';
 
 export const foundationsModuleCopy = {
   layoutShape: {

@@ -16,9 +16,10 @@ import {
 import { h } from 'vue';
 import EmptyStatePreview from '../../catalogue/display/EmptyStatePreview.vue';
 import {
-  type Locale,
   localize,
   localized,
+  memberTabOptions,
+  memberTabs,
   tabsVariantOptions,
 } from '../../content/playground-content';
 import LabIcon from '../workspace/LabIcon.vue';
@@ -26,19 +27,9 @@ import { defineSpecimen } from './lab-specimen-config';
 import { radius, shapeLabel, sizeLabel, sizeOptions, surfaceLabel, surfaceOptions } from './shared';
 
 const tabsLabel = localized('Member sections', '成员页面分区');
-const tabOptions = [
-  { value: 'overview', label: localized('Overview', '概览'), disabled: false },
-  { value: 'disabled', label: localized('Disabled', '未启用'), disabled: true },
-  { value: 'activity', label: localized('Activity', '动态'), disabled: false },
-] as const;
-const enabledTabs = tabOptions.filter((option) => !option.disabled);
+const enabledTabs = memberTabs.filter((option) => !option.disabled);
 type TabValue = (typeof enabledTabs)[number]['value'];
 
-function memberTabOptions(locale: Locale): TabsProps['options'] {
-  return tabOptions.map(({ label, ...option }) => ({ ...option, label: localize(label, locale) }));
-}
-
-const localizedTabs = { en: memberTabOptions('en'), zh: memberTabOptions('zh') };
 const memberPanels = {
   overview: {
     title: localized('Member profile', '成员资料'),
@@ -88,7 +79,7 @@ export const tabs = defineSpecimen<
           const option = enabledTabs.find((entry) => entry.value === value);
           if (option !== undefined) setState('modelValue', option.value);
         },
-        options: localizedTabs[locale],
+        options: memberTabOptions[locale],
         ariaLabel: localize(tabsLabel, locale),
         class: 'flex w-full max-w-96 flex-col items-center text-center',
         'data-tabs-sample': '',

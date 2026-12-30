@@ -407,7 +407,8 @@
         "tests/e2e/components/surfaces.spec.ts",
         "tests/e2e/components/tabs.spec.ts",
         "tests/e2e/materials/materials.spec.ts",
-        "tests/e2e/playground/playground-inspector.spec.ts"
+        "tests/e2e/playground/playground-inspector.spec.ts",
+        "tests/e2e/playground/playground-standards.spec.ts"
       ],
       "reactValidation": {
         "runtime": "validated",

@@ -1,8 +1,8 @@
-import { compositionModuleCopy } from './composition-scenes-copy';
-import { controlsModuleCopy } from './controls-copy';
-import { foundationsModuleCopy } from './foundations-copy';
-import { type Locale, localized } from './locale';
-import { tokenCopy, workspaceModuleCopy } from './workspace-copy';
+import { compositionModuleCopy } from './composition-scenes-copy.ts';
+import { controlsModuleCopy } from './controls-copy.ts';
+import { foundationsModuleCopy } from './foundations-copy.ts';
+import { type Locale, localized } from './locale.ts';
+import { tokenCopy, workspaceModuleCopy } from './workspace-copy.ts';
 
 export {
   catalogueSecondary,
@@ -13,7 +13,7 @@ export {
   localize,
   localized,
   localizedTerm,
-} from './locale';
+} from './locale.ts';
 
 /** Tabs appearance choices shared by the Inspector and both adapter galleries */
 export const tabsVariantOptions = [
@@ -22,6 +22,21 @@ export const tabsVariantOptions = [
   { value: 'pill', label: localized('Pill', '胶囊') },
   { value: 'card', label: localized('Card', '卡片式') },
 ] as const;
+
+export const memberTabs = [
+  { value: 'overview', label: localized('Overview', '概览'), disabled: false },
+  { value: 'disabled', label: localized('Disabled', '未启用'), disabled: true },
+  { value: 'activity', label: localized('Activity', '动态'), disabled: false },
+] as const;
+
+function localizeMemberTabs(locale: Locale) {
+  return memberTabs.map(({ label, ...option }) => ({ ...option, label: label[locale] }));
+}
+
+export const memberTabOptions = {
+  en: localizeMemberTabs('en'),
+  zh: localizeMemberTabs('zh'),
+};
 
 const activityScopes = [
   { value: 'all', label: localized('All', '全部活动'), count: 12 },
@@ -111,10 +126,16 @@ export const appCopy = {
     ),
   },
   overview: {
-    title: localized('Compare component materials', '对比组件材质'),
     description: localized(
-      'Compare transparency and edge detail across Solid, Frosted and Aurora Glass on the same backdrop.',
-      '在同一背景下，比较实体、磨砂与极光玻璃的透光程度和边缘细节。',
+      'One component library for Vue\u00a03 and React\u00a019, with shared colors, motion and materials.',
+      '面向 Vue 3 与 React 19 的组件库。\n用同一套色彩、动效与材质构建界面。',
+    ),
+    start: localized('Get started', '快速接入'),
+    reference: localized('Docs', '查看文档'),
+    compare: localized('Compare materials', '对比组件材质'),
+    compareHint: localized(
+      'Switch between Solid, Frosted and Aurora Glass on the same backdrop. Open the Inspector to adjust the glass tier.',
+      '在同一背景上切换实体、磨砂与极光玻璃。打开检查器调整玻璃层级。',
     ),
     button: localized('Try Button', '试用按钮'),
     surface: localized('View Surface', '查看表面组件'),

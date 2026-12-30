@@ -292,6 +292,128 @@ test.describe('Aurora Glass optical diagnostics', () => {
     }
   });
 
+  test('the sticky directory search rim brightens rather than darkens light Glass @optics-smoke', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?theme=light&material=glass&lang=zh#/view/foundation-colors');
+    await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+    const field = page.locator('#design-directory .ui-search-box__query');
+    await expect(field).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    const clip = await field.evaluate((node) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return {
+        x: Math.round(x),
+        y: Math.round(y),
+        width: Math.round(width),
+        height: Math.round(height),
+      };
+    });
+    for (const top of [0, 400]) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(top);
+      const { pixels } = await captureOpticalFrames(page, clip);
+      const rim = await pixels.evaluate((frames) => {
+        const { litPixels, unlitPixels, screenshotWidth, screenshotHeight } = frames;
+        // Compare the dominant channel with the same field without its WebGL passes.
+        const lift = (x: number, y: number) => {
+          const blue = (y * screenshotWidth + x) * 4 + 2;
+          return (litPixels[blue] ?? 0) - (unlitPixels[blue] ?? 0);
+        };
+        const x = Math.floor(screenshotWidth / 2);
+        const y = Math.floor(screenshotHeight / 2);
+        return {
+          top: lift(x, 0),
+          bottom: lift(x, screenshotHeight - 1),
+          left: lift(0, y),
+          right: lift(screenshotWidth - 1, y),
+        };
+      });
+      await pixels.dispose();
+      for (const [side, lift] of Object.entries(rim)) {
+        expect(lift, `${side} rim at scroll ${top}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  test('the floating navigation rim brightens the scrolling mint palette @optics-smoke', async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await page.goto('/?theme=dark&lang=en#/view/foundation-colors');
+    await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
+    const mint = page.locator('[data-primitive-color="--neoverse-color-mint-400"]');
+    await mint.scrollIntoViewIfNeeded();
+    const header = page.locator('.library-header');
+    await expect(header).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+    await expect(header).toHaveCSS('box-shadow', 'none');
+    const shadow = await header.evaluate((node) => getComputedStyle(node, '::after').boxShadow);
+    expect(shadow).not.toBe('none');
+    expect(shadow).not.toContain('inset');
+    const bottom = await header.evaluate((node) => node.getBoundingClientRect().bottom);
+    const x = await mint.evaluate((node, edge) => {
+      const rect = node.getBoundingClientRect();
+      window.scrollBy({ top: rect.top - edge / 2, behavior: 'instant' });
+      return Math.round(rect.left + rect.width / 2);
+    }, bottom);
+    const frames = await captureOpticalFrames(page, {
+      x: x - 8,
+      y: Math.round(bottom) - 2,
+      width: 16,
+      height: 4,
+    });
+    try {
+      const lift = await frames.pixels.evaluate(({ litPixels, unlitPixels, screenshotWidth }) => {
+        const meanLift = (row: number, channel: number) => {
+          let sum = 0;
+          for (let x = 0; x < screenshotWidth; x++) {
+            const i = (row * screenshotWidth + x) * 4 + channel;
+            sum += (litPixels[i] ?? 0) - (unlitPixels[i] ?? 0);
+          }
+          return sum / screenshotWidth;
+        };
+        return {
+          green: meanLift(1, 1),
+          red: meanLift(1, 0),
+          blue: meanLift(1, 2),
+          interior: meanLift(0, 1),
+        };
+      });
+      // XCA Portal's standard panel over Mint 400 lifts RGB by (2, 22, 19).
+      expect(Math.abs(lift.green - 22)).toBeLessThanOrEqual(3);
+      expect(Math.abs(lift.blue - 19)).toBeLessThanOrEqual(3);
+      expect(Math.abs(lift.red - 2)).toBeLessThanOrEqual(3);
+      expect(Math.abs(lift.interior)).toBeLessThanOrEqual(3);
+    } catch (error) {
+      await attachOpticalFailure(testInfo, frames);
+      throw error;
+    } finally {
+      await frames.pixels.dispose();
+    }
+  });
+
+  test('floating Glass shadow meets the lower rim at 150% zoom @optics-smoke', async ({ page }) => {
+    await installOpticsProbe(page, 'dark', 'elevated', 'pale', 'rail');
+    const clip = await page.locator('[data-neoverse-optics-probe]').evaluate((surface) => {
+      Object.assign(surface.style, {
+        zoom: '1.5',
+        width: '320px',
+        height: '60px',
+        borderRadius: '30px',
+      });
+      const rect = surface.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.bottom, width: 1, height: 2 };
+    });
+    // Exclude WebGL highlights. A gap exposes the pale backdrop before the shadow starts.
+    const { pixels } = await captureOpticalFrames(page, clip);
+    const fadesOutward = await pixels.evaluate(
+      ({ unlitPixels }) => (unlitPixels[1] ?? 0) < (unlitPixels[5] ?? 0),
+    );
+    await pixels.dispose();
+    expect(fadesOutward).toBe(true);
+  });
+
   for (const theme of opticsThemes) {
     test(`${theme} floating panel keeps both long sides visible between the corner catches @optics-smoke`, async ({
       page,

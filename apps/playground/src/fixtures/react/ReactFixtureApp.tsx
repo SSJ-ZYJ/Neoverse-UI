@@ -62,7 +62,7 @@ export default function ReactFixtureApp({
       <header className="grid max-w-container-lg gap-2">
         <UiAction
           className="justify-self-start"
-          href={`/?lang=${locale}#lab-consumer-parity`}
+          href={`/playground?lang=${locale}#lab-consumer-parity`}
           size="sm"
           variant="ghost"
           data-react-runtime-return

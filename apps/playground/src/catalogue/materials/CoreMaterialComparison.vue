@@ -22,10 +22,6 @@ const props = withDefaults(
 
 const copy = {
   backdropLabel: localized('Comparison backdrop', '对照背景'),
-  hint: localized(
-    'Compare the shared blue-gray palette over the same backdrop. In Solid and Frosted, a lighter tone shows the selected tab or segment.',
-    '在同一背景上比较统一的蓝灰色阶。实体和磨砂的标签页与分段控件用略亮一档的同色底板表示选中。',
-  ),
   backdrops: {
     optical: localized('Optical', '光场点阵'),
     solid: localized('Canvas', '纯色画布'),
@@ -50,9 +46,9 @@ const visibleModes = computed(() =>
 <template>
   <div class="grid w-full min-w-0 gap-3" data-core-comparison>
     <div v-if="!frameView" class="flex min-w-0 flex-wrap items-center justify-between gap-3">
-      <p class="max-w-reading text-caption text-secondary">
-        {{ localize(copy.hint, props.locale) }}
-      </p>
+      <span class="text-caption text-secondary">{{
+        localize(copy.backdropLabel, props.locale)
+      }}</span>
       <div v-rails:horizontal class="playground-scroll-strip">
         <UiSegmentedControl
           v-model="backdrop"

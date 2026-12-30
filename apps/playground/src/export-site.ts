@@ -11,6 +11,7 @@ const styles = fileURLToPath(
 const assets = join(app, 'dist', 'assets');
 const routes = [
   ['/', 'index.html'],
+  ['/playground', 'playground/index.html'],
   ['/frame?theme=light', 'frame/index.html'],
 ] as const;
 
@@ -24,6 +25,7 @@ try {
     (await scopedStylesheet.exists()) ? await scopedStylesheet.text() : '',
   );
   await mkdir(join(staging, 'frame'));
+  await mkdir(join(staging, 'playground'));
   for (const [route, filename] of routes) {
     const document = resolvePlaygroundDocument(
       new URL(route, 'https://playground.invalid'),

@@ -1,6 +1,13 @@
 /* Shared skeleton ink, material adaptation, and `1lh` line boxes come from
    `@neoverse-ui/tailwind`'s `.ui-skeleton` / `.ui-skeleton-line` rules.
    This sheet owns Design Lab slot geometry, visibility and skeleton handoffs. */
+.playground-route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--neoverse-layout-layer-overlay);
+  pointer-events: none;
+}
+
 [data-playground-startup][inert] {
   position: fixed;
   z-index: var(--neoverse-layout-layer-overlay);
@@ -24,6 +31,21 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Only the new outlet moves. Keep the header, workspace tools and scroll ports still. */
+  .library-site > main,
+  [data-playground-view='shell'] [data-playground-preview-enter='move'],
+  [data-playground-view='shell'] .playground-overview-hero__stage {
+    animation: playground-page-enter var(--neoverse-motion-page-duration)
+      var(--neoverse-motion-easing-standard) backwards;
+  }
+
+  .library-site > aside.library-directory,
+  [data-playground-view='shell'] .playground-stage__heading,
+  [data-playground-view='shell'] .playground-docs__heading {
+    animation: playground-reveal var(--neoverse-motion-page-enter-duration)
+      var(--neoverse-motion-easing-standard) backwards;
+  }
+
   /* A fast chunk can resolve before Vue paints the transition classes.
      Start the same entrance on the ready body and release its opacity at rest. */
   [data-playground-preview-enter='fade'],
@@ -44,6 +66,13 @@
 @media (prefers-reduced-motion: reduce) {
   .playground-swap-leave-active {
     display: none;
+  }
+}
+
+@keyframes playground-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--neoverse-motion-distance-near));
   }
 }
 

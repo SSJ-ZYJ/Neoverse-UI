@@ -5,7 +5,7 @@ import {
   type LocalizedText,
   localize,
   localized,
-} from '../content/playground-content';
+} from '../content/playground-content.ts';
 
 /** Canonical localized material names derived from the Tokens registry. */
 export const materialNames: Record<Material, LocalizedText> = Object.fromEntries(

@@ -34,11 +34,13 @@ const props = defineProps<{
   previewFailed?: boolean;
   background: StageBackground;
   surface: SampleSurface;
+  exampleTitle?: string | undefined;
 }>();
 const emit = defineEmits<{
   navigate: [specimen: SpecimenId];
   background: [value: string];
 }>();
+
 const FocusedSpecimen = () => {
   const preview = props.specimen?.preview;
   return typeof preview === 'function'
@@ -109,10 +111,9 @@ const backgroundOptions = computed(() =>
           <span aria-hidden="true" />
           {{ localize(appCopy.previewStage, locale) }}
         </p>
-        <p v-else class="playground-stage__breadcrumb">
-          {{ localize(appCopy.previewStage, locale) }}
-          <LabIcon name="chevron" />
-          <span class="text-primary">{{ localize(appCopy.navigation.overview, locale) }}</span>
+        <p v-else class="playground-stage__label text-label-sm font-label text-secondary">
+          <span aria-hidden="true" />
+          {{ localize(appCopy.navigation.overview, locale) }}
         </p>
         <button
           v-if="specimen"
@@ -221,9 +222,9 @@ const backgroundOptions = computed(() =>
           id="stage-title"
           class="playground-stage__specimen-title text-heading font-heading tracking-heading text-primary"
         >
-          {{ localize(specimen.label, locale) }}
+          {{ exampleTitle ?? localize(specimen.label, locale) }}
           <span
-            v-if="specimenSecondary"
+            v-if="!exampleTitle && specimenSecondary"
             class="playground-stage__title-secondary"
             lang="en"
             aria-hidden="true"
@@ -231,6 +232,7 @@ const backgroundOptions = computed(() =>
             {{ specimenSecondary }}
           </span>
         </h2>
+        <slot name="tools" />
       </header>
       <LabPreviewReveal
         :specimen="specimen"
@@ -255,7 +257,7 @@ const backgroundOptions = computed(() =>
         @pointercancel="endDrag"
         @lostpointercapture="endDrag"
       >
-        <FocusedSpecimen />
+        <slot><FocusedSpecimen /></slot>
       </LabPreviewReveal>
     </section>
 

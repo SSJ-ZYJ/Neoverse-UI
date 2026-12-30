@@ -39,11 +39,7 @@ function removePreview() {
         Remove preview
       </UiButton>
     </UiSurface>
-    <UiSurface
-      surface="glass-elevated"
-      class="grid w-full max-w-64"
-      data-contract-image-preview-card
-    >
+    <div class="grid w-full max-w-64 rounded-card" data-contract-image-preview-card>
       <UiButton
         type="button"
         surface="none"
@@ -60,7 +56,7 @@ function removePreview() {
           class="block aspect-video w-full rounded-card object-cover"
         >
       </UiButton>
-    </UiSurface>
+    </div>
     <UiImagePreview
       v-if="source"
       v-bind="props.preview"

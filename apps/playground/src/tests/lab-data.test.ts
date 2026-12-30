@@ -31,6 +31,10 @@ import {
   specimenKinds,
   specimensForFamily,
 } from '../features/catalogue/lab-modules';
+import { standards } from '../features/site/design-standards';
+import { siteRoute } from '../features/site/navigation';
+import { examples } from '../features/usage/examples';
+import { usageSource } from '../features/usage/usage';
 
 const radiusVariableNames = (tokens: { variable: string }[]) =>
   tokens.map((token) => token.variable);
@@ -191,6 +195,14 @@ test('keeps every composition scene localized in both supported locales', () => 
   }
 });
 
+test('design topics open browsable references and reject inherited object keys', () => {
+  for (const [topic, guide] of Object.entries(standards)) {
+    expect(siteRoute(`#/foundations/${topic}`)).toMatchObject({ topic });
+    expect(siteRoute(`#/view/${guide.specimen}`).specimen?.id).toBe(guide.specimen);
+  }
+  expect(siteRoute('#/foundations/constructor').topic).toBeUndefined();
+});
+
 test('keeps every specimen kind represented in the catalogue registry', () => {
   expect([...new Set(labSpecimens.map((specimen) => specimen.kind))].sort()).toEqual(
     [...specimenKinds].sort(),
@@ -320,6 +332,31 @@ test('the catalogue covers the public Vue component set without stale API names'
   for (const specimen of labSpecimens) {
     for (const name of specimen.apiNames) covered.add(name);
   }
+  expect(covered).toEqual(new Set(published.map((component) => component.name)));
+});
+
+test('each public component has a browsable preview and both adapter examples', () => {
+  const covered = new Set<string>();
+  for (const page of labSpecimens) {
+    const example = examples[page.id];
+    const family = familyForSpecimen(page.id);
+    if (family?.domain === 'components' && !('browse' in page && page.browse === false)) {
+      expect(example, page.id).toBeDefined();
+    }
+    if (!example) continue;
+    const route = siteRoute(`#/view/${page.id}`);
+    expect(route.specimen?.id, page.id).toBe(page.id);
+    expect(route.section?.id, page.id).toBe('components');
+    for (const name of example.imports.filter((value) => value.startsWith('Ui'))) {
+      for (const adapter of ['vue', 'react'] as const) {
+        const code = usageSource(example, adapter);
+        expect(code, page.id).toContain(`@neoverse-ui/${adapter}/index.css`);
+        expect(code, page.id).toContain(`<${name}`);
+      }
+      covered.add(name);
+    }
+  }
+  const published = componentContracts.filter((component) => component.vue !== 'none');
   expect(covered).toEqual(new Set(published.map((component) => component.name)));
 });
 

@@ -880,12 +880,67 @@ stops sampling `backdrop-filter`. The dimmed Inspector and Stage would otherwise
 tiles under the translucent scrim on Chromium. The portaled Dialog keeps its
 own body blur and optical edge.
 
-The overview compares Solid, Frosted and Aurora Glass on the same optical
-target. The toolbar changes the material. The Inspector shows the Surface API,
+The library site at `/` has its own navigation. Links between the site and
+`/playground` load the destination before switching views in the same document.
+Only the active view is mounted. Opening a link in a new tab still loads its
+standalone page. The home page pairs the introduction and component
+link with a package installation panel. The introduction and component
+samples use Aurora Glass. Selecting Vue or React
+updates the command without changing the package manager (npm, pnpm, Yarn
+or Bun). Usage examples live on the corresponding detail pages. Narrow screens
+stack the introduction and installation panel. Below them, staggered columns
+of decorative component samples fade into the page background. The samples
+are outside the tab order. Reduced motion skips the entrance animations.
+Components, Design standards and Scenes share the Explorer catalogue. The
+header uses pill tabs for these sections. The home page leaves all three
+unselected. Opening a detail keeps its section selected; activating that tab
+again returns to the section index. The URL and browser history track the
+current page. Each component and design exercise pairs Preview and Code tabs
+in one panel.
+Choose Vue or React in Preview to run the matching `App.vue` or `App.tsx`.
+In Code, choosing a file also selects the framework for Preview. Each
+framework keeps its own interaction state across file and tab switches.
+Reset clears both examples without changing the selected framework.
+Installation commands stay on the home page.
+Changing pages resets the preview, tab, framework, search and scroll position.
+Theme, language and material remain shared.
+
+Components and Design standards use the same left navigation layout.
+The directory scrolls independently, marks the current page and opens as
+a drawer on narrow screens. The design directory groups guidelines above
+the color, layout, material and motion references. A layout or motion recipe
+listed in both directories keeps the navigation it was opened from.
+
+`/#/foundations` pairs each design rule with an interactive example. Choose
+interaction, color, typography, layout, materials, motion or accessibility,
+or search the rules and reference examples in either language. A topic link
+such as `/#/foundations/interaction` opens the same exercise from a component
+or scene. Tab through the reading preferences to compare the switch, prose
+link and standalone action. The hover reference shows the same rules with
+HTML, Nuxt, React and CSS examples. The Playground overview links back to
+the standards; each topic opens its detailed preview or Playground editor.
+
+The main navigation opens the standalone `/playground` workspace. The link
+below an example instead opens that example on the canvas with the selected
+framework, language, theme and material. Input values and other local state
+do not cross pages. The Inspector edits literal properties in the current
+file. Edit expressions, event handlers and state directly in `App.vue` or
+`App.tsx` below the canvas. The preview runs locally in a sandbox with the
+bundled framework and UI library, without access to `fetch` or site storage.
+A syntax error leaves the last compiled preview in place.
+Each framework keeps a separate draft. Copy takes the current file, and
+Reset example restores both files and their initial state. Drafts are local
+to this page and language. Docs returns to the original directory and tab
+with the last selected framework, not the edited source. Choosing another
+Explorer entry opens that entry's regular workspace.
+Existing root links such as `/#controls-button` open the corresponding
+Playground page.
+
+The toolbar compares Solid, Frosted and Aurora Glass on the same optical
+target. View Surface opens the sample's editor. The Inspector shows its API,
 preset, backdrop blur, saturation and adapter packages. Its Glass tier choice
-survives material switches and reloads. The two overview actions open the
-Button and Surface pages. The Explorer footer counts families and browsable
-pages, excluding frame-only fixtures.
+survives material switches and reloads. The Explorer footer counts families
+and browsable pages, excluding frame-only fixtures.
 
 The overview starts on the optical background. Stage and Docs pages start on
 a flat canvas. A saved background choice — solid, tint, gradient or optical —
@@ -901,12 +956,17 @@ or a deliberately composed scene. It does not select children from a gallery
 or use CSS to hide sibling specimens.
 
 The startup skeleton fades over the mounted workspace without dimming the
-canvas. A slow stage or docs preview crossfades its skeleton and content in
+canvas. When changing pages, the site and Playground keep the current page
+visible while the next preview loads. A slow change shows a progress bar.
+Only the latest selection can move focus or replace the page. On a direct
+visit, a slow stage or docs preview crossfades its skeleton and content in
 the same grid slot. The incoming preview sets the scroll height immediately;
 the outgoing skeleton cannot intercept input. Both handoffs use the standard
 duration and symmetric easing, then release opacity so nested Glass can sample
-the backdrop. Direct and cached previews keep their spatial entrance. Reduced
-motion skips the handoffs and the entrance.
+the backdrop. Site content and ready previews fade in with a short upward
+glide while navigation stays in place. Entering Playground and returning to
+the site glide in opposite directions. Reduced motion skips these transitions
+and the skeleton handoffs.
 
 The background pickers use the shared SegmentedControl with
 `surface="auto"`. The Playground defines the backdrop presets, not
@@ -1199,9 +1259,9 @@ specimen a short `spatial` offset. Route changes do not snapshot the Stage
 outside the dedicated Motion specimen. Drawer travel uses the `spatial` role.
 Reduced motion disables the spatial animations.
 
-Use `?fps=1` to show the FPS counter in the shell toolbar. It pauses while
-the document is hidden. The default workspace and the isolated frame do not
-sample frames.
+The shell toolbar shows the FPS counter by default. Use `?fps=0` to hide it
+and stop sampling. Sampling pauses while the document is hidden. The isolated
+frame does not sample frames.
 
 `StateRow layout="wide"` reserves a full row for multi-component comparisons;
 nested QA matrices receive the same space automatically. Preview content wraps

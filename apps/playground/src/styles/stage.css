@@ -28,7 +28,7 @@ html[data-startup-background='optical'] [data-playground-startup] .playground-sh
   min-block-size: 100%;
   min-inline-size: 0;
   max-inline-size: var(--neoverse-layout-content-max-width);
-  grid-template-rows: auto 1fr;
+  grid-template: auto 1fr / minmax(0, 1fr);
   gap: var(--neoverse-space-5);
   margin-inline: auto;
   padding: clamp(var(--neoverse-space-3), 2vw, var(--neoverse-space-8));
@@ -46,25 +46,23 @@ html[data-startup-background='optical'] [data-playground-startup] .playground-sh
   gap: var(--neoverse-space-3);
 }
 
-.playground-stage__background,
-.playground-stage__breadcrumb {
+.playground-stage__background {
   display: flex;
   min-inline-size: 0;
   align-items: center;
   gap: var(--neoverse-space-3);
 }
 
+@media (width < 22rem) {
+  .playground-stage__background {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}
+
 .playground-stage__background > [aria-hidden='true'] {
   font-size: var(--neoverse-font-size-xs);
   color: var(--neoverse-color-text-muted);
-}
-
-.playground-stage__breadcrumb {
-  --ui-action-icon-size: var(--neoverse-icon-size-sm);
-  color: var(--neoverse-color-text-secondary);
-  font-size: var(--neoverse-font-size-sm);
-  font-weight: var(--neoverse-font-weight-medium);
-  line-height: var(--neoverse-space-5);
 }
 
 .playground-stage__label {
@@ -153,12 +151,6 @@ html[data-startup-background='optical'] [data-playground-startup] .playground-sh
   padding-block: var(--neoverse-space-8);
 }
 
-/* A direct or cached preview has no outgoing placeholder to crossfade. */
-[data-playground-view='shell'] [data-playground-preview-enter='move'] {
-  animation: playground-specimen-enter var(--neoverse-motion-spatial-duration)
-    var(--neoverse-motion-spatial-easing) backwards;
-}
-
 .playground-stage__dock {
   max-inline-size: 100%;
   overflow-x: auto;
@@ -174,33 +166,14 @@ html[data-startup-background='optical'] [data-playground-startup] .playground-sh
   padding: var(--neoverse-space-2);
 }
 
-@keyframes playground-specimen-enter {
-  from {
-    transform: translateY(var(--neoverse-space-2));
-  }
-}
-
 .playground-stage__heading {
   position: relative;
   z-index: 1;
   display: grid;
   gap: var(--neoverse-space-2);
-  animation: playground-stage-title var(--neoverse-motion-state-duration)
-    var(--neoverse-motion-state-easing) backwards;
-}
-
-@keyframes playground-stage-title {
-  from {
-    opacity: 0.55;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .playground-stage__heading,
-  [data-playground-view='shell'] [data-playground-preview-enter='move'] {
-    animation: none;
-  }
-
   .playground-explorer__chevron,
   .playground-composition-density {
     transition: none;

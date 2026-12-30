@@ -10,6 +10,7 @@ import {
 import { computed } from 'vue';
 import { localize, moduleCopy } from '../../content/playground-content';
 import type { LabModuleProps } from '../../features/catalogue/types';
+import HighlightedSource from '../../features/usage/HighlightedSource.vue';
 
 const props = defineProps<LabModuleProps>();
 const article = moduleCopy.composition.scenes.docsArticleHeader;
@@ -98,7 +99,11 @@ const variants: readonly CodeBlockVariant[] = [
         :language-label="copy.codeLanguage"
         :copy-label="copy.copy"
         :copied-label="copy.copied"
-      />
+      >
+        <template #variant="{ code, language }">
+          <HighlightedSource :code="code" :language="language" />
+        </template>
+      </UiCodeBlock>
       <UiSurface surface="none" class="playground-data-table-surface my-5">
         <UiTable :caption="copy.caption" :aria-label="copy.caption" data-reading-table>
           <thead>

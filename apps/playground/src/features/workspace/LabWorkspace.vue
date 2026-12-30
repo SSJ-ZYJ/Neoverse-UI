@@ -1,26 +1,16 @@
 <script setup lang="ts">
-import { type PageTransitionOrigin, startViewTransition } from '@neoverse-ui/motion';
-import { isMaterial, layoutBreakpoints } from '@neoverse-ui/tokens';
-import { UiDrawer } from '@neoverse-ui/vue';
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue';
+import { startViewTransition } from '@neoverse-ui/motion';
+import { layoutBreakpoints } from '@neoverse-ui/tokens';
+import { UiButton, UiDrawer } from '@neoverse-ui/vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { EditorFrame } from '../../app/app-views';
 import { isPreviewLoaded } from '../../app/lazy-component';
-import { isLocale, resolveWorkspaceLocale } from '../../content/locale';
-import {
-  applyMaterialMode,
-  persistMaterialMode,
-  resolveInitialMaterialMode,
-} from '../../runtime/material-runtime';
-import { appearanceControls, applyPlaygroundLocale } from '../../runtime/playground-appearance';
+import { changePage } from '../../app/page-change';
+import { appCopy, localized } from '../../content/playground-content';
+import { createAppearance } from '../../runtime/createAppearance';
 import { readPreferences, writePreferences } from '../../runtime/playground-preferences';
 import { restoreScrollPosition, saveScrollPosition } from '../../runtime/scroll-restoration';
 import { vRails } from '../../runtime/scrollbars';
-import {
-  applyThemeMode,
-  isThemeMode,
-  observeSystemTheme,
-  persistThemeMode,
-  resolveInitialThemeMode,
-} from '../../runtime/theme-runtime';
 import {
   familyById,
   preloadLabRoute,
@@ -28,8 +18,12 @@ import {
   specimenById,
 } from '../catalogue/lab-modules';
 import LabDocsPage from '../docs/LabDocsPage.vue';
+import { createDrafts } from '../editor/drafts';
+import EditorInspector from '../editor/EditorInspector.vue';
+import SourceDock from '../editor/SourceDock.vue';
 import LabExplorer from '../explorer/LabExplorer.vue';
 import LabInspector from '../inspector/LabInspector.vue';
+import { standards } from '../site/design-standards';
 import LabStage from '../stage/LabStage.vue';
 import {
   defaultOverviewBackground,
@@ -37,6 +31,9 @@ import {
   isStageBackground,
   type StageBackground,
 } from '../stage/stage-background';
+import { clearExample, createWorkspaceExample, workspaceExample } from '../usage/example-route';
+import FrameworkSwitch from '../usage/FrameworkSwitch.vue';
+import LabIcon from './LabIcon.vue';
 import LabToolbar from './LabToolbar.vue';
 import {
   defaultShowcaseSurface,
@@ -53,24 +50,33 @@ function readHash(): string {
 }
 
 function hrefFor(hash: string | null): string {
-  const { pathname, search } = window.location;
-  return `${pathname}${search}${hash === null ? '' : `#${hash}`}`;
+  const url = new URL(location.href);
+  clearExample(url);
+  url.hash = hash ?? '';
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
+const emit = defineEmits<{ reference: [href: string] }>();
 const initialHash = readHash();
 const initialRoute = resolveLabHash(initialHash);
 const route = shallowRef(initialRoute);
+const { adapter, example, reference, switchAdapter, restoreExample } = createWorkspaceExample(
+  initialRoute?.specimenId,
+);
+const revision = ref(0);
 const initialNeedsPreload =
-  initialRoute !== null && !isPreviewLoaded(specimenById(initialRoute.specimenId)?.preview);
+  !example.value &&
+  initialRoute !== null &&
+  !isPreviewLoaded(specimenById(initialRoute.specimenId)?.preview);
 const previewPending = ref(initialNeedsPreload);
 const previewFailed = ref(false);
 let previewRequest = 0;
 
-async function loadRoutePreview(hash: string): Promise<void> {
+async function loadRoutePreview(ready: Promise<void>): Promise<void> {
   const request = ++previewRequest;
   let failed = false;
   try {
-    await preloadLabRoute(hash);
+    await ready;
   } catch {
     failed = true;
   }
@@ -79,7 +85,9 @@ async function loadRoutePreview(hash: string): Promise<void> {
   previewPending.value = false;
 }
 
-const initialPreview = initialNeedsPreload ? loadRoutePreview(window.location.hash) : undefined;
+const initialPreview = initialNeedsPreload
+  ? loadRoutePreview(preloadLabRoute(window.location.hash))
+  : undefined;
 if (window.location.hash !== '' && route.value?.canonicalHash !== initialHash) {
   window.history.replaceState(null, '', hrefFor(route.value?.canonicalHash ?? null));
 }
@@ -87,7 +95,8 @@ let lastHash = window.location.hash;
 const family = computed(() =>
   route.value === null ? undefined : familyById(route.value.familyId),
 );
-const canvas = computed(() => route.value?.canvas ?? 'overview');
+const canvas = computed(() => (example.value ? 'stage' : (route.value?.canvas ?? 'overview')));
+const inspectable = computed(() => canvas.value !== 'docs');
 const specimenId = computed(() => route.value?.specimenId);
 const specimen = computed(() =>
   specimenId.value === undefined ? undefined : specimenById(specimenId.value),
@@ -95,22 +104,28 @@ const specimen = computed(() =>
 // Editing is intentionally page-lifetime state: leaving the specimen or
 // reloading the document starts again from the specimen's initial fields.
 const session = computed(() => {
+  if (example.value) return;
   const preview = specimen.value?.preview;
   return typeof preview === 'object' ? preview.createSession() : undefined;
 });
 
 const preferences = readPreferences();
-const parameters = new URLSearchParams(window.location.search);
-const queryLocale = parameters.get('lang');
-const showFps = parameters.get('fps') === '1';
-const fadeTheme = parameters.get('theme-motion') === 'fade';
-const locale = ref(resolveWorkspaceLocale(queryLocale, preferences.locale, navigator.language));
-// Selection follows the user immediately; translated copy waits for the snapshot.
-const requestedLocale = ref(locale.value);
-const theme = ref(resolveInitialThemeMode());
-applyThemeMode(theme.value, false);
-const material = ref(resolveInitialMaterialMode());
-applyMaterialMode(material.value, false);
+const showFps = new URLSearchParams(window.location.search).get('fps') !== '0';
+const { locale, requestedLocale, theme, material, setTheme, setMaterial, setLocale } =
+  createAppearance(preferences);
+const reset = localized('Reset example', '重置示例');
+const drafts = computed(() => {
+  if (!example.value) return;
+  return { ...createDrafts(example.value, locale.value), revision: revision.value };
+});
+const draft = computed(() => drafts.value?.open(adapter.value));
+function openReference(hash: string) {
+  emit(
+    'reference',
+    `/?lang=${locale.value}&theme=${theme.value}&material=${material.value}${hash}`,
+  );
+}
+
 const savedBackground = ref<StageBackground | undefined>(
   isStageBackground(preferences.stageBackground) ? preferences.stageBackground : undefined,
 );
@@ -127,21 +142,6 @@ const showcaseSurface = ref<ShowcaseSurface>(
 const sampleSurface = computed(() =>
   material.value === 'glass' ? showcaseSurface.value : material.value,
 );
-document.documentElement.lang = locale.value === 'zh' ? 'zh-CN' : 'en';
-
-function setTheme(value: string, origin?: PageTransitionOrigin): void {
-  if (!isThemeMode(value)) return;
-  theme.value = value;
-  applyThemeMode(value, true, origin, fadeTheme);
-  persistThemeMode(value);
-}
-
-function setMaterial(value: string): void {
-  if (!isMaterial(value) || value === material.value) return;
-  material.value = value;
-  applyMaterialMode(value, true);
-  persistMaterialMode(value);
-}
 
 function setStageBackground(value: string): void {
   if (!isStageBackground(value)) return;
@@ -155,21 +155,10 @@ function setShowcaseSurface(value: string): void {
   writePreferences({ showcaseSurface: value });
 }
 
-function setLocale(value: string): void {
-  if (!isLocale(value) || value === requestedLocale.value) return;
-  requestedLocale.value = value;
-  writePreferences({ locale: value });
-  const url = new URL(window.location.href);
-  url.searchParams.set('lang', value);
-  window.history.replaceState(null, '', url);
-  applyPlaygroundLocale(locale, value);
-}
-
-provide(appearanceControls, { setTheme, setLocale });
-
 type Panel = 'explorer' | 'inspector';
 const desktopQuery = window.matchMedia(`(min-width: ${layoutBreakpoints.xl}px)`);
-const persistent = ref(desktopQuery.matches);
+const desktop = ref(desktopQuery.matches);
+const persistent = computed(() => desktop.value && canvas.value !== 'overview');
 const openPanel = ref<Panel | null>(null);
 const workspace = ref<HTMLElement | null>(null);
 // Focus moves to the stage for deep links and history too. Only keyboard
@@ -232,7 +221,7 @@ function closePanel(restoreFocus = true): void {
 
 function syncLayout(event: MediaQueryListEvent): void {
   closePanel(false);
-  persistent.value = event.matches;
+  desktop.value = event.matches;
 }
 
 function focusRoute(): void {
@@ -255,16 +244,29 @@ function focusRoute(): void {
 }
 
 function applyRoute(next: ReturnType<typeof resolveLabHash>): void {
-  const needsPreload = next !== null && !isPreviewLoaded(specimenById(next.specimenId)?.preview);
-  previewRequest += 1;
-  previewFailed.value = false;
-  previewPending.value = needsPreload;
-  route.value = next;
   closePanel(false);
-  focusRoute();
-  if (needsPreload && next !== null) {
-    void loadRoutePreview(`#${next.canonicalHash}`);
+  const nextExample = workspaceExample(next?.specimenId);
+  const ready =
+    next && !nextExample && !isPreviewLoaded(specimenById(next.specimenId)?.preview)
+      ? preloadLabRoute(next.canonicalHash)
+      : undefined;
+  // An initial deep link has no live content to retain. Keep its skeleton
+  // responsive to history even if the first chunk is still in flight.
+  if (previewPending.value && ready) {
+    restoreExample(nextExample);
+    route.value = next;
+    focusRoute();
+    void loadRoutePreview(ready);
+    return;
   }
+  previewRequest++;
+  void changePage(ready, (failed) => {
+    restoreExample(nextExample);
+    previewFailed.value = failed;
+    previewPending.value = false;
+    route.value = next;
+    focusRoute();
+  });
 }
 
 function navigate(hash: string | null): void {
@@ -284,6 +286,7 @@ function navigateLink(event: MouseEvent, hash: string | null): void {
 }
 
 function syncLocation(): void {
+  if (location.pathname === '/') return;
   const rawHash = window.location.hash;
   if (rawHash === lastHash) return;
   lastHash = rawHash;
@@ -298,12 +301,13 @@ function syncLocation(): void {
 }
 
 function saveWorkspace(): void {
-  if (!previewPending.value) saveScrollPosition(workspace.value);
+  if (!previewPending.value && readHash() === (route.value?.canonicalHash ?? '')) {
+    saveScrollPosition(workspace.value);
+  }
 }
 
-let stopThemeObservation: (() => void) | undefined;
 onMounted(async () => {
-  stopThemeObservation = observeSystemTheme();
+  document.title = appCopy.pageTitle[locale.value];
   desktopQuery.addEventListener('change', syncLayout);
   window.addEventListener('pointerdown', concealFocus, true);
   window.addEventListener('keydown', revealFocus, true);
@@ -323,7 +327,6 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
-  stopThemeObservation?.();
   desktopQuery.removeEventListener('change', syncLayout);
   window.removeEventListener('pointerdown', concealFocus, true);
   window.removeEventListener('keydown', revealFocus, true);
@@ -339,6 +342,7 @@ onBeforeUnmount(() => {
     class="playground-shell"
     :data-persistent="persistent || undefined"
     :data-canvas="canvas"
+    :data-example="example?.id"
     :data-focus-reveal="focusReveal || undefined"
   >
     <LabToolbar
@@ -348,8 +352,10 @@ onBeforeUnmount(() => {
       :material="material"
       :persistent="persistent"
       :open-panel="openPanel"
-      :show-inspector="canvas !== 'docs'"
+      :show-inspector="inspectable"
+      :reference="reference"
       :show-fps="showFps"
+      :specimen="family?.domain === 'lab' ? undefined : specimen"
       @theme="setTheme"
       @material="setMaterial"
       @locale="setLocale"
@@ -402,16 +408,56 @@ onBeforeUnmount(() => {
         :family="family"
         :specimen="specimen"
         :session="session"
-        :preview-pending="previewPending"
-        :preview-failed="previewFailed"
+        :preview-pending="!example && previewPending"
+        :preview-failed="!example && previewFailed"
         :background="stageBackground"
         :surface="sampleSurface"
+        :example-title="example?.topic ? standards[example.topic].label[locale] : undefined"
         @navigate="navigate"
         @background="setStageBackground"
-      />
+      >
+        <template v-if="draft" #tools>
+          <div class="playground-example-tools">
+            <FrameworkSwitch
+              :locale="locale"
+              :model-value="adapter"
+              @update:model-value="switchAdapter"
+            />
+            <UiButton size="sm" variant="ghost" surface="none" @click="revision++">
+              <template #leading><LabIcon name="replay" /></template>
+              {{ reset[locale] }}
+            </UiButton>
+          </div>
+        </template>
+        <template v-if="example && drafts && draft" #default>
+          <div
+            :key="`${example.id}-${locale}-${drafts.revision}`"
+            class="playground-live"
+            :aria-busy="draft.pending"
+          >
+            <p
+              v-if="draft.pending && !draft.components.length"
+              role="status"
+              class="text-secondary text-body-sm"
+            >
+              {{ appCopy.loadingPreview[locale] }}
+            </p>
+            <EditorFrame
+              v-for="file in drafts.files"
+              v-show="file === draft"
+              :key="file.adapter"
+              :draft="file"
+              :locale="locale"
+              :material="material"
+              @reference="openReference"
+            />
+          </div>
+        </template>
+      </LabStage>
+      <SourceDock v-if="draft" :draft="draft" :locale="locale" />
     </main>
     <UiDrawer
-      v-if="canvas !== 'docs'"
+      v-if="inspectable"
       id="design-lab-inspector"
       class="playground-shell__panel playground-shell__inspector ui-surface-floating"
       data-neoverse-surface-overflow="visible"
@@ -423,8 +469,17 @@ onBeforeUnmount(() => {
       :role="persistent ? 'complementary' : undefined"
       @update:open="(open) => !open && openPanel === 'inspector' && closePanel()"
     >
-      <div class="ui-scroll-top">
+      <!-- Replace the scroll host with its rails, not the fragment next to a removed rail. -->
+      <div :key="draft?.filename" class="ui-scroll-top">
+        <EditorInspector
+          v-if="draft"
+          :draft="draft"
+          :persistent="persistent"
+          :locale="locale"
+          @close="closePanel()"
+        />
         <LabInspector
+          v-else
           :locale="locale"
           :material="material"
           :persistent="persistent"

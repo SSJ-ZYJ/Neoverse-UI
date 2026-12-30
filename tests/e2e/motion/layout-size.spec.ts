@@ -413,7 +413,7 @@ test.describe('layout size motion on cards and surfaces', () => {
       page,
     }, testInfo) => {
       await page.emulateMedia({ reducedMotion });
-      await page.goto('/?theme=light&lang=en&fps=0');
+      await page.goto('/playground?theme=light&lang=en&fps=0');
       const sample = page.locator('[data-overview-hero] .playground-overview-hero__sample');
       const intro = page.locator('[data-overview-hero] header');
       await expect(sample).toBeVisible();
@@ -453,7 +453,7 @@ test.describe('layout size motion on cards and surfaces', () => {
   }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile';
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.goto('/?theme=light&lang=zh&fps=0');
+    await page.goto('/playground?theme=light&lang=zh&fps=0');
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
     const segments = mobile
