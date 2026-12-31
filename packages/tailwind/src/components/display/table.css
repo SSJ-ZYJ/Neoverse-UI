@@ -208,7 +208,15 @@
   @media (hover: hover) {
     :where(.ui-table--hoverable, .neoverse-prose table) > tbody > tr:hover > :where(th, td) {
       color: var(--neoverse-table-hover-foreground);
-      background: var(--neoverse-table-hover-background);
+      /* Resolve the Frosted wash here, after the row has picked its stripe. */
+      background: var(
+        --neoverse-table-hover-background,
+        linear-gradient(
+          var(--neoverse-material-frosted-hover),
+          var(--neoverse-material-frosted-hover)
+        ),
+        var(--neoverse-table-background)
+      );
       box-shadow: var(--neoverse-table-hover-shadow);
     }
   }
@@ -347,17 +355,6 @@
     ) {
       box-shadow: none;
     }
-
-    :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) > :is(thead, tbody, tfoot, tr) {
-      --neoverse-table-background: var(--neoverse-material-solid-raised);
-      --neoverse-table-header-background: var(--neoverse-material-solid-group);
-      --neoverse-table-stripe-background: var(--neoverse-material-solid-table-stripe);
-      --neoverse-table-hover-background: var(--neoverse-material-solid-table-hover);
-      --neoverse-table-selection-background: var(--neoverse-material-solid-selection);
-      --neoverse-table-selection-foreground: var(--neoverse-material-solid-selection-text);
-      --neoverse-table-grid-line: var(--neoverse-material-solid-table-divider);
-      --neoverse-table-grid-line-strong: var(--neoverse-material-solid-divider);
-    }
   }
 
   @scope (.material-frosted-scope) {
@@ -379,16 +376,6 @@
       box-shadow: none;
     }
 
-    :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) > :is(thead, tbody, tfoot, tr) {
-      --neoverse-table-background: var(--neoverse-material-frosted-table-fallback);
-      --neoverse-table-header-background: var(--neoverse-material-frosted-group-fallback);
-      --neoverse-table-stripe-background: var(--neoverse-material-solid-table-stripe);
-      --neoverse-table-selection-background: var(--neoverse-material-frosted-selection-fallback);
-      --neoverse-table-selection-foreground: var(--neoverse-material-frosted-selection-text);
-      --neoverse-table-grid-line: var(--neoverse-material-frosted-border-subtle);
-      --neoverse-table-grid-line-strong: var(--neoverse-material-frosted-divider);
-    }
-
     @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
       :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) {
         --neoverse-table-recipe-filter: var(
@@ -396,40 +383,11 @@
           var(--neoverse-material-frosted-table-filter)
         );
       }
-
-      :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) > :is(thead, tbody, tfoot, tr) {
-        --neoverse-table-background: var(
-          --neoverse-frosted-nested-table-fill,
-          var(--neoverse-material-frosted-table-fill)
-        );
-        --neoverse-table-header-background: var(--neoverse-material-frosted-table-header-fill);
-        --neoverse-table-stripe-background: var(--neoverse-material-frosted-table-stripe-fill);
-        --neoverse-table-selection-background: var(--neoverse-material-frosted-selection);
-      }
     }
 
-    /* An unsupported transparency preference does not match its negation either. */
     @media (prefers-reduced-transparency: reduce) {
       :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) {
         --neoverse-table-recipe-filter: none;
-      }
-
-      :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) > :is(thead, tbody, tfoot, tr) {
-        --neoverse-table-background: var(--neoverse-material-frosted-table-fallback);
-        --neoverse-table-header-background: var(--neoverse-material-frosted-group-fallback);
-        --neoverse-table-stripe-background: var(--neoverse-material-solid-table-stripe);
-        --neoverse-table-selection-background: var(--neoverse-material-frosted-selection-fallback);
-      }
-    }
-
-    @media (hover: hover) {
-      :where(:scope, :scope *):is(.ui-table--hoverable, .neoverse-prose table) > tbody > tr {
-        --neoverse-table-hover-background:
-          linear-gradient(
-            var(--neoverse-material-frosted-hover),
-            var(--neoverse-material-frosted-hover)
-          ),
-          var(--neoverse-table-background);
       }
     }
   }
@@ -451,6 +409,54 @@
     .ui-data-table__table > tbody > tr:has(> .ui-data-table__selection :checked) > td {
       color: HighlightText;
       background: Highlight;
+    }
+  }
+}
+
+/* Override the table's token defaults on the table itself. The implicit Solid
+   scope on tbody changes its controls, not the row palette. */
+@layer neoverse.tokens {
+  @scope (.material-solid-scope) {
+    :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) {
+      --neoverse-table-background: var(--neoverse-material-solid-raised);
+      --neoverse-table-header-background: var(--neoverse-material-solid-group);
+      --neoverse-table-stripe-background: var(--neoverse-material-solid-table-stripe);
+      --neoverse-table-hover-background: var(--neoverse-material-solid-table-hover);
+      --neoverse-table-selection-background: var(--neoverse-material-solid-selection);
+      --neoverse-table-selection-foreground: var(--neoverse-material-solid-selection-text);
+      --neoverse-table-grid-line: var(--neoverse-material-solid-table-divider);
+      --neoverse-table-grid-line-strong: var(--neoverse-material-solid-divider);
+    }
+  }
+
+  @scope (.material-frosted-scope) {
+    :where(:scope, :scope *):is(.ui-table, .neoverse-prose table) {
+      --neoverse-table-hover-background: initial;
+      --neoverse-table-background: var(--neoverse-material-frosted-table-fallback);
+      --neoverse-table-header-background: var(--neoverse-material-frosted-group-fallback);
+      --neoverse-table-stripe-background: var(--neoverse-material-solid-table-stripe);
+      --neoverse-table-selection-background: var(--neoverse-material-frosted-selection-fallback);
+      --neoverse-table-selection-foreground: var(--neoverse-material-frosted-selection-text);
+      --neoverse-table-grid-line: var(--neoverse-material-frosted-border-subtle);
+      --neoverse-table-grid-line-strong: var(--neoverse-material-frosted-divider);
+
+      @supports (backdrop-filter: brightness(1)) or (-webkit-backdrop-filter: brightness(1)) {
+        --neoverse-table-background: var(
+          --neoverse-frosted-nested-table-fill,
+          var(--neoverse-material-frosted-table-fill)
+        );
+        --neoverse-table-header-background: var(--neoverse-material-frosted-table-header-fill);
+        --neoverse-table-stripe-background: var(--neoverse-material-frosted-table-stripe-fill);
+        --neoverse-table-selection-background: var(--neoverse-material-frosted-selection);
+      }
+
+      /* An unsupported transparency preference does not match its negation either. */
+      @media (prefers-reduced-transparency: reduce) {
+        --neoverse-table-background: var(--neoverse-material-frosted-table-fallback);
+        --neoverse-table-header-background: var(--neoverse-material-frosted-group-fallback);
+        --neoverse-table-stripe-background: var(--neoverse-material-solid-table-stripe);
+        --neoverse-table-selection-background: var(--neoverse-material-frosted-selection-fallback);
+      }
     }
   }
 }

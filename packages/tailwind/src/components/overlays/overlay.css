@@ -235,7 +235,7 @@
       :where([data-neoverse-overlay-layer='document'], .nv-presence)
     ),
     :is([data-neoverse-glass-renderer='webgl'], [data-neoverse-glass-renderer='native'])
-      :is(
+      :where(:scope, :scope *):is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,
         .material-recipe-glass-immersive
