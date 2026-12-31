@@ -9,7 +9,7 @@ Status: adopted
 [English](../../architecture/overlay-contract.md)
 
 <!-- Source: docs/architecture/overlay-contract.md -->
-<!-- Source-SHA256: 6b28ed602ac7e37a61127cfa4aaf38720dedc1aff355e1005b88a425a96909bb -->
+<!-- Source-SHA256: 1968717da5d087b73fe4cde8f38509a198cb0853d2061e74426754817af912d0 -->
 
 Neoverse-UI 对锚定的浮层使用同一套浮层行为规则。Popover、DropdownMenu 与锚定的表单面板共用与框架无关的定位运行时，按局部材质作用域选择浮层配方。顶层保留 DOM 作用域；异地挂载通过共享桥接传递调用位置的有效材质，并在退出动画期间保留最后解析的材质。
 
@@ -62,7 +62,7 @@ SearchBox 也使用文档浮层。筛选组使用固定定位，但在 DOM 中�
 
 ## 关闭与焦点
 
-- Escape 关闭已打开浮层。
+- Escape 关闭已打开的浮层。组合输入期间，`UiDialog` 将 Escape 交给输入法处理，不移动焦点，也不请求关闭。组合输入结束后，除非将 `closeOnEscape` 设为 `false`，否则按 Escape 会请求关闭对话框。
 - 当用户在 `auto` Popover 外部激活时，原生轻触关闭会关闭它。
 - Escape 与显式选择条目都会把焦点恢复到触发器。
 - 禁用触发器不能打开面板。

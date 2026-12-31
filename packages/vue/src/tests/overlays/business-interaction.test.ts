@@ -80,6 +80,41 @@ describe('business interaction adapters', () => {
     wrapper.unmount();
   });
 
+  it('leaves Escape to the input method and respects disabled dismissal afterward', async () => {
+    const wrapper = mount(UiDialog, {
+      attachTo: document.body,
+      props: { title: 'Search', open: true },
+      slots: { default: '<input aria-label="Query">' },
+    });
+    await nextTick();
+    await nextTick();
+    const input = document.querySelector<HTMLInputElement>('dialog input');
+    if (!input) throw new Error('Missing dialog input');
+    input.focus();
+    const dispatchEscape = (isComposing: boolean) =>
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          bubbles: true,
+          cancelable: true,
+          key: 'Escape',
+          isComposing,
+        }),
+      );
+    input.dispatchEvent(new Event('compositionstart', { bubbles: true }));
+    expect(dispatchEscape(true)).toBe(true);
+    expect(wrapper.emitted('update:open')).toBeUndefined();
+    expect(document.activeElement).toBe(input);
+    input.dispatchEvent(new Event('compositionend', { bubbles: true }));
+    await wrapper.setProps({ closeOnEscape: false });
+    dispatchEscape(false);
+    expect(wrapper.emitted('update:open')).toBeUndefined();
+    expect(document.activeElement).toBe(input);
+    await wrapper.setProps({ closeOnEscape: true });
+    dispatchEscape(false);
+    expect(wrapper.emitted('update:open')).toEqual([[false]]);
+    wrapper.unmount();
+  });
+
   it('bridges ancestor material scope onto the portaled dialog across open and close', async () => {
     const host = document.createElement('div');
     host.dataset.neoverseMaterial = 'frosted';

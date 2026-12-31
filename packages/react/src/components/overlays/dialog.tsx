@@ -144,6 +144,7 @@ export function UiDialog({
       if (!ownsDocumentModalKeyboard(dialog)) return;
 
       if (event.key === 'Escape') {
+        if (event.isComposing) return;
         event.preventDefault();
         if (closeOnEscape) onOpenChange(false);
         return;

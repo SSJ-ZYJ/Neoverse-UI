@@ -118,6 +118,47 @@ test('Toast lets readers dismiss messages with or without an accompanying action
     }
   }));
 
+test('Dialog leaves Escape to the input method and respects disabled dismissal afterward', () =>
+  withBrowser(async ({ browser, render }) => {
+    const requests: boolean[] = [];
+    const show = (closeOnEscape: boolean) =>
+      render(
+        <UiDialog
+          open
+          title="Search"
+          closeOnEscape={closeOnEscape}
+          onOpenChange={(open) => requests.push(open)}
+        >
+          <input aria-label="Query" />
+        </UiDialog>,
+      );
+    await show(true);
+    const input = browser.document.querySelector('dialog')?.querySelector('input');
+    if (!input) throw new Error('Missing dialog input');
+    input.focus();
+    const dispatchEscape = (isComposing: boolean) =>
+      input.dispatchEvent(
+        new browser.KeyboardEvent('keydown', {
+          bubbles: true,
+          cancelable: true,
+          key: 'Escape',
+          isComposing,
+        }),
+      );
+    input.dispatchEvent(new browser.Event('compositionstart', { bubbles: true }));
+    expect(dispatchEscape(true)).toBe(true);
+    expect(requests).toEqual([]);
+    expect(browser.document.activeElement).toBe(input);
+    input.dispatchEvent(new browser.Event('compositionend', { bubbles: true }));
+    await show(false);
+    dispatchEscape(false);
+    expect(requests).toEqual([]);
+    expect(browser.document.activeElement).toBe(input);
+    await show(true);
+    dispatchEscape(false);
+    expect(requests).toEqual([false]);
+  }));
+
 test('Dialog bridges ancestor material scope onto the portal on mount and during close', () =>
   withBrowser(async ({ browser, container, render }) => {
     const nativeGetComputedStyle = browser.getComputedStyle.bind(browser);

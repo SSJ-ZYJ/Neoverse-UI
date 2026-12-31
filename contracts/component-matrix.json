@@ -646,6 +646,7 @@
         "packages/react/src/tests/overlays/business-interaction.test.tsx",
         "docs/architecture/overlay-contract.md",
         "tests/e2e/materials/materials.spec.ts",
+        "tests/e2e/overlays/dialog.spec.ts",
         "tests/e2e/overlays/overlay-layering.spec.ts",
         "tests/e2e/overlays/overlays.spec.ts"
       ],

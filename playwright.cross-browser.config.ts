@@ -26,6 +26,7 @@ export default defineConfig({
     '**/components/forms.spec.ts',
     '**/components/date-field.spec.ts',
     '**/components/form-feedback.spec.ts',
+    '**/overlays/dialog.spec.ts',
     '**/overlays/overlays.spec.ts',
     '**/overlays/toast.spec.ts',
     '**/overlays/image-preview.spec.ts',

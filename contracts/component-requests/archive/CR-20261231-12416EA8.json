@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261231-12416EA8",
+  "kind": "enhancement",
+  "target": "UiDialog",
+  "summary": "输入法组合期间 Escape 误关闭对话框",
+  "expected": "组合输入期间由输入法处理 Escape，对话框不关闭、不抢焦点。",
+  "acceptanceCriteria": [
+    "组词期间 Escape 不关闭弹窗，不阻止输入法默认行为，输入框保持焦点。",
+    "compositionend 后普通 Escape 正常关闭并恢复触发器焦点；closeOnEscape=false 时不关闭。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse-Blog",
+      "location": "src/components/Search.tsx",
+      "framework": "react",
+      "scenario": "@neoverse-ui/react 0.7.1、@neoverse-ui/tailwind 0.7.0 发布包。博客文章搜索。独立 UiDialog 默认 closeOnEscape，聚焦搜索输入框，派发 compositionstart 和冒泡的 keydown（key=Escape，isComposing=true），实测 dialog.open 变为 false。"
+    }
+  ],
+  "createdAt": "2026-12-31T05:32:11.113Z",
+  "updatedAt": "2026-12-31T06:09:14.748Z",
+  "resolution": "Vue UiDialog.vue 和 React dialog.tsx 在组合输入或事件已由内部控件处理时不接管 Escape。两端 business-interaction 单测和 tests/e2e/overlays/dialog.spec.ts 覆盖默认键盘关闭与焦点恢复。用本地构建的 React 包运行 Neoverse-Blog 的 src/components/Search.tsx，在测试载入时去掉消费端组合输入规避逻辑：组合期间 Escape 未被 preventDefault，输入框保留焦点；compositionend 后普通 Escape 关闭并聚焦触发器，显式 closeOnEscape=false 时仍停留在弹窗内。"
+}

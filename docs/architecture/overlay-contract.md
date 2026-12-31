@@ -109,7 +109,7 @@ The floating panel owns its narrow CSS glass rim in both layer modes. A rounded 
 
 ## Dismiss and focus
 
-- Escape closes an open overlay.
+- Escape closes an open overlay. During input method editor (IME) composition, `UiDialog` leaves Escape to the IME without moving focus or requesting dismissal. After composition ends, Escape requests dismissal unless `closeOnEscape` is `false`.
 - Native light dismiss closes an auto Popover when the user activates outside it.
 - Escape and explicit item selection restore focus to the trigger. Escape alone does not add a keyboard ring to a pointer-opened trigger; keyboard navigation still shows the ring.
 - A disabled trigger cannot open its panel.

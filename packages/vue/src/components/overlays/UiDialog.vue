@@ -74,6 +74,7 @@ function onDocumentKeydown(event: KeyboardEvent) {
   if (!ownsDocumentModalKeyboard(dialog)) return;
 
   if (event.key === 'Escape') {
+    if (event.isComposing) return;
     event.preventDefault();
     if (props.closeOnEscape) requestClose();
     return;
