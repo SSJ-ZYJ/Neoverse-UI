@@ -10,7 +10,7 @@
     "亮背景不增加宽描边，圆形按钮及模糊强度不变"
   ],
   "impact": "normal",
-  "status": "blocked",
+  "status": "delivered",
   "consumers": [
     {
       "project": "Neoverse",
@@ -20,5 +20,6 @@
     }
   ],
   "createdAt": "2026-12-28T13:11:11.780Z",
-  "updatedAt": "2026-12-28T14:22:29.541Z"
+  "updatedAt": "2026-12-31T05:49:43.471Z",
+  "resolution": "已由 1376e94 随 @neoverse-ui/glass-runtime 0.4.1 发布，无需再次发版。核验 npm 0.4.0 和 0.4.1 tarball 的 SHA-512；Neoverse 的 package.json 无 patchedDependencies，bun.lock 锁定 0.4.1，安装包 25 个 JS 文件与 npm 逐字节相同，包含 dist/shader.js 的 panelLift、panelCoverage。用 Neoverse 已装 CSS 和运行时，按 tests/support/glass-optics.ts 在 Chromium SwiftShader 对照：372×242 elevated 卡片在 rgb(4 7 14) 上四边亮度增量从 2.29/2.65/2.29/2.65 到 7.35/7.47/7.35/7.47，角部无断点；浅色边宽 P90 同为 1px，卡片模糊均 18px，明暗两组 44px pill 图标按钮截图与 0.4.0 逐字节相同。"
 }
