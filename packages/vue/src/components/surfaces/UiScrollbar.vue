@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<ScrollbarProps>(), {
   minThumbRatio: 0.1,
   hideNative: true,
 });
-const embedded = ref(false);
+const nativeDocument = ref(false);
 const horizontal = computed(() => props.orientation === 'horizontal');
 const thumbStyle = computed(() => {
   const ratio = state.value?.ratio ?? 1;
@@ -24,21 +24,28 @@ const thumbStyle = computed(() => {
   };
 });
 const local = computed(() => props.target !== undefined);
-const nativeOnly = computed(() => props.nativeOnly || (!local.value && embedded.value));
+const nativeOnly = computed(() => props.nativeOnly || (!local.value && nativeDocument.value));
 const track = ref<HTMLElement>();
 const thumb = ref<HTMLElement>();
 const state = shallowRef<ScrollbarState>();
 let binding: ScrollbarBinding | undefined;
 
 onMounted(() => {
-  embedded.value = prefersNativeDocumentScrollbar();
+  nativeDocument.value = prefersNativeDocumentScrollbar();
   watchPostEffect((cleanup) => {
     const { target, autoHideMs, minThumbRatio, hideNative } = props;
     if (nativeOnly.value || target === null || !track.value || !thumb.value) return;
     binding = bindScrollbar(
       track.value,
       thumb.value,
-      { target, autoHideMs, minThumbRatio, hideNative, horizontal: horizontal.value },
+      {
+        target,
+        autoHideMs,
+        minThumbRatio,
+        hideNative,
+        horizontal: horizontal.value,
+        useScrollTimeline: true,
+      },
       (next) => {
         state.value = next;
       },

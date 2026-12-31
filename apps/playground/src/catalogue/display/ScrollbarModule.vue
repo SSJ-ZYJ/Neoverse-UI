@@ -15,8 +15,8 @@ const copy = moduleCopy.scrollbar;
 const fixtureCopy = {
   label: localized('UiScrollbar document overlay', 'UiScrollbar 文档级浮层'),
   description: localized(
-    'Without a target, UiScrollbar follows the document. The list above has its own scrollbar.',
-    '不传 target 时，UiScrollbar 跟随文档滚动。上方列表拥有独立的滚动条。',
+    'Press End or Home to follow the document thumb. Firefox without ScrollTimeline keeps its native rail. The list above scrolls independently.',
+    '按 End 或 Home 可观察文档滑块的位置。不支持 ScrollTimeline 的 Firefox 保留原生滚动条。上方列表独立滚动。',
   ),
   hint: localized(
     'Scroll this page to reveal the thumb at the edge of the window.',

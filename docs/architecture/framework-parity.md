@@ -46,7 +46,7 @@ React 的原生事件名称、`className`、`htmlFor` 和 ref 遵循 React 约�
 - `useAnchoredTooltip()` 在两端返回 `triggerProps`、`tooltipProps`、`activeTrigger` 和 `dismiss`。触发器和 `UiTooltipSurface` 分别接收对应属性，详见[提示表面](overlay-contract.md#tooltip-surface)。
 - `UiPresence` 退出期间禁止交互，可通过 `failsafeMs` 限制退出等待时间。`contentReveal` 只让 `data-neoverse-content-reveal` 标记的前景淡入淡出，保留表面材质。
 - `UiDock` 的共享指示短线、`UiNavigationItem` 的标签和 `UiSegmentedControl` 的选项在 SSR 和水合后都带有 `data-neoverse-content-reveal`。在外层启用 `UiPresence` 的 `contentReveal` 时只淡入淡出最外层标记，不改变选中底板、控件组或外壳。自定义启动时序可用 `.boot [data-neoverse-content-reveal]:not([data-neoverse-content-reveal] *)`，并仅在 `prefers-reduced-motion: no-preference` 时启用动画。图标与页脚由应用自行编排。
-- `UiScrollbar` 省略 `target` 或传入 `undefined` 时跟踪文档导航与内容高度。传入 `HTMLElement` 时，局部滚动条跟踪该元素的尺寸和子元素变化；传入 `null` 时保持停用，不接管文档滚动条。`nativeOnly` 可禁用任一模式的自定义滚动条。两端在模态层锁定文档时均只隐藏文档滚动条并中止拖动，最后一层关闭或卸载后恢复，不改变 `hideNative` 或弹窗内部的滚动。两端均导出 `scrollbarCriticalCss`，供始终隐藏原生滚动条的外壳在服务端内联。
+- `UiScrollbar` 省略 `target` 或传入 `undefined` 时跟踪文档导航与内容高度。两端优先使用浏览器的 `ScrollTimeline` 定位文档滑块，不支持该能力的 Firefox 保留原生文档滚动条。传入 `HTMLElement` 时，局部滚动条跟踪该元素的尺寸和子元素变化；传入 `null` 时保持停用，不接管文档滚动条。`nativeOnly` 可禁用任一模式的自定义滚动条。两端在模态层锁定文档时均只隐藏文档滚动条并中止拖动，最后一层关闭或卸载后恢复，不改变 `hideNative` 或弹窗内部的滚动。两端均导出 `scrollbarCriticalCss`，供始终隐藏原生滚动条的外壳在服务端内联。
 
 - `UiSearchBox`：Vue 的 `#filters` 对应 React 的 `filters`，两端均使用 `filterLabel`。查询输入、筛选下拉层、清除与表单行为见[表单控件行为规范](form-control-contract.md#search-composition)。
 - `UiNavigationItem`：Vue 的 `#suffix`、`#decoration` 对应 React 的 `suffix`、`decoration`。后缀位于标签内部，装饰内容位于内置指示器之前；`trailing` 仍是独立位置。两端的 `wrapLabel` 允许标签换行，紧凑模式仍只向辅助技术提供标签。

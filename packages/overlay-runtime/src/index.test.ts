@@ -254,6 +254,13 @@ function fakeClassList() {
   };
 }
 
+test('Firefox without a scroll timeline keeps its native document rail', () => {
+  expect(prefersNativeDocumentScrollbar('Mozilla/5.0 Gecko/20100101 Firefox/135.0')).toBe(true);
+  expect(prefersNativeDocumentScrollbar('Mozilla/5.0 (Android 14) Gecko/135.0 Firefox/135.0')).toBe(
+    true,
+  );
+});
+
 test('document scrollbar distinguishes mobile hosts from standalone and unknown browsers', () => {
   const ios = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605.1.15 Mobile/15E148';
   expect(prefersNativeDocumentScrollbar(ios)).toBe(true);

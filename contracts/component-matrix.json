@@ -1297,6 +1297,7 @@
         "packages/react/src/tests/runtime/parity.test.tsx",
         "packages/react/src/tests/interaction/scrollbar.test.tsx",
         "packages/vue/src/tests/display/scrollbar.test.ts",
+        "packages/overlay-runtime/src/index.test.ts",
         "tests/e2e/components/surfaces.spec.ts",
         "tests/e2e/components/scroll-area.spec.ts",
         "tests/e2e/playground/playground-standards.spec.ts",

@@ -33,12 +33,12 @@ export function UiScrollbar({
   const thumb = useRef<HTMLDivElement>(null);
   const binding = useRef<ScrollbarBinding | null>(null);
   const previousRefreshKey = useRef(refreshKey);
-  const [embedded, setEmbedded] = useState(false);
-  const nativeOnly = forceNative || (target === undefined && embedded);
+  const [nativeDocument, setNativeDocument] = useState(false);
+  const nativeOnly = forceNative || (target === undefined && nativeDocument);
   const [state, setState] = useState<ScrollbarState>();
   useLayoutEffect(() => {
     if (target === undefined && !forceNative && prefersNativeDocumentScrollbar()) {
-      setEmbedded(true);
+      setNativeDocument(true);
       setState(undefined);
       return;
     }
@@ -49,7 +49,14 @@ export function UiScrollbar({
     const rail = bindScrollbar(
       track.current,
       thumb.current,
-      { target, autoHideMs, minThumbRatio, hideNative, horizontal: orientation === 'horizontal' },
+      {
+        target,
+        autoHideMs,
+        minThumbRatio,
+        hideNative,
+        horizontal: orientation === 'horizontal',
+        useScrollTimeline: true,
+      },
       setState,
     );
     binding.current = rail;

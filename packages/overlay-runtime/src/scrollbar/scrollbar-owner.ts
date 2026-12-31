@@ -9,11 +9,21 @@ export const scrollbarCriticalCss = `@media (scripting: enabled) {
 // Host indicators are outside the DOM. In-app tokens can coexist with browser branding.
 const embeddedApp =
   /\b(?:MicroMessenger|wxwork|QQ|aweme|Douyin|Kwai|Kuaishou|XiaoHongShu|BiliApp|bilibili|Weibo|ZhihuHybrid|AlipayClient|DingTalk|Lark|Feishu)\b/i;
-const standaloneBrowser =
-  /\b(?:MQQBrowser|CriOS|FxiOS|EdgiOS|OPiOS|Firefox|EdgA|SamsungBrowser)\//i;
+const standaloneBrowser = /\b(?:MQQBrowser|CriOS|FxiOS|EdgiOS|OPiOS|EdgA|SamsungBrowser)\//i;
+
+// TypeScript's DOM library does not yet declare the ScrollTimeline constructor.
+export function scrollTimelineConstructor() {
+  return (
+    globalThis as typeof globalThis & {
+      ScrollTimeline?: new (options: { source: Element; axis: 'x' | 'y' }) => AnimationTimeline;
+    }
+  ).ScrollTimeline;
+}
 
 export function prefersNativeDocumentScrollbar(userAgent = navigator.userAgent): boolean {
   if (embeddedApp.test(userAgent)) return true;
+  // Gecko's async panning cannot stay in sync with a script-positioned document thumb.
+  if (/\bFirefox\//i.test(userAgent)) return !scrollTimelineConstructor();
   if (standaloneBrowser.test(userAgent)) return false;
   if (/\bAndroid\b/i.test(userAgent)) return /;\s*wv\b/i.test(userAgent);
   // A bare WebKit string is ambiguous. Require the mobile Apple device signature too.

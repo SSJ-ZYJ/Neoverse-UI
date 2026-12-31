@@ -462,6 +462,43 @@ test.describe('surfaces', () => {
     });
   }
 
+  for (const adapter of ['Vue', 'React'] as const) {
+    test(`${adapter}: the document scrollbar tracks keyboard scrolling without lag warnings`, async ({
+      page,
+    }) => {
+      const warnings: string[] = [];
+      page.on('console', (message) => {
+        if (message.text().includes('scroll-linked positioning')) warnings.push(message.text());
+      });
+      await page.goto(
+        adapter === 'Vue'
+          ? '/frame?theme=light&lang=en#scrollbar'
+          : '/react-fixture?theme=light&lang=en&contract-fixtures=1',
+      );
+      if (adapter === 'React') await page.locator('[data-parity-native]').click();
+      const track = page.locator('[data-scrollbar-scope="document"]');
+      await expect(track).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      for (const [key, edge] of [
+        ['End', 'bottom'],
+        ['Home', 'top'],
+      ] as const) {
+        await page.keyboard.press(key);
+        await expect
+          .poll(() =>
+            track.locator('.ui-scrollbar__thumb').evaluate((thumb, side) => {
+              const rail = thumb.parentElement?.getBoundingClientRect();
+              if (!rail) return false;
+              const box = thumb.getBoundingClientRect();
+              return box.height < rail.height && Math.abs(box[side] - rail[side]) < 1;
+            }, edge),
+          )
+          .toBe(true);
+      }
+      expect(warnings).toEqual([]);
+    });
+  }
+
   test('React: scrollbar reveals, seeks, drags, hides and cleans up', async ({ page }) => {
     await page.goto('/react-fixture?theme=light&lang=en&contract-fixtures=1');
     const track = page.locator('[data-react-adapter="UiScrollbar"]');

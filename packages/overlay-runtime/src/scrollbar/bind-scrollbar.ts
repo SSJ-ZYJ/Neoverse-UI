@@ -1,10 +1,12 @@
 import { observeContainerLayout, observeScrollbarLayout } from './scrollbar-layout.js';
-import { acquireNativeScrollbarHiding } from './scrollbar-owner.js';
+import { acquireNativeScrollbarHiding, scrollTimelineConstructor } from './scrollbar-owner.js';
 
 interface ScrollbarOptions {
   target: HTMLElement | undefined;
   horizontal?: boolean;
   observe?: boolean;
+  /** Let a document timeline move the thumb; render receives only the residual offset. */
+  useScrollTimeline?: boolean;
   autoHideMs: number;
   minThumbRatio: number;
   hideNative: boolean;
@@ -33,11 +35,16 @@ export function bindScrollbar(
     hideNative,
     horizontal = false,
     observe = true,
+    useScrollTimeline = false,
   }: ScrollbarOptions,
   render: (state: ScrollbarState) => void,
 ): ScrollbarBinding {
   const viewport = target ?? document.scrollingElement ?? document.documentElement;
   const source = target ?? window;
+  const Timeline = useScrollTimeline && !target && scrollTimelineConstructor();
+  const timeline = Timeline && new Timeline({ source: viewport, axis: horizontal ? 'x' : 'y' });
+  let motion: Animation | undefined;
+  let timelineTravel = 0;
   const releaseNative = hideNative ? acquireNativeScrollbarHiding(target) : undefined;
   const autoHide = Number.isFinite(autoHideMs) ? Math.max(0, autoHideMs) : 1200;
   const minimum = Number.isFinite(minThumbRatio) ? Math.min(1, Math.max(0.05, minThumbRatio)) : 0.1;
@@ -77,6 +84,48 @@ export function bindScrollbar(
     if (thumb.hasPointerCapture?.(id)) thumb.releasePointerCapture(id);
   }
 
+  function syncTimeline(ratio: number) {
+    if (!timeline) return;
+    // WebKit rounds the thumb before resolving percentage translations. On long
+    // pages that error multiplies, so measure travel in the track's CSS pixels.
+    const distance = (horizontal ? track.clientWidth : track.clientHeight) * (1 - ratio);
+    const next = horizontal && viewport.matches(':dir(rtl)') ? -distance : distance;
+    if (timelineTravel === next) return;
+    timelineTravel = next;
+    motion?.cancel();
+    if (!distance) {
+      motion = undefined;
+      return;
+    }
+    const end = horizontal ? `${distance}px 0` : `0 ${distance}px`;
+    motion = thumb.animate(
+      { translate: ['0 0', end] },
+      { timeline, fill: 'both', direction: next < 0 ? 'reverse' : 'normal' },
+    );
+  }
+
+  function thumbProgress(max: number) {
+    if (max <= 0) return 0;
+    const position = horizontal
+      ? viewport.scrollLeft + (viewport.matches(':dir(rtl)') ? max : 0)
+      : target
+        ? target.scrollTop
+        : window.scrollY || viewport.scrollTop;
+    return Math.min(1, Math.max(0, position / max));
+  }
+
+  function scheduleHide() {
+    window.clearTimeout(timer);
+    if (state?.visible && autoHide > 0 && !hovering && pointer === undefined) {
+      timer = window.setTimeout(() => update(false), autoHide);
+    }
+  }
+
+  function onScroll() {
+    if (timeline && state?.visible) scheduleHide();
+    else refresh();
+  }
+
   function update(reveal: boolean) {
     const { max, ratio } = metrics();
     const visible = reveal && !locked && ratio < 1;
@@ -84,12 +133,8 @@ export function bindScrollbar(
       releaseDrag();
       hovering = false;
     }
-    let position = target ? target.scrollTop : window.scrollY || viewport.scrollTop;
-    if (horizontal) {
-      position = viewport.scrollLeft;
-      if (max > 0 && viewport.matches(':dir(rtl)')) position += max;
-    }
-    const progress = max > 0 ? Math.min(1, Math.max(0, position / max)) : 0;
+    syncTimeline(ratio);
+    const progress = timeline ? 0 : thumbProgress(max);
     const dragging = pointer !== undefined;
     if (
       state?.visible !== visible ||
@@ -100,10 +145,7 @@ export function bindScrollbar(
       state = { visible, dragging, ratio, progress };
       render(state);
     }
-    window.clearTimeout(timer);
-    if (visible && autoHide > 0 && !hovering && !dragging) {
-      timer = window.setTimeout(() => update(false), autoHide);
-    }
+    scheduleHide();
   }
 
   function refresh() {
@@ -188,7 +230,7 @@ export function bindScrollbar(
         locked = next;
         update(!locked);
       });
-  source.addEventListener('scroll', refresh, { passive: true });
+  source.addEventListener('scroll', onScroll, { passive: true });
   source.addEventListener('keydown', refresh);
   if (target) track.addEventListener('wheel', wheel, { passive: false });
   else window.addEventListener('resize', refresh);
@@ -205,7 +247,8 @@ export function bindScrollbar(
   function destroy() {
     window.clearTimeout(timer);
     stopObserving?.();
-    source.removeEventListener('scroll', refresh);
+    motion?.cancel();
+    source.removeEventListener('scroll', onScroll);
     source.removeEventListener('keydown', refresh);
     if (target) track.removeEventListener('wheel', wheel);
     else window.removeEventListener('resize', refresh);

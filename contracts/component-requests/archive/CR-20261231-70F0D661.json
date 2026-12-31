@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261231-70F0D661",
+  "kind": "enhancement",
+  "target": "UiScrollbar",
+  "summary": "文档滑块跟随异步滚动时避免主线程逐帧定位",
+  "expected": "文档滑块由浏览器滚动时间线驱动，不支持时间线的 Firefox 使用原生滚动条，消费方无需判断浏览器",
+  "acceptanceCriteria": [
+    "Vue 和 React 的文档滑块滚动至底部时与轨道末端对齐，Firefox 无滚动关联定位告警",
+    "保留拖动、自动隐藏、内嵌浏览器与无脚本回退，在 XCA-Home 去除特判后验证"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Home",
+      "location": "app/pages/index.vue",
+      "framework": "vue",
+      "scenario": "窄屏滚动主页时 Firefox 提示脚本定位和异步滚动冲突"
+    }
+  ],
+  "createdAt": "2026-12-31T07:32:36.402Z",
+  "updatedAt": "2026-12-31T07:42:03.912Z",
+  "resolution": "Vue 和 React 的 UiScrollbar 使用共享 ScrollTimeline，Firefox 无时间线时保留原生滚动条。surfaces.spec.ts 和 scroll-area.spec.ts 在 Firefox、WebKit 及 Chromium 桌面与触屏验证首尾对齐、键盘滚动、拖动及自动隐藏。XCA-Home 隔离副本的 app/pages/index.vue 去掉 nativeOnly 判断，使用本地构建，两种语言在三引擎及关闭时间线的 Firefox 下均无滚动告警。"
+}
