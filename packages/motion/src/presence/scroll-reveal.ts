@@ -51,9 +51,24 @@ const idleHandle: ScrollRevealHandle = {
   dispose: () => undefined,
 };
 
-function clampThreshold(threshold: number | undefined): number {
-  if (threshold === undefined || !Number.isFinite(threshold)) return 0.15;
-  return Math.min(1, Math.max(0, threshold));
+const revealProperties: Record<string, true> = {
+  opacity: true,
+  translate: true,
+  scale: true,
+  rotate: true,
+  filter: true,
+};
+
+/** Finish delayed transitions on focus: removing the transition rule alone can leave them running */
+export function finishRevealTransitions(element: HTMLElement): void {
+  if (typeof element.getAnimations !== 'function') return;
+  for (const animation of element.getAnimations()) {
+    if (!('transitionProperty' in animation)) continue;
+    const property = animation.transitionProperty;
+    if (typeof property === 'string' && Object.hasOwn(revealProperties, property)) {
+      animation.finish();
+    }
+  }
 }
 
 function clampDelay(delay: number | undefined): number {
@@ -67,6 +82,44 @@ export function resolveScrollRoot(
 ): Element | Document | null {
   if (explicit !== undefined) return explicit;
   return element.closest?.(`[${scrollRootAttribute}]`) ?? null;
+}
+
+/** Observe actual overlap as well as the requested entry threshold for sections and waves */
+export function createRevealObserver(
+  element: HTMLElement,
+  options: Pick<ScrollRevealOptions, 'root' | 'rootMargin' | 'threshold'>,
+  notify: (position: 'outside' | 'partial' | 'ready') => void,
+): IntersectionObserver | undefined {
+  const Observer =
+    element.ownerDocument.defaultView?.IntersectionObserver ?? globalThis.IntersectionObserver;
+  if (typeof Observer !== 'function') return;
+  const threshold =
+    options.threshold === undefined || !Number.isFinite(options.threshold)
+      ? 0.15
+      : Math.min(1, Math.max(0, options.threshold));
+
+  return new Observer(
+    (entries) => {
+      const entry = entries[entries.length - 1];
+      if (!entry) return;
+      const { intersectionRatio, rootBounds: root, boundingClientRect: target } = entry;
+      if (!entry.isIntersecting || intersectionRatio <= 0) return notify('outside');
+      // Chromium reports single-precision ratios even at an exact threshold crossing.
+      if (Math.fround(intersectionRatio) >= Math.fround(threshold)) return notify('ready');
+      // A section larger than the scrollport may never be able to reach the threshold.
+      const unreachable =
+        root &&
+        Math.min(root.width, target.width) * Math.min(root.height, target.height) <
+          threshold * target.width * target.height;
+      notify(unreachable ? 'ready' : 'partial');
+    },
+    {
+      root: resolveScrollRoot(element, options.root),
+      rootMargin: options.rootMargin ?? '0px',
+      // Zero includes edge contact, with no further callback until the next threshold.
+      threshold: threshold > Number.EPSILON ? [Number.EPSILON, threshold] : Number.EPSILON,
+    },
+  );
 }
 
 /**
@@ -92,8 +145,6 @@ export function attachScrollReveal(
   const variant = options.variant ?? 'rise';
   const fade = options.fade ?? true;
   const once = options.once ?? true;
-  const threshold = clampThreshold(options.threshold);
-  const rootMargin = options.rootMargin ?? '0px';
   const delay = clampDelay(options.delay);
   const previousDelay = element.style.getPropertyValue('--neoverse-motion-enter-delay');
   const previousDelayPriority = element.style.getPropertyPriority('--neoverse-motion-enter-delay');
@@ -136,17 +187,18 @@ export function attachScrollReveal(
 
   const onTransitionEnd = (event: TransitionEvent): void => {
     if (disposed || state !== 'entering' || event.target !== element) return;
+    if (event.pseudoElement || !Object.hasOwn(revealProperties, event.propertyName)) return;
     settleVisible();
   };
 
   const startEnter = (): void => {
-    if (disposed) return;
+    if (disposed || state !== 'pending') return;
+    if (once) observer?.disconnect();
     clearScheduled();
     if (prefersReducedMotion()) {
       settleVisible();
       return;
     }
-    if (state === 'visible') return;
     setState('entering');
     const duration =
       resolveMotionDuration('--neoverse-motion-enter-duration', element) ||
@@ -154,7 +206,8 @@ export function attachScrollReveal(
         '--neoverse-motion-enter-duration',
         element.ownerDocument.documentElement,
       );
-    const total = Math.max(duration, 0) + delay;
+    const enterDelay = delay || resolveMotionDuration('--neoverse-motion-enter-delay', element);
+    const total = duration + enterDelay;
     if (total <= 1) {
       settleVisible();
       return;
@@ -164,20 +217,20 @@ export function attachScrollReveal(
     }, total + 60);
   };
 
-  const setPending = (): void => {
+  const onFocusIn = (): void => {
     if (disposed) return;
-    clearScheduled();
-    if (prefersReducedMotion()) {
-      settleVisible();
-      return;
-    }
-    setState('pending');
+    if (once) observer?.disconnect();
+    if (state === 'entering') finishRevealTransitions(element);
+    settleVisible();
   };
 
-  const onFocusIn = (): void => {
-    if (disposed || state !== 'pending') return;
-    startEnter();
-    if (once) observer?.disconnect();
+  const setPending = (): void => {
+    if (element.contains(element.ownerDocument.activeElement)) {
+      onFocusIn();
+      return;
+    }
+    clearScheduled();
+    setState('pending');
   };
 
   const reducedMedia = win.matchMedia?.(reducedMotionQuery);
@@ -191,55 +244,37 @@ export function attachScrollReveal(
   element.addEventListener('focusin', onFocusIn);
   reducedMedia?.addEventListener?.('change', onReducedChange);
 
-  const ObserverCtor = win.IntersectionObserver ?? globalThis.IntersectionObserver;
-  if (prefersReducedMotion() || typeof ObserverCtor !== 'function') {
-    settleVisible();
-  } else {
-    setPending();
-    const root = resolveScrollRoot(element, options.root);
-    observer = new ObserverCtor(
-      (entries) => {
-        if (disposed) return;
-        const entry = entries[entries.length - 1];
-        if (!entry) return;
-        if (entry.isIntersecting) {
-          // Ensure at least one paint with pending styles before transitioning.
-          if (state === 'pending') {
-            frameId = win.requestAnimationFrame
-              ? win.requestAnimationFrame(() => {
-                  frameId = undefined;
-                  startEnter();
-                })
-              : undefined;
-            if (frameId === undefined) startEnter();
-          }
-          if (once) observer?.disconnect();
-        } else if (!once && state !== 'pending') {
-          setPending();
-        }
-      },
-      { root, rootMargin, threshold },
-    );
+  if (!prefersReducedMotion()) {
+    observer = createRevealObserver(element, options, (position) => {
+      if (disposed || reducedMedia?.matches) return;
+      if (position !== 'ready') {
+        if (state === 'pending') clearScheduled();
+        else if (!once && position === 'outside') setPending();
+        return;
+      }
+      if (state !== 'pending' || frameId !== undefined) return;
+      // Keep observing until the frame runs: a fast pass must not consume a one-shot reveal.
+      if (win.requestAnimationFrame) {
+        frameId = win.requestAnimationFrame(startEnter);
+      } else {
+        startEnter();
+      }
+    });
+  }
+  if (observer) {
     observer.observe(element);
+    setPending();
+  } else {
+    settleVisible();
   }
 
   return {
-    reveal() {
-      if (disposed) return;
-      startEnter();
-      if (once) observer?.disconnect();
-    },
+    reveal: startEnter,
     reset() {
-      if (disposed) return;
-      if (prefersReducedMotion()) {
-        settleVisible();
-        return;
-      }
+      if (disposed || !observer || reducedMedia?.matches) return;
+      observer.unobserve(element);
+      observer.observe(element);
       setPending();
-      if (observer) {
-        observer.unobserve(element);
-        observer.observe(element);
-      }
     },
     dispose() {
       if (disposed) return;

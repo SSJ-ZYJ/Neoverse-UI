@@ -3,8 +3,9 @@ import { prefersReducedMotion } from '../foundation/reduced-motion.js';
 import { resolveMotionDuration } from '../layout/motion-track.js';
 import { type PresenceVariant, presenceDataAttribute } from './presence.js';
 import {
+  createRevealObserver,
+  finishRevealTransitions,
   motionStaticAttribute,
-  resolveScrollRoot,
   scrollRevealAttribute,
   scrollRevealDistanceAttribute,
   scrollRevealFadeAttribute,
@@ -81,11 +82,6 @@ export function applyMotionStagger(
   const fade = options.fade ?? true;
   const trigger = options.trigger ?? 'mount';
   const once = options.once ?? true;
-  const threshold =
-    options.threshold === undefined || !Number.isFinite(options.threshold)
-      ? 0.15
-      : Math.min(1, Math.max(0, options.threshold));
-  const rootMargin = options.rootMargin ?? '0px';
 
   let disposed = false;
   let revealed = false;
@@ -139,6 +135,7 @@ export function applyMotionStagger(
 
   const enterWave = (items = collectItems()): void => {
     if (disposed) return;
+    if (once) observer?.disconnect();
     clearScheduled();
     if (prefersReducedMotion()) {
       settleAll(items);
@@ -157,7 +154,12 @@ export function applyMotionStagger(
         '--neoverse-motion-enter-duration',
         container.ownerDocument.documentElement,
       );
-    const total = Math.max(duration, 0) + maxDelay;
+    // The first item inherits the container's delay unless it has a positive base delay.
+    if (baseDelay === 0 && items.length > 0) {
+      const inherited = resolveMotionDuration('--neoverse-motion-enter-delay', container);
+      maxDelay = Math.max(maxDelay, inherited);
+    }
+    const total = duration + maxDelay;
     if (total <= 1) {
       settleAll(items);
       return;
@@ -168,20 +170,22 @@ export function applyMotionStagger(
   };
 
   const primePending = (items = collectItems()): void => {
-    clearScheduled();
-    revealed = false;
-    if (prefersReducedMotion()) {
+    if (prefersReducedMotion() || container.contains(container.ownerDocument.activeElement)) {
+      if (once) observer?.disconnect();
+      items.forEach(configureItem);
       settleAll(items);
       return;
     }
+    clearScheduled();
+    revealed = false;
     items.forEach((item, index) => {
       configureItem(item, index);
       item.setAttribute(scrollRevealAttribute, 'pending');
     });
   };
 
-  const scheduleEnter = (items = collectItems()): void => {
-    if (disposed) return;
+  const scheduleEnter = (items?: HTMLElement[]): void => {
+    if (disposed || revealed || frameId !== undefined) return;
     if (win.requestAnimationFrame) {
       frameId = win.requestAnimationFrame(() => {
         frameId = undefined;
@@ -193,9 +197,11 @@ export function applyMotionStagger(
   };
 
   const onFocusIn = (): void => {
-    if (disposed || revealed) return;
-    enterWave();
+    if (disposed || (revealed && settleTimer === undefined)) return;
     if (once) observer?.disconnect();
+    const items = collectItems();
+    if (revealed) items.forEach(finishRevealTransitions);
+    settleAll(items);
   };
 
   const reducedMedia = win.matchMedia?.(reducedMotionQuery);
@@ -213,28 +219,18 @@ export function applyMotionStagger(
     for (const [index, item] of initialItems.entries()) configureItem(item, index);
     settleAll(initialItems);
   } else if (trigger === 'visible') {
-    const ObserverCtor = win.IntersectionObserver ?? globalThis.IntersectionObserver;
-    if (typeof ObserverCtor !== 'function') {
+    observer = createRevealObserver(container, options, (position) => {
+      if (disposed || reducedMedia?.matches) return;
+      if (position === 'ready') scheduleEnter();
+      else if (!revealed) clearScheduled();
+      else if (!once && position === 'outside') primePending();
+    });
+    if (observer) {
+      observer.observe(container);
+      primePending(initialItems);
+    } else {
       for (const [index, item] of initialItems.entries()) configureItem(item, index);
       settleAll(initialItems);
-    } else {
-      primePending(initialItems);
-      const root = resolveScrollRoot(container, options.root);
-      observer = new ObserverCtor(
-        (entries) => {
-          if (disposed) return;
-          const entry = entries[entries.length - 1];
-          if (!entry) return;
-          if (entry.isIntersecting) {
-            if (!revealed) scheduleEnter();
-            if (once) observer?.disconnect();
-          } else if (!once && revealed) {
-            primePending();
-          }
-        },
-        { root, rootMargin, threshold },
-      );
-      observer.observe(container);
     }
   } else {
     primePending(initialItems);
@@ -261,7 +257,7 @@ export function applyMotionStagger(
       if (disposed) return;
       const items = collectItems();
       primePending(items);
-      if (!prefersReducedMotion()) scheduleEnter(items);
+      scheduleEnter(items);
     },
     dispose() {
       if (disposed) return;

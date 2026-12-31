@@ -62,5 +62,5 @@ test('UiReveal and UiStagger configure attributes on mount and reveal on focusin
     await act(() => {
       reveal?.dispatchEvent(new browser.Event('focusin', { bubbles: true }));
     });
-    expect(reveal?.getAttribute('data-neoverse-reveal')).toBe('entering');
+    expect(reveal?.getAttribute('data-neoverse-reveal')).toBe('visible');
   }, immediateFrames));

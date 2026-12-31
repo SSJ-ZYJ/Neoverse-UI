@@ -105,7 +105,7 @@ export function nextFrame(win: Window) {
 
 /** Deliver intersections only to active observers of the target */
 export function revealDom(reduced = false) {
-  const { win, document } = motionDom(reduced);
+  const { win, document, replace } = motionDom(reduced);
   document.documentElement.style.setProperty('--neoverse-motion-enter-duration', '220ms');
   const records: Observer[] = [];
   class Observer {
@@ -118,25 +118,33 @@ export function revealDom(reduced = false) {
       records.push(this);
     }
     observe(target: Element) {
+      this.disconnected = false;
       this.target = target;
+    }
+    unobserve(target: Element) {
+      if (this.target === target) delete this.target;
     }
     disconnect() {
       this.disconnected = true;
     }
   }
-  Object.defineProperty(win, 'IntersectionObserver', { value: Observer });
-  Object.defineProperty(win, 'requestAnimationFrame', {
-    value(callback: FrameRequestCallback) {
-      callback(0);
-      return 1;
-    },
+  replace(win, 'IntersectionObserver', Observer);
+  replace(win, 'requestAnimationFrame', (callback: FrameRequestCallback) => {
+    callback(0);
+    return 1;
   });
-  function intersect(target: Element, isIntersecting = true) {
+  function intersect(
+    target: Element,
+    intersectionRatio = 1,
+    entry?: Partial<IntersectionObserverEntry>,
+  ) {
     for (const record of records) {
       if (record.target === target && !record.disconnected) {
-        record.notify([{ target, isIntersecting }]);
+        record.notify([
+          { target, intersectionRatio, isIntersecting: intersectionRatio > 0, ...entry },
+        ]);
       }
     }
   }
-  return { document, records, intersect };
+  return { win, document, records, intersect, replace };
 }

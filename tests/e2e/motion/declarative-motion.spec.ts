@@ -175,14 +175,30 @@ test.describe('declarative motion', () => {
     await expect(stage).toBeVisible();
 
     const firstReveal = stage.locator('[data-declarative-reveal-first]');
-    await expect(firstReveal).toHaveAttribute('data-neoverse-reveal', /entering|visible/);
+    await expect(firstReveal).toHaveAttribute('data-neoverse-reveal', 'visible');
 
     const scroller = stage.locator('[data-declarative-scroll-root]');
-    await scroller.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-    });
+    // A section eight times the height of its scroller can never be 15% visible.
+    const height = await scroller.evaluate((el) => el.clientHeight);
+    await firstReveal.evaluate((el, height) => {
+      el.style.minHeight = `${height * 8}px`;
+      // The desktop cards fit in one row. Leave enough travel to exit completely.
+      el.style.marginBlockEnd = `${height}px`;
+      el.style.setProperty('--neoverse-motion-enter-delay', '10s');
+      el.tabIndex = -1;
+    }, height);
+    await scroller.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }));
     const glassReveal = stage.locator('[data-declarative-reveal-glass]');
     await expect(glassReveal).toHaveAttribute('data-neoverse-reveal', /entering|visible/);
+    await expect(firstReveal).toHaveAttribute('data-neoverse-reveal', 'pending');
+    await expect(firstReveal).toHaveCSS('opacity', '0');
+    await scroller.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(firstReveal).toHaveAttribute('data-neoverse-reveal', 'entering');
+    await expect(firstReveal).toHaveCSS('opacity', '0');
+    await firstReveal.focus();
+    await expect(firstReveal).toBeFocused();
+    await expect(firstReveal).toHaveCSS('opacity', '1');
+    await expect(firstReveal).toHaveAttribute('data-neoverse-reveal', 'visible');
 
     const toggle = stage.locator('[data-declarative-collapse-toggle]');
     const panel = stage.locator('[data-declarative-collapse-panel]');
