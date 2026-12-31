@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, test, vi } from 'bun:test';
 import { act, type ComponentProps, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
@@ -104,6 +104,57 @@ test('UiCarousel renders slides on the server and loops after keyboard navigatio
     expect(changes).toEqual([1, 2, 0]);
   });
 });
+
+test('UiCarousel starts and pauses autoplay with document visibility', () =>
+  withBrowser(async ({ browser, render }) => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      Object.defineProperty(browser.document, 'hidden', { configurable: true, value: true });
+      const changes: number[] = [];
+      await render(
+        <UiCarousel
+          items={carouselItems}
+          autoplay
+          interval={1000}
+          ariaLabel="Material showcase"
+          onValueChange={(index) => changes.push(index)}
+        />,
+      );
+      await act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(changes).toEqual([]);
+
+      Object.defineProperty(browser.document, 'hidden', { configurable: true, value: false });
+      await act(() => {
+        browser.document.dispatchEvent(new browser.Event('visibilitychange'));
+      });
+      await act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(changes).toEqual([1]);
+
+      Object.defineProperty(browser.document, 'hidden', { configurable: true, value: true });
+      await act(() => {
+        browser.document.dispatchEvent(new browser.Event('visibilitychange'));
+      });
+      await act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(changes).toEqual([1]);
+
+      Object.defineProperty(browser.document, 'hidden', { configurable: true, value: false });
+      await act(() => {
+        browser.document.dispatchEvent(new browser.Event('visibilitychange'));
+      });
+      await act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(changes).toEqual([1, 2]);
+    } finally {
+      vi.useRealTimers();
+    }
+  }));
 
 test('UiFileUpload keeps the previous file and translates one live alert for a refused batch', () =>
   withBrowser(async ({ browser, container, render }) => {

@@ -277,6 +277,19 @@ describe('form controls', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([['remote']]);
   });
 
+  it('restores controlled radios when the parent rejects a selection', async () => {
+    const wrapper = mount(UiRadioGroup, {
+      props: { modelValue: 'native', name: 'runtime', ariaLabel: 'Runtime', options },
+    });
+    const inputs = wrapper.findAll<HTMLInputElement>('input[type="radio"]');
+    await inputs[1]?.setValue(true);
+    await nextTick();
+    expect(wrapper.emitted('update:modelValue')).toEqual([['remote']]);
+    expect(inputs[0]?.element.checked).toBe(true);
+    expect(inputs[1]?.element.checked).toBe(false);
+    wrapper.unmount();
+  });
+
   it('binds native Field state and updates description associations without dangling ids', async () => {
     const wrapper = mount(UiField, {
       props: {

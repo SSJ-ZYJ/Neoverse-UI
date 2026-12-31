@@ -82,9 +82,14 @@ function forwardedAttrs() {
 }
 
 const todayParts = () => partsFromDate(new Date());
+const today = ref(todayParts());
 const selectedParts = computed(() => parseIso(props.modelValue));
-const todayIso = computed(() => toIso(todayParts()));
-const bounds = computed(() => calendarDateBounds(props.min, props.max));
+const todayIso = computed(() => toIso(today.value));
+const bounds = computed(() => {
+  // Refresh the default upper bound when the calendar is opened on a new day or year.
+  void today.value;
+  return calendarDateBounds(props.min, props.max);
+});
 const period = computed(() =>
   calendarPeriodOptions(view.value.year, props.min, props.max, props.locale),
 );
@@ -201,7 +206,8 @@ function clearTriggerFocusOrigin(event: FocusEvent) {
 
 function openCalendar() {
   if (blocked.value || open.value) return;
-  const base = clampCalendarDate(selectedParts.value ?? todayParts(), props.min, props.max);
+  today.value = todayParts();
+  const base = clampCalendarDate(selectedParts.value ?? today.value, props.min, props.max);
   view.value = { year: base.year, month: base.month };
   activeIso.value = toIso(base);
   part.value = null;
@@ -282,7 +288,7 @@ function onGridKeydown(event: KeyboardEvent) {
     event.preventDefault();
     const delta = event.key === 'PageUp' ? -1 : 1;
     const next = new Date(parts.year, parts.month + delta, 1);
-    setView(partsFromDate(next));
+    setView(changeCalendarPeriod(parts, next.getFullYear(), next.getMonth(), props.min, props.max));
   }
 }
 

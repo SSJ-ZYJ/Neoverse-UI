@@ -204,7 +204,9 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', navigate));
             >
             <div class="library-detail__title">
               <h1>{{ route.specimen.label[locale] }}</h1>
-              <code v-if="example" class="library-api">{{ route.specimen.apiNames.join(' · ') }}</code>
+              <code v-if="example" class="library-api">{{
+                route.specimen.apiNames.join(' · ')
+              }}</code>
             </div>
             <p v-if="route.specimen.description" class="text-secondary">
               {{ route.specimen.description[locale] }}

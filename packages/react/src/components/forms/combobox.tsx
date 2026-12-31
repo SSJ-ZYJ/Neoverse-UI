@@ -119,27 +119,16 @@ export function UiCombobox({
     if (open && !blocked) {
       showAnchoredOverlay(options);
       bind(trigger);
-      return attachLayoutReflow(overlay, overlay, '.nv-appear');
+      const stopReflow = attachLayoutReflow(overlay, overlay, '.nv-appear');
+      return () => {
+        stopReflow();
+        release();
+        hideAnchoredOverlay(options);
+      };
     }
     release();
     hideAnchoredOverlay(options);
   }, [open, blocked]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: The binding is released once on unmount.
-  useEffect(
-    () => () => {
-      release();
-      if (popoverRef.current === null) return;
-      hideAnchoredOverlay({
-        overlay: popoverRef.current,
-        gapVariable: '--neoverse-combobox-popover-gap',
-        leftVariable: '--neoverse-combobox-popover-left',
-        topVariable: '--neoverse-combobox-popover-top',
-        fallbackOpenClass: 'ui-overlay-panel--fallback-open',
-      });
-    },
-    [],
-  );
 
   useEffect(() => {
     if (blocked) setOpen(false);

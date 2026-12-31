@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { UiCodeBlock, UiTabs } from '@neoverse-ui/vue';
-import { useId } from 'vue';
+import { useId as vueId } from 'vue';
 import { type Locale, localized } from '../../content/playground-content';
 import type { Adapter } from '../usage/example-route';
 import type { Draft } from './drafts';
 
 const props = defineProps<{ draft: Draft; locale: Locale }>();
 const emit = defineEmits<{ file: [value: Adapter] }>();
-const panel = useId();
+const panel = vueId();
 const fileLabel = localized('Source file', '源文件');
 const files = [
   { id: `${panel}-vue`, value: 'vue', label: 'App.vue' },

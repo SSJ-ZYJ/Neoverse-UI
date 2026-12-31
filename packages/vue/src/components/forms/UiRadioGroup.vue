@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue';
+import { computed, nextTick, ref, useAttrs } from 'vue';
 import type { FormControlValue, RadioGroupProps } from '../../types';
 import { resolveAriaInvalid } from './form-control';
 
@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<RadioGroupProps>(), {
 });
 const emit = defineEmits<{ 'update:modelValue': [value: FormControlValue] }>();
 const attrs = useAttrs();
+const groupRef = ref<HTMLDivElement | null>(null);
 const forwardedAttrs = computed(() => {
   const {
     class: _class,
@@ -36,11 +37,23 @@ function onOptionClick(event: MouseEvent) {
 function onOptionChange(value: FormControlValue, event: Event) {
   if (props.readonly || !(event.currentTarget as HTMLInputElement).checked) return;
   emit('update:modelValue', value);
+  // A bare :checked binding cannot roll the native radios back when the parent rejects the update.
+  void nextTick().then(() => {
+    const root = groupRef.value;
+    if (root === null) return;
+    for (const [index, input] of Array.from(
+      root.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+    ).entries()) {
+      const option = props.options[index];
+      input.checked = option !== undefined && isSelected(option.value);
+    }
+  });
 }
 </script>
 
 <template>
   <div
+    ref="groupRef"
     v-bind="forwardedAttrs"
     class="ui-radio-group"
     data-neoverse-size-motion

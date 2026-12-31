@@ -97,11 +97,7 @@ function select(value: string) {
       :role="example || $slots.code ? 'tabpanel' : undefined"
       :aria-labelledby="example || $slots.code ? `${id}-${selected}` : undefined"
     >
-      <div
-        :key="revision"
-        v-show="selected === 'preview'"
-        class="example-tabs__preview"
-      >
+      <div :key="revision" v-show="selected === 'preview'" class="example-tabs__preview">
         <slot />
       </div>
       <div v-if="visitedCode" v-show="selected === 'code'" class="example-tabs__code">

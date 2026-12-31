@@ -29,7 +29,6 @@ const draft = computed(() => props.draft ?? localDraft.value);
 const composing = ref(false);
 
 function shellAttrs() {
-  if (!controlled.value) return attrs;
   return {
     class: attrs.class,
     style: attrs.style,
@@ -38,7 +37,6 @@ function shellAttrs() {
 }
 
 function inputAttrs() {
-  if (!controlled.value) return;
   const { class: _class, style: _style, 'data-neoverse-material': _material, ...rest } = attrs;
   return rest;
 }

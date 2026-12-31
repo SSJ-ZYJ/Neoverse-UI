@@ -136,6 +136,29 @@ describe('expansion form controls', () => {
     expect(input.element.dispatchEvent(arrow)).toBe(false);
   });
 
+  it('UiNumberInput forwards non-styling attrs to the input in uncontrolled mode', () => {
+    const wrapper = mount(UiNumberInput, {
+      attrs: {
+        id: 'quantity',
+        required: true,
+        autocomplete: 'off',
+        'aria-describedby': 'quantity-help',
+        class: 'quantity-field',
+      },
+      props: { modelValue: 3, min: 0, max: 10 },
+    });
+    const input = wrapper.get('input');
+    expect(input.attributes('id')).toBe('quantity');
+    expect(input.attributes('autocomplete')).toBe('off');
+    expect(input.attributes('aria-describedby')).toBe('quantity-help');
+    expect(input.element.required).toBe(true);
+    expect(wrapper.attributes('id')).toBeUndefined();
+    expect(wrapper.attributes('aria-describedby')).toBeUndefined();
+    expect(wrapper.element.required).toBeUndefined();
+    expect(wrapper.classes('quantity-field')).toBe(true);
+    wrapper.unmount();
+  });
+
   it('UiNumberInput clamps on commit, honours precision, and rejects non-numeric drafts', async () => {
     const wrapper = mount(UiNumberInput, {
       props: { modelValue: 3, min: 0, max: 10, step: 2, precision: 1 },

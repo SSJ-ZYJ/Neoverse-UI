@@ -68,6 +68,14 @@ watch(
   },
 );
 
+function observeChildren() {
+  const element = scroller.value;
+  if (!resizeObserver || !element) return;
+  resizeObserver.disconnect();
+  resizeObserver.observe(element);
+  for (const child of element.children) resizeObserver.observe(child);
+}
+
 onMounted(() => {
   const element = scroller.value;
   if (!element) return;
@@ -76,18 +84,20 @@ onMounted(() => {
   measuredHeight = element.clientHeight;
   if (props.followTail) element.scrollTop = element.scrollHeight;
   shouldFollow = atBottom(element);
-  if (typeof MutationObserver !== 'undefined') {
-    mutationObserver = new MutationObserver(syncTail);
-    mutationObserver.observe(element, { childList: true, subtree: true, characterData: true });
-  }
   if (typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(() => {
       measuredWidth = element.clientWidth;
       measuredHeight = element.clientHeight;
       syncTail();
     });
-    resizeObserver.observe(element);
-    for (const child of element.children) resizeObserver.observe(child);
+    observeChildren();
+  }
+  if (typeof MutationObserver !== 'undefined') {
+    mutationObserver = new MutationObserver(() => {
+      observeChildren();
+      syncTail();
+    });
+    mutationObserver.observe(element, { childList: true, subtree: true, characterData: true });
   }
 });
 

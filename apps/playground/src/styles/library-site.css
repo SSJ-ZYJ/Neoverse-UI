@@ -117,7 +117,7 @@ aside.library-directory {
 
 .library-header {
   /* Match the panel below the rim, not the compact controls inside it. */
-  --neoverse-glass-readable-chrome-fill: var(--neoverse-material-glass-elevated-background);
+  --neoverse-glass-readable-chrome-fill: var(--neoverse-overlay-background);
   display: grid;
   grid-template-columns: minmax(0, 1fr) 40% minmax(0, 1fr);
   align-items: center;

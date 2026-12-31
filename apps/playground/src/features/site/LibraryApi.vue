@@ -47,7 +47,7 @@ const note = localized(
                 <span v-if="row.react" class="library-reference__binding">Vue </span>
                 <code>{{ row.name }}</code>
                 <template v-if="row.react">
-                  <br /><span class="library-reference__binding">React </span>
+                  <br><span class="library-reference__binding">React </span>
                   <code>{{ row.react }}</code>
                 </template>
               </th>

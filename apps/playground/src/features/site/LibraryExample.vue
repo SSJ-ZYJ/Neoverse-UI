@@ -22,12 +22,7 @@ const canvas = props.specimen.canvas ?? props.family.canvas;
 </script>
 
 <template>
-  <ExampleTabs
-    :locale="locale"
-    :data-canvas="canvas"
-    :example="example"
-    :playground="playground"
-  >
+  <ExampleTabs :locale="locale" :data-canvas="canvas" :example="example" :playground="playground">
     <template #material>
       <UiSegmentedControl
         size="sm"

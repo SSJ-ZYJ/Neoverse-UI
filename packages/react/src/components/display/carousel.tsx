@@ -186,21 +186,39 @@ export function UiCarousel({
       hovered ||
       focused ||
       prefersReducedMotion() ||
-      (typeof document !== 'undefined' && document.hidden)
+      typeof document === 'undefined'
     ) {
       return;
     }
-    const timer = setInterval(
-      () => {
-        if (activeIndex >= pageCount - 1 && !loop) {
-          commitIndex(0);
-        } else {
-          step(1);
-        }
-      },
-      Math.max(1000, interval),
-    );
-    return () => clearInterval(timer);
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const stop = () => {
+      if (timer === undefined) return;
+      clearInterval(timer);
+      timer = undefined;
+    };
+    const sync = () => {
+      if (document.hidden) {
+        stop();
+        return;
+      }
+      if (timer !== undefined) return;
+      timer = setInterval(
+        () => {
+          if (activeIndex >= pageCount - 1 && !loop) {
+            commitIndex(0);
+          } else {
+            step(1);
+          }
+        },
+        Math.max(1000, interval),
+      );
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', sync);
+    };
   }, [autoplay, pageCount, hovered, focused, interval, activeIndex, loop, commitIndex, step]);
 
   const onViewportScroll = (event: UIEvent<HTMLDivElement>): void => {

@@ -14,12 +14,7 @@ const surface = ref<string>();
       class="standard-example__stage"
       :class="{ 'standard-example__stage--optical': topic === 'materials' }"
     >
-      <RecipePreview
-        v-if="topic === 'materials'"
-        :id="topic"
-        v-model="surface"
-        :locale="locale"
-      />
+      <RecipePreview v-if="topic === 'materials'" :id="topic" v-model="surface" :locale="locale" />
       <RecipePreview v-else :id="topic" :locale="locale" />
     </div>
     <figcaption>{{ standards[topic].exercise[locale] }}</figcaption>

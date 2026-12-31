@@ -39,11 +39,7 @@ const reference = computed(() => specimenById(guide.value.specimen));
           >
         </div>
       </div>
-      <ExampleTabs
-        :locale="locale"
-        :example="example"
-        :playground="playground"
-      >
+      <ExampleTabs :locale="locale" :example="example" :playground="playground">
         <StandardExample :topic="topic" :locale="locale" />
       </ExampleTabs>
     </div>

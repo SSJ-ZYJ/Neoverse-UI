@@ -241,6 +241,23 @@ describe('date picker', () => {
     },
   );
 
+  it('UiDatePicker keeps the day when paging months with PageUp and PageDown', async () => {
+    const wrapper = await openCalendar({ modelValue: '2026-11-15' });
+    try {
+      const activeDay = () => wrapper.get('tbody button[tabindex="0"]');
+      await activeDay().trigger('keydown', { key: 'PageDown' });
+      expect(wrapper.get('[aria-label="Month"]').text()).toBe('December');
+      expect(activeDay().text()).toBe('15');
+      expect(activeDay().attributes('id')).toContain('day-2026-12-15');
+      await activeDay().trigger('keydown', { key: 'PageUp' });
+      expect(wrapper.get('[aria-label="Month"]').text()).toBe('November');
+      expect(activeDay().text()).toBe('15');
+      expect(activeDay().attributes('id')).toContain('day-2026-11-15');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('UiDatePicker disables out-of-range days and clears the value', async () => {
     const wrapper = await openCalendar({ min: '2026-11-10' });
     const days = wrapper.findAll('.ui-date-picker__day');

@@ -194,28 +194,14 @@ export function UiDatePicker({
       return () => {
         stopSize();
         stopDepthTransition(layer);
+        release();
+        hideAnchoredOverlay(options);
       };
     } else {
       release();
       hideAnchoredOverlay(options);
     }
   }, [open]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: The binding is released once on unmount.
-  useEffect(
-    () => () => {
-      release();
-      if (popoverRef.current === null) return;
-      hideAnchoredOverlay({
-        overlay: popoverRef.current,
-        gapVariable: '--neoverse-date-picker-popover-gap',
-        leftVariable: '--neoverse-date-picker-popover-left',
-        topVariable: '--neoverse-date-picker-popover-top',
-        fallbackOpenClass: 'ui-overlay-panel--fallback-open',
-      });
-    },
-    [],
-  );
 
   useEffect(() => {
     const parts = parseIso(value);
@@ -303,7 +289,8 @@ export function UiDatePicker({
     } else if (event.key === 'PageUp' || event.key === 'PageDown') {
       event.preventDefault();
       const delta = event.key === 'PageUp' ? -1 : 1;
-      setView(partsFromDate(new Date(parts.year, parts.month + delta, 1)));
+      const next = new Date(parts.year, parts.month + delta, 1);
+      setView(changeCalendarPeriod(parts, next.getFullYear(), next.getMonth(), min, max));
     }
   }
 
