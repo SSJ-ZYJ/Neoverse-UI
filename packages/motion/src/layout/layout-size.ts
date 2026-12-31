@@ -2,6 +2,7 @@ import { cssTimeToMilliseconds } from '../foundation/css-time.js';
 import { motionRoles } from '../foundation/motion-tokens.js';
 import { hasActiveDisclosure, isDisclosureManaged } from '../presence/disclosure.js';
 import { ownsLocaleLayout } from '../transitions/locale-layout.js';
+import { dockWidthMotionAttribute } from './dock-width-motion.js';
 import { clipLayoutLabels, layoutLabelSelector, measureLayoutLabels } from './layout-label.js';
 import { selectionPaint } from './selection-paint.js';
 
@@ -39,6 +40,68 @@ const defaultAttributes = [
   'data-orientation',
 ];
 const tolerance = 0.5;
+const paintProperties: Record<string, true> = {
+  transform: true,
+  'transform-origin': true,
+  translate: true,
+  rotate: true,
+  scale: true,
+  opacity: true,
+  'pointer-events': true,
+  '--neoverse-overlay-scroll-offset': true,
+};
+const railProperties: Record<string, true> = { top: true, left: true, width: true, height: true };
+const dockLink = `[${dockWidthMotionAttribute}] > .ui-navigation-item`;
+
+function paintProperty(name: string, rail: boolean) {
+  return Object.hasOwn(paintProperties, name) || (rail && Object.hasOwn(railProperties, name));
+}
+
+function paintOnly(
+  element: HTMLElement | SVGElement,
+  before: CSSStyleDeclaration,
+  old: string | null,
+) {
+  if (old === element.getAttribute('style')) return true;
+  // Compare parsed declarations, not substrings: custom properties can contain
+  // semicolons, and changing the order of logical and physical sizes matters.
+  before.cssText = old ?? '';
+  const after = element.style;
+  const rail =
+    element.matches('.ui-scrollbar, .ui-scrollbar__thumb, .ui-scrollbar-frame') &&
+    !element.matches(defaultTargets);
+  let i = 0;
+  let j = 0;
+  while (i < before.length || j < after.length) {
+    const previous = before.item(i);
+    const current = after.item(j);
+    if (paintProperty(previous, rail)) {
+      i++;
+      continue;
+    }
+    if (paintProperty(current, rail)) {
+      j++;
+      continue;
+    }
+    if (
+      previous !== current ||
+      before.getPropertyValue(previous) !== after.getPropertyValue(current) ||
+      before.getPropertyPriority(previous) !== after.getPropertyPriority(current)
+    ) {
+      return false;
+    }
+    i++;
+    j++;
+  }
+  return true;
+}
+
+function activeDock(element: Element) {
+  return (
+    element.classList.contains('ui-dock') &&
+    element.firstElementChild?.hasAttribute(dockWidthMotionAttribute)
+  );
+}
 
 function readBorderBox(element: HTMLElement, css: CSSStyleDeclaration): Size {
   const width = Number.parseFloat(css.width);
@@ -83,6 +146,10 @@ export function attachLayoutSizeMotion(
   const view = owner;
 
   const reduced = view.matchMedia('(prefers-reduced-motion: reduce)');
+  const automatic = targets === defaultTargets && !attributes && !rootAttributesOnly;
+  // A custom selector can transfer ownership based on the style attribute itself.
+  const filterPaint = automatic && !exclude?.toLowerCase().includes('style');
+  let previousStyle: CSSStyleDeclaration | undefined;
   const sizes = new Map<Element, Size | undefined>();
   const active = new Map<Element, { size: Animation; labels: Animation[]; from: Keyframe }>();
   const observer = new view.ResizeObserver((entries) => {
@@ -147,6 +214,10 @@ export function attachLayoutSizeMotion(
     for (const element of changed) {
       const size = sizes.get(element);
       if (!size?.inlineSize || !size.blockSize || ownsLocaleLayout(element)) continue;
+      if (automatic && (element.matches(dockLink) || activeDock(element))) {
+        cancel(element);
+        continue;
+      }
       const running = active.get(element);
       if (!running) {
         previous.set(element, size);
@@ -270,28 +341,54 @@ export function attachLayoutSizeMotion(
       return;
     }
     const scanned = new Set<Element>();
-    for (const { target, type, attributeName, addedNodes, removedNodes } of records) {
+    let styles: Set<Element> | undefined;
+    for (const { target, type, attributeName, oldValue, addedNodes, removedNodes } of records) {
       const element = target instanceof view.Element ? target : target.parentElement;
       if (!element || !root.contains(element)) continue;
       if (type === 'attributes' && isDisclosureManaged(element)) continue;
       // A moving thumb follows the layout. Measuring its parent again here
       // would restart the parent tween from an intermediate option width.
-      if (attributeName === 'style' && selectionPaint.has(element)) continue;
+      if (attributeName === 'style') {
+        if (selectionPaint.has(element)) continue;
+        if (
+          filterPaint &&
+          (element instanceof view.HTMLElement || element instanceof view.SVGElement)
+        ) {
+          // Compare the first pre-batch value with the final DOM, once per element.
+          if (records.length > 1) {
+            styles ??= new Set();
+            if (styles.has(element)) continue;
+            styles.add(element);
+          }
+          previousStyle ??= root.ownerDocument.createElement('div').style;
+          if (paintOnly(element, previousStyle, oldValue)) continue;
+        }
+      }
       if (excluded(element)) {
         // A class change can transfer a running group to another motion owner.
         if (type === 'attributes' && !scanned.has(element)) {
           scanned.add(element);
           forget(element);
-          element.querySelectorAll(targets).forEach(forget);
+          if (element.firstElementChild) element.querySelectorAll(targets).forEach(forget);
         }
         continue;
       }
       let candidate = element.closest(targets);
+      // The primary links drive the Dock's width. Their labels and paint
+      // cannot resize an outer group, but newly mounted controls still register.
+      if (automatic && candidate?.matches(dockLink)) {
+        cancel(candidate);
+        const dock = candidate.parentElement?.parentElement;
+        if (dock && activeDock(dock)) cancel(dock);
+        if (type !== 'childList' || !addedNodes.length) continue;
+        candidate = null;
+      }
       while (candidate && root.contains(candidate)) {
         if (!hasActiveDisclosure(candidate)) track(candidate, changed);
         candidate = candidate.parentElement?.closest(targets) ?? null;
       }
       if (
+        element.firstElementChild &&
         !scanned.has(element) &&
         (type === 'attributes' || addedNodes.length > 0 || removedNodes.length > 0)
       ) {
@@ -310,6 +407,7 @@ export function attachLayoutSizeMotion(
     characterData: !rootAttributesOnly,
     attributes: true,
     attributeFilter: attributes ? [...attributes] : defaultAttributes,
+    attributeOldValue: filterPaint,
   });
   view.addEventListener('resize', cancelAll);
   reduced.addEventListener('change', cancelAll);

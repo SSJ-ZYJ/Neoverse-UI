@@ -22,7 +22,8 @@
 @media (prefers-reduced-motion: no-preference) {
   /* Promoting the filtered thumb on its first press after a palette change
      can stall the middle of the glide. Only keep live chrome composited. */
-  .ui-segmented-control[data-neoverse-appearance-chrome] .ui-segmented-control__slider {
+  .ui-segmented-control:is([data-neoverse-appearance-chrome], [data-variant='language'])
+    .ui-segmented-control__slider {
     will-change: transform;
   }
 
@@ -157,6 +158,12 @@
   --neoverse-appearance-reveal-radius: inherit;
 }
 
+:root[data-neoverse-appearance-scope] > * {
+  view-transition-name: none !important;
+  /* biome-ignore lint/correctness/noUnknownProperty: CSS View Transitions Level 2 scope, gated by CSS.supports. */
+  view-transition-scope: all !important;
+}
+
 :root[data-neoverse-appearance-isolate] *,
 :root[data-neoverse-appearance-live] {
   view-transition-name: none !important;
@@ -242,6 +249,10 @@
 :root[data-neoverse-appearance-motion='locale']::view-transition-old(root) {
   animation: nv-appearance-fade var(--neoverse-motion-state-duration)
     var(--neoverse-motion-state-easing) both;
+}
+
+:root[data-neoverse-locale-pending]::view-transition-old(root) {
+  animation-play-state: paused;
 }
 
 :root[data-neoverse-appearance-motion='locale'][data-neoverse-appearance-cutout]::view-transition-old(

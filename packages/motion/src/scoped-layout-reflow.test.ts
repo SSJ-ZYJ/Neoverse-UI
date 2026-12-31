@@ -63,6 +63,46 @@ test('a locale group moves retained children after the render and respects stati
   expect(retained.animations[0]?.canceled).toBe(1);
 });
 
+test('a pending locale render holds the fade without blocking browser frames', async () => {
+  const { document, win, replace } = motionDom();
+  const root = document.documentElement;
+  const rendered = Promise.withResolvers<void>();
+  const fade = Promise.withResolvers<void>();
+  let painting = false;
+  replace(document, 'startViewTransition', (commit: () => void | Promise<void>) => {
+    const ready = Promise.resolve(commit()).then(() => {
+      painting = true;
+    });
+    return { ready, finished: fade.promise, skipTransition: fade.resolve };
+  });
+  const change = animateAppearanceChange(() => rendered.promise, { document, kind: 'locale' });
+  await nextFrame(win);
+  expect(painting).toBe(true);
+  expect(root.hasAttribute('data-neoverse-locale-pending')).toBe(true);
+  rendered.resolve();
+  await nextFrame(win);
+  expect(root.hasAttribute('data-neoverse-locale-pending')).toBe(false);
+  expect(root.getAttribute('data-neoverse-appearance-motion')).toBe('locale');
+  fade.resolve();
+  await change;
+  expect(root.hasAttribute('data-neoverse-appearance-motion')).toBe(false);
+});
+
+test('a failed async locale render releases the snapshot and rejects its caller', async () => {
+  const { document, replace } = motionDom();
+  const rendered = Promise.withResolvers<void>();
+  const fade = Promise.withResolvers<void>();
+  replace(document, 'startViewTransition', (commit: () => void) => {
+    commit();
+    return { ready: Promise.resolve(), finished: fade.promise, skipTransition: fade.resolve };
+  });
+  const change = animateAppearanceChange(() => rendered.promise, { document, kind: 'locale' });
+  rendered.reject(new Error('Language unavailable'));
+  await expect(change).rejects.toThrow('Language unavailable');
+  expect(document.documentElement.hasAttribute('data-neoverse-locale-pending')).toBe(false);
+  expect(document.documentElement.hasAttribute('data-neoverse-appearance-live')).toBe(false);
+});
+
 describe('attachScopedLayoutReflow', () => {
   test('only translates retained opt-in children, without rewriting style or size', async () => {
     const { motion, add, owner } = createLayout();

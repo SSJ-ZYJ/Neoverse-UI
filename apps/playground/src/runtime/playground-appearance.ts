@@ -2,7 +2,6 @@ import { animateAppearanceChange, type PageTransitionOrigin } from '@neoverse-ui
 import { type InjectionKey, nextTick, type Ref } from 'vue';
 import type { Locale } from '../content/playground-content';
 import type { ThemeMode } from './playground-types';
-import { hasNamedTransitionTargets } from './theme-runtime';
 
 export const appearanceControls: InjectionKey<{
   setTheme: (value: ThemeMode, origin?: PageTransitionOrigin) => void;
@@ -15,8 +14,5 @@ export function applyPlaygroundLocale(locale: Ref<Locale>, value: Locale): void 
     document.documentElement.lang = value === 'zh' ? 'zh-CN' : 'en';
     return nextTick();
   };
-  void animateAppearanceChange(update, {
-    kind: 'locale',
-    hasNamedElements: hasNamedTransitionTargets(),
-  });
+  void animateAppearanceChange(update, { kind: 'locale' });
 }

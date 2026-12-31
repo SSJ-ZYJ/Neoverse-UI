@@ -13,7 +13,7 @@ export interface AppearanceTransitionOptions {
   readonly origin?: PageTransitionOrigin | undefined;
   /** Default to the trigger element's document, or the current document for a point */
   readonly document?: Document;
-  /** Set false only when no descendant has a view-transition-name before or after the update. */
+  /** Force name suppression, or opt out when neither state has named descendants. */
   readonly hasNamedElements?: boolean;
   /** Identify the displayed and requested palettes to reverse a theme transition in place. */
   readonly theme?: {
@@ -87,7 +87,7 @@ export const appearanceSnapshotAttribute = 'data-neoverse-theme-view-transitioni
 export const appearanceMotionAttribute = 'data-neoverse-appearance-motion';
 export const pendingThumbAttribute = 'data-neoverse-appearance-pending';
 const liveAttribute = 'data-neoverse-appearance-live';
-const isolateAttribute = 'data-neoverse-appearance-isolate';
+const localePendingAttribute = 'data-neoverse-locale-pending';
 const tokenFadeAttribute = 'data-neoverse-theme-transitioning';
 const retreatTime = '--neoverse-appearance-retreat';
 const revealCenter = '--neoverse-appearance-reveal-center';
@@ -232,8 +232,16 @@ export async function animateAppearanceChange(
     root.style.setProperty(revealRadius, `${Math.ceil(radius)}px`);
   }
 
-  // Suppressing descendant snapshots invalidates every element's style at both boundaries.
-  if (options.hasNamedElements !== false) root.setAttribute(isolateAttribute, '');
+  // A scope on each root child keeps even newly named descendants in the
+  // root snapshot. Keep the universal reset off this invalidation path.
+  const isolation =
+    kind === 'locale' &&
+    options.hasNamedElements === undefined &&
+    view.CSS?.supports('view-transition-scope: all')
+      ? 'data-neoverse-appearance-scope'
+      : 'data-neoverse-appearance-isolate';
+  if (options.hasNamedElements !== false) root.setAttribute(isolation, '');
+  if (kind === 'locale') root.setAttribute(localePendingAttribute, '');
   root.setAttribute(appearanceMotionAttribute, kind);
   root.setAttribute(appearanceSnapshotAttribute, '');
   let captureCommit: Promise<void> | undefined;
@@ -272,7 +280,17 @@ export async function animateAppearanceChange(
     }
     return captureCommit;
   };
-  const transition = document.startViewTransition(commit);
+  // The browser suspends rendering until its callback resolves. Capture only
+  // the old root, then hold its fade (not the live controls) for async copy.
+  const startLocaleUpdate = () => {
+    void commit().then(
+      () => {
+        if (active.get(document) === run) root.removeAttribute(localePendingAttribute);
+      },
+      () => transition.skipTransition(),
+    );
+  };
+  const transition = document.startViewTransition(kind === 'locale' ? startLocaleUpdate : commit);
   const stop = () => {
     // The browser can still call its pending update after skipTransition.
     void commit().catch(ignoreCancellation);
@@ -361,7 +379,8 @@ export async function animateAppearanceChange(
     cutout.clear();
     liveControl?.style.removeProperty(retreatTime);
     liveControl?.removeAttribute(pendingThumbAttribute);
-    root.removeAttribute(isolateAttribute);
+    root.removeAttribute(isolation);
+    root.removeAttribute(localePendingAttribute);
     root.removeAttribute(appearanceMotionAttribute);
     root.removeAttribute(liveAttribute);
     root.removeAttribute(appearanceSnapshotAttribute);

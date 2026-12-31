@@ -74,7 +74,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `components/expansion-components.spec.ts` | Tree branch motion, keyboard focus and pointer selection, Carousel controls, indicators, keyboard, loop and mid-scroll resize alignment, FileUpload removal, batch rejection and translated feedback, Spinner block layout, React fixture parity, and Phase C composition scenes |
 | `components/terminal.spec.ts` | Transcript composition, busy prompt alignment, caret stretch and reversal during edits and navigation, reduced motion, masked caret and suggestion privacy, IME guard, tail following, reader intent |
 | `motion/motion.spec.ts` | Horizontal drag, inertia and edge return, list reorder, entrance replay, page transitions, page dissolve, disclosure expansion and collapse, React presence exit, reduced motion, layout width on a language switch, viewport origins after dismissal and scroll, theme reveal reversal and thumb color continuity |
-| `motion/segmented-appearance.spec.ts` | Theme origins and reversals, language changes and selected-button movement during appearance transitions |
+| `motion/segmented-appearance.spec.ts` | Theme origins and reversals, live language selection during asynchronous updates and isolation of named snapshots |
 | `motion/declarative-motion.spec.ts` | Inert exits and foreground reveals, declarative scroll reveal, stagger waves, native disclosure interpolation, mounted collapse guards, and shared-element transitions in Vue and React |
 | `motion/multiselect-tags.spec.ts` | MultiSelect tag entry, in-place exit, keyboard removal, filtering and selection feedback in both adapters |
 | `motion/content-feedback.spec.ts` | Loading reversals, avatar source changes, and retained material and layout during foreground changes |

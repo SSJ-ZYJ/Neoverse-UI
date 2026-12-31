@@ -1,5 +1,19 @@
-/** Selection markers follow layout; their inline styles never size the containing control. */
-export const selectionPaint = new WeakSet<Element>();
+// The adapter and the page can contain separate Motion bundles. Keep ownership
+// on the painted node without mutating its attributes or notifying observers.
+const marker = Symbol.for('@neoverse-ui/motion/selection-paint');
+type PaintNode = Element & { [marker]?: true };
+
+export const selectionPaint = {
+  add(element: PaintNode) {
+    element[marker] = true;
+  },
+  delete(element: PaintNode) {
+    delete element[marker];
+  },
+  has(element: PaintNode) {
+    return element[marker] === true;
+  },
+};
 
 /** Observe the same material boundaries that own selection paint in CSS */
 export const selectionMaterialAttribute = 'data-neoverse-material';

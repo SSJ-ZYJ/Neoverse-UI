@@ -234,6 +234,73 @@ test.describe('segmented control', () => {
     await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
   });
 
+  test('a live language switch isolates outgoing, incoming and retained names', async ({
+    page,
+  }) => {
+    test.skip(compactToolbar(page), 'The compact toolbar has no language thumb.');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/playground?lang=en&fps=0');
+    await requireViewTransition(page, 'snapshot');
+    const language = page.locator('[data-neoverse-layout-handoff="toolbar-language"]');
+    const thumb = language.locator('.ui-segmented-control__slider');
+    await expect(thumb).toHaveAttribute('data-ready', 'true');
+    // A duplicate name in either state would make the browser skip capture.
+    await page.addStyleTag({
+      content: `
+        :root:lang(en) [data-variant="language"] [role="radio"] { view-transition-name: outgoing }
+        :root:lang(zh) [data-variant="language"] [role="radio"] { view-transition-name: incoming }
+        :root[data-neoverse-appearance-motion]::view-transition-old(root) {
+          animation-play-state: paused;
+        }`,
+    });
+    await language.evaluate((node) => node.style.setProperty('view-transition-name', 'toolbar'));
+    const radios = language.getByRole('radio');
+    await expect(radios.first()).toHaveCSS('view-transition-name', 'outgoing');
+    for (const [index, lang] of [
+      [1, 'zh-CN'],
+      [0, 'en'],
+    ] as const) {
+      if (index === 1) await radios.nth(index).click();
+      else await radios.last().press('ArrowLeft');
+      await expect(radios.nth(index)).toBeChecked();
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      await page.waitForFunction(() =>
+        document
+          .getAnimations()
+          .some((a) => a instanceof CSSAnimation && a.animationName === 'nv-appearance-fade'),
+      );
+      await expect
+        .poll(() =>
+          thumb.evaluate((node) => {
+            const button = node
+              .closest('[role="radiogroup"]')
+              ?.querySelector('[aria-checked="true"]');
+            if (!button) throw new Error('Missing language selection');
+            const plate = node.getBoundingClientRect();
+            const option = button.getBoundingClientRect();
+            return Math.abs(plate.x - option.x + (plate.width - option.width) / 2);
+          }),
+        )
+        .toBeLessThan(1);
+      await page.evaluate(() => {
+        for (const animation of document.getAnimations()) {
+          if (
+            animation instanceof CSSAnimation &&
+            animation.animationName === 'nv-appearance-fade'
+          ) {
+            animation.finish();
+          }
+        }
+      });
+      await expect(page.locator('html')).not.toHaveAttribute('data-neoverse-appearance-motion');
+      await expect(language).toHaveCSS('view-transition-name', 'toolbar');
+      await expect(radios.first()).toHaveCSS(
+        'view-transition-name',
+        index ? 'incoming' : 'outgoing',
+      );
+    }
+  });
+
   test('the Motion language button slides the toolbar selection during the crossfade', async ({
     page,
   }) => {

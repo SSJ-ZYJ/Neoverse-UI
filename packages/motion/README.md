@@ -348,10 +348,11 @@ const detach = attachLayoutSizeMotion(controlGroup);
 - Appearance motion animates only an outgoing snapshot; the live incoming DOM
   stays clickable beneath it. A new appearance request interrupts the current
   effect rather than queuing, without dropping the earlier DOM update.
-  When no descendant uses `view-transition-name` before or after the update,
-  pass `hasNamedElements: false` to avoid recalculating styles across the
-  entire page at capture and cleanup. Otherwise keep the default so named
-  regions remain part of the outgoing snapshot.
+  Leave `hasNamedElements` unset to keep named regions in the outgoing
+  snapshot. For `locale`, browsers with `view-transition-scope` isolate the
+  root's children without restyling all their descendants. Other browsers
+  suppress descendant names for the capture. Set `true` to force suppression,
+  or `false` to skip isolation only if neither state has named descendants.
   Pass `theme.current` and `theme.next` as resolved palette keys on each theme
   request. A request for the currently covered palette reverses the visible
   effect in place, without discarding the snapshot or repainting the viewport
@@ -372,6 +373,9 @@ const detach = attachLayoutSizeMotion(controlGroup);
 - `locale` crossfades the outgoing snapshot over the updated UI on the `state`
   role. Set the content and `document.documentElement.lang` in the same render
   batch. In Vue return `nextTick()`; in React commit with `flushSync`.
+  The outgoing image waits for an asynchronous update without freezing the
+  live language switch. Bind the control to the requested language right away
+  and `UiDock`'s `widthMotionKey` to the language of the rendered labels.
   `data-neoverse-locale-group` (`localeGroupAttribute`) opts a row's direct
   children into synchronized width and placement motion on the `spatial` role.
   Keep these boxes mounted and use `data-neoverse-layout-static` to opt one out.
@@ -387,8 +391,11 @@ const detach = attachLayoutSizeMotion(controlGroup);
   default selection and `exclude` to omit matching subtrees. The default
   watches content, `class`, `style`, `hidden`, `data-size`,
   `data-scale`, `data-density`, `data-compact`, `data-variant`, `data-surface`,
-  `data-empty-state-variant` and `data-orientation`. `attributes` replaces the
-  attribute list. With `rootAttributesOnly: true`, only matching attribute
+  `data-empty-state-variant` and `data-orientation`. The default skips
+  paint-only inline updates, scrollbar movement and width changes already
+  animated by a Dock. `attributes` replaces the attribute list; include `style`
+  explicitly if attribute selectors turn paint changes into layout changes.
+  With `rootAttributesOnly: true`, only matching attribute
   changes on the root start motion. Newly inserted subtrees register their
   targets before the next root change; removed targets release their fills.
   Adding or removing content and streaming text do not restart other targets.

@@ -66,16 +66,18 @@ export function attachSegmentedControlSlider(
     setSlider(track.querySelector<HTMLElement>('.ui-segmented-control__slider'));
     if (!slider) return;
 
-    // Pointer release ends the preview before a controlled radio commits.
-    // Never paint the old checked value back into the outgoing snapshot.
     const control = track.parentElement;
+    const appearanceKind = root.getAttribute(appearanceMotionAttribute);
+    const language = control?.dataset.variant === 'language';
+    const liveLocale = language && appearanceKind === 'locale';
+    // The locale cutout shows the real radio, even before capture commits.
+    // Covered controls must keep their preview until the snapshot is taken.
     if (
       target &&
-      (root.hasAttribute(appearanceSnapshotAttribute) ||
+      ((!liveLocale && root.hasAttribute(appearanceSnapshotAttribute)) ||
         control?.hasAttribute(pendingThumbAttribute))
     )
       return;
-    const appearanceKind = root.getAttribute(appearanceMotionAttribute);
     const chrome = control?.hasAttribute('data-neoverse-appearance-chrome');
     const liveTheme =
       chrome && (appearanceKind === 'theme-reveal' || appearanceKind === 'theme-fade');
@@ -85,7 +87,7 @@ export function attachSegmentedControlSlider(
       !reducedMotion.matches &&
       pressed?.parentElement === track &&
       !pressed.disabled &&
-      (!chrome || liveTheme || pressed === target);
+      ((!chrome && !language) || liveTheme || pressed === target);
     const next = preview
       ? pressed
       : track.querySelector<HTMLButtonElement>('button[aria-checked="true"]');
@@ -115,8 +117,7 @@ export function attachSegmentedControlSlider(
     if (following || instant || reducedMotion.matches) {
       setSelectionRebound(slider);
     } else if (wasDragging || moved) {
-      const travel =
-        target && (appearanceKind === null || liveTheme) ? selectionTravel(slider, next) : 0;
+      const travel = target ? selectionTravel(slider, next) : 0;
       setSelectionRebound(slider, travel, {
         targetSize: width,
         clearance: 1,

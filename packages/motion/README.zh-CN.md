@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/motion/README.md -->
-<!-- Source-SHA256: c5f2eb9630f697038639055d9f9d77470d4138aaa81afa6391cef08b425836e8 -->
+<!-- Source-SHA256: 661000ab865be81bdc7c6beb7e401fce2ced360ead9d9dc55032bf5499035d14 -->
 
 Neoverse-UI 的单一动效规范：变量、Presence 引擎与页面切换动画。组件库中的一切动画都解析到这里发布的值——组件从不硬编码时长、缓动或关键帧。
 
@@ -207,14 +207,15 @@ const detach = attachLayoutSizeMotion(controlGroup);
 - `theme-reveal` 从 `origin` 开始羽化扩散。传入触发控件时以控件中心为起点，适用于键盘操作。如果菜单会在切换前关闭，打开菜单时保存 `origin: { x: event.clientX, y: event.clientY }`。坐标以视口中的 CSS 像素为单位，不要叠加滚动偏移，也不必挂载临时元素。坐标来自其他文档时传入对应的 `document`。`theme-fade` 保留原来的淡入淡出；缺少有效起点或无法播放遮罩动效时，也回退到淡入淡出。扩散时长与羽化宽度分别由 `--neoverse-motion-theme-reveal-duration`、`--neoverse-motion-theme-reveal-feather` 控制。
   在 `<html>` 上添加 `data-neoverse-system-theme-motion`，系统配色变化时，CSS 会在媒体查询通知 JavaScript 前开始过渡已注册的颜色。显式设置的 `data-theme` 或正在播放的外观快照优先。不支持 View Transition 时，两种主题预设也使用这些颜色过渡。
 - 外观动效只播放旧界面的快照，下方实时界面仍可点击。新的切换请求会打断当前动效，不排队，也不会丢失之前的 DOM 更新。
-  如果更新前后所有后代元素都没有设置 `view-transition-name`，可传入 `hasNamedElements: false`，避免在拍摄和清理快照时重新计算整页样式。否则保留默认设置，让命名区域随旧界面一起进入快照。
+  默认不传 `hasNamedElements`，让命名区域随旧界面一起进入快照。切换语言时，支持 `view-transition-scope` 的浏览器在根元素的直接子节点隔离快照名称，不必重算所有后代的样式。其他浏览器在抓帧期间禁用后代的快照名称。传入 `true` 可强制禁用名称；仅当更新前后均无命名后代时，才可传入 `false` 跳过隔离。
   每次切换传入 `theme.current` 和 `theme.next`，使用解析后的配色标识。切回被快照覆盖的配色时，动画从当前进度原地反向，不重拍快照。控件可立即显示最新选择；反向收尾时，等快照重新盖住实时页面，再由回调应用目标配色。回调只负责应用配色。
   主题配色由快照统一过渡。回调新触发的颜色和阴影过渡会在实时页面露出前到达终点；已在运行的效果和布局动效不受影响。
   在位置固定的分段式主题开关上标记 `data-neoverse-appearance-chrome`，将选中的按钮作为 `origin` 传入，即可立即开始切换主题。快照不会遮住开关，滑块与揭幕或淡入淡出动效同步播放。反向切换时，滑块立即移动，扩散边缘收回到开关附近时，开关渐变回原配色。不支持 View Transitions 时，该开关一次性应用配色，避免在滑动期间逐帧过渡整页继承色。
 - `locale` 按 `state` 角色让旧快照与新界面交叉淡化。在同一渲染批次更新文案和 `document.documentElement.lang`；Vue 回调返回 `nextTick()`，React 在回调内通过 `flushSync` 提交状态。
+  旧画面等待异步更新完成后再淡出，语言开关仍可实时操作。将控件选中值立即绑定到请求的语言，将 `UiDock` 的 `widthMotionKey` 绑定到当前已渲染文案的语言。
   在控件行上标记 `data-neoverse-locale-group`（`localeGroupAttribute`），直接子元素就会按 `spatial` 角色同步调整宽度与位置。保留原节点，用 `data-neoverse-layout-static` 排除单个子元素。宽度变化自然带动相邻元素，只有剩余位移才通过局部布局重排补齐，并沿用玻璃与浮层排除规则。不要标记需要换行的段落，也不要为同一行另设宽度监听。
   连续切换从当前显示的位置和宽度接续。返回的 Promise 会等待快照和组内布局动效结束。不支持 View Transition 时仍保留布局动效，启用减少动效时则全部立即完成。
-- `attachLayoutSizeMotion` 对同一个元素的实际宽度和高度做动画。默认只观察带 `data-neoverse-size-motion` 的后代，跳过由容器或文本决定尺寸的侧栏导航项和换行导航项。可用 `targets` 替换默认选择范围，用 `exclude` 排除匹配的子树。默认观察内容更新及 `class`、`style`、`hidden`、`data-size`、`data-scale`、`data-density`、`data-compact`、`data-variant`、`data-surface`、`data-empty-state-variant` 和 `data-orientation`。`attributes` 替换默认属性列表。卸载时解除观察；初次挂载、视口变化和原生拖拽缩放不播放动画。显式 `zoom` 档位可按 `spatial` 角色过渡。
+- `attachLayoutSizeMotion` 对同一个元素的实际宽度和高度做动画。默认只观察带 `data-neoverse-size-motion` 的后代，跳过由容器或文本决定尺寸的侧栏导航项和换行导航项。可用 `targets` 替换默认选择范围，用 `exclude` 排除匹配的子树。默认观察内容更新及 `class`、`style`、`hidden`、`data-size`、`data-scale`、`data-density`、`data-compact`、`data-variant`、`data-surface`、`data-empty-state-variant` 和 `data-orientation`，跳过仅影响绘制的内联样式变化、滚动条移动和 Dock 已接管的宽度动效。`attributes` 替换默认属性列表。如果属性选择器会将绘制变化转为布局变化，需显式包含 `style`。卸载时解除观察；初次挂载、视口变化和原生拖拽缩放不播放动画。显式 `zoom` 档位可按 `spatial` 角色过渡。
   设置 `rootAttributesOnly: true` 后，只有根元素的指定属性变化才触发动效。新插入的子树会在下次属性变化前登记尺寸目标，移除目标时会释放其动画。增删内容和流式文字更新不会打断其他目标。例如，异步加载卡片前用 `{ attributes: ['lang'], rootAttributesOnly: true }` 绑定一次，切换语言时一起更新根元素的 `lang` 和卡片文案。
   紧凑标签可标记 `data-neoverse-size-motion-label`，也可用 `singleLineLabels` 指定选择器。控件尺寸或语言变化时，标签保持单行，只暂时裁切尚未容纳的文字。每个标签只由最近的目标元素（`label.closest(targets) === element`）控制，外层卡片或表面高度变化不会锁定未改尺寸的子控件标签；动画结束后按正常字号完整显示，不为其他译文占位。
   描述等允许换行的内容，在可收缩的块级元素或弹性、网格布局项上标记 `data-neoverse-size-motion-label="flow"`。内部直接放一段文字，或用一个子元素包住富文本。文字按目标宽度排版，只裁切暂时放不下的部分。若外层滚动容器已经负责裁切，则在内部盒子（如表格）上标记 `data-neoverse-size-motion-label="content"`。`animateLayoutWidths` 与 `attachLayoutSizeMotion` 都支持这两种模式，仅在宽度变化时生效，结束或取消时释放。

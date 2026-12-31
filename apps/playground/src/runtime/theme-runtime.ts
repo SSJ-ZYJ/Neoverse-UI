@@ -130,7 +130,7 @@ function applyDocumentThemeMode(root: HTMLElement, value: ThemeMode): void {
 }
 
 /** The Lab only names page preset regions and inline transition targets. */
-export function hasNamedTransitionTargets(): boolean {
+function hasNamedTransitionTargets(): boolean {
   return (
     document.documentElement.hasAttribute(viewTransitionAttribute) ||
     document.querySelector('[style*="view-transition-name" i]') !== null

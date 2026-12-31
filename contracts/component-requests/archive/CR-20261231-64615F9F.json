@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261231-64615F9F",
+  "kind": "enhancement",
+  "target": "UiSegmentedControl",
+  "summary": "语言切换时滑块在 View Transition 抓帧阶段出现停顿",
+  "expected": "受控 language 分段控件与 animateAppearanceChange 的 locale 模式配合时，滑块及时响应并连续移动，同时保留页面淡入淡出和 Dock 宽度动画，不要求消费端手写滑块或操作内部样式。",
+  "acceptanceCriteria": [
+    "在支持 View Transition 的 Chromium 中使用受控语言控件和异步更新回调，分别单击 EN→中和中→EN；逐帧记录滑块相对轨道的位置，并与不启用快照的对照组比较，确认抓帧不会导致可见停顿、跳帧追赶或旧选中态闪回。",
+    "在 UiDock 尾部使用该控件并绑定 widthMotionKey，动画中快速反向选择时从当前可见位置接续，最终滑块与 aria-checked 选项对齐，无重影，导航选中底板不偏移。",
+    "键盘切换与指针操作结果一致；无 View Transition 时仍可平滑切换，减少动态效果时直接落位。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "app/components/navigation/BottomDock.vue",
+      "framework": "vue",
+      "scenario": "@neoverse-ui/vue 0.7.1、motion 0.5.1。进入 /projects，单次点击 Dock 的中英文选项，用户观察到滑块短暂停顿。requestedLocale 先更新，随后 animateAppearanceChange({kind: locale, hasNamedElements: false}) 的回调等待 setLocale 与 nextTick。排查线索：segmented-control-slider.ts 的 measure 在 appearanceSnapshotAttribute 存在时提前返回，appearance-transition.ts 在快照提交时才移除标记。请以单击隔离消费端连续切换排队的影响，核实抓帧与滑块更新时序。"
+    }
+  ],
+  "createdAt": "2026-12-31T05:39:01.064Z",
+  "updatedAt": "2026-12-31T06:09:32.591Z",
+  "resolution": "Motion 的 segmented-control-slider、appearance-transition、appearance-cutout 和 appearance.css 让语言滑块跟随受控选择，异步更新只暂停旧页面淡出。segmented-control-slider.test.ts、scoped-layout-reflow.test.ts 及 tests/e2e/motion/segmented-appearance.spec.ts 已验证。Chromium 1180×800 在 Neoverse /projects 的 BottomDock 加载本地构建，setLocale 前增加 135ms 延迟；逐帧记录相对轨道中心，等待期间 EN→中为 19.80→26.11→33.95→38.07→49.18px，中→EN 为 62.70→59.58→48.57→33.31px。启用或禁用快照均有中间帧，时长 462ms；保留页面淡出与 Dock 宽度动画。键盘正常；中途反向瞬移 0px，最终只有一个滑块，滑块及导航底板中心偏差分别小于 0.53 和 0.01px；减少动效时双向首帧落位。"
+}

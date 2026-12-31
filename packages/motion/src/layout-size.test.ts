@@ -1,5 +1,7 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { animateDisclosure, attachLayoutSizeMotion } from './index.js';
+import { dockWidthMotionAttribute } from './layout/dock-width-motion.js';
+import { selectionPaint } from './layout/selection-paint.js';
 import { closeMotionDom, motionBox, motionDom } from './motion.test-support.js';
 
 afterEach(closeMotionDom);
@@ -49,26 +51,58 @@ function setupTree(reduced = false) {
       })),
     );
 
-  type Change = { type: string; target: Element; addedNodes: Element[]; removedNodes: Element[] };
+  type Change = {
+    type: 'childList' | 'attributes' | 'characterData';
+    target: Node;
+    addedNodes: Node[];
+    removedNodes: Node[];
+    attributeName?: string;
+    oldValue?: string | null;
+  };
   const observers = new Set<MutationObserver>();
   class MutationObserver {
-    attributes = false;
+    options: MutationObserverInit = {};
     constructor(readonly callback: (records: Change[]) => void) {}
     observe(_element: Element, options: MutationObserverInit) {
-      this.attributes = !!options.attributes;
+      this.options = options;
       observers.add(this);
     }
     disconnect() {
       observers.delete(this);
     }
   }
-  function mutate(target: Element, addedNodes: Element[] = [], removedNodes: Element[] = []) {
-    const type = addedNodes.length || removedNodes.length ? 'childList' : 'attributes';
-    for (const observer of observers) {
-      if (observer.attributes === (type === 'attributes')) {
-        observer.callback([{ type, target, addedNodes, removedNodes }]);
-      }
+  function deliver(...changes: Change[]) {
+    for (const { options, callback } of observers) {
+      const records = changes.filter(
+        ({ target, type, attributeName }) =>
+          options[type] &&
+          (options.subtree || target === root) &&
+          (!attributeName || options.attributeFilter?.includes(attributeName)),
+      );
+      if (!records.length) continue;
+      callback(
+        options.attributeOldValue
+          ? records
+          : records.map((record) => ({ ...record, oldValue: null })),
+      );
     }
+  }
+  function mutate(target: Node, addedNodes: Node[] = [], removedNodes: Node[] = []) {
+    const type = addedNodes.length || removedNodes.length ? 'childList' : 'attributes';
+    deliver({ type, target, addedNodes, removedNodes });
+  }
+  function attribute(target: Element, attributeName: string, value: string | null): Change {
+    const oldValue = target.getAttribute(attributeName);
+    if (value === null) target.removeAttribute(attributeName);
+    else target.setAttribute(attributeName, value);
+    return {
+      type: 'attributes',
+      target,
+      attributeName,
+      oldValue,
+      addedNodes: [],
+      removedNodes: [],
+    };
   }
 
   replace(win, 'ResizeObserver', ResizeObserver);
@@ -88,10 +122,144 @@ function setupTree(reduced = false) {
       };
     },
   });
-  return { root, card, button, label, media, observed, events, measure, mutate };
+  return {
+    root,
+    card,
+    button,
+    label,
+    media,
+    observed,
+    events,
+    measure,
+    mutate,
+    deliver,
+    attribute,
+  };
 }
 
 describe('attachLayoutSizeMotion', () => {
+  test('scrolling and moving a group leave a running resize on its original timeline', () => {
+    const { root, card, button, measure, mutate, deliver, attribute } = setupTree();
+    const rail = motionBox(card);
+    rail.className = 'ui-scrollbar';
+    const thumb = motionBox(rail);
+    thumb.className = 'ui-scrollbar__thumb';
+    const indicator = motionBox(card);
+    selectionPaint.add(indicator);
+    root.style.cssText = 'width: 800px; --spacing: 8px';
+    const detach = attachLayoutSizeMotion(root);
+    measure(card, button);
+    card.rect.height = 260;
+    button.rect.width = 160;
+    mutate(button);
+    const queries = spyOn(window.Element.prototype, 'querySelectorAll');
+    try {
+      for (const distance of [1, 2, 3]) {
+        deliver(
+          attribute(
+            root,
+            'style',
+            `width: 800px; --spacing: 8px; transform: translateX(${distance}px)`,
+          ),
+          attribute(card, 'style', `--neoverse-overlay-scroll-offset: 0px ${distance}px`),
+          attribute(rail, 'style', 'opacity: 1; pointer-events: auto'),
+          attribute(thumb, 'style', `height: 20%; top: ${distance}%`),
+          attribute(indicator, 'style', `width: ${distance}px`),
+        );
+      }
+      expect(queries).not.toHaveBeenCalled();
+      expect(card.animations[0]?.canceled).toBe(0);
+      expect(button.animations[0]?.canceled).toBe(0);
+    } finally {
+      queries.mockRestore();
+      detach();
+    }
+  });
+
+  test('a Dock drives its own links while a sibling resizes and the links stay live afterward', () => {
+    const { root, card, button, label, measure, deliver, attribute } = setupTree();
+    card.className = 'ui-dock';
+    const primary = motionBox(card);
+    primary.append(button);
+    button.className = 'ui-navigation-item';
+    const sibling = target(root, 120, 32);
+    const detach = attachLayoutSizeMotion(root);
+    measure(card, button, sibling);
+    primary.setAttribute(dockWidthMotionAttribute, '');
+    button.rect.width = 120;
+    card.rect.width = 340;
+    sibling.rect.width = 180;
+    deliver(
+      attribute(label, 'class', 'sr-only'),
+      attribute(root, 'class', 'compact'),
+      attribute(sibling, 'data-size', 'lg'),
+    );
+    expect(card.animations).toEqual([]);
+    expect(button.animations).toEqual([]);
+    expect(sibling.animations).toHaveLength(1);
+
+    primary.removeAttribute(dockWidthMotionAttribute);
+    measure(button, card);
+    button.rect.width = 140;
+    deliver(attribute(button, 'class', 'ui-navigation-item expanded'));
+    expect(button.animations[0]?.keyframes.map(({ width }) => width)).toEqual(['120px', '140px']);
+    detach();
+  });
+
+  test('mixed styles, removal and hidden content reverse a resize from the displayed width', () => {
+    const { root, button, label, measure, deliver, attribute } = setupTree();
+    const detach = attachLayoutSizeMotion(root);
+    measure(button);
+    button.rect.width = 164;
+    deliver(
+      attribute(root, 'style', 'translate: 4px'),
+      attribute(root, 'style', 'translate: 4px; --option-size: 164px'),
+    );
+    const first = button.animations[0];
+    expect(first?.keyframes[1]?.width).toBe('164px');
+    // The fixture reads the interrupted frame before canceling the fill.
+    if (first?.keyframes[0]) first.keyframes[0].width = '132px';
+    button.rect.width = 100;
+    deliver(attribute(root, 'style', 'translate: 8px'));
+    expect(button.animations[1]?.keyframes.map(({ width }) => width)).toEqual(['132px', '100px']);
+    button.rect.width = 60;
+    deliver(attribute(label, 'hidden', ''));
+    expect(button.animations[2]?.keyframes[1]?.width).toBe('60px');
+    detach();
+  });
+
+  test('a custom style trigger can size a child through a selector without reacting to classes', () => {
+    const { root, button, measure, deliver, attribute } = setupTree();
+    const detach = attachLayoutSizeMotion(root, { attributes: ['style'] });
+    measure(button);
+    button.rect.width = 128;
+    deliver(attribute(root, 'class', 'wide'));
+    expect(button.animations).toEqual([]);
+    deliver(attribute(root, 'style', 'transform: translateX(2px)'));
+    expect(button.animations[0]?.keyframes.map(({ width }) => width)).toEqual(['100px', '128px']);
+    detach();
+  });
+
+  test('a newly mounted control follows asynchronous text and releases on removal', () => {
+    const { root, observed, measure, mutate, deliver } = setupTree();
+    const detach = attachLayoutSizeMotion(root);
+    const section = motionBox(root);
+    const late = target(section, 120, 32);
+    const text = late.appendChild(document.createTextNode('A'));
+    mutate(root, [section]);
+    expect(observed.has(late)).toBe(true);
+    measure(late);
+    late.rect.width = 180;
+    text.data = 'Another label';
+    deliver({ type: 'characterData', target: text, addedNodes: [], removedNodes: [] });
+    expect(late.animations[0]?.keyframes.map(({ width }) => width)).toEqual(['120px', '180px']);
+    section.remove();
+    mutate(root, [], [section]);
+    expect(late.animations[0]?.canceled).toBe(1);
+    expect(observed.has(late)).toBe(false);
+    detach();
+  });
+
   test('animates height only, without locking a nested button label, and releases on finish', async () => {
     const { root, card, button, label, events, observed, measure, mutate } = setupTree();
     const detach = attachLayoutSizeMotion(root);

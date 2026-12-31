@@ -120,6 +120,30 @@ describe('attachSegmentedControlSlider', () => {
     },
   );
 
+  test('a language thumb follows the committed radio through capture and reversal', async () => {
+    const { win, root, track, slider, first, second, pointer, selectSecond, offset } =
+      createTrack();
+    root.ownerDocument.body.dataset.variant = 'language';
+    const detach = attachSegmentedControlSlider(track);
+    pointer(second, 'pointerdown');
+    await nextFrame(win);
+    expect(offset()).toBe('0px');
+    pointer(win, 'pointerup');
+    root.setAttribute(appearance, 'locale');
+    root.setAttribute(snapshot, '');
+    selectSecond();
+    await nextFrame(win);
+    expect(offset()).toBe('35px');
+    expect(slider.hasAttribute('data-instant')).toBe(false);
+    first.setAttribute('aria-checked', 'true');
+    second.setAttribute('aria-checked', 'false');
+    await nextFrame(win);
+    await nextFrame(win);
+    expect(offset()).toBe('0px');
+    expect(slider.hasAttribute('data-instant')).toBe(false);
+    detach();
+  });
+
   test.each(['theme-reveal', 'locale'])(
     'respects %s snapshot timing for radio commits',
     async (kind) => {

@@ -172,7 +172,10 @@ function captureLocaleCutouts(document: Document, view: Window, root: HTMLElemen
   const layers: string[] = [];
   const selector =
     "[data-neoverse-appearance-chrome], .ui-segmented-control[data-variant='language']";
-  for (const element of document.querySelectorAll(selector)) {
+  for (const control of document.querySelectorAll(selector)) {
+    // The trailing track moves with the translated labels. A stationary hole
+    // over just the track would leave a second copy of the Dock behind it.
+    const element = control.closest('.ui-dock') ?? control;
     const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
     if (!width || !height || right <= 0 || bottom <= 0) continue;
     if (left >= view.innerWidth || top >= view.innerHeight) continue;
