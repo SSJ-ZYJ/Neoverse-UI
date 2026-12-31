@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261231-FA4B4FDE",
+  "kind": "enhancement",
+  "target": "UiAvatar",
+  "summary": "玻璃模式下头像首字母占位越过圆形边界",
+  "expected": "图片尚未加载、加载失败或禁用脚本时，占位内容保持在头像中央。",
+  "acceptanceCriteria": [
+    "玻璃、磨砂下延迟或阻断图片请求，首字母边界均在头像内并垂直居中。",
+    "禁用脚本时占位不越界；启用脚本且图片加载成功后正常显示照片并隐藏占位。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse-Blog",
+      "location": "src/components/Navigation.tsx",
+      "framework": "react",
+      "scenario": "@neoverse-ui/react 0.7.1、@neoverse-ui/tailwind 0.7.0 发布包。博客侧栏头像。Chromium 无脚本静态渲染 name=Shenshijun、shape=circle、带 src 的 40px 头像，玻璃下 SH 的纵坐标为 39.56–52.44px，磨砂下为 13.56–26.44px，头像范围为 0–40px。"
+    }
+  ],
+  "createdAt": "2026-12-31T05:32:11.040Z",
+  "updatedAt": "2026-12-31T06:09:14.572Z",
+  "resolution": "packages/tailwind/src/components/display/avatar.css 将照片与占位放入同一网格单元，避免玻璃子层另占一行。tests/e2e/components/avatar.spec.ts 覆盖 Vue/React 的头像、图标、延迟、失败与成功。Chromium 在 Neoverse-Blog 的 /posts 静态产物上加载本地构建的样式：玻璃与磨砂下，禁用 JS、请求延迟或失败时，40px 头像内 SH 均位于 y=10–29px，中心偏差为 0；图片加载成功后照片可见、占位隐藏。"
+}

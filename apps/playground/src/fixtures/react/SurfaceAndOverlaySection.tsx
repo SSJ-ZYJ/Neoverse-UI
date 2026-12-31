@@ -22,9 +22,14 @@ import {
   type UiToastProps,
 } from '@neoverse-ui/react';
 import { useState } from 'react';
+import avatarImage from '../../assets/image-preview-sample.svg?no-inline';
 import { tabsVariantOptions } from '../../content/playground-content';
 import { ContextMenuFixture } from './ContextMenuFixture';
 import type { FixtureCopy } from './fixture-copy';
+
+const avatarPhotos = new URLSearchParams(location.search).has('avatar-fixture')
+  ? ['load', 'fail'].map((outcome) => ({ outcome, src: `${avatarImage}?avatar-${outcome}` }))
+  : [];
 
 const tabOptions = [
   { value: 'overview', label: 'Overview' },
@@ -425,16 +430,16 @@ export default function SurfaceAndOverlaySection({
         />
         <UiAvatar name={avatarName} fallback={avatarFallback} size="lg" />
         <UiAvatar name="林晓月" size="sm" shape="circle" data-avatar-cjk />
-        <UiAvatar
-          name={avatarName}
-          fallback={avatarFallback}
-          size="md"
-          shape="circle"
-          data-avatar-sample
-        />
+        <UiAvatar name={avatarName} fallback={avatarFallback} shape="circle" data-avatar-sample />
         <UiAvatar name={avatarName} fallback={avatarFallback} size="lg" shape="circle" />
         <UiAvatar name="Anonymous" placeholder="icon" size="md" shape="circle" data-avatar-icon />
         <UiAvatar name="Anonymous" placeholder="icon" size="lg" data-avatar-icon />
+        {avatarPhotos.map(({ outcome, src }) => (
+          <div key={outcome} data-avatar-photo={outcome} className="flex gap-3">
+            <UiAvatar name={avatarName} shape="circle" src={src} />
+            <UiAvatar name="Anonymous" shape="circle" src={src} placeholder="icon" />
+          </div>
+        ))}
       </div>
       <UiPagination
         data-react-adapter="UiPagination"

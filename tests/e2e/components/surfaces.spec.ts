@@ -1,5 +1,5 @@
 import { canHover, colorPixels, expect, test, themes } from '../../support/e2e';
-import { cornerSupport, expectGlassRim } from '../../support/material';
+import { expectGlassRim } from '../../support/material';
 
 test.describe('surfaces', () => {
   for (const adapter of ['Vue', 'React'] as const) {
@@ -275,56 +275,6 @@ test.describe('surfaces', () => {
           .toBeGreaterThan(initialOffset);
       });
     }
-    test(`${adapter}: avatar announces identity and displays initial fallback`, async ({
-      page,
-    }) => {
-      await page.goto(
-        adapter === 'Vue'
-          ? '/frame?theme=light&lang=en#data-display'
-          : '/react-fixture?theme=light&lang=en',
-      );
-      const gallery = adapter === 'Vue' ? page.locator('#data-display') : page;
-      const rounded = gallery.locator('[data-avatar-rounded]');
-      const circle = gallery.locator('[data-avatar-sample]');
-      await expect(rounded).toHaveRole('img');
-      await expect(rounded).toHaveAttribute('aria-label', 'Shenshijun');
-      await expect(rounded.locator('.ui-avatar__fallback')).toHaveText('SSJ');
-      await expect(circle).toHaveClass(/ui-avatar--circle/);
-      await expect(circle).toHaveCSS('border-radius', '9999px');
-      await expect(rounded).toHaveClass(/ui-avatar--rounded/);
-      const { continuous } = await cornerSupport(page);
-      await expect(rounded).toHaveCSS('border-radius', continuous ? '12px' : '8px');
-      const small = gallery.locator('[data-avatar-cjk]');
-      await expect(small).toHaveAccessibleName('林晓月');
-      await expect(small.locator('.ui-avatar__fallback')).toHaveText('林晓');
-      const clearance = await small.evaluate((element) => {
-        const text = element.querySelector('.ui-avatar__fallback');
-        if (!text) throw new Error('Missing initials');
-        const circle = element.getBoundingClientRect();
-        const line = text.getBoundingClientRect();
-        // Reserve two full em squares even on runners without a CJK font.
-        const width = Math.max(line.width, 2 * Number.parseFloat(getComputedStyle(text).fontSize));
-        return (circle.width - Math.hypot(width, line.height)) / 2;
-      });
-      expect(clearance).toBeGreaterThanOrEqual(2);
-      // The placeholder icon is a centered neutral glyph, not initials.
-      const iconAvatar = gallery.locator('[data-avatar-icon]').first();
-      await expect(iconAvatar.locator('.ui-avatar__icon svg')).toBeVisible();
-      await expect(iconAvatar.locator('.ui-avatar__fallback')).toHaveCount(0);
-      await expect(iconAvatar).toHaveAttribute('aria-label', 'Anonymous');
-      const centering = await iconAvatar.evaluate((element) => {
-        const glyph = element.querySelector('.ui-avatar__icon svg');
-        if (!glyph) throw new Error('Missing placeholder glyph');
-        const box = element.getBoundingClientRect();
-        const rect = glyph.getBoundingClientRect();
-        return {
-          x: rect.left + rect.width / 2 - (box.left + box.width / 2),
-          y: rect.top + rect.height / 2 - (box.top + box.height / 2),
-        };
-      });
-      expect(Math.abs(centering.x)).toBeLessThan(1);
-      expect(Math.abs(centering.y)).toBeLessThan(1);
-    });
   }
   test('Vue: empty state exposes its title and creation action', {
     tag: '@desktop-baseline',

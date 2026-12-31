@@ -13,6 +13,7 @@ import {
 } from '@neoverse-ui/vue';
 import { computed, ref, useId as vueId } from 'vue';
 import { lazyComponent } from '../../app/lazy-component';
+import avatarImage from '../../assets/image-preview-sample.svg?no-inline';
 import {
   activityTabOptions,
   localize,
@@ -38,8 +39,11 @@ const activityScope = ref('all');
 const activityOptions = computed(() => activityTabOptions(props.locale, activityPanel));
 const avatarName = 'Shenshijun';
 const avatarFallback = 'SSJ';
-const visualFixtureEnabled =
-  new URLSearchParams(window.location.search).get('visual-fixture') === '1';
+const search = new URLSearchParams(window.location.search);
+const avatarPhotos = search.has('avatar-fixture')
+  ? ['load', 'fail'].map((outcome) => ({ outcome, src: `${avatarImage}?avatar-${outcome}` }))
+  : [];
+const visualFixtureEnabled = search.get('visual-fixture') === '1';
 const milestones = [
   {
     id: 'design',
@@ -190,6 +194,15 @@ const copy = {
         <UiAvatar :name="avatarName" :fallback="avatarFallback" size="lg" shape="circle" />
         <UiAvatar name="Anonymous" placeholder="icon" size="md" shape="circle" data-avatar-icon />
         <UiAvatar name="Anonymous" placeholder="icon" size="lg" data-avatar-icon />
+        <div
+          v-for="{ outcome, src } in avatarPhotos"
+          :key="outcome"
+          :data-avatar-photo="outcome"
+          class="flex gap-3"
+        >
+          <UiAvatar :name="avatarName" shape="circle" :src="src" />
+          <UiAvatar name="Anonymous" shape="circle" :src="src" placeholder="icon" />
+        </div>
       </div>
     </LabSpecimenSection>
     <LabSpecimenSection

@@ -2,6 +2,7 @@
   .ui-avatar {
     position: relative;
     display: inline-grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     flex: none;
     width: var(--neoverse-avatar-size-md);
     height: var(--neoverse-avatar-size-md);
@@ -31,9 +32,14 @@
     height: var(--neoverse-avatar-size-lg);
     --neoverse-avatar-icon-size: var(--neoverse-avatar-icon-size-lg);
   }
+  /* Glass positions its children relatively. Keep both layers in one cell
+     so neither a pending nor a decoded image can displace the placeholder. */
+  .ui-avatar__image,
+  .ui-avatar__fallback,
+  .ui-avatar__icon {
+    grid-area: 1 / 1;
+  }
   .ui-avatar__image {
-    position: absolute;
-    inset: 0;
     z-index: 2;
     display: block;
     width: 100%;

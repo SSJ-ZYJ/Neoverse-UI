@@ -63,7 +63,8 @@ Keep distinct engine, input, or rendering paths explicit.
 | `components/navigation-drag.spec.ts` | Press feedback with and without bottom or leading markers, mouse and touch dragging in Dock and grouped Sidebar, compact Dock edge pulls and rapid reversals under zoom, distance-dependent Dock stretch, bounded selection rebound, interrupted thumb travel, native destination activation, off-axis cancellation, local reveal of the active item and normal scrolling from inactive Sidebar rows |
 | `components/zoom-geometry.spec.ts` | Native and legacy Chromium navigation alignment, nested CSS zoom, transforms and viewport hit testing |
 | `components/segmented-control.spec.ts` | Direction keys and roving tab stop, rejected and disabled choices, uniform stationary press, moving thumb stretch, held-drag preview, selected button, responsive icons and labels, Aurora Glass well, pill and rounded shapes |
-| `components/surfaces.spec.ts` | Grouped-control scale motion, tabs, pagination, disclosure, table, skeleton, timeline, stat card, scrollbar, avatar initials and placeholder icon |
+| `components/surfaces.spec.ts` | Grouped-control scale motion, tabs, pagination, disclosure, table, skeleton, timeline, stat card and scrollbar |
+| `components/avatar.spec.ts` | Avatar initials and placeholder icon, fallback alignment and image loading, success and failure in both adapters |
 | `components/table-navigation.spec.ts` | Stacked table rows, localized column labels, optional actions, cursor paging and known totals |
 | `components/time-picker.spec.ts` | Time entry, invalid values, wheel alignment, bidirectional wrapping, rapid scrolling, smooth and reduced motion, pointer-based column selection, keyboard navigation, cancellation, confirmation and focus return in both adapters |
 | `components/tabs.spec.ts` | Tabs horizontal drag and cancellation, external panel naming, narrow layouts, touch targets and keyboard access to overflow |
