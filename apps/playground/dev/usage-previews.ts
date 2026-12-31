@@ -6,7 +6,7 @@ import { standardUsage } from '../src/features/usage/standards.ts';
 import { usageSource } from '../src/features/usage/usage.ts';
 import { languageCodes } from '../src/runtime/preference-segments.ts';
 
-/** Compile both displayed files, using the site's already loaded stylesheet. */
+/** Compile one shared preview. The editor runs either source file in its own sandbox. */
 export function usagePreviews(): Plugin {
   const entry = 'virtual:usage-previews';
   const directory = normalizePath(
@@ -19,14 +19,10 @@ export function usagePreviews(): Plugin {
     for (const [id, example] of Object.entries(recipes)) {
       if (!example) continue;
       const key = `${id}.${locale}`;
-      const pair = (['vue', 'react'] as const).map((adapter) => {
-        const extension = adapter === 'vue' ? 'vue' : 'tsx';
-        const path = `${directory}${key}.recipe.${extension}`;
-        const stylesheet = `import '${adapterPackageNames[adapter]}/index.css';\n`;
-        files.set(path, usageSource(example, adapter).replace(stylesheet, ''));
-        return `${adapter}: () => import(${JSON.stringify(path)})`;
-      });
-      loaders.push(`'${key}': {${pair.join(', ')}}`);
+      const path = `${directory}${key}.recipe.vue`;
+      const stylesheet = `import '${adapterPackageNames.vue}/index.css';\n`;
+      files.set(path, usageSource(example, 'vue').replace(stylesheet, ''));
+      loaders.push(`'${key}': () => import(${JSON.stringify(path)})`);
     }
   }
   return {

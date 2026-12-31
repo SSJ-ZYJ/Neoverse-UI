@@ -268,23 +268,21 @@ test('component previews keep state across code tabs and reset on navigation', a
   await expect(output).toHaveText('Activations: 0');
   await run.click();
   const tabs = main.getByRole('tablist').first().getByRole('tab');
-  const frameworks = main.getByRole('radiogroup', { name: 'Framework' });
-  const vuePreview = frameworks.getByRole('radio', { name: 'Vue' });
-  const reactPreview = frameworks.getByRole('radio', { name: 'React' });
-  await expect(vuePreview).toBeChecked();
-  await vuePreview.press('ArrowRight');
-  await expect(reactPreview).toBeChecked();
-  await expect(main.locator('.react-preview output')).toHaveText('Activations: 0');
+  await expect(main.getByRole('radio', { name: /^(Vue|React)$/ })).toHaveCount(0);
+  const api = main.locator('[data-specimen-api="UiButton"]');
+  const variant = api.getByRole('row').filter({ hasText: 'variant' });
+  await expect(variant).toContainText('destructive');
+  await expect(variant).toContainText("'danger'");
+  await expect(variant.getByRole('cell').last()).toHaveText("'primary'");
+  await expect(api).toContainText('#leading → leading');
+  await expect(api.locator('dd')).toContainText(['before the label']);
   await tabs.first().press('ArrowRight');
   await expect(tabs.last()).toBeFocused();
   await expect(run).toBeHidden();
   const source = main.locator('figure');
   const vue = source.getByRole('tab', { name: 'App.vue' });
   const react = source.getByRole('tab', { name: 'App.tsx' });
-  await expect(frameworks).toHaveCount(0);
-  await expect(react).toHaveAttribute('aria-selected', 'true');
-  await react.press('ArrowRight');
-  await expect(vue).toBeFocused();
+  await expect(vue).toHaveAttribute('aria-selected', 'true');
   await vue.press('ArrowRight');
   await expect(react).toBeFocused();
   await expect(source.locator('pre')).toContainText('Run example');
@@ -292,26 +290,17 @@ test('component previews keep state across code tabs and reset on navigation', a
   await expect(main.locator('pre').last()).toContainText('import { UiButton }');
   await expect(main.locator('pre').last()).toContainText('@neoverse-ui/react/index.css');
   await tabs.last().press('ArrowLeft');
-  const reactExample = main.locator('.react-preview');
-  await expect(reactExample.locator('output')).toHaveText('Activations: 0');
+  await expect(output).toHaveText('Activations: 1');
   await expect(main.locator('pre').last()).toBeHidden();
-  await run.click();
   await run.click();
   await expect(output).toHaveText('Activations: 2');
   await tabs.last().click();
   await expect(react).toHaveAttribute('aria-selected', 'true');
   await vue.click();
   await tabs.first().click();
-  await expect(reactExample).toHaveCount(0);
-  await expect(vuePreview).toBeChecked();
-  await expect(output).toHaveText('Activations: 1');
-  await reactPreview.click();
-  await tabs.last().click();
-  await expect(react).toHaveAttribute('aria-selected', 'true');
-  await tabs.first().click();
-  await expect(reactExample.locator('output')).toHaveText('Activations: 2');
+  await expect(output).toHaveText('Activations: 2');
   await main.getByRole('button', { name: 'Reset preview' }).click();
-  await expect(reactExample.locator('output')).toHaveText('Activations: 0');
+  await expect(output).toHaveText('Activations: 0');
   await page.goBack();
   await expect(main.getByPlaceholder('Search by name or API')).toHaveValue('');
   await page.goForward();
@@ -329,17 +318,69 @@ test('component previews keep state across code tabs and reset on navigation', a
   await expect(page).toHaveURL(/\/playground\?.*#controls-button$/);
   const live = main.frameLocator('iframe:visible');
   await expect(live.locator('output')).toHaveText('Activations: 0');
-  await expect(reactPreview).toBeChecked();
-  await live.getByRole('button', { name: 'Run example' }).click();
-  await vuePreview.click();
+  const files = main.getByRole('tablist', { name: 'Source file' });
+  const reactFile = files.getByRole('tab', { name: 'App.tsx' });
+  await expect(reactFile).toHaveAttribute('aria-selected', 'true');
+  const liveButton = live.getByRole('button', { name: 'Run example' });
+  const appearance = () =>
+    liveButton.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return [
+        style.width,
+        style.height,
+        style.borderRadius,
+        style.padding,
+        style.font,
+        style.backgroundColor,
+        style.color,
+        style.boxShadow,
+      ];
+    });
+  const reactStyle = await appearance();
+  await liveButton.click();
+  await files.getByRole('tab', { name: 'App.vue' }).click();
   await expect(live.locator('output')).toHaveText('Activations: 0');
-  await reactPreview.click();
+  expect(await appearance()).toEqual(reactStyle);
+  await reactFile.click();
   await expect(live.locator('output')).toHaveText('Activations: 1');
   await page.getByRole('link', { name: 'Docs', exact: true }).click();
   await expect(react).toHaveAttribute('aria-selected', 'true');
   await tabs.first().click();
-  await expect(reactPreview).toBeChecked();
   await expect(run).toBeVisible();
+  await expect(output).toHaveText('Activations: 0');
+});
+
+test('readers find model bindings, events and required props without switching previews', async ({
+  page,
+}) => {
+  await page.goto('/?lang=zh&theme=dark#/view/forms-checkbox');
+  const checkbox = page.locator('[data-specimen-api="UiCheckbox"]');
+  const binding = checkbox.getByRole('row').filter({ hasText: 'modelValue' });
+  await expect(binding).toContainText('checked');
+  await expect(binding).toContainText('控制复选框是否选中');
+  await expect(binding).toContainText('boolean');
+  await expect(checkbox).toContainText('update:modelValue');
+  await expect(checkbox).toContainText('onCheckedChange');
+  await expect(checkbox.locator('dd')).toContainText([
+    'true 表示选中或开启',
+    'true 表示选中或开启',
+  ]);
+  await expectNoPageOverflow(page);
+  await page.goto('/?lang=en#/view/forms-input');
+  await expect(page.locator('[data-specimen-api="UiInput"]')).toContainText('onChange');
+  await page.goto('/?lang=en#/view/controls-breadcrumb');
+  await expect(page.locator('[data-specimen-api="UiBreadcrumb"]')).toContainText(
+    '#item → renderItem',
+  );
+  await page.goto('/?lang=zh#/view/controls-icon-button');
+  const icon = page.locator('[data-specimen-api="UiIconButton"]');
+  await expect(icon.getByRole('row').filter({ hasText: 'label' })).toContainText('必填');
+  await expectNoPageOverflow(page);
+  await page.goto('/?lang=en#/view/layout-container-query');
+  for (const name of ['UiContainer', 'UiGrid', 'UiStack']) {
+    await expect(page.getByRole('table', { name: `${name} API` })).toBeVisible();
+  }
+  await expectNoPageOverflow(page);
 });
 
 for (const framework of ['vue', 'react']) {
@@ -389,9 +430,10 @@ for (const framework of ['vue', 'react']) {
     await source.fill(edited);
     await expect(main.getByRole('alert')).toHaveCount(0);
     await expect(button).toBeDisabled();
-    await main.getByRole('radio', { name: framework === 'vue' ? 'React' : 'Vue' }).click();
+    const files = main.getByRole('tablist', { name: 'Source file' });
+    await files.getByRole('tab', { name: framework === 'vue' ? 'App.tsx' : 'App.vue' }).click();
     await expect(button).toBeEnabled();
-    await main.getByRole('radio', { name: framework === 'vue' ? 'Vue' : 'React' }).click();
+    await files.getByRole('tab', { name: framework === 'vue' ? 'App.vue' : 'App.tsx' }).click();
     await expect(source).toHaveValue(edited);
     await main.getByRole('button', { name: 'Reset example' }).click();
     await expect(source).toHaveValue(original);
@@ -426,10 +468,8 @@ test('readers find a rule in either language and open its live reference', async
     await expect(code).toContainText('href="#/view/forms-switch"');
   }
   await tabs.first().click();
-  await expect(example.locator('.react-preview').getByRole('switch')).toBeChecked();
-  await expect(main.getByRole('radio', { name: 'React' })).toBeChecked();
-  await toggle.click();
   await expect(toggle).not.toBeChecked();
+  await expect(main.getByRole('radio', { name: /^(Vue|React)$/ })).toHaveCount(0);
   await main.getByRole('button', { name: '重置预览' }).click();
   await expect(toggle).toBeChecked();
   await toggle.press('Tab');
@@ -454,8 +494,14 @@ test('Playground distinguishes the design exercise from its component reference'
   const main = page.getByRole('main');
   const open = main.getByRole('link', { name: '在 Playground 中打开' });
   const back = page.getByRole('link', { name: '查看文档' });
-  const react = main.getByRole('radio', { name: 'React', exact: true });
+  const react = main.getByRole('tab', { name: 'App.tsx' });
+  const code = main
+    .locator('[data-specimen-example] [role="tablist"]')
+    .first()
+    .getByRole('tab')
+    .last();
   await page.goto('/?lang=zh&theme=dark&material=solid#/foundations/layout');
+  await code.click();
   await react.click();
   await open.click();
   const frame = main.frameLocator('iframe:visible');
@@ -464,19 +510,20 @@ test('Playground distinguishes the design exercise from its component reference'
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expectNoPageOverflow(page);
   await page.reload();
-  await expect(react).toBeChecked();
-  await main.getByRole('radio', { name: 'Vue', exact: true }).click();
+  await expect(react).toHaveAttribute('aria-selected', 'true');
+  await main.getByRole('tab', { name: 'App.vue' }).click();
   await back.click();
-  await expect(page).toHaveURL(/framework=vue#\/foundations\/layout$/);
-  await expect(main.getByRole('radio', { name: 'Vue', exact: true })).toBeChecked();
+  await expect(page).toHaveURL(/framework=vue&view=code#\/foundations\/layout$/);
+  await expect(main.getByRole('tab', { name: 'App.vue' })).toHaveAttribute('aria-selected', 'true');
   await main.locator('a[href="#/foundations/view/layout-container-query"]').click();
+  await code.click();
   await react.click();
   await open.click();
   await expect(frame.getByText('出发时间')).toBeVisible();
   await expect(frame.getByRole('textbox')).toHaveCount(0);
   await back.click();
   await expect(page).toHaveURL(/#\/foundations\/view\/layout-container-query$/);
-  await expect(react).toBeChecked();
+  await expect(react).toHaveAttribute('aria-selected', 'true');
   await expectNoPageOverflow(page);
 });
 

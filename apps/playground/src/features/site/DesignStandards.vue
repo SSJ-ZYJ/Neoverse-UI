@@ -3,7 +3,6 @@ import { UiAction } from '@neoverse-ui/vue';
 import { computed } from 'vue';
 import type { Locale } from '../../content/playground-content';
 import { specimenById } from '../catalogue/lab-modules';
-import type { Adapter } from '../usage/example-route';
 import { standardUsage } from '../usage/standards';
 import LabIcon from '../workspace/LabIcon.vue';
 import { type StandardId, standards, standardsTitle } from './design-standards';
@@ -15,7 +14,6 @@ const props = defineProps<{ locale: Locale; topic: StandardId; playground: strin
 const guide = computed(() => standards[props.topic]);
 const example = computed(() => standardUsage(props.locale)[props.topic]);
 const reference = computed(() => specimenById(guide.value.specimen));
-const adapter = defineModel<Adapter>('adapter', { required: true });
 </script>
 
 <template>
@@ -42,12 +40,11 @@ const adapter = defineModel<Adapter>('adapter', { required: true });
         </div>
       </div>
       <ExampleTabs
-        v-model:adapter="adapter"
         :locale="locale"
         :example="example"
         :playground="playground"
       >
-        <StandardExample :topic="topic" :locale="locale" :adapter="adapter" />
+        <StandardExample :topic="topic" :locale="locale" />
       </ExampleTabs>
     </div>
   </article>

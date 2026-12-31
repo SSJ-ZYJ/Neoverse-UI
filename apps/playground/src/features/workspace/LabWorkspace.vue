@@ -32,7 +32,6 @@ import {
   type StageBackground,
 } from '../stage/stage-background';
 import { clearExample, createWorkspaceExample, workspaceExample } from '../usage/example-route';
-import FrameworkSwitch from '../usage/FrameworkSwitch.vue';
 import LabIcon from './LabIcon.vue';
 import LabToolbar from './LabToolbar.vue';
 import {
@@ -418,11 +417,6 @@ onBeforeUnmount(() => {
       >
         <template v-if="draft" #tools>
           <div class="playground-example-tools">
-            <FrameworkSwitch
-              :locale="locale"
-              :model-value="adapter"
-              @update:model-value="switchAdapter"
-            />
             <UiButton size="sm" variant="ghost" surface="none" @click="revision++">
               <template #leading><LabIcon name="replay" /></template>
               {{ reset[locale] }}
@@ -454,7 +448,7 @@ onBeforeUnmount(() => {
           </div>
         </template>
       </LabStage>
-      <SourceDock v-if="draft" :draft="draft" :locale="locale" />
+      <SourceDock v-if="draft" :draft="draft" :locale="locale" @file="switchAdapter" />
     </main>
     <UiDrawer
       v-if="inspectable"

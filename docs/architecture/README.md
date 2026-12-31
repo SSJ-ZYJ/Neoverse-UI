@@ -897,12 +897,14 @@ unselected. Opening a detail keeps its section selected; activating that tab
 again returns to the section index. The URL and browser history track the
 current page. Each component and design exercise pairs Preview and Code tabs
 in one panel.
-Choose Vue or React in Preview to run the matching `App.vue` or `App.tsx`.
-In Code, choosing a file also selects the framework for Preview. Each
-framework keeps its own interaction state across file and tab switches.
-Reset clears both examples without changing the selected framework.
+Vue and React share one preview. Reading or copying `App.vue` or `App.tsx`
+does not change the running example. Reset restores the preview without
+changing the selected file. Below the example, the API lists props, types,
+declared defaults, required inputs, events and content slots. Types and defaults
+follow the Vue declarations. Different React prop names appear alongside the
+Vue names, and component callbacks are listed separately.
 Installation commands stay on the home page.
-Changing pages resets the preview, tab, framework, search and scroll position.
+Changing pages resets the preview, tab, source file, search and scroll position.
 Theme, language and material remain shared.
 
 Components and Design standards use the same left navigation layout.
@@ -922,17 +924,17 @@ HTML, Nuxt, React and CSS examples. The Playground overview links back to
 the standards; each topic opens its detailed preview or Playground editor.
 
 The main navigation opens the standalone `/playground` workspace. The link
-below an example instead opens that example on the canvas with the selected
-framework, language, theme and material. Input values and other local state
+in an example opens that example on the canvas with the selected source
+file, language, theme and material. Input values and other local state
 do not cross pages. The Inspector edits literal properties in the current
 file. Edit expressions, event handlers and state directly in `App.vue` or
 `App.tsx` below the canvas. The preview runs locally in a sandbox with the
 bundled framework and UI library, without access to `fetch` or site storage.
 A syntax error leaves the last compiled preview in place.
-Each framework keeps a separate draft. Copy takes the current file, and
+Select a file above the editor to run its draft. Copy takes the current file, and
 Reset example restores both files and their initial state. Drafts are local
 to this page and language. Docs returns to the original directory and tab
-with the last selected framework, not the edited source. Choosing another
+with the last selected file, not the edited source. Choosing another
 Explorer entry opens that entry's regular workspace.
 Existing root links such as `/#controls-button` open the corresponding
 Playground page.

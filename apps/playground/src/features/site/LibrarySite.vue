@@ -10,12 +10,13 @@ import {
   useId as vueId,
   watchEffect,
 } from 'vue';
+import { lazyComponent } from '../../app/lazy-component';
 import { changePage, vPageEntry } from '../../app/page-change';
 import { appCopy, localized } from '../../content/playground-content';
 import { createAppearance } from '../../runtime/createAppearance';
 import { defaultThemeMode, themeModes } from '../../runtime/theme-runtime';
 import LabPreviewError from '../stage/LabPreviewError.vue';
-import { clearExample, exampleRoute, readFramework } from '../usage/example-route';
+import { clearExample, exampleRoute } from '../usage/example-route';
 import { componentExamples } from '../usage/examples';
 import LabIcon from '../workspace/LabIcon.vue';
 import LabOverviewGuide from '../workspace/LabOverviewGuide.vue';
@@ -54,7 +55,7 @@ const guidance = computed(() => {
 const example = computed(
   () => route.value.specimen && componentExamples(locale.value)[route.value.specimen.id],
 );
-const adapter = ref(readFramework());
+const LibraryApi = lazyComponent(() => import('./LibraryApi.vue'));
 const playgroundHome = computed(
   () => `/playground?lang=${locale.value}&theme=${theme.value}&material=${material.value}`,
 );
@@ -69,7 +70,6 @@ const playground = computed(() => {
     const link = exampleRoute(recipe, design);
     target = link.specimen;
     query.set('example', link.id);
-    query.set('framework', adapter.value);
     if (design && !link.topic) query.set('directory', 'foundations');
   }
   url.hash = target ?? '';
@@ -99,9 +99,8 @@ function navigate() {
   const url = new URL(location.href);
   clearExample(url);
   if (location.href !== url.href) history.replaceState(history.state, '', url);
-  void changePage(preparePage(url.hash, locale.value, 'vue'), (failed) => {
+  void changePage(preparePage(url.hash, locale.value), (failed) => {
     if (url.hash !== location.hash || location.pathname !== '/') return;
-    adapter.value = 'vue';
     previewFailed.value = failed;
     hash.value = url.hash;
     void nextTick().then(() => {
@@ -203,14 +202,15 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', navigate));
             <a class="playground-guide__link" :href="`#/${route.section.id}`"
               >{{ route.section.label[locale] }} / {{ route.family.label[locale] }}</a
             >
-            <h1>{{ route.specimen.label[locale] }}</h1>
-            <p v-if="example" class="library-api">{{ route.specimen.apiNames.join(' · ') }}</p>
+            <div class="library-detail__title">
+              <h1>{{ route.specimen.label[locale] }}</h1>
+              <code v-if="example" class="library-api">{{ route.specimen.apiNames.join(' · ') }}</code>
+            </div>
             <p v-if="route.specimen.description" class="text-secondary">
               {{ route.specimen.description[locale] }}
             </p>
           </header>
           <LibraryExample
-            v-model:adapter="adapter"
             :locale="locale"
             :specimen="route.specimen"
             :family="route.family"
@@ -218,6 +218,11 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', navigate));
             :material="material"
             :playground="playground"
             @material="setMaterial"
+          />
+          <LibraryApi
+            v-if="example && route.specimen.apiNames.length"
+            :locale="locale"
+            :names="route.specimen.apiNames"
           />
           <aside v-if="guidance" class="library-guidance">
             <a :href="`#/foundations/${guidance}`"
@@ -229,7 +234,6 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', navigate));
         </article>
         <DesignStandards
           v-else-if="directory === 'foundations'"
-          v-model:adapter="adapter"
           :locale="locale"
           :topic="topic"
           :playground="playground"

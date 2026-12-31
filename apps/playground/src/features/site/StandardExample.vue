@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { adapterPackageNames, Locale } from '../../content/playground-content';
+import type { Locale } from '../../content/playground-content';
 import RecipePreview from '../usage/RecipePreview.vue';
 import { type StandardId, standards } from './design-standards';
 
-defineProps<{ locale: Locale; topic: StandardId; adapter: keyof typeof adapterPackageNames }>();
+defineProps<{ locale: Locale; topic: StandardId }>();
 const surface = ref<string>();
 </script>
 
@@ -19,9 +19,8 @@ const surface = ref<string>();
         :id="topic"
         v-model="surface"
         :locale="locale"
-        :adapter="adapter"
       />
-      <RecipePreview v-else :id="topic" :locale="locale" :adapter="adapter" />
+      <RecipePreview v-else :id="topic" :locale="locale" />
     </div>
     <figcaption>{{ standards[topic].exercise[locale] }}</figcaption>
   </figure>

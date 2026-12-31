@@ -4,7 +4,6 @@ import { UiSegmentedControl } from '@neoverse-ui/vue';
 import { appCopy, type Locale } from '../../content/playground-content';
 import { materialSegments } from '../../runtime/preference-segments';
 import type { LabFamilyEntry, LabSpecimen } from '../catalogue/lab-modules';
-import type { Adapter } from '../usage/example-route';
 import RecipePreview from '../usage/RecipePreview.vue';
 import type { Usage } from '../usage/usage';
 import ExampleTabs from './ExampleTabs.vue';
@@ -18,14 +17,12 @@ const props = defineProps<{
   material: Material;
   playground: string;
 }>();
-const adapter = defineModel<Adapter>('adapter', { required: true });
 const emit = defineEmits<{ material: [value: string] }>();
 const canvas = props.specimen.canvas ?? props.family.canvas;
 </script>
 
 <template>
   <ExampleTabs
-    v-model:adapter="adapter"
     :locale="locale"
     :data-canvas="canvas"
     :example="example"
@@ -42,7 +39,7 @@ const canvas = props.specimen.canvas ?? props.family.canvas;
       />
     </template>
     <div v-if="example" class="playground-docs__body library-preview">
-      <RecipePreview :id="specimen.id" :locale="locale" :adapter="adapter" />
+      <RecipePreview :id="specimen.id" :locale="locale" />
     </div>
     <SitePreview v-else :specimen="specimen" :family="family" :locale="locale" />
   </ExampleTabs>

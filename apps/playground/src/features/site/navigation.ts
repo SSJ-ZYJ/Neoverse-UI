@@ -9,8 +9,8 @@ export const sections = [
     id: 'components',
     label: localized('Components', '组件'),
     intro: localized(
-      'Try a component, then copy its Vue or React example.',
-      '体验组件交互，复制 Vue 或 React 接入示例。',
+      'Try a component, check its API and copy the Vue or React example.',
+      '体验组件交互，查阅 API，复制 Vue 或 React 示例。',
     ),
   },
   {

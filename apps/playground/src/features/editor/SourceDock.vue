@@ -1,9 +1,18 @@
 <script setup lang="ts">
-import { UiCodeBlock } from '@neoverse-ui/vue';
+import { UiCodeBlock, UiTabs } from '@neoverse-ui/vue';
+import { useId } from 'vue';
 import { type Locale, localized } from '../../content/playground-content';
+import type { Adapter } from '../usage/example-route';
 import type { Draft } from './drafts';
 
 const props = defineProps<{ draft: Draft; locale: Locale }>();
+const emit = defineEmits<{ file: [value: Adapter] }>();
+const panel = useId();
+const fileLabel = localized('Source file', '源文件');
+const files = [
+  { id: `${panel}-vue`, value: 'vue', label: 'App.vue' },
+  { id: `${panel}-react`, value: 'react', label: 'App.tsx' },
+];
 function editSource(event: Event) {
   if (!(event.target instanceof HTMLTextAreaElement)) return;
   // Attribute offsets from the previous parse are no longer valid.
@@ -17,12 +26,22 @@ const edit = localized('Edit source', '编辑源码');
 
 <template>
   <div class="playground-source">
+    <UiTabs
+      variant="underline"
+      :model-value="draft.adapter"
+      :options="files"
+      :panel-id="panel"
+      v-bind="{ ariaLabel: fileLabel[locale] }"
+      @update:model-value="emit('file', $event === 'react' ? 'react' : 'vue')"
+    />
     <p v-if="draft.error" role="alert" class="playground-source__error text-body-sm">
       {{ draft.error }}
     </p>
     <UiCodeBlock
       :key="draft.filename"
-      :title="draft.filename"
+      :id="panel"
+      role="tabpanel"
+      :aria-labelledby="`${panel}-${draft.adapter}`"
       :code="draft.source"
       :copy-label="copy[locale]"
       :copied-label="copied[locale]"

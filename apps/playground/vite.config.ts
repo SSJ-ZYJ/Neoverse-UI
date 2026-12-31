@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig, normalizePath, type Plugin } from 'vite';
 import { playgroundCssPath, seedPlaygroundCss } from '../../scripts/dev/playground-css.ts';
+import { componentApi } from './dev/component-api.ts';
 import { editorRuntime } from './dev/editor-runtime.ts';
 import { usagePreviews } from './dev/usage-previews.ts';
 import { playgroundVueCompiler, playgroundVueTypeUpdates } from './dev/vue-type-updates.ts';
@@ -59,6 +60,7 @@ export default defineConfig(({ command }) => ({
   appType: 'custom',
   plugins: [
     usagePreviews(),
+    componentApi(),
     editorRuntime(),
     // Keep the native landmark even though Vue's HTML tag registry omits it.
     vue({

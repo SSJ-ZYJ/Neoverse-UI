@@ -59,6 +59,11 @@
   padding: clamp(var(--neoverse-space-3), 2vw, var(--neoverse-space-8));
 }
 
+.playground-source > [role='tablist'] {
+  margin-block-end: var(--neoverse-space-3);
+  max-inline-size: 16rem;
+}
+
 .playground-source__editor {
   display: block;
   inline-size: 100%;

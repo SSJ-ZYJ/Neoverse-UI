@@ -24,8 +24,7 @@ async function prepareView(url: URL) {
       import('../features/site/prepare-page'),
       preloadComponent(LibrarySite),
     ]);
-    const adapter = url.searchParams.get('framework') === 'react' ? 'react' : 'vue';
-    return preparePage(url.hash, locale, adapter);
+    return preparePage(url.hash, locale);
   }
   await Promise.all([
     preloadComponent(LabWorkspace),
