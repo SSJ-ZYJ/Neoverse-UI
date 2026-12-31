@@ -142,7 +142,9 @@ test('command palette exposes grouped options and keyboard targets', () => {
       ]}
     />,
   );
-  expect(html).toContain('<dialog class="ui-command" aria-label="Command palette"');
+  const dialog = html.match(/<dialog\b[^>]*>/)?.[0];
+  expect(dialog).toContain(' class="ui-command"');
+  expect(dialog).toContain(' aria-label="Command palette"');
   expect(html).toContain('ui-command__group-label');
   expect(html).toContain('role="listbox"');
   expect(html).toContain('aria-autocomplete="list"');
