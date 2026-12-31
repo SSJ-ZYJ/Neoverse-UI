@@ -173,6 +173,7 @@ export function UiDialog({
           <div className={mergeClassNames('ui-overlay-portal', portalClassName)}>
             <div
               className="ui-dialog__backdrop"
+              data-neoverse-glass-occluder="topmost"
               data-open={open ? 'true' : undefined}
               aria-hidden="true"
               onClick={() => {

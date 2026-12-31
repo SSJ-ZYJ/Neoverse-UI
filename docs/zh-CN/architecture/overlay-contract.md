@@ -99,7 +99,7 @@ Dialog 在遮罩上使用专用的半透明底色 `--neoverse-dialog-background`
 Vue 的 `portalClass` 和 React 的 `portalClassName` 把类名加到单个对话框面板与遮罩的共同父元素。例如，在 `@media (prefers-reduced-motion: no-preference)` 中为这个类设置 `--neoverse-motion-enter-duration`、`--neoverse-motion-enter-easing`、`--neoverse-motion-exit-duration` 和 `--neoverse-motion-exit-easing`。仅面板使用的位移仍写在 `class` 或 `className` 指定的类中。
 将 `motionSource` 设为 `null` 即可使用面板的进出过渡，不从触发器起动。
 
-浅色极光玻璃模式下，打开模态浮层时，遮罩下的页面组件暂停背景采样以避免残影。模态浮层和其内的弹出面板保留自己的滤镜。最后一个模态浮层关闭后，页面恢复采样。
+模态遮罩只压暗页面，不改变页面的背景滤镜。对话框、抽屉、命令面板和图片预览从打开到退出，后方的极光玻璃表面始终保留背景采样。图片收回到悬浮顶栏下方时，顶栏仍保持模糊。
 
 对话框即使原地淡入，也要遮住下方控件的玻璃边缘。对话框内的控件保留局部光学边缘。关闭后，页面上不再受遮挡的边缘恢复显示。
 

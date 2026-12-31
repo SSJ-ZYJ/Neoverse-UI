@@ -46,6 +46,7 @@ for (const adapter of adapters) {
 
     await trigger.press('Enter');
     await expect(input).toBeFocused();
+    await expect(trigger).toHaveCSS('backdrop-filter', /blur\(/);
     await expect(panel).toHaveCSS('opacity', '1');
     await expect(panel).toHaveCSS('scale', 'none');
     await expect

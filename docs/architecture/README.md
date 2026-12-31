@@ -875,10 +875,8 @@ scrolling without promoting their contents through a scroll-position hint.
 Offscreen rendering containment is confined to passive gallery content;
 interactive previews retain visible focus and overlay overflow.
 
-While a Dialog is open in the Light Aurora Glass shell, the inert background
-stops sampling `backdrop-filter`. The dimmed Inspector and Stage would otherwise leave stale
-tiles under the translucent scrim on Chromium. The portaled Dialog keeps its
-own body blur and optical edge.
+The Dialog scrim dims the Inspector and Stage without disabling their
+backdrop filters. The portaled Dialog keeps its own body blur and optical edge.
 
 The library site at `/` has its own navigation. Links between the site and
 `/playground` load the destination before switching views in the same document.

@@ -171,7 +171,7 @@ that class. Keep panel-only transforms on `class` or `className`.
 Set `motionSource` to `null` to use the panel's presence transition instead
 of movement from the trigger.
 
-In light Glass mode, opening a modal pauses backdrop sampling on dimmed page surfaces to avoid stale tiles. The modal and its popups keep their own filters. Closing the last modal restores page sampling.
+Modal scrims dim the page without changing its backdrop filters. Glass surfaces behind dialogs, drawers, command palettes and image previews keep sampling through dismissal, including while a photo returns behind a floating header.
 
 A visible dialog masks the Glass edges of controls behind it, even when the dialog fades in without moving. Its own controls retain local rims. Dismissal restores the uncovered page edges.
 

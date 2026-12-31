@@ -185,6 +185,7 @@ onBeforeUnmount(() => {
   <dialog
     ref="dialogRef"
     class="ui-command"
+    data-neoverse-glass-occluder="topmost"
     :aria-label="props.ariaLabel"
     @cancel.prevent="requestClose"
     @close="onNativeClose"

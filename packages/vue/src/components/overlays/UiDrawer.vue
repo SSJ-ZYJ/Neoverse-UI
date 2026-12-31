@@ -67,6 +67,7 @@ onBeforeUnmount(() => controller?.dispose());
     <div
       ref="host"
       class="ui-drawer__host"
+      data-neoverse-glass-occluder="topmost"
       :data-open="props.open ? 'true' : 'false'"
       :data-side="props.side"
       :inert="!props.open"

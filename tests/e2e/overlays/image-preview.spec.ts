@@ -365,13 +365,25 @@ for (const adapter of adapters) {
     const overflow = await root.evaluate((element) => getComputedStyle(element).overflowY);
     const position = () =>
       trigger.evaluate((element) => ({ scrollY, top: element.getBoundingClientRect().top }));
-    await trigger.evaluate((element) =>
-      element.scrollIntoView({ block: 'center', inline: 'nearest' }),
-    );
+    // Wait for the specimen's entrance transform before measuring the thumbnail.
+    await trigger.evaluate(async (element) => {
+      await document.fonts.ready;
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        const motions = node.getAnimations().filter((motion) => motion.playState === 'running');
+        await Promise.allSettled(
+          motions
+            .filter((motion) => motion.effect?.getComputedTiming().iterations !== Infinity)
+            .map((motion) => motion.finished),
+        );
+      }
+      element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    });
     const headerBottom = await trigger.locator('img').evaluate((origin) => {
       const rect = origin.getBoundingClientRect();
       const bar = document.createElement('header');
-      bar.style.cssText = `position:fixed;left:0;right:0;top:0;height:${Math.round(rect.top + rect.height * 0.45)}px;z-index:20;background:rgb(12,16,28)`;
+      bar.id = 'preview-header';
+      bar.className = 'ui-surface material-role-panel';
+      bar.style.cssText = `position:fixed;left:0;right:0;top:0;height:${Math.round(rect.top + rect.height * 0.45)}px;z-index:20`;
       document.body.append(bar);
       return bar.getBoundingClientRect().bottom;
     });
@@ -397,9 +409,12 @@ for (const adapter of adapters) {
         const sy = rect.height / Math.max(1, element.offsetHeight);
         return rect.top + inset * sy;
       }, point);
+    const header = page.locator('#preview-header');
+    await expect(header).toHaveCSS('backdrop-filter', /blur\(/);
     const before = await position();
     await trigger.click({ position: { x: 24, y: 120 }, force: true });
     await expect(root).toHaveCSS('overflow-y', 'hidden');
+    await expect(header).toHaveCSS('backdrop-filter', /blur\(/);
     expect(await visibleTopAt('start')).toBeGreaterThanOrEqual(headerBottom - 1);
     await image.evaluate((element) => {
       for (const motion of element.getAnimations()) motion.finish();
@@ -420,12 +435,14 @@ for (const adapter of adapters) {
     }
     await expect(root).toHaveCSS('overflow-y', 'hidden');
     expect(await visibleTopAt('end')).toBeGreaterThanOrEqual(headerBottom - 1);
+    await expect(header).toHaveCSS('backdrop-filter', /blur\(/);
     expect(await position()).toEqual(before);
     await image.evaluate((element) => {
       for (const motion of element.getAnimations()) motion.finish();
     });
     await expect(dialog).toBeHidden();
     await expect(root).toHaveCSS('overflow-y', overflow);
+    await expect(header).toHaveCSS('backdrop-filter', /blur\(/);
     expect(await position()).toEqual(before);
     // The Vue shell already owns a document lock; the React fixture scrolls the document.
     if (adapter.name === 'React') {

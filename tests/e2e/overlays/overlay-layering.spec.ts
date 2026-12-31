@@ -354,7 +354,7 @@ test.describe('overlay layering', () => {
       expect(gutters.overflow).toBeGreaterThan(0);
       await expect(body).toHaveCSS('mask-image', /linear-gradient/);
       await expect(dialog).toHaveCSS('backdrop-filter', /blur\(18px\)/);
-      await expect(primary).toHaveCSS('backdrop-filter', 'none');
+      await expect(primary).toHaveCSS('backdrop-filter', /blur\(/);
       await body.evaluate((node) => node.scrollTo(0, node.scrollHeight));
       const last = body.locator('p').last();
       await expect(last).toBeInViewport({ ratio: 1 });
@@ -465,6 +465,7 @@ test.describe('overlay layering', () => {
         expect(contour.hole).not.toBe('none');
         expect(contour.hole.includes('curve')).toBe(contour.panel === 'superellipse(1.58496)');
         if (material === 'glass') {
+          await expect(trigger).toHaveCSS('backdrop-filter', /blur\(/);
           await expect(drawer).toHaveCSS('overflow', 'auto');
           const shadow = await drawer
             .locator('..')

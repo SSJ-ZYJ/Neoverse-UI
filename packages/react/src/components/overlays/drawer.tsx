@@ -122,6 +122,7 @@ export function UiDrawer({
   const portal = createPortal(
     <div
       className="ui-drawer__host"
+      data-neoverse-glass-occluder="topmost"
       data-open={open ? 'true' : 'false'}
       data-side={side}
       inert={!open}

@@ -8,6 +8,7 @@ import {
   expectPanelOpen,
   test,
 } from '../../support/e2e';
+import { captureOpticalFrames } from '../../support/glass-capture';
 import { expectGlassRim, observeGlassMasks } from '../../support/material';
 import { usesDrawers } from '../../support/playground';
 
@@ -44,9 +45,7 @@ for (const adapter of adapters) {
 }
 
 test.describe('modal dialogs', () => {
-  test('a Light Glass dialog stops sampling the dimmed shell without moving its actions', async ({
-    page,
-  }) => {
+  test('a Light Glass dialog preserves shell blur without moving its actions', async ({ page }) => {
     const persistent = !usesDrawers(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?theme=light&material=glass&lang=zh#overlays-dialog');
@@ -54,6 +53,7 @@ test.describe('modal dialogs', () => {
     const stageSegment = page.locator('[data-design-lab-workspace] .ui-segmented-control').first();
     const trigger = page.locator('[data-dialog-open-scrollable]');
     if (persistent) await expect(inspector).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+    const stageFilter = await stageSegment.evaluate((el) => getComputedStyle(el).backdropFilter);
     await trigger.press('Enter');
 
     const dialog = page.locator('dialog.ui-dialog[open]');
@@ -61,9 +61,9 @@ test.describe('modal dialogs', () => {
     const cancel = footer.getByRole('button').first();
     if (persistent) {
       await expect(page.locator('.playground-shell[data-persistent]')).toBeVisible();
-      await expect(inspector).toHaveCSS('backdrop-filter', 'none');
+      await expect(inspector).toHaveCSS('backdrop-filter', /blur\(12px\)/);
     }
-    await expect(stageSegment).toHaveCSS('backdrop-filter', 'none');
+    await expect(stageSegment).toHaveCSS('backdrop-filter', stageFilter);
     await expect(dialog).toHaveCSS('backdrop-filter', /blur\(18px\)/);
     await expect(page.locator('.ui-dialog__backdrop[data-open="true"]')).toHaveCSS('opacity', '1');
     if (await canHover(page)) {
@@ -79,6 +79,54 @@ test.describe('modal dialogs', () => {
   });
 
   for (const adapter of adapters) {
+    for (const [overlay, selector] of [
+      ['dialog', '[data-dialog-open-scrollable]'],
+      ['drawer', '[data-drawer-open]'],
+      ['command palette', '[data-contract-command-trigger]'],
+    ] as const) {
+      test(`${adapter.name}: the ${overlay} scrim masks non-interactive Glass edges`, {
+        tag: ['@chromium-materials', '@desktop-baseline'],
+      }, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const url =
+          overlay === 'command palette' && adapter.name === 'Vue'
+            ? '/?theme=light&lang=en#overlays-command'
+            : adapter.url('light', 'overlays');
+        await page.goto(url);
+        const trigger = page.locator(selector);
+        await trigger.scrollIntoViewIfNeeded();
+        // A decorative plate is absent from elementsFromPoint even under a visible scrim.
+        await page.evaluate(() => {
+          const plate = document.createElement('div');
+          plate.id = 'page-rim';
+          plate.className = 'ui-card material-glass-elevated';
+          plate.style.cssText = `position:fixed;top:16px;left:16px;width:100px;height:52px;
+            pointer-events:none;background-color:#708090;border-radius:20px;z-index:1`;
+          document.body.append(plate);
+        });
+        const plate = page.locator('#page-rim');
+        const clip = await plate.boundingBox();
+        if (!clip) throw new Error('The decorative plate must be in view');
+        const rimVisible = async () => {
+          const { pixels } = await captureOpticalFrames(page, clip);
+          const visible = await pixels.evaluate(({ litPixels, unlitPixels }) =>
+            litPixels.some((value, index) => Math.abs(value - (unlitPixels[index] ?? 0)) > 3),
+          );
+          await pixels.dispose();
+          return visible;
+        };
+        const modal = page.getByRole('dialog');
+        await expect.poll(rimVisible).toBe(true);
+        await trigger.press('Enter');
+        await expect(modal).toBeVisible();
+        await expect.poll(rimVisible).toBe(false);
+        await expect(plate).toHaveCSS('backdrop-filter', /blur\(/);
+        await page.keyboard.press('Escape');
+        await expect(modal).toBeHidden();
+        await expect.poll(rimVisible).toBe(true);
+      });
+    }
+
     test(`${adapter.name}: a stationary checklist masks page rims until dismissal`, {
       tag: ['@chromium-materials', '@desktop-baseline'],
     }, async ({ page }) => {

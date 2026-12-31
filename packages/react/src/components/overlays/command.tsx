@@ -191,6 +191,7 @@ export function UiCommand({
     <dialog
       ref={dialogRef}
       className={mergeClassNames('ui-command', className)}
+      data-neoverse-glass-occluder="topmost"
       aria-label={ariaLabel}
       onCancel={(event) => {
         event.preventDefault();

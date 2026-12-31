@@ -171,6 +171,7 @@ onBeforeUnmount(() => {
     <div class="ui-overlay-portal" :class="props.portalClass">
       <div
         class="ui-dialog__backdrop"
+        data-neoverse-glass-occluder="topmost"
         :data-open="props.open ? 'true' : undefined"
         aria-hidden="true"
         @click="onBackdropClick"
