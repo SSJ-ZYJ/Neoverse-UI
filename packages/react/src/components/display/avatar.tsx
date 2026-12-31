@@ -24,6 +24,20 @@ const defaultIcon = (
   </svg>
 );
 
+function deriveInitials(name: string) {
+  const trimmed = name.trim();
+  // Short Han names are addressed by the given name at the end.
+  if (/^\p{Script=Han}{1,4}$/u.test(trimmed)) return [...trimmed].slice(-2).join('');
+  const words = trimmed.split(/\s+/u).filter(Boolean);
+  if (words.length > 1)
+    return words
+      .slice(0, 2)
+      .map((word) => [...word][0])
+      .join('')
+      .toLocaleUpperCase();
+  return [...(words[0] ?? '?')].slice(0, 2).join('').toLocaleUpperCase();
+}
+
 export function UiAvatar({
   radius,
   name,
@@ -36,16 +50,7 @@ export function UiAvatar({
   className,
   ...rest
 }: UiAvatarProps) {
-  const words = name.trim().split(/\s+/u).filter(Boolean);
-  const initials =
-    fallback ??
-    (words.length > 1
-      ? words
-          .slice(0, 2)
-          .map((word) => [...word][0])
-          .join('')
-          .toLocaleUpperCase()
-      : [...(words[0] ?? '?')].slice(0, 2).join('').toLocaleUpperCase());
+  const initials = fallback ?? deriveInitials(name);
   return (
     <span
       {...rest}

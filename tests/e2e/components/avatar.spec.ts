@@ -55,7 +55,7 @@ for (const [adapter, url] of [
     await expect(rounded).toHaveCSS('border-radius', continuous ? '12px' : '8px');
     const small = gallery.locator('[data-avatar-cjk]');
     await expect(small).toHaveAccessibleName('林晓月');
-    await expect(small.locator('.ui-avatar__fallback')).toHaveText('林晓');
+    await expect(small.locator('.ui-avatar__fallback')).toHaveText('晓月');
     const clearance = await small.evaluate((element) => {
       const text = element.querySelector('.ui-avatar__fallback');
       if (!text) throw new Error('Missing initials');

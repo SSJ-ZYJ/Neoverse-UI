@@ -63,6 +63,23 @@ test('React tabs link external results before hydration and omit absent panel re
   expect(empty).not.toContain('aria-controls');
 });
 
+test('avatars keep the last two characters of short Chinese names', () => {
+  const initialsFor = (name: string, fallback?: string) =>
+    renderToStaticMarkup(
+      fallback ? <UiAvatar name={name} fallback={fallback} /> : <UiAvatar name={name} />,
+    );
+  expect(initialsFor(' 张晓明 ')).toContain('>晓明</span>');
+  expect(initialsFor('欧阳小雨')).toContain('>小雨</span>');
+  expect(initialsFor('王静')).toContain('>王静</span>');
+  expect(initialsFor('周')).toContain('>周</span>');
+  expect(initialsFor('王𠮷安')).toContain('>𠮷安</span>');
+  expect(initialsFor('阿不都热合')).toContain('>阿不</span>');
+  expect(initialsFor('王 Lin')).toContain('>王L</span>');
+  expect(initialsFor('Ada Lovelace')).toContain('>AL</span>');
+  expect(initialsFor('Alice')).toContain('>AL</span>');
+  expect(initialsFor('张晓明', '张')).toContain('>张</span>');
+});
+
 test('avatars name both initials and icon fallbacks', () => {
   const avatar = renderToStaticMarkup(<UiAvatar name="Lin Chen" />);
   expect(avatar).toContain('role="img"');

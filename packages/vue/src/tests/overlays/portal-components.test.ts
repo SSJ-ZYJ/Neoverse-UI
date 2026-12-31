@@ -108,6 +108,25 @@ describe('portal components', () => {
     expect(wrapper.find('img').exists()).toBe(true);
   });
 
+  it('Avatar keeps the last two characters of short Chinese names', () => {
+    const initialsFor = (name: string, fallback?: string) => {
+      const wrapper = mount(UiAvatar, { props: fallback ? { name, fallback } : { name } });
+      const text = wrapper.get('.ui-avatar__fallback').text();
+      wrapper.unmount();
+      return text;
+    };
+    expect(initialsFor(' 张晓明 ')).toBe('晓明');
+    expect(initialsFor('欧阳小雨')).toBe('小雨');
+    expect(initialsFor('王静')).toBe('王静');
+    expect(initialsFor('周')).toBe('周');
+    expect(initialsFor('王𠮷安')).toBe('𠮷安');
+    expect(initialsFor('阿不都热合')).toBe('阿不');
+    expect(initialsFor('王 Lin')).toBe('王L');
+    expect(initialsFor('Ada Lovelace')).toBe('AL');
+    expect(initialsFor('Alice')).toBe('AL');
+    expect(initialsFor('张晓明', '张')).toBe('张');
+  });
+
   it('hides the decorative Avatar placeholder from assistive technology', () => {
     const wrapper = mount(UiAvatar, {
       props: { name: 'Anonymous', placeholder: 'icon' },
