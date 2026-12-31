@@ -153,6 +153,12 @@ test.describe('form feedback', () => {
             center: { x: track.left + track.width / 2, y: track.top + track.height / 2 },
           };
         });
+      // A moving thumb can cross the expected inset before the transition ends.
+      const settle = () =>
+        thumb.evaluate(async (node) => {
+          await Promise.all(node.getAnimations().map((a) => a.finished));
+        });
+      await settle();
       const on = await geometry();
       for (const checked of [true, false]) {
         await expect(input).toBeChecked({ checked });
@@ -170,9 +176,8 @@ test.describe('form feedback', () => {
         expect(pressed.height).toBeCloseTo(on.size, 1);
         await page.mouse.up();
         await expect(input).toBeChecked({ checked: !checked });
-        await expect
-          .poll(async () => (await geometry()).x)
-          .toBeCloseTo(checked ? on.inset : on.x, 1);
+        await settle();
+        expect((await geometry()).x).toBeCloseTo(checked ? on.inset : on.x, 1);
       }
       // Touch browsers can defer :active until release. Sample the actual
       // native toggle, not a mouse-style press that may never be painted.
@@ -184,9 +189,8 @@ test.describe('form feedback', () => {
             expect(frame.height).toBeCloseTo(on.size, 1);
           }
           await expect(input).toBeChecked({ checked });
-          await expect
-            .poll(async () => (await geometry()).x)
-            .toBeCloseTo(checked ? on.x : on.inset, 1);
+          await settle();
+          expect((await geometry()).x).toBeCloseTo(checked ? on.x : on.inset, 1);
         }
       }
       await page.emulateMedia({ reducedMotion: 'reduce' });

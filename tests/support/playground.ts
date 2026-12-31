@@ -2,6 +2,30 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { layoutBreakpoints } from '../../packages/tokens/src/semantic/layout';
 import { controlledPanel } from './e2e';
 
+/** Observe even a short transition that finishes before the driver returns. */
+export async function expectTransition(node: Locator, property: string, trigger: Locator) {
+  const probe = await node.evaluateHandle((element, property) => {
+    const listener = new AbortController();
+    const state = { listener, started: false };
+    element.addEventListener(
+      'transitionrun',
+      (event) => {
+        if (event.target !== element || !(event instanceof TransitionEvent)) return;
+        if (event.propertyName === property) state.started = true;
+      },
+      { signal: listener.signal },
+    );
+    return state;
+  }, property);
+  try {
+    await trigger.click();
+    await expect.poll(() => probe.evaluate((state) => state.started)).toBe(true);
+  } finally {
+    await probe.evaluate(({ listener }) => listener.abort());
+    await probe.dispose();
+  }
+}
+
 /** Read the fixed viewport width used by Design Lab layout tests. */
 export function viewportWidth(page: Page): number {
   const viewport = page.viewportSize();

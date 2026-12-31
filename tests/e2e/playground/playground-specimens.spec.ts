@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { chooseSearchFilter, expectSearchResults } from '../../support/e2e';
-import { chooseOption, showInspector } from '../../support/playground';
+import { chooseOption, expectTransition, showInspector } from '../../support/playground';
 
 test('inline project filters stay visible and retained results glide unless motion is reduced', async ({
   page,
@@ -522,43 +522,33 @@ test('Code Block switches languages beside the existing fenced examples in the s
       );
     });
   await expect(indicator).toHaveAttribute('data-ready', 'true');
-  const indicatorMotion = await indicator.evaluate((element) => ({
-    duration: getComputedStyle(element).transitionDuration,
-    offset: element.style.getPropertyValue('--neoverse-selection-offset'),
-  }));
-  expect(indicatorMotion.duration).not.toBe('0s');
-  expect(indicatorMotion.offset).not.toBe('');
+  const offset = () =>
+    indicator.evaluate((node) => node.style.getPropertyValue('--neoverse-selection-offset'));
+  await expect(indicator).not.toHaveCSS('transition-duration', '0s');
+  const initial = await offset();
+  expect(initial).not.toBe('');
   await expect.poll(indicatorAlignment).toBeLessThanOrEqual(1);
   await tabs.nth(1).click();
-  await expect
-    .poll(() =>
-      indicator.evaluate((element) =>
-        element.style.getPropertyValue('--neoverse-selection-offset'),
-      ),
-    )
-    .not.toBe(indicatorMotion.offset);
+  await expect.poll(offset).not.toBe(initial);
   await expect.poll(indicatorAlignment).toBeLessThanOrEqual(1);
   await expect(interactive.locator('pre')).toHaveAttribute('data-language', 'py');
   await expect(interactive.locator('code')).toContainText('def count_words');
   await expect(interactive.locator('[data-language-icon="py"]')).toBeVisible();
 
   const copy = interactive.locator('.ui-code-block__copy');
-  await copy.click();
+  await expectTransition(copy.locator('svg'), 'stroke-dashoffset', copy);
   await expect(copy).toHaveAttribute('data-copied', '');
   await expect(copy.locator('path')).toHaveAttribute('d', 'm5 12 4 4L19 6');
   await expect(interactive.getByRole('status')).toHaveText('Copied');
   const copied = await copy.evaluate((element) => ({
     color: getComputedStyle(element).color,
     background: getComputedStyle(element).backgroundColor,
-    animation: element.querySelector('svg')?.getAnimations().length ?? 0,
   }));
   expect(copied.background).not.toBe('rgba(0, 0, 0, 0)');
   expect(copied.color).not.toBe(copied.background);
-  expect(copied.animation).toBeGreaterThan(0);
   const sheets = copy.locator('svg > g');
   await expect(sheets).toHaveCSS('opacity', '0');
-  await tabs.first().click();
-  expect(await sheets.evaluate((mark) => mark.getAnimations().length)).toBeGreaterThan(0);
+  await expectTransition(sheets, 'opacity', tabs.first());
   await expect(copy).not.toHaveAttribute('data-copied');
   await expect(sheets).toHaveCSS('opacity', '1');
 
