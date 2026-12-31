@@ -1,5 +1,22 @@
 # @neoverse-ui/motion
 
+## 0.5.1
+
+### Patch Changes
+
+- 3ce102c: Unify press feedback across segmented controls, tabs, stacked Dock, pagination and code language tabs. Selection backgrounds shrink to 95% while pressed unless they have a bottom or leading marker or reduced motion is enabled.
+- d974835: Keep the navigation marker attached to the moving selection background during Sidebar drags, route changes and table of contents updates. ControlSurface now moves both together when `navigationIndicator` is enabled, including between items of different widths. Navigation markers use the system highlight color in forced colors mode.
+- Updated dependencies [6b421ff]
+- Updated dependencies [35ef13e]
+- Updated dependencies [35ef13e]
+- Updated dependencies [35ef13e]
+- Updated dependencies [4fd0006]
+- Updated dependencies [3ce102c]
+- Updated dependencies [f6c4b4e]
+- Updated dependencies [a8b5738]
+- Updated dependencies [35ef13e]
+  - @neoverse-ui/tokens@0.7.0
+
 ## 0.5.0
 
 ### Minor Changes

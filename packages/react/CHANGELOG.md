@@ -1,5 +1,51 @@
 # @neoverse-ui/react
 
+## 0.7.1
+
+### Patch Changes
+
+- a2b68e8: Give `UiTabs` with `variant="underline"` an open row instead of a raised track. The selected label takes the accent color and the moving underline reaches both ends of the divider without gaps.
+- 6b421ff: Use `UiScrollbar` on documents and local containers, with vertical, horizontal or both rails. Pass a scrollable element as `target`, `null` while it mounts, or omit `target` for the document. Scrollable components now use the same overlay rails without reserving layout space.
+  
+  Preformatted terminal lines, prompts and recorded commands now use independent horizontal overlay scrollbars. The standalone Giscus themes leave comment field scrollbars to the browser.
+  
+  Breaking change: remove `.scrollbar-immersive` from your markup. Use `UiScrollbar` for a styled overlay or keep the browser default. Remove native-only overrides for `railInset`, `trackMargin`, `thumbMinLength`, `thumbBorderWidth` and `thumbHoverBorderWidth` from `cssVariables.components.scrollbar.immersive` and their corresponding CSS variables.
+- 35ef13e: Increase default radii for continuous corners without changing control dimensions or round fallback sizes. Use the shared `radius` prop on buttons, form fields, navigation controls and content surfaces to choose square corners, a fixed size from `xs` through `2xl`, or circular `pill` ends. Update all four packages together.
+- f7b872e: Keep keyboard focus on the next action or dialog when a previous `UiDialog` finishes closing. Escape now dismisses the active dialog even when dialogs are opened in quick succession.
+- d974835: Keep the navigation marker attached to the moving selection background during Sidebar drags, route changes and table of contents updates. ControlSurface now moves both together when `navigationIndicator` is enabled, including between items of different widths. Navigation markers use the system highlight color in forced colors mode.
+- 8da4e52: Prevent navigation controls and segmented controls from creating unexpected horizontal or cascaded vertical scrollbars. Contain touch hit-area pseudo-elements and bare slider track bleed within each component's own box, keep tab lists inside outer grid tracks while scrolling internally, keep breadcrumb boxes within their parent's inline-end edge, and bind vertical scrollbars only for vertical navigation lists and menus.
+- 345f8c3: Render highlighted code for the selected Code Block variant with Vue's `variant` slot or React's `renderVariant` prop. Copying still uses the original source.
+- 01bce48: Allow `UiTabs` to start without a selected panel by passing `null` as `modelValue` in Vue or `value` in React. Use `@reselect` or `onReselect` to return from a detail view when the reader activates the current tab again.
+- 93f235d: Keep container scrollbars aligned when surrounding content reflows or the scrollable region has fractional dimensions, so dragging the content does not accidentally grab the scrollbar.
+- Updated dependencies [a2b68e8]
+- Updated dependencies [d618e73]
+- Updated dependencies [6b421ff]
+- Updated dependencies [35ef13e]
+- Updated dependencies [35ef13e]
+- Updated dependencies [35ef13e]
+- Updated dependencies [4fd0006]
+- Updated dependencies [c37e439]
+- Updated dependencies [3ce102c]
+- Updated dependencies [7b108b2]
+- Updated dependencies [6b421ff]
+- Updated dependencies [a2b68e8]
+- Updated dependencies [345f8c3]
+- Updated dependencies [f6c4b4e]
+- Updated dependencies [d974835]
+- Updated dependencies [8da4e52]
+- Updated dependencies [a8b5738]
+- Updated dependencies [4946d57]
+- Updated dependencies [35ef13e]
+- Updated dependencies [843461e]
+- Updated dependencies [93f235d]
+- Updated dependencies [35ef13e]
+- Updated dependencies [843461e]
+- Updated dependencies [ccd4eb5]
+  - @neoverse-ui/tailwind@0.7.0
+  - @neoverse-ui/overlay-runtime@0.7.0
+  - @neoverse-ui/tokens@0.7.0
+  - @neoverse-ui/motion@0.5.1
+
 ## 0.7.0
 
 ### Minor Changes

@@ -1,5 +1,25 @@
 # @neoverse-ui/overlay-runtime
 
+## 0.7.0
+
+### Minor Changes
+
+- 6b421ff: Use `UiScrollbar` on documents and local containers, with vertical, horizontal or both rails. Pass a scrollable element as `target`, `null` while it mounts, or omit `target` for the document. Scrollable components now use the same overlay rails without reserving layout space.
+  
+  Preformatted terminal lines, prompts and recorded commands now use independent horizontal overlay scrollbars. The standalone Giscus themes leave comment field scrollbars to the browser.
+  
+  Breaking change: remove `.scrollbar-immersive` from your markup. Use `UiScrollbar` for a styled overlay or keep the browser default. Remove native-only overrides for `railInset`, `trackMargin`, `thumbMinLength`, `thumbBorderWidth` and `thumbHoverBorderWidth` from `cssVariables.components.scrollbar.immersive` and their corresponding CSS variables.
+
+### Patch Changes
+
+- d618e73: Keep both sides of menus and option lists evenly padded when all rows fit. Reserve space for the vertical scrollbar only while content overflows, without shifting rows when the thumb fades.
+- 35ef13e: Use native continuous corners on rounded surfaces, controls, rectangular skeletons, reading content and semantic radius utilities without changing sizes or capsule ends. Portaled overlays follow the invoking scope's corner choice. Match Aurora Glass edges, clipping and mixed-material occlusion to the painted contour, and avoid repeat hit tests on distant surfaces during motion. Update all four packages together. Unsupported browsers and the native displacement backend retain round corners.
+- 6b421ff: Keep scrollbar drag targets clear of sidebar links, menu items, selection lists, command results and calendar years without resizing rows when the thumb hides. Use `ui-scrollbar-gutter` on custom interactive scrollports for the same clearance.
+  
+  Keep replacement scrollports mountable when a Vue component switches views, including the year-to-month transition in the date picker.
+- 8da4e52: Prevent navigation controls and segmented controls from creating unexpected horizontal or cascaded vertical scrollbars. Contain touch hit-area pseudo-elements and bare slider track bleed within each component's own box, keep tab lists inside outer grid tracks while scrolling internally, keep breadcrumb boxes within their parent's inline-end edge, and bind vertical scrollbars only for vertical navigation lists and menus.
+- 93f235d: Keep container scrollbars aligned when surrounding content reflows or the scrollable region has fractional dimensions, so dragging the content does not accidentally grab the scrollbar.
+
 ## 0.6.0
 
 ### Minor Changes
