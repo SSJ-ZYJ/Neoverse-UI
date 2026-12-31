@@ -122,8 +122,12 @@ export function bindScrollbar(
   }
 
   function onScroll() {
-    if (timeline && state?.visible) scheduleHide();
-    else refresh();
+    if (!timeline || !state?.visible) return refresh();
+    // Inherited direction can change without resizing the scrollport. The sign
+    // of the travel records which direction the current animation uses.
+    const reversed = timelineTravel < 0;
+    if (horizontal && viewport.matches(':dir(rtl)') !== reversed) return refresh();
+    scheduleHide();
   }
 
   function update(reveal: boolean) {

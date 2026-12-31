@@ -489,6 +489,9 @@ for (const adapter of adapters) {
       );
       const thumb = rail.locator('.ui-scrollbar__thumb');
       const rtl = direction === 'rtl';
+      // Exercise a direction change while the rail is visible, even after a slow page load.
+      await viewport.press('Shift');
+      await expect(rail).toHaveAttribute('data-visible', 'true');
       await frame.evaluate((node, dir) => node.setAttribute('dir', dir), direction);
       const initial = await viewport.evaluate(async (node, rtl) => {
         await document.fonts.ready;
