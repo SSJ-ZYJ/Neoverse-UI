@@ -25,7 +25,10 @@
 </div>
 
 <!-- Source: README.md -->
-<!-- Source-SHA256: 7c71d4a5ded4360672c85ee1db6e0969420ac4b22b9c16233f0f9da4c3ca0a9b -->
+<!-- Source-SHA256: 3ba5981f1502024bd6c52f31324055c0c17100827a1677a0e6b1aeded04606cd -->
+
+> [!WARNING]
+> **当前开发版本尚未经过测试**。组件 API、交互行为等方面可能存在破坏性变更，部分组件的样式也可能调整。
 
 ## 快速开始
 

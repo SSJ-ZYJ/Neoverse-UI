@@ -24,6 +24,9 @@ Build forms, navigation, overlays and layouts with the same components in either
 
 </div>
 
+> [!WARNING]
+> **The current development version is untested.** It may introduce breaking changes to component APIs and behavior. Some component styles may also change.
+
 ## Quick start
 
 Start in an existing application. **Follow only the section for your framework.** Both examples build a card with a labeled input and a Clear button.
