@@ -16,7 +16,7 @@ async function prepareScene(page: Page, theme = 'light') {
       return probe.call(this, x, y);
     };
     const gl = WebGL2RenderingContext.prototype;
-    const { getUniformLocation, uniform4f, uniform1f } = gl;
+    const { getUniformLocation, uniform4f, uniform1f, drawArrays } = gl;
     const names = new WeakMap<WebGLUniformLocation, string>();
     gl.getUniformLocation = function (program, name) {
       const location = getUniformLocation.call(this, program, name);
@@ -24,16 +24,21 @@ async function prepareScene(page: Page, theme = 'light') {
       return location;
     };
     let rim: Rim | undefined;
+    let masks = 0;
     gl.uniform4f = function (location, left, top, width, height) {
       if (location && names.get(location) === 'u_rect') rim = { left, top, width, masks: 0 };
       return uniform4f.call(this, location, left, top, width, height);
     };
     gl.uniform1f = function (location, value) {
-      if (rim && location && names.get(location) === 'u_occluder_count') {
-        rim.masks = value;
-        scope.rims.set(rim.width, rim);
-      }
+      if (location && names.get(location) === 'u_occluder_count') masks = value;
       return uniform1f.call(this, location, value);
+    };
+    gl.drawArrays = function (mode, first, count) {
+      drawArrays.call(this, mode, first, count);
+      if (!rim) return;
+      rim.masks = masks;
+      scope.rims.set(rim.width, rim);
+      rim = undefined;
     };
   });
   await page.goto(`/frame?theme=${theme}&lang=en#materials`);

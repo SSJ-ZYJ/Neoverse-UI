@@ -122,18 +122,20 @@ export async function observeGlassRims(page: Page) {
 
 type GlassProbe = Window & { glassCovered?: boolean | null };
 
-/** Observe the first mask on the viewport or on one specific page rim. */
+/** Observe foreground masks at draw time, excluding ancestor clips */
 export async function observeGlassMasks(page: Page, surfaceSelector?: string) {
   await page.addInitScript((selector) => {
     const gl = WebGL2RenderingContext.prototype;
-    const { clear, getUniformLocation, uniform4f, uniform4fv } = gl;
+    const { clear, getUniformLocation, uniform1f, uniform4f, uniform4fv, drawArrays } = gl;
     const uniforms = new WeakMap<WebGLUniformLocation, string>();
     const state = window as GlassProbe;
     let target: DOMRect | undefined;
     let matching = false;
+    let foreground = 0;
+    let masks: Float32Array | undefined;
     gl.getUniformLocation = function (program, name) {
       const location = getUniformLocation.call(this, program, name);
-      if (location && (name === 'u_rect' || name === 'u_occluders')) uniforms.set(location, name);
+      if (location) uniforms.set(location, name);
       return location;
     };
     gl.clear = function (mask) {
@@ -150,30 +152,38 @@ export async function observeGlassMasks(page: Page, surfaceSelector?: string) {
           Math.abs(y - target.y) < 1 &&
           Math.abs(width - target.width) < 1 &&
           Math.abs(height - target.height) < 1;
-        if (matching) state.glassCovered = false;
       }
       uniform4f.call(this, location, x, y, width, height);
     };
+    gl.uniform1f = function (location, value) {
+      if (location && uniforms.get(location) === 'u_occluder_count') foreground = value;
+      uniform1f.call(this, location, value);
+    };
     gl.uniform4fv = function (location, values, ...rest) {
-      if (location && uniforms.get(location) === 'u_occluders' && values instanceof Float32Array) {
-        const [x = Infinity, y = Infinity, width = 0, height = 0] = values;
-        if (matching && target) {
-          state.glassCovered =
-            x <= target.left &&
-            y <= target.top &&
-            x + width >= target.right &&
-            y + height >= target.bottom;
-        } else if (
-          !selector &&
-          Math.abs(x) < 1 &&
-          Math.abs(y) < 1 &&
-          Math.abs(width - innerWidth) < 1 &&
-          Math.abs(height - innerHeight) < 1
+      if (location && uniforms.get(location) === 'u_occluders' && values instanceof Float32Array)
+        masks = values;
+      uniform4fv.call(this, location, values, ...rest);
+    };
+    gl.drawArrays = function (mode, first, count) {
+      drawArrays.call(this, mode, first, count);
+      if (selector && !matching) return;
+      state.glassCovered ??= false;
+      if (!masks || state.glassCovered) return;
+      for (let i = 0; i < foreground * 4; i += 4) {
+        const x = masks[i] ?? Infinity;
+        const y = masks[i + 1] ?? Infinity;
+        const width = masks[i + 2] ?? 0;
+        const height = masks[i + 3] ?? 0;
+        if (
+          x <= (target?.left ?? 0) &&
+          y <= (target?.top ?? 0) &&
+          x + width >= (target?.right ?? innerWidth) &&
+          y + height >= (target?.bottom ?? innerHeight)
         ) {
           state.glassCovered = true;
+          break;
         }
       }
-      uniform4fv.call(this, location, values, ...rest);
     };
   }, surfaceSelector);
   return () => page.evaluate(() => (window as GlassProbe).glassCovered);

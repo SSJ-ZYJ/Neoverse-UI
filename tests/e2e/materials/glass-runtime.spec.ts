@@ -67,7 +67,8 @@ test.describe('Aurora Glass runtime', () => {
       .locator('[data-qa-stage]:not([data-qa-stage="neutral"]) [data-contract-button="primary"]')
       .first();
     const edge = (element: Element) => getComputedStyle(element, '::after').display;
-    await expect(button).toBeVisible();
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport();
     const filter = await button.evaluate((node) => getComputedStyle(node).backdropFilter);
     expect(filter).toContain('blur(');
     expect(await button.evaluate(edge)).toBe('none');

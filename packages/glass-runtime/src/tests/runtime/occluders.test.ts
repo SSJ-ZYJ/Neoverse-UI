@@ -210,6 +210,29 @@ describe('Glass renderer occluders', () => {
     expect(masks(overlay, [overlay])).toEqual([]);
   });
 
+  it('keeps a complete scrim mask when the dialog content has a scroll fade', () => {
+    const card = addBox('article', cardBox, elevated);
+    const scrim = addBox('div', { width: 800, height: 800 });
+    scrim.dataset.neoverseGlassOccluder = 'topmost';
+    const content = addBox('div', overlayBox);
+    content.style.maskImage = 'linear-gradient(black, transparent)';
+    mockDocumentMethod('elementsFromPoint', () => [content, scrim, card]);
+    const { gl, renderer } = mountScene();
+    expect(card.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(gl.uniform1f).toHaveBeenCalledWith(countUniform, 1);
+    const upload = gl.uniform4fv.mock.calls.find(([location]) => location?.name === 'u_occluders');
+    expect(upload?.[1].slice(0, 4)).toEqual(new Float32Array([0, 0, 800, 800]));
+    expect(masks(card, [scrim])).toHaveLength(2);
+
+    setRect(scrim, { width: 350, height: 800 });
+    renderer.refresh();
+    expect(card.dataset.neoverseGlassEdgePass).toBe('css');
+    setRect(scrim, { width: 800, height: 800 });
+    scrim.style.borderRadius = '400px';
+    renderer.refresh();
+    expect(card.dataset.neoverseGlassEdgePass).toBe('css');
+  });
+
   it('returns every detected foreground cover in priority order even beyond the shader budget', () => {
     const card = addBox('article', cardBox);
     const covers = Array.from({ length: 10 }, () =>

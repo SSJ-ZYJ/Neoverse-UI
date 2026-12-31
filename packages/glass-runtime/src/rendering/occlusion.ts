@@ -251,18 +251,33 @@ export const collectFrameOccluders = (
 
   const matrixCache = context.matrixCache ?? new Map<Element, Mat2>();
   const occluders = new Map<Element, Occluder>();
-  const addOccluder = (entry: Element, rect: DOMRect): void => {
+  const addOccluder = (entry: Element, rect: DOMRect): Occluder | undefined => {
     if (rect.width <= 0 || rect.height <= 0) return;
     const mask = resolveContourMask(entry, rect, getStyle, matrixCache);
     const { clipPath, maskImage } = getStyle(entry);
     if ((clipPath && clipPath !== 'none') || (maskImage && maskImage !== 'none'))
       mask.requiresLocalEdge = true;
-    occluders.set(entry, {
+    const occluder = {
       ...mask,
       radius: Math.min(Math.max(...mask.radii), mask.width / 2, mask.height / 2),
       area: intersectionArea(rect, bounds),
       topmost: entry.getAttribute('data-neoverse-glass-occluder') === 'topmost',
-    });
+    };
+    // A rectangular scrim already masks the entire rim. Its contents can
+    // have unrepresentable fades. Public collection still reports every cover.
+    if (
+      capacity !== Infinity &&
+      occluder.topmost &&
+      !mask.requiresLocalEdge &&
+      !mask.rotated &&
+      occluder.radius === 0 &&
+      rect.left <= bounds.left &&
+      rect.top <= bounds.top &&
+      rect.right >= bounds.right &&
+      rect.bottom >= bounds.bottom
+    )
+      return occluder;
+    occluders.set(entry, occluder);
   };
   const transparentTarget = getStyle(element).pointerEvents === 'none';
   const coversMissingTarget = (entry: Element): boolean =>
@@ -284,7 +299,8 @@ export const collectFrameOccluders = (
       // Native choice inputs deliberately cover the visible control with
       // opacity: 0 to preserve native hit testing. They do not cover its edge.
       if (!isVisibleOccluder({ element: entry as HTMLElement, rect: bounds }, getStyle)) continue;
-      addOccluder(entry, entry.getBoundingClientRect());
+      const fullMask = addOccluder(entry, entry.getBoundingClientRect());
+      if (fullMask) return [fullMask];
       // One extra mask is enough to route an overfull rim to DOM compositing.
       if (occluders.size > capacity) return [...occluders.values()];
     }
@@ -340,7 +356,9 @@ export const collectFrameOccluders = (
       if (candidateIndex < 0) continue;
       if (targetIndex < 0 ? !coversMissingTarget(entry) : candidateIndex >= targetIndex) continue;
     }
-    if (isVisibleOccluder(candidate, getStyle)) addOccluder(entry, rect);
+    if (!isVisibleOccluder(candidate, getStyle)) continue;
+    const fullMask = addOccluder(entry, rect);
+    if (fullMask) return [fullMask];
     if (occluders.size > capacity) break;
   }
 
