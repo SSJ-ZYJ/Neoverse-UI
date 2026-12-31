@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { measureContrast } from '../../support/contrast';
+import { expectAmbientScroll, expectCanvasOverrides } from '../../support/document-ambient';
 import { canHover, expectNoPageOverflow, test as interactionTest, themes } from '../../support/e2e';
 import { expectGlassRim } from '../../support/material';
 
@@ -20,6 +21,15 @@ function toneOverCanvas(element: Element): number {
   );
   return compositeTone(style.backgroundColor) - canvasTone;
 }
+
+const glassTiers = [
+  { surface: 'glass-subtle', blur: 12, saturation: 1.32 },
+  { surface: 'glass-elevated', blur: 18, saturation: 1.45 },
+  { surface: 'glass-immersive', blur: 24, saturation: 1.65 },
+] as const;
+
+test('Document lighting follows the viewport and theme while scrolling', expectAmbientScroll);
+test('Authors can replace the lights or reclaim the document canvas', expectCanvasOverrides);
 
 test.describe('materials', () => {
   for (const theme of themes) {
@@ -83,9 +93,7 @@ test.describe('materials', () => {
       await expect(notice).toHaveCSS('border-top-width', '0px');
       await expectGlassRim(notice);
     });
-  }
 
-  for (const theme of themes) {
     test(`replayed badges keep their blur and inset edge in ${theme}`, async ({ page }) => {
       await page.goto(`/frame?theme=${theme}&lang=en#motion`, { waitUntil: 'domcontentloaded' });
       const replay = page.locator('[data-motion-presence-replay]');
@@ -213,12 +221,6 @@ test.describe('materials', () => {
   test('Aurora Glass tiers wire their own blur, saturation and tint', {
     tag: '@chromium-materials',
   }, async ({ page }) => {
-    const expected = [
-      { surface: 'glass-subtle', blur: 12, saturation: 1.32 },
-      { surface: 'glass-elevated', blur: 18, saturation: 1.45 },
-      { surface: 'glass-immersive', blur: 24, saturation: 1.65 },
-    ] as const;
-
     for (const theme of themes) {
       await page.goto(`/frame?theme=${theme}&lang=en#materials`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('[data-surface="glass-subtle"]').first()).toBeVisible();
@@ -243,10 +245,10 @@ test.describe('materials', () => {
           };
           return surfaces.map((surface) => read(surface));
         },
-        expected.map((tier) => tier.surface),
+        glassTiers.map((tier) => tier.surface),
       );
 
-      for (const [index, tier] of expected.entries()) {
+      for (const [index, tier] of glassTiers.entries()) {
         const measured = tiers[index];
         expect(measured, `${tier.surface} must render in the ${theme} theme`).not.toBeNull();
         if (measured === null || measured === undefined) continue;
@@ -271,19 +273,14 @@ test('the React fixture wires the same three Glass tiers', {
   });
   await expect(page.locator('[data-material-tier-fixtures]')).toBeVisible();
 
-  const expected = [
-    { tier: 'glass-subtle', blur: 12, saturation: 1.32 },
-    { tier: 'glass-elevated', blur: 18, saturation: 1.45 },
-    { tier: 'glass-immersive', blur: 24, saturation: 1.65 },
-  ] as const;
-  for (const tier of expected) {
-    const card = page.locator(`[data-tier-card="${tier.tier}"]`);
+  for (const tier of glassTiers) {
+    const card = page.locator(`[data-tier-card="${tier.surface}"]`);
     await expect(card).toBeVisible();
     const backdrop = await card.evaluate((element) => getComputedStyle(element).backdropFilter);
     expect(backdrop).toContain(`blur(${tier.blur}px)`);
     expect(backdrop).toContain(`saturate(${tier.saturation})`);
     await expect(card).toHaveCSS('background-clip', 'border-box');
-    const action = page.locator(`[data-tier-action="${tier.tier}"]`);
+    const action = page.locator(`[data-tier-action="${tier.surface}"]`);
     await expect(action).toHaveCSS('background-image', /^linear-gradient\(/);
     await expect(action).toHaveCSS('background-clip', 'border-box');
   }

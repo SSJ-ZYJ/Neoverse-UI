@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261231-6F37E0EE",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/tailwind",
+  "summary": "避免默认文档固定渐变在长页面滚动时重复栅格化",
+  "expected": "优化共享主题 packages/tailwind/src/theme.css 中 body 的环境光渐变，保留默认视口锚点、色彩和主题同步，避免长文档随滚动反复重画固定背景。让只使用共享主题的消费端无需再隐藏原背景并在固定伪元素上重绘。业务页面自有的渐变仍由消费端管理。",
+  "acceptanceCriteria": [
+    "使用发布主题入口和候选构建，在透明页面外壳的长表格与不透明外壳的长文上，对同一滚动轨迹分别比较 Chromium Paint 区域和 RasterTask 次数。控制玻璃运行时等变量，证明默认渐变不再引发随滚动重复的整页栅格化；不能只用 CSS 字符串断言。",
+    "在深浅主题、跟随系统、移动端视口变化及页面顶端、中段、底部核对渐变位置和色彩。保留消费端关闭或覆盖背景的能力，不重复叠加渐变，不增加横向溢出或改变文档滚动高度。",
+    "不遮挡点击、文字选择、吸顶栏、浮层或滚动条，不破坏透明度偏好、真实玻璃采样和主题切换。无需 JavaScript 逐帧同步背景，也不占用消费端已使用的伪元素而没有兼容路径。",
+    "在 XCA-Portal 移除仅针对共享 body 渐变的补偿后，验证 /admin/members、/terms、/about 和 /activities；首页和活动页自有背景不作为共享库修复范围。"
+  ],
+  "impact": "normal",
+  "status": "blocked",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "framework": "vue",
+      "location": "app/assets/css/main.css",
+      "scenario": "门户同时使用共享 body 主题和页面自有背景。已发布 tailwind 0.7.0 下，无头 Chromium 1280×740，12 行成员样本从 200px 起每帧滚动 26px，18 个帧间隔中仅移除 body 背景图作诊断，RasterTask 从 662 降到 22；/terms 同类对照从 704 降到 58。门户现通过 app/assets/css/base.css 与 main.css 单独处理视口背景。数据仅用于定位，非本地 dev 实测；目标是保留渐变而非删掉它。"
+    }
+  ],
+  "createdAt": "2026-12-31T14:25:45.833Z",
+  "updatedAt": "2026-12-31T14:42:43.185Z"
+}

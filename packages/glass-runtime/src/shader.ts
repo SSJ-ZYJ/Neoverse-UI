@@ -22,14 +22,9 @@ export const glassVertexShader = `
   }
 `;
 
-export const glassFragmentShader = `
-  #ifdef GL_FRAGMENT_PRECISION_HIGH
-    precision highp float;
-  #else
-    precision mediump float;
-  #endif
+const buildGlassFragmentShader = (maskCapacity: number): string => `
+  precision highp float;
 
-  uniform vec2 u_viewport;
   uniform vec2 u_rect_size;
   uniform float u_pixel_ratio;
   uniform vec4 u_radii;
@@ -47,9 +42,9 @@ export const glassFragmentShader = `
   uniform vec3 u_primary;
   uniform vec3 u_secondary;
   uniform vec3 u_tertiary;
-  uniform vec4 u_occluders[${maxContourMasks}];
-  uniform vec4 u_occluder_basis[${maxContourMasks}];
-  uniform vec4 u_occluder_radii[${maxContourMasks}];
+  uniform vec4 u_occluders[${maskCapacity}];
+  uniform vec4 u_occluder_basis[${maskCapacity}];
+  uniform vec4 u_occluder_radii[${maskCapacity}];
   uniform float u_occluder_count;
   uniform float u_mask_count;
 
@@ -63,7 +58,7 @@ export const glassFragmentShader = `
 
   // CSS superellipse(log2(3)): |x|^3 + |y|^3 = 1. Project the
   // radial residual onto the analytic unit normal for a first-order distance
-  // near the rim. Scale before taking powers to stay in mediump range.
+  // near the rim. Normalize before taking powers.
   vec3 continuousEdge(vec2 point, vec2 half_size, float radius) {
     vec2 q = abs(point) - half_size + radius;
     if (min(q.x, q.y) <= 0.0) {
@@ -298,7 +293,7 @@ export const glassFragmentShader = `
     // below those overlays already supplies the correct blurred silhouette,
     // so fade the crisp canvas edge out under each occluding rect.
     float occlusionMask = 1.0;
-    for (int i = 0; i < ${maxContourMasks}; i++) {
+    for (int i = 0; i < ${maskCapacity}; i++) {
       if (float(i) >= u_mask_count) {
         break;
       }
@@ -424,3 +419,10 @@ export const glassFragmentShader = `
     gl_FragColor = vec4(encodedGain, silhouette);
   }
 `;
+
+/** Keep the full-capacity shader shared across contexts and package verification */
+export const glassFragmentShader = buildGlassFragmentShader(maxContourMasks);
+
+/** Specialize the mask arrays and constant loop bound only for smaller WebGL1 contexts */
+export const getGlassFragmentShader = (maskCapacity: number): string =>
+  maskCapacity === maxContourMasks ? glassFragmentShader : buildGlassFragmentShader(maskCapacity);

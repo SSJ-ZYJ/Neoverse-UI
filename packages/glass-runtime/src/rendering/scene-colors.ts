@@ -1,6 +1,23 @@
 import type { Color } from '../style-colors.js';
 import { parseFirstNumber } from '../surface-geometry.js';
-import { colorProperties, firstPropertyValue, resolveColor } from './style-resolution.js';
+import { colorSchemeKey, edgeLightProperties, resolveColor } from './style-resolution.js';
+
+export const primaryProperties = ['--neoverse-color-accent-primary', '--accent-primary'] as const;
+export const secondaryProperties = [
+  '--neoverse-color-accent-secondary',
+  '--accent-secondary',
+] as const;
+export const tertiaryProperties = [
+  '--neoverse-color-accent-tertiary',
+  '--accent-tertiary',
+] as const;
+const sceneProperties = [
+  ...edgeLightProperties,
+  ...primaryProperties,
+  ...secondaryProperties,
+  ...tertiaryProperties,
+  '--neoverse-material-edge-refraction-gain',
+];
 
 export interface SceneColors {
   gain: number;
@@ -33,14 +50,26 @@ export const mixSignatureText = (hash: number, value: string): number => {
   return next;
 };
 
-/** Theme colors change with the root token signature, not on every frame.
- * Caching avoids roughly forty probe style writes and computed-style reads
- * per repaint, and keeps the probe out of the mutation stream. */
+/** A scheme list selects the browser preference; an unspecified scheme inherits the scene. */
+export function surfaceLightness(
+  style: CSSStyleDeclaration,
+  view: Window,
+  fallback: number,
+): number {
+  const scheme = colorSchemeKey(style.colorScheme, view);
+  if (scheme.endsWith('light') || scheme === 'light only') return 1;
+  if (scheme.endsWith('dark') || scheme === 'dark only') return 0;
+  return fallback;
+}
+
+/** Resolve the scene palette once per document and root token signature. */
 export class SceneColorCache {
+  private document: Document | undefined;
   private signature = 0;
   private cached: SceneColors | undefined;
 
   public invalidate(): void {
+    this.document = undefined;
     this.signature = 0;
     this.cached = undefined;
   }
@@ -50,17 +79,12 @@ export class SceneColorCache {
     view: Window & SceneColorWindow,
     probe: HTMLElement,
   ): SceneColors {
-    let hash = 2166136261;
-    hash = mixSignatureText(hash, rootStyle.colorScheme);
-    for (const property of colorProperties) {
-      hash = mixSignatureText(hash, rootStyle.getPropertyValue(property));
+    let hash = mixSignatureText(2166136261, colorSchemeKey(rootStyle.colorScheme, view));
+    for (const property of sceneProperties) {
+      const value = rootStyle.getPropertyValue(property);
+      hash = mixSignatureText(mixSignature(hash, value.length), value);
     }
-    hash = mixSignatureText(
-      hash,
-      rootStyle.getPropertyValue('--neoverse-material-edge-refraction-gain'),
-    );
-    const signature = hash || 1;
-    if (this.cached !== undefined && this.signature === signature) {
+    if (this.cached && this.document === probe.ownerDocument && this.signature === hash) {
       return this.cached;
     }
 
@@ -68,58 +92,15 @@ export class SceneColorCache {
       parseFirstNumber(rootStyle.getPropertyValue('--neoverse-material-edge-refraction-gain'), 1),
       0,
     );
-    const edgeLight = resolveColor(
-      rootStyle,
-      [
-        firstPropertyValue(rootStyle, ['--neoverse-color-edge-light', '--edge-light']) ??
-          'var(--neoverse-color-edge-light)',
-        'var(--edge-light)',
-      ],
-      view,
-      probe,
-      [1, 1, 1],
-    );
-    const lightSurface =
-      rootStyle.colorScheme === 'light' ? 1 : rootStyle.colorScheme === 'dark' ? 0 : -1;
+    const edgeLight = resolveColor(rootStyle, edgeLightProperties, view, probe, [1, 1, 1]);
+    const lightSurface = surfaceLightness(rootStyle, view, -1);
     // Match the shader's smoothstep(0.55, 0.88, luminance) > 0.5 fallback
     // when a consumer has not declared a color scheme.
     const lightLuminance = edgeLight[0] * 0.2126 + edgeLight[1] * 0.7152 + edgeLight[2] * 0.0722;
     const isLight = lightSurface === 1 || (lightSurface === -1 && lightLuminance > 0.715);
-    const primary = resolveColor(
-      rootStyle,
-      [
-        firstPropertyValue(rootStyle, ['--neoverse-color-accent-primary', '--accent-primary']) ??
-          'var(--neoverse-color-accent-primary)',
-        'var(--accent-primary)',
-      ],
-      view,
-      probe,
-      [0.45, 0.73, 0.9],
-    );
-    const secondary = resolveColor(
-      rootStyle,
-      [
-        firstPropertyValue(rootStyle, [
-          '--neoverse-color-accent-secondary',
-          '--accent-secondary',
-        ]) ?? 'var(--neoverse-color-accent-secondary)',
-        'var(--accent-secondary)',
-      ],
-      view,
-      probe,
-      [0.3, 0.85, 0.7],
-    );
-    const tertiary = resolveColor(
-      rootStyle,
-      [
-        firstPropertyValue(rootStyle, ['--neoverse-color-accent-tertiary', '--accent-tertiary']) ??
-          'var(--neoverse-color-accent-tertiary)',
-        'var(--accent-tertiary)',
-      ],
-      view,
-      probe,
-      [0.48, 0.43, 0.9],
-    );
+    const primary = resolveColor(rootStyle, primaryProperties, view, probe, [0.45, 0.73, 0.9]);
+    const secondary = resolveColor(rootStyle, secondaryProperties, view, probe, [0.3, 0.85, 0.7]);
+    const tertiary = resolveColor(rootStyle, tertiaryProperties, view, probe, [0.48, 0.43, 0.9]);
     const colors: SceneColors = {
       gain,
       edgeLight,
@@ -130,7 +111,8 @@ export class SceneColorCache {
       isLight,
       colorDodge: view.CSS?.supports('mix-blend-mode', 'color-dodge') === true,
     };
-    this.signature = signature;
+    this.document = probe.ownerDocument;
+    this.signature = hash;
     this.cached = colors;
     return colors;
   }

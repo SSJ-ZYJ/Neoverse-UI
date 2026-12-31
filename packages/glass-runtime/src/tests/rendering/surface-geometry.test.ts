@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   addBox,
   addGlass,
@@ -73,6 +73,76 @@ describe('Glass surface geometry and top-layer exclusion', () => {
     if (radius) glass.style.borderRadius = radius;
     const { gl } = mountScene({ maxDevicePixelRatio: 1 });
     expect(gl.uniform4f).toHaveBeenCalledWith({ name: 'u_radii' }, ...radii);
+  });
+
+  it.each([
+    ['border-radius', '50%'],
+    ['border-top-left-radius', '24px 12px'],
+    ['border-top-right-radius', '15% 24px'],
+  ])(
+    'uses the browser contour for elliptical %s: %s and returns to WebGL when circular',
+    (key, value) => {
+      const glass = addGlass({ width: 200, height: 100 });
+      addGlass({ left: 400 });
+      // happy-dom drops two-axis longhands. Supply the CSSOM value and
+      // exercise the actual authored declarations in the Chromium spec.
+      const computed = window.getComputedStyle.bind(window);
+      let circular = false;
+      glass.style.setProperty(key, value);
+      const css = new Proxy(computed(glass), {
+        get(style, property) {
+          if (circular && property === 'borderTopLeftRadius') return '25% 50%';
+          if (!circular && property === 'borderTopLeftRadius' && key === 'border-top-left-radius')
+            return value;
+          if (!circular && property === 'borderTopRightRadius' && key === 'border-top-right-radius')
+            return value;
+          if (property === 'getPropertyValue') return style.getPropertyValue.bind(style);
+          return Reflect.get(style, property);
+        },
+      });
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((node, pseudo) =>
+        node === glass && !pseudo ? css : computed(node, pseudo),
+      );
+      const { gl, renderer } = mountScene();
+      expect(glass.dataset.neoverseGlassEdgePass).toBe('css');
+      expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+      glass.style.removeProperty(key);
+      circular = true;
+      renderer.refresh();
+      expect(glass.dataset.neoverseGlassEdgePass).toBeUndefined();
+      expect(gl.uniform4f).toHaveBeenCalledWith({ name: 'u_radii' }, 0, 0, 0, 50);
+      expect(gl.drawArrays).toHaveBeenCalledTimes(3);
+    },
+  );
+
+  it('keeps a custom exponent in CSS and restores the shared Continuous profile', () => {
+    const glass = addGlass();
+    glass.style.borderRadius = '20px';
+    const style = getComputedStyle(glass);
+    const read = style.getPropertyValue.bind(style);
+    let shape = 'superellipse(2.4)';
+    vi.spyOn(style, 'getPropertyValue').mockImplementation((name) =>
+      name === 'corner-shape' ? shape : read(name),
+    );
+    const { gl, renderer } = mountScene();
+    expect(glass.dataset.neoverseGlassEdgePass).toBe('css');
+    expect(gl.drawArrays).not.toHaveBeenCalled();
+    shape = 'superellipse(1.58496)';
+    renderer.refresh();
+    expect(glass.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(gl.uniform4f).toHaveBeenCalledWith({ name: 'u_radii' }, -20, -20, -20, -20);
+  });
+
+  it('respects separate horizontal and vertical scales without downgrading planar matrix3d', () => {
+    const glass = addGlass();
+    glass.style.borderRadius = '12px';
+    glass.style.transform = 'matrix3d(2,0,0,0,0,1,0,0,0,0,1,0,10,0,0,1)';
+    const { gl, renderer } = mountScene();
+    expect(glass.dataset.neoverseGlassEdgePass).toBe('css');
+    glass.style.transform = 'matrix3d(2,0,0,0,0,2,0,0,0,0,1,0,10,0,0,1)';
+    renderer.refresh();
+    expect(glass.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(gl.uniform4f).toHaveBeenCalledWith({ name: 'u_radii' }, 24, 24, 24, 24);
   });
 
   it('scales the WebGL corner radius to match a zoomed parent', () => {

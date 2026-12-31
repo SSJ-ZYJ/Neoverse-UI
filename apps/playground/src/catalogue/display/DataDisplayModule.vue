@@ -2,6 +2,7 @@
 import {
   UiAvatar,
   UiButton,
+  UiCard,
   UiDisclosure,
   UiPagination,
   UiStatCard,
@@ -32,7 +33,6 @@ const DataDisplayVisualFixture = lazyComponent(() => import('./DataDisplayVisual
 const props = defineProps<LabModuleProps>();
 const currentPage = ref(4);
 const packagePage = ref(1);
-const batch = computed(() => packageBatch(props.locale, packagePage.value));
 const showRuntime = ref(true);
 const activityPanel = vueId();
 const activityScope = ref('all');
@@ -40,6 +40,8 @@ const activityOptions = computed(() => activityTabOptions(props.locale, activity
 const avatarName = 'Shenshijun';
 const avatarFallback = 'SSJ';
 const search = new URLSearchParams(window.location.search);
+const longTable = search.has('long-table');
+const batch = computed(() => packageBatch(props.locale, packagePage.value, longTable));
 const avatarPhotos = search.has('avatar-fixture')
   ? ['load', 'fail'].map((outcome) => ({ outcome, src: `${avatarImage}?avatar-${outcome}` }))
   : [];
@@ -232,10 +234,17 @@ const copy = {
         data-pagination-sample
       />
     </LabSpecimenSection>
-    <LabSpecimenSection
+    <component
+      :is="longTable ? UiCard : LabSpecimenSection"
       id="data-display-table"
-      :title="localize(copy.table.label, props.locale)"
-      :description="localize(copy.table.description, props.locale)"
+      v-bind="
+        longTable
+          ? { class: 'min-w-0' }
+          : {
+              title: localize(copy.table.label, props.locale),
+              description: localize(copy.table.description, props.locale),
+            }
+      "
     >
       <!-- The caption names the table from the section surface. Inside the
            material backdrop it sat on the optical test field, so the label read
@@ -244,9 +253,18 @@ const copy = {
         <p class="text-caption font-semibold text-secondary">
           {{ batch.title }}
         </p>
-        <MaterialBackdrop edge="inset">
+        <component
+          :is="longTable ? 'div' : MaterialBackdrop"
+          :edge="longTable ? undefined : 'inset'"
+        >
           <UiSurface surface="none" class="playground-data-table-surface rounded-card p-4">
-            <UiTable stacked :aria-label="batch.title" data-data-display-table data-contract-rows>
+            <UiTable
+              stacked
+              :glass-nesting="longTable ? 'inherit' : 'local'"
+              :aria-label="batch.title"
+              data-data-display-table
+              data-contract-rows
+            >
               <thead>
                 <tr>
                   <th scope="col">{{ batch.packageLabel }}</th>
@@ -256,8 +274,8 @@ const copy = {
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td :data-label="batch.packageLabel">{{ batch.name }}</td>
+                <tr v-for="name in batch.names" :key="name">
+                  <td :data-label="batch.packageLabel">{{ name }}</td>
                   <td v-if="showRuntime" :data-label="batch.runtimeLabel">{{ batch.runtime }}</td>
                   <td :data-label="batch.statusLabel">{{ batch.ready }}</td>
                   <td data-table-action :data-label="batch.actionLabel">
@@ -274,7 +292,7 @@ const copy = {
               </tbody>
             </UiTable>
           </UiSurface>
-        </MaterialBackdrop>
+        </component>
         <UiPagination
           v-model:page="packagePage"
           v-bind="{ ariaLabel: batch.title }"
@@ -286,7 +304,7 @@ const copy = {
           data-contract-cursor
         />
       </div>
-    </LabSpecimenSection>
+    </component>
 
     <LabSpecimenSection
       id="data-display-empty-state"

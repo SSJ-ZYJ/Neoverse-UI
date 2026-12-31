@@ -146,6 +146,22 @@ describe('native live-backdrop ownership', () => {
     },
   );
 
+  it('restores CSS blur under a transparent ancestor and rebuilds the native map on return', () => {
+    const wrapper = document.createElement('section');
+    const card = surface();
+    wrapper.append(card);
+    document.body.append(wrapper);
+    renderer.mount();
+    expect(card.style.backdropFilter).toContain('url(');
+    wrapper.style.opacity = '0';
+    renderer.refresh();
+    expect(card.style.backdropFilter).toBe('blur(18px)');
+    expect(document.querySelector('feDisplacementMap')).toBeNull();
+    wrapper.style.opacity = '1';
+    renderer.refresh();
+    expect(card.style.backdropFilter).toContain('url(');
+  });
+
   it('does not overwrite a caller edit made immediately before destroy', () => {
     const a = surface();
     renderer.mount();

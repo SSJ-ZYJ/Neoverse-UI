@@ -17,8 +17,14 @@
 );
 
 @layer base {
-  body {
+  /* Keep the canvas behind the lights without isolating body from Glass blend layers. */
+  :where(html) {
     background-color: var(--neoverse-color-surface-canvas);
+  }
+
+  body:not(:where([data-neoverse-ambient='none'])) {
+    /* Keep background-image overridable, but paint it only in the viewport. */
+    background-size: 0 0;
     background-image:
       radial-gradient(60rem 28rem at 8% -10%, var(--neoverse-color-ambient-ice), transparent 65%),
       radial-gradient(44rem 26rem at 92% 10%, var(--neoverse-color-ambient-mint), transparent 68%),
@@ -27,7 +33,20 @@
         var(--neoverse-color-ambient-violet),
         transparent 72%
       );
-    background-attachment: fixed;
+
+    &::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image: inherit;
+      background-position: inherit;
+      background-repeat: inherit;
+    }
+  }
+
+  body {
     color: var(--neoverse-color-text-primary);
     font-family: var(--neoverse-font-family-sans);
     font-size: var(--neoverse-typography-body-md-size);

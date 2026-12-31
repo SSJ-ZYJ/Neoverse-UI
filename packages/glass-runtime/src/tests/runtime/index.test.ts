@@ -5,7 +5,9 @@ import {
   addBox,
   addGlass,
   createTestRenderer,
+  flushMutations,
   glassCanvas,
+  mockDocumentMethod,
   mountScene,
   registerGlassRendererSuiteHooks,
   setRect,
@@ -44,14 +46,100 @@ describe('Glass renderer core', () => {
     expect(webgl2.uniform1f).toHaveBeenCalledWith({ name: 'u_pixel_ratio' }, 1);
   });
 
-  it('falls back to WebGL1 when WebGL2 is unavailable', () => {
+  it.each([
+    [12, 1],
+    [16, 2],
+    [32, 7],
+    [33, 8],
+    [224, 8],
+  ])('draws masked edges with %i WebGL1 fragment vectors', (vectors, capacity) => {
     const webgl = createFakeGl();
+    webgl.parameters[webgl.MAX_FRAGMENT_UNIFORM_VECTORS] = vectors;
     installCanvasContext({ webgl });
-    addGlass();
+    const surface = addGlass(controlBox);
+    mockDocumentMethod('elementsFromPoint', () => [surface]);
+    const count = Math.min(2, capacity);
+    for (let i = 0; i < count; i++) {
+      const panel = addBox('aside', { left: 10 + 100 * i, top: 20, width: 40, height: 20 });
+      panel.dataset.neoverseGlassOccluder = 'topmost';
+      panel.dataset.neoverseGlassEdgePass = 'css';
+    }
     createTestRenderer().mount();
     expect(webgl.drawArrays).toHaveBeenCalledTimes(1);
     expect(document.querySelectorAll(canvasSelector)).toHaveLength(1);
+    expect(webgl.uniform1f).toHaveBeenCalledWith({ name: 'u_mask_count' }, count);
+    for (const name of ['u_occluders', 'u_occluder_basis', 'u_occluder_radii']) {
+      const upload = webgl.uniform4fv.mock.calls.find(([location]) => location.name === name);
+      expect(upload?.[1]).toHaveLength(capacity * 4);
+    }
   });
+
+  it.each(['11 fragment vectors', 'no high precision', 'unknown precision'])(
+    'keeps CSS edges without retrying WebGL1 with %s until remount',
+    async (limit) => {
+      const webgl = createFakeGl();
+      if (limit === '11 fragment vectors')
+        webgl.parameters[webgl.MAX_FRAGMENT_UNIFORM_VECTORS] = 11;
+      else if (limit === 'no high precision') {
+        webgl.getShaderPrecisionFormat.mockReturnValue({ rangeMin: 0, rangeMax: 0, precision: 0 });
+      } else webgl.getShaderPrecisionFormat.mockReturnValue(null);
+      const contexts = { webgl };
+      installCanvasContext(contexts);
+      const surface = addGlass();
+      surface.style.backdropFilter = 'blur(12px)';
+      const renderer = createTestRenderer();
+      renderer.mount();
+      surface.style.opacity = '0.9';
+      await flushMutations();
+      renderer.refresh();
+      expect(webgl.createShader).not.toHaveBeenCalled();
+      expect(webgl.loseContext).toHaveBeenCalledTimes(1);
+      expect(document.querySelector(canvasSelector)).toBeNull();
+      expect(document.documentElement.hasAttribute(glassRendererAttribute)).toBe(false);
+      expect(surface.style.backdropFilter).toBe('blur(12px)');
+
+      renderer.destroy();
+      contexts.webgl = createFakeGl();
+      renderer.mount();
+      expect(contexts.webgl.drawArrays).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    ['shader allocation', 0, 0],
+    ['vertex compilation', 1, 0],
+    ['fragment compilation', 2, 0],
+    ['program allocation', 2, 0],
+    ['linking', 2, 1],
+    ['compact WebGL1 linking', 2, 1],
+    ['buffer allocation', 2, 1],
+  ] as const)(
+    'releases partial resources and keeps CSS edges when %s fails',
+    (stage, shaders, programs) => {
+      const gl = createFakeGl();
+      if (stage === 'shader allocation') gl.createShader.mockReturnValueOnce(null);
+      if (stage === 'vertex compilation') gl.getShaderParameter.mockReturnValueOnce(false);
+      if (stage === 'fragment compilation') {
+        gl.getShaderParameter.mockReturnValueOnce(true).mockReturnValueOnce(false);
+      }
+      if (stage === 'program allocation') gl.createProgram.mockReturnValueOnce(null);
+      const compact = stage === 'compact WebGL1 linking';
+      if (compact) gl.parameters[gl.MAX_FRAGMENT_UNIFORM_VECTORS] = 16;
+      if (stage === 'linking' || compact) gl.getProgramParameter.mockReturnValueOnce(false);
+      if (stage === 'buffer allocation') gl.createBuffer.mockReturnValueOnce(null);
+      installCanvasContext(compact ? { webgl: gl } : { webgl2: gl });
+      addGlass();
+      const renderer = createTestRenderer();
+      renderer.mount();
+      renderer.refresh();
+      expect(gl.deleteShader).toHaveBeenCalledTimes(shaders);
+      expect(gl.deleteProgram).toHaveBeenCalledTimes(programs);
+      expect(gl.createBuffer).toHaveBeenCalledTimes(stage === 'buffer allocation' ? 1 : 0);
+      expect(gl.loseContext).toHaveBeenCalledTimes(1);
+      expect(document.querySelector(canvasSelector)).toBeNull();
+      expect(document.documentElement.hasAttribute(glassRendererAttribute)).toBe(false);
+    },
+  );
 
   it('keeps the CSS fallback when no WebGL context is available', () => {
     installCanvasContext();

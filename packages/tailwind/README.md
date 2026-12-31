@@ -48,6 +48,15 @@ Load `src/app.css` once from your application entry. Paths in `@source` are rela
 
 The theme already imports `components.css`, Motion and Tokens. Don't import them again. Compile the theme with Tailwind rather than linking it directly in HTML. To check utility generation, try `class="bg-surface-raised text-primary rounded-control"` on a native element (`className` in React).
 
+## Document background
+
+The canvas color belongs to `html`. The transparent `body` supplies the
+ambient gradients to a fixed, noninteractive `body::before` layer. Override
+`background-image` on `body` to replace them, or use `none` to hide them.
+Keep custom canvas colors on `html`; an opaque body covers the lights.
+If your app owns that pseudo-element or uses a background shorthand, set
+`<body data-neoverse-ambient="none">` to take over the layer and image sizing.
+
 ## Keyboard focus
 
 Native controls, links and `[tabindex]` targets share the keyboard ring with `UiButton`. Use `.ui-focus-ring` for other focusable elements. Set `--neoverse-focus-ring-width`, `--neoverse-focus-ring-offset` and `--neoverse-color-focus-ring` locally to customize it. Call `installFocusModality(document)` from `@neoverse-ui/overlay-runtime` to clear stale keyboard rings on pointer presses. Forced colors use `Highlight`.
@@ -61,6 +70,11 @@ Set `data-neoverse-material="solid"`, `"frosted"` or `"glass"` on a container. A
 Use `.ui-surface-rim` on a preview frame for a soft Glass edge without a second blurred surface. `.ui-shadow-panel` applies only the current material's panel shadow. `.ui-bg-solid-canvas` paints a Solid comparison background without changing the material of its children.
 
 Set `data-neoverse-glass-edge-pass="css"` on a scrolling container to keep its nested surfaces on CSS Glass edges while other sections continue to use `@neoverse-ui/glass-runtime`; use matching Tailwind and Glass Runtime versions.
+
+For a tall table in a Glass card, set `glassNesting="inherit"` on `UiTable`
+(Vue: `glass-nesting="inherit"`). With Glass Runtime mounted, the card keeps
+its tint and shadow during document scrolling and resumes backdrop sampling
+at rest. See [dense tables](../../docs/architecture/material-standards.md#scrolling-dense-tables-and-card-lists).
 
 Add `.ui-surface-interactive` to a button or link that acts as a surface. It lifts on hover and shrinks on press. With reduced motion, the shadows still change and the keyboard focus ring stays visible, but the surface keeps its position and size.
 

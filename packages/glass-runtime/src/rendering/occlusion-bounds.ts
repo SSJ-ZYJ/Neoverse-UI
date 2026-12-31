@@ -60,20 +60,34 @@ function movingBranches(document: Document, getStyle: StyleGetter): Set<Element>
 export class OcclusionBounds {
   private remaining = 0;
   private revision = -1;
+  private scrollRevision = -1;
+  private readonly siblings = new Map<Element, Element[] | null>();
   private moving: Set<Element> | undefined;
   private stable = new WeakMap<Element, Bounds | null>();
   private readonly shadowHosts = new WeakSet<Element>();
   private readonly live = new Map<Element, Bounds | null>();
 
   public clear(): void {
+    this.siblings.clear();
     this.live.clear();
     this.moving = undefined;
     this.stable = new WeakMap();
   }
 
-  public begin(document: Document, revision: number, motion: boolean, getStyle: StyleGetter): void {
+  public begin(
+    document: Document,
+    revision: number,
+    scrollRevision: number,
+    motion: boolean,
+    getStyle: StyleGetter,
+  ): void {
     const moving = motion ? movingBranches(document, getStyle) : undefined;
-    let reuse = !!moving && !!this.moving && this.revision === revision;
+    // Scroll moves even branches outside the active animation roots.
+    let reuse =
+      !!moving &&
+      !!this.moving &&
+      this.revision === revision &&
+      this.scrollRevision === scrollRevision;
     if (this.moving) {
       for (const branch of this.moving) {
         if (reuse && moving?.has(branch)) continue;
@@ -83,6 +97,8 @@ export class OcclusionBounds {
       }
     }
     this.remaining = reuse ? liveBudget : discoveryBudget;
+    this.scrollRevision = scrollRevision;
+    this.siblings.clear();
     this.live.clear();
     this.moving = moving;
     this.revision = revision;
@@ -171,6 +187,33 @@ export class OcclusionBounds {
     return bounds;
   }
 
+  // Tracked leaves are already measured for the intersection probes. Remove
+  // them once per parent, before applying the ordinary branch budget, so a
+  // long list does not force full probes or a sibling walk per visible row.
+  private ordinaryBranches(parent: Element, tracked: ReadonlyMap<Element, OcclusionCandidate>) {
+    const known = this.siblings.get(parent);
+    if (known !== undefined) return known;
+    if (parent.childElementCount > branchLimit + tracked.size) return null;
+    const nodes: Element[] = [];
+    for (let node = parent.firstElementChild; node; node = node.nextElementSibling) {
+      if (
+        tracked.has(node) &&
+        !node.childElementCount &&
+        !node.shadowRoot &&
+        node.localName !== 'table'
+      ) {
+        continue;
+      }
+      if (nodes.length === branchLimit) {
+        this.siblings.set(parent, null);
+        return null;
+      }
+      nodes.push(node);
+    }
+    this.siblings.set(parent, nodes);
+    return nodes;
+  }
+
   public probe(
     element: Element,
     rect: DOMRect,
@@ -180,15 +223,13 @@ export class OcclusionBounds {
     const body = element.ownerDocument.body;
     for (let branch = element; branch !== body; ) {
       const parent = branch.parentElement;
-      if (!parent || parent.childElementCount > branchLimit) return 'unknown';
+      if (!parent) return 'unknown';
+      const siblings = this.ordinaryBranches(parent, tracked);
+      if (!siblings) return 'unknown';
       const front = getStyle(branch);
       const positioned = positionedLayer(front);
-      let earlier = true;
-      for (let node = parent.firstElementChild; node; node = node.nextElementSibling) {
-        if (node === branch) {
-          earlier = false;
-          continue;
-        }
+      for (const node of siblings) {
+        if (node === branch) continue;
         // Only compare sibling stacking contexts. A child cannot escape a
         // lower context, even if it paints beyond its parent's border box.
         if (positioned) {
@@ -198,7 +239,9 @@ export class OcclusionBounds {
             (positionedLayer(back) ||
               (back.isolation === 'isolate' && back.display !== 'contents')) &&
             (Number(front.zIndex) > level ||
-              (earlier && Number(front.zIndex) === level && front.order === back.order))
+              (Number(front.zIndex) === level &&
+                front.order === back.order &&
+                (node.compareDocumentPosition(branch) & node.DOCUMENT_POSITION_FOLLOWING) !== 0))
           )
             continue;
         }

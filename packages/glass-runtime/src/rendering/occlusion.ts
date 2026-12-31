@@ -1,6 +1,7 @@
 import {
   type ContourMask,
   type Mat2,
+  maxContourMasks,
   parseFirstNumber,
   resolveContourMask,
   type StyleGetter,
@@ -12,7 +13,6 @@ export const surfaceOcclusionProps = Object.freeze({ [occlusionAttribute]: 'surf
 export const surfaceOcclusionSelector = `[${occlusionAttribute}="${surfaceOcclusionProps[occlusionAttribute]}"]`;
 
 export const occluderSelector = '[data-neoverse-glass-occluder]';
-export const maxOccluders = 6;
 const occlusionSampleInset = 2;
 const documentPositionFollowing = 4;
 
@@ -45,7 +45,8 @@ const parseZIndex = (style: CSSStyleDeclaration): number | undefined => {
 
 const createsStackingContext = (element: Element, style: CSSStyleDeclaration): boolean => {
   if (element.parentElement === null) return true;
-  if (style.isolation === 'isolate') return true;
+  if (style.isolation === 'isolate' || style.position === 'fixed' || style.position === 'sticky')
+    return true;
   const zIndex = parseZIndex(style);
   if (zIndex !== undefined && style.position !== '' && style.position !== 'static') return true;
   if (parseFirstNumber(style.opacity, 1) < 1) return true;
@@ -56,6 +57,8 @@ const createsStackingContext = (element: Element, style: CSSStyleDeclaration): b
     (style.translate && style.translate !== 'none') ||
     (style.filter && style.filter !== 'none') ||
     (style.backdropFilter && style.backdropFilter !== 'none') ||
+    (style.clipPath && style.clipPath !== 'none') ||
+    (style.maskImage && style.maskImage !== 'none') ||
     (style.mixBlendMode && style.mixBlendMode !== 'normal')
   ) {
     return true;
@@ -91,9 +94,7 @@ const findPaintBranch = (
   return { zIndex: 0, positioned: false };
 };
 
-// Compare real CSS paint order for pointer-events: none Glass overlays that
-// elementsFromPoint omits, so decorative or non-interactive Glass planes above
-// another surface still mask the lower edge cleanly.
+// Approximate stacking only when hit testing cannot order a pointer-transparent plane.
 const isStackedAbove = (candidate: Element, target: Element, getStyle: StyleGetter): boolean => {
   const candidateChain = ancestorChain(candidate);
   const targetChain = ancestorChain(target);
@@ -189,6 +190,10 @@ export const collectOccluders = (
     includeInterior,
     context,
     element.closest(surfaceOcclusionSelector) !== null,
+    undefined,
+    Infinity,
+  ).sort(
+    (first, second) => Number(second.topmost) - Number(first.topmost) || second.area - first.area,
   );
 
 /** Restrict probes to tracked overlaps only after ruling out other content */
@@ -202,6 +207,7 @@ export const collectFrameOccluders = (
   context: OcclusionContext,
   declared: boolean,
   intersection?: [number, number],
+  capacity = maxContourMasks,
 ): Occluder[] => {
   if (context.hitTest === undefined && typeof ownerDocument.elementsFromPoint !== 'function') {
     return [];
@@ -248,6 +254,9 @@ export const collectFrameOccluders = (
   const addOccluder = (entry: Element, rect: DOMRect): void => {
     if (rect.width <= 0 || rect.height <= 0) return;
     const mask = resolveContourMask(entry, rect, getStyle, matrixCache);
+    const { clipPath, maskImage } = getStyle(entry);
+    if ((clipPath && clipPath !== 'none') || (maskImage && maskImage !== 'none'))
+      mask.requiresLocalEdge = true;
     occluders.set(entry, {
       ...mask,
       radius: Math.min(Math.max(...mask.radii), mask.width / 2, mask.height / 2),
@@ -255,29 +264,29 @@ export const collectFrameOccluders = (
       topmost: entry.getAttribute('data-neoverse-glass-occluder') === 'topmost',
     });
   };
+  const transparentTarget = getStyle(element).pointerEvents === 'none';
+  const coversMissingTarget = (entry: Element): boolean =>
+    transparentTarget && !entry.contains(element) && isStackedAbove(entry, element, getStyle);
   let sampleIndex = 0;
   for (const [x, y] of samples) {
     if (!(sampleMask & (1 << sampleIndex++))) continue;
     const stack = hitTest(x, y);
     const elementIndex = stack.indexOf(element);
-    // A missed hit (rounded corner outside its own silhouette) yields no
-    // information about what is above; slice(-1) would wrongly treat the
-    // whole stack as occluding, so skip the point instead.
-    if (elementIndex <= 0) {
-      continue;
-    }
+    // An interactive surface can miss its rounded silhouette. Only a
+    // pointer-transparent target needs a stacking comparison in its absence.
+    if (elementIndex === 0 || (elementIndex < 0 && !transparentTarget)) continue;
     for (const entry of stack) {
       if (entry === element) break;
       if (element.contains(entry) || occluders.has(entry)) {
         continue;
       }
+      if (elementIndex < 0 && !coversMissingTarget(entry)) continue;
       // Native choice inputs deliberately cover the visible control with
       // opacity: 0 to preserve native hit testing. They do not cover its edge.
       if (!isVisibleOccluder({ element: entry as HTMLElement, rect: bounds }, getStyle)) continue;
       addOccluder(entry, entry.getBoundingClientRect());
-    }
-    if (occluders.size >= maxOccluders) {
-      break;
+      // One extra mask is enough to route an overfull rim to DOM compositing.
+      if (occluders.size > capacity) return [...occluders.values()];
     }
   }
 
@@ -328,14 +337,12 @@ export const collectFrameOccluders = (
       const stack = hitTest((left + right) / 2, (top + bottom) / 2);
       const targetIndex = stack.indexOf(element);
       const candidateIndex = stack.findIndex((item) => item === entry || entry.contains(item));
-      if (targetIndex < 0 || candidateIndex < 0 || candidateIndex >= targetIndex) continue;
+      if (candidateIndex < 0) continue;
+      if (targetIndex < 0 ? !coversMissingTarget(entry) : candidateIndex >= targetIndex) continue;
     }
     if (isVisibleOccluder(candidate, getStyle)) addOccluder(entry, rect);
+    if (occluders.size > capacity) break;
   }
 
-  return [...occluders.values()]
-    .sort(
-      (first, second) => Number(second.topmost) - Number(first.topmost) || second.area - first.area,
-    )
-    .slice(0, maxOccluders);
+  return [...occluders.values()];
 };

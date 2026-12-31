@@ -33,6 +33,25 @@ test.describe('Aurora Glass runtime', () => {
       zIndex: '2147483646',
       hidden: 'true',
     });
+    await page.evaluate(() => {
+      document.body.style.cssText += ';position:relative;min-height:10000px';
+      window.scrollTo(0, 1200);
+    });
+    const renderer = await page.evaluateHandle(getRenderer);
+    await renderer.evaluate((api) => api.refresh());
+    for (const selector of [canvasSelector, '[data-neoverse-glass-chroma-canvas]']) {
+      const plane = page.locator(selector);
+      await expect(plane).toBeVisible();
+      const size = await plane.evaluate((node: HTMLCanvasElement) => {
+        const { height, top } = node.getBoundingClientRect();
+        const viewport = document.documentElement.clientHeight;
+        return { height, top, viewport, buffer: node.height };
+      });
+      expect(size.top).toBeCloseTo(0, 0);
+      expect(size.height).toBe(size.viewport);
+      const dpr = await page.evaluate(() => window.devicePixelRatio);
+      expect(size.buffer).toBeLessThanOrEqual(Math.round(size.viewport * Math.min(3, dpr)));
+    }
   });
 
   test('a scrolling section can use local edges while adjacent Glass stays on WebGL', async ({
@@ -59,6 +78,12 @@ test.describe('Aurora Glass runtime', () => {
     await expect(page.locator(canvasSelector)).toHaveCount(1);
     await stage.evaluate((node) => node.removeAttribute('data-neoverse-glass-edge-pass'));
     expect(await button.evaluate(edge)).toBe('none');
+    await stage.evaluate((node) => node.style.setProperty('clip-path', 'circle(45%)'));
+    await expect.poll(() => button.evaluate(edge)).not.toBe('none');
+    expect(await other.evaluate(edge)).toBe('none');
+    await expect(button).toHaveCSS('backdrop-filter', filter);
+    await stage.evaluate((node) => node.style.removeProperty('clip-path'));
+    await expect.poll(() => button.evaluate(edge)).toBe('none');
   });
 
   test('the CSS edge and backdrop blur remain when WebGL is unavailable', async ({ page }) => {
@@ -182,6 +207,7 @@ test.describe('Aurora Glass runtime', () => {
     expect(cleared).not.toBe(before);
     expect(cleared).not.toBe(excludedFrame);
     const probesAtSuspend = await probes();
+    await renderer.evaluate((api) => api.refresh());
     await surface.evaluate((element) => {
       (element as HTMLElement).style.transform = 'translate(32px, 24px)';
     });
@@ -302,49 +328,24 @@ test('a real context loss falls back to CSS and restore builds one new canvas', 
 test('runtime reduced transparency releases and restores the shared canvas', {
   tag: '@desktop-baseline',
 }, async ({ page }) => {
-  await page.addInitScript(() => {
-    const original = window.matchMedia.bind(window);
-    const listeners = new Set<(event: MediaQueryListEvent) => void>();
-    let reduced = false;
-    const media = {
-      get matches() {
-        return reduced;
-      },
-      media: '(prefers-reduced-transparency: reduce)',
-      onchange: null,
-      addEventListener(type: string, listener: (event: MediaQueryListEvent) => void) {
-        if (type === 'change') listeners.add(listener);
-      },
-      removeEventListener(type: string, listener: (event: MediaQueryListEvent) => void) {
-        if (type === 'change') listeners.delete(listener);
-      },
-    } as unknown as MediaQueryList;
-    window.matchMedia = (query) =>
-      query === '(prefers-reduced-transparency: reduce)' ? media : original(query);
-    (
-      window as Window & { __setReducedTransparency?: (value: boolean) => void }
-    ).__setReducedTransparency = (value) => {
-      reduced = value;
-      for (const listener of listeners) listener({ matches: value } as MediaQueryListEvent);
-    };
-  });
+  const client = await page.context().newCDPSession(page);
   await page.goto(glassPage, { waitUntil: 'domcontentloaded' });
   const canvas = page.locator(canvasSelector);
   await expect(canvas).toHaveCount(1);
-
-  await page.evaluate(() =>
-    (
-      window as Window & { __setReducedTransparency?: (value: boolean) => void }
-    ).__setReducedTransparency?.(true),
-  );
+  const context = await canvas.evaluateHandle((node: HTMLCanvasElement) => {
+    const gl = node.getContext('webgl2');
+    if (!gl?.getExtension('WEBGL_lose_context')) throw new Error('Missing context loss support');
+    return gl;
+  });
+  await client.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+  });
   await expect(canvas).toHaveCount(0);
+  await expect.poll(() => context.evaluate((gl) => gl.isContextLost())).toBe(true);
   await expect(page.locator('[data-surface="glass-elevated"]').first()).toBeVisible();
-
-  await page.evaluate(() =>
-    (
-      window as Window & { __setReducedTransparency?: (value: boolean) => void }
-    ).__setReducedTransparency?.(false),
-  );
+  await client.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-transparency', value: 'no-preference' }],
+  });
   await expect(canvas).toHaveCount(1);
 });
 
@@ -650,6 +651,10 @@ test('Solid and Frosted stay dormant until an explicit Glass surface is drawn', 
   });
   await page.waitForFunction(() => '__neoverseGlassRenderer' in window);
   const root = page.locator('html');
+  const contextCount = () =>
+    page.evaluate(
+      () => (window as Window & { __solidOptics?: { contexts: number } }).__solidOptics?.contexts,
+    );
   await expect(root).toHaveAttribute('data-neoverse-material', 'solid');
   await expect(root).not.toHaveAttribute('data-neoverse-glass-renderer');
   await expect(page.locator(canvasSelector)).toHaveCount(0);
@@ -658,21 +663,13 @@ test('Solid and Frosted stay dormant until an explicit Glass surface is drawn', 
       '.material-glass-subtle, .material-glass-elevated, .material-glass-immersive, [data-surface^="glass-"]',
     ),
   ).toHaveCount(0);
-  expect(
-    await page.evaluate(
-      () => (window as Window & { __solidOptics?: { contexts: number } }).__solidOptics?.contexts,
-    ),
-  ).toBe(0);
+  expect(await contextCount()).toBe(0);
   await root.evaluate((element) => element.setAttribute('data-neoverse-material', 'frosted'));
   // The outer section owns the Frosted panel blur; the nested textarea skips double-blur.
   await expect(page.locator('#forms-textarea')).toHaveCSS('backdrop-filter', /blur\(30px\)/);
   await expect(page.locator('#forms-notes')).toHaveCSS('backdrop-filter', 'none');
   await expect(page.locator(canvasSelector)).toHaveCount(0);
-  expect(
-    await page.evaluate(
-      () => (window as Window & { __solidOptics?: { contexts: number } }).__solidOptics?.contexts,
-    ),
-  ).toBe(0);
+  expect(await contextCount()).toBe(0);
 
   await page.evaluate(() => {
     const probe = document.createElement('article');
@@ -688,12 +685,13 @@ test('Solid and Frosted stay dormant until an explicit Glass surface is drawn', 
     .locator('#forms-notes')
     .evaluate((element) => getComputedStyle(element).boxShadow);
   expect(frostedShadow).not.toContain('rgba(71, 105, 126');
-  expect(
-    await page.evaluate(
-      () => (window as Window & { __solidOptics?: { contexts: number } }).__solidOptics?.contexts,
-    ),
-  ).toBe(1);
+  expect(await contextCount()).toBe(1);
 
+  const probe = page.locator('[data-solid-probe]');
+  await probe.evaluate((node) => node.style.setProperty('opacity', '0'));
+  await expect(page.locator(canvasSelector)).toHaveCount(0);
+  await probe.evaluate((node) => node.style.removeProperty('opacity'));
+  await expect(page.locator(canvasSelector)).toHaveCount(1);
   await page.evaluate(() => document.querySelector('[data-solid-probe]')?.remove());
   await expect(page.locator(canvasSelector)).toHaveCount(0);
   await expect(root).not.toHaveAttribute('data-neoverse-glass-renderer');

@@ -3,6 +3,11 @@ import { expect, type TestInfo, test } from '@playwright/test';
 import { captureOpticalFrames } from '../support/glass-capture';
 import { measureCornerOptics } from '../support/glass-corner-optics';
 import {
+  expectBackdropColor,
+  expectLiveResponse,
+  measureLiveBackdrop,
+} from '../support/glass-live-optics';
+import {
   installOpticsProbe,
   measureOptics,
   type OpticsMetrics,
@@ -14,9 +19,10 @@ import {
 async function attachOpticalFailure(
   testInfo: TestInfo,
   captures: { lit: Buffer; unlit: Buffer },
+  name = 'optics',
 ): Promise<void> {
-  await testInfo.attach('optics-lit', { body: captures.lit, contentType: 'image/png' });
-  await testInfo.attach('optics-unlit', { body: captures.unlit, contentType: 'image/png' });
+  await testInfo.attach(`${name}-lit`, { body: captures.lit, contentType: 'image/png' });
+  await testInfo.attach(`${name}-unlit`, { body: captures.unlit, contentType: 'image/png' });
 }
 
 function expectContinuousRim({ contour }: OpticsMetrics) {
@@ -628,17 +634,26 @@ test.describe('Aurora Glass optical diagnostics', () => {
         const captures = await measureOptics(page, testInfo, theme, 'elevated', backdrop, graphics);
         signatures.push(captures.metrics.sides.right.color);
       }
-      const [cool, warm] = signatures;
-      if (!cool || !warm) throw new Error('Both diagnostic backdrops are required');
-      expect(
-        Math.max(...cool.map((channel, index) => Math.abs(channel - (warm[index] ?? 0)))),
-      ).toBeGreaterThanOrEqual(1);
-      if (theme === 'light') {
-        // Lighting the backdrop should lift its dominant channel, not add a pale wash.
-        expect(cool[2]).toBeGreaterThan(cool[0]);
-        expect(warm[0]).toBeGreaterThan(warm[2]);
-      }
+      expectBackdropColor(theme, signatures);
     });
+
+    for (const tier of opticsTiers) {
+      for (const change of ['DOM scrolling', 'canvas repaint'] as const) {
+        test(`${theme} ${tier} Glass keeps its blur and rim as colors swap on ${change} @optics-full`, async ({
+          page,
+        }, testInfo) => {
+          const pair = await measureLiveBackdrop(page, testInfo, theme, tier, change);
+          try {
+            for (const { metrics } of pair) expectContinuousRim(metrics);
+            expectLiveResponse(theme, pair);
+          } catch (error) {
+            await attachOpticalFailure(testInfo, pair[0], 'before');
+            await attachOpticalFailure(testInfo, pair[1], 'after');
+            throw error;
+          }
+        });
+      }
+    }
   }
 
   test('dark compact primary button restrains corner brightness while preserving a continuous rim @optics-smoke', async ({

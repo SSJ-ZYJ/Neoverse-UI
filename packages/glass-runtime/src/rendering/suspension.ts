@@ -1,6 +1,8 @@
-import type { OcclusionCandidate } from './occlusion.js';
-import { isHiddenDisclosureContent } from './style-resolution.js';
+import { type OcclusionCandidate, occluderSelector } from './occlusion.js';
+import { glassSelector, isHiddenDisclosureContent } from './style-resolution.js';
 import type { WebGLPassResources } from './webgl-surface-pass.js';
+
+const candidateSelector = `${glassSelector}, ${occluderSelector}`;
 
 /** Normalizes `GlassSuspendOptions.exclude` into a deduplicated list of elements. */
 export const normalizeExcludedElements = (
@@ -33,11 +35,10 @@ export const sameElementList = (first: readonly Element[], second: readonly Elem
 /** Queries Glass and occluder candidates while omitting subtrees excluded during suspension. */
 export const querySurfaceCandidates = (
   ownerDocument: Document,
-  selector: string,
   excluded: readonly Element[],
 ): OcclusionCandidate[] => {
   const candidates: OcclusionCandidate[] = [];
-  for (const element of ownerDocument.querySelectorAll<HTMLElement>(selector)) {
+  for (const element of ownerDocument.querySelectorAll<HTMLElement>(candidateSelector)) {
     if (excluded.length > 0 && isInsideExcluded(element, excluded)) continue;
     if (isHiddenDisclosureContent(element)) continue;
     candidates.push({ element, rect: element.getBoundingClientRect() });

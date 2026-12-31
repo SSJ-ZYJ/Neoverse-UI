@@ -327,6 +327,18 @@
 
 /* The scrollport owns elevation without a caption; the table owns it with one. */
 @layer neoverse-glass-nesting {
+  @scope (.material-scopes) {
+    /* Unlike opaque route capture, scrolling changes neither tint nor elevation. */
+    .ui-card[data-neoverse-glass-scrolling]:is(
+      .material-recipe-glass-subtle,
+      .material-recipe-glass-elevated,
+      .material-recipe-glass-immersive
+    ) {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
   @scope (.material-glass-scope) {
     .ui-table-region:has(> .ui-table[data-neoverse-glass-nesting='inherit']),
     .ui-table[data-neoverse-glass-nesting='inherit'] {

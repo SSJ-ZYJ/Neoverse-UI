@@ -80,11 +80,11 @@ Keep distinct engine, input, or rendering paths explicit.
 | `motion/content-feedback.spec.ts` | Scroll edge fades, loading reversals, avatar source changes, and retained material and layout during foreground changes |
 | `motion/layout-size.spec.ts` | Translated labels and wrapping copy during expansion, overview copy resizing independently of the material sample, compact Dock clipping and selection alignment, component density changes, state attributes and subtree exclusions, late nested targets during streamed updates, card and visible surface size motion, nested label isolation and terminal root opt-out |
 | `motion/motion-hierarchy.spec.ts` | Motion section and category switching, scene transitions, language group reversal without snapshots, single-line labels through locale motion settlement, translated navigation marker alignment, system palette changes, reduced motion and token curve cursor travel |
-| `materials/materials.spec.ts` | Solid opacity and contrast, Glass tier paint and reduced transparency, adapter/portal paint, Prose and focus |
+| `materials/materials.spec.ts` | Document gradient anchoring and overrides, Solid opacity and contrast, Glass tier paint and reduced transparency, adapter/portal paint, Prose and focus |
 | `materials/material-scopes.spec.ts` | All nine parent/child material combinations, unknown and removed boundaries, all seven Surface Roles across Solid/Frosted/Glass in Light and Dark, selected hover separation, local Tabs material overrides and shared Glass edge ownership, Solid/Frosted navigation plate depth, Frosted non-optical isolation and nested blur suppression, contrast, reduced transparency state preservation, forced colors, and scroll stability |
 | `materials/component-materials.spec.ts` | Component-level three-material integration across controls, forms, tooltip first-frame legibility and pointers, avatars, status plates, terminals, Prose, explicit Frosted surfaces, portaled dialog scope bridging, and zero Glass canvas on pure Solid/Frosted pages |
 | `materials/glass-runtime.spec.ts` | One shared noninteractive renderer canvas, fixed placement, partial page capture with live edges, theme stability, context loss/restore, on-demand allocation (a pure Solid page keeps zero optical resources and releases them), runtime reduced transparency, forced colors and adapter lifecycle |
-| `materials/glass-runtime-occlusion.spec.ts` | Glass edge hit testing during motion, ordinary DOM occlusion, scrolling and stacking changes |
+| `materials/glass-runtime-occlusion.spec.ts` | Glass edge hit testing during motion, pointer-transparent surfaces, local CSS recovery, wheel and touch scrolling, long jumps and stacking changes |
 | `materials/glass-form-controls.spec.ts` | Aurora Glass field elevation, local rims on compact controls and status plates, radio outlines, body blur and unchecked feedback under WebGL; light and dark shell geometry and shadow continuity through startup, bounded search and segmented control blur during Explorer hover and pointer exit |
 | `accessibility/layout.spec.ts` | Control size, badge scale and mixed-script centering, focus order, table caption placement, viewport layout in both adapters, split pane vertical ratio and horizontal stack thresholds, and container visibility ranges |
 | `accessibility/layout-query.spec.ts` | Container breakpoint boundaries, sibling and nested scopes, and base-only fallback in both adapters |
@@ -96,7 +96,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `playground/playground-preview-motion.spec.ts` | Matching startup and pending preview geometry, startup and lazy preview fades, retained content during navigation, document and ready-preview entrances, stale chunk isolation, failed-preview recovery, browser history, and reduced motion |
 | `playground/playground.spec.ts` | Explorer disclosure and specimen search, theme and layout continuity on reload, preview persistence and reading position, browser history and deep links, drawer focus, responsive shell overflow |
 | `materials/corner-geometry.spec.ts` | Round and Continuous comparison, native fallback, per-control radius overrides, nested contours, capsule exceptions, selection plates, skeletons, text highlights, section icons and portal scope changes |
-| `materials/material-switching.spec.ts` | Standalone backdrop isolation, nested control blur and fixed positioning on text selection and pointer exit, three-material desktop and touch switching, specimen form/zoom/scroll continuity, last-request-wins, appearance snapshot cleanup, local sampling pauses, embedded table paint, Solid status and selection |
+| `materials/material-switching.spec.ts` | Standalone backdrop isolation, nested control blur and fixed positioning on text selection and pointer exit, three-material desktop and touch switching, specimen form/zoom/scroll continuity, last-request-wins, appearance snapshot cleanup, local sampling pauses, embedded table paint, scrolling and paginating long inherited tables in Vue and React, Solid status and selection |
 | `playground/playground-stage.spec.ts` | Library home and framework setup, demo destinations, material comparison and Surface editor navigation, focused stage canvas, background picker and persistence through Docs startup, specimen move handle and Home recentering, preview zoom, wheel zoom around the pointer, magnified pan without clipping the shadow, chrome and heading above a magnified preview |
 | `playground/playground-explorer-previews.spec.ts` | Each Explorer deep link opens one nonempty, independently sized preview; representative unrelated sibling previews stay unmounted |
 | `playground/playground-specimens.spec.ts` | Markdown article composition, full-width prose underline geometry, material switching and typography, specimen title hierarchy, and focused and QA galleries |
@@ -114,8 +114,17 @@ component integration. `@chromium-materials`
 excludes Chromium-specific tier and media-emulation probes from that
 configuration. The separate SwiftShader suite runs under Linux Chromium: CI
 runs `@optics-smoke` for Glass-impacting changes, and publication requires that
-smoke on the publication commit. Run the full diagnostic suite locally when
-validating rendering; an optical pass does not replace manual visual acceptance.
+smoke on the publication commit. Run the full diagnostic suite on a remote
+rendering host, including the scrolling DOM and canvas repaint cases. An
+optical pass does not replace manual visual acceptance.
+
+For document scrolling, run `bun scripts/dev/trace-document-scroll.ts BASELINE_URL CANDIDATE_URL [width] [light|dark]`
+on that host against equivalent pages with the same data. Compare long prose
+and 25/50-row tables separately, keeping other packages constant when measuring
+one change. The diagnostic reports per-frame geometry reads, draw calls, hit
+tests and intervals, CDP script time, Paint clip areas and raster tasks. Paint
+areas can overlap. A frame interval over 50 ms is counted separately. These
+measurements are not a visual check or a release threshold.
 
 These specs import the `test` fixture from `tests/support/e2e.ts`, which keeps navigation on `domcontentloaded` and then waits until the document height is stable for ten animation frames. The Design Lab mounts its specimen backdrops after DOM ready, and Firefox's scroll anchoring can move a control between Playwright's scroll and the dispatched click, aiming it at a neighbouring row.
 

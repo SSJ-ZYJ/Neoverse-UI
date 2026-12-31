@@ -1,9 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
+import { withPointerDrag } from '../../support/e2e';
 
 type Rim = { left: number; top: number; width: number; masks: number };
 type GlassWindow = typeof window & { rims: Map<number, Rim>; probes: number };
 
-async function prepareScene(page: Page) {
+async function prepareScene(page: Page, theme = 'light') {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     const scope = window as GlassWindow;
@@ -35,7 +36,7 @@ async function prepareScene(page: Page) {
       return uniform1f.call(this, location, value);
     };
   });
-  await page.goto('/frame?theme=light&lang=en#materials');
+  await page.goto(`/frame?theme=${theme}&lang=en#materials`);
   await expect(page.locator('html')).toHaveAttribute('data-neoverse-glass-renderer', 'webgl');
   await page.evaluate(() => {
     const style = document.createElement('style');
@@ -113,6 +114,98 @@ test('a fixed footer masks a scrolling card only while stacked above its rim', a
   await page.evaluate(() => window.scrollTo(0, 0));
   await footer.evaluate((node) => node.style.removeProperty('top'));
   await expect.poll(() => rim(page, 227)).toMatchObject({ top: 100, masks: 0 });
+});
+
+test('wheel and touch scrolling keep sticky chrome and fixed controls aligned through a jump', async ({
+  page,
+}, info) => {
+  const touch = !!info.project.use.hasTouch;
+  await prepareScene(page, touch ? 'dark' : 'light');
+  await page.evaluate(() => {
+    const scene = document.querySelector<HTMLElement>('[data-contract-scene]');
+    if (!scene) throw new Error('Missing scroll scene');
+    scene.style.height = '12000px';
+    const bar = document.createElement('header');
+    bar.className = 'material-glass-elevated';
+    bar.style.cssText = 'position:sticky;top:8px;width:276px;height:40px;z-index:4';
+    scene.prepend(bar);
+    const destination = document.createElement('article');
+    destination.className = 'material-glass-subtle';
+    destination.style.cssText = 'position:absolute;left:30px;top:8300px;width:234px;height:128px';
+    scene.append(destination);
+  });
+  await expect.poll(() => rim(page, 276)).toMatchObject({ top: 8 });
+  const dock = page.locator('[data-contract-dock]');
+  const initial = await dock.boundingBox();
+  if (!initial) throw new Error('Missing fixed Dock');
+  if (touch) {
+    await withPointerDrag(page, true, async (drag) => {
+      await drag.start({ x: 175, y: 500 });
+      await drag.move({ x: 175, y: 420 });
+      await drag.move({ x: 175, y: 260 });
+    });
+  } else {
+    await page.mouse.move(180, 380);
+    await page.mouse.wheel(0, 240);
+  }
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(20);
+  await page.evaluate(async () => {
+    for (const top of [320, 354, 396, 7500, 8120, 8140]) {
+      const next = Promise.withResolvers<void>();
+      requestAnimationFrame(() => {
+        scrollTo({ top, behavior: 'instant' });
+        next.resolve();
+      });
+      await next.promise;
+    }
+  });
+  await expect.poll(() => rim(page, 234)).toMatchObject({ top: 160, masks: 0 });
+  await expect.poll(() => rim(page, 276)).toMatchObject({ top: 8 });
+  await expect(dock).toHaveCSS('backdrop-filter', /blur\(/);
+  expect(await dock.boundingBox()).toEqual(initial);
+  expect((await rim(page, 212))?.top).toBeCloseTo(initial.y, 0);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(() => rim(page, 227)).toMatchObject({ top: 100, masks: 0 });
+});
+
+test('a pointer-transparent edge follows an ordinary cover and local CSS clips recover independently', async ({
+  page,
+}) => {
+  await prepareScene(page);
+  const card = page.locator('[data-contract-card]');
+  await card.evaluate((node) => {
+    node.style.pointerEvents = 'none';
+    const cover = document.createElement('aside');
+    cover.setAttribute('data-contract-cover', '');
+    cover.style.cssText =
+      'position:absolute;left:18px;top:135px;width:48px;height:42px;z-index:6;background:black';
+    node.after(cover);
+  });
+  await expect.poll(() => rim(page, 227)).toMatchObject({ masks: 1 });
+  await page
+    .locator('[data-contract-cover]')
+    .evaluate((cover) => cover.style.setProperty('z-index', '1'));
+  await expect.poll(() => rim(page, 227)).toMatchObject({ masks: 0 });
+  for (const [name, value] of [
+    ['clip-path', 'circle(45%)'],
+    ['filter', 'brightness(.7)'],
+    ['border-radius', '50%'],
+    ['border-top-left-radius', '24px 12px'],
+    ['border-top-right-radius', '15% 24px'],
+  ] as const) {
+    await card.evaluate((node, property) => node.style.setProperty(property.name, property.value), {
+      name,
+      value,
+    });
+    await expect(card).toHaveAttribute('data-neoverse-glass-edge-pass', 'css');
+    await expect(page.locator('[data-contract-neighbor]')).not.toHaveAttribute(
+      'data-neoverse-glass-edge-pass',
+      'css',
+    );
+    await expect(card).toHaveCSS('backdrop-filter', /blur\(/);
+    await card.evaluate((node, name) => node.style.removeProperty(name), name);
+    await expect(card).not.toHaveAttribute('data-neoverse-glass-edge-pass', 'css');
+  }
 });
 
 test('an ordinary overlay can enter and leave a stationary Glass edge after mount', async ({

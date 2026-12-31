@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { motionWakeEventName } from '../../motion-tracking';
 import {
   addBox,
+  addGlass,
+  glassCanvas,
   installResizeObserver,
   mockAnimation,
   mockDocumentMethod,
@@ -54,6 +56,51 @@ describe('Glass motion tracking', () => {
     active = false;
     frames.flush(1004);
     expect(gl.uniform4f).toHaveBeenCalledWith({ name: 'u_rect' }, 160, 40, 48, 32);
+    expect(frames.size()).toBe(0);
+  });
+
+  it('observes distant WAAPI transforms without rendering or enumerating the scene per tick', () => {
+    const card = addGlass(cardBox);
+    const icon = addBox('span', { left: 600 });
+    const label = addBox('span', { left: 900 });
+    const { gl, frames } = mountScene();
+    const animations = [
+      mockAnimation(icon, [{ transform: 'translateY(-3px)' }]),
+      mockAnimation(label, [{ translate: '0 -2px' }]),
+    ];
+    mockDocumentMethod('getAnimations', () => animations);
+    icon.dispatchEvent(new Event(motionWakeEventName, { bubbles: true }));
+    gl.clear.mockClear();
+    frames.flush(16);
+    vi.mocked(card.getBoundingClientRect).mockClear();
+    const query = vi.spyOn(document, 'querySelectorAll');
+    frames.flush(32);
+    frames.flush(48);
+    expect(card.getBoundingClientRect).toHaveBeenCalledTimes(2);
+    expect(query).not.toHaveBeenCalled();
+    animations.length = 0;
+    frames.flush(64);
+    expect(gl.clear).not.toHaveBeenCalled();
+    expect(frames.size()).toBe(0);
+  });
+
+  it('checks the final WAAPI position even if the cover lands on a rim after its last tick', () => {
+    const card = addGlass(cardBox);
+    const cover = addBox('span', { left: 500 });
+    mockDocumentMethod('elementsFromPoint', (x) =>
+      x >= cover.getBoundingClientRect().left ? [cover, card] : [card],
+    );
+    const { gl, frames } = mountScene();
+    const animation = mockAnimation(cover, [{ transform: 'translateX(-300px)' }]);
+    let active = true;
+    mockDocumentMethod('getAnimations', () => (active ? [animation] : []));
+    cover.dispatchEvent(new Event(motionWakeEventName, { bubbles: true }));
+    frames.flush(16);
+    gl.uniform1f.mockClear();
+    active = false;
+    setRect(cover, { left: 200 });
+    frames.flush(32);
+    expect(gl.uniform1f).toHaveBeenCalledWith({ name: 'u_occluder_count' }, 1);
     expect(frames.size()).toBe(0);
   });
 
@@ -140,10 +187,10 @@ describe('Glass motion tracking', () => {
     frames.flush(1000);
     motion.stop();
     motion.card.style.opacity = '0';
-    gl.clear.mockClear();
+    const canvas = glassCanvas();
     gl.drawArrays.mockClear();
     frames.flush(1016);
-    expect(gl.clear).toHaveBeenCalledTimes(1);
+    expect(canvas.isConnected).toBe(false);
     expect(gl.drawArrays).not.toHaveBeenCalled();
     expect(frames.size()).toBe(0);
   });

@@ -98,8 +98,15 @@ export function isHiddenDisclosureContent(element: Element): boolean {
   return false;
 }
 
-export const canRenderGlassEdge = (element: Element, getStyle: StyleGetter): boolean =>
-  !element.closest('[data-neoverse-particle-capture], [data-neoverse-glass-edge-pass="css"]') &&
+export const canRenderGlassEdge = (
+  element: Element,
+  getStyle: StyleGetter,
+  ownsLocalEdge = false,
+): boolean =>
+  !(ownsLocalEdge ? element.parentElement : element)?.closest(
+    '[data-neoverse-particle-capture], [data-neoverse-glass-edge-pass="css"]',
+  ) &&
+  !(ownsLocalEdge && element.hasAttribute('data-neoverse-particle-capture')) &&
   !isHiddenDisclosureContent(element) &&
   getVariant(element, getStyle) !== undefined &&
   !inheritsParentGlassEdge(element, getStyle);
@@ -127,16 +134,9 @@ const inheritsParentGlassEdge = (element: Element, getStyle: StyleGetter): boole
   return false;
 };
 
-export const colorProperties = [
-  '--neoverse-material-edge-refraction-carrier',
-  '--neoverse-color-edge-light',
-  '--neoverse-color-accent-primary',
-  '--accent-primary',
-  '--neoverse-color-accent-secondary',
-  '--accent-secondary',
-  '--neoverse-color-accent-tertiary',
-  '--accent-tertiary',
-] as const;
+export const edgeLightProperties = ['--neoverse-color-edge-light', '--edge-light'] as const;
+const carrierProperties = ['--neoverse-material-edge-refraction-carrier', ...edgeLightProperties];
+const defaultCarrier: Color = [1, 1, 1];
 
 export const firstPropertyValue = (
   style: CSSStyleDeclaration,
@@ -152,68 +152,69 @@ export const firstPropertyValue = (
   return undefined;
 };
 
-const mixColorHash = (hash: number, text: string): number => {
-  let value = hash;
-  for (let index = 0; index < text.length; index += 1) {
-    value ^= text.charCodeAt(index);
-    value = Math.imul(value, 16777619);
+const systemSchemes = new WeakMap<Document, MediaQueryList>();
+
+// A computed "light dark" list can stay identical when the used scheme changes.
+export const colorSchemeKey = (scheme: string, view: Window): string => {
+  if (!scheme.includes('light') || !scheme.includes('dark')) return scheme;
+  let media = systemSchemes.get(view.document);
+  if (!media) {
+    media = view.matchMedia('(prefers-color-scheme: dark)');
+    systemSchemes.set(view.document, media);
   }
-  return value;
+  return media.matches ? `${scheme}:dark` : `${scheme}:light`;
 };
 
-const colorResolutionCache = new Map<number, Color>();
-
-const hashColorInputs = (style: CSSStyleDeclaration, values: readonly string[]): number => {
-  let hash = mixColorHash(2166136261, style.colorScheme);
-  for (const property of colorProperties) {
-    hash = mixColorHash(hash, style.getPropertyValue(property));
+const probeColor = (
+  value: string,
+  scheme: string,
+  view: Window,
+  probe: HTMLElement,
+): Color | undefined => {
+  const style = probe.style;
+  const previous = style.cssText;
+  try {
+    // Rejected declarations leave the previous inline color intact. Never
+    // accept that stale value (or an inherited body color) as the candidate.
+    style.removeProperty('color');
+    style.setProperty('color-scheme', scheme || 'normal', 'important');
+    style.setProperty('color', value, 'important');
+    return style.color ? parseColor(view.getComputedStyle(probe).color) : undefined;
+  } finally {
+    style.cssText = previous;
   }
-  hash = mixColorHash(hash, '#');
-  for (const value of values) hash = mixColorHash(hash, value);
-  return hash;
 };
+
+const colorResolutionCache = new WeakMap<Document, Map<string, Color | null>>();
 
 export const resolveColor = (
   sourceStyle: CSSStyleDeclaration,
-  values: readonly string[],
+  properties: readonly string[],
   view: Window,
   probe: HTMLElement,
   fallback: Color,
 ): Color => {
-  // Surfaces share the same token-derived carrier. Resolving it once per input
-  // signature keeps probe style writes out of the DevTools DOM mutation stream.
-  const key = hashColorInputs(sourceStyle, values);
-  const cached = colorResolutionCache.get(key);
-  if (cached !== undefined) return cached;
-  const previousColor = probe.style.getPropertyValue('color');
-  const previousPriority = probe.style.getPropertyPriority('color');
-  for (const property of colorProperties) {
-    const sourceValue = sourceStyle.getPropertyValue(property);
-    if (sourceValue.trim() === '') {
-      probe.style.removeProperty(property);
-    } else {
-      probe.style.setProperty(property, sourceValue);
+  // Computed custom properties already contain their scoped var() substitutions.
+  // Probe only expressions that still need the browser, such as light-dark().
+  for (const property of properties) {
+    const value = sourceStyle.getPropertyValue(property).trim();
+    if (!value) continue;
+    let cache = colorResolutionCache.get(probe.ownerDocument);
+    if (!cache) {
+      cache = new Map();
+      colorResolutionCache.set(probe.ownerDocument, cache);
     }
-  }
-  let resolved: Color | undefined;
-  for (const value of values) {
-    probe.style.setProperty('color', value);
-    resolved = parseColor(view.getComputedStyle(probe).color);
-    if (resolved !== undefined) {
-      break;
+    const scheme = sourceStyle.colorScheme;
+    const key = `${colorSchemeKey(scheme, view)}\0${value}`;
+    let color = cache.get(key);
+    if (color === undefined) {
+      color = parseColor(value) ?? probeColor(value, scheme, view, probe) ?? null;
+      if (cache.size >= 512) cache.clear();
+      cache.set(key, color);
     }
+    if (color) return color;
   }
-
-  if (previousColor === '') {
-    probe.style.removeProperty('color');
-  } else {
-    probe.style.setProperty('color', previousColor, previousPriority);
-  }
-
-  const result = resolved ?? fallback;
-  if (colorResolutionCache.size > 512) colorResolutionCache.clear();
-  colorResolutionCache.set(key, result);
-  return result;
+  return fallback;
 };
 
 const getDefaultEdgeValues = (
@@ -244,7 +245,7 @@ export const readStyle = (
   visualCache: Map<Element, SurfaceVisualState | null>,
   matrixCache: Map<Element, Mat2>,
   overflowClips: OverflowClipCache,
-): GlassStyle | undefined => {
+): GlassStyle | 'css' | undefined => {
   const style = getStyle(element);
   if (
     rect.width <= 0 ||
@@ -266,6 +267,8 @@ export const readStyle = (
   if (visual === undefined || visual.opacity === 0) return undefined;
 
   const geometry = resolveSurfaceGeometry(element, rect, getStyle, matrixCache);
+  const radii = getRadii(style, geometry.scaleX, geometry.scaleY, geometry.width, geometry.height);
+  if (!radii) return 'css';
   const surfaceScale = Math.min(geometry.scaleX, geometry.scaleY);
   const pointer: GlassStyle['pointer'] = [0, 0, 0];
   if (element.hasAttribute('data-neoverse-tooltip-surface') && style.overflow === 'visible') {
@@ -314,16 +317,7 @@ export const readStyle = (
     1,
   );
   const blurFade = visual.blur > 0 ? 1 / (1 + visual.blur * 0.5) : 1;
-  const carrier = firstPropertyValue(style, ['--neoverse-material-edge-refraction-carrier']);
-  const carrierColor = resolveColor(
-    style,
-    carrier === undefined
-      ? ['var(--neoverse-color-edge-light)', 'var(--edge-light)']
-      : [carrier, 'var(--neoverse-color-edge-light)', 'var(--edge-light)'],
-    view,
-    colorProbe,
-    [1, 1, 1],
-  );
+  const carrierColor = resolveColor(style, carrierProperties, view, colorProbe, defaultCarrier);
 
   return {
     rect,
@@ -342,7 +336,7 @@ export const readStyle = (
       getStyle,
       matrixCache,
     ),
-    radii: getRadii(style, geometry.scaleX, geometry.scaleY, geometry.width, geometry.height),
+    radii,
     continuous: pointer[2] === 0 && hasContinuousCorners(style),
     pointer,
     edgeWidth,

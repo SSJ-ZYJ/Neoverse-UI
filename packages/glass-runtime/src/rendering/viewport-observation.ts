@@ -19,26 +19,39 @@ type ViewportListeners = {
   visibility: EventListener;
   motion: EventListener;
   resize: EventListener;
+  transparency: (event: MediaQueryListEvent) => void;
+  scheme: EventListener;
 };
 
 export const observeGlassViewport = (
   document: Document,
   view: Window | undefined,
   listeners: ViewportListeners,
-): (() => void) => {
-  const { scroll, toggle, visibility, motion, resize } = listeners;
+) => {
+  const { scroll, toggle, visibility, motion, resize, transparency, scheme } = listeners;
+  const reduced = view?.matchMedia?.('(prefers-reduced-transparency: reduce)');
+  const dark = view?.matchMedia?.('(prefers-color-scheme: dark)');
+  reduced?.addEventListener('change', transparency);
+  dark?.addEventListener('change', scheme);
   document.addEventListener('scroll', scroll, true);
   document.addEventListener('toggle', toggle, true);
   document.addEventListener('visibilitychange', visibility);
   for (const event of glassMotionEvents) document.addEventListener(event, motion, true);
   view?.addEventListener('scroll', scroll, { passive: true });
   view?.addEventListener('resize', resize);
-  return () => {
-    document.removeEventListener('scroll', scroll, true);
-    document.removeEventListener('toggle', toggle, true);
-    document.removeEventListener('visibilitychange', visibility);
-    for (const event of glassMotionEvents) document.removeEventListener(event, motion, true);
-    view?.removeEventListener('scroll', scroll);
-    view?.removeEventListener('resize', resize);
+  return {
+    get reducedTransparency() {
+      return reduced?.matches === true;
+    },
+    disconnect() {
+      reduced?.removeEventListener('change', transparency);
+      dark?.removeEventListener('change', scheme);
+      document.removeEventListener('scroll', scroll, true);
+      document.removeEventListener('toggle', toggle, true);
+      document.removeEventListener('visibilitychange', visibility);
+      for (const event of glassMotionEvents) document.removeEventListener(event, motion, true);
+      view?.removeEventListener('scroll', scroll);
+      view?.removeEventListener('resize', resize);
+    },
   };
 };

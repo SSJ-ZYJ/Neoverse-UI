@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/tailwind/README.md -->
-<!-- Source-SHA256: 7768ff0348db55faf32803c25366925bcb471681d2285f1a9ebfed117b492096 -->
+<!-- Source-SHA256: cea6f45ce3f077183c6448dfe5a59a4c92bcdfe344019bc2d6cbc63c155c29dc -->
 
 ## 选择样式入口
 
@@ -51,6 +51,10 @@ React 项目把上面的 `@source` 一行**替换为**：
 
 主题已经引入 `components.css`、Motion 和 Tokens，无需重复导入。请用 Tailwind 编译主题，不要在 HTML 中直接链接主题文件。要检查工具类是否生成，可以给原生元素添加 `class="bg-surface-raised text-primary rounded-control"`（React 使用 `className`）。
 
+## 文档背景
+
+画布底色由 `html` 绘制。透明的 `body` 将环境光渐变交给固定在视口内、不参与交互的 `body::before` 图层绘制。在 `body` 上覆盖 `background-image` 可替换渐变，设为 `none` 可隐藏渐变。自定义底色应设置在 `html` 上，不透明的 `body` 会遮住环境光。应用已使用该伪元素或需要用 `background` 简写时，设置 `<body data-neoverse-ambient="none">`，自行控制图层和背景尺寸。
+
 ## 键盘焦点
 
 原生控件、链接与 `[tabindex]` 元素沿用 `UiButton` 的键盘焦点环。其他可聚焦元素可使用 `.ui-focus-ring`。通过局部设置 `--neoverse-focus-ring-width`、`--neoverse-focus-ring-offset` 和 `--neoverse-color-focus-ring` 调整外观。调用 `@neoverse-ui/overlay-runtime` 的 `installFocusModality(document)` 可在指针按下时清除残留的键盘焦点环。强制颜色模式使用 `Highlight`。
@@ -64,6 +68,8 @@ React 项目把上面的 `@source` 一行**替换为**：
 预览框可用 `.ui-surface-rim` 绘制柔和的玻璃边缘，不叠加第二层背景模糊。`.ui-shadow-panel` 只应用当前材质的面板阴影。`.ui-bg-solid-canvas` 提供实体对照背景，不改变子元素的材质。
 
 在滚动容器上设置 `data-neoverse-glass-edge-pass="css"`，可让其内部表面改用 CSS 玻璃边缘，同时其他区域继续使用 `@neoverse-ui/glass-runtime`；Tailwind 与 Glass Runtime 版本需配套。
+
+极光玻璃卡片内的长表格可在 `UiTable` 上设置 `glassNesting="inherit"`（Vue：`glass-nesting="inherit"`）。挂载 Glass Runtime 后，卡片在文档滚动期间保留底色和阴影，停稳后恢复背景采样。详见[长表格滚动](../../docs/zh-CN/architecture/material-standards.md#长表格和卡片列表滚动时闪烁漏绘)。
 
 用按钮或链接作为交互表面时，给它添加 `.ui-surface-interactive`。表面在悬停时上移，按下时缩小。开启减少动效后，表面的位置和尺寸保持不变，仍保留阴影变化和键盘焦点环。
 

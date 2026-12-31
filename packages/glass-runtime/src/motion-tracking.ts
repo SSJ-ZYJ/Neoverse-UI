@@ -18,59 +18,6 @@ export const motionStaticSelector = [
 const staticTransitionProperty =
   /^(?:color|box-shadow|text-shadow|fill|stroke|stroke-dashoffset|stroke-dasharray|caret-color|accent-color|text-decoration-color|background-position(?:-[xy])?|.+?-color)$/i;
 
-export const visualOnlyProperties = new Set([
-  'transform',
-  'translate',
-  'rotate',
-  'scale',
-  'opacity',
-  'filter',
-  'clipPath',
-  'clip-path',
-  'visibility',
-  'offset',
-  'computedOffset',
-  'easing',
-  'composite',
-  'backgroundPosition',
-  'backgroundPositionX',
-  'backgroundPositionY',
-  'background-position',
-  'background-position-x',
-  'background-position-y',
-  'color',
-  'backgroundColor',
-  'background-color',
-  'borderColor',
-  'border-color',
-  'borderTopColor',
-  'border-top-color',
-  'borderRightColor',
-  'border-right-color',
-  'borderBottomColor',
-  'border-bottom-color',
-  'borderLeftColor',
-  'border-left-color',
-  'outlineColor',
-  'outline-color',
-  'caretColor',
-  'caret-color',
-  'accentColor',
-  'accent-color',
-  'textDecorationColor',
-  'text-decoration-color',
-  'boxShadow',
-  'box-shadow',
-  'textShadow',
-  'text-shadow',
-  'fill',
-  'stroke',
-  'strokeDashoffset',
-  'stroke-dashoffset',
-  'strokeDasharray',
-  'stroke-dasharray',
-]);
-
 const staticKeyframeProperties = new Set([
   'offset',
   'computedOffset',
@@ -115,11 +62,76 @@ const staticKeyframeProperties = new Set([
   'stroke-dasharray',
 ]);
 
+export const visualOnlyProperties = new Set([
+  ...staticKeyframeProperties,
+  'transform',
+  'translate',
+  'rotate',
+  'scale',
+  'opacity',
+  'filter',
+  'clipPath',
+  'clip-path',
+  'visibility',
+]);
+
+// The target box alone cannot bound overflowing descendants. Inspect a bounded
+// subtree and fall back to live rendering when its reach is too costly to prove.
+export class MotionBounds {
+  private readonly surfaces = new Map<Element, DOMRect>();
+  private readonly overlaps = new Map<Element, boolean>();
+
+  public constructor(elements: ReadonlySet<Element>) {
+    for (const element of elements) {
+      const rect = element.getBoundingClientRect();
+      if (rect.width && rect.height) this.surfaces.set(element, rect);
+    }
+  }
+
+  public reachesGlass(target: Element, wasCover?: (element: Element) => boolean): boolean {
+    const cached = this.overlaps.get(target);
+    if (cached !== undefined && (!wasCover || cached)) return cached;
+    let remaining = 96;
+    const reaches = (node: Element): boolean => {
+      if (--remaining < 0 || wasCover?.(node)) return true;
+      const box = node.getBoundingClientRect();
+      if (box.width && box.height) {
+        for (const [surface, rect] of this.surfaces) {
+          if (
+            box.left < rect.right &&
+            rect.left < box.right &&
+            box.top < rect.bottom &&
+            rect.top < box.bottom &&
+            !surface.contains(target)
+          ) {
+            return true;
+          }
+        }
+      }
+      for (
+        let tree: ParentNode | null = node;
+        tree;
+        tree = tree === node ? node.shadowRoot : null
+      ) {
+        for (let child = tree.firstElementChild; child; child = child.nextElementSibling) {
+          if (reaches(child)) return true;
+        }
+      }
+      return false;
+    };
+    const result = reaches(target);
+    this.overlaps.set(target, result);
+    return result;
+  }
+}
+
 export interface MotionTrackingContext {
   glassSelector: string;
   occluderSelector: string;
   getStyle: (element: Element) => CSSStyleDeclaration | undefined;
   isInTopLayer: (element: Element) => boolean;
+  /** Test ordinary motion against this tick's Glass boxes; keep observing transforms while disjoint. */
+  observeVisualMotion: (target: Element, transforms: boolean) => boolean;
 }
 
 export const animationIsActive = (animation: Animation): boolean =>
@@ -256,66 +268,38 @@ export function needsEdgeFrame(animation: Animation, context: MotionTrackingCont
     if (target.closest(motionStaticSelector)) return false;
   }
 
-  const properties: string[] = [];
+  let hasProperties = false;
+  let staticOnly = true;
+  let visualOnly = true;
+  let transforms = false;
   for (const frame of keyframeEffect.getKeyframes()) {
-    for (const key of Object.keys(frame)) {
-      if (key !== 'offset' && key !== 'computedOffset' && key !== 'easing' && key !== 'composite') {
-        properties.push(key);
+    for (const key in frame) {
+      if (key === 'offset' || key === 'computedOffset' || key === 'easing' || key === 'composite') {
+        continue;
       }
+      hasProperties = true;
+      if (!staticKeyframeProperties.has(key)) staticOnly = false;
+      if (!visualOnlyProperties.has(key)) visualOnly = false;
+      if (isTransformProperty(key)) transforms = true;
     }
   }
 
-  if (
-    properties.length > 0 &&
-    properties.every((property) => staticKeyframeProperties.has(property))
-  ) {
-    return false;
-  }
-
-  if (properties.length > 0 && properties.every((property) => visualOnlyProperties.has(property))) {
+  if (hasProperties && staticOnly) return false;
+  if (hasProperties && visualOnly) {
     if (!target) return true;
-    // Fixed/sticky chrome and explicit occluders sliding over Glass change its
-    // visible rim even though neither surface rect nor DOM attributes mutate.
+    if (transforms && movesFloatingOccluder(target, context.getStyle)) return true;
+    // Native top-layer elements own local CSS edges above the document canvas.
+    if (context.isInTopLayer(target)) return false;
     if (
-      properties.some((property) => isTransformProperty(property)) &&
-      movesFloatingOccluder(target, context.getStyle)
+      target.matches(context.glassSelector) ||
+      target.matches(context.occluderSelector) ||
+      target.querySelector(context.glassSelector) ||
+      target.querySelector(context.occluderSelector)
     ) {
       return true;
     }
-    const affectsSurface =
-      target.matches(context.glassSelector) ||
-      target.matches(context.occluderSelector) ||
-      target.querySelector(context.glassSelector) !== null ||
-      target.querySelector(context.occluderSelector) !== null;
-    if (!affectsSurface) {
-      // An ordinary sibling can move over a rim. Keep internal and decorative
-      // motion passive, but follow finite motion outside the surface tree.
-      if (target.closest(context.glassSelector) || context.isInTopLayer(target)) return false;
-      return keyframeEffect.getComputedTiming?.().iterations !== Number.POSITIVE_INFINITY;
-    }
-    // Native top-layer elements (:modal, :popover-open, leaving overlay: auto)
-    // paint above the document WebGL canvas and own local CSS edges. Settled
-    // occlusion refreshes on open, close, and transitionend without spinning
-    // uncapped per-frame repaints during visual-only transitions.
-    if (context.isInTopLayer(target)) return false;
-    return true;
-  }
-
-  // Pure transforms on non-surface, non-occluding descendants never move a
-  // surface's border box or change candidate occlusion rects (candidates are
-  // glass surfaces, explicit occluders, and tracked top layers). Excluding them
-  // avoids per-frame full-canvas edge redraws for inline content motion such as
-  // track pucks or inner icon lifts inside glass cards.
-  if (
-    properties.length > 0 &&
-    properties.every((property) => isTransformProperty(property)) &&
-    target &&
-    !target.matches(context.glassSelector) &&
-    target.querySelector(context.glassSelector) === null &&
-    !movesFloatingOccluder(target, context.getStyle) &&
-    !context.isInTopLayer(target)
-  ) {
-    return false;
+    if (keyframeEffect.getComputedTiming?.().iterations === Number.POSITIVE_INFINITY) return false;
+    return context.observeVisualMotion(target, transforms);
   }
 
   // Layout-affecting animations (including WAAPI width/height and details::details-content).

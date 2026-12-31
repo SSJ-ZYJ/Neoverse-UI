@@ -56,17 +56,20 @@ export function activityTabOptions(locale: Locale, panelId: string) {
 }
 
 const packages = [
-  { name: '@neoverse-ui/vue', runtime: 'Vue 3.5+' },
-  { name: '@neoverse-ui/react', runtime: 'React 19' },
-  { name: '@neoverse-ui/tailwind', runtime: 'Tailwind CSS 4' },
+  { name: '@neoverse-ui/vue', runtime: 'Vue 3.5+', builds: 25 },
+  { name: '@neoverse-ui/react', runtime: 'React 19', builds: 50 },
+  { name: '@neoverse-ui/tailwind', runtime: 'Tailwind CSS 4', builds: 1 },
 ] as const;
 
-/** One result at a time, with a caller-controlled optional column. */
-export function packageBatch(locale: Locale, page: number) {
+/** Show one package per page, optionally expanding its build history */
+export function packageBatch(locale: Locale, page: number, longTable: boolean) {
   const item = packages[page - 1];
   if (!item) throw new RangeError(`Unknown package page: ${page}`);
   return {
-    ...item,
+    runtime: item.runtime,
+    names: longTable
+      ? Array.from({ length: item.builds }, (_, index) => `${item.name} #${index + 1}`)
+      : [item.name],
     title: localized('Package compatibility', '包兼容性')[locale],
     packageLabel: localized('Package', '包')[locale],
     runtimeLabel: localized('Runtime', '运行时')[locale],

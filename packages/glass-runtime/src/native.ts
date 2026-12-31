@@ -3,7 +3,11 @@ import {
   glassSelector,
   materialModeAttribute,
 } from './rendering/style-resolution.js';
-import { getRadii } from './surface-geometry.js';
+import {
+  getRadii,
+  resolveSurfaceVisualState,
+  type SurfaceVisualState,
+} from './surface-geometry.js';
 import type { GlassRenderer, GlassSuspendOptions } from './types.js';
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -150,6 +154,7 @@ export class NativeGlassRenderer implements GlassRenderer {
     const candidates = this.document.querySelectorAll<HTMLElement>(glassSelector);
     const getStyle = (element: Element) => view.getComputedStyle(element);
     const seen = new Set<HTMLElement>();
+    const visualCache = new Map<Element, SurfaceVisualState | null>();
     for (const element of candidates) {
       if (
         element.closest('[data-neoverse-glass-native-defs]') ||
@@ -170,7 +175,12 @@ export class NativeGlassRenderer implements GlassRenderer {
         this.restoreInline(element, entry);
       }
       const style = getStyle(element);
-      if (element.getClientRects().length === 0 || style.visibility === 'hidden') {
+      if (
+        element.getClientRects().length === 0 ||
+        style.visibility === 'hidden' ||
+        style.visibility === 'collapse' ||
+        !resolveSurfaceVisualState(element, getStyle, visualCache, style)?.opacity
+      ) {
         if (entry) this.remove(element, entry);
         continue;
       }
@@ -211,6 +221,10 @@ export class NativeGlassRenderer implements GlassRenderer {
       // The native renderer marker selects Round across all material scopes.
       // The displacement map is in layout pixels, before zoom and transforms.
       const radii = getRadii(style, 1, 1, width, height);
+      if (!radii) {
+        if (entry) this.remove(element, entry);
+        continue;
+      }
       const bevel = Math.min(
         Math.max(
           4,

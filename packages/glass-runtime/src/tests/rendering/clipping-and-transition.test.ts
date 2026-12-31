@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { needsEdgeFrame } from '../../motion-tracking';
+import { MotionBounds, needsEdgeFrame } from '../../motion-tracking';
 import { clipSurfaceRect } from '../../overflow-clip';
 import {
   addBox,
@@ -80,6 +80,72 @@ describe('Glass clipping and transition lifecycle', () => {
       );
     },
   );
+
+  it.each([
+    ['clip-path', 'circle(40%)'],
+    ['clip-path', 'polygon(0 0, 100% 0, 0 100%)'],
+    ['clip-path', 'inset(2px round 24px)'],
+    ['clip-path', 'inset(calc(10% + 2px))'],
+    ['perspective', '640px'],
+    ['transform', 'perspective(600px) rotateY(35deg)'],
+    ['transform', 'matrix3d(1,0,0,0,0,0.6,0.8,0,0,-0.8,0.6,0,0,0,0,1)'],
+    ['filter', 'brightness(0.7)'],
+    ['filter', 'blur(2px) contrast(1.2)'],
+  ])('keeps the rim inside an ancestor with %s: %s without switching siblings', (key, value) => {
+    const wrapper = addBox('section', cardBox);
+    const clipped = addGlass(cardBox, wrapper);
+    const sibling = addGlass({ left: 400 });
+    const { gl, renderer } = mountScene();
+    gl.drawArrays.mockClear();
+    wrapper.style.setProperty(key, value);
+    renderer.refresh();
+    expect(clipped.dataset.neoverseGlassEdgePass).toBe('css');
+    expect(sibling.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    wrapper.style.removeProperty(key);
+    gl.drawArrays.mockClear();
+    renderer.refresh();
+    expect(clipped.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+    wrapper.style.setProperty(key, value);
+    renderer.refresh();
+    renderer.destroy();
+    expect(clipped.dataset.neoverseGlassEdgePass).toBeUndefined();
+  });
+
+  it.each([
+    ['mask-image', 'linear-gradient(black, transparent)'],
+    ['clip-path', 'inset(3px)'],
+    ['rotate', 'x 20deg'],
+  ])('keeps the edge under the surface’s own %s as the effect changes', (key, value) => {
+    const glass = addGlass();
+    addGlass({ left: 400 });
+    glass.style.setProperty(key, value);
+    const { gl, renderer } = mountScene();
+    expect(glass.dataset.neoverseGlassEdgePass).toBe('css');
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    glass.style.removeProperty(key);
+    renderer.refresh();
+    expect(glass.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps fixed edges under a non-scrolling mask and preserves authored CSS passes', () => {
+    const wrapper = addBox('section', cardBox);
+    wrapper.style.maskImage = 'linear-gradient(black, transparent)';
+    const fixed = addGlass(cardBox, wrapper);
+    fixed.style.position = 'fixed';
+    const local = addGlass(cardBox, wrapper);
+    local.dataset.neoverseGlassEdgePass = 'css';
+    addGlass({ left: 400 });
+    const { gl, renderer } = mountScene();
+    expect(fixed.dataset.neoverseGlassEdgePass).toBe('css');
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    wrapper.style.maskImage = 'none';
+    renderer.refresh();
+    expect(fixed.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(local.dataset.neoverseGlassEdgePass).toBe('css');
+  });
 
   it('tracks non-topmost explicit occluders between sample points and refreshes on movement', () => {
     const card = addGlass(cardBox);
@@ -206,11 +272,15 @@ describe('Glass clipping and transition lifecycle', () => {
     const marker = document.createElement('div');
     marker.dataset.neoverseGlassOccluder = '';
     document.body.append(card, fixedBar, marker);
+    setRect(card, cardBox);
+    setRect(puck, cardBox);
+    const bounds = new MotionBounds(new Set([card]));
     const context = {
       glassSelector: '.ui-card',
       occluderSelector: '[data-neoverse-glass-occluder]',
       getStyle: (el: Element) => getComputedStyle(el),
       isInTopLayer: () => false,
+      observeVisualMotion: (target: Element) => bounds.reachesGlass(target),
     };
     const tracks = (target: Element, frame: Keyframe) =>
       needsEdgeFrame(mockAnimation(target, [frame]), context);

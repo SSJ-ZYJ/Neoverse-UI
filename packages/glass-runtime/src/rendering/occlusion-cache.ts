@@ -11,9 +11,39 @@ import { OcclusionBounds } from './occlusion-bounds.js';
 interface OcclusionCacheEntry {
   signature: string;
   revision: number;
+  scrollRevision: number;
   occluders: Occluder[];
   inlineStyle: string;
   bounded: boolean;
+}
+
+type TrackedSurface = OcclusionCandidate & { transformed?: boolean; isolated?: boolean };
+
+// Sweep the already sorted visible boxes. A long list (even beside a fixed
+// sidebar) needs no per-rim candidate scan. Leave dense bands to the normal
+// collector rather than comparing every pair here as well.
+function markIsolated(sorted: readonly TrackedSurface[]): void {
+  const active: TrackedSurface[] = [];
+  for (const surface of sorted) {
+    const rect = surface.rect;
+    let count = 0;
+    surface.isolated = true;
+    for (const other of active) {
+      if (other.rect.bottom <= rect.top) continue;
+      active[count++] = other;
+      if (other.rect.left < rect.right && rect.left < other.rect.right) {
+        other.isolated = false;
+        surface.isolated = false;
+      }
+    }
+    if (count >= 32) {
+      for (const other of active) other.isolated = false;
+      surface.isolated = false;
+      return;
+    }
+    active.length = count;
+    active.push(surface);
+  }
 }
 
 // Only recognize ordinary numeric CSS transforms. Custom or compound edits
@@ -29,22 +59,31 @@ export class OcclusionCache {
   public readonly covers = new WeakSet<Element>();
   private scrollX = 0;
   private scrollY = 0;
+  private scrollRevision = 0;
+  private visibleCandidates: readonly OcclusionCandidate[] | undefined;
   private motion = false;
   private boundsPending = false;
-  private surfaces = new Map<Element, OcclusionCandidate & { transformed?: boolean }>();
+  private surfaces = new Map<Element, TrackedSurface>();
 
   public clear(): void {
     this.entries = new WeakMap();
     this.surfaces.clear();
+    this.visibleCandidates = undefined;
     this.bounds.clear();
   }
 
   public scrolled(event: Event | undefined, view: Window | undefined): boolean {
-    return (
-      (event?.target as Node | null)?.nodeType === 1 ||
-      view?.scrollX !== this.scrollX ||
-      view.scrollY !== this.scrollY
-    );
+    if (
+      (event?.target as Node | null)?.nodeType !== 1 &&
+      view?.scrollX === this.scrollX &&
+      view.scrollY === this.scrollY
+    ) {
+      return false;
+    }
+    // Even a stationary edge may acquire an ordinary, untracked cover.
+    // Recheck reach, but keep the baseline established on the last mutation.
+    this.scrollRevision++;
+    return true;
   }
 
   /** A transform changes paint inside the old and new boxes, not sibling layout. */
@@ -73,8 +112,10 @@ export class OcclusionCache {
     getStyle: StyleGetter,
     document: Document,
     motion: boolean,
+    visibleCandidates: readonly OcclusionCandidate[],
   ): DOMRect[] {
     this.motion = motion;
+    this.visibleCandidates = visibleCandidates;
     this.scrollX = document.defaultView?.scrollX ?? 0;
     this.scrollY = document.defaultView?.scrollY ?? 0;
     this.boundsPending = true;
@@ -133,6 +174,55 @@ export class OcclusionCache {
     return false;
   }
 
+  private isolated(element: HTMLElement, bounds: DOMRect): boolean {
+    if (this.visibleCandidates) {
+      markIsolated(this.visibleCandidates);
+      this.visibleCandidates = undefined;
+    }
+    const surface = this.surfaces.get(element);
+    // A derived contour (such as a table's outer box) may extend beyond
+    // the candidate that participated in the sweep.
+    return (
+      surface?.isolated === true &&
+      surface.rect.left <= bounds.left &&
+      surface.rect.top <= bounds.top &&
+      surface.rect.right >= bounds.right &&
+      surface.rect.bottom >= bounds.bottom
+    );
+  }
+
+  private probe(element: HTMLElement, bounds: DOMRect, revision: number, getStyle: StyleGetter) {
+    if (this.boundsPending) {
+      this.bounds.begin(
+        element.ownerDocument,
+        revision,
+        this.scrollRevision,
+        this.motion,
+        getStyle,
+      );
+      this.boundsPending = false;
+    }
+    return this.bounds.probe(element, bounds, this.surfaces, getStyle);
+  }
+
+  public canRetain(
+    element: HTMLElement,
+    rect: DOMRect,
+    revision: number,
+    getStyle: StyleGetter,
+  ): boolean {
+    const cached = this.entries.get(element);
+    return (
+      !!cached &&
+      cached.revision === revision &&
+      !cached.occluders.length &&
+      cached.signature === `${rect.left}:${rect.top}:${rect.width}:${rect.height}` &&
+      this.isolated(element, rect) &&
+      (!!element.closest(surfaceOcclusionSelector) ||
+        this.probe(element, rect, revision, getStyle) === 'clear')
+    );
+  }
+
   public collect(
     element: HTMLElement,
     bounds: DOMRect,
@@ -143,8 +233,10 @@ export class OcclusionCache {
   ): Occluder[] {
     const signature = `${bounds.left}:${bounds.top}:${bounds.width}:${bounds.height}`;
     const cached = this.entries.get(element);
+    const scrolled = cached?.scrollRevision !== this.scrollRevision;
     if (
       !this.motion &&
+      !scrolled &&
       cached?.signature === signature &&
       cached.revision === revision &&
       !this.changedOverlaps(bounds, changed)
@@ -153,19 +245,22 @@ export class OcclusionCache {
     }
 
     const declared = element.closest(surfaceOcclusionSelector) !== null;
-    if (!declared && this.boundsPending) {
-      this.bounds.begin(element.ownerDocument, revision, this.motion, getStyle);
-      this.boundsPending = false;
-    }
-    const probe = declared ? 'clear' : this.bounds.probe(element, bounds, this.surfaces, getStyle);
+    const probe = declared ? 'clear' : this.probe(element, bounds, revision, getStyle);
     // A settled layout or page transition can change paint order independently
     // of every measured box. Re-establish the baseline on that revision.
     const onlyTracked =
       declared ||
       (probe === 'clear' &&
-        cached?.occluders.length === 0 &&
-        (this.motion || cached.revision === revision));
-    const occluders = compute(onlyTracked, Array.isArray(probe) ? probe : undefined);
+        cached !== undefined &&
+        (scrolled
+          ? cached.revision === revision
+          : cached.occluders.length === 0 && (this.motion || cached.revision === revision)));
+    let occluders: Occluder[];
+    if (onlyTracked && this.isolated(element, bounds)) {
+      occluders = cached?.occluders.length === 0 ? cached.occluders : [];
+    } else {
+      occluders = compute(onlyTracked, Array.isArray(probe) ? probe : undefined);
+    }
     // Descendants that can paint outside the moving surface need a full probe.
     const style = getStyle(element);
     const bounded =
@@ -174,6 +269,7 @@ export class OcclusionCache {
     this.entries.set(element, {
       signature,
       revision,
+      scrollRevision: this.scrollRevision,
       occluders,
       inlineStyle: element.getAttribute('style') ?? '',
       bounded,

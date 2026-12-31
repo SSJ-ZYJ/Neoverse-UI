@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261231-52F5BA45",
+  "kind": "enhancement",
+  "target": "UiCard",
+  "summary": "降低跨多屏表格外层玻璃面板滚动采样成本并保持底色稳定",
+  "expected": "为承载长表格的面板提供共享的低开销背景采样策略，适用于 Vue 和 React。区别于 UiTable 的实体行与 glassNesting=\"inherit\"：内层已不再重复模糊，剩余成本来自外层跨多屏的面板。无需消费端扫描业务选择器、手动切换截取属性或覆写组件库样式层。",
+  "acceptanceCriteria": [
+    "在 UiCard 中放置 25、50 行继承材质的 UiTable，对照同一滚动轨迹记录外层采样范围、合成或栅格任务与帧耗时，证明长面板滚动开销下降。覆盖桌面表格和窄屏 stacked 布局，保留所有行和原分页。",
+    "深浅主题下检查滚动前、连续滚动和停止后的实际画面：底色不突变，不闪白、不漏绘文字、不新增分隔线。顶栏、相邻面板和浮层不被连带降级；停稳时外层保持真实模糊和阴影，表体自动控件不重复采样。",
+    "兼容减少透明度、键盘聚焦、悬停、滚动中换页与面板卸载。保留 CR-20261227-1215E5BA 的路由截取不透明回退语义，不得为解决滚动闪色而修改截取场景。",
+    "在两套适配层提供浏览器回归用例；门户移除 app/plugins/glass.client.ts 的面板查找及 app/assets/css/base.css 的底色补偿后，复验 tests/e2e/site/admin-directories.spec.ts、成员历史和现场签到名单。"
+  ],
+  "impact": "normal",
+  "status": "blocked",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "framework": "vue",
+      "location": "app/components/admin/MemberDirectory.vue",
+      "scenario": "成员目录和记录列表已使用 glass-nesting=\"inherit\"，但外层 UiCard 仍对整张长表采样。已发布版本下的 12 行 Chromium 小样本，固定渐变已独立且边缘绘制已暂停，15 个帧间隔只关闭表格外层滤镜时耗时约从 784ms 降至 431ms。直接复用截取用的 paused 会让深色面板变亮。门户 375px 宽的 50 行样本整页约 1.39 万像素。以上是消费端诊断参考，非库 dev 基准。"
+    }
+  ],
+  "createdAt": "2026-12-31T14:25:45.699Z",
+  "updatedAt": "2026-12-31T14:42:43.031Z"
+}

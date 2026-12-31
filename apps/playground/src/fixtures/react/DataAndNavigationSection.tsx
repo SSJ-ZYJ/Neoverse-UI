@@ -3,6 +3,7 @@ import {
   UiAction,
   UiBreadcrumb,
   UiButton,
+  UiCard,
   UiDisclosure,
   UiDock,
   UiField,
@@ -16,6 +17,9 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { appCopy, type Locale, localize, packageBatch } from '../../content/playground-content';
 import type { ThemeMode } from '../../runtime/playground-types';
 import { createThemeOptions, type FixtureCopy } from './fixture-copy';
+
+const longTable = new URLSearchParams(location.search).has('long-table');
+const DataPanel = longTable ? UiCard : UiSurface;
 
 export default function DataAndNavigationSection({
   locale,
@@ -42,7 +46,7 @@ export default function DataAndNavigationSection({
   const [breadcrumbCurrent, setBreadcrumbCurrent] = useState(2);
   const [packagePage, setPackagePage] = useState(1);
   const [showRuntime, setShowRuntime] = useState(true);
-  const batch = packageBatch(locale, packagePage);
+  const batch = packageBatch(locale, packagePage, longTable);
 
   const breadcrumbItems = [
     {
@@ -80,7 +84,10 @@ export default function DataAndNavigationSection({
 
   return (
     <>
-      <UiSurface surface="glass-subtle" className="grid gap-4 rounded-card p-4">
+      <DataPanel
+        surface={longTable ? 'auto' : 'glass-subtle'}
+        className="grid gap-4 rounded-card p-4"
+      >
         <h2 className="text-subtitle font-heading tracking-heading text-primary">{copy.data}</h2>
 
         <UiTable caption={copy.table} glassNesting="inherit" data-react-adapter="UiTable">
@@ -108,7 +115,12 @@ export default function DataAndNavigationSection({
           </tbody>
         </UiTable>
 
-        <UiTable stacked aria-label={batch.title} data-contract-rows="">
+        <UiTable
+          stacked
+          glassNesting={longTable ? 'inherit' : 'local'}
+          aria-label={batch.title}
+          data-contract-rows=""
+        >
           <thead>
             <tr>
               <th scope="col">{batch.packageLabel}</th>
@@ -118,21 +130,23 @@ export default function DataAndNavigationSection({
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td data-label={batch.packageLabel}>{batch.name}</td>
-              {showRuntime && <td data-label={batch.runtimeLabel}>{batch.runtime}</td>}
-              <td data-label={batch.statusLabel}>{batch.ready}</td>
-              <td data-table-action="" data-label={batch.actionLabel}>
-                <UiButton
-                  size="sm"
-                  variant="secondary"
-                  aria-pressed={showRuntime}
-                  onClick={() => setShowRuntime((visible) => !visible)}
-                >
-                  {batch.toggle}
-                </UiButton>
-              </td>
-            </tr>
+            {batch.names.map((name) => (
+              <tr key={name}>
+                <td data-label={batch.packageLabel}>{name}</td>
+                {showRuntime && <td data-label={batch.runtimeLabel}>{batch.runtime}</td>}
+                <td data-label={batch.statusLabel}>{batch.ready}</td>
+                <td data-table-action="" data-label={batch.actionLabel}>
+                  <UiButton
+                    size="sm"
+                    variant="secondary"
+                    aria-pressed={showRuntime}
+                    onClick={() => setShowRuntime((visible) => !visible)}
+                  >
+                    {batch.toggle}
+                  </UiButton>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </UiTable>
         <UiPagination
@@ -163,7 +177,7 @@ export default function DataAndNavigationSection({
             {copy.presence}
           </UiPresence>
         </div>
-      </UiSurface>
+      </DataPanel>
 
       <UiSurface
         surface="glass-subtle"

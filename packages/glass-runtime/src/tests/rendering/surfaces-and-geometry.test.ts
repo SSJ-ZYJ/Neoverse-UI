@@ -1,9 +1,19 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import {
+  LongTableSampling,
+  longTableScrollingAttribute,
+} from '../../rendering/long-table-sampling';
+import { createFakeGl, installCanvasContext } from '../fake-webgl.test-support';
 import {
   addBox,
   addGlass,
   addGlassTable,
+  createTestRenderer,
+  flushMutations,
   glassCanvas,
+  installReducedTransparencyMedia,
+  mockAnimation,
+  mockDocumentMethod,
   mountScene,
   registerGlassRendererSuiteHooks,
   setRect,
@@ -13,6 +23,118 @@ const rect = { name: 'u_rect' };
 
 describe('Glass renderer surfaces and geometry', () => {
   registerGlassRendererSuiteHooks();
+
+  const addRecords = (height: number, host: HTMLElement = document.body) => {
+    const card = addBox('section', { height }, 'ui-card material-role-panel', host);
+    const port = addBox('div', { height }, 'ui-table-region', card);
+    const table = addBox('table', { height }, 'ui-table', port);
+    table.dataset.neoverseGlassNesting = 'inherit';
+    return { card, table };
+  };
+
+  it('releases only the large card that owns an inherited table backdrop', () => {
+    const sampling = new LongTableSampling();
+    const height = window.innerHeight * 2;
+    const ordinary = addBox('section', { height }, 'ui-card material-role-panel');
+    const { card } = addRecords(height, ordinary);
+    const short = addRecords(window.innerHeight);
+    const local = addRecords(height);
+    local.table.dataset.neoverseGlassNesting = 'local';
+    const bounded = addRecords(height);
+    setRect(bounded.card, { height: window.innerHeight / 2 });
+    const header = addRecords(height, addBox('header', {}));
+    const fixed = addBox('section', {});
+    fixed.style.position = 'fixed';
+    const floating = addRecords(height, fixed);
+    const overlay = addRecords(height, addBox('div', {}, 'ui-overlay-panel'));
+    const frosted = addBox('section', {});
+    frosted.dataset.neoverseMaterial = 'frosted';
+    const matte = addRecords(height, frosted);
+    const write = vi.spyOn(card, 'setAttribute');
+
+    sampling.update(document);
+    sampling.update(document);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(card.hasAttribute(longTableScrollingAttribute)).toBe(true);
+    expect(ordinary.hasAttribute(longTableScrollingAttribute)).toBe(false);
+    for (const records of [short, local, bounded, header, floating, overlay, matte]) {
+      expect(records.card.hasAttribute(longTableScrollingAttribute)).toBe(false);
+    }
+    sampling.clear();
+    expect(card.hasAttribute(longTableScrollingAttribute)).toBe(false);
+  });
+
+  it.each([true, false])(
+    'coordinates table sampling and route ownership with WebGL: %s',
+    async (webgl) => {
+      const { card, table } = addRecords(3000);
+      const media = installReducedTransparencyMedia();
+      installCanvasContext(webgl ? { webgl2: createFakeGl() } : {});
+      const renderer = createTestRenderer();
+      renderer.mount();
+      await flushMutations();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      const scrolling = () => card.hasAttribute(longTableScrollingAttribute);
+      const move = () => document.dispatchEvent(new Event('scroll'));
+      table.parentElement?.dispatchEvent(new Event('scroll'));
+      expect(scrolling()).toBe(false);
+      move();
+      expect(scrolling()).toBe(true);
+      vi.advanceTimersByTime(80);
+      move();
+      vi.advanceTimersByTime(80);
+      expect(scrolling()).toBe(true);
+      vi.advanceTimersByTime(200);
+      expect(scrolling()).toBe(false);
+      move();
+      card.dataset.neoverseGlassSampling = 'paused';
+      renderer.suspend({ exclude: card });
+      move();
+      expect(scrolling()).toBe(false);
+      expect(card.dataset.neoverseGlassSampling).toBe('paused');
+      delete card.dataset.neoverseGlassSampling;
+      renderer.resume();
+      move();
+      expect(scrolling()).toBe(true);
+      media.setReduced(true);
+      move();
+      expect(scrolling()).toBe(false);
+      media.setReduced(false);
+      move();
+      expect(scrolling()).toBe(true);
+      setRect(table, { height: 150 });
+      table.replaceChildren(document.createElement('tbody'));
+      await flushMutations();
+      expect(scrolling()).toBe(false);
+      setRect(table, { height: 4000 });
+      table.append(document.createElement('tfoot'));
+      await flushMutations();
+      expect(scrolling()).toBe(true);
+      renderer.destroy();
+      expect(scrolling()).toBe(false);
+      expect(document.querySelector('[data-neoverse-glass-renderer-canvas]')).toBeNull();
+    },
+  );
+
+  it('restores replaced and detached records without releasing a route capture', () => {
+    const sampling = new LongTableSampling();
+    const height = window.innerHeight * 2;
+    const { card, table } = addRecords(height);
+    sampling.update(document);
+    card.dataset.neoverseGlassSampling = 'paused';
+    setRect(table, { height: window.innerHeight / 2 });
+    const next = addRecords(height);
+    sampling.update(document);
+    expect(card.hasAttribute(longTableScrollingAttribute)).toBe(false);
+    expect(card.dataset.neoverseGlassSampling).toBe('paused');
+    expect(next.card.hasAttribute(longTableScrollingAttribute)).toBe(true);
+    next.card.remove();
+    sampling.update(document);
+    expect(next.card.hasAttribute(longTableScrollingAttribute)).toBe(false);
+  });
 
   it.each([
     ['ui-table', 'light'],
@@ -80,6 +202,109 @@ describe('Glass renderer surfaces and geometry', () => {
       { name: 'u_light_surface' },
       theme === 'light' ? 1 : 0,
     );
+  });
+
+  it.each(['opacity: 0', 'visibility: hidden', 'visibility: collapse', 'display: none'])(
+    'releases hidden Glass and reactivates when %s clears',
+    async (hidden) => {
+      const card = addGlass();
+      card.style.cssText = hidden;
+      const { gl, frames } = mountScene();
+      expect(gl.createProgram).not.toHaveBeenCalled();
+      card.style.cssText = '';
+      await vi.waitFor(() => {
+        frames.flush(16);
+        expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+      });
+      card.style.cssText = hidden;
+      await flushMutations();
+      frames.flush(32);
+      expect(document.querySelector('[data-neoverse-glass-renderer-canvas]')).toBeNull();
+      expect(gl.loseContext).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('wakes from zero on a CSS fade and follows the surface across a transparent keyframe', () => {
+    const glass = addGlass();
+    glass.style.opacity = '0';
+    const animation = mockAnimation(glass, [{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }]);
+    mockDocumentMethod('getAnimations', () => [animation]);
+    const { gl, frames } = mountScene();
+    glass.dispatchEvent(new Event('animationstart', { bubbles: true }));
+    glass.style.opacity = '0.5';
+    frames.flush(16);
+    frames.flush(32);
+    expect(gl.uniform1f).toHaveBeenCalledWith({ name: 'u_opacity' }, 0.23);
+    const canvas = glassCanvas();
+    gl.drawArrays.mockClear();
+    glass.style.opacity = '0';
+    frames.flush(48);
+    expect(gl.drawArrays).not.toHaveBeenCalled();
+    glass.style.opacity = '1';
+    frames.flush(64);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    expect(glassCanvas()).toBe(canvas);
+  });
+
+  it('does not allocate for transparent ancestors and releases after the last visible rim', () => {
+    const parent = addBox('section', {});
+    parent.style.opacity = '0';
+    addGlass({}, parent);
+    const { gl, renderer } = mountScene();
+    expect(gl.createProgram).not.toHaveBeenCalled();
+    const sibling = addGlass({ top: 180 });
+    renderer.refresh();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    parent.style.opacity = '0.5';
+    sibling.style.visibility = 'hidden';
+    renderer.refresh();
+    expect(gl.uniform1f).toHaveBeenCalledWith({ name: 'u_opacity' }, 0.23);
+    parent.style.opacity = '0';
+    renderer.refresh();
+    expect(gl.loseContext).toHaveBeenCalledTimes(1);
+  });
+
+  it('bounds both the CSS and drawing extents on a long positioned body', () => {
+    const root = document.documentElement;
+    vi.spyOn(root, 'scrollHeight', 'get').mockReturnValue(50000);
+    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(600);
+    vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(800);
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(500);
+    setRect(document.body, { left: 8, top: -492, width: 784, height: 50000 });
+    document.body.style.position = 'relative';
+    try {
+      addGlass();
+      const { gl, renderer } = mountScene({ maxDevicePixelRatio: 1 });
+      const canvas = glassCanvas();
+      expect(canvas.style.height).toBe('600px');
+      expect(canvas.style.width).toBe('800px');
+      expect(canvas.style.top).toBe('492px');
+      expect(canvas.style.left).toBe('-8px');
+      setRect(canvas, { width: 800, height: 50000 });
+      renderer.refresh();
+      expect(gl.viewport).toHaveBeenLastCalledWith(0, 0, 800, 600);
+      expect(canvas.height).toBe(600);
+    } finally {
+      document.body.style.removeProperty('position');
+    }
+  });
+
+  it('reduces both axes together at the drawing buffer or viewport limit', () => {
+    const gl = createFakeGl();
+    gl.parameters[gl.MAX_VIEWPORT_DIMS] = [1200, 900];
+    gl.parameters[gl.MAX_RENDERBUFFER_SIZE] = 1000;
+    installCanvasContext({ webgl2: gl });
+    vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(3);
+    addGlass();
+    const renderer = createTestRenderer();
+    renderer.mount();
+    setRect(glassCanvas(), { width: 800, height: 400 });
+    renderer.refresh();
+    expect(gl.viewport).toHaveBeenLastCalledWith(0, 0, 1000, 500);
+    expect(gl.uniform1f).toHaveBeenCalledWith({ name: 'u_pixel_ratio' }, 1.25);
+    setRect(glassCanvas(), { width: 320, height: 600 });
+    renderer.refresh();
+    expect(gl.viewport).toHaveBeenLastCalledWith(0, 0, 480, 900);
   });
 
   it('uses the fixed canvas viewport and clips each edge draw to its surface', () => {

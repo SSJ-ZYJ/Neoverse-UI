@@ -109,9 +109,11 @@ For custom pill geometry pair `--neoverse-radius-pill` with
   so a bright catch cannot turn the outer curve into a staircase.
   The saturation path and drawer cutout approximate each
   quarter with two cubic curves. These are not pixel-exact distance or
-  rasterization guarantees. The renderer reserves eight contour masks per
-  surface, with up to six foreground occluders before intersecting overflow
-  clips. It does not model arbitrary CSS paths or custom superellipse exponents.
+  rasterization guarantees. Foreground occluders and overflow clips share up
+  to eight masks, subject to the device's fragment uniform budget. A contour
+  set that does not fit, an elliptical corner, a custom superellipse exponent,
+  a spatial transform or an unsupported clip uses local CSS edges instead of
+  dropping a mask or flattening the shape.
 
 Compare the rendered rim against the browser's painted contour, including
 mixed-material occlusion, scale changes and both themes. Inspect the four
@@ -321,6 +323,10 @@ compositing work. There is no fixed safe row count.
 - **Table:** `UiTable` bodies start a Solid scope automatically. The table keeps
   its own material. Inside a card, use `glassNesting="inherit"` (Vue:
   `glass-nesting="inherit"`) on the table to let the card own the backdrop.
+  With Glass Runtime mounted, if the table and card are both taller than the
+  viewport, document scrolling temporarily stops the outer card's sample
+  without switching its tint or shadow. The blur returns at rest. This does
+  not use the opaque route-capture fallback or affect fixed and sticky chrome.
 - **Card grid:** put `ui-solid-content` on each `UiCard`, not on the grid.
   Each card keeps its current material. Its direct children start Solid scopes,
   so automatic controls at any depth need no additional blur.
@@ -343,7 +349,7 @@ for each row.
 To check a suspected regression, scroll a full list to the end and back with
 GPU acceleration enabled. Check the header and text visually, then inspect
 computed `backdrop-filter` values. In Aurora Glass, the owning card should
-still blur the background and its automatic controls should report `none`.
+blur the background at rest and its automatic controls should report `none`.
 DOM visibility alone cannot detect missing paint.
 
 ## Aurora Glass tiers
@@ -403,6 +409,12 @@ the composited page, so light fields and switches brighten instead of showing
 a dark outline. CSS anchors track native scrolling where supported; other
 engines use the scheduled scroll update. An opaque bounded group can host
 both planes directly. The renderer never copies the page background.
+
+During continuous document scrolling, the renderer remeasures nearby surfaces
+and independently positioned chrome. Static fixed planes can reuse their
+edges when neither geometry nor occlusion can have changed. Layout changes
+and nested scrolls invalidate the cached window. The full scene is measured at
+rest unless suspension, capture or teardown has taken ownership.
 
 To explicitly request CSS edges, set `data-neoverse-glass-edge-pass="css"`
 on a container. The container and its DOM descendants keep local CSS edges and
@@ -494,8 +506,10 @@ extending past the rounded contour.
 Whole-page position/opacity transitions can opt into the renderer's
 `suspend()` / `resume()` lightweight path, which clears transitioning edges
 (or keeps stationary chrome painted via `suspend({ exclude })`) and defers
-enumeration and occlusion probes until one full refresh on resume;
-see the [glass-runtime README](../../packages/glass-runtime/README.md#pausing-edge-repaints-for-page-transitions)
+enumeration and occlusion probes until one full refresh on resume.
+A fully suspended canvas stays clear even on `refresh(true)`. Partial
+suspension permits refreshes of the retained surfaces. See the
+[glass-runtime README](../../packages/glass-runtime/README.md#pausing-edge-repaints-for-page-transitions)
 for the safety boundary.
 
 Native View Transitions marked with `data-neoverse-view-transitioning` on
@@ -547,10 +561,12 @@ Token and runtime tests guard tier optics, shader composition, frame scheduling,
 canvas ownership and reduced-transparency transitions. Chromium integration tests
 also verify the CSS blur and fallback when WebGL is unavailable. The isolated
 Linux Chromium + SwiftShader optical suite records actual lit/unlit edge
-pixels across both themes, three tiers, the shared backdrops and targeted
-diagnostic scenes. The short CI suite checks measurable edge regressions.
-Historical 0.2.0 color-reference matching and overall appearance still
-require manual rendering acceptance.
+pixels across both themes, three tiers, the shared backdrops, scrolling DOM
+and repainted canvas content. The short CI suite checks measurable edge
+regressions. Do not use 0.2.0 output RGB values as a pass criterion: its
+source-alpha blend does not represent the current backdrop-dependent lighting.
+Keep the token inputs and the directional, continuity and blur checks.
+Appearance and hardware performance still require manual rendering acceptance.
 
 ### Compact Glass edges
 

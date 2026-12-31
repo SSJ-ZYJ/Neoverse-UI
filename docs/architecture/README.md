@@ -803,10 +803,10 @@ Unit tests verify runtime ownership, composition, scheduling and accessibility
 transitions. Chromium integration tests check tier blur, shared canvas placement,
 shadow separation and the CSS fallback when WebGL is absent. A separate Linux
 Chromium + SwiftShader suite measures lit/unlit pixel deltas, edge continuity,
-corner emphasis and interior leakage in fixed diagnostic scenes. This is an
-optical regression signal, not proof of spatial refraction or final appearance:
-historical 0.2.0 color reference matching, dynamic background response and
-real-device performance remain subject to manual acceptance.
+corner emphasis and interior leakage in fixed scenes and over live DOM and
+canvas changes. These checks do not prove spatial refraction or final
+appearance. Dynamic background response and real-device performance remain
+subject to manual acceptance.
 
 ## Motion
 

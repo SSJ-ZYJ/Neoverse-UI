@@ -1,26 +1,35 @@
 import { paintBackdropChroma, prepareChromaStrokes } from '../backdrop-chroma.js';
-import { createProgram, type GlassGl } from '../gl-program.js';
+import { createProgram, type GlassGl, getGlassMaskCapacity } from '../gl-program.js';
 import type { OverflowClipCache } from '../overflow-clip.js';
 import {
-  type ContourMask,
   type Mat2,
   maxContourMasks,
   type StyleGetter,
   type SurfaceVisualState,
 } from '../surface-geometry.js';
 import { getTableOuterRect } from '../table-edges.js';
+import { createContourUniforms, type UploadContours } from './contour-uniforms.js';
 import {
   collectFrameOccluders,
-  maxOccluders,
-  type Occluder,
   type OcclusionCandidate,
   type OcclusionContext,
 } from './occlusion.js';
 import type { OcclusionCache } from './occlusion-cache.js';
-import type { SceneColors } from './scene-colors.js';
+import {
+  primaryProperties,
+  type SceneColors,
+  secondaryProperties,
+  surfaceLightness,
+  tertiaryProperties,
+} from './scene-colors.js';
 import { getEdgeScissors, getScissorRect } from './scissors.js';
-import { readStyle } from './style-resolution.js';
-import { type CanvasViewport, intersectsViewport } from './viewport.js';
+import { edgeLightProperties, readStyle, resolveColor } from './style-resolution.js';
+import {
+  type CanvasViewport,
+  type DrawingLimits,
+  getDrawingLimits,
+  intersectsViewport,
+} from './viewport.js';
 
 const tableGlassSelector = 'table.ui-table, .neoverse-prose table';
 const quadPositions = new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]);
@@ -47,23 +56,27 @@ export type ProgramLocations = {
   primary: WebGLUniformLocation | null;
   edgeLight: WebGLUniformLocation | null;
   carrier: WebGLUniformLocation | null;
-  occluders: WebGLUniformLocation | null;
-  occluderBasis: WebGLUniformLocation | null;
-  occluderRadii: WebGLUniformLocation | null;
-  occluderCount: WebGLUniformLocation | null;
-  maskCount: WebGLUniformLocation | null;
 };
 
 export interface WebGLPassResources {
   canvas: HTMLCanvasElement;
   gl: GlassGl;
+  drawingLimits: DrawingLimits;
   program: WebGLProgram;
   locations: ProgramLocations;
+  uploadContours: UploadContours;
   buffer: WebGLBuffer;
   colorProbe: HTMLElement;
 }
 
-const getWebGLContext = (canvas: HTMLCanvasElement): GlassGl | undefined => {
+/** Release an abandoned canvas without interrupting a pending context restore */
+export const releaseWebGLContext = (gl: GlassGl): void => {
+  if (!gl.isContextLost()) gl.getExtension('WEBGL_lose_context')?.loseContext();
+};
+
+const getWebGLContext = (
+  canvas: HTMLCanvasElement,
+): { gl: GlassGl; maskCapacity: number } | undefined => {
   // The edge pass blends 2D quads in draw order and never tests depth.
   const options: WebGLContextAttributes = {
     alpha: true,
@@ -71,14 +84,20 @@ const getWebGLContext = (canvas: HTMLCanvasElement): GlassGl | undefined => {
     depth: false,
     premultipliedAlpha: true,
   };
+  let webgl1: WebGLRenderingContext | null;
   try {
+    // WebGL2 guarantees highp and at least 224 fragment uniform vectors.
     const webgl2 = canvas.getContext('webgl2', options);
-    if (webgl2 !== null) return webgl2;
-    const webgl1 = canvas.getContext('webgl', options);
-    return webgl1 ?? undefined;
+    if (webgl2 !== null) return { gl: webgl2, maskCapacity: maxContourMasks };
+    webgl1 = canvas.getContext('webgl', options);
   } catch {
     return undefined;
   }
+  if (!webgl1) return undefined;
+  const maskCapacity = getGlassMaskCapacity(webgl1);
+  if (maskCapacity > 0) return { gl: webgl1, maskCapacity };
+  releaseWebGLContext(webgl1);
+  return undefined;
 };
 
 export const createWebGLPassResources = (
@@ -96,13 +115,15 @@ export const createWebGLPassResources = (
   canvas.style.zIndex = '2147483646';
   canvas.style.mixBlendMode = 'overlay';
 
-  const gl = getWebGLContext(canvas);
-  if (gl === undefined) return undefined;
+  const context = getWebGLContext(canvas);
+  if (!context) return undefined;
 
-  const program = createProgram(gl);
-  const buffer = gl.createBuffer();
-  if (program === undefined || buffer === null) {
-    if (program !== undefined) gl.deleteProgram(program);
+  const { gl, maskCapacity } = context;
+  const program = createProgram(gl, maskCapacity);
+  const buffer = program && gl.createBuffer();
+  if (!program || !buffer) {
+    if (program) gl.deleteProgram(program);
+    releaseWebGLContext(gl);
     return undefined;
   }
 
@@ -128,11 +149,6 @@ export const createWebGLPassResources = (
     primary: gl.getUniformLocation(program, 'u_primary'),
     edgeLight: gl.getUniformLocation(program, 'u_edge_light'),
     carrier: gl.getUniformLocation(program, 'u_carrier'),
-    occluders: gl.getUniformLocation(program, 'u_occluders'),
-    occluderBasis: gl.getUniformLocation(program, 'u_occluder_basis'),
-    occluderRadii: gl.getUniformLocation(program, 'u_occluder_radii'),
-    occluderCount: gl.getUniformLocation(program, 'u_occluder_count'),
-    maskCount: gl.getUniformLocation(program, 'u_mask_count'),
   };
 
   const colorProbe = ownerDocument.createElement('span');
@@ -149,7 +165,9 @@ export const createWebGLPassResources = (
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  return { canvas, gl, program, locations, buffer, colorProbe };
+  const drawingLimits = getDrawingLimits(gl);
+  const uploadContours = createContourUniforms(gl, program, maskCapacity);
+  return { canvas, gl, drawingLimits, program, locations, buffer, colorProbe, uploadContours };
 };
 
 export const createChromaCanvas = (
@@ -248,16 +266,14 @@ export interface SurfacePassInput {
   sceneColors: SceneColors;
   getStyle: StyleGetter;
   occlusionCache: OcclusionCache;
-  occluderRects: Float32Array;
-  occluderBases: Float32Array;
-  occluderRadii: Float32Array;
+  useLocalEdge: (element: HTMLElement, local: boolean) => boolean;
 }
 
 export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
   const {
     ownerDocument,
     view,
-    resources: { canvas, gl, program, locations, buffer, colorProbe },
+    resources: { canvas, gl, program, locations, buffer, colorProbe, uploadContours },
     chromaCanvas,
     chromaContext,
     elements,
@@ -281,9 +297,7 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
     },
     getStyle,
     occlusionCache,
-    occluderRects,
-    occluderBases,
-    occluderRadii,
+    useLocalEdge,
   } = input;
 
   gl.useProgram(program);
@@ -293,16 +307,12 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
   gl.uniform2f(locations.viewport, viewport.width, viewport.height);
   gl.uniform1f(locations.pixelRatio, pixelRatio);
   gl.uniform1f(locations.gain, gain);
-  gl.uniform1f(locations.lightSurface, lightSurface);
-
-  // Saturation would exaggerate even a neutral dark backdrop's blue lead.
-  const backdropChroma = isLight;
-  if (chromaCanvas && chromaContext) {
+  if (chromaCanvas) {
     if (!chromaCanvas.isConnected && canvas.isConnected) canvas.before(chromaCanvas);
-    const display = backdropChroma ? 'block' : 'none';
+    const display = chromaContext ? 'block' : 'none';
     if (chromaCanvas.style.display !== display) chromaCanvas.style.display = display;
-    syncChromaCanvasVisibility(view, canvas, chromaCanvas);
-    if (backdropChroma) {
+    if (chromaContext) {
+      syncChromaCanvasVisibility(view, canvas, chromaCanvas);
       let resized = false;
       if (chromaCanvas.width !== drawingWidth) {
         chromaCanvas.width = drawingWidth;
@@ -345,34 +355,6 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
 
   gl.enable(gl.SCISSOR_TEST);
   const overflowClips: OverflowClipCache = new Map();
-  const uploadMasks = (occluders: readonly Occluder[], clips?: ContourMask[]): void => {
-    if (locations.occluders === null || locations.occluderCount === null) return;
-    const count = Math.min(maxContourMasks, occluders.length + (clips?.length ?? 0));
-    gl.uniform1f(locations.occluderCount, occluders.length);
-    gl.uniform1f(locations.maskCount, count);
-    if (count === 0) return;
-    for (let i = 0; i < count; i++) {
-      const mask = occluders[i] ?? clips?.[i - occluders.length];
-      if (!mask) break;
-      const offset = i * 4;
-      occluderRects[offset] = mask.left - viewport.left;
-      occluderRects[offset + 1] = mask.top - viewport.top;
-      occluderRects[offset + 2] = mask.width;
-      occluderRects[offset + 3] = mask.height;
-      occluderBases.set(mask.invBasis, offset);
-      // Signed GPU radii carry the contour without another uniform array.
-      const sign = mask.continuous ? -1 : 1;
-      const [tr, br, bl, tl] = mask.radii;
-      occluderRadii[offset] = sign * tr;
-      occluderRadii[offset + 1] = sign * br;
-      occluderRadii[offset + 2] = sign * bl;
-      occluderRadii[offset + 3] = sign * tl;
-    }
-    gl.uniform4fv(locations.occluders, occluderRects);
-    if (locations.occluderBasis !== null) gl.uniform4fv(locations.occluderBasis, occluderBases);
-    if (locations.occluderRadii !== null) gl.uniform4fv(locations.occluderRadii, occluderRadii);
-  };
-
   for (const element of elements) {
     const measuredRect = measuredRects.get(element) ?? element.getBoundingClientRect();
     const rect =
@@ -395,6 +377,10 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
       overflowClips,
     );
     if (style === undefined) continue;
+    if (style === 'css') {
+      useLocalEdge(element, true);
+      continue;
+    }
 
     const scissor = getScissorRect(
       style.clipRect,
@@ -404,6 +390,28 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
       drawingHeight,
     );
     if (scissor.width === 0 || scissor.height === 0) continue;
+
+    const occluders = occlusionCache.collect(
+      element,
+      style.rect,
+      changedSurfaces,
+      mutationRevision,
+      getStyle,
+      (onlyTracked, intersection) =>
+        collectFrameOccluders(
+          element,
+          style.rect,
+          ownerDocument,
+          view,
+          visibleCandidates,
+          false,
+          occlusionContext,
+          onlyTracked,
+          intersection,
+        ),
+    );
+    if (useLocalEdge(element, !uploadContours(occluders, style.clipRect.contours, viewport)))
+      continue;
 
     const drawHeight = style.height + style.pointer[2];
     const cx =
@@ -430,35 +438,32 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
     gl.uniform1f(locations.edgeWidth, style.edgeWidth);
     gl.uniform1f(locations.softness, style.softness);
     gl.uniform1f(locations.opacity, style.opacity);
-    gl.uniform1f(locations.cornerFocus, isLight ? 0.4 : 0.5);
+    const scope = getStyle(element);
+    const scheme = surfaceLightness(scope, view, lightSurface);
+    const light = scheme === -1 ? isLight : scheme === 1;
+    gl.uniform1f(locations.lightSurface, scheme);
+    gl.uniform1f(locations.cornerFocus, light ? 0.4 : 0.5);
     gl.uniform1f(locations.chroma, style.chroma);
     gl.uniform3f(locations.carrier, ...style.carrier);
-    gl.uniform3f(locations.edgeLight, ...edgeLight);
-    gl.uniform3f(locations.primary, ...primary);
-    gl.uniform3f(locations.secondary, ...secondary);
-    gl.uniform3f(locations.tertiary, ...tertiary);
-
-    const occluders = occlusionCache.collect(
-      element,
-      style.rect,
-      changedSurfaces,
-      mutationRevision,
-      getStyle,
-      (onlyTracked, intersection) =>
-        collectFrameOccluders(
-          element,
-          style.rect,
-          ownerDocument,
-          view,
-          visibleCandidates,
-          false,
-          occlusionContext,
-          onlyTracked,
-          intersection,
-        ),
+    gl.uniform3f(
+      locations.edgeLight,
+      ...resolveColor(scope, edgeLightProperties, view, colorProbe, edgeLight),
     );
-    uploadMasks(occluders, style.clipRect.contours);
-    if (backdropChroma && chromaContext) {
+    gl.uniform3f(
+      locations.primary,
+      ...resolveColor(scope, primaryProperties, view, colorProbe, primary),
+    );
+    gl.uniform3f(
+      locations.secondary,
+      ...resolveColor(scope, secondaryProperties, view, colorProbe, secondary),
+    );
+    gl.uniform3f(
+      locations.tertiary,
+      ...resolveColor(scope, tertiaryProperties, view, colorProbe, tertiary),
+    );
+
+    // Saturation would exaggerate even a neutral dark backdrop's blue lead.
+    if (light && chromaContext) {
       paintBackdropChroma(chromaContext, style, viewport, occluders, gain);
     }
     for (const strip of getEdgeScissors(
@@ -476,5 +481,3 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
 
   gl.disable(gl.SCISSOR_TEST);
 };
-
-export { maxOccluders };

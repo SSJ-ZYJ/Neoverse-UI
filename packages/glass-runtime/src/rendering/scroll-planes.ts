@@ -1,6 +1,6 @@
 import { isContainingBlockForFixed } from '../overflow-clip.js';
 import type { StyleGetter } from '../surface-geometry.js';
-import { clearGlassCanvases } from './suspension.js';
+import { clearGlassCanvases, sameElementList } from './suspension.js';
 import { type CanvasViewport, intersectsViewport } from './viewport.js';
 import { drawGlassSurfacesPass, type SurfacePassInput } from './webgl-surface-pass.js';
 
@@ -241,7 +241,7 @@ class Projection {
   }
 
   present(input: SurfacePassInput, bounds: CanvasViewport): void {
-    const { resources, chromaCanvas, sceneColors, viewport, pixelRatio } = input;
+    const { resources, chromaCanvas, viewport, pixelRatio } = input;
     const { host } = this;
     const sx = !this.fixed && host.offsetWidth ? bounds.width / host.offsetWidth : 1;
     const sy = !this.fixed && host.offsetHeight ? bounds.height / host.offsetHeight : 1;
@@ -283,7 +283,7 @@ class Projection {
       context.globalCompositeOperation = 'copy';
       context.drawImage(source, x, y, width, height, 0, 0, width, height);
     };
-    if (sceneColors.isLight && chromaCanvas && input.chromaContext) {
+    if (chromaCanvas && input.chromaContext) {
       if (!this.chroma) {
         this.chroma = makePlane(host, this.fixed, this.external);
         this.edge.layer.before(this.chroma.layer);
@@ -302,6 +302,7 @@ class Projection {
 export class ScrollPlanes {
   private readonly projections = new Map<Host, Projection>();
   private readonly owners = new Map<HTMLElement, Host>();
+  private fixed: HTMLElement[] | undefined;
 
   // At the end of the page an old viewport-sized bitmap can itself hold
   // scrollHeight open after a resize or content removal. Release its offset
@@ -310,11 +311,11 @@ export class ScrollPlanes {
     const { body, documentElement: root } = canvas.ownerDocument;
     if (canvas.parentElement !== body || canvas.style.position !== 'absolute') return;
     const { top, left } = canvas.style;
-    if (top !== '0px' && Number.parseFloat(top) + root.clientHeight >= root.scrollHeight - 1) {
+    if (top !== '0px' && root.scrollTop + canvas.offsetHeight >= root.scrollHeight - 1) {
       canvas.style.top = '0px';
       if (chroma) chroma.style.top = '0px';
     }
-    if (left !== '0px' && Number.parseFloat(left) + root.clientWidth >= root.scrollWidth - 1) {
+    if (left !== '0px' && root.scrollLeft + canvas.offsetWidth >= root.scrollWidth - 1) {
       canvas.style.left = '0px';
       if (chroma) chroma.style.left = '0px';
     }
@@ -324,6 +325,7 @@ export class ScrollPlanes {
     for (const plane of this.projections.values()) plane.dispose();
     this.projections.clear();
     this.owners.clear();
+    this.fixed = undefined;
   }
 
   syncVisibility(canvas: HTMLCanvasElement | undefined, records: readonly MutationRecord[]): void {
@@ -339,10 +341,17 @@ export class ScrollPlanes {
 
   // A small masked scene can use the shared canvas directly, including the
   // portion outside the current viewport. Long pages keep viewport-sized buffers.
-  prepare(elements: HTMLElement[], getStyle: StyleGetter, view: Window): HTMLElement | undefined {
+  prepare(
+    elements: HTMLElement[],
+    getStyle: StyleGetter,
+    view: Window,
+    windowed: boolean,
+  ): HTMLElement | undefined {
     this.owners.clear();
     const root = view.document.documentElement;
     for (const element of elements) scrollHost(element, root, getStyle, this.owners);
+    // A partial window cannot establish that every edge shares a local host.
+    if (windowed) return;
     const first = elements[0];
     const host = first && this.owners.get(first);
     if (
@@ -359,7 +368,7 @@ export class ScrollPlanes {
     return undefined;
   }
 
-  draw(input: SurfacePassInput): void {
+  draw(input: SurfacePassInput, windowed: boolean): void {
     const { ownerDocument, resources, elements, viewport, measuredRects, getStyle } = input;
     const root = ownerDocument.documentElement;
     const local = resources.canvas.parentElement !== ownerDocument.body;
@@ -387,6 +396,8 @@ export class ScrollPlanes {
         this.projections.delete(host);
       }
     }
+    const previous = this.fixed;
+    this.fixed = groups.get(null);
     for (const [host, group] of groups) {
       const bounds = host?.getBoundingClientRect() ?? viewport;
       if (!intersectsViewport(bounds, viewport)) {
@@ -403,6 +414,23 @@ export class ScrollPlanes {
         projection = new Projection(target, !host, style, external);
         this.projections.set(host, projection);
       }
+      // Fixed planes already own an independent composited bitmap. Never reuse
+      // one on a moving clip, a newly arriving cover or an ambiguous paint order.
+      if (
+        host === null &&
+        windowed &&
+        previous &&
+        sameElementList(previous, group) &&
+        group.every((element) => {
+          const rect = measuredRects.get(element);
+          return (
+            rect &&
+            getStyle(element).position === 'fixed' &&
+            input.occlusionCache.canRetain(element, rect, input.mutationRevision, getStyle)
+          );
+        })
+      )
+        continue;
       drawGlassSurfacesPass({ ...input, elements: group });
       projection.present(input, bounds);
       clearGlassCanvases(resources);

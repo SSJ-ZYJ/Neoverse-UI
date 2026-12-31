@@ -1,3 +1,5 @@
+import { hasSpatialTransform } from './surface-effects.js';
+
 export type Radii = [number, number, number, number];
 export type Basis2D = [number, number, number, number];
 export type Mat2 = [number, number, number, number];
@@ -271,22 +273,28 @@ export function getRadii(
   scaleY: number,
   width: number,
   height: number,
-): Radii {
-  const scale = Math.min(scaleX, scaleY);
-  const parseCorner = (value: string): number => {
-    const token = value.trim().split(/\s+/)[0] ?? '';
-    if (token.endsWith('%')) {
-      const percent = Number.parseFloat(token);
-      return Number.isFinite(percent) && percent > 0
-        ? (percent / 100) * Math.min(width, height)
-        : 0;
-    }
-    return Math.max(parsePixels(token, 0) * scale, 0);
+): Radii | undefined {
+  // CSS resolves each percentage against its own border-box axis. The shared
+  // distance field has one radius per corner, not an ellipse or a custom curve.
+  const shape = style.getPropertyValue('corner-shape');
+  if (shape && shape !== 'round' && shape !== 'superellipse(1)' && !hasContinuousCorners(style))
+    return undefined;
+  const length = (token: string, size: number, scale: number) =>
+    Number.parseFloat(token) * (token.endsWith('%') ? size / 100 : scale);
+  const parseCorner = (value: string): number | undefined => {
+    if (!value || value === '0px') return 0;
+    const space = value.indexOf(' ');
+    const x = length(space < 0 ? value : value.slice(0, space), width, scaleX);
+    const y = length(space < 0 ? value : value.slice(space + 1), height, scaleY);
+    if (x === 0 || y === 0) return 0;
+    return Math.abs(x - y) < 0.001 ? x : undefined;
   };
   const tr = parseCorner(style.borderTopRightRadius);
   const br = parseCorner(style.borderBottomRightRadius);
   const bl = parseCorner(style.borderBottomLeftRadius);
   const tl = parseCorner(style.borderTopLeftRadius);
+  if (tr === undefined || br === undefined || bl === undefined || tl === undefined)
+    return undefined;
   const top = tl + tr;
   const bottom = bl + br;
   const left = tl + bl;
@@ -303,9 +311,11 @@ export function getRadii(
 
 const identityBasis: Basis2D = [1, 0, 0, 1];
 
-/** Six foreground occluders plus room for intersecting overflow contours */
+/** Maximum uniform capacity shared by foreground and overflow contours. */
 export const maxContourMasks = 8;
 export type ContourMask = {
+  /** The bounds are useful for intersection, but not an exact shader mask. */
+  requiresLocalEdge?: boolean;
   left: number;
   top: number;
   width: number;
@@ -345,12 +355,18 @@ export function resolveContourMask(
       invBasis = [d / det, -c / det, -b / det, a / det];
     }
   }
+  const radii = getRadii(style, geometry?.scaleX ?? 1, geometry?.scaleY ?? 1, width, height);
+  let requiresLocalEdge = !radii;
+  for (let node: Element | null = entry; !requiresLocalEdge && node; node = node.parentElement) {
+    requiresLocalEdge = hasSpatialTransform(getStyle(node));
+  }
   return {
     left: rotated ? centerX - width / 2 : rect.left,
     top: rotated ? centerY - height / 2 : rect.top,
     width,
     height,
-    radii: getRadii(style, geometry?.scaleX ?? 1, geometry?.scaleY ?? 1, width, height),
+    requiresLocalEdge,
+    radii: radii ?? [0, 0, 0, 0],
     continuous: hasContinuousCorners(style),
     centerX,
     centerY,

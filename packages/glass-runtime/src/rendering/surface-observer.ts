@@ -1,3 +1,4 @@
+import { hasSpatialTransform, needsLocalClip } from '../surface-effects.js';
 import {
   createTopLayerHelpers,
   type StyleGetter,
@@ -54,12 +55,59 @@ export const computeSceneSignature = (
   return hash || 1;
 };
 
+type EdgePath = 'webgl' | 'hidden' | 'masked' | 'css';
+
+// A post-composited signal cannot reproduce an arbitrary DOM clip or color
+// filter. Use the existing local edge field there, not a second filter pass.
+function createEdgePath(getStyle: StyleGetter) {
+  const paths = new Map<HTMLElement, EdgePath>();
+  const resolve = (element: HTMLElement): EdgePath => {
+    const cached = paths.get(element);
+    if (cached) return cached;
+    const style = getStyle(element);
+    const parent = element.parentElement;
+    let path: EdgePath = parent ? resolve(parent) : 'webgl';
+    if (style.display === 'none' || style.opacity === '0') path = 'hidden';
+    else if (
+      path !== 'hidden' &&
+      path !== 'css' &&
+      parent &&
+      element !== element.ownerDocument.body
+    ) {
+      const { clipPath, filter, maskImage, position } = style;
+      if (
+        hasSpatialTransform(style) ||
+        needsLocalClip(clipPath) ||
+        (filter && filter !== 'none' && !/^(?:blur\([^)]+\)\s*)+$/.test(filter)) ||
+        (path === 'masked' && (position === 'fixed' || position === 'sticky'))
+      )
+        path = 'css';
+      else if (maskImage && maskImage !== 'none') path = 'masked';
+    }
+    paths.set(element, path);
+    return path;
+  };
+  return (element: HTMLElement): EdgePath => {
+    const style = getStyle(element);
+    if (style.visibility === 'hidden' || style.visibility === 'collapse') return 'hidden';
+    const path = resolve(element);
+    // ScrollPlanes projects ancestor masks and the scissor handles ancestor
+    // insets. Neither clips the surface's own pseudo-element.
+    if (path === 'hidden') return path;
+    return (style.clipPath && style.clipPath !== 'none') ||
+      (style.maskImage && style.maskImage !== 'none')
+      ? 'css'
+      : path;
+  };
+}
+
 /** Owns Glass surface eligibility discovery plus ResizeObserver and MutationObserver tracking. */
 export class GlassSurfaceTracker {
   public readonly observedGlassElements = new Set<HTMLElement>();
   private resizeObserver: ResizeObserver | undefined;
   private mutationObserver: MutationObserver | undefined;
   private topLayer: TopLayerHelpers | undefined;
+  private readonly localEdges = new Set<HTMLElement>();
 
   public getTopLayer(ownerDocument: Document): TopLayerHelpers {
     const topLayer = this.topLayer ?? createTopLayerHelpers(ownerDocument);
@@ -108,19 +156,28 @@ export class GlassSurfaceTracker {
     chroma: HTMLCanvasElement | undefined,
     local: HTMLElement | undefined,
     view: Window,
+    getStyle: StyleGetter,
   ): void {
     const { body, documentElement: root } = canvas.ownerDocument;
     const host = local ?? body;
     const moving =
       !local && (root.scrollHeight > root.clientHeight || root.scrollWidth > root.clientWidth);
     const position = moving || local ? 'absolute' : 'fixed';
-    const top = moving ? `${view.scrollY}px` : '0px';
-    const left = moving ? `${view.scrollX}px` : '0px';
+    // Percentages on an absolute plane can otherwise resolve against the
+    // entire positioned body, including its margins and page-length height.
+    const bodyPosition = moving && getStyle(body).position;
+    const bounds = bodyPosition && bodyPosition !== 'static' ? body.getBoundingClientRect() : null;
+    const top = moving ? `${bounds ? -bounds.top - body.clientTop : view.scrollY}px` : '0px';
+    const left = moving ? `${bounds ? -bounds.left - body.clientLeft : view.scrollX}px` : '0px';
+    const width = moving ? `${root.clientWidth || view.innerWidth}px` : '100%';
+    const height = moving ? `${root.clientHeight || view.innerHeight}px` : '100%';
     const sync = (plane: HTMLCanvasElement) => {
       const style = plane.style;
       if (style.position !== position) style.position = position;
       if (style.top !== top) style.top = top;
       if (style.left !== left) style.left = left;
+      if (style.width !== width) style.width = width;
+      if (style.height !== height) style.height = height;
       if (plane.parentElement !== host) host.append(plane);
     };
     if (chroma) sync(chroma);
@@ -131,10 +188,29 @@ export class GlassSurfaceTracker {
     else this.resizeObserver?.unobserve(canvas);
   }
 
+  // Re-evaluate owned passes without removing and re-adding their marker on
+  // every frame. Never claim or remove a consumer's explicit CSS subtree.
+  public readonly useLocalEdge = (element: HTMLElement, local: boolean): boolean => {
+    if (local) {
+      if (!element.hasAttribute('data-neoverse-glass-edge-pass')) {
+        this.localEdges.add(element);
+        element.dataset.neoverseGlassEdgePass = 'css';
+      }
+      return true;
+    }
+    if (this.localEdges.delete(element) && element.dataset.neoverseGlassEdgePass === 'css')
+      delete element.dataset.neoverseGlassEdgePass;
+    return (
+      this.localEdges.size > 0 &&
+      !!element.parentElement?.closest('[data-neoverse-glass-edge-pass="css"]')
+    );
+  };
+
   public disconnectResizes(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
     this.observedGlassElements.clear();
+    for (const element of this.localEdges) this.useLocalEdge(element, false);
   }
 
   public classifyMutations(
@@ -158,38 +234,55 @@ export class GlassSurfaceTracker {
     return moved ? 'motion' : 'none';
   }
 
-  public hasEffectiveGlass(ownerDocument: Document, view: Window, active: boolean): boolean {
-    const getStyle = createStyleGetter(view);
+  private eligible(ownerDocument: Document, getStyle: StyleGetter, mounted: boolean) {
     const topLayer = this.getTopLayer(ownerDocument);
-    const candidates = Array.from(ownerDocument.querySelectorAll<HTMLElement>(glassSelector));
-    return this.collectElements(
-      ownerDocument,
-      candidates,
-      getStyle,
-      new Map(),
-      topLayer,
-      active,
-    ).some((element) => {
+    const topLayerCache = new Map<Element, boolean>();
+    const pathFor = createEdgePath(getStyle);
+    for (const element of this.localEdges) {
+      if (
+        !element.isConnected ||
+        !element.matches(glassSelector) ||
+        !canRenderGlassEdge(element, getStyle, true) ||
+        pathFor(element) === 'hidden'
+      ) {
+        this.useLocalEdge(element, false);
+      }
+    }
+    return (element: HTMLElement): boolean => {
+      if (
+        element.matches('.ui-overlay-panel') ||
+        !canRenderGlassEdge(element, getStyle, this.localEdges.has(element))
+      )
+        return false;
+      if (topLayer.isInTopLayer(element, getStyle, topLayerCache)) return false;
+      const path = pathFor(element);
+      if (path === 'hidden') return false;
+      if (path !== 'css') return true;
+      if (mounted) this.useLocalEdge(element, true);
+      return false;
+    };
+  }
+
+  public hasEffectiveGlass(ownerDocument: Document, view: Window): boolean {
+    const eligible = this.eligible(ownerDocument, createStyleGetter(view), false);
+    for (const element of ownerDocument.querySelectorAll<HTMLElement>(glassSelector)) {
+      if (!eligible(element)) continue;
       const rect = element.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0;
-    });
+      if (rect.width > 0 && rect.height > 0) return true;
+    }
+    return false;
   }
 
   public collectElements(
     ownerDocument: Document,
-    candidates: readonly HTMLElement[] | undefined,
+    candidates: readonly OcclusionCandidate[],
     getStyle: StyleGetter,
-    topLayerCache: Map<Element, boolean>,
-    topLayer: TopLayerHelpers,
     active: boolean,
   ): HTMLElement[] {
-    const elements =
-      candidates ?? Array.from(ownerDocument.querySelectorAll<HTMLElement>(glassSelector));
+    const eligible = this.eligible(ownerDocument, getStyle, true);
     const currentElements: HTMLElement[] = [];
-    for (const element of elements) {
-      if (element.matches('.ui-overlay-panel') || !canRenderGlassEdge(element, getStyle)) continue;
-      if (topLayer.isInTopLayer(element, getStyle, topLayerCache)) continue;
-      currentElements.push(element);
+    for (const { element, rect } of candidates) {
+      if (rect.width > 0 && rect.height > 0 && eligible(element)) currentElements.push(element);
     }
     if (active) {
       for (const element of currentElements) {

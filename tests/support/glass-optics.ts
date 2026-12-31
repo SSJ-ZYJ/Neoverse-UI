@@ -11,7 +11,11 @@ export const opticsThemes: readonly OpticsTheme[] = ['light', 'dark'];
 export const opticsTiers: readonly OpticsTier[] = ['subtle', 'elevated', 'immersive'];
 export const opticsBackdrops: readonly OpticsBackdrop[] = ['neutral', 'pale', 'cool', 'warm'];
 
+/** Swap red and blue across the same sharp vertical boundary */
+export const liveColors = { 'live-cool': '#4b8ec3', 'live-warm': '#c38e4b' };
+
 const backgrounds = {
+  ...liveColors,
   neutral: 'rgb(118 122 131)',
   // Muted mountain shadow just outside the reported upper-left fringe.
   'muted-mauve': 'rgb(170 160 173)',
@@ -77,6 +81,7 @@ export type OpticsMetrics = {
   mirroredContourError: number;
   maximumChromaRise: number;
   interior: { mean: number; p95: number };
+  bodyStep: Record<'near' | 'middle' | 'far', { exposed: number; covered: number }> | null;
 };
 
 export async function installOpticsProbe(
@@ -162,7 +167,10 @@ export async function installOpticsProbe(
     .toBe(true);
 
   const graphics = await page.evaluate(() => {
-    const canvas = document.createElement('canvas');
+    const canvas = document.querySelector<HTMLCanvasElement>(
+      '[data-neoverse-glass-renderer-canvas]',
+    );
+    if (!canvas) throw new Error('The Glass renderer canvas is missing');
     const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
     if (gl === null) throw new Error('Cannot inspect a real WebGL context');
     const probeElement = document.querySelector<HTMLElement>('[data-neoverse-optics-probe]');
@@ -216,7 +224,7 @@ export async function measureOptics(
   };
   const { lit, unlit, pixels } = await captureOpticalFrames(page, clip);
   const results = await pixels.evaluate(
-    ({ litPixels, unlitPixels, screenshotWidth, screenshotHeight }, { inset, position }) => {
+    ({ litPixels, unlitPixels, screenshotWidth, screenshotHeight }, { inset, position, live }) => {
       const probe = document.querySelector('[data-neoverse-optics-probe]');
       if (!probe) throw new Error('The optical probe is missing');
       const shape = getComputedStyle(probe).getPropertyValue('corner-top-left-shape');
@@ -440,7 +448,19 @@ export async function measureOptics(
           interiorValues.push(delta(x, y));
         }
       }
+      // Use the first composite, before hiding either rim canvas. Compare matching
+      // pixels across the color boundary outside the probe and through its body.
+      const contrast = (distance: number, y: number) => {
+        const center = y * screenshotWidth + screenshotWidth / 2;
+        const redLead = (i: number) => (litPixels[4 * i] ?? 0) - (litPixels[4 * i + 2] ?? 0);
+        return redLead(center + distance) - redLead(center - distance - 1);
+      };
+      const step = (distance: number) => ({
+        exposed: contrast(distance, 0),
+        covered: contrast(distance, screenshotHeight / 2),
+      });
       return {
+        bodyStep: live ? { near: step(1), middle: step(12), far: step(position.width / 4) } : null,
         sides,
         corners,
         maximumChromaRise,
@@ -464,7 +484,7 @@ export async function measureOptics(
         interior: { mean: average(interiorValues), p95: percentile(interiorValues, 0.95) },
       };
     },
-    { inset: padding, position },
+    { inset: padding, position, live: backdrop.startsWith('live-') },
   );
   await pixels.dispose();
 

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { paintBackdropChroma } from '../../backdrop-chroma';
+import { SceneColorCache } from '../../rendering/scene-colors';
 import {
   addBox,
   glassCanvas,
@@ -205,6 +206,123 @@ describe('Glass renderer optics and theme profiles', () => {
     button.dataset.neoverseGlassEdgePassActive = 'webgl';
     const { gl } = mountScene();
     expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends modern consumer colors to the edge, accent and carrier uniforms', () => {
+    const root = document.documentElement.style;
+    root.setProperty('--neoverse-color-edge-light', 'hsl(120 100% 50% / 50%)');
+    root.setProperty('--neoverse-color-accent-primary', 'color(display-p3 1 0 0 / 0.75)');
+    const glass = addBox('article', {}, elevated);
+    glass.style.setProperty('--neoverse-material-edge-refraction-carrier', 'oklch(50% 0 0)');
+    try {
+      const { gl } = mountScene();
+      expect(gl.uniform3f).toHaveBeenCalledWith({ name: 'u_edge_light' }, 0, 0.5, 0);
+      expect(gl.uniform3f).toHaveBeenCalledWith({ name: 'u_primary' }, 0.75, 0, 0);
+      const grey = expect.closeTo(0.38857, 4);
+      expect(gl.uniform3f).toHaveBeenCalledWith({ name: 'u_carrier' }, grey, grey, grey);
+    } finally {
+      root.removeProperty('--neoverse-color-accent-primary');
+    }
+  });
+
+  it('honors scoped edge and accent tokens on a light card alongside a dark card', () => {
+    document.documentElement.style.colorScheme = 'dark';
+    const group = addBox('section', {});
+    const light = addBox('article', {}, elevated, group);
+    light.style.colorScheme = 'light';
+    light.style.setProperty('--neoverse-color-edge-light', 'hsl(0 100% 50%)');
+    light.style.setProperty('--neoverse-color-accent-primary', 'color(display-p3 0 1 0)');
+    const dark = addBox('article', { top: 200 }, elevated);
+    dark.style.setProperty('--neoverse-color-edge-light', '#0000ff');
+    dark.style.setProperty('--neoverse-color-accent-primary', '#ffff00');
+    const { gl } = mountScene();
+    const colors = (name: string) =>
+      gl.uniform3f.mock.calls
+        .filter(([location]) => location.name === name)
+        .map(([, ...color]) => color);
+    expect(colors('u_primary')).toEqual([
+      [0, 1, 0],
+      [1, 1, 0],
+    ]);
+    expect(colors('u_edge_light')).toEqual([
+      [1, 0, 0],
+      [0, 0, 1],
+    ]);
+    expect(
+      gl.uniform1f.mock.calls.filter(([location]) => location.name === 'u_light_surface'),
+    ).toEqual([
+      [{ name: 'u_light_surface' }, 1],
+      [{ name: 'u_light_surface' }, 0],
+    ]);
+  });
+
+  it('resolves light-dark edge and carrier tokens in the surface scheme, not the root scheme', () => {
+    const token = 'light-dark(#ff0000, #0000ff)';
+    document.documentElement.style.colorScheme = 'light';
+    const surface = addBox('article', {}, elevated);
+    const { gl, renderer } = mountScene();
+    const probe = document.querySelector<HTMLElement>('span[aria-hidden="true"]');
+    if (!probe) throw new Error('Missing mounted color probe');
+    // happy-dom leaves light-dark() unevaluated. Model just the native
+    // branch selection, using the actual scheme supplied to the CSS engine.
+    const setProperty = probe.style.setProperty.bind(probe.style);
+    vi.spyOn(probe.style, 'setProperty').mockImplementation((property, value, priority) => {
+      if (property === 'color' && value === token) {
+        const dark = probe.style.getPropertyValue('color-scheme') === 'dark';
+        setProperty(property, dark ? '#0000ff' : '#ff0000', priority);
+      } else {
+        setProperty(property, value, priority);
+      }
+    });
+    surface.style.setProperty('--neoverse-material-edge-refraction-carrier', token);
+    surface.style.setProperty('--neoverse-color-edge-light', token);
+    surface.style.colorScheme = 'dark';
+    renderer.refresh();
+    expect(gl.uniform3f).toHaveBeenCalledWith({ name: 'u_carrier' }, 0, 0, 1);
+    expect(gl.uniform3f).toHaveBeenCalledWith({ name: 'u_edge_light' }, 0, 0, 1);
+    surface.style.colorScheme = 'light';
+    gl.uniform3f.mockClear();
+    renderer.refresh();
+    expect(gl.uniform3f).toHaveBeenCalledWith({ name: 'u_carrier' }, 1, 0, 0);
+    expect(gl.uniform3f).toHaveBeenCalledWith({ name: 'u_edge_light' }, 1, 0, 0);
+  });
+
+  it('isolates computed colors by document and the used scheme of a light dark list', () => {
+    const source = document.createElement('article').style;
+    source.colorScheme = 'light dark';
+    source.setProperty('--neoverse-color-edge-light', 'currentColor');
+    const main = document.createElement('span');
+    const other = document.implementation.createHTMLDocument().createElement('span');
+    const media = { matches: false };
+    vi.spyOn(window, 'matchMedia').mockReturnValue(media as MediaQueryList);
+    const computed = document.createElement('span').style;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((probe) => {
+      computed.color = probe === other ? '#ff0000' : media.matches ? '#cccccc' : '#000000';
+      return computed;
+    });
+    const cache = new SceneColorCache();
+    expect(cache.resolve(source, window, main).edgeLight).toEqual([0, 0, 0]);
+    media.matches = true;
+    expect(cache.resolve(source, window, main).edgeLight).toEqual([0.8, 0.8, 0.8]);
+    expect(cache.resolve(source, window, other).edgeLight).toEqual([1, 0, 0]);
+  });
+
+  it('ignores rejected declarations and tracks changes to the scoped edge alias', () => {
+    const root = document.createElement('div').style;
+    const probe = document.createElement('span');
+    probe.style.setProperty('color', '#ff0000', 'important');
+    probe.style.colorScheme = 'dark';
+    document.body.append(probe);
+    const cache = new SceneColorCache();
+    root.colorScheme = 'light';
+    root.setProperty('--neoverse-color-edge-light', 'not-a-color');
+    root.setProperty('--edge-light', '#0000ff');
+    expect(cache.resolve(root, window, probe).edgeLight).toEqual([0, 0, 1]);
+    root.removeProperty('--edge-light');
+    expect(cache.resolve(root, window, probe).edgeLight).toEqual([1, 1, 1]);
+    expect(probe.style.colorScheme).toBe('dark');
+    expect(probe.style.getPropertyPriority('color')).toBe('important');
+    expect(probe.style.color).toBe('#ff0000');
   });
 
   it('resolves the released color response without losing translucent token strength', () => {

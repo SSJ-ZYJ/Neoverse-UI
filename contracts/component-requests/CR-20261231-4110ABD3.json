@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261231-4110ABD3",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/glass-runtime",
+  "summary": "降低连续文档滚动时全场景玻璃边缘测量和绘制开销",
+  "expected": "为长页面提供由共享运行时管理的低开销滚动路径。避免随每个滚动帧全量查询、测量与重画不受影响的表面，滚动停止后对齐最终几何。不要要求消费端维护计时器或代理 suspend、resume 和 refresh。保留现有边缘、遮挡及页面截取契约。",
+  "acceptanceCriteria": [
+    "对照当前 dev 与候选构建，在同一 Chromium 环境、视口、主题、数据和滚动轨迹下，分别记录长表格和长文的逐帧表面测量次数、WebGL 绘制次数、脚本耗时及长帧。固定可见内容并增加屏外行时，无关表面的测量与绘制不随总行数逐帧线性增长。",
+    "滚轮、触摸惯性和连续脚本滚动中，吸顶顶栏、固定控件、滚动面板与遮挡层没有残影、穿透或漂移；不以关闭全站玻璃、移除模糊或截取页面位图换取性能。滚动停稳后边缘对齐，滚动条时间线不让空闲页面持续重画。",
+    "滚动途中发生 suspend({ exclude })、全页暂停、路由取消或销毁时，迟到的滚动回调不得提前恢复、重复挂载或留下画布。覆盖嵌套滚动、深浅主题、减少透明度和 WebGL 不可用场景。",
+    "在 XCA-Portal 移除文档滚动对边缘渲染器的额外调度后复验 /admin/members、/terms 及滚动中切页。与已交付的 CR-20261231-5FF45456 区分：本项关注连续文档滚动，不只看遮挡命中次数或空闲帧。"
+  ],
+  "impact": "normal",
+  "status": "blocked",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "framework": "vue",
+      "location": "app/plugins/glass.client.ts",
+      "scenario": "XCA-Portal 的 /admin/members 和 /terms 共享一个文档渲染器。使用已发布 glass-runtime 0.4.1、无头 Chromium 1280×740、12 行成员样本，从 200px 起每帧滚动 26px，18 个帧间隔内仅暂停边缘绘制时 CDP ScriptDuration 增量约从 429ms 降至 4ms。门户目前自行协调滚动与 app/plugins/view-transition.client.ts 的暂停权。数据是发布版对照，不是本地 dev 的跑分或验收阈值。"
+    }
+  ],
+  "createdAt": "2026-12-31T14:25:45.563Z",
+  "updatedAt": "2026-12-31T14:42:42.865Z"
+}

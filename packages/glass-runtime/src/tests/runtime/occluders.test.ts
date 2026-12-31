@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { collectOccluders, surfaceOcclusionProps } from '../../index';
+import { createFakeGl, installCanvasContext } from '../fake-webgl.test-support';
 import {
   addBox,
+  createTestRenderer,
+  flushMutations,
   mockDocumentMethod,
   mountScene,
   registerGlassRendererSuiteHooks,
@@ -207,9 +210,9 @@ describe('Glass renderer occluders', () => {
     expect(masks(overlay, [overlay])).toEqual([]);
   });
 
-  it('retains a topmost overlay when other occluders fill the shader limit', () => {
+  it('returns every detected foreground cover in priority order even beyond the shader budget', () => {
     const card = addBox('article', cardBox);
-    const covers = Array.from({ length: 6 }, () =>
+    const covers = Array.from({ length: 10 }, () =>
       addBox('aside', { left: 200, top: 100, width: 300, height: 100 }),
     );
     const topmost = addBox('aside', overlayBox);
@@ -218,8 +221,110 @@ describe('Glass renderer occluders', () => {
       x >= 200 && y < 200 ? [...covers, card] : [card],
     );
     const occluders = masks(card, [topmost]);
-    expect(occluders).toHaveLength(6);
+    expect(occluders).toHaveLength(11);
     expect(occluders[0]).toMatchObject(overlayBox);
+  });
+
+  it('uses all available mask slots then hands only the overfull rim to the browser', async () => {
+    const card = addBox('article', { ...cardBox, height: 120 }, elevated);
+    const sibling = addBox('article', { left: 540, top: 20 }, elevated);
+    const panel = (index: number) => {
+      const item = addBox('aside', { left: 120 + index * 38, top: 96, width: 14, height: 20 });
+      item.dataset.neoverseGlassOccluder = 'topmost';
+      return item;
+    };
+    const panels = Array.from({ length: 8 }, (_, i) => panel(i));
+    mockDocumentMethod('elementsFromPoint', () => [card]);
+    const { gl, renderer, frames } = mountScene();
+    expect(gl.uniform1f).toHaveBeenCalledWith(countUniform, 8);
+    expect(gl.uniform1f).toHaveBeenCalledWith({ name: 'u_mask_count' }, 8);
+    const ninth = panel(8);
+    gl.drawArrays.mockClear();
+    renderer.refresh();
+    expect(card.dataset.neoverseGlassEdgePass).toBe('css');
+    expect(sibling.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    await flushMutations();
+    frames.flush(16);
+    await flushMutations();
+    expect(frames.size()).toBe(0);
+    expect(card.dataset.neoverseGlassEdgePass).toBe('css');
+    ninth.remove();
+    panels[0]?.remove();
+    gl.drawArrays.mockClear();
+    renderer.refresh();
+    expect(card.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(gl.uniform1f).toHaveBeenCalledWith(countUniform, 7);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+    expect(gl.createProgram).toHaveBeenCalledTimes(1);
+  });
+
+  it('never drops rounded ancestor clips to make room for foreground covers', () => {
+    const region = addBox('section', cardBox);
+    const wrapper = addBox('div', cardBox, '', region);
+    for (const parent of [region, wrapper])
+      parent.style.cssText = 'overflow: hidden; border-radius: 16px';
+    const card = addBox('article', cardBox, elevated, wrapper);
+    const covers = Array.from({ length: 7 }, (_, i) => {
+      const cover = addBox('aside', { left: 125 + 30 * i, top: 95, width: 12, height: 20 });
+      cover.dataset.neoverseGlassOccluder = 'topmost';
+      return cover;
+    });
+    mockDocumentMethod('elementsFromPoint', () => [card]);
+    const { gl, renderer } = mountScene();
+    expect(card.dataset.neoverseGlassEdgePass).toBe('css');
+    expect(gl.drawArrays).not.toHaveBeenCalled();
+    covers[0]?.remove();
+    renderer.refresh();
+    expect(card.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(gl.uniform1f).toHaveBeenCalledWith(countUniform, 6);
+    expect(gl.uniform1f).toHaveBeenCalledWith({ name: 'u_mask_count' }, 8);
+  });
+
+  it('keeps the local contour under a non-circular cover or rounded overflow ancestor', async () => {
+    const wrapper = addBox('section', cardBox);
+    wrapper.style.cssText = 'overflow:hidden; border-radius:50%';
+    const card = addBox('article', cardBox, elevated, wrapper);
+    mockDocumentMethod('elementsFromPoint', () => [card]);
+    const { gl, renderer } = mountScene();
+    expect(card.dataset.neoverseGlassEdgePass).toBe('css');
+    wrapper.style.borderRadius = '0px';
+    const panel = addBox('aside', overlayBox);
+    panel.dataset.neoverseGlassOccluder = 'topmost';
+    panel.style.borderRadius = '50%';
+    renderer.refresh();
+    expect(gl.drawArrays).not.toHaveBeenCalled();
+    expect(masks(card, [panel])).toMatchObject([{ requiresLocalEdge: true }]);
+    panel.style.borderRadius = '8px';
+    await flushMutations();
+    renderer.refresh();
+    expect(card.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(gl.uniform1f).toHaveBeenCalledWith(countUniform, 1);
+    expect(gl.drawArrays).toHaveBeenCalled();
+  });
+
+  it('keeps simple neighbors on compact WebGL1 when another rim needs three masks', () => {
+    const gl = createFakeGl();
+    gl.parameters[gl.MAX_FRAGMENT_UNIFORM_VECTORS] = 16;
+    installCanvasContext({ webgl: gl });
+    const card = addBox('article', { ...cardBox, height: 80 }, elevated);
+    const sibling = addBox('article', { left: 550 }, elevated);
+    const covers = Array.from({ length: 3 }, (_, i) => {
+      const panel = addBox('aside', { ...overlayBox, top: 110 + 20 * i, height: 10 });
+      panel.dataset.neoverseGlassOccluder = 'topmost';
+      return panel;
+    });
+    mockDocumentMethod('elementsFromPoint', () => [card]);
+    const renderer = createTestRenderer();
+    renderer.mount();
+    expect(card.dataset.neoverseGlassEdgePass).toBe('css');
+    expect(sibling.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    covers[0]?.remove();
+    renderer.refresh();
+    expect(card.dataset.neoverseGlassEdgePass).toBeUndefined();
+    expect(gl.uniform1f).toHaveBeenCalledWith(countUniform, 2);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(3);
   });
 
   it('does not mask an edge for a Glass candidate painted underneath it', () => {
@@ -237,6 +342,35 @@ describe('Glass renderer occluders', () => {
     mockDocumentMethod('elementsFromPoint', hitTest);
     expect(masks(card, [inner, outside])).toEqual([]);
     expect(hitTest).toHaveBeenCalledTimes(5);
+  });
+
+  it('masks a pointer-transparent tooltip under a higher panel but not its own branch', () => {
+    const host = addBox('div', cardBox);
+    host.style.cssText = 'position: relative; z-index: 3';
+    const tooltip = addBox('div', cardBox, elevated, host);
+    tooltip.style.cssText = 'position: fixed; pointer-events: none; z-index: 100';
+    const label = addBox('span', cardBox, '', tooltip);
+    const drawer = addBox('aside', { ...cardBox, width: 120 });
+    drawer.style.cssText = 'position: fixed; z-index: 4';
+    const below = addBox('div', cardBox);
+    below.style.cssText = 'position: relative; z-index: 2';
+    mockDocumentMethod('elementsFromPoint', () => [drawer, label, host, below, document.body]);
+    expect(masks(tooltip)).toMatchObject([{ width: 120 }]);
+    drawer.style.opacity = '0';
+    expect(masks(tooltip)).toEqual([]);
+  });
+
+  it('checks narrow interactive covers between probes on a pointer-transparent surface', () => {
+    const tooltip = addBox('div', cardBox, elevated);
+    tooltip.style.cssText = 'position: fixed; pointer-events: none; z-index: 2';
+    const panel = addBox('aside', overlayBox);
+    panel.style.cssText = 'position: fixed; z-index: 3';
+    const hitTest = (x: number, y: number) => (x < 160 && y < 190 ? [panel] : []);
+    expect(masks(tooltip, [panel], { hitTest })).toMatchObject([overlayBox]);
+    panel.style.zIndex = '1';
+    expect(masks(tooltip, [panel], { hitTest })).toEqual([]);
+    panel.style.zIndex = '4';
+    expect(masks(tooltip, [panel], { hitTest: () => [] })).toEqual([]);
   });
 
   it('skips sample points that miss the surface silhouette entirely', () => {

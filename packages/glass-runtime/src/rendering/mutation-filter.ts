@@ -1,4 +1,5 @@
 import { motionStaticSelector } from '../motion-tracking.js';
+import { longTableScrollingAttribute } from './long-table-sampling.js';
 import { occluderSelector } from './occlusion.js';
 import { glassSelector, materialModeAttribute } from './style-resolution.js';
 
@@ -15,6 +16,7 @@ export interface SceneMutationContext {
 }
 
 export const isDecorativeMotionMutation = (record: MutationRecord): boolean => {
+  if (record.attributeName === longTableScrollingAttribute) return true;
   const target = record.target;
   if (record.type === 'characterData') {
     return Boolean(
@@ -96,24 +98,26 @@ export const isSceneMutation = (record: MutationRecord, context: SceneMutationCo
   );
 };
 
+// Window proxies and their underlying event targets need not be identical.
+// Only a non-root Element can represent an independently scrolling port.
+export function isDocumentScroll(target: EventTarget | null | undefined, doc?: Document): boolean {
+  return (
+    (target as Node | null)?.nodeType !== 1 ||
+    target === doc?.documentElement ||
+    target === doc?.body
+  );
+}
+
 export const isRelevantScrollTarget = (
   event: Event | undefined,
   ownerDocument: Document | undefined,
   canvas: HTMLCanvasElement | undefined,
 ): boolean => {
   const target = event?.target;
-  const isRootScroll =
-    event === undefined ||
-    target === null ||
-    target === ownerDocument ||
-    target === ownerDocument?.documentElement ||
-    target === ownerDocument?.body ||
-    target === ownerDocument?.defaultView;
-
   // The compositor already moves a local plane with the entire document.
   // Nested scrollports can still move a surface relative to that plane.
-  if (isRootScroll) return !canvas || canvas.parentElement === ownerDocument?.body;
-  if (!target || typeof (target as Element).matches !== 'function') return true;
+  if (isDocumentScroll(target, ownerDocument))
+    return !canvas || canvas.parentElement === ownerDocument?.body;
 
   const element = target as Element;
   // A relevant nested scroll can also move an ancestor clip independently of the rim.

@@ -1,8 +1,20 @@
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
-import { colorPixels, expectNoPageOverflow, themes } from '../../support/e2e';
+import { expect, type Page, test } from '@playwright/test';
+import {
+  adapters,
+  colorPixels,
+  disableWebGL,
+  expectNoPageOverflow,
+  themes,
+} from '../../support/e2e';
 import { requireViewTransition } from '../../support/motion';
 import { compactToolbar } from '../../support/playground';
+
+const path = fileURLToPath(new URL('../../../packages/tailwind/dist/index.css', import.meta.url));
+const alpha = async (page: Page, color: string) => (await colorPixels(page, [color]))[0]?.[3];
+
+const materialControl = (page: Page, mobile: boolean) =>
+  page.locator(`[data-playground-material-control="${mobile ? 'cycle' : 'segments'}"]`);
 
 test.describe('material switching', () => {
   for (const [adapter, url, selector] of [
@@ -41,9 +53,7 @@ test.describe('material switching', () => {
       <button class="ui-button ui-button--secondary ui-button--sm material-role-control">Edit</button>
     </article>`;
     await page.setContent(`<!doctype html><main>${row.repeat(50)}</main>`);
-    await page.addStyleTag({
-      path: fileURLToPath(new URL('../../../packages/tailwind/dist/index.css', import.meta.url)),
-    });
+    await page.addStyleTag({ path });
     const cards = page.getByRole('article');
     await cards.last().scrollIntoViewIfNeeded();
     await expect(cards.last()).toBeInViewport();
@@ -77,9 +87,7 @@ test.describe('material switching', () => {
       </header>
       <article class="ui-card material-role-panel">Selectable account details</article>
     </main>`);
-    await page.addStyleTag({
-      path: fileURLToPath(new URL('../../../packages/tailwind/dist/index.css', import.meta.url)),
-    });
+    await page.addStyleTag({ path });
     const root = page.locator('html');
     const panel = page.locator('header');
     const boundary = browserName === 'chromium' ? 'blur(0px)' : 'none';
@@ -202,18 +210,16 @@ test.describe('material switching', () => {
     });
     expect(paused.filter).toBe('none');
     expect(paused.color).not.toBe(original);
-    expect((await colorPixels(page, [paused.color]))[0]?.[3]).toBe(255);
+    expect(await alpha(page, paused.color)).toBe(255);
     await expect(records).toHaveCSS('backdrop-filter', /blur\(18px\)/);
     await expect(toggle).toHaveCSS('backdrop-filter', /blur\(/);
     await expect(root).toHaveAttribute('data-neoverse-material', 'glass');
     await root.evaluate((node) => node.setAttribute('data-theme', 'dark'));
     await expect(header).not.toHaveCSS('background-color', paused.color);
-    expect((await colorPixels(page, [await fill()]))[0]?.[3]).toBe(255);
+    expect(await alpha(page, await fill())).toBe(255);
     await toggle.click();
     await expect(header).toHaveCSS('backdrop-filter', /blur\(18px\)/);
-    await expect
-      .poll(async () => (await colorPixels(page, [await fill()]))[0]?.[3])
-      .toBeLessThan(255);
+    await expect.poll(async () => alpha(page, await fill())).toBeLessThan(255);
     await toggle.click();
     await expect(header).toHaveCSS('backdrop-filter', 'none');
     await header.evaluate((node) => node.setAttribute('data-neoverse-material', 'frosted'));
@@ -283,6 +289,59 @@ test.describe('material switching', () => {
     await expectBorrowed();
   });
 
+  for (const adapter of adapters) {
+    test(`${adapter.name} keeps long table tint during scroll`, async ({ page }, testInfo) => {
+      const touch = testInfo.project.use.hasTouch;
+      if (touch) await disableWebGL(page);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const url = adapter.url(touch ? 'dark' : 'light', 'data-display');
+      await page.goto(url.replace('lang=en', 'lang=en&long-table=1'));
+      const table = page.locator('[data-contract-rows]');
+      const card = page.locator('.ui-card').filter({ has: table });
+      const rows = table.locator('tbody tr');
+      const action = rows.first().getByRole('button');
+      for (const count of [25, 50]) {
+        await expect(rows).toHaveCount(count);
+        await expect(rows.first()).toHaveCSS('display', touch ? 'grid' : 'table-row');
+        if (!touch) await action.hover();
+        await action.focus();
+        await expect(card).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+        const { idle, moving, capture } = await card.evaluate(async (node) => {
+          const body = node.querySelector('[data-contract-rows] tbody');
+          const button = body?.querySelector('button');
+          if (!button) throw new Error('Missing table action');
+          const sample = () => ({
+            color: getComputedStyle(node).backgroundColor,
+            shadow: getComputedStyle(node, '::after').boxShadow,
+            filter: getComputedStyle(node).backdropFilter,
+            action: getComputedStyle(button).backdropFilter,
+          });
+          const idle = sample();
+          const scroll = Promise.withResolvers<Event>();
+          window.addEventListener('scroll', scroll.resolve, { once: true });
+          window.scrollBy({ top: 80, behavior: 'instant' });
+          await scroll.promise;
+          const moving = sample();
+          node.setAttribute('data-neoverse-glass-sampling', 'paused');
+          const capture = sample();
+          node.removeAttribute('data-neoverse-glass-sampling');
+          return { idle, moving, capture };
+        });
+        expect(idle.shadow).not.toBe('none');
+        expect(moving).toEqual({ ...idle, filter: 'none', action: 'none' });
+        expect(await alpha(page, idle.color)).toBeLessThan(255);
+        expect(await alpha(page, capture.color)).toBe(255);
+        await expect(action).toBeFocused();
+        await expect(action).toHaveCSS('backdrop-filter', 'none');
+        await expect(table).toHaveCSS('backdrop-filter', 'none');
+        await expect(card).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+        await expect(card).toHaveCSS('background-color', idle.color);
+        await page.locator('[data-contract-cursor] button').last().press('Enter');
+      }
+      await expect(rows).toHaveCount(1);
+    });
+  }
+
   test('material switching preserves the specimen session, zoom and scroll', async ({ page }) => {
     const mobile = compactToolbar(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -300,9 +359,7 @@ test.describe('material switching', () => {
     const workspace = page.locator('[data-design-lab-workspace]');
     await workspace.evaluate((element) => element.scrollTo({ top: 260, behavior: 'instant' }));
     const scrollTop = await workspace.evaluate((element) => element.scrollTop);
-    const control = page.locator(
-      `[data-playground-material-control="${mobile ? 'cycle' : 'segments'}"]`,
-    );
+    const control = materialControl(page, mobile);
     const root = page.locator('html');
 
     const materialTrigger = (name: string) =>
@@ -340,49 +397,31 @@ test.describe('material switching', () => {
     const root = page.locator('html');
     const canvas = page.locator('[data-neoverse-glass-renderer-canvas]');
 
-    const control = page.locator(
-      `[data-playground-material-control="${mobile ? 'cycle' : 'segments'}"]`,
-    );
-    await control.evaluate(async (host: HTMLElement, cycle) => {
-      // Click synchronously so every request lands inside one task; a stale
-      // run must never win over the newest selection.
-      if (cycle) {
-        for (const cycleStep of [1, 2, 3, 4]) {
-          host.click();
-          if (cycleStep < 4) await Promise.resolve();
-        }
-        return;
-      }
-      for (const name of ['Frosted', 'Aurora Glass', 'Solid']) {
-        const option = [...host.querySelectorAll('[role="radio"]')].find(
-          (radio) => radio.getAttribute('aria-label') === name,
-        );
-        (option as HTMLElement | undefined)?.click();
-      }
-    }, mobile);
-
-    await expect(root).toHaveAttribute('data-neoverse-material', 'solid');
-    await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
-    await expect(canvas).toHaveCount(0);
-
-    await control.evaluate(async (host: HTMLElement, cycle) => {
-      if (cycle) {
-        host.click();
-        await Promise.resolve();
-        host.click();
-        return;
-      }
-      for (const name of ['Aurora Glass', 'Solid', 'Aurora Glass']) {
-        const option = [...host.querySelectorAll('[role="radio"]')].find(
-          (radio) => radio.getAttribute('aria-label') === name,
-        );
-        (option as HTMLElement | undefined)?.click();
-      }
-    }, mobile);
-
-    await expect(root).toHaveAttribute('data-neoverse-material', 'glass');
-    await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
-    await expect(canvas).toHaveCount(1);
+    const control = materialControl(page, mobile);
+    for (const [steps, choices, material, canvases] of [
+      [4, ['Frosted', 'Aurora Glass', 'Solid'], 'solid', 0],
+      [2, ['Aurora Glass', 'Solid', 'Aurora Glass'], 'glass', 1],
+    ] as const) {
+      // Keep each burst inside one task so a stale switch cannot win.
+      await control.evaluate(
+        async (host: HTMLElement, { cycles, labels }) => {
+          if (cycles) {
+            for (let step = 0; step < cycles; step++) {
+              if (step) await Promise.resolve();
+              host.click();
+            }
+            return;
+          }
+          for (const name of labels) {
+            host.querySelector<HTMLElement>(`[role="radio"][aria-label="${name}"]`)?.click();
+          }
+        },
+        { cycles: mobile ? steps : 0, labels: choices },
+      );
+      await expect(root).toHaveAttribute('data-neoverse-material', material);
+      await expect(root).not.toHaveAttribute('data-neoverse-appearance-motion');
+      await expect(canvas).toHaveCount(canvases);
+    }
     await expectNoPageOverflow(page);
   });
 
@@ -394,9 +433,7 @@ test.describe('material switching', () => {
     await page.goto('/?theme=light&lang=en&fps=0#forms-textarea');
     await requireViewTransition(page, 'snapshot');
     const root = page.locator('html');
-    const control = page.locator(
-      `[data-playground-material-control="${mobile ? 'cycle' : 'segments'}"]`,
-    );
+    const control = materialControl(page, mobile);
     await page.evaluate(() => {
       const seen: string[] = [];
       (window as Window & { __materialMotionKinds?: string[] }).__materialMotionKinds = seen;

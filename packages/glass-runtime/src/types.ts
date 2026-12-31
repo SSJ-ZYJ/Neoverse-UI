@@ -7,6 +7,7 @@ export interface GlassRendererOptions {
    */
   backend?: 'auto' | 'webgl' | 'native';
   document?: Document;
+  /** Override the adaptive WebGL pixel ratio cap, subject to device drawing limits. */
   maxDevicePixelRatio?: number;
 }
 
@@ -22,7 +23,9 @@ export interface GlassSuspendOptions {
 
 export interface GlassRenderer {
   mount(): void;
-  /** Force a repaint by default; pass false to let the frame cache deduplicate. */
+  /** Force a repaint by default; pass false to allow frame deduplication.
+   * A fully suspended WebGL canvas stays clear, even for forced refreshes.
+   * With exclusions, only the retained surfaces refresh. */
   refresh(force?: boolean): void;
   /** Defer animation-driven edge repaints while a position/opacity transition runs.
    * Clears the fixed edge canvas unless `exclude` keeps surfaces outside the

@@ -65,6 +65,7 @@ Only the `check.ts` entry stays at the root. Every other script belongs to the d
 | --- | --- |
 | `makers-bun.sh` | Run Makers install and build with the exact Bun version from the root manifest |
 | `dev.ts` | Build once, then run the Vite dev server and CSS watcher |
+| `trace-document-scroll.ts` | Remote-only paired Chromium scroll diagnostic against two served pages; prints geometry, script, paint and raster measurements |
 | `dev-watch.ts` | Rebuild Tokens, Motion and Tailwind CSS on source edits |
 | `playground-css.ts` | Atomically publish the separate development stylesheet |
 | `integration/playground-css.test.ts` | Covers stylesheet visibility during failed and incomplete builds |

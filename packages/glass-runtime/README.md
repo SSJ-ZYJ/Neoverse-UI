@@ -32,7 +32,9 @@ shared canvas cannot reach them.
 Animation tracking redraws moving edges and occluders. Background-position-only
 and paint-only effects stay in CSS; visual-only animations (transform, opacity,
 filter) on non-Glass, non-occluder descendants and `::view-transition` masks
-do not spin edge repaints. Layout-affecting CSS/WAAPI animations (including
+do not spin edge repaints. Ordinary fades and translations away from Glass
+do not force a full redraw when their bounds rule out overlap. Motion that
+can cross a rim still updates occlusion. Layout-affecting CSS/WAAPI animations (including
 non-Glass siblings that shift neighboring Glass controls, `details::details-content`
 unfolds, and `neoverse-motion-start` events) stay tracked across the document,
 and scrolls that move surfaces, clips or occluders share one update per display
@@ -48,9 +50,25 @@ the visible page rather than darkening pale controls. Where supported, CSS
 anchors keep those edges attached during native scrolling. No per-page
 opt-in is required.
 
+During a document scroll the renderer indexes normal-flow surfaces by viewport
+height. It remeasures nearby surfaces, fixed and sticky chrome, and long panels.
+An uncovered, stationary fixed plane can retain its edges. Nested scrolls,
+layout changes and active edge animations invalidate the window. The renderer
+rechecks the full scene at rest; callers need no scroll timers.
+
+With matching Tailwind styles, a Glass `UiCard` containing an inherited
+`UiTable` temporarily stops sampling its backdrop while the document scrolls
+if both are taller than the viewport. The card keeps its tint and shadow;
+the tier filter returns at rest. This also works after WebGL initialization
+fails. It never requests the opaque capture fallback.
+
 `data-neoverse-glass-edge-pass="css"` explicitly requests CSS edges instead
 for a container and its descendants. Use a matching version of
 `@neoverse-ui/tailwind` to paint those edges.
+When a non-rectangular clip, a filter other than blur, or a mask outside
+the projection path affects a surface, the renderer uses this local CSS
+pass automatically. The browser applies the effect to the edge and body
+together. Unaffected siblings can keep their WebGL edges.
 
 Fixed-size, single-line text-only readouts may opt in to the
 `data-neoverse-static-readout` attribute. Text node replacement does not wake
@@ -59,12 +77,15 @@ where text cannot change the surrounding geometry or occlusion.
 
 Surface geometry tracks 2D CSS transforms (`rotate`, `scale`, `zoom`, `transform`
 matrices) via oriented basis vectors rather than an inflated axis-aligned bounding
-box, resolves percentage and CSS §4.5 proportionally clamped border radii,
-attenuates edge opacity smoothly during `filter: blur(...)` transitions, avoids
+box. It resolves horizontal and vertical percentages against their respective
+axes and clamps circular radii proportionally per CSS §4.5.
+The renderer attenuates edge opacity during `filter: blur(...)` transitions, avoids
 clipping `position: fixed` surfaces by non-containing `overflow: hidden`
 ancestors, and excludes native top-layer elements (`:popover-open`, `:modal`,
 leaving `overlay: auto`) from the document WebGL canvas while keeping them as
 occluders so they never paint a duplicate lagging edge behind local CSS rims.
+Elliptical corners, custom superellipse exponents, perspective and spatial
+transforms use local CSS edges rather than a flattened contour.
 
 ## On-demand optical allocation
 
@@ -73,9 +94,21 @@ context, shader program and buffers when the first drawn, eligible Glass surface
 appears, so a page whose automatic surfaces all resolve to Solid keeps no optical
 resources. The renderer responds to a Glass surface that mounts later and
 releases the canvas, context, native SVG filters and cached maps after the last
-eligible surface disappears; `destroy()` always releases them. A suspended
-renderer still activates the canvas if the page needs one, but paints on
-`resume()` or an explicit `refresh()`.
+eligible surface disappears. Hidden or fully transparent surfaces do not keep
+WebGL active. On teardown the renderer explicitly releases the context when
+`WEBGL_lose_context` is available. A fully suspended renderer may allocate
+a canvas but leaves it clear until `resume()`.
+
+The document canvas stays viewport-sized even inside a positioned `body`.
+The default pixel ratio cap is 3 when the resulting buffer fits within
+4,194,304 pixels and 2 otherwise. `maxDevicePixelRatio` overrides this policy
+within the device's drawing limits. WebGL1 adapts the number of contour masks
+to its fragment uniform budget. Without sufficient fragment precision or a
+working program, CSS keeps the edges until a new mount retries initialization.
+
+Edge and accent tokens accept `hsl()`, `oklch()` and `color(display-p3 ...)`
+in addition to sRGB colors. The renderer resolves `light-dark()` in the
+token's color scheme and converts the result to the sRGB rendering space.
 
 ## Pausing edge repaints for page transitions
 
@@ -87,9 +120,10 @@ repaints: no document-wide surface enumeration, no `elementsFromPoint` occlusion
 probes, no canvas redraw. Passing `suspend({ exclude })` omits the transitioning
 subtrees while keeping stationary chrome (such as a fixed dock) painted.
 WebGL redraws only the retained scene on viewport or retained-surface resize.
-`resume()` runs a full forced refresh against the settled DOM.
-Both calls are idempotent, and `mount` / `refresh` / `destroy` keep their existing
-semantics; existing callers upgrade without changes.
+During full suspension even `refresh(true)` leaves the canvas clear.
+With exclusions, `refresh()` updates only retained surfaces. Suspension
+cancels pending scroll updates. `resume()` refreshes the full settled scene.
+Both calls are idempotent.
 
 ```ts
 // Start of a whole-page translate/opacity transition (omitting sliding route content):
@@ -100,8 +134,8 @@ renderer.resume();
 ```
 
 Safety boundary: the lightweight path is only for position and opacity changes.
-Stacking-order and top-layer (popover/modal) changes still require `refresh()`
-or `resume()`. Do not suspend across transitions that scale surfaces or open
+After a stacking-order or top-layer change, call `resume()` or, with
+exclusions, `refresh()`. Do not suspend across transitions that scale surfaces or open
 overlays. Reduced transparency and WebGL context loss still release the canvas
 while suspended.
 
@@ -111,6 +145,9 @@ By default, a moving card or Dock can skip hit tests when nearby content
 cannot cover its rim. The renderer checks sibling branches, including content
 that extends outside its parent, and reuses bounds outside known motion.
 Scrolling, changes to the DOM and new motion can invalidate those bounds.
+Scroll updates recheck possible overlap without treating every surface as
+restacked. Pointer-transparent surfaces use CSS stacking order to compare
+ordinary covers when the surface itself is absent from the hit-test stack.
 When the geometry is ambiguous or too expensive to check, the renderer asks
 the browser for paint order. No viewport observer or page-wide visibility
 assumption is required.
@@ -125,8 +162,10 @@ content can cover an edge.
 Pointer-transparent overlays that are guaranteed to sit above ordinary Glass
 surfaces can opt into edge occlusion with
 `data-neoverse-glass-occluder="topmost"`. Do not use this marker on an overlay
-that can be underneath those surfaces. The renderer limits each edge pass to six
-occluding rectangles; this marker controls visibility and does not sample or
+that can be underneath those surfaces. Foreground occluders and overflow
+clips share up to eight masks. If the full contour set does not fit, the
+affected surface uses local CSS edges until the collection fits again.
+The marker controls visibility and does not sample or
 refract background pixels. Plain `data-neoverse-glass-occluder` elements join
 rectangle tracking alongside Glass surfaces, so narrow occluders between the
 five sample points are found and moving their boxes invalidates cached occlusion.
@@ -156,8 +195,9 @@ reuse, frame scheduling and reduced-transparency transitions. Chromium integrati
 tests check the retained CSS blur, renderer ownership and no-WebGL fallback.
 An isolated Linux Chromium + SwiftShader suite records lit/unlit pixel deltas
 for edge continuity, corner response and interior leakage across three tiers,
-two themes and four fixed backdrops. It is a diagnostic regression signal, not
-a validated 0.2.0 color-reference comparison or proof of spatial refraction.
+two themes, fixed backdrops, scrolling DOM and repainted canvas content.
+These diagnostics measure responses to actual backgrounds, not a 0.2.0
+pixel match or spatial refraction.
 Final appearance, live-backdrop behavior and performance still require
 manual rendering acceptance.
 

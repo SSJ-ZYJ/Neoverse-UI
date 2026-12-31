@@ -5,6 +5,8 @@ import {
   addGlass,
   flushMutations,
   installReducedTransparencyMedia,
+  mockAnimation,
+  mockDocumentMethod,
   mountScene,
   registerGlassRendererSuiteHooks,
   setRect,
@@ -73,6 +75,123 @@ describe('Glass renderer transitions, mutations and reduced transparency', () =>
       expect(frames.size()).toBe(1);
     },
   );
+
+  it.each(['transitionrun', 'animationstart'])(
+    'ignores a distant opacity fade after %s',
+    (type) => {
+      addGlass();
+      const badge = addBox('span', { left: 800 });
+      const fade = mockAnimation(badge, [{ opacity: 0 }, { opacity: 1 }]);
+      Object.defineProperty(badge, 'getAnimations', { value: () => [fade] });
+      const { gl, frames } = mountScene();
+      gl.clear.mockClear();
+      const event = new Event(type, { bubbles: true });
+      badge.dispatchEvent(Object.assign(event, { propertyName: 'opacity' }));
+      frames.flush(16);
+      expect(frames.size()).toBe(0);
+      expect(gl.clear).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not poll a dormant scene for an infinite animation', () => {
+    const { page } = addPage();
+    page.style.opacity = '0';
+    const pulse = mockAnimation(page, [{ opacity: 0 }], { iterations: Number.POSITIVE_INFINITY });
+    mockDocumentMethod('getAnimations', () => [pulse]);
+    const { gl, frames } = mountScene();
+    page.dispatchEvent(new Event('animationstart', { bubbles: true }));
+    frames.flush(16);
+    expect(frames.size()).toBe(0);
+    expect(gl.createProgram).not.toHaveBeenCalled();
+  });
+
+  it('settles an overlapping sibling fade without a geometry change', () => {
+    const card = addGlass();
+    const cover = addBox('aside', { left: 200 });
+    mockDocumentMethod('elementsFromPoint', (x) => (x >= 200 ? [cover, card] : [card]));
+    const { gl, frames } = mountScene();
+    const fade = mockAnimation(cover, [{ opacity: 1 }, { opacity: 0 }]);
+    let active = true;
+    mockDocumentMethod('getAnimations', () => (active ? [fade] : []));
+    const event = new Event('transitionrun', { bubbles: true });
+    cover.dispatchEvent(Object.assign(event, { propertyName: 'opacity' }));
+    frames.flush(16);
+    gl.uniform1f.mockClear();
+    cover.style.opacity = '0';
+    active = false;
+    frames.flush(32);
+    expect(gl.uniform1f).toHaveBeenCalledWith({ name: 'u_occluder_count' }, 0);
+    expect(frames.size()).toBe(0);
+  });
+
+  it('tracks a CSS transform through an overflowing child and settles when it leaves', () => {
+    const card = addGlass();
+    const wrapper = addBox('div', { left: 700 });
+    const child = addBox('span', { left: 500 }, '', wrapper);
+    mockDocumentMethod('elementsFromPoint', (x) =>
+      x >= child.getBoundingClientRect().left ? [child, card] : [card],
+    );
+    const { gl, frames } = mountScene();
+    const slide = mockAnimation(wrapper, [{ transform: 'translateX(-300px)' }]);
+    let active = true;
+    Object.defineProperty(wrapper, 'getAnimations', { value: () => (active ? [slide] : []) });
+    const start = new Event('transitionstart', { bubbles: true });
+    wrapper.dispatchEvent(Object.assign(start, { propertyName: 'transform' }));
+    gl.clear.mockClear();
+    frames.flush(16);
+    frames.flush(32);
+    expect(gl.clear).not.toHaveBeenCalled();
+    setRect(child, { left: 200 });
+    frames.flush(48);
+    const count = { name: 'u_occluder_count' };
+    expect(gl.uniform1f).toHaveBeenCalledWith(count, 1);
+    gl.uniform1f.mockClear();
+    setRect(child, { left: 500 });
+    frames.flush(64);
+    expect(gl.uniform1f).toHaveBeenCalledWith(count, 0);
+    gl.clear.mockClear();
+    frames.flush(80);
+    active = false;
+    frames.flush(96);
+    expect(gl.clear).not.toHaveBeenCalled();
+    expect(frames.size()).toBe(0);
+  });
+
+  it('clears a previous cover that leaves before the first CSS animation sample', () => {
+    const card = addGlass();
+    const cover = addBox('aside', { left: 200 });
+    mockDocumentMethod('elementsFromPoint', (x) =>
+      x >= cover.getBoundingClientRect().left ? [cover, card] : [card],
+    );
+    const { gl, frames } = mountScene();
+    const count = { name: 'u_occluder_count' };
+    expect(gl.uniform1f).toHaveBeenCalledWith(count, 1);
+    gl.uniform1f.mockClear();
+    const slide = mockAnimation(cover, [{ translate: '400px' }]);
+    mockDocumentMethod('getAnimations', () => [slide]);
+    cover.dispatchEvent(new Event('animationstart', { bubbles: true }));
+    setRect(cover, { left: 600 });
+    frames.flush(16);
+    expect(gl.uniform1f).toHaveBeenCalledWith(count, 0);
+  });
+
+  it('clears a cover when a whole CSS transition fits between display samples', () => {
+    const card = addGlass();
+    const cover = addBox('aside', { left: 200 });
+    mockDocumentMethod('elementsFromPoint', (x) =>
+      x >= cover.getBoundingClientRect().left ? [cover, card] : [card],
+    );
+    const { gl, frames } = mountScene();
+    gl.uniform1f.mockClear();
+    for (const type of ['transitionrun', 'transitionend']) {
+      const event = new Event(type, { bubbles: true });
+      cover.dispatchEvent(Object.assign(event, { propertyName: 'transform' }));
+    }
+    setRect(cover, { left: 600 });
+    frames.flush(16);
+    expect(gl.uniform1f).toHaveBeenCalledWith({ name: 'u_occluder_count' }, 0);
+    expect(frames.size()).toBe(0);
+  });
 
   it('fades glass edges with the surface and its ancestors, including fully hidden pages', () => {
     const page = document.createElement('section');

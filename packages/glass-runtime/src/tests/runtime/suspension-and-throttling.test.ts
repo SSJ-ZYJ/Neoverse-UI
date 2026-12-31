@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createFakeGl, installCanvasContext } from '../fake-webgl.test-support';
 import {
   addBox,
@@ -7,6 +7,7 @@ import {
   flushMutations,
   glassCanvas,
   installReducedTransparencyMedia,
+  installResizeObserver,
   mockAnimation,
   mockDocumentMethod,
   mountScene,
@@ -76,6 +77,47 @@ describe('Glass renderer suspension and frame throttling', () => {
       if (kind === 'unrelated') scroller.append(glass);
       (kind === 'nested' ? glass : scroller).dispatchEvent(new Event('scroll'));
       expect(frames.size()).toBe(1);
+    },
+  );
+
+  it.each(['capture', 'suspend', 'cancel', 'destroy', 'hidden', 'reduce', 'lost'])(
+    'cancels the pending document settle at %s without resuming a route or remounting',
+    (action) => {
+      const { route, card } = addRoute();
+      addGlass({ ...dockBox, top: 380 });
+      const media = installReducedTransparencyMedia();
+      const { gl, renderer, frames } = mountScene();
+      const canvas = glassCanvas();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      document.dispatchEvent(new Event('scroll'));
+      frames.flush(32);
+      gl.uniform4f.mockClear();
+      if (action === 'destroy') renderer.destroy();
+      else if (action === 'hidden') {
+        vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+        document.dispatchEvent(new Event('visibilitychange'));
+      } else if (action === 'reduce') media.setReduced(true);
+      else if (action === 'lost') canvas.dispatchEvent(new Event('webglcontextlost'));
+      else if (action === 'suspend') renderer.suspend();
+      else {
+        renderer.suspend({ exclude: route });
+        expect(gl.uniform4f).toHaveBeenCalledWith(rect, 120, 380, 280, 48);
+        expect(gl.uniform4f).not.toHaveBeenCalledWith(rect, 40, 80, 320, 180);
+        if (action === 'cancel') {
+          setRect(card, { ...cardBox, top: 21 });
+          renderer.resume();
+          expect(gl.uniform4f).toHaveBeenCalledWith(rect, 40, 21, 320, 180);
+        }
+      }
+      gl.clear.mockClear();
+      vi.advanceTimersByTime(500);
+      expect(frames.size()).toBe(0);
+      expect(gl.clear).not.toHaveBeenCalled();
+      expect(gl.createProgram).toHaveBeenCalledTimes(1);
+      if (action === 'destroy' || action === 'reduce') expect(canvas.isConnected).toBe(false);
     },
   );
 
@@ -267,16 +309,45 @@ describe('Glass renderer suspension and frame throttling', () => {
     expect(gl.drawArrays).toHaveBeenCalledTimes(scope === 'route' ? 2 : 1);
   });
 
-  it('explicit refresh still repaints while suspended', () => {
+  it('keeps a fully suspended canvas clear through forced refresh, resize and scroll', () => {
+    const { resize } = installResizeObserver();
     const glass = addGlass();
-    const { gl, renderer } = mountScene();
-    renderer.suspend();
+    const hitTest = vi.fn((): Element[] => []);
+    mockDocumentMethod('elementsFromPoint', hitTest);
+    const { gl, renderer, frames } = mountScene();
     gl.drawArrays.mockClear();
+    gl.clear.mockClear();
+    hitTest.mockClear();
+    renderer.suspend();
     setRect(glass, { left: 90 });
     renderer.refresh();
-    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    resize(glass);
+    renderer.refresh(false);
+    window.dispatchEvent(new Event('scroll'));
+    renderer.refresh(true);
+    window.dispatchEvent(new Event('resize'));
+    expect(gl.clear).toHaveBeenCalledTimes(1);
+    expect(gl.drawArrays).not.toHaveBeenCalled();
+    expect(hitTest).not.toHaveBeenCalled();
+    expect(frames.size()).toBe(0);
+    setRect(glass, { left: 160 });
     renderer.resume();
-    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, 160, 0, 240, 120);
+  });
+
+  it('starts only the retained surfaces when Glass appears during a full suspension', () => {
+    const { gl, renderer } = mountScene();
+    renderer.suspend();
+    const { route } = addRoute();
+    addBox('nav', dockBox, elevated);
+    renderer.refresh(true);
+    expect(gl.createProgram).not.toHaveBeenCalled();
+    renderer.suspend({ exclude: route });
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
+    expect(gl.uniform4f).toHaveBeenCalledWith(rect, 120, 760, 280, 48);
+    renderer.resume();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(3);
   });
 
   it('refresh while suspended with exclude keeps excluded subtrees unpainted', () => {

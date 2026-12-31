@@ -1,5 +1,5 @@
 import type { ClipRect } from './overflow-clip.js';
-import { type Basis2D, type ContourMask, maxContourMasks, type Radii } from './surface-geometry.js';
+import type { Basis2D, ContourMask, Radii } from './surface-geometry.js';
 
 export type ChromaSurface = {
   centerX: number;
@@ -125,7 +125,7 @@ export const paintBackdropChroma = (
   );
   context.clip();
   const clips = style.clipRect.contours;
-  const count = Math.min(maxContourMasks, occluders.length + (clips?.length ?? 0));
+  const count = occluders.length + (clips?.length ?? 0);
   for (let i = 0; i < count; i++) {
     const occluder = occluders[i] ?? clips?.[i - occluders.length];
     if (!occluder) break;

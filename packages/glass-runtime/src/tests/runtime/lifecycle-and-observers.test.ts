@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { glassRendererAttribute } from '../../index';
+import { createFakeGl, installCanvasContext } from '../fake-webgl.test-support';
 import {
   addBox,
   addGlass,
   addGlassTable,
+  createTestRenderer,
   flushMutations,
   glassCanvas,
   installResizeObserver,
@@ -23,8 +25,14 @@ describe('Glass renderer lifecycle and observers', () => {
     const css = window.CSS;
     vi.spyOn(css, 'supports').mockReturnValue(false);
     vi.spyOn(window, 'CSS', 'get').mockReturnValue(css);
-    const { gl } = mountScene();
+    const gl = createFakeGl();
+    const contexts = { webgl2: gl };
+    installCanvasContext(contexts);
+    const renderer = createTestRenderer();
+    renderer.mount();
+    expect(gl.drawArrays).toHaveBeenCalledTimes(1);
     const canvas = glassCanvas();
+    gl.isContextLost.mockReturnValue(true);
     const contextLost = new Event('webglcontextlost', { cancelable: true });
     canvas.dispatchEvent(contextLost);
     expect(contextLost.defaultPrevented).toBe(true);
@@ -32,13 +40,54 @@ describe('Glass renderer lifecycle and observers', () => {
     expect(canvas.style.display).toBe('none');
     expect(document.documentElement.hasAttribute(glassRendererAttribute)).toBe(false);
 
+    expect(gl.loseContext).not.toHaveBeenCalled();
+    gl.isContextLost.mockReturnValue(false);
+    contexts.webgl2 = createFakeGl();
     canvas.dispatchEvent(new Event('webglcontextrestored'));
     const restored = glassCanvas();
     expect(restored).not.toBe(canvas);
     expect(restored.style.display).toBe('block');
     expect(restored.style.mixBlendMode).toBe('overlay');
     expect(document.documentElement.getAttribute(glassRendererAttribute)).toBe('webgl');
-    expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+    expect(gl.deleteProgram).not.toHaveBeenCalled();
+    expect(gl.deleteBuffer).not.toHaveBeenCalled();
+    expect(gl.loseContext).toHaveBeenCalledTimes(1);
+    expect(contexts.webgl2.drawArrays).toHaveBeenCalledTimes(1);
+    expect(contexts.webgl2.loseContext).not.toHaveBeenCalled();
+    const lateLoss = new Event('webglcontextlost', { cancelable: true });
+    canvas.dispatchEvent(lateLoss);
+    expect(lateLoss.defaultPrevented).toBe(false);
+    expect(glassCanvas()).toBe(restored);
+    renderer.destroy();
+    expect(contexts.webgl2.loseContext).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not release an already lost context or react to a restore after destroy', () => {
+    addGlass();
+    const { gl, renderer } = mountScene();
+    const canvas = glassCanvas();
+    gl.isContextLost.mockReturnValue(true);
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    renderer.destroy();
+    gl.isContextLost.mockReturnValue(false);
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    expect(gl.loseContext).not.toHaveBeenCalled();
+    expect(gl.deleteBuffer).not.toHaveBeenCalled();
+    expect(gl.deleteProgram).not.toHaveBeenCalled();
+    expect(document.querySelector(canvasSelector)).toBeNull();
+    expect(document.documentElement.hasAttribute(glassRendererAttribute)).toBe(false);
+  });
+
+  it('releases objects and restores CSS when explicit context loss is unavailable', () => {
+    addGlass();
+    const { gl, renderer } = mountScene();
+    gl.getExtension.mockReturnValue(null);
+    renderer.destroy();
+    expect(gl.deleteProgram).toHaveBeenCalledTimes(1);
+    expect(gl.deleteBuffer).toHaveBeenCalledTimes(1);
+    expect(gl.loseContext).not.toHaveBeenCalled();
+    expect(document.querySelector(canvasSelector)).toBeNull();
+    expect(document.documentElement.hasAttribute(glassRendererAttribute)).toBe(false);
   });
 
   it('owns one canvas, releases optical resources and can remount after destroy', () => {
@@ -53,10 +102,14 @@ describe('Glass renderer lifecycle and observers', () => {
     expect(document.documentElement.hasAttribute(glassRendererAttribute)).toBe(false);
     expect(gl.deleteProgram).toHaveBeenCalledTimes(1);
     expect(gl.deleteBuffer).toHaveBeenCalledTimes(1);
+    expect(gl.loseContext).toHaveBeenCalledTimes(1);
 
     renderer.mount();
     expect(document.querySelectorAll(canvasSelector)).toHaveLength(1);
     expect(gl.drawArrays).toHaveBeenCalledTimes(2);
+    renderer.destroy();
+    renderer.destroy();
+    expect(gl.loseContext).toHaveBeenCalledTimes(2);
   });
 
   it('unobserves Glass elements that leave the renderer ownership set', () => {
@@ -114,6 +167,8 @@ describe('Glass renderer lifecycle and observers', () => {
       });
       expect(gl.drawArrays).toHaveBeenCalledTimes(1);
       expect(gl.deleteProgram).toHaveBeenCalledTimes(1);
+      expect(gl.deleteBuffer).toHaveBeenCalledTimes(1);
+      expect(gl.loseContext).toHaveBeenCalledTimes(1);
       expect(document.documentElement.hasAttribute(glassRendererAttribute)).toBe(false);
     },
   );
@@ -144,6 +199,7 @@ describe('Glass renderer lifecycle and observers', () => {
       frames.flush(1200);
       expect(document.querySelector(canvasSelector)).toBeNull();
     });
+    expect(gl.loseContext).toHaveBeenCalledTimes(2);
   });
 
   it('reacts to local CSS edge ownership through the mutation observer', async () => {
@@ -219,6 +275,21 @@ describe('Glass renderer lifecycle and observers', () => {
     expect(gl.uniform1f).toHaveBeenCalledWith({ name: 'u_pixel_ratio' }, expected);
   });
 
+  it('retains native phone pixels but bounds both planes on large high-density displays', () => {
+    vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(3);
+    addGlass();
+    const { gl, renderer } = mountScene();
+    const canvas = glassCanvas();
+    setRect(canvas, { width: 390, height: 844 });
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1920);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(1080);
+    renderer.refresh();
+    expect(gl.viewport).toHaveBeenLastCalledWith(0, 0, 1170, 2532);
+    setRect(canvas, { width: 1920, height: 1080 });
+    renderer.refresh();
+    expect(gl.viewport).toHaveBeenLastCalledWith(0, 0, 3840, 2160);
+  });
+
   it('coalesces rapid zoom changes without losing the final canvas size and edge position', () => {
     const width = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(640);
     const height = vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(480);
@@ -226,17 +297,17 @@ describe('Glass renderer lifecycle and observers', () => {
     const glass = addGlass();
     const { gl, frames } = mountScene();
     const canvas = glassCanvas();
-    expect([canvas.width, canvas.height]).toEqual([1280, 960]);
+    expect([canvas.width, canvas.height]).toEqual([1920, 1440]);
 
     width.mockReturnValue(800);
     height.mockReturnValue(500);
     window.dispatchEvent(new Event('resize'));
     window.dispatchEvent(new Event('resize'));
     frames.flush(1000);
-    expect([canvas.width, canvas.height]).toEqual([1600, 1000]);
-    expect(gl.viewport).toHaveBeenLastCalledWith(0, 0, 1600, 1000);
+    expect([canvas.width, canvas.height]).toEqual([2400, 1500]);
+    expect(gl.viewport).toHaveBeenLastCalledWith(0, 0, 2400, 1500);
     expect(gl.uniform2f).toHaveBeenCalledWith({ name: 'u_viewport' }, 800, 500);
-    expect(gl.uniform1f).toHaveBeenCalledWith({ name: 'u_pixel_ratio' }, 2);
+    expect(gl.uniform1f).toHaveBeenCalledWith({ name: 'u_pixel_ratio' }, 3);
 
     gl.clear.mockClear();
     width.mockReturnValue(720);

@@ -41,12 +41,7 @@ const parseInsetLength = (token: string | undefined, base: number): number | und
 const resolveInsetClip = (style: CSSStyleDeclaration, rect: DOMRect): ClipBounds | undefined => {
   const raw = style.clipPath?.trim();
   if (!raw?.startsWith('inset(') || !raw.endsWith(')')) return undefined;
-  const body =
-    raw
-      .slice(6, -1)
-      .split(/\s+round\s+/i)[0]
-      ?.trim() ?? '';
-  const parts = body.split(/\s+/).filter(Boolean);
+  const parts = raw.slice(6, -1).trim().split(/\s+/);
   if (parts.length < 1 || parts.length > 4) return undefined;
   const t = parseInsetLength(parts[0], rect.height);
   const r = parseInsetLength(parts[1] ?? parts[0], rect.width);
@@ -189,6 +184,7 @@ export const clipSurfaceRect = (
       const r = mask.left + mask.width - right;
       const b = mask.top + mask.height - bottom;
       if (
+        mask.requiresLocalEdge ||
         mask.rotated ||
         Math.max(l, t) < tl ||
         Math.max(r, t) < tr ||
