@@ -15,6 +15,20 @@ export interface SceneMutationContext {
   previousCover: (element: Element) => boolean;
 }
 
+// Once the port overflows, changing one edge only animates its existing mask.
+// Gaining or losing the entire mask can instead change the projection owner.
+export function scrollFadeTarget(record: MutationRecord): HTMLElement | undefined {
+  const name = record.attributeName;
+  if (name !== 'data-neoverse-scrolled' && name !== 'data-neoverse-scroll-below') return;
+  const target = record.target as HTMLElement;
+  if (!target.classList.contains('ui-scroll-top__viewport')) return;
+  const opposite =
+    name === 'data-neoverse-scrolled' ? 'data-neoverse-scroll-below' : 'data-neoverse-scrolled';
+  // A jump can swap both attributes at once. A plain list never owns a rim,
+  // even when neither edge was previously visible.
+  if (target.hasAttribute(opposite) || !target.querySelector(glassSelector)) return target;
+}
+
 export const isDecorativeMotionMutation = (record: MutationRecord): boolean => {
   if (record.attributeName === longTableScrollingAttribute) return true;
   const target = record.target;
@@ -36,7 +50,8 @@ export const isDecorativeMotionMutation = (record: MutationRecord): boolean => {
   return (
     record.attributeName !== materialModeAttribute &&
     target.nodeType === 1 &&
-    (target as Element).closest(motionStaticSelector) !== null
+    ((target as Element).hasAttribute('data-neoverse-glass-projection') ||
+      (target as Element).closest(motionStaticSelector) !== null)
   );
 };
 
@@ -49,7 +64,7 @@ export const isSceneMutation = (record: MutationRecord, context: SceneMutationCo
     target === context.colorProbe ||
     target === context.canvas ||
     target === context.chromaCanvas ||
-    element?.hasAttribute('data-neoverse-glass-projection') ||
+    scrollFadeTarget(record) ||
     (record.attributeName === glassRendererAttribute &&
       element === context.ownerDocument?.documentElement) ||
     element?.closest('[data-neoverse-particle-capture]') ||

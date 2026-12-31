@@ -7,6 +7,8 @@ export const motionStaticSelector = [
   '.ui-navigation-item__indicator',
   '.ui-tabs__indicator',
   '.ui-pagination__indicator',
+  // Local rails fade over a reserved gutter, not over a Glass perimeter.
+  '.ui-scrollbar[data-scrollbar-scope="container"]',
   // ScrollTimeline stays running between scroll events, even on an idle page.
   '.ui-scrollbar__thumb',
   '.ui-segmented-control__slider',
@@ -137,6 +139,13 @@ export interface MotionTrackingContext {
 export const animationIsActive = (animation: Animation): boolean =>
   animation.playState === 'running' || animation.pending;
 
+export function isScrollFade(target: Element | null, property: string): boolean {
+  return (
+    (property === '--ui-scroll-edge-block-start' || property === '--ui-scroll-edge-block-end') &&
+    target?.classList.contains('ui-scroll-top__viewport') === true
+  );
+}
+
 const isStaticPropertyName = (property: string): boolean =>
   property === '--neoverse-button-tone-color' ||
   (property.length > 0 && !property.startsWith('--') && staticTransitionProperty.test(property));
@@ -264,6 +273,12 @@ export function needsEdgeFrame(animation: Animation, context: MotionTrackingCont
 
   const target = keyframeEffect.target;
   if (target) {
+    if (
+      'transitionProperty' in animation &&
+      typeof animation.transitionProperty === 'string' &&
+      isScrollFade(target, animation.transitionProperty)
+    )
+      return false;
     if (!target.isConnected || isInHiddenTree(target, context.getStyle)) return false;
     if (target.closest(motionStaticSelector)) return false;
   }

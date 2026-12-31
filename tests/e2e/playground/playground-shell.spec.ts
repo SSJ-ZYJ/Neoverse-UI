@@ -7,7 +7,7 @@ import {
 } from '../../support/playground';
 
 test.describe('playground shell navigation and links', () => {
-  test('the Explorer and Inspector soften their top and bottom as content scrolls', async ({
+  test('the Explorer and Inspector fade only the edges with more content', async ({
     page,
   }, testInfo) => {
     const mobile = testInfo.project.name === 'mobile';
@@ -33,65 +33,63 @@ test.describe('playground shell navigation and links', () => {
       await expect(heading).toBeVisible();
       await expect(body).toHaveCSS('scrollbar-width', 'none');
       const initialTop = await heading.evaluate((element) => element.getBoundingClientRect().top);
-      await expect(body).toHaveCSS('mask-image', /linear-gradient/);
-      // The Glass frame must not turn the bottom fade into a shadow behind the header.
-      const bottomInset = await body.evaluate(
-        (element) => getComputedStyle(element).marginBlockEnd,
+      const expectEdges = async (top: boolean, bottom: boolean) => {
+        await expect(body).toHaveCSS('mask-image', /linear-gradient.*48px/);
+        await expect
+          .poll(() =>
+            body.evaluate((element) => {
+              const style = getComputedStyle(element);
+              return ['start', 'end'].map(
+                (edge) =>
+                  style.getPropertyValue(`--ui-scroll-edge-block-${edge}`) === 'rgba(0, 0, 0, 0)',
+              );
+            }),
+          )
+          .toEqual([top, bottom]);
+        for (const host of [header, scroll]) {
+          expect(await host.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
+        }
+      };
+      await body.evaluate((element) => element.scrollTo(0, 0));
+      await expectEdges(false, true);
+      await body.evaluate((element) =>
+        element.scrollTo(0, (element.scrollHeight - element.clientHeight) / 2),
       );
-      await expect
-        .poll(() =>
-          scroll.evaluate((element) => {
-            const fade = getComputedStyle(element, '::after');
-            return {
-              blur: fade.backdropFilter,
-              bottom: fade.insetBlockEnd,
-              shadow: fade.boxShadow,
-            };
-          }),
-        )
-        .toEqual({ blur: expect.stringMatching(/blur\(/), bottom: bottomInset, shadow: 'none' });
-      await body.evaluate((element) => element.scrollTo(0, 100));
-      await expect(body).toHaveCSS('mask-image', /linear-gradient/);
-      await expect
-        .poll(() =>
-          header.evaluate((element) => {
-            const effect = getComputedStyle(element, '::after');
-            const overlap =
-              element.getBoundingClientRect().height - Number.parseFloat(effect.insetBlockStart);
-            return {
-              blur: effect.backdropFilter,
-              mask: effect.maskImage,
-              coversHeaderMargin: overlap >= 12,
-              reachesIntoList: Number.parseFloat(effect.blockSize) - overlap >= 32,
-            };
-          }),
-        )
-        .toEqual({
-          blur: expect.stringMatching(/blur\(/),
-          mask: expect.stringMatching(
-            /^linear-gradient\((?:to bottom, )?(?:transparent|rgba\(0, 0, 0, 0\))(?: 0%)?,/,
-          ),
-          coversHeaderMargin: true,
-          reachesIntoList: true,
-        });
+      await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      await expectEdges(true, true);
+      // Moving an already visible thumb must not invalidate the Glass scene.
+      const rail = scroll.locator('.ui-scrollbar[data-orientation="vertical"]');
+      await expect(rail).toHaveAttribute('data-visible', 'true');
+      const thumb = rail.locator('.ui-scrollbar__thumb');
+      const thumbTop = () => thumb.evaluate((el) => el.getBoundingClientRect().top);
+      const top = await thumbTop();
+      const writes = await body.evaluate(async (el) => {
+        const records: MutationRecord[] = [];
+        const observer = new MutationObserver((batch) => records.push(...batch));
+        if (!el.parentNode) throw new Error('Missing sidebar');
+        observer.observe(el.parentNode, { subtree: true, attributeFilter: ['data-visible'] });
+        const next = Promise.withResolvers<Event>();
+        el.addEventListener('scroll', next.resolve, { once: true });
+        el.scrollBy({ top: -el.scrollTop / 2, behavior: 'instant' });
+        await next.promise;
+        records.push(...observer.takeRecords());
+        observer.disconnect();
+        return records.length;
+      });
+      expect(writes).toBe(0);
+      await expect.poll(thumbTop).toBeLessThan(top);
       expect(await heading.evaluate((element) => element.getBoundingClientRect().top)).toBeCloseTo(
         initialTop,
         0,
       );
-      await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-
       await page.emulateMedia({ forcedColors: 'active' });
       await expect(body).toHaveCSS('mask-image', 'none');
       await page.emulateMedia({ forcedColors: 'none' });
       await expect(body).toHaveCSS('mask-image', /linear-gradient/);
       await body.evaluate((element) => element.scrollTo(0, element.scrollHeight));
-      await expect
-        .poll(() => scroll.evaluate((element) => getComputedStyle(element, '::after').content))
-        .toBe('none');
+      await expectEdges(true, false);
       await body.evaluate((element) => element.scrollTo(0, 0));
-      await expect
-        .poll(() => header.evaluate((element) => getComputedStyle(element, '::after').content))
-        .toBe('none');
+      await expectEdges(false, true);
       if (name === 'navigation') {
         const search = pane.getByRole('searchbox');
         await search.fill('no-component-matches-this-search');

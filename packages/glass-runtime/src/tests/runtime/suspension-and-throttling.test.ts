@@ -121,6 +121,67 @@ describe('Glass renderer suspension and frame throttling', () => {
     },
   );
 
+  it.each(['anchored', 'unsupported', 'oversized', 'sticky'])(
+    'tracks control rims during column scrolling (%s)',
+    (mode) => {
+      addGlass({ left: 500, top: 40 });
+      const { gl, frames, renderer } = mountScene();
+      const copy = vi.fn();
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+        this: HTMLCanvasElement,
+        kind,
+      ) {
+        return kind === '2d' ? ({ canvas: this, drawImage: copy } as never) : (gl as never);
+      });
+      const css = window.CSS;
+      vi.spyOn(window, 'CSS', 'get').mockReturnValue(css);
+      vi.spyOn(css, 'supports').mockImplementation(
+        (property) => property !== 'position-anchor' || mode !== 'unsupported',
+      );
+      const port = addBox('aside', { left: 10, top: 60, width: 240, height: 150 });
+      port.style.cssText = 'position:relative;overflow:auto;clip-path:inset(0px)';
+      port.dataset.neoverseGlassOcclusion = 'surfaces';
+      vi.spyOn(port, 'scrollHeight', 'get').mockReturnValue(1000);
+      vi.spyOn(port, 'clientHeight', 'get').mockReturnValue(150);
+      const start = mode === 'oversized' ? 65 : 600;
+      const first = addGlass({ left: 20, top: start, width: 140, height: 32 }, port);
+      if (mode === 'sticky') first.style.position = 'sticky';
+      const last = addGlass({ left: 20, top: 850, width: 140, height: 32 }, port);
+      gl.uniform4f.mockClear();
+      renderer.refresh();
+      expect(port.querySelector('[data-neoverse-glass-projection]') !== null).toBe(
+        mode !== 'unsupported',
+      );
+      if (mode === 'anchored') {
+        // Even the control below the viewport must have a painted rim.
+        expect(gl.uniform4f).toHaveBeenCalledWith({ name: 'u_rect' }, 20, 250, 140, 32);
+        expect(copy).toHaveBeenCalledOnce();
+      }
+      copy.mockClear();
+      gl.drawArrays.mockClear();
+      gl.uniform4f.mockClear();
+      setRect(first, { left: 20, top: start - 750, width: 140, height: 32 });
+      setRect(last, { left: 20, top: 100, width: 140, height: 32 });
+      port.dispatchEvent(new Event('scroll'));
+      frames.flush(16);
+      if (mode !== 'anchored') {
+        expect(gl.uniform4f).toHaveBeenCalledWith({ name: 'u_rect' }, 20, 100, 140, 32);
+        expect(copy).toHaveBeenCalledOnce();
+        return;
+      }
+      expect(copy).not.toHaveBeenCalled();
+      expect(gl.drawArrays).not.toHaveBeenCalled();
+
+      addGlass({ left: 100, top: 92, width: 80, height: 60 });
+      renderer.refresh();
+      copy.mockClear();
+      setRect(last, { left: 20, top: 120, width: 140, height: 32 });
+      port.dispatchEvent(new Event('scroll'));
+      frames.flush(32);
+      expect(copy).toHaveBeenCalledOnce();
+    },
+  );
+
   it('caps viewport resize repaints on high-refresh displays', () => {
     const glass = addGlass();
     const { gl, frames } = mountScene();

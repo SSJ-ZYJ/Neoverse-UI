@@ -1,5 +1,7 @@
 import { isContainingBlockForFixed } from '../overflow-clip.js';
 import type { StyleGetter } from '../surface-geometry.js';
+import { surfaceOcclusionSelector } from './occlusion.js';
+import { projectedStrip } from './projected-strip.js';
 import { clearGlassCanvases, sameElementList } from './suspension.js';
 import { type CanvasViewport, intersectsViewport } from './viewport.js';
 import { drawGlassSurfacesPass, type SurfacePassInput } from './webgl-surface-pass.js';
@@ -240,17 +242,57 @@ class Projection {
     }
   }
 
-  present(input: SurfacePassInput, bounds: CanvasViewport): void {
+  syncScrollMask(port: Element, view: Window): void {
+    if (port !== this.host) {
+      // Nested projections also carry the masks of their outer scrollports.
+      syncClips(
+        this.host,
+        this.host.getBoundingClientRect(),
+        (el) => view.getComputedStyle(el),
+        this.edge,
+        this.chroma,
+      );
+      return;
+    }
+    const { mask } = view.getComputedStyle(port);
+    this.edge.layer.style.mask = mask;
+    if (this.chroma) this.chroma.layer.style.mask = mask;
+  }
+
+  private retained = false;
+
+  followsScroll(): boolean {
+    return this.retained && this.anchor?.parentElement === this.host;
+  }
+
+  paint(input: SurfacePassInput, bounds: CanvasViewport, windowed: boolean): void {
+    const strip =
+      this.anchor && !windowed && this.host.matches(surfaceOcclusionSelector)
+        ? projectedStrip(this.host, bounds, input)
+        : undefined;
+    this.retained = !!strip;
+    if (strip) {
+      // Move the drawing origin, not the DOM clip. The anchor carries the
+      // entire strip, including rows beyond the currently visible portion.
+      const top = strip.top;
+      input = {
+        ...input,
+        viewport: { ...input.viewport, top, bottom: top + input.viewport.height },
+      };
+    }
+    drawGlassSurfacesPass(input, strip ? this.host : undefined);
+
+    const region = strip ?? bounds;
     const { resources, chromaCanvas, viewport, pixelRatio } = input;
     const { host } = this;
     const sx = !this.fixed && host.offsetWidth ? bounds.width / host.offsetWidth : 1;
     const sy = !this.fixed && host.offsetHeight ? bounds.height / host.offsetHeight : 1;
     const x = Math.max(0, Math.floor((bounds.left - viewport.left) * pixelRatio));
-    const y = Math.max(0, Math.floor((bounds.top - viewport.top) * pixelRatio));
+    const y = Math.max(0, Math.floor((region.top - viewport.top) * pixelRatio));
     const width =
       Math.min(input.drawingWidth, Math.ceil((bounds.right - viewport.left) * pixelRatio)) - x;
     const height =
-      Math.min(input.drawingHeight, Math.ceil((bounds.bottom - viewport.top) * pixelRatio)) - y;
+      Math.min(input.drawingHeight, Math.ceil((region.bottom - viewport.top) * pixelRatio)) - y;
     const left = viewport.left + x / pixelRatio;
     const top = viewport.top + y / pixelRatio;
     const localX = this.fixed
@@ -303,6 +345,20 @@ export class ScrollPlanes {
   private readonly projections = new Map<Host, Projection>();
   private readonly owners = new Map<HTMLElement, Host>();
   private fixed: HTMLElement[] | undefined;
+
+  syncScrollMask(port: Element, view: Window): boolean {
+    let projected = false;
+    for (const [host, plane] of this.projections) {
+      if (!host || !plane.external || !port.contains(host)) continue;
+      plane.syncScrollMask(port, view);
+      projected = true;
+    }
+    return projected;
+  }
+
+  followsScroll(target: EventTarget | null): boolean {
+    return this.projections.get(target as HTMLElement)?.followsScroll() ?? false;
+  }
 
   // At the end of the page an old viewport-sized bitmap can itself hold
   // scrollHeight open after a resize or content removal. Release its offset
@@ -382,7 +438,12 @@ export class ScrollPlanes {
         continue;
       }
       const rect = measuredRects.get(element);
-      if (!rect || !intersectsViewport(rect, viewport)) continue;
+      if (
+        !rect ||
+        (!intersectsViewport(rect, viewport) &&
+          (windowed || !host?.matches(surfaceOcclusionSelector)))
+      )
+        continue;
       let group = groups.get(host);
       if (!group) {
         group = [];
@@ -431,8 +492,7 @@ export class ScrollPlanes {
         })
       )
         continue;
-      drawGlassSurfacesPass({ ...input, elements: group });
-      projection.present(input, bounds);
+      projection.paint({ ...input, elements: group }, bounds, windowed);
       clearGlassCanvases(resources);
     }
     drawGlassSurfacesPass({ ...input, elements: main });

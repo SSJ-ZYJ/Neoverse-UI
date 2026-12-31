@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/material-standards.md)
 
 <!-- Source: docs/architecture/material-standards.md -->
-<!-- Source-SHA256: 73c3b263d0df4c1abc5dc9bf51f864646fc25c00f22227715b8957316e50ce59 -->
+<!-- Source-SHA256: d08627bd424f07d6ccecb31bc22c5f3e509b7582c2ad14bb0da49c644c98bb2f -->
 
 本文是[英文材质标准](../../architecture/material-standards.md)的中文摘要，覆盖消费项目最常用的材质、层级、嵌套与修复边界。具体光学数值、逐组件审计与历史验收记录以英文原文为准。
 
@@ -110,7 +110,7 @@ Playground、Frame 路由与 React 测试页面共用一个框架无关的材质
 
 - ControlSurface 与 Dock 的尾部分组复用外层底板的背景采样，保留局部分组对比度，不另外应用背景滤镜。
 - 当 ControlSurface 绘制底板时，直接放在分组中的 `surface="none"` 分段控件复用托盘的模糊，不在移动的选中块上重复采样。独立分段控件不受影响。
-- 在极光玻璃和磨砂滚动区域中，无论内容是否需要滚动，内部表单控件的背景采样范围都保持一致。只有仍有内容未显示的一侧才出现渐隐。
+- 在极光玻璃和磨砂滚动区域中，无论内容是否需要滚动，内部表单控件的背景采样范围都保持一致。三种材质下，`UiScrollArea`、演示站侧栏和组件库目录都只在仍有内容未显示的一侧渐隐至透明。文字和图标的轮廓保持清晰，固定标题和滚动条不参与渐隐。时间滚轮和对话框正文使用相同的渐隐曲线，范围分别避开选中行和对话框内边距以内的正文。强制颜色或减少透明度时关闭渐隐。
 - 玻璃边缘自动跟随文档、嵌套滚动区域、吸顶元素和固定控件，无需逐页配置。一个 WebGL 上下文绘制全部边缘。透明滚动区域和遮罩分组保留裁剪与渐隐，两层画布与页面实际底色混合，浅色表单控件和开关的高光不会变成暗边。支持 CSS 锚点定位时，边缘跟随原生滚动；其他浏览器沿用滚动更新。尺寸较小且底色不透明的分组可直接承载两层画布。渲染器不复制页面背景。
 - 在容器上设置 `data-neoverse-glass-edge-pass="css"` 后，自身与 DOM 后代使用局部 CSS 边缘，保留各自层级的模糊，不影响兄弟区域。移除标记后，未被其他祖先标记覆盖的合格表面重新交给渲染器。请配套升级 Tailwind 和 Glass Runtime。
 - 只截取正文时，在 `<html>` 和 `<body>` 上保留 `view-transition-name: none`，仅为正文命名。在 `<html>` 设置 `data-neoverse-view-transitioning`，截取前调用 `renderer.suspend({ exclude: outlet })`，让固定页头保留实时边缘。页头仍在移动时先调用 `suspend()`，归位后即可改用局部排除，无需等待淡出结束。完成或取消时移除过渡标记并调用 `resume()`。整页、外观和条目快照仍排除两张画布。请配套升级 Glass Runtime 和 Motion。

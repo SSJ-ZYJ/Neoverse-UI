@@ -354,7 +354,7 @@
         pointer-events: none;
       }
 
-      /* Scrollports need a non-scrolling shadow host; their ::after owns the fade. */
+      /* The surrounding panel owns the shadow, outside the clipped scrollport. */
       :is(
         .material-recipe-glass-subtle,
         .material-recipe-glass-elevated,

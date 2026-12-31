@@ -41,6 +41,8 @@
     font-size: var(--neoverse-font-size-xs);
   }
   .ui-time-picker__wheels {
+    /* Keep the selected row fully visible even when only three rows fit. */
+    --ui-scroll-fade-limit: calc(50% - var(--neoverse-time-picker-row-height) / 2);
     position: relative;
     corner-shape: var(--neoverse-corner-shape);
     isolation: isolate;
@@ -56,41 +58,6 @@
     background: var(--neoverse-time-picker-selected-background);
     border-radius: var(--neoverse-select-option-radius);
     corner-shape: inherit;
-  }
-  /* Keep the center row sharp even when only three rows fit. */
-  @media (forced-colors: none) and (prefers-reduced-transparency: no-preference) {
-    .ui-time-picker__wheels {
-      --neoverse-time-picker-edge: min(
-        var(--neoverse-space-12),
-        50% -
-        var(--neoverse-time-picker-row-height) /
-        2
-      );
-      --neoverse-time-picker-fade: linear-gradient(
-        transparent,
-        var(--neoverse-color-black) var(--neoverse-time-picker-edge),
-        var(--neoverse-color-black) calc(100% - var(--neoverse-time-picker-edge)),
-        transparent
-      );
-      -webkit-mask-image: var(--neoverse-time-picker-fade);
-      mask-image: var(--neoverse-time-picker-fade);
-    }
-    .ui-time-picker__wheels::after {
-      --neoverse-time-picker-blur: linear-gradient(
-        var(--neoverse-color-black),
-        transparent var(--neoverse-time-picker-edge),
-        transparent calc(100% - var(--neoverse-time-picker-edge)),
-        var(--neoverse-color-black)
-      );
-      content: '';
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      -webkit-backdrop-filter: blur(var(--neoverse-time-picker-edge-blur));
-      backdrop-filter: blur(var(--neoverse-time-picker-edge-blur));
-      -webkit-mask-image: var(--neoverse-time-picker-blur);
-      mask-image: var(--neoverse-time-picker-blur);
-    }
   }
   .ui-time-picker__actions {
     display: flex;

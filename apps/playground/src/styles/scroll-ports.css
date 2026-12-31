@@ -26,8 +26,6 @@
 
 /* Clip the list and its fades, not the drawer's outer shadow. */
 .playground-shell__panel > .ui-scroll-top {
-  --ui-scroll-top-header-overlap: var(--neoverse-space-4);
-  --ui-scroll-top-bottom-inset: var(--neoverse-scrollbar-overlay-inset-block);
   position: relative;
   display: flex;
   flex: auto;
@@ -35,16 +33,6 @@
   min-block-size: 0;
   overflow: hidden;
   border-radius: inherit;
-}
-
-.playground-shell__panel-header.ui-scroll-top__header {
-  /* Draw the feather below the fixed heading on top of the scrolling body. */
-  z-index: 2;
-}
-
-.playground-shell__panel-body.ui-scroll-top__viewport {
-  scroll-padding-block-start: var(--ui-scroll-top-fade-size);
-  scroll-padding-block-end: var(--ui-scroll-top-fade-size);
 }
 
 /* Give horizontal scroll strips breathing room so outer component shadows

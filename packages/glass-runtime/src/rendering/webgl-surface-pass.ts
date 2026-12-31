@@ -269,7 +269,7 @@ export interface SurfacePassInput {
   useLocalEdge: (element: HTMLElement, local: boolean) => boolean;
 }
 
-export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
+export const drawGlassSurfacesPass = (input: SurfacePassInput, stripHost?: HTMLElement): void => {
   const {
     ownerDocument,
     view,
@@ -355,6 +355,8 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
 
   gl.enable(gl.SCISSOR_TEST);
   const overflowClips: OverflowClipCache = new Map();
+  // The stationary projection wrapper already applies this port's clip and mask.
+  if (stripHost) overflowClips.set(stripHost, viewport);
   for (const element of elements) {
     const measuredRect = measuredRects.get(element) ?? element.getBoundingClientRect();
     const rect =
@@ -391,25 +393,27 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
     );
     if (scissor.width === 0 || scissor.height === 0) continue;
 
-    const occluders = occlusionCache.collect(
-      element,
-      style.rect,
-      changedSurfaces,
-      mutationRevision,
-      getStyle,
-      (onlyTracked, intersection) =>
-        collectFrameOccluders(
+    const occluders = stripHost
+      ? []
+      : occlusionCache.collect(
           element,
           style.rect,
-          ownerDocument,
-          view,
-          visibleCandidates,
-          false,
-          occlusionContext,
-          onlyTracked,
-          intersection,
-        ),
-    );
+          changedSurfaces,
+          mutationRevision,
+          getStyle,
+          (onlyTracked, intersection) =>
+            collectFrameOccluders(
+              element,
+              style.rect,
+              ownerDocument,
+              view,
+              visibleCandidates,
+              false,
+              occlusionContext,
+              onlyTracked,
+              intersection,
+            ),
+        );
     if (useLocalEdge(element, !uploadContours(occluders, style.clipRect.contours, viewport)))
       continue;
 

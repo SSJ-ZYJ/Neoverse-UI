@@ -156,7 +156,7 @@ test('the design directory rail stays clear of the selected link', async ({ page
   const active = list.locator('[aria-current="page"]');
   const rail = list.locator('..').locator(':scope > [data-scrollbar-scope="container"]');
   await expect(active).toHaveText('交互反馈');
-  await expect(list).toHaveCSS('mask-image', /linear-gradient/);
+  await expect(list).toHaveCSS('mask-image', /linear-gradient.*48px/);
   const start = await list.evaluate((node) => getComputedStyle(node).maskImage);
   await list.evaluate((node) => node.scrollTo({ top: 8, behavior: 'instant' }));
   await expect(rail).toHaveAttribute('data-visible', 'true');

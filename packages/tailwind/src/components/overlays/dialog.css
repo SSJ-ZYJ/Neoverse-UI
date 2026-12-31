@@ -72,23 +72,12 @@
     flex: 1 1 auto;
     min-height: 0;
     /* Extend the scrollport into the existing gutters, not under the title or actions. */
+    --ui-scroll-fade-limit: min(var(--neoverse-space-3), var(--neoverse-dialog-padding), 50%);
     margin: calc(-1 * var(--neoverse-space-4)) calc(-1 * var(--neoverse-dialog-padding))
       calc(-1 * var(--neoverse-dialog-padding));
     padding: var(--neoverse-space-4) var(--neoverse-dialog-padding) var(--neoverse-dialog-padding);
     overflow: auto;
     scroll-padding-block: var(--neoverse-space-4) var(--neoverse-dialog-padding);
-  }
-
-  @media (forced-colors: none) {
-    .ui-dialog__body {
-      --ui-dialog-fade: min(var(--neoverse-space-3), var(--neoverse-dialog-padding), 50%);
-      mask-image: linear-gradient(
-        transparent,
-        var(--neoverse-color-black) var(--ui-dialog-fade),
-        var(--neoverse-color-black) calc(100% - var(--ui-dialog-fade)),
-        transparent
-      );
-    }
   }
 
   .ui-dialog__header {

@@ -1,4 +1,4 @@
-/* Interpolate the four mask stops on the viewport only, not its descendants. */
+/* Animate each viewport edge without restyling descendants. */
 @property --ui-scroll-edge-block-start {
   syntax: '<color>';
   inherits: false;
@@ -27,13 +27,57 @@
   :where(.ui-scroll-area, .ui-scroll-top) {
     --ui-scroll-top-backdrop-content: none;
     --ui-scroll-top-filter: none;
-    --ui-scroll-top-content-depth: var(--neoverse-space-10);
-    --ui-scroll-top-header-overlap: var(--neoverse-space-2);
-    --ui-scroll-top-fade-size: var(--neoverse-scroll-area-shadow-size);
-    --ui-scroll-edge-mask-depth: initial;
+    --ui-scroll-area-shadow-display: block;
     --ui-scroll-edge-vertical-rail: var(--neoverse-space-0);
     --ui-scroll-edge-horizontal-rail: var(--neoverse-space-0);
     --ui-scroll-top-edge-color: initial;
+  }
+
+  /* Half opacity at three quarters of the depth keeps the edge quiet without
+     blurring glyphs. Short wheels and dialog gutters cap the same curve. */
+  :where(
+    .ui-scroll-area__viewport,
+    .ui-scroll-top__viewport,
+    .ui-time-picker__wheels,
+    .ui-dialog__body
+  ) {
+    --ui-scroll-fade-limit: 50%;
+    --ui-scroll-fade-depth: min(var(--neoverse-space-12), var(--ui-scroll-fade-limit));
+    --ui-scroll-fade-midpoint: calc(var(--ui-scroll-fade-depth) * 0.75);
+    --ui-scroll-block-mask: linear-gradient(
+      to bottom,
+      var(--ui-scroll-edge-block-start, black),
+      var(--ui-scroll-fade-midpoint),
+      black var(--ui-scroll-fade-depth),
+      black calc(100% - var(--ui-scroll-fade-depth)),
+      calc(100% - var(--ui-scroll-fade-midpoint)),
+      var(--ui-scroll-edge-block-end, black)
+    );
+  }
+
+  :where(.ui-time-picker__wheels, .ui-dialog__body) {
+    --ui-scroll-edge-block-start: transparent;
+    --ui-scroll-edge-block-end: transparent;
+    mask-image: var(--ui-scroll-block-mask);
+
+    @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+      mask-image: none;
+    }
+  }
+
+  @supports (mask-image: linear-gradient(black, transparent)) and (mask-composite: intersect) {
+    .ui-scroll-area {
+      --ui-scroll-area-shadow-display: none;
+
+      @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+        --ui-scroll-area-shadow-display: block;
+      }
+    }
+  }
+
+  .ui-scroll-top__viewport,
+  .ui-scroll-area__viewport {
+    scroll-padding-block: var(--ui-scroll-fade-depth);
   }
 
   .ui-scroll-area.ui-surface {
@@ -56,19 +100,19 @@
   }
 
   .ui-scroll-area[data-at-block-start='false'] {
-    --ui-scroll-area-block-start: block;
+    --ui-scroll-area-block-start: var(--ui-scroll-area-shadow-display);
   }
 
   .ui-scroll-area[data-at-block-end='false'] {
-    --ui-scroll-area-block-end: block;
+    --ui-scroll-area-block-end: var(--ui-scroll-area-shadow-display);
   }
 
   .ui-scroll-area[data-at-inline-start='false'] {
-    --ui-scroll-area-inline-start: block;
+    --ui-scroll-area-inline-start: var(--ui-scroll-area-shadow-display);
   }
 
   .ui-scroll-area[data-at-inline-end='false'] {
-    --ui-scroll-area-inline-end: block;
+    --ui-scroll-area-inline-end: var(--ui-scroll-area-shadow-display);
   }
 
   :where([data-at-block-start='false'] > .ui-scroll-area__port) > .ui-scroll-area__viewport,
@@ -99,9 +143,7 @@
       transition-timing-function: var(--neoverse-motion-feedback-easing);
     }
 
-    .ui-scroll-area__shadow,
-    .ui-scroll-top__header::after,
-    .ui-scroll-top::after {
+    .ui-scroll-area__shadow {
       transition: opacity var(--neoverse-motion-feedback-duration)
         var(--neoverse-motion-feedback-easing);
 
@@ -139,7 +181,7 @@
     border-start-end-radius: 0;
   }
 
-  /* Mask only the viewport. Overlay rails sit outside the intersecting fades. */
+  /* Only the viewport fades. Overlay rails sit outside the intersecting masks. */
   :is(
     .ui-scroll-area:is(
         [data-at-block-start='false'],
@@ -154,23 +196,17 @@
     --ui-scroll-edge-inline-direction: to right;
     --ui-scroll-edge-content-box: calc(100% - var(--ui-scroll-edge-vertical-rail))
       calc(100% - var(--ui-scroll-edge-horizontal-rail));
-    --ui-scroll-edge-mask:
-      linear-gradient(black, black), linear-gradient(black, black),
-      linear-gradient(
-        to bottom,
-        var(--ui-scroll-edge-block-start, black),
-        black min(var(--ui-scroll-edge-mask-depth), 50%),
-        black max(calc(100% - var(--ui-scroll-edge-mask-depth)), 50%),
-        var(--ui-scroll-edge-block-end, black)
-      ),
+    mask-image:
+      linear-gradient(black, black), linear-gradient(black, black), var(--ui-scroll-block-mask),
       linear-gradient(
         var(--ui-scroll-edge-inline-direction),
         var(--ui-scroll-edge-inline-start, black),
-        black min(var(--ui-scroll-edge-mask-depth), 50%),
-        black max(calc(100% - var(--ui-scroll-edge-mask-depth)), 50%),
+        var(--ui-scroll-fade-midpoint),
+        black var(--ui-scroll-fade-depth),
+        black calc(100% - var(--ui-scroll-fade-depth)),
+        calc(100% - var(--ui-scroll-fade-midpoint)),
         var(--ui-scroll-edge-inline-end, black)
       );
-    mask-image: var(--ui-scroll-edge-mask, none);
     mask-size:
       var(--ui-scroll-edge-vertical-rail) 100%,
       100% var(--ui-scroll-edge-horizontal-rail),
@@ -183,6 +219,14 @@
       left top;
     mask-repeat: no-repeat;
     mask-composite: add, add, intersect;
+
+    @supports not (mask-composite: intersect) {
+      mask-image: none;
+    }
+
+    @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+      mask-image: none;
+    }
 
     &:dir(rtl) {
       --ui-scroll-edge-inline-direction: to left;
@@ -252,6 +296,7 @@
 
   .ui-scroll-top__header {
     position: relative;
+    z-index: 0;
   }
 
   /* Feather the header's own backdrop at the join without masking its title. */
@@ -280,63 +325,19 @@
     position: sticky;
     z-index: 1;
     pointer-events: none;
-  }
-
-  .ui-scroll-area__shadow,
-  .ui-scroll-top__header:has(+ .ui-scroll-top__viewport[data-neoverse-scrolled])::after,
-  .ui-scroll-top:has(> .ui-scroll-top__viewport[data-neoverse-scroll-below])::after {
-    --ui-scroll-edge-blur-mask: linear-gradient(
-      /* biome-ignore lint/correctness/noInvalidDirectionInLinearGradient: the shared edge token resolves to a direction keyword. */
-      var(--ui-scroll-edge-normal, to bottom),
-      transparent,
-      black min(var(--ui-scroll-edge-mask-depth), 33%),
-      transparent
-    );
     background: linear-gradient(
       /* biome-ignore lint/correctness/noInvalidDirectionInLinearGradient: the shared edge token resolves to a direction keyword. */
       var(--ui-scroll-edge-normal, to bottom),
-      var(--ui-scroll-top-edge-color, var(--neoverse-scroll-area-shadow-color)),
+      var(--neoverse-scroll-area-shadow-color),
       transparent
     );
-    -webkit-backdrop-filter: var(--ui-scroll-top-filter);
-    backdrop-filter: var(--ui-scroll-top-filter);
-    mask-image: var(--ui-scroll-edge-blur-mask, none);
   }
 
   .ui-scroll-area__shadow--block-start {
     display: var(--ui-scroll-area-block-start);
-    block-size: var(--ui-scroll-top-fade-size);
+    block-size: var(--neoverse-scroll-area-shadow-size);
     align-self: start;
     inset-block-start: 0;
-  }
-
-  /* Straddle the join behind the fixed controls so their shadows are not
-     sampled or cut by the leading edge of the blur band. */
-  .ui-scroll-top__header:has(+ .ui-scroll-top__viewport[data-neoverse-scrolled])::after {
-    position: absolute;
-    z-index: -1;
-    inset-block-start: calc(100% - var(--ui-scroll-top-header-overlap));
-    inset-inline: 0 var(--neoverse-scrollbar-immersive-size);
-    block-size: calc(var(--ui-scroll-top-header-overlap) + var(--ui-scroll-top-fade-size));
-    pointer-events: none;
-    content: var(--ui-scroll-top-backdrop-content);
-    mask-image: linear-gradient(
-      to bottom,
-      transparent,
-      black var(--ui-scroll-top-header-overlap),
-      transparent
-    );
-  }
-
-  .ui-scroll-top:has(> .ui-scroll-top__viewport[data-neoverse-scroll-below])::after {
-    --ui-scroll-edge-normal: to top;
-    position: absolute;
-    z-index: 1;
-    inset-block-end: var(--ui-scroll-top-bottom-inset, var(--neoverse-space-0));
-    inset-inline: 0 var(--neoverse-scrollbar-immersive-size);
-    block-size: var(--ui-scroll-top-fade-size);
-    pointer-events: none;
-    content: var(--ui-scroll-top-backdrop-content);
   }
 
   .ui-scroll-area__shadow--block-end {
@@ -344,12 +345,12 @@
     display: var(--ui-scroll-area-block-end);
     align-self: end;
     inset-block-end: 0;
-    block-size: var(--ui-scroll-top-fade-size);
+    block-size: var(--neoverse-scroll-area-shadow-size);
   }
 
   .ui-scroll-area__shadow--inline-start,
   .ui-scroll-area__shadow--inline-end {
-    inline-size: var(--ui-scroll-top-fade-size);
+    inline-size: var(--neoverse-scroll-area-shadow-size);
   }
 
   .ui-scroll-area__shadow--inline-start {
@@ -389,13 +390,10 @@
         & > :where(.ui-scroll-top) {
           --ui-scroll-top-backdrop-content: '';
           --ui-scroll-top-filter: blur(var(--neoverse-material-blur-sm));
-          --ui-scroll-top-fade-size: var(--ui-scroll-top-content-depth);
-          --ui-scroll-edge-mask-depth: var(--ui-scroll-top-fade-size);
           --ui-scroll-top-edge-color: transparent;
 
-          /* A fade mask creates a backdrop root. Keep that boundary when the
-             content fits, so nested fields sample the same pixels either way. */
-          & > :where(.ui-scroll-area__port) > :where(.ui-scroll-area__viewport),
+          /* Keep the same backdrop sampling boundary when the content fits. */
+          & > :where(.ui-scroll-area__port),
           & > :where(.ui-scroll-top__viewport) {
             clip-path: inset(0);
 
@@ -407,8 +405,6 @@
           @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
             --ui-scroll-top-backdrop-content: none;
             --ui-scroll-top-filter: none;
-            --ui-scroll-top-fade-size: var(--neoverse-scroll-area-shadow-size);
-            --ui-scroll-edge-mask-depth: initial;
             --ui-scroll-top-edge-color: initial;
           }
         }

@@ -5,7 +5,6 @@ import { GlassFrameScheduler } from './frame-scheduler.js';
 import {
   appearanceCaptureAttribute,
   glassRendererAttribute,
-  isDecorativeMotionMutation,
   isRelevantScrollTarget,
 } from './mutation-filter.js';
 import { OcclusionCache } from './occlusion-cache.js';
@@ -84,6 +83,7 @@ class GlassRendererImpl implements GlassRenderer {
         isSuspended: () => this.suspended !== undefined || this.capturingAppearance(),
         isContextLost: () => this.contextLost,
         wasCover: (element) => this.occlusionCache.covers.has(element),
+        syncScrollMask: (target, view) => this.planes.syncScrollMask(target, view),
         activateIfNeeded: () => this.activateIfNeeded(),
         render: (force) => this.render(force, [], force),
         refresh: (force) => this.refresh(force),
@@ -142,6 +142,7 @@ class GlassRendererImpl implements GlassRenderer {
     )
       return;
     this.scroll.track(event, doc);
+    if (this.planes.followsScroll(event.target)) return;
     if (!this.active || !isRelevantScrollTarget(event, doc, this.resources?.canvas)) return;
     if (this.occlusionCache.scrolled(event, getWindow(doc))) this.sceneSignature = 0;
     this.scheduler.scheduleRefresh(true);
@@ -170,7 +171,7 @@ class GlassRendererImpl implements GlassRenderer {
       this.scroll.stop();
       return;
     }
-    if (records.every(isDecorativeMotionMutation)) return;
+    if (this.scheduler.trackDecorations(records)) return;
     if (this.suspended?.length) {
       syncRetainedCanvases(this.resources?.canvas, this.chromaCanvas, true, records);
     }

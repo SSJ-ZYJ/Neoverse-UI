@@ -5,7 +5,7 @@ interface ScrollbarOptions {
   target: HTMLElement | undefined;
   horizontal?: boolean;
   observe?: boolean;
-  /** Let a document timeline move the thumb; render receives only the residual offset. */
+  /** Let the scroll source's timeline move the thumb when supported. */
   useScrollTimeline?: boolean;
   autoHideMs: number;
   minThumbRatio: number;
@@ -41,7 +41,7 @@ export function bindScrollbar(
 ): ScrollbarBinding {
   const viewport = target ?? document.scrollingElement ?? document.documentElement;
   const source = target ?? window;
-  const Timeline = useScrollTimeline && !target && scrollTimelineConstructor();
+  const Timeline = useScrollTimeline && scrollTimelineConstructor();
   const timeline = Timeline && new Timeline({ source: viewport, axis: horizontal ? 'x' : 'y' });
   let motion: Animation | undefined;
   let timelineTravel = 0;

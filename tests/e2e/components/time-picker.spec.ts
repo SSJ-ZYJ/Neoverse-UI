@@ -263,6 +263,12 @@ for (const adapter of adapters) {
     await trigger.press('Enter');
     const list = picker.getByRole('listbox').first();
     await expect(list).toBeVisible();
+    const wheels = picker.locator('.ui-time-picker__wheels');
+    await expect(wheels).toHaveCSS('mask-image', /linear-gradient/);
+    expect(await wheels.evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
+    await page.emulateMedia({ forcedColors: 'active' });
+    await expect(wheels).toHaveCSS('mask-image', 'none');
+    await page.emulateMedia({ forcedColors: 'none' });
     await expect
       .poll(() =>
         list.evaluate((element) => {

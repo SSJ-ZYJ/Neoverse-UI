@@ -23,15 +23,24 @@ function createRail(target: HTMLElement, frame: HTMLElement, horizontal: boolean
   thumb.className = 'ui-scrollbar__thumb';
   track.append(thumb);
   frame.append(track);
-  const render = ({ visible, dragging, progress, ratio }: ScrollbarState) => {
-    // Auto-hide changes visibility, not whether rows need to clear the drag target.
-    if (!horizontal) target.toggleAttribute('data-neoverse-scrollbar-overflow-y', ratio < 1);
-    track.dataset.visible = String(visible);
-    track.style.opacity = visible ? '1' : '0';
-    track.style.pointerEvents = visible ? 'auto' : 'none';
-    track.classList.toggle('ui-scrollbar--dragging', dragging);
-    thumb.style[horizontal ? 'width' : 'height'] = `${ratio * 100}%`;
-    thumb.style[horizontal ? 'left' : 'top'] = `${progress * (100 - ratio * 100)}%`;
+  let previous: ScrollbarState | undefined;
+  const render = (state: ScrollbarState) => {
+    const { visible, dragging, progress, ratio } = state;
+    // A same-value dataset write still wakes document-wide mutation observers.
+    if (previous?.visible !== visible) {
+      track.dataset.visible = String(visible);
+      track.style.opacity = visible ? '1' : '0';
+      track.style.pointerEvents = visible ? 'auto' : 'none';
+    }
+    if (previous?.dragging !== dragging) track.classList.toggle('ui-scrollbar--dragging', dragging);
+    if (previous?.ratio !== ratio) {
+      if (!horizontal) target.toggleAttribute('data-neoverse-scrollbar-overflow-y', ratio < 1);
+      thumb.style[horizontal ? 'width' : 'height'] = `${ratio * 100}%`;
+    }
+    if (previous?.progress !== progress || previous.ratio !== ratio) {
+      thumb.style[horizontal ? 'left' : 'top'] = `${progress * (100 - ratio * 100)}%`;
+    }
+    previous = state;
   };
   return bindScrollbar(
     track,
@@ -43,6 +52,7 @@ function createRail(target: HTMLElement, frame: HTMLElement, horizontal: boolean
       minThumbRatio: 0.1,
       hideNative: false,
       observe: false,
+      useScrollTimeline: true,
     },
     render,
   );
@@ -109,13 +119,14 @@ export function bindElementScrollbars(target: HTMLElement, orientation: Orientat
       }
     }
   }
-  target.addEventListener('scroll', position, { passive: true });
+  // A sibling frame is stationary when just the contents of its target scroll.
+  if (inside) target.addEventListener('scroll', position, { passive: true });
   window.addEventListener('resize', position);
   layout();
   return () => {
     stop();
     resize.disconnect();
-    target.removeEventListener('scroll', position);
+    if (inside) target.removeEventListener('scroll', position);
     window.removeEventListener('resize', position);
     for (const rail of rails) rail.destroy();
     // Anchored panels keep their measured width until the exit finishes.

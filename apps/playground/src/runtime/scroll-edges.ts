@@ -1,19 +1,6 @@
 import type { ObjectDirective } from 'vue';
 
-const observers = new WeakMap<HTMLElement, ResizeObserver>();
-
-function syncEdges(viewport: HTMLElement): void {
-  const { clientHeight, scrollHeight, scrollTop } = viewport;
-  viewport.toggleAttribute('data-neoverse-scrolled', scrollTop > 1);
-  viewport.toggleAttribute(
-    'data-neoverse-scroll-below',
-    scrollHeight - clientHeight - scrollTop > 1,
-  );
-}
-
-function onScroll(event: Event): void {
-  syncEdges(event.currentTarget as HTMLElement);
-}
+const observers = new WeakMap<HTMLElement, { observer: ResizeObserver; scroll: () => void }>();
 
 function observeContent(viewport: HTMLElement, observer: ResizeObserver): void {
   observer.disconnect();
@@ -24,19 +11,31 @@ function observeContent(viewport: HTMLElement, observer: ResizeObserver): void {
 /** Update the vertical fades when a shell pane scrolls or its content changes size. */
 export const vScrollEdges: ObjectDirective<HTMLElement> = {
   mounted(viewport) {
-    const observer = new ResizeObserver(() => syncEdges(viewport));
-    observers.set(viewport, observer);
+    let limit = 0;
+    const scroll = () => {
+      const top = viewport.scrollTop;
+      viewport.toggleAttribute('data-neoverse-scrolled', top > 1);
+      viewport.toggleAttribute('data-neoverse-scroll-below', limit - top > 1);
+    };
+    const measure = () => {
+      limit = viewport.scrollHeight - viewport.clientHeight;
+      scroll();
+    };
+    const observer = new ResizeObserver(measure);
+    observers.set(viewport, { observer, scroll });
     observeContent(viewport, observer);
-    viewport.addEventListener('scroll', onScroll, { passive: true });
-    syncEdges(viewport);
+    viewport.addEventListener('scroll', scroll, { passive: true });
+    measure();
   },
   updated(viewport) {
-    const observer = observers.get(viewport);
-    if (observer) observeContent(viewport, observer);
+    const binding = observers.get(viewport);
+    if (binding) observeContent(viewport, binding.observer);
   },
   unmounted(viewport) {
-    viewport.removeEventListener('scroll', onScroll);
-    observers.get(viewport)?.disconnect();
+    const binding = observers.get(viewport);
+    if (!binding) return;
+    viewport.removeEventListener('scroll', binding.scroll);
+    binding.observer.disconnect();
     observers.delete(viewport);
   },
 };

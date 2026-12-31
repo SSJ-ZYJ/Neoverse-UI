@@ -109,6 +109,27 @@ test('Glass at the document end does not extend the page after resizing', async 
     .toBeLessThan(1);
 });
 
+async function expectFades(viewport: Locator, ...edges: string[]) {
+  await expect(viewport).toHaveCSS('mask-image', /linear-gradient.*48px/);
+  await expect(viewport).toHaveCSS('filter', 'none');
+  await expect(viewport).toHaveCSS('backdrop-filter', 'none');
+  await expect(viewport.locator('.ui-scroll-area__shadow:visible')).toHaveCount(0);
+  await expect
+    .poll(() =>
+      viewport.evaluate((node) => {
+        const style = getComputedStyle(node);
+        const sides = ['block-start', 'block-end', 'inline-start', 'inline-end'];
+        return {
+          faded: sides.filter(
+            (side) => style.getPropertyValue(`--ui-scroll-edge-${side}`) === 'rgba(0, 0, 0, 0)',
+          ),
+          overlay: getComputedStyle(node.parentElement as HTMLElement, '::after').content,
+        };
+      }),
+    )
+    .toEqual({ faded: edges, overlay: 'none' });
+}
+
 for (const adapter of ['Vue', 'React'] as const) {
   const area = '[data-specimen-scroll-area], [data-react-adapter="UiScrollArea"]';
   const [path, hash] = adapter === 'Vue' ? ['/', '#surfaces-scroll-area'] : ['/react-fixture', ''];
@@ -167,26 +188,21 @@ for (const adapter of ['Vue', 'React'] as const) {
     expect(await headerCorners(1)).toEqual([true, true]);
     await expect(viewport).toHaveCSS('border-bottom-right-radius', '0px');
 
-    const moreAbove = viewport.locator('.ui-scroll-area__shadow--block-start');
-    const moreBelow = viewport.locator('.ui-scroll-area__shadow--block-end');
-    await expect(moreAbove).toBeHidden();
-    await expect(moreBelow).toBeVisible();
-    await expect(moreBelow).toHaveCSS('backdrop-filter', /blur\(/);
-    await expect(moreBelow).toHaveCSS('mask-image', /linear-gradient/);
+    await expectFades(viewport, 'block-end');
     await viewport.press('ArrowDown');
     await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-    await expect(moreAbove).toBeVisible();
+    await expectFades(viewport, 'block-start', 'block-end');
     const scrolledFrame = await frame.boundingBox();
     const scrolledHeader = await header.boundingBox();
     if (!scrolledFrame || !scrolledHeader) throw new Error('Scroll area is not visible');
     expect(scrolledHeader.y - scrolledFrame.y).toBeCloseTo(headerBox.y - frameBox.y, 0);
 
     await viewport.evaluate((element) => element.scrollTo(0, element.scrollHeight));
-    await expect(moreBelow).toBeHidden();
+    await expectFades(viewport, 'block-start');
     await viewport.locator('[data-contract-scroll-body]').evaluate((element) => {
       element.style.paddingBlockEnd = '12rem';
     });
-    await expect(moreBelow).toBeVisible();
+    await expectFades(viewport, 'block-start', 'block-end');
   });
 
   test(`${adapter}: Scroll area follows its material scope without interrupting scrolling`, async ({
@@ -198,13 +214,12 @@ for (const adapter of ['Vue', 'React'] as const) {
     const header = frame.locator('.ui-scroll-area__header');
     const headerBackdrop = () =>
       header.evaluate((element) => getComputedStyle(element, '::before').backdropFilter);
-    const fade = viewport.locator('.ui-scroll-area__shadow--block-start');
+    await expect(viewport.locator('..')).toHaveCSS('clip-path', 'inset(0px)');
     await expect(frame).toHaveCSS('backdrop-filter', /blur\(/);
     const glassFilter = await frame.evaluate((element) => getComputedStyle(element).backdropFilter);
     await expect.poll(headerBackdrop).toMatch(/blur\(/);
     await expect(header).toHaveCSS('border-block-end-color', 'rgba(0, 0, 0, 0)');
-    await expect(fade).toBeHidden();
-    await expect(viewport).toHaveCSS('mask-image', /linear-gradient/);
+    await expectFades(viewport, 'block-end');
     await viewport.evaluate(async (element) => {
       // A font swap can move the browser's scroll anchor independently of the material.
       await document.fonts.ready;
@@ -214,11 +229,7 @@ for (const adapter of ['Vue', 'React'] as const) {
       element.scrollTo({ top: 32, behavior: 'instant' });
       await promise;
     });
-    await expect(fade).toBeVisible();
-    await expect(fade).toHaveCSS('backdrop-filter', /blur\(/);
-    await expect(fade).toHaveCSS('mask-image', /linear-gradient/);
-    await expect(viewport).toHaveCSS('mask-image', /linear-gradient.*linear-gradient/);
-    expect((await fade.boundingBox())?.height).toBeGreaterThan(16);
+    await expectFades(viewport, 'block-start', 'block-end');
 
     for (const material of ['frosted', 'solid'] as const) {
       await frame.evaluate((element, value) => {
@@ -230,22 +241,19 @@ for (const adapter of ['Vue', 'React'] as const) {
       await expect.poll(headerBackdrop).toMatch(headerFilter);
       if (material === 'frosted') {
         await expect(header).toHaveCSS('border-block-end-color', 'rgba(0, 0, 0, 0)');
+        await expect(viewport.locator('..')).toHaveCSS('clip-path', 'inset(0px)');
       } else {
         await expect(header).not.toHaveCSS('border-block-end-color', 'rgba(0, 0, 0, 0)');
       }
-      await expect(fade).toHaveCSS('backdrop-filter', headerFilter);
-      const mask = material === 'frosted' ? /linear-gradient/ : 'none';
-      await expect(fade).toHaveCSS('mask-image', mask);
-      await expect(viewport).toHaveCSS('mask-image', mask);
+      await expectFades(viewport, 'block-start', 'block-end');
       expect(await viewport.evaluate((element) => element.scrollTop)).toBe(32);
     }
 
     await frame.evaluate((element) => element.setAttribute('data-neoverse-material', 'glass'));
     await page.emulateMedia({ forcedColors: 'active' });
     await expect.poll(headerBackdrop).toBe('none');
+    await expect(viewport.locator('.ui-scroll-area__shadow--block-start')).toBeVisible();
     await expect(header).not.toHaveCSS('border-block-end-color', 'rgba(0, 0, 0, 0)');
-    await expect(fade).toHaveCSS('backdrop-filter', 'none');
-    await expect(fade).toHaveCSS('mask-image', 'none');
     await expect(viewport).toHaveCSS('mask-image', 'none');
   });
 }
@@ -645,25 +653,13 @@ for (const direction of ['ltr', 'rtl'] as const) {
     expect(horizontalOverflow).toBe(0);
 
     const inspector = await showInspector(page, testInfo.project.name === 'mobile');
-    const blockStart = viewport.locator('.ui-scroll-area__shadow--block-start');
-    const blockEnd = viewport.locator('.ui-scroll-area__shadow--block-end');
-    const inlineStart = viewport.locator('.ui-scroll-area__shadow--inline-start');
-    const inlineEnd = viewport.locator('.ui-scroll-area__shadow--inline-end');
     await chooseOption(inspector, 'orientation', 'Horizontal');
     const rails = area.locator('.ui-scroll-area__port > [data-scrollbar-scope="container"]');
     await expect(rails).toHaveAttribute('data-orientation', 'horizontal');
-    await expect(blockEnd).toBeHidden();
-    await expect(inlineStart).toBeHidden();
-    await expect(inlineEnd).toBeVisible();
-    await expect(inlineEnd).toHaveCSS('backdrop-filter', /blur\(/);
+    await expectFades(viewport, 'inline-end');
     const sign = direction === 'rtl' ? -1 : 1;
-    await viewport.evaluate(
-      (element, sign) => element.scrollTo(sign * element.scrollWidth, 0),
-      sign,
-    );
-    await expect(inlineStart).toBeVisible();
-    await expect(inlineStart).toHaveCSS('mask-image', /linear-gradient/);
-    await expect(inlineEnd).toBeHidden();
+    await viewport.evaluate((el, sign) => el.scrollTo(sign * el.scrollWidth, 0), sign);
+    await expectFades(viewport, 'inline-start');
 
     await chooseOption(inspector, 'orientation', 'Both');
     await expect(rails).toHaveCount(2);
@@ -680,21 +676,12 @@ for (const direction of ['ltr', 'rtl'] as const) {
         (element.scrollHeight - element.clientHeight) / 2,
       );
     }, sign);
-    for (const edge of [blockStart, blockEnd, inlineStart, inlineEnd]) {
-      await expect(edge).toBeVisible();
-      await expect(edge).toHaveCSS('backdrop-filter', /blur\(/);
-      await expect(edge).toHaveCSS('mask-image', /linear-gradient/);
-      const box = await edge.boundingBox();
-      if (!box) throw new Error('Scroll fade is not visible');
-      expect(Math.min(box.width, box.height)).toBeCloseTo(40, 0);
-    }
-    await viewport.evaluate((element, sign) => {
-      element.scrollTo(sign * element.scrollWidth, element.scrollHeight);
-    }, sign);
-    await expect(inlineEnd).toBeHidden();
-    await expect(blockEnd).toBeHidden();
-    await expect(inlineStart).toBeVisible();
-    await expect(blockStart).toBeVisible();
+    await expectFades(viewport, 'block-start', 'block-end', 'inline-start', 'inline-end');
+    await viewport.evaluate(
+      (el, sign) => el.scrollTo(sign * el.scrollWidth, el.scrollHeight),
+      sign,
+    );
+    await expectFades(viewport, 'block-start', 'inline-start');
     expect((await header.boundingBox())?.x).toBeCloseTo(headerBox.x, 0);
   });
 }

@@ -1,12 +1,14 @@
 import {
   animationIsActive,
   hasActiveEdgeMotion,
+  isScrollFade,
   MotionBounds,
   type MotionTrackingContext,
   motionWakeEventName,
   needsEdgeFrame,
   shouldTrackMotionEvent,
 } from '../motion-tracking.js';
+import { isDecorativeMotionMutation, scrollFadeTarget } from './mutation-filter.js';
 import { occluderSelector } from './occlusion.js';
 import { glassSelector } from './style-resolution.js';
 import { createStyleGetter, type GlassSurfaceTracker } from './surface-observer.js';
@@ -45,6 +47,7 @@ export interface FrameSchedulerHost {
   isContextLost(): boolean;
   /** A prior hit may have moved off an edge before the first animation sample. */
   wasCover(element: Element): boolean;
+  syncScrollMask(target: Element, view: Window): boolean;
   activateIfNeeded(): boolean;
   render(force: boolean): void;
   refresh(force?: boolean): void;
@@ -60,6 +63,7 @@ export class GlassFrameScheduler {
   private wasMoving = false;
   private lastFrameTime = 0;
   private readonly animatedElements = new Set<Element>();
+  private readonly fadingPorts = new Set<Element>();
 
   public constructor(
     private readonly host: FrameSchedulerHost,
@@ -82,6 +86,7 @@ export class GlassFrameScheduler {
     this.wasMoving = false;
     this.watching = undefined;
     this.animatedElements.clear();
+    this.fadingPorts.clear();
   }
 
   public pause(): void {
@@ -98,10 +103,50 @@ export class GlassFrameScheduler {
     );
   }
 
+  // Keep projection masks in sync even with reduced motion (no transition event).
+  public trackDecorations(records: MutationRecord[]): boolean {
+    let decorative = true;
+    for (const record of records) {
+      const port = scrollFadeTarget(record);
+      if (port) {
+        if (this.host.isActive() && this.canSchedule()) this.fadingPorts.add(port);
+      } else if (decorative && !isDecorativeMotionMutation(record)) decorative = false;
+    }
+    if (this.fadingPorts.size) this.requestFrame();
+    return decorative;
+  }
+
+  private syncFades(view: Window): void {
+    for (const port of this.fadingPorts) {
+      if (
+        !port.isConnected ||
+        !this.host.syncScrollMask(port, view) ||
+        !port
+          .getAnimations?.()
+          .some(
+            (animation) =>
+              'transitionProperty' in animation &&
+              typeof animation.transitionProperty === 'string' &&
+              isScrollFade(port, animation.transitionProperty) &&
+              animationIsActive(animation),
+          )
+      )
+        this.fadingPorts.delete(port);
+    }
+    if (this.fadingPorts.size) this.requestFrame();
+  }
+
   public trackMotionEvent(event: Event): void {
     if (!this.canSchedule()) return;
     const target = event.target as Element | null;
     const active = this.host.isActive();
+    if (target?.nodeType === 1 && isScrollFade(target, (event as TransitionEvent).propertyName)) {
+      if (active) {
+        this.fadingPorts.add(target);
+        this.requestFrame();
+      }
+      return;
+    }
     const cssMotion = event.type.startsWith('transition') || event.type.startsWith('animation');
     const wake = event.type === motionWakeEventName;
     if (!active && !wake && !cssMotion) return;
@@ -252,6 +297,10 @@ export class GlassFrameScheduler {
           return;
         }
         this.refreshRequested = true;
+      }
+      if (this.fadingPorts.size) {
+        this.syncFades(view);
+        if (!this.refreshRequested && !this.watching && !this.wasMoving) return;
       }
       const requested = this.refreshRequested;
       this.refreshRequested = false;

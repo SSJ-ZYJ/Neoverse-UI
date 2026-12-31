@@ -307,7 +307,12 @@ ownership are separate mechanisms:
   plane opt in with `glassNesting="inherit"` (which also works in Solid and
   Frosted scopes).
 - In Glass and Frosted scroll areas, nested fields sample the same backdrop
-  whether the content fits or scrolls. Only the edges with hidden content fade.
+  whether the content fits or scrolls. Across all three materials, `UiScrollArea`,
+  the Playground side panels and the library directory fade only edges with
+  more content to scroll into view. Text and icons stay sharp. Fixed headings
+  and scrollbar rails stay visible. Time wheels and dialog bodies use the same
+  fade, limited to leave the selected row and the content inside the dialog
+  gutters fully visible. Forced colors and reduced transparency disable the fades.
 - Component-specific WebGL edge/shadow overrides (inputs, choices, tables) stay
   scoped strictly inside Glass boundaries so activating the optional Glass
   renderer for one explicit Glass surface never alters Solid or Frosted siblings.

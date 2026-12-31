@@ -46,6 +46,128 @@ describe('Glass renderer transitions, mutations and reduced transparency', () =>
     expect(frames.size()).toBe(0);
   });
 
+  it.each(['rail', 'start', 'end'])(
+    'keeps stationary Glass out of sidebar scroll feedback (%s)',
+    async (part) => {
+      const panel = addGlass();
+      const body = addBox('nav', {}, 'ui-scroll-top__viewport', panel);
+      const rail = addBox('div', {}, 'ui-scrollbar', panel);
+      rail.dataset.scrollbarScope = 'container';
+      const target = part === 'rail' ? rail : body;
+      const propertyName = part === 'rail' ? 'opacity' : `--ui-scroll-edge-block-${part}`;
+      body.toggleAttribute('data-neoverse-scroll-below', true);
+      const { gl, frames } = mountScene();
+      await flushMutations();
+      gl.drawArrays.mockClear();
+      if (part === 'rail') rail.dataset.visible = 'true';
+      else {
+        body.toggleAttribute('data-neoverse-scrolled', true);
+        if (part === 'end') body.removeAttribute('data-neoverse-scroll-below');
+      }
+      const fade = mockAnimation(target, [{ [propertyName]: '0' }, { [propertyName]: '1' }], {
+        transitionProperty: propertyName,
+      });
+      mockDocumentMethod('getAnimations', () => [fade]);
+      const event = new Event('transitionrun', { bubbles: true });
+      target.dispatchEvent(Object.assign(event, { propertyName }));
+      await flushMutations();
+      for (const time of [16, 32, 48, 64]) frames.flush(time);
+      expect(gl.drawArrays).not.toHaveBeenCalled();
+      expect(frames.size()).toBe(0);
+    },
+  );
+
+  it('follows an Inspector mask through the final fade without copying the projected rim', async () => {
+    addGlass({ left: 520 });
+    const { gl, frames, renderer } = mountScene();
+    const copy = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+      kind,
+    ) {
+      return kind === '2d' ? ({ canvas: this, drawImage: copy } as never) : (gl as never);
+    });
+    const port = addBox('aside', { width: 260 }, 'ui-scroll-top__viewport');
+    port.style.overflow = 'auto';
+    vi.spyOn(port, 'scrollHeight', 'get').mockReturnValue(1000);
+    vi.spyOn(port, 'clientHeight', 'get').mockReturnValue(120);
+    const propertyName = '--ui-scroll-edge-block-start';
+    const fade = mockAnimation(port, [], { transitionProperty: propertyName });
+    let mask = 'linear-gradient(black, black)';
+    let running = false;
+    const computed = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+      const style = computed(element);
+      if (element !== port) return style;
+      return new Proxy(style, {
+        get(target, key) {
+          if (key === 'maskImage' || key === 'mask') return mask;
+          const value = Reflect.get(target, key);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      });
+    });
+    Object.defineProperty(port, 'getAnimations', { value: () => (running ? [fade] : []) });
+    port.toggleAttribute('data-neoverse-scroll-below', true);
+    addGlass({ left: 10, width: 120 }, port);
+    await flushMutations();
+    renderer.refresh();
+    frames.flush(16);
+    const clip = document.querySelector<HTMLElement>('div[data-neoverse-glass-projection]');
+    expect(clip?.style.mask).toBe(mask);
+    copy.mockClear();
+    gl.drawArrays.mockClear();
+    running = true;
+    port.toggleAttribute('data-neoverse-scrolled', true);
+    const event = new Event('transitionrun', { bubbles: true });
+    port.dispatchEvent(Object.assign(event, { propertyName }));
+    await flushMutations();
+    mask = 'linear-gradient(gray, black)';
+    frames.flush(32);
+    expect(clip?.style.mask).toBe(mask);
+    running = false;
+    mask = 'linear-gradient(transparent, black)';
+    frames.flush(48);
+    expect(clip?.style.mask).toBe(mask);
+
+    // Reduced motion changes the same mask without a CSS transition.
+    mask = 'linear-gradient(black, black)';
+    port.removeAttribute('data-neoverse-scrolled');
+    await flushMutations();
+    frames.flush(64);
+    expect(clip?.style.mask).toBe(mask);
+    expect(copy).not.toHaveBeenCalled();
+    expect(gl.drawArrays).not.toHaveBeenCalled();
+    expect(frames.size()).toBe(0);
+  });
+
+  it('rechecks control placement when the last scroll mask disappears', async () => {
+    const port = addBox('nav', {}, 'ui-scroll-top__viewport');
+    port.toggleAttribute('data-neoverse-scrolled', true);
+    const field = addGlass({ top: 40 }, port);
+    const { gl, frames } = mountScene();
+    gl.uniform4f.mockClear();
+    setRect(field, { top: 12 });
+    port.removeAttribute('data-neoverse-scrolled');
+    await flushMutations();
+    frames.flush(16);
+    expect(gl.uniform4f).toHaveBeenCalledWith({ name: 'u_rect' }, 0, 12, 240, 120);
+  });
+
+  it('still repaints a real layout change batched with sidebar feedback', async () => {
+    const panel = addGlass();
+    const port = addBox('nav', {}, 'ui-scroll-top__viewport', panel);
+    port.toggleAttribute('data-neoverse-scroll-below', true);
+    const { gl, frames } = mountScene();
+    gl.uniform4f.mockClear();
+    port.toggleAttribute('data-neoverse-scrolled', true);
+    setRect(panel, { left: 12, width: 300 });
+    panel.style.width = '300px';
+    await flushMutations();
+    frames.flush(16);
+    expect(gl.uniform4f).toHaveBeenCalledWith({ name: 'u_rect' }, 12, 0, 300, 120);
+  });
+
   it('ignores color-only theme transitions instead of scheduling edge repaints', () => {
     const { page } = addPage();
     const { frames } = mountScene();
