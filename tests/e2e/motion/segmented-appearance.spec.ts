@@ -314,8 +314,9 @@ test.describe('segmented control', () => {
     await expect(thumb).toHaveAttribute('data-ready', 'true');
     const localeButton = page.locator('#foundation-motion-playground [data-motion-locale]');
     await localeButton.scrollIntoViewIfNeeded();
-    // A software compositor can finish both animations between two frames.
-    // Sample the real transition as soon as the slider commits its new offset.
+    // WebKit can commit the thumb before the snapshot exists and finish the
+    // slide before the next frame. Sample when the native transition is ready
+    // as well as when the thumb moves, whichever makes both effects observable.
     const observe = await thumb.evaluateHandle((element, selector) => {
       const control = element.closest(selector);
       if (!control) throw new Error('Missing language control');
@@ -324,8 +325,9 @@ test.describe('segmented control', () => {
         const { x, width } = node.getBoundingClientRect();
         return x + width / 2;
       };
-      const sample = () => {
-        if (document.documentElement.lang !== 'en') return;
+      let positions: { middle: number; left: number; right: number; visible: boolean } | undefined;
+      const record = () => {
+        if (positions || document.documentElement.lang !== 'en') return;
         const fade = document
           .getAnimations()
           .some(
@@ -356,15 +358,23 @@ test.describe('segmented control', () => {
             const rect = `${position} ${sizes[i]}`.trim().split(/\s+/).map(Number.parseFloat);
             return [x, y, width, height].every((v, j) => Math.abs(v - (rect[j] ?? NaN)) < 1);
           });
-        return { middle, left: Math.min(...stops), right: Math.max(...stops), visible };
+        positions = { middle, left: Math.min(...stops), right: Math.max(...stops), visible };
       };
-      let positions: ReturnType<typeof sample>;
-      const changes = new MutationObserver(() => {
-        positions ??= sample();
-      });
+      const changes = new MutationObserver(record);
       changes.observe(element, { attributes: true, attributeFilter: ['style'] });
+      const start = document.startViewTransition;
+      let captureError: unknown;
+      document.startViewTransition = (options) => {
+        document.startViewTransition = start;
+        const transition = start.call(document, options);
+        void transition.ready.then(record).catch((error: unknown) => {
+          captureError = error;
+        });
+        return transition;
+      };
       return () => {
-        positions ??= sample();
+        if (captureError) throw captureError;
+        record();
         if (positions) changes.disconnect();
         return positions;
       };

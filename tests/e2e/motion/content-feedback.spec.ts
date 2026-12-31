@@ -16,25 +16,30 @@ for (const adapter of ['Vue', 'React'] as const) {
     const samples = await viewport.evaluate(async (node) => {
       await document.fonts.ready;
       await Promise.all(node.getAnimations().map((animation) => animation.finished));
+      const area = node.closest('[data-at-block-start]');
+      if (!area) throw new Error('Missing scroll area');
       const mask = () => getComputedStyle(node).maskImage;
       const values = [mask()];
       for (const top of [2, 0]) {
-        // React may commit the edge state after the scroll event's paint.
-        const started = Promise.withResolvers<void>();
-        node.addEventListener('transitionrun', function onStart(event) {
-          if (event.target !== node) return;
-          node.removeEventListener('transitionrun', onStart);
-          started.resolve();
-        });
+        // Capture the transition at the adapter commit, before a slow paint can finish it.
+        const changed = Promise.withResolvers<void>();
+        const observer = new MutationObserver(() => changed.resolve());
+        observer.observe(area, { attributeFilter: ['data-at-block-start'] });
         node.scrollTo({ top, behavior: 'instant' });
-        await started.promise;
-        const transitions = node.getAnimations();
-        for (const transition of transitions) {
-          transition.pause();
-          transition.currentTime = Number(transition.effect?.getTiming().duration) / 2;
-        }
+        await changed.promise;
+        observer.disconnect();
+        const transition = node
+          .getAnimations()
+          .find(
+            (animation) =>
+              animation instanceof CSSTransition &&
+              animation.transitionProperty === '--ui-scroll-edge-block-start',
+          );
+        if (!transition?.effect) throw new Error('Missing leading edge transition');
+        transition.pause();
+        transition.currentTime = Number(transition.effect.getTiming().duration) / 2;
         values.push(mask());
-        for (const transition of transitions) transition.finish();
+        transition.finish();
         values.push(mask());
       }
       return values;
