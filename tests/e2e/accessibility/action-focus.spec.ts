@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import type { Locator } from '@playwright/test';
 import { adapters, expect, test } from '../../support/e2e';
 
@@ -48,6 +49,50 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(toggle).toHaveCSS('outline-offset', geometry.offset);
   });
 }
+
+test('interactive surfaces give hover and press feedback without moving under reduced motion', async ({
+  page,
+  hasTouch,
+}) => {
+  await page.setContent(
+    '<!doctype html><button type="button" class="ui-surface-interactive" style="margin:2rem">Preview</button>',
+  );
+  await page.addStyleTag({
+    path: fileURLToPath(new URL('../../../packages/tailwind/dist/index.css', import.meta.url)),
+  });
+  const button = page.getByRole('button');
+  const measure = () =>
+    button.evaluate(async (node) => {
+      await Promise.all(node.getAnimations().map((animation) => animation.finished));
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return { box: { x, y, width, height }, shadow: getComputedStyle(node).boxShadow };
+    });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.keyboard.press('Tab');
+  await expect(button).toHaveCSS('outline-style', 'solid');
+  await expect(button).not.toHaveCSS('outline-width', '0px');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const rest = await measure();
+  await button.hover();
+  const hover = await measure();
+  await page.mouse.down();
+  const press = await measure();
+  await page.mouse.up();
+  expect(hover.box).toEqual(rest.box);
+  expect(press.box).toEqual(rest.box);
+  if (!hasTouch) expect(hover.shadow).not.toBe(rest.shadow);
+  expect(press.shadow).not.toBe(rest.shadow);
+  expect(press.shadow).not.toBe(hover.shadow);
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  if (!hasTouch) expect((await measure()).box.y).toBeLessThan(rest.box.y);
+  await page.mouse.down();
+  const { box } = await measure();
+  await page.mouse.up();
+  expect(box.width).toBeLessThan(rest.box.width);
+  expect(box.height).toBeLessThan(rest.box.height);
+});
 
 test('footer links keep their spacing when the pointer enters the padding and presses', async ({
   page,

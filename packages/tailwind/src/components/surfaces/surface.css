@@ -120,23 +120,25 @@
       [aria-disabled='true'],
       [aria-busy='true']
     ) {
-      transform: translateY(calc(var(--neoverse-border-width-thin) * -1));
       box-shadow: var(--neoverse-effect-hover-shadow);
+
+      @media (prefers-reduced-motion: no-preference) {
+        transform: translateY(calc(var(--neoverse-border-width-thin) * -1));
+      }
     }
   }
 
   .ui-surface-interactive:active:not(:disabled, [aria-disabled='true'], [aria-busy='true']) {
-    transform: translateY(0) scale(var(--neoverse-surface-interactive-active-scale));
     box-shadow: var(--neoverse-effect-press-shadow);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(0) scale(var(--neoverse-surface-interactive-active-scale));
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .ui-surface-interactive {
       transition: none;
-    }
-
-    .ui-surface-interactive:is(:hover, :active) {
-      transform: none;
     }
   }
 }

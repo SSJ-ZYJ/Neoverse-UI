@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/tailwind/README.md -->
-<!-- Source-SHA256: e7ce99fd91f777b98e4d0b450ec9cf06d1d6645c3cd20407592ed86137e57a6a -->
+<!-- Source-SHA256: 7768ff0348db55faf32803c25366925bcb471681d2285f1a9ebfed117b492096 -->
 
 ## 选择样式入口
 
@@ -64,6 +64,8 @@ React 项目把上面的 `@source` 一行**替换为**：
 预览框可用 `.ui-surface-rim` 绘制柔和的玻璃边缘，不叠加第二层背景模糊。`.ui-shadow-panel` 只应用当前材质的面板阴影。`.ui-bg-solid-canvas` 提供实体对照背景，不改变子元素的材质。
 
 在滚动容器上设置 `data-neoverse-glass-edge-pass="css"`，可让其内部表面改用 CSS 玻璃边缘，同时其他区域继续使用 `@neoverse-ui/glass-runtime`；Tailwind 与 Glass Runtime 版本需配套。
+
+用按钮或链接作为交互表面时，给它添加 `.ui-surface-interactive`。表面在悬停时上移，按下时缩小。开启减少动效后，表面的位置和尺寸保持不变，仍保留阴影变化和键盘焦点环。
 
 ## 滚动条
 

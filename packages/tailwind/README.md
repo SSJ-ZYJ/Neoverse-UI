@@ -62,6 +62,8 @@ Use `.ui-surface-rim` on a preview frame for a soft Glass edge without a second 
 
 Set `data-neoverse-glass-edge-pass="css"` on a scrolling container to keep its nested surfaces on CSS Glass edges while other sections continue to use `@neoverse-ui/glass-runtime`; use matching Tailwind and Glass Runtime versions.
 
+Add `.ui-surface-interactive` to a button or link that acts as a surface. It lifts on hover and shrinks on press. With reduced motion, the shadows still change and the keyboard focus ring stays visible, but the surface keeps its position and size.
+
 ## Scrollbars
 
 Use `UiScrollbar` for overlay rails. Omit `target` for the document or pass a scrollable element for a local rail. Without an overlay, the browser draws its native scrollbar.

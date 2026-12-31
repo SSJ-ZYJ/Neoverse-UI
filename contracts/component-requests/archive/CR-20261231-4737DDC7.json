@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261231-4737DDC7",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/tailwind",
+  "summary": "减少动态效果时 ui-surface-interactive 悬停仍上移 1px",
+  "expected": "启用 prefers-reduced-motion: reduce 时，交互表面的悬停与按下反馈不改变位置或尺寸，同时保留非位移反馈和键盘焦点提示。",
+  "acceptanceCriteria": [
+    "在 Chromium 中开启减少动态效果，使用发布包样式悬停和按下可用的 ui-surface-interactive 按钮，边界矩形的位置和尺寸均与静止时一致。",
+    "关闭减少动态效果后仍保留默认悬停和按下反馈；键盘聚焦时焦点提示可见。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "XCA-Portal",
+      "location": "app/components/activity/ActivityTimeline.vue",
+      "framework": "vue",
+      "scenario": "活动列表需要尊重用户减少动态效果的设置。使用 @neoverse-ui/tailwind 0.7.0 的 dist/index.css 单独复验，reduce 下悬停按钮的 transform 为 matrix(1, 0, 0, 1, 0, -1)，纵坐标减少 1px。门户目前使用 ui-hover-wash，实测位移为 0。"
+    }
+  ],
+  "createdAt": "2026-12-31T05:15:17.878Z",
+  "updatedAt": "2026-12-31T05:21:11.730Z",
+  "resolution": "packages/tailwind/src/components/surfaces/surface.css limits hover and press transforms to no-preference. tests/e2e/accessibility/action-focus.spec.ts passed against dist/index.css in Chromium desktop and mobile, Firefox and WebKit: reduced motion preserves bounds, distinct shadows and keyboard focus; normal lift and scale remain. XCA-Portal /activities preview confirmed ActivityTimeline.vue still uses ui-hover-wash without movement. In an isolated Chromium copy of its rendered activity row and styles using ui-surface-interactive, 0.7.0 lifted 1px and scaled to 0.99 under reduce. The local bundle held position and size with a 2px Tab ring in light and dark at 390px and 1440px. Portal files and dependencies unchanged."
+}
