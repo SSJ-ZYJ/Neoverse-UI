@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import {
   adapters,
   chooseSearchFilter,
@@ -5,6 +6,7 @@ import {
   describedTexts,
   disablePopoverApi,
   expect,
+  expectPanelClosed,
   expectSearchResults,
   formValues,
   pressObservedEnter,
@@ -492,25 +494,27 @@ test.describe('forms', () => {
   });
 
   for (const adapter of adapters) {
+    const searchForAtlas = async (page: Page) => {
+      await page.goto(adapter.url('light'));
+      const form = page.locator('[data-contract-searchbox]');
+      const query = form.getByRole('searchbox');
+      const filters = searchFilterButton(form);
+      await query.fill('atlas');
+      return { form, query, filters, panel: await controlledPanel(filters) };
+    };
+
     test(`${adapter.name}: SearchBox filters results and clears only the query`, async ({
       page,
       hasTouch,
     }) => {
-      await page.goto(adapter.url('light'));
-      const form = page.locator('[data-contract-searchbox]');
-      const query = form.getByRole('searchbox');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const { form, query, filters, panel } = await searchForAtlas(page);
       const clear = form.locator(
         '[data-contract-searchbox-controls] button:not([aria-controls], [role="option"])',
       );
-      const filters = searchFilterButton(form);
-      const panel = await controlledPanel(filters);
-      const team = form.locator('[data-contract-searchbox-filter="team"]');
-      const status = form.locator('[data-contract-searchbox-filter="status"]');
       const empty = form.locator('[data-contract-searchbox-empty]');
 
-      await query.fill('atlas');
-      await expect(filters).toHaveAttribute('aria-expanded', 'false');
-      await expect(panel).toBeHidden();
+      await expectPanelClosed(panel, filters);
       if (hasTouch) await query.tap();
       else await query.click();
       await expect(filters).toHaveAttribute('aria-expanded', 'true');
@@ -536,8 +540,7 @@ test.describe('forms', () => {
       await query.press('ArrowDown');
       await expect(panel).toBeVisible();
       await query.press('Escape');
-      await expect(filters).toHaveAttribute('aria-expanded', 'false');
-      await expect(panel).toBeHidden();
+      await expectPanelClosed(panel, filters);
       await expect(query).toHaveValue('no matches');
       await query.press('Escape');
       await expect(query).toHaveValue('');
@@ -546,6 +549,20 @@ test.describe('forms', () => {
       await expectSearchResults(form, ['atlas-api', 'beacon-api']);
 
       await query.fill('atlas');
+      await form.locator('[data-contract-searchbox-reset]').click();
+      await expectSearchResults(form, [
+        'atlas-api',
+        'atlas-design',
+        'atlas-archive',
+        'beacon-api',
+        'beacon-design',
+      ]);
+    });
+
+    test(`${adapter.name}: SearchBox dismisses nested filters`, async ({ page, hasTouch }) => {
+      const { form, query, filters, panel } = await searchForAtlas(page);
+      const team = form.locator('[data-contract-searchbox-filter="team"]');
+      const status = form.locator('[data-contract-searchbox-filter="status"]');
       await query.press('ArrowDown');
       await team.press('ArrowDown');
       const listbox = await controlledPanel(team);
@@ -566,36 +583,20 @@ test.describe('forms', () => {
       await expect(status).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(form.locator('[data-contract-searchbox-reset]')).toBeFocused();
-      await expect(filters).toHaveAttribute('aria-expanded', 'false');
-      await expect(panel).toBeHidden();
+      await expectPanelClosed(panel, filters);
 
       await query.press('ArrowDown');
       await expect(panel).toBeVisible();
       if (hasTouch) await page.touchscreen.tap(1, 1);
       else await page.mouse.click(1, 1);
-      await expect(filters).toHaveAttribute('aria-expanded', 'false');
-      await expect(panel).toBeHidden();
-
-      await form.locator('[data-contract-searchbox-reset]').click();
-      await expectSearchResults(form, [
-        'atlas-api',
-        'atlas-design',
-        'atlas-archive',
-        'beacon-api',
-        'beacon-design',
-      ]);
+      await expectPanelClosed(panel, filters);
     });
 
     test(`${adapter.name}: SearchBox ignores IME Escape and submits natively after composition`, async ({
       page,
     }) => {
-      await page.goto(adapter.url('light'));
-      const form = page.locator('[data-contract-searchbox]');
-      const query = form.getByRole('searchbox');
+      const { form, query, filters, panel } = await searchForAtlas(page);
       const submitted = form.locator('[data-contract-searchbox-submitted]');
-      const filters = searchFilterButton(form);
-      const panel = await controlledPanel(filters);
-      await query.fill('atlas');
       await query.press('ArrowDown');
       await expect(filters).toHaveAttribute('aria-expanded', 'true');
       await expect(panel).toBeVisible();
@@ -621,9 +622,7 @@ test.describe('forms', () => {
     const form = page.locator('[data-contract-searchbox]');
     const field = form.locator('[data-contract-searchbox-controls]');
     const filters = searchFilterButton(form);
-    const id = await filters.getAttribute('aria-controls');
-    if (id === null) throw new Error('The SearchBox filter button has no controlled panel');
-    const panel = page.locator(`[id=${JSON.stringify(id)}]`);
+    const panel = await controlledPanel(filters);
     await filters.evaluate((button) => {
       button.scrollIntoView({ block: 'center', behavior: 'instant' });
       button.focus({ preventScroll: true });

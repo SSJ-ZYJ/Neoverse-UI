@@ -80,6 +80,8 @@ test('a lifted card and sliding Dock keep their rims without probing disjoint co
   page,
 }) => {
   await prepareScene(page);
+  // Even hidden Playground scrollbars mutate the scene when they auto-hide.
+  await expect(page.locator('.ui-scrollbar[data-visible="true"]')).toHaveCount(0);
   await page.evaluate(() => {
     (window as GlassWindow).probes = 0;
     const card = document.querySelector('[data-contract-card]');

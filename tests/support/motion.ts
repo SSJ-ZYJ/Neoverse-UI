@@ -285,9 +285,16 @@ export async function expectEdgeSpringScroll(page: Page, hasTouch: boolean) {
       await expect.poll(measure).toEqual(before);
     }
 
+    // A slow driver can turn a swipe into a stationary hold before pointerup.
+    // Time the gesture on the browser clock, then let the real coast run.
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1000);
     await drag.start(left);
+    await page.clock.runFor(40);
     await drag.move({ x: left.x + 60, y });
+    expect((await measure()).scroll).toBeCloseTo(range - 60, 0);
     await drag.end();
+    await page.clock.resume();
     await expect.poll(async () => (await measure()).scroll).toBeLessThan(range - 65);
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
