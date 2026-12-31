@@ -107,7 +107,12 @@ export default defineConfig(({ command }) => ({
       output: {
         entryFileNames: '[name].js',
         chunkFileNames: 'chunks/[name]-[hash].js',
-        assetFileNames: '[name][extname]',
+        // Bun serves these two stylesheets by name. The static exporter fingerprints them
+        // alongside the JS entries; Vite must version assets referenced inside JS and CSS.
+        assetFileNames: ({ names }) =>
+          names.includes('workspace.css') || names.includes('playground.css')
+            ? '[name][extname]'
+            : '[name]-[hash][extname]',
         // Modules, heavy previews, and React runtime dependencies load dynamically.
         // Keep shared framework runtimes in cacheable chunks across routes.
         codeSplitting: {

@@ -1,5 +1,6 @@
-import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { basename, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolvePlaygroundDocument } from './app/playground-document';
 
@@ -16,20 +17,39 @@ const routes = [
 ] as const;
 
 const staging = await mkdtemp(join(app, '.site-build-'));
+const siteAssets = join(staging, 'assets');
+
+// Only rename HTML dependencies in staging. Vite owns every internal import and preload URL.
+async function fingerprintEntry(name: string) {
+  const path = join(siteAssets, name);
+  const hash = createHash('sha256')
+    .update(await readFile(path))
+    .digest('hex')
+    .slice(0, 16);
+  const extension = extname(name);
+  const filename = `${basename(name, extension)}-${hash}${extension}`;
+  await rename(path, join(siteAssets, filename));
+  return `/assets/${filename}`;
+}
+
 try {
-  await cp(assets, join(staging, 'assets'), { recursive: true });
-  await cp(styles, join(staging, 'styles.css'));
-  const scopedStylesheet = Bun.file(join(assets, 'playground.css'));
-  await writeFile(
-    join(staging, 'scoped.css'),
-    (await scopedStylesheet.exists()) ? await scopedStylesheet.text() : '',
-  );
+  await cp(assets, siteAssets, { recursive: true });
+  await cp(styles, join(siteAssets, 'styles.css'));
+  const documentAssets = {
+    stylesheet: await fingerprintEntry('styles.css'),
+    workspaceStylesheet: await fingerprintEntry('workspace.css'),
+    ...((await Bun.file(join(siteAssets, 'playground.css')).exists())
+      ? { scopedStylesheet: await fingerprintEntry('playground.css') }
+      : {}),
+    playground: await fingerprintEntry('playground.js'),
+    'react-fixture': await fingerprintEntry('react-fixture.js'),
+  };
   await mkdir(join(staging, 'frame'));
   await mkdir(join(staging, 'playground'));
   for (const [route, filename] of routes) {
     const document = resolvePlaygroundDocument(
       new URL(route, 'https://playground.invalid'),
-      undefined,
+      documentAssets,
       { staticSite: true },
     );
     if (!document || 'error' in document)
