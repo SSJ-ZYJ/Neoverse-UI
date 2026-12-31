@@ -5,6 +5,67 @@ import { requireViewTransition } from '../../support/motion';
 import { compactToolbar } from '../../support/playground';
 
 test.describe('material switching', () => {
+  for (const [adapter, url, selector] of [
+    ['Vue', '/frame?theme=light&lang=en#materials', '[data-scroll-stage="glass"] > .ui-card'],
+    ['React', '/react-fixture?theme=dark&lang=en', '[data-contract-material="nested-glass"]'],
+  ] as const) {
+    test(`${adapter} keeps the card glass and its actions readable without a second blur`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(url);
+      const card = page.locator(selector).last();
+      const action = card.getByRole('button');
+      await card.scrollIntoViewIfNeeded();
+      await expect(action).toBeInViewport();
+      await expect(card).toHaveCSS('backdrop-filter', /blur\(18px\)/);
+      await expect(action).toHaveCSS('backdrop-filter', 'none');
+      await expect(action).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(action).toHaveCSS('display', /^(inline-)?flex$/);
+      await action.focus();
+      await expect(action).toBeFocused();
+
+      await action.evaluate((node) => node.setAttribute('data-neoverse-material', 'glass'));
+      await expect(action).toHaveCSS('backdrop-filter', /blur\(/);
+      await action.evaluate((node) => node.removeAttribute('data-neoverse-material'));
+      await expect(action).toHaveCSS('backdrop-filter', 'none');
+      await card.evaluate((node) => node.classList.remove('ui-solid-content'));
+      await expect(action).toHaveCSS('backdrop-filter', /blur\(/);
+    });
+  }
+
+  test('long card lists keep one backdrop per card across material changes', async ({ page }) => {
+    const row = `<article class="ui-card material-role-panel ui-solid-content">
+      <div><span class="ui-avatar material-role-control">AB</span>
+        <span class="ui-badge">Active</span></div>
+      <button class="ui-button ui-button--secondary ui-button--sm material-role-control">Edit</button>
+    </article>`;
+    await page.setContent(`<!doctype html><main>${row.repeat(50)}</main>`);
+    await page.addStyleTag({
+      path: fileURLToPath(new URL('../../../packages/tailwind/dist/index.css', import.meta.url)),
+    });
+    const cards = page.getByRole('article');
+    await cards.last().scrollIntoViewIfNeeded();
+    await expect(cards.last()).toBeInViewport();
+    await expect(cards.first()).not.toBeInViewport();
+    for (const [material, filter] of [
+      ['glass', /blur\(18px\)/],
+      ['frosted', /blur\(30px\)/],
+      ['solid', 'none'],
+    ] as const) {
+      await page
+        .locator('main')
+        .evaluate((node, value) => node.setAttribute('data-neoverse-material', value), material);
+      await expect(cards.last()).toHaveCSS('backdrop-filter', filter);
+      const descendants = cards.locator('*');
+      expect(
+        await descendants.evaluateAll((nodes) =>
+          nodes.every((node) => getComputedStyle(node).backdropFilter === 'none'),
+        ),
+      ).toBe(true);
+    }
+  });
+
   test('standalone panels keep their backdrop on text selection and pointer exit', {
     tag: '@desktop-baseline',
   }, async ({ page, browserName }) => {

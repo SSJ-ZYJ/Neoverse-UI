@@ -7,8 +7,15 @@ import {
   materials,
   type SurfaceRole,
 } from '@neoverse-ui/tokens';
+import postcss from 'postcss';
 
-const scope = (material: Material) => `[${materialAttribute}='${material}']`;
+const explicitScope = (material: Material) => `[${materialAttribute}='${material}']`;
+// Start Solid below the backdrop owner, never on it. A valid local scope wins.
+const solidContent = `:is(.ui-table > tbody, .ui-solid-content > *):not(${materials.map(explicitScope).join(', ')})`;
+const scope = (material: Material) =>
+  material === 'solid'
+    ? `:is(${explicitScope(material)}, ${solidContent})`
+    : explicitScope(material);
 const others = (material: Material) =>
   materials
     .filter((value) => value !== material)
@@ -58,10 +65,34 @@ const frostedSelectorFor = (suffix?: string): string => {
   return `:is(${allRoles}):where(.material-frosted, ${frostedRegion})`;
 };
 
+// A bare selector inside @scope matches descendants, not the scope root.
+// Include the root without raising specificity: a direct child can itself be a control.
+function includeMaterialRoots(css: string) {
+  if (!css.includes('@scope (.material-')) return css;
+  const sheet = postcss.parse(css);
+  sheet.walkAtRules('scope', (scopeRule) => {
+    if (!scopeRule.params.startsWith('(.material-')) return;
+    scopeRule.walkRules((rule) => {
+      // Nested selectors already follow their parent rule. Keyframes are not selectors.
+      for (let parent = rule.parent; parent && parent !== scopeRule; parent = parent.parent) {
+        if (parent.type !== 'atrule' || parent.name === 'keyframes') return;
+      }
+      // Anchor the first compound after its optional type, keeping ancestors inside the scope.
+      rule.selectors = rule.selectors.map((selector) =>
+        selector.includes(':scope')
+          ? selector
+          : selector.replace(/^[\w*-]*/, '$&:where(:scope, :scope *)'),
+      );
+    });
+  });
+  return sheet.toString();
+}
+
 /** Expand authored recipe selectors in both standalone and compiled stylesheets. */
 export function materialRecipes(css: string): string {
   return (
-    css
+    includeMaterialRoots(css)
+      .replaceAll(explicitScope('solid'), scope('solid'))
       .replaceAll('@scope (.material-scopes)', `@scope (:root, ${boundaries}) to (${boundaries})`)
       // Descendants inherit a painted ancestor even when the immediate child starts a new scope.
       .replaceAll(

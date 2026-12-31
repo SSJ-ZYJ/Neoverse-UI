@@ -476,8 +476,12 @@ export default function SurfaceAndOverlaySection({
         <UiControlSurface data-contract-material="group" aria-label={copy.actions}>
           <UiButton data-contract-material="button">{copy.button}</UiButton>
         </UiControlSurface>
-        <UiCard data-neoverse-material="glass" data-contract-material="nested-glass">
-          {copy.surface}
+        <UiCard
+          className="ui-solid-content"
+          data-neoverse-material="glass"
+          data-contract-material="nested-glass"
+        >
+          <UiButton onClick={onIncrement}>{copy.button}</UiButton>
         </UiCard>
         <UiCard surface="glass-immersive" data-contract-material="explicit-glass">
           glass-immersive

@@ -485,8 +485,8 @@ const segOptions = computed(() => [
             class="playground-foundation-scroll-box grid gap-2"
             :data-scroll-stage="material"
           >
-            <UiCard v-for="n in 6" :key="n" class="flex items-center justify-between gap-2">
-              <span class="text-caption text-primary">{{ material }} item #{{ n }}</span>
+            <UiCard v-for="n in 6" :key="n" class="ui-solid-content flex items-center gap-2">
+              <span class="grow text-caption text-primary">{{ material }} item #{{ n }}</span>
               <UiButton size="sm" variant="secondary">Open</UiButton>
             </UiCard>
           </div>

@@ -5,7 +5,7 @@ Status: adopted
 [English](../../architecture/material-standards.md)
 
 <!-- Source: docs/architecture/material-standards.md -->
-<!-- Source-SHA256: f48ba2813e199ebec7c32d72e688dd891b1140093deb1892ba8fbf1d28467b5b -->
+<!-- Source-SHA256: e030e86ee0087c8e90da1f8b8cec3e41132782880f523cdf287c9ced85e33c3d -->
 
 本文是[英文材质标准](../../architecture/material-standards.md)的中文摘要，覆盖消费项目最常用的材质、层级、嵌套与修复边界。具体光学数值、逐组件审计与历史验收记录以英文原文为准。
 
@@ -126,6 +126,25 @@ Playground、Frame 路由与 React 测试页面共用一个框架无关的材质
 - 文本输入框、多行输入框和下拉选择的外投影由不带背景滤镜的外壳绘制。输入组共用一块底板，内部控件不单独投影。分段控件的玻璃底槽在两种主题下都由共享边缘提供高光，顶部不再叠加内描边，外投影与背景模糊分开绘制。
 - 带固定标题的滚动面板将 `::after` 留给列表底部的渐隐模糊，不与玻璃面板的外投影共用，防止渐隐层移到标题和搜索框后面。
 - 在 Chromium 中，共享样式在文档根节点用零半径前景滤镜界定合成范围，避免选中卡片内的文字或重绘浏览器控件时，在相邻的极光玻璃或磨砂表面留下条带。各档背景模糊与浮层的固定定位保持不变。实体页面中局部使用极光玻璃或磨砂时也受保护。纯实体页面、强制颜色模式和减少透明度模式不启用该滤镜。
+
+### 长表格和卡片列表滚动时闪烁、漏绘
+
+每组内容只保留一处背景采样。长列表中，如果每个头像、徽章、按钮和进度条都单独使用 `backdrop-filter`，浏览器合成画面的开销就会随控件数量增加。在 Chromium 中，滚动时可能出现整页闪烁，甚至页头和正文部分消失，而对应的 DOM 元素仍在。没有适用于所有设备的安全行数。
+
+- **表格**：`UiTable` 的 `tbody` 默认使用实体材质，表格自身保留原有材质。表格放在卡片内时，给表格设置 `glassNesting="inherit"`（Vue：`glass-nesting="inherit"`），让卡片负责背景采样。
+- **卡片网格**：给每张 `UiCard` 加 `ui-solid-content`，不要加在网格上。卡片自身保留所选材质，每个直接子元素开始一个实体作用域，内部自动选择材质的控件不再单独模糊。
+- **一个面板内有多行内容**：给面板加 `ui-solid-content`，或者给内部列表设置 `data-neoverse-material="solid"`。如果直接给面板设置这个属性，面板自身的自动模糊也会消失。
+
+```vue
+<UiCard class="ui-solid-content">
+  <UiAvatar name="Alex" />
+  <UiButton variant="secondary">编辑</UiButton>
+</UiCard>
+```
+
+React 使用 `className="ui-solid-content"`。子元素或 `tbody` 上显式指定的有效 `data-neoverse-material` 优先，显式表面预设仍然生效。仅在确实需要独立材质的区域覆盖，不要逐行重新开启模糊。
+
+排查时，开启浏览器硬件加速，加载满页数据，滚到底部再返回。先目视检查页头和文字是否完整，再检查 `backdrop-filter` 的计算值。极光玻璃模式下，外层卡片应保留模糊，内部自动控件应为 `none`。只检查 DOM 可见性无法发现漏绘。
 
 ## 极光玻璃的三个层级
 

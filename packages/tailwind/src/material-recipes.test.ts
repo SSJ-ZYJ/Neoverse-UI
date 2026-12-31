@@ -11,14 +11,15 @@ describe('materialRecipes', () => {
 
     const output = materialRecipes(input);
 
+    const glass = "[data-neoverse-material='glass']";
+    const frosted = "[data-neoverse-material='frosted']";
+    const solid = "[data-neoverse-material='solid']";
+    const content = `:is(.ui-table > tbody, .ui-solid-content > *):not(${glass}, ${solid}, ${frosted})`;
+    const opaque = `:is(${solid}, ${content})`;
+    expect(output).toContain(`@scope (${opaque}) to (${glass}, ${frosted})`);
+    expect(output).toContain(`@scope (${frosted}) to (${glass}, ${opaque})`);
     expect(output).toContain(
-      "@scope ([data-neoverse-material='solid']) to ([data-neoverse-material='glass'], [data-neoverse-material='frosted'])",
-    );
-    expect(output).toContain(
-      "@scope ([data-neoverse-material='frosted']) to ([data-neoverse-material='glass'], [data-neoverse-material='solid'])",
-    );
-    expect(output).toContain(
-      "@scope (:root:not([data-neoverse-material='solid'], [data-neoverse-material='frosted']), [data-neoverse-material='glass']) to ([data-neoverse-material='solid'], [data-neoverse-material='frosted'])",
+      `@scope (:root:not(${opaque}, ${frosted}), ${glass}) to (${opaque}, ${frosted})`,
     );
     expect(output).not.toContain('material-static-scope');
     expect(output).not.toContain('material-glass-default');

@@ -310,6 +310,42 @@ ownership are separate mechanisms:
   scoped strictly inside Glass boundaries so activating the optional Glass
   renderer for one explicit Glass surface never alters Solid or Frosted siblings.
 
+### Scrolling dense tables and card lists
+
+Keep one backdrop per visual group. In Chromium, a long list with separate
+`backdrop-filter` effects on every avatar, badge, button and progress track
+can flicker during scrolling. Text or parts of the page header can disappear
+even when the elements remain in the DOM. Repeated backdrop sampling increases
+compositing work. There is no fixed safe row count.
+
+- **Table:** `UiTable` bodies start a Solid scope automatically. The table keeps
+  its own material. Inside a card, use `glassNesting="inherit"` (Vue:
+  `glass-nesting="inherit"`) on the table to let the card own the backdrop.
+- **Card grid:** put `ui-solid-content` on each `UiCard`, not on the grid.
+  Each card keeps its current material. Its direct children start Solid scopes,
+  so automatic controls at any depth need no additional blur.
+- **One panel with many rows:** put `ui-solid-content` on the panel, or
+  `data-neoverse-material="solid"` on the inner list. Setting that attribute
+  on the panel itself also removes the panel's automatic blur.
+
+```vue
+<UiCard class="ui-solid-content">
+  <UiAvatar name="Alex" />
+  <UiButton variant="secondary">Edit</UiButton>
+</UiCard>
+```
+
+In React use `className="ui-solid-content"`. A valid `data-neoverse-material`
+on a child or `tbody` overrides the implicit scope. Explicit surface presets
+still apply. Use a local override for a genuinely independent surface, not
+for each row.
+
+To check a suspected regression, scroll a full list to the end and back with
+GPU acceleration enabled. Check the header and text visually, then inspect
+computed `backdrop-filter` values. In Aurora Glass, the owning card should
+still blur the background and its automatic controls should report `none`.
+DOM visibility alone cannot detect missing paint.
+
 ## Aurora Glass tiers
 
 **Aurora Glass** is the only display name for the shared glass material. Light, Standard, and Immersive are tiers of that same material, not separate glass styles. The `glass-*` surface values, CSS

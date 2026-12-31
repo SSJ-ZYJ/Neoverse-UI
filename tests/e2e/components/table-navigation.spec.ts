@@ -28,6 +28,34 @@ for (const theme of themes) {
 }
 
 for (const adapter of adapters) {
+  test(`${adapter.name}: long tables share one backdrop while scrolling`, async ({ page }) => {
+    await page.goto(adapter.url('light', 'data-display'));
+    const table = page.locator('[data-contract-rows]');
+    const body = table.locator('tbody');
+    await body.evaluate((element) => {
+      const row = element.querySelector('tr');
+      if (!row) throw new Error('Missing table row');
+      const cell = row.querySelector('td');
+      if (!cell) throw new Error('Missing table cell');
+      cell.innerHTML =
+        '<span class="ui-avatar material-role-control">AB</span><span class="ui-badge">Active</span>';
+      for (let i = 1; i < 50; i++) element.append(row.cloneNode(true));
+    });
+    const last = body.locator('tr').last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    const plates = body.locator('.ui-avatar, .ui-badge');
+    await expect(plates).toHaveCount(100);
+    expect(
+      await plates.evaluateAll((nodes) =>
+        nodes.every((node) => getComputedStyle(node).backdropFilter === 'none'),
+      ),
+    ).toBe(true);
+    await last.evaluate((row) => row.setAttribute('data-neoverse-material', 'glass'));
+    await expect(last.locator('.ui-avatar')).toHaveCSS('backdrop-filter', /blur\(/);
+    await expect(plates.first()).toHaveCSS('backdrop-filter', 'none');
+  });
+
   test(`${adapter.name}: readers can change columns and use actions as the table narrows and widens`, async ({
     page,
   }) => {
