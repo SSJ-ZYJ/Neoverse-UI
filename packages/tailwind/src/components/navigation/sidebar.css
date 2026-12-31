@@ -93,15 +93,11 @@
     justify-content: flex-start;
   }
 
-  /* Keep each compact plate attached to the changing track. Its leading
-     icon centers against the final rail, not the still-wide moving track. */
-  .ui-sidebar[data-collapsed] .ui-sidebar__nav .ui-navigation-item--compact {
-    justify-self: center;
-  }
-
+  /* Only square links center their box. Stretched links center the icon within the row. */
   .ui-sidebar[data-collapsed]
     .ui-sidebar__nav
     .ui-navigation-item--compact:not(.ui-navigation-item--stretch) {
+    justify-self: center;
     min-inline-size: calc(100% - var(--nv-sidebar-rail-inner) + var(--ui-navigation-item-size));
     justify-content: flex-start;
     padding-inline-start: calc((var(--ui-navigation-item-size) - var(--ui-action-icon-size)) / 2);

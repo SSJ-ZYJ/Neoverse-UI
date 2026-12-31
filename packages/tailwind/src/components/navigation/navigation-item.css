@@ -76,11 +76,11 @@
     padding-inline: var(--neoverse-navigation-item-compact-padding-inline);
   }
 
-  /* A grouped compact navigation can stretch to its grid track while keeping
-     the same compact label semantics. Standalone compact items retain their
-     square tokenized width. */
+  /* Fill the grid track without sacrificing the compact hit target. */
   .ui-navigation-item.ui-navigation-item--compact.ui-navigation-item--stretch {
     width: auto;
+    min-inline-size: var(--ui-navigation-item-size);
+    justify-self: stretch;
   }
 
   .ui-navigation-item__label {

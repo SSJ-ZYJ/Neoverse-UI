@@ -317,6 +317,58 @@ test.describe('navigation and segmented control scrollbar containment', () => {
     });
   }
 
+  for (const adapter of adapters) {
+    for (const material of ['glass', 'frosted']) {
+      test(`${adapter.name}: collapsed ${material} sidebar links fill the rail and accept taps outside the icon`, async ({
+        page,
+        hasTouch,
+      }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const url = adapter.url('light', 'navigation-sidebar');
+        await page.goto(url.replace('?', `?material=${material}&`));
+        const sidebar = page.locator(
+          adapter.name === 'Vue'
+            ? '#navigation-sidebar .ui-sidebar'
+            : '[data-react-adapter="UiSidebar"]',
+        );
+        await sidebar.getByRole('button', { expanded: true }).click();
+        const track = sidebar.locator('.ui-sidebar__nav');
+        const link = track.locator('a[href*="sidebar=projects"]');
+        const square = track.locator('a[href*="sidebar=members"]');
+        await link.scrollIntoViewIfNeeded();
+        const rail = await track.evaluate((nav) => {
+          const style = getComputedStyle(nav);
+          return {
+            width:
+              nav.clientWidth -
+              Number.parseFloat(style.paddingLeft) -
+              Number.parseFloat(style.paddingRight),
+            overflow: nav.scrollWidth - nav.clientWidth,
+          };
+        });
+        const row = await link.boundingBox();
+        const icon = await link.locator('.ui-action__leading').boundingBox();
+        const compact = await square.boundingBox();
+        if (!row || !icon || !compact) throw new Error('Missing sidebar link or icon');
+        expect(rail.overflow).toBe(0);
+        expect(row.width).toBeCloseTo(rail.width, 0);
+        expect(compact.width).toBeCloseTo(compact.height, 0);
+        expect(row.width).toBeGreaterThanOrEqual(compact.width);
+        const inset = icon.x - row.x;
+        expect(inset).toBeCloseTo((row.width - icon.width) / 2, 0);
+        expect(icon.y - row.y).toBeCloseTo((row.height - icon.height) / 2, 0);
+        expect(inset).toBeGreaterThan(0);
+        const position = { x: inset / 2, y: row.height / 2 };
+        if (hasTouch) await link.tap({ position });
+        else await link.click({ position });
+        await expect(page).toHaveURL(/[?&]sidebar=projects\b/);
+        await expect(link).toHaveAttribute('aria-current', 'page');
+        const plate = track.locator('.ui-navigation-selection');
+        await expect.poll(() => plate.boundingBox()).toEqual(await link.boundingBox());
+      });
+    }
+  }
+
   test('sidebar navigation never mounts or reveals a horizontal scrollbar', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/frame?theme=light&material=solid&lang=en#composition');

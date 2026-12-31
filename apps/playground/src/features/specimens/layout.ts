@@ -26,6 +26,7 @@ const readonly = { kind: 'boolean', label: localized('Read-only', '只读') } as
 const sidebarGroups = [
   {
     label: localized('Workspace', '工作区'),
+    stretch: true,
     items: [
       {
         id: 'overview',
@@ -49,6 +50,7 @@ const sidebarGroups = [
   },
   {
     label: localized('Administration', '管理'),
+    stretch: false,
     items: [
       {
         id: 'members',
@@ -97,10 +99,7 @@ export const sidebar = defineSpecimen<
       active: sidebarItems.find((item) => item.id === destination)?.id ?? 'overview',
     };
   },
-  note: localized(
-    'Browse grouped destinations or collapse the sidebar. Drag the current link within its group.',
-    '浏览分组导航或折叠侧栏；可以在当前分组内拖动已选链接。',
-  ),
+  note: localized('Collapse to compare widths. Drag within groups.', '折叠对比行宽，可组内拖动。'),
   controls: {
     props: {
       ariaLabel: { kind: 'text', label: localized('Accessible label', '无障碍标签') },
@@ -157,7 +156,7 @@ export const sidebar = defineSpecimen<
                 ]),
               ]),
             default: () =>
-              sidebarGroups.map(({ label, items }) =>
+              sidebarGroups.map(({ label, items, stretch }) =>
                 h('div', { key: label.en, class: 'grid min-w-0 gap-1' }, [
                   state.collapsed
                     ? null
@@ -182,6 +181,7 @@ export const sidebar = defineSpecimen<
                             label: localize(item.label, locale),
                             active: state.active === item.id,
                             compact: state.collapsed,
+                            stretch,
                             indicatorPlacement: 'start',
                             title: localize(item.label, locale),
                           },

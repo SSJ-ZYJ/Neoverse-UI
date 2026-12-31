@@ -19,7 +19,9 @@ Status: adopted
 | Badge sm / md / lg | 随原有行高和内边距计算 | 13 / 14 / 16px |
 | Avatar sm / md / lg | 32 / 40 / 48px | 文字占位 12 / 14 / 14px |
 
-同一档位的文字按钮与链接按钮在相同文案下等宽等高，切换材质不改变尺寸。图标按钮保持正方形。显式 `stretch`、`scale` 和导航项的紧凑布局仍按各自的约定生效。
+同一档位的文字按钮与链接按钮在相同文案下等宽等高，切换材质不改变尺寸。图标按钮保持正方形。
+
+折叠的 `UiSidebar` 中，`UiNavigationItem` 启用 `compact` 后默认是居中的正方形。同时启用 `stretch` 时，链接铺满可用列宽，宽度不小于同档正方形。图标保持居中，整行都能点击，选中底板与链接边界对齐。
 
 徽章三档统一使用 `--neoverse-badge-font-family` 与 `--neoverse-badge-font-weight`，分别映射共享 Label 字体族和字重。字号随尺寸递增，行高与内边距保持原有尺寸；消费项目可通过同一组徽章 Token 调整三档字体和字重。
 

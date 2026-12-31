@@ -36,9 +36,10 @@ const columns = [
 
 const changes = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const sidebarGroups = [
-  { name: 'Workspace', destinations: ['Overview', 'Projects'] },
+  { name: 'Workspace', stretch: true, destinations: ['Overview', 'Projects'] },
   {
     name: 'Administration',
+    stretch: false,
     destinations: ['Members', 'Settings', 'Billing', 'History', 'Access', 'Audit'],
   },
 ] as const;
@@ -122,7 +123,7 @@ export default function LayoutSection() {
           header={<UiAvatar name="Neoverse" size="sm" shape="circle" />}
           footer="Account"
         >
-          {sidebarGroups.map(({ name, destinations }) => (
+          {sidebarGroups.map(({ name, destinations, stretch }) => (
             <div key={name} className="grid gap-1">
               <p className="ui-sidebar__label px-2 text-caption text-secondary" aria-hidden="true">
                 {name}
@@ -141,6 +142,7 @@ export default function LayoutSection() {
                         href={href}
                         active={destination === value}
                         compact={collapsed}
+                        stretch={stretch}
                         icon={<span aria-hidden="true">{label[0]}</span>}
                         label={label}
                         indicatorPlacement="start"

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261231-DFF17ED4",
+  "kind": "enhancement",
+  "target": "UiNavigationItem",
+  "summary": "收合侧栏中 compact 与 stretch 同用导致点击区缩至图标宽度",
+  "expected": "紧凑导航项启用 stretch 后填满可用轨道，图标居中且点击区不小于未伸展状态。",
+  "acceptanceCriteria": [
+    "在默认折叠 UiSidebar 内，stretch 链接覆盖可用内容宽度，且宽度不小于同尺寸普通 compact 项。",
+    "玻璃和磨砂下图标居中，点击图标外的行内空白仍能导航，选中底板与链接对齐。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse-Blog",
+      "location": "src/components/Navigation.tsx",
+      "framework": "react",
+      "scenario": "@neoverse-ui/react 0.7.1、@neoverse-ui/tailwind 0.7.0 发布包。博客折叠侧栏。无消费端 CSS 的 UiSidebar collapsed 直接放入两个 compact 链接，均用 16px SVG。Chromium 中 stretch 链接为 16×32px，普通链接为 32×32px；玻璃和磨砂均复现。"
+    }
+  ],
+  "createdAt": "2026-12-31T05:32:11.188Z",
+  "updatedAt": "2026-12-31T05:41:10.487Z",
+  "resolution": "Tailwind navigation-item.css 与 sidebar.css 仅居中普通紧凑项，伸展项铺满轨道并保留方形最小尺寸。tests/e2e/components/scroll-containment.spec.ts 在 Vue、React 的 Chromium 桌面与触屏、Firefox、WebKit 验证玻璃与磨砂。Neoverse-Blog 的 React 0.7.1 配本地 CSS，默认折叠侧栏直挂双链接实测 md 为 39×32 与 32×32 px，图标居中。用本地主题编译博客样式后在 src/components/Navigation.tsx 实际页面从 /posts/ 点击图标外空白进入 /topics/，48 px 宽链接与底板重合。未发布。"
+}
