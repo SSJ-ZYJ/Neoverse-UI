@@ -549,6 +549,10 @@ for (const adapter of adapters) {
     const active = grid.locator('button[tabindex="0"]');
     await page.keyboard.press('PageDown');
     await expect(active).toBeFocused();
+    await expect(active).toHaveAttribute('id', /-2026-12-15$/);
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await expect(active).toBeFocused();
     await expect(active).toHaveAttribute('id', /-2026-12-01$/);
     await page.keyboard.press('ArrowLeft');
     await expect(active).toBeFocused();
