@@ -19,7 +19,9 @@ defineSlots<{
         :class="groupMaterial"
         data-surface="auto"
         aria-hidden="true"
-      />
+      >
+        <span class="ui-timeline__dot" />
+      </span>
       <div
         class="ui-surface ui-timeline__content"
         :class="groupMaterial"

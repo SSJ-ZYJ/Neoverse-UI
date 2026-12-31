@@ -3,6 +3,24 @@ import { expectGlassRim } from '../../support/material';
 
 test.describe('surfaces', () => {
   for (const adapter of ['Vue', 'React'] as const) {
+    test(`${adapter}: glass timeline markers keep a small centered dot`, async ({ page }) => {
+      await page.goto(
+        adapter === 'Vue'
+          ? '/frame?theme=dark&material=glass&lang=zh#data-display-timeline'
+          : '/react-fixture?theme=dark&material=glass&lang=en&contract-fixtures=1',
+      );
+      const marker = page.locator('.ui-timeline__node').first();
+      await expect(marker).toHaveCSS('backdrop-filter', /blur\(12px\)/);
+      const dot = marker.locator('.ui-timeline__dot');
+      await expect(dot).toBeVisible();
+      const [outer, inner] = await Promise.all([marker.boundingBox(), dot.boundingBox()]);
+      if (!outer || !inner) throw new Error('Missing timeline marker or dot');
+      expect(inner.width).toBeCloseTo(outer.width / 4, 0);
+      expect(inner.height).toBeCloseTo(outer.height / 4, 0);
+      expect(inner.x + inner.width / 2).toBeCloseTo(outer.x + outer.width / 2, 0);
+      expect(inner.y + inner.height / 2).toBeCloseTo(outer.y + outer.height / 2, 0);
+    });
+
     test(`${adapter}: grouped controls animate scale only when motion is allowed`, async ({
       page,
     }) => {

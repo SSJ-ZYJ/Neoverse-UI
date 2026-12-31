@@ -37,7 +37,9 @@ export function UiTimeline({
             data-surface="auto"
             className={`ui-surface ui-timeline__node ${groupMaterial}`}
             aria-hidden="true"
-          />
+          >
+            <span className="ui-timeline__dot" />
+          </span>
           <div
             data-surface="auto"
             data-neoverse-size-motion=""
