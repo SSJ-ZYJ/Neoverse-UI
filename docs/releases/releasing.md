@@ -15,11 +15,12 @@ Neoverse UI publishes the following public packages under the npm `@neoverse-ui`
 
 `apps/playground` is an internal workspace and is never published.
 
-The published baseline is [0.7.0](release-0.7.0.md). Release labels are not
+The published baseline is [0.7.1](#071-release-record). Release labels are not
 shared package versions. Use the version for each package you import.
 
 Earlier baselines remain as dated records:
 
+- [0.7.0 release record](release-0.7.0.md).
 - [0.6.1 patch record](release-0.6.1.md), published 2026-12-22.
 - [0.6.0 release record](release-0.6.0.md), published 2026-12-09.
 - [0.5.0 release record](release-0.5.0.md), published 2026-12-05.
@@ -28,14 +29,16 @@ Earlier baselines remain as dated records:
 - [0.3.0 release notes](../../.agents/notes/archives/release-0.3.0.md), published
   2026-10-21.
 
-## Release candidate
+## 0.7.1 release record
 
-**0.7.1 is not published.** The pending Changesets add local overlay scrollbars,
+Published on 2026-12-31 after [PR #23](https://github.com/SSJ-ZYJ/Neoverse-UI/pull/23)
+and [Version Packages #24](https://github.com/SSJ-ZYJ/Neoverse-UI/pull/24).
+The [release workflow](https://github.com/SSJ-ZYJ/Neoverse-UI/actions/runs/52787864270)
+published all eight packages. This release adds local overlay scrollbars,
 continuous corners and radius presets, optional tab selection and reselection,
-and custom rendering of the selected Code Block variant. Check `bun changeset status`
-before versioning and review dependency ranges in the Version Packages PR.
+and custom rendering of the selected Code Block variant.
 
-| Packages | Published | Proposed |
+| Packages | Previous | Published |
 | --- | --- | --- |
 | Vue, React | 0.7.0 | 0.7.1 |
 | Tokens, Tailwind, Overlay Runtime | 0.6.0 | 0.7.0 |
@@ -256,7 +259,8 @@ Choose the affected packages and the appropriate SemVer bump. Commit the generat
 
 For the 0.2.0 line, breaking changes from 0.1.x use a `minor` bump because every public package is still pre-1.0. The migration contract is documented in [migration-0.2.0.md](../../.agents/notes/archives/migration-0.2.0.md).
 
-For the published line, use [Migrating from 0.6.x to 0.7.0](migration-0.7.0.md).
+For 0.7.1, review the [scrollbar migration](#071-release-record) after
+[Migrating from 0.6.x to 0.7.0](migration-0.7.0.md).
 For 0.6.x, use the [0.6.0 migration guide](migration-0.6.0.md) with the
 [0.6.1 patch record](release-0.6.1.md). Earlier upgrade paths are
 [0.5.0](migration-0.5.0.md) and [0.3.1 / 0.4.0](migration-0.3.1.md).
