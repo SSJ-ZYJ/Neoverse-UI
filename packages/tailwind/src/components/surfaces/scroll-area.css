@@ -1,3 +1,28 @@
+/* Interpolate the four mask stops on the viewport only, not its descendants. */
+@property --ui-scroll-edge-block-start {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: black;
+}
+
+@property --ui-scroll-edge-block-end {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: black;
+}
+
+@property --ui-scroll-edge-inline-start {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: black;
+}
+
+@property --ui-scroll-edge-inline-end {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: black;
+}
+
 @layer components {
   :where(.ui-scroll-area, .ui-scroll-top) {
     --ui-scroll-top-backdrop-content: none;
@@ -6,10 +31,6 @@
     --ui-scroll-top-header-overlap: var(--neoverse-space-2);
     --ui-scroll-top-fade-size: var(--neoverse-scroll-area-shadow-size);
     --ui-scroll-edge-mask-depth: initial;
-    --ui-scroll-edge-block-start: black;
-    --ui-scroll-edge-block-end: black;
-    --ui-scroll-edge-inline-start: black;
-    --ui-scroll-edge-inline-end: black;
     --ui-scroll-edge-vertical-rail: var(--neoverse-space-0);
     --ui-scroll-edge-horizontal-rail: var(--neoverse-space-0);
     --ui-scroll-top-edge-color: initial;
@@ -34,26 +55,60 @@
     --ui-scroll-edge-vertical-rail: var(--neoverse-scrollbar-immersive-size);
   }
 
-  .ui-scroll-area[data-at-block-start='false'],
-  .ui-scroll-top__viewport[data-neoverse-scrolled] {
+  .ui-scroll-area[data-at-block-start='false'] {
     --ui-scroll-area-block-start: block;
-    --ui-scroll-edge-block-start: transparent;
   }
 
-  .ui-scroll-area[data-at-block-end='false'],
-  .ui-scroll-top__viewport[data-neoverse-scroll-below] {
+  .ui-scroll-area[data-at-block-end='false'] {
     --ui-scroll-area-block-end: block;
-    --ui-scroll-edge-block-end: transparent;
   }
 
   .ui-scroll-area[data-at-inline-start='false'] {
     --ui-scroll-area-inline-start: block;
-    --ui-scroll-edge-inline-start: transparent;
   }
 
   .ui-scroll-area[data-at-inline-end='false'] {
     --ui-scroll-area-inline-end: block;
+  }
+
+  :where([data-at-block-start='false'] > .ui-scroll-area__port) > .ui-scroll-area__viewport,
+  .ui-scroll-top__viewport[data-neoverse-scrolled] {
+    --ui-scroll-edge-block-start: transparent;
+  }
+
+  :where([data-at-block-end='false'] > .ui-scroll-area__port) > .ui-scroll-area__viewport,
+  .ui-scroll-top__viewport[data-neoverse-scroll-below] {
+    --ui-scroll-edge-block-end: transparent;
+  }
+
+  :where([data-at-inline-start='false'] > .ui-scroll-area__port) > .ui-scroll-area__viewport {
+    --ui-scroll-edge-inline-start: transparent;
+  }
+
+  :where([data-at-inline-end='false'] > .ui-scroll-area__port) > .ui-scroll-area__viewport {
     --ui-scroll-edge-inline-end: transparent;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-scroll-area__viewport,
+    .ui-scroll-top__viewport {
+      transition-property:
+        --ui-scroll-edge-block-start, --ui-scroll-edge-block-end, --ui-scroll-edge-inline-start,
+        --ui-scroll-edge-inline-end;
+      transition-duration: var(--neoverse-motion-feedback-duration);
+      transition-timing-function: var(--neoverse-motion-feedback-easing);
+    }
+
+    .ui-scroll-area__shadow,
+    .ui-scroll-top__header::after,
+    .ui-scroll-top::after {
+      transition: opacity var(--neoverse-motion-feedback-duration)
+        var(--neoverse-motion-feedback-easing);
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
   }
 
   .ui-scroll-area__port {
@@ -103,17 +158,17 @@
       linear-gradient(black, black), linear-gradient(black, black),
       linear-gradient(
         to bottom,
-        var(--ui-scroll-edge-block-start),
+        var(--ui-scroll-edge-block-start, black),
         black min(var(--ui-scroll-edge-mask-depth), 50%),
         black max(calc(100% - var(--ui-scroll-edge-mask-depth)), 50%),
-        var(--ui-scroll-edge-block-end)
+        var(--ui-scroll-edge-block-end, black)
       ),
       linear-gradient(
         var(--ui-scroll-edge-inline-direction),
-        var(--ui-scroll-edge-inline-start),
+        var(--ui-scroll-edge-inline-start, black),
         black min(var(--ui-scroll-edge-mask-depth), 50%),
         black max(calc(100% - var(--ui-scroll-edge-mask-depth)), 50%),
-        var(--ui-scroll-edge-inline-end)
+        var(--ui-scroll-edge-inline-end, black)
       );
     mask-image: var(--ui-scroll-edge-mask, none);
     mask-size:

@@ -156,12 +156,21 @@ test('the design directory rail stays clear of the selected link', async ({ page
   const active = list.locator('[aria-current="page"]');
   const rail = list.locator('..').locator(':scope > [data-scrollbar-scope="container"]');
   await expect(active).toHaveText('交互反馈');
+  await expect(list).toHaveCSS('mask-image', /linear-gradient/);
+  const start = await list.evaluate((node) => getComputedStyle(node).maskImage);
   await list.evaluate((node) => node.scrollTo({ top: 8, behavior: 'instant' }));
   await expect(rail).toHaveAttribute('data-visible', 'true');
+  await expect(list).not.toHaveCSS('mask-image', start);
+  await expect(rail).toHaveCSS('mask-image', 'none');
   const linkEnd = await active.evaluate((node) => node.getBoundingClientRect().right);
   expect(await rail.evaluate((node) => node.getBoundingClientRect().left)).toBeGreaterThan(linkEnd);
   await expect(rail).toHaveAttribute('data-visible', 'false');
   expect(await active.evaluate((node) => node.getBoundingClientRect().right)).toBe(linkEnd);
+  await list.evaluate((node) => node.scrollTo({ top: node.scrollHeight, behavior: 'instant' }));
+  await expect(list).toHaveCSS('mask-image', /linear-gradient/);
+  await expect(list).not.toHaveCSS('mask-image', start);
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(list).toHaveCSS('mask-image', 'none');
 });
 
 test('filtering the component index keeps navigation and results aligned as scrolling changes', async ({
@@ -223,6 +232,7 @@ test('the component directory switches previews and follows browser history', as
     .fill('UiSelect');
   await expect(active).toHaveCount(0);
   await expect(rail).toHaveAttribute('data-visible', 'false');
+  await expect(directory).toHaveCSS('mask-image', 'none');
   expect(await select.evaluate((node) => node.clientWidth)).toBe(rowWidth);
   await select.click();
   await main.getByRole('tab').nth(1).click();

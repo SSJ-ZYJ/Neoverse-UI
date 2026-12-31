@@ -907,7 +907,8 @@ Theme, language and material remain shared.
 
 Components and Design standards use the same left navigation layout.
 The directory scrolls independently, marks the current page and opens as
-a drawer on narrow screens. The design directory groups guidelines above
+a drawer on narrow screens. The list fades only at edges with more content;
+the scrollbar, heading and search stay clear. The design directory groups guidelines above
 the color, layout, material and motion references. A layout or motion recipe
 listed in both directories keeps the navigation it was opened from.
 

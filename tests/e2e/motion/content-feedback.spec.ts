@@ -1,6 +1,52 @@
 import { expect, test } from '@playwright/test';
 import { showInspector } from '../../support/playground';
 
+for (const adapter of ['Vue', 'React'] as const) {
+  test(`${adapter}: a small scroll eases the leading fade in and back out`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(
+      adapter === 'Vue'
+        ? '/playground?theme=light&material=glass#surfaces-scroll-area'
+        : '/react-fixture?theme=light&material=glass',
+    );
+    const viewport = page
+      .locator('[data-specimen-scroll-area], [data-react-adapter="UiScrollArea"]')
+      .getByRole('region');
+    await expect(viewport).toHaveCSS('mask-image', /linear-gradient/);
+    const samples = await viewport.evaluate(async (node) => {
+      await document.fonts.ready;
+      await Promise.all(node.getAnimations().map((animation) => animation.finished));
+      const mask = () => getComputedStyle(node).maskImage;
+      const values = [mask()];
+      for (const top of [2, 0]) {
+        // React may commit the edge state after the scroll event's paint.
+        const started = Promise.withResolvers<void>();
+        node.addEventListener('transitionrun', function onStart(event) {
+          if (event.target !== node) return;
+          node.removeEventListener('transitionrun', onStart);
+          started.resolve();
+        });
+        node.scrollTo({ top, behavior: 'instant' });
+        await started.promise;
+        const transitions = node.getAnimations();
+        for (const transition of transitions) {
+          transition.pause();
+          transition.currentTime = Number(transition.effect?.getTiming().duration) / 2;
+        }
+        values.push(mask());
+        for (const transition of transitions) transition.finish();
+        values.push(mask());
+      }
+      return values;
+    });
+    const [start, entering, scrolled, leaving, end] = samples;
+    expect(start).not.toBe(scrolled);
+    expect([start, scrolled]).not.toContain(entering);
+    expect([start, scrolled]).not.toContain(leaving);
+    expect(end).toBe(start);
+  });
+}
+
 for (const name of ['button', 'icon-button']) {
   test(`${name} reverses loading inside a stable Glass plate`, async ({ page }, testInfo) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });

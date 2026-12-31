@@ -50,10 +50,16 @@ html[data-playground-view='site'] {
 }
 
 .library-directory__list {
+  --ui-scroll-edge-mask-depth: var(--neoverse-scroll-area-shadow-size);
+  scroll-padding-block: var(--neoverse-scroll-area-shadow-size);
   overflow: auto;
   overscroll-behavior: contain;
   padding-block: var(--neoverse-space-1);
   padding-left: var(--neoverse-space-1);
+
+  @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+    --ui-scroll-edge-mask-depth: initial;
+  }
 }
 
 .library-directory__list a {

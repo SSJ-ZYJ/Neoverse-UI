@@ -10,6 +10,7 @@ import {
 } from '@neoverse-ui/vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch, watchPostEffect } from 'vue';
 import { type Locale, localized } from '../../content/playground-content';
+import { vScrollEdges } from '../../runtime/scroll-edges';
 import LabIcon from '../workspace/LabIcon.vue';
 import { createCatalogue } from './catalogue';
 import { standards, standardsTitle } from './design-standards';
@@ -70,7 +71,8 @@ watchPostEffect(() => {
   }
   const item = selected.getBoundingClientRect();
   const bounds = port.getBoundingClientRect();
-  if (item.top < bounds.top || item.bottom > bounds.bottom) {
+  const inset = Number.parseFloat(getComputedStyle(port).scrollPaddingBlockStart);
+  if (item.top < bounds.top + inset || item.bottom > bounds.bottom - inset) {
     port.scrollTop += item.top - bounds.top - (port.clientHeight - item.height) / 2;
   }
 });
@@ -127,10 +129,11 @@ watchPostEffect(() => {
       :placeholder="placeholder[locale]"
       :clear-label="clear[locale]"
     />
-    <div class="library-directory__viewport">
+    <div class="library-directory__viewport ui-scroll-top">
       <nav
         ref="list"
-        class="library-directory__list ui-scrollbar-gutter"
+        v-scroll-edges
+        class="library-directory__list ui-scroll-top__viewport ui-scrollbar-gutter"
         :aria-label="title[locale]"
       >
         <p v-if="!results.length && !topics.length" role="status" class="text-secondary">

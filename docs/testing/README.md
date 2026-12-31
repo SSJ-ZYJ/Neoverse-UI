@@ -77,7 +77,7 @@ Keep distinct engine, input, or rendering paths explicit.
 | `motion/segmented-appearance.spec.ts` | Theme origins and reversals, live language selection during asynchronous updates and isolation of named snapshots |
 | `motion/declarative-motion.spec.ts` | Inert exits and foreground reveals, declarative scroll reveal, stagger waves, native disclosure interpolation, mounted collapse guards, and shared-element transitions in Vue and React |
 | `motion/multiselect-tags.spec.ts` | MultiSelect tag entry, in-place exit, keyboard removal, filtering and selection feedback in both adapters |
-| `motion/content-feedback.spec.ts` | Loading reversals, avatar source changes, and retained material and layout during foreground changes |
+| `motion/content-feedback.spec.ts` | Scroll edge fades, loading reversals, avatar source changes, and retained material and layout during foreground changes |
 | `motion/layout-size.spec.ts` | Translated labels and wrapping copy during expansion, overview copy resizing independently of the material sample, compact Dock clipping and selection alignment, component density changes, state attributes and subtree exclusions, late nested targets during streamed updates, card and visible surface size motion, nested label isolation and terminal root opt-out |
 | `motion/motion-hierarchy.spec.ts` | Motion section and category switching, scene transitions, language group reversal without snapshots, single-line labels through locale motion settlement, translated navigation marker alignment, system palette changes, reduced motion and token curve cursor travel |
 | `materials/materials.spec.ts` | Solid opacity and contrast, Glass tier paint and reduced transparency, adapter/portal paint, Prose and focus |
