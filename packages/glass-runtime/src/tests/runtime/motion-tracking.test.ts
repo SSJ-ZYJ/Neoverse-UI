@@ -80,6 +80,20 @@ describe('Glass motion tracking', () => {
     expect(frames.size()).toBe(0);
   });
 
+  it('settles after scrolling even while a document thumb animation stays running', () => {
+    const card = addBox('article', cardBox, 'material-glass-elevated');
+    const thumb = addBox('div', { width: 8, height: 80 }, 'ui-scrollbar__thumb');
+    const travel = mockAnimation(thumb, [{ translate: '0 0' }, { translate: '0 720px' }]);
+    mockDocumentMethod('getAnimations', () => [travel]);
+    const { gl, frames } = mountScene({ maxDevicePixelRatio: 1 });
+    gl.uniform4f.mockClear();
+    setRect(card, { ...cardBox, top: 8 });
+    window.dispatchEvent(new Event('scroll'));
+    frames.flush(1000);
+    expect(gl.uniform4f).toHaveBeenCalledWith({ name: 'u_rect' }, 20, 8, 200, 100);
+    expect(frames.size()).toBe(0);
+  });
+
   it('ignores infinite internal decorative animations and view-transition pseudo masks', () => {
     const button = addBox('button', { width: 100, height: 32 }, 'ui-button material-glass-subtle');
     const spinner = document.createElement('svg');

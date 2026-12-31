@@ -7,6 +7,8 @@ export const motionStaticSelector = [
   '.ui-navigation-item__indicator',
   '.ui-tabs__indicator',
   '.ui-pagination__indicator',
+  // ScrollTimeline stays running between scroll events, even on an idle page.
+  '.ui-scrollbar__thumb',
   '.ui-segmented-control__slider',
   '.ui-slider__fill',
   '.ui-slider__input',
