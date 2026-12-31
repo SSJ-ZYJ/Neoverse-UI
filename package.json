@@ -51,6 +51,10 @@
     "release": "bun run release:pack && changeset publish --from-pack-dir .release",
     "check:test-registry": "bun scripts/gates/check-test-registry.ts"
   },
+  "overrides": {
+    "glob": "15.0.20",
+    "minimatch": "11.0.31"
+  },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@changesets/cli": "3.2.0",

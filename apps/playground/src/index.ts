@@ -10,6 +10,7 @@ import {
 } from './content/playground-content';
 
 const requestedPort = Number.parseInt(process.env.PORT ?? '3000', 10);
+const hostname = process.env.HOST?.trim() || '127.0.0.1';
 const stylesheetPath = new URL('../../../packages/tailwind/dist/playground.css', import.meta.url);
 const clientBundlePath = new URL('../dist/assets/playground.js', import.meta.url);
 const workspaceCssPath = new URL('../dist/assets/workspace.css', import.meta.url);
@@ -35,7 +36,7 @@ const canListenOnPort = (candidatePort: number): Promise<boolean> =>
 
       rejectPromise(error);
     });
-    probe.listen({ host: '0.0.0.0', port: candidatePort }, () => {
+    probe.listen({ host: hostname, port: candidatePort }, () => {
       probe.close((error) => {
         if (error !== undefined) {
           rejectPromise(error);
@@ -74,6 +75,24 @@ const port = await findAvailablePort(requestedPort);
 
 const cacheControl = 'no-cache';
 
+// Mirrors edgeone.json. The editor's sandboxed srcdoc iframe inherits this
+// policy and narrows it in frame-document.ts, so 'unsafe-eval' is required for
+// draft evaluation while outbound connections stay limited to this origin.
+const securityHeaders = {
+  'content-security-policy':
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: https://cdn.jsdelivr.net; connect-src 'self'; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'",
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'referrer-policy': 'no-referrer',
+  'x-content-type-options': 'nosniff',
+} as const;
+
+const withSecurityHeaders = (response: Response): Response => {
+  for (const [name, value] of Object.entries(securityHeaders)) {
+    response.headers.set(name, value);
+  }
+  return response;
+};
+
 const missingAssetResponse = (asset: string, locale: Locale): Response =>
   new Response(formatLocalized(appCopy.server.assetsUnavailable, locale, { asset }), {
     status: 503,
@@ -97,107 +116,110 @@ const assetContentType = (pathname: string): string => {
   return 'application/octet-stream';
 };
 
-const server = Bun.serve({
-  port,
-  async fetch(request) {
-    const url = new URL(request.url);
-    const queryLocale = url.searchParams.get('lang');
-    const locale: Locale = isLocale(queryLocale) ? queryLocale : 'en';
+const handleRequest = async (request: Request): Promise<Response> => {
+  const url = new URL(request.url);
+  const queryLocale = url.searchParams.get('lang');
+  const locale: Locale = isLocale(queryLocale) ? queryLocale : 'en';
 
-    if (url.pathname === '/__playground-health') {
-      return Response.json(
-        { service: 'neoverse-ui-playground', status: 'ok' },
-        { headers: { 'cache-control': 'no-store' } },
+  if (url.pathname === '/__playground-health') {
+    return Response.json(
+      { service: 'neoverse-ui-playground', status: 'ok' },
+      { headers: { 'cache-control': 'no-store' } },
+    );
+  }
+
+  if (url.pathname === '/styles.css') {
+    const stylesheet = Bun.file(stylesheetPath);
+    if (!(await stylesheet.exists())) {
+      return missingAssetResponse('/styles.css', locale);
+    }
+
+    return new Response(stylesheet, {
+      headers: {
+        'cache-control': cacheControl,
+        'content-type': 'text/css; charset=utf-8',
+      },
+    });
+  }
+
+  /* Vite compiles per-component <style> blocks into this separate asset;
+       it only exists when the client bundle carries scoped component css. */
+  if (url.pathname === '/scoped.css') {
+    const scopedCss = Bun.file(scopedCssPath);
+    if (!(await scopedCss.exists())) {
+      return new Response('', {
+        headers: {
+          'cache-control': cacheControl,
+          'content-type': 'text/css; charset=utf-8',
+        },
+      });
+    }
+
+    return new Response(scopedCss, {
+      headers: {
+        'cache-control': cacheControl,
+        'content-type': 'text/css; charset=utf-8',
+      },
+    });
+  }
+
+  if (url.pathname.startsWith('/assets/')) {
+    const relativePath = url.pathname.slice('/assets/'.length);
+    if (
+      relativePath.length === 0 ||
+      relativePath.includes('..') ||
+      !/^[A-Za-z0-9._/-]+$/.test(relativePath)
+    ) {
+      return new Response(localize(appCopy.server.notFound, locale), { status: 404 });
+    }
+    const asset = Bun.file(new URL(`../dist/assets/${relativePath}`, import.meta.url));
+    if (!(await asset.exists()) && !(await waitForServedAssets([asset]))) {
+      return missingAssetResponse(url.pathname, locale);
+    }
+
+    return new Response(asset, {
+      headers: {
+        'cache-control': cacheControl,
+        'content-type': assetContentType(relativePath),
+      },
+    });
+  }
+
+  const page = resolvePlaygroundDocument(url);
+  if (page !== undefined) {
+    if ('error' in page) {
+      return new Response(page.error, {
+        status: 400,
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      });
+    }
+
+    const react = page.entry === 'react-fixture';
+    const bundle = Bun.file(react ? reactFixtureBundlePath : clientBundlePath);
+    const assets = [Bun.file(stylesheetPath), bundle];
+    if (!react) assets.push(Bun.file(workspaceCssPath));
+    if (!(await waitForServedAssets(assets))) {
+      return missingAssetResponse(
+        react ? 'React fixture assets' : localize(appCopy.server.assetsLabel, locale),
+        locale,
       );
     }
 
-    if (url.pathname === '/styles.css') {
-      const stylesheet = Bun.file(stylesheetPath);
-      if (!(await stylesheet.exists())) {
-        return missingAssetResponse('/styles.css', locale);
-      }
+    return new Response(page.html, {
+      headers: {
+        'cache-control': cacheControl,
+        'content-type': 'text/html; charset=utf-8',
+      },
+    });
+  }
 
-      return new Response(stylesheet, {
-        headers: {
-          'cache-control': cacheControl,
-          'content-type': 'text/css; charset=utf-8',
-        },
-      });
-    }
+  return new Response(localize(appCopy.server.notFound, locale), { status: 404 });
+};
 
-    /* Vite compiles per-component <style> blocks into this separate asset;
-       it only exists when the client bundle carries scoped component css. */
-    if (url.pathname === '/scoped.css') {
-      const scopedCss = Bun.file(scopedCssPath);
-      if (!(await scopedCss.exists())) {
-        return new Response('', {
-          headers: {
-            'cache-control': cacheControl,
-            'content-type': 'text/css; charset=utf-8',
-          },
-        });
-      }
-
-      return new Response(scopedCss, {
-        headers: {
-          'cache-control': cacheControl,
-          'content-type': 'text/css; charset=utf-8',
-        },
-      });
-    }
-
-    if (url.pathname.startsWith('/assets/')) {
-      const relativePath = url.pathname.slice('/assets/'.length);
-      if (
-        relativePath.length === 0 ||
-        relativePath.includes('..') ||
-        !/^[A-Za-z0-9._/-]+$/.test(relativePath)
-      ) {
-        return new Response(localize(appCopy.server.notFound, locale), { status: 404 });
-      }
-      const asset = Bun.file(new URL(`../dist/assets/${relativePath}`, import.meta.url));
-      if (!(await asset.exists()) && !(await waitForServedAssets([asset]))) {
-        return missingAssetResponse(url.pathname, locale);
-      }
-
-      return new Response(asset, {
-        headers: {
-          'cache-control': cacheControl,
-          'content-type': assetContentType(relativePath),
-        },
-      });
-    }
-
-    const page = resolvePlaygroundDocument(url);
-    if (page !== undefined) {
-      if ('error' in page) {
-        return new Response(page.error, {
-          status: 400,
-          headers: { 'content-type': 'text/plain; charset=utf-8' },
-        });
-      }
-
-      const react = page.entry === 'react-fixture';
-      const bundle = Bun.file(react ? reactFixtureBundlePath : clientBundlePath);
-      const assets = [Bun.file(stylesheetPath), bundle];
-      if (!react) assets.push(Bun.file(workspaceCssPath));
-      if (!(await waitForServedAssets(assets))) {
-        return missingAssetResponse(
-          react ? 'React fixture assets' : localize(appCopy.server.assetsLabel, locale),
-          locale,
-        );
-      }
-
-      return new Response(page.html, {
-        headers: {
-          'cache-control': cacheControl,
-          'content-type': 'text/html; charset=utf-8',
-        },
-      });
-    }
-
-    return new Response(localize(appCopy.server.notFound, locale), { status: 404 });
-  },
+const server = Bun.serve({
+  hostname,
+  port,
+  fetch: async (request) => withSecurityHeaders(await handleRequest(request)),
 });
 
 console.log(`Playground running at ${server.url}`);

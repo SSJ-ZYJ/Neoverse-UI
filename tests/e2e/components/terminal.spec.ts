@@ -273,16 +273,18 @@ test.describe('terminal', () => {
       ]) {
         const viewport = terminal.locator(selector).first();
         const row = viewport.locator('..');
+        const rail = row.locator('[data-orientation="horizontal"]');
+        await expect(viewport).toHaveCSS('scrollbar-width', 'none');
+        // Finish scrolling the fixture before narrowing the row starts the auto-hide timer.
+        await viewport.scrollIntoViewIfNeeded();
+        const before = await transcript.evaluate((element) => element.scrollTop);
         await row.evaluate((element) => {
           element.style.maxWidth = '10rem';
         });
-        await expect(viewport).toHaveCSS('scrollbar-width', 'none');
-        await viewport.scrollIntoViewIfNeeded();
-        const rail = row.locator('[data-orientation="horizontal"]');
         await expect(rail).toHaveAttribute('data-visible', 'true');
-        const before = await transcript.evaluate((element) => element.scrollTop);
-        const width = await rail.evaluate((element) => element.clientWidth);
-        await rail.click({ position: { x: width - 2, y: 4 } });
+        const box = await rail.boundingBox();
+        if (!box) throw new Error('Missing horizontal terminal rail');
+        await page.mouse.click(box.x + box.width - 2, box.y + box.height / 2);
         await expect
           .poll(() => viewport.evaluate((element) => element.scrollLeft))
           .toBeGreaterThan(0);

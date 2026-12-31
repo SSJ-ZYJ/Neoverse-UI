@@ -522,13 +522,15 @@ for (const adapter of adapters) {
   }) => {
     await page.goto(adapter.url('light', 'overlays'));
     const rail = page.locator('[data-scrollbar-scope="document"]');
-    const thumb = rail.locator('.ui-scrollbar__thumb');
     const dialog = page.locator('dialog.ui-dialog[open]');
     const root = page.locator('html');
     const scrollY = () => page.evaluate(() => window.scrollY);
     const grip = async () => {
       await page.keyboard.press('Shift');
       await expect(rail).toHaveAttribute('data-visible', 'true');
+      // ScrollTimeline can still show the previous position after scrollY changes.
+      const thumb = await rail.locator('.ui-scrollbar__thumb').elementHandle();
+      await thumb.waitForElementState('stable');
       const box = await thumb.boundingBox();
       if (!box) throw new Error('The document thumb is missing');
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -536,7 +538,6 @@ for (const adapter of adapters) {
     // The React fixture starts with the native overlay rail above the custom thumb.
     if (adapter.name === 'React') await page.locator('[data-parity-native]').click();
     await expect(root).toHaveClass(/ui-scrollbar-target/);
-    await expect(thumb).toBeAttached();
     await page.evaluate(async () => {
       await document.fonts.ready;
       window.scrollTo({ top: 100, behavior: 'instant' });

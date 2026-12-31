@@ -2,6 +2,9 @@ import { expect, test } from '../../support/e2e';
 import { requireViewTransition } from '../../support/motion';
 import { compactToolbar } from '../../support/playground';
 
+// The outgoing startup shell shares the handoff key, but is not interactive.
+const languageControl = '[role="radiogroup"][data-neoverse-layout-handoff="toolbar-language"]';
+
 test.describe('segmented control', () => {
   test('theme icons glide under the running reveal through a live cutout', async ({ page }) => {
     test.skip(compactToolbar(page), 'The compact toolbar has no theme thumb.');
@@ -241,7 +244,7 @@ test.describe('segmented control', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/playground?lang=en&fps=0');
     await requireViewTransition(page, 'snapshot');
-    const language = page.locator('[data-neoverse-layout-handoff="toolbar-language"]');
+    const language = page.locator(languageControl);
     const thumb = language.locator('.ui-segmented-control__slider');
     await expect(thumb).toHaveAttribute('data-ready', 'true');
     // A duplicate name in either state would make the browser skip capture.
@@ -308,8 +311,7 @@ test.describe('segmented control', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/?theme=light&lang=zh&fps=0#foundation-motion-playground');
     await requireViewTransition(page, 'snapshot');
-    const selector = '.playground-shell__toolbar [data-variant="language"]';
-    const language = page.locator(selector);
+    const language = page.locator(languageControl);
     const thumb = language.locator('.ui-segmented-control__slider');
     await expect(thumb).toHaveAttribute('data-ready', 'true');
     const localeButton = page.locator('#foundation-motion-playground [data-motion-locale]');
@@ -378,7 +380,7 @@ test.describe('segmented control', () => {
         if (positions) changes.disconnect();
         return positions;
       };
-    }, selector);
+    }, languageControl);
     const [frame] = await Promise.all([
       page.waitForFunction((read) => read(), observe, { timeout: 8_000 }),
       localeButton.click(),
