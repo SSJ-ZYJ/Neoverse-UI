@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "CR-20261231-5FF45456",
+  "kind": "enhancement",
+  "target": "@neoverse-ui/glass-runtime + @neoverse-ui/motion",
+  "summary": "组件移动与语言切换默认采用安全的低开销路径，无需消费端逐项启用",
+  "expected": "由库在默认调用下自动减少玻璃遮挡探测、尺寸动效扫描和语言快照样式失效；库能确定安全时直接优化，遇到未知遮挡、布局或命名快照时保持正确性优先。不要求消费端判断页面是否完整可见、维护属性白名单或承诺没有命名元素。保留显式配置供特殊场景使用。",
+  "acceptanceCriteria": [
+    "默认 createGlassRenderer() 在无重叠卡片和 Dock 移动时避免对无关表面逐帧调用 elementsFromPoint；加入普通 DOM 遮挡、固定页脚、滚动、浮层或动态层叠变化时边缘不会穿透，不能仅以是否整页可见判断安全性。",
+    "默认 attachLayoutSizeMotion(root) 不因滚动条位置、纯绘制变换或 Dock 自管动画重复扫描无关子树；class、style、hidden 真正改变尺寸及异步文案、动态挂载、连续反向时仍正确响应。",
+    "默认 animateAppearanceChange 的 locale 模式在无命名后代时避免全页样式失效，更新前后存在、新增或移除 view-transition-name 时仍正确捕获，不把逐次全树样式扫描作为替代。",
+    "使用无额外配置的消费端示例与当前显式优化对照，在相同交互和采样窗口记录命中测试、尺寸查询及样式重算开销，证明默认路径获得同等或接近的收益。保留 WebGL 边缘、玻璃模糊、原动效时长、减少动效和横向切换中断行为。"
+  ],
+  "impact": "normal",
+  "status": "delivered",
+  "consumers": [
+    {
+      "project": "Neoverse",
+      "location": "app/app.vue、app/components/navigation/BottomDock.vue",
+      "framework": "vue",
+      "scenario": "Glass Runtime 0.4.1、Motion 0.5.1、Vue 0.7.1。项目需要自行组合 surfaceOcclusionProps、IntersectionObserver、缩小尺寸监听根节点及 attributes 和 hasNamedElements: false。Chromium 1180×800 的 /projects 连续 6 帧采样中，显式优化前后卡片悬停命中测试 60→0，语言切换命中测试 260→0，尺寸目标查询 50→31。为组合优化观测值，不是 FPS 或单项归因。希望删除这些消费端调优配置后仍有相同收益；与 CR-20261231-64615F9F 的滑块抓帧时序问题分开验收。"
+    }
+  ],
+  "createdAt": "2026-12-31T05:40:10.212Z",
+  "updatedAt": "2026-12-31T06:11:04.872Z",
+  "resolution": "Glass Runtime 在运动期间按有限的同级几何范围、层叠上下文和移动分支排除不相交内容；未知遮挡回退浏览器探测，静态布局变更后重建基线。Motion 过滤纯绘制与 Dock 自管更新，选择标记跨包共享；locale 优先使用原生快照作用域，保留显式设置与兼容回退。automatic-occlusion、clipping-and-transition、layout-size 单测，glass-runtime-occlusion、segmented-appearance、layout-size 浏览器测试和 11 项光学检查通过。Neoverse /projects 挂载本地构建，在 Chromium 1180×800 下分别以默认调用（body 尺寸监听，无遮挡声明或命名承诺）和原显式配置，从事件起采 6 帧。下列均为默认/显式，顺序为悬停、EN→中、中→EN：elementsFromPoint 均为 0/0；尺寸目标与标签查询合计 0/0、18/15、18/15；CDP UpdateLayoutTree 涉及元素累计 29/40、1377/1366、1345/1349，耗时 3.4/4.3、247.0/203.3、227.7/209.4ms。默认需额外几何判断，全页 getBoundingClientRect 425/108、1221/131、1207/117；单次采样不代表 FPS 或等时。WebGL 和 18px 模糊保留；/projects→/focus 的 360ms 横向切换在 +325px 反向，/projects 从 -855px 接续并恢复，Dock 对齐；减少动效双向直接落位。"
+}

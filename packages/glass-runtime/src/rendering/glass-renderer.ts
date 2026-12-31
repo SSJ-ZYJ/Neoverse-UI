@@ -89,7 +89,7 @@ class GlassRendererImpl implements GlassRenderer {
         isSuspended: () => this.suspended !== undefined || this.capturingAppearance(),
         isContextLost: () => this.contextLost,
         activateIfNeeded: () => this.activateIfNeeded(),
-        render: (force) => this.render(force),
+        render: (force) => this.render(force, [], force),
         refresh: (force) => this.refresh(force),
       },
       this.tracker,
@@ -100,10 +100,6 @@ class GlassRendererImpl implements GlassRenderer {
     return this.ownerDocument?.documentElement.hasAttribute(appearanceCaptureAttribute) === true;
   }
 
-  private readonly handleMotion = (event: Event): void => {
-    this.scheduler.trackMotionEvent(event);
-  };
-
   private refreshOrProbe(uncapped: boolean): void {
     if (this.active) this.scheduler.scheduleRefresh(uncapped);
     else this.scheduler.queueActivationProbe();
@@ -111,14 +107,12 @@ class GlassRendererImpl implements GlassRenderer {
 
   private readonly handleViewportResize = (): void => {
     if (this.suspended) {
-      // The retained frame is in viewport coordinates, so even fixed chrome
-      // can move when the CSS viewport or device pixel ratio changes.
       if (this.suspended.length > 0 && !this.ownerDocument?.hidden) {
         this.render(false, this.suspended);
       }
       return;
     }
-    this.sceneSignature = 0;
+    this.mutationRevision++;
     this.refreshOrProbe(false);
   };
 
@@ -135,13 +129,14 @@ class GlassRendererImpl implements GlassRenderer {
       }
       return;
     }
-    this.render(false);
-    if (this.scheduler.hasLiveEdgeMotion()) this.scheduler.scheduleRefresh(true);
+    const moving = this.scheduler.hasLiveEdgeMotion();
+    this.render(false, [], moving);
+    if (moving) this.scheduler.scheduleRefresh(true);
   };
 
   private readonly handleScroll = (event?: Event): void => {
     if (!isRelevantScrollTarget(event, this.ownerDocument, this.resources?.canvas)) return;
-    if ((event?.target as Node | null)?.nodeType === 1) this.sceneSignature = 0;
+    if (this.occlusionCache.scrolled(event, getWindow(this.ownerDocument))) this.mutationRevision++;
     this.scheduler.scheduleRefresh(true);
   };
 
@@ -162,14 +157,13 @@ class GlassRendererImpl implements GlassRenderer {
       return;
     }
     if (this.suspended) return;
-    this.sceneSignature = 0;
+    this.mutationRevision++;
     this.refreshOrProbe(true);
   };
 
   private readonly handleMutations = (records: MutationRecord[]): void => {
     this.planes.syncVisibility(this.resources?.canvas, records);
     if (this.capturingAppearance()) return;
-    // Decorative-only batches must not force animation style resolution.
     if (records.every(isDecorativeMotionMutation)) return;
     if (this.suspended?.length) {
       syncRetainedCanvases(this.resources?.canvas, this.chromaCanvas, true, records);
@@ -245,11 +239,9 @@ class GlassRendererImpl implements GlassRenderer {
       scroll: this.handleScroll,
       toggle: this.handleToggle,
       visibility: this.handleVisibilityChange,
-      motion: this.handleMotion,
+      motion: (event) => this.scheduler.trackMotionEvent(event),
       resize: this.handleViewportResize,
     });
-    // Observation starts without optics: a page with no eligible Glass surface
-    // must not create a canvas, GL context, program or buffer.
     removeStaleGlassCanvases(this.ownerDocument, glassRendererAttribute);
     this.tracker.observeMutations(this.ownerDocument, view, this.handleMutations);
     this.syncAfterActivation();
@@ -325,8 +317,7 @@ class GlassRendererImpl implements GlassRenderer {
     this.previousRendererAttribute =
       this.ownerDocument.documentElement.getAttribute(glassRendererAttribute);
     this.ownerDocument.documentElement.setAttribute(glassRendererAttribute, 'webgl');
-    // Mount both planes together. Inserting a sibling on the first dark-to-light
-    // switch invalidates document selectors after the palette has already settled.
+    // Mount both planes before theme switches to keep sibling selectors stable.
     const view = getWindow(this.ownerDocument);
     if (view) this.chromaCanvas = createChromaCanvas(this.ownerDocument, view);
     if (this.chromaCanvas) this.ownerDocument.body.append(this.chromaCanvas);
@@ -340,6 +331,7 @@ class GlassRendererImpl implements GlassRenderer {
 
   private invalidateScene(): void {
     this.sceneColorCache.invalidate();
+    this.mutationRevision++;
     this.sceneSignature = 0;
     this.scheduler.resetClock();
   }
@@ -353,6 +345,7 @@ class GlassRendererImpl implements GlassRenderer {
 
   private detachResources(deleteGpuObjects: boolean): void {
     this.planes.clear();
+    this.occlusionCache.clear();
     if (this.resources) {
       this.resources.canvas.removeEventListener('webglcontextlost', this.handleContextLoss);
       this.resources.canvas.removeEventListener('webglcontextrestored', this.handleContextRestore);
@@ -391,7 +384,7 @@ class GlassRendererImpl implements GlassRenderer {
     this.active = false;
   }
 
-  private render(force = false, excluded: readonly Element[] = []): void {
+  private render(force = false, excluded: readonly Element[] = [], motion = false): void {
     const view = getWindow(this.ownerDocument);
     if (!this.active || !this.ownerDocument || !this.resources || !view) return;
     this.isRendering = true;
@@ -423,7 +416,12 @@ class GlassRendererImpl implements GlassRenderer {
       const visibleCandidates = candidates
         .filter(({ rect }) => intersectsViewport(rect, viewport))
         .sort((first, second) => first.rect.top - second.rect.top);
-      const changedSurfaces = this.occlusionCache.updateSurfaceRects(candidates, getStyle);
+      const changedSurfaces = this.occlusionCache.updateSurfaceRects(
+        candidates,
+        getStyle,
+        this.ownerDocument,
+        motion,
+      );
       const pixelRatio = resolveDevicePixelRatio(view, this.maxDevicePixelRatio);
       const sceneSignature = computeSceneSignature(
         this.mutationRevision,

@@ -16,7 +16,7 @@ export const motionStaticSelector = [
 const staticTransitionProperty =
   /^(?:color|box-shadow|text-shadow|fill|stroke|stroke-dashoffset|stroke-dasharray|caret-color|accent-color|text-decoration-color|background-position(?:-[xy])?|.+?-color)$/i;
 
-const visualOnlyProperties = new Set([
+export const visualOnlyProperties = new Set([
   'transform',
   'translate',
   'rotate',
@@ -212,8 +212,9 @@ export function shouldTrackMotionEvent(
     event.type === 'animationcancel'
   ) {
     if (nearSurface) return true;
+    if (event.type.startsWith('animation')) return true;
     const property = (event as TransitionEvent).propertyName;
-    if (isTransformProperty(property) && movesFloatingOccluder(target)) {
+    if (isTransformProperty(property) || property === 'opacity' || property === 'visibility') {
       return true;
     }
     if (event.type.startsWith('transition')) {
@@ -284,7 +285,12 @@ export function needsEdgeFrame(animation: Animation, context: MotionTrackingCont
       target.matches(context.occluderSelector) ||
       target.querySelector(context.glassSelector) !== null ||
       target.querySelector(context.occluderSelector) !== null;
-    if (!affectsSurface) return false;
+    if (!affectsSurface) {
+      // An ordinary sibling can move over a rim. Keep internal and decorative
+      // motion passive, but follow finite motion outside the surface tree.
+      if (target.closest(context.glassSelector) || context.isInTopLayer(target)) return false;
+      return keyframeEffect.getComputedTiming?.().iterations !== Number.POSITIVE_INFINITY;
+    }
     // Native top-layer elements (:modal, :popover-open, leaving overlay: auto)
     // paint above the document WebGL canvas and own local CSS edges. Settled
     // occlusion refreshes on open, close, and transitionend without spinning

@@ -9,7 +9,7 @@ import {
 const occlusionAttribute = 'data-neoverse-glass-occlusion';
 /** Bind to a region where only tracked surfaces and occluders can cover Glass edges. */
 export const surfaceOcclusionProps = Object.freeze({ [occlusionAttribute]: 'surfaces' });
-const surfaceOcclusionSelector = `[${occlusionAttribute}="${surfaceOcclusionProps[occlusionAttribute]}"]`;
+export const surfaceOcclusionSelector = `[${occlusionAttribute}="${surfaceOcclusionProps[occlusionAttribute]}"]`;
 
 export const occluderSelector = '[data-neoverse-glass-occluder]';
 export const maxOccluders = 6;
@@ -179,6 +179,29 @@ export const collectOccluders = (
   candidates: readonly OcclusionCandidate[] = [],
   includeInterior = false,
   context: OcclusionContext = {},
+): Occluder[] =>
+  collectFrameOccluders(
+    element,
+    bounds,
+    ownerDocument,
+    view,
+    candidates,
+    includeInterior,
+    context,
+    element.closest(surfaceOcclusionSelector) !== null,
+  );
+
+/** Restrict probes to tracked overlaps only after ruling out other content */
+export const collectFrameOccluders = (
+  element: HTMLElement,
+  bounds: DOMRect,
+  ownerDocument: Document,
+  view: Window,
+  candidates: readonly OcclusionCandidate[],
+  includeInterior: boolean,
+  context: OcclusionContext,
+  declared: boolean,
+  intersection?: [number, number],
 ): Occluder[] => {
   if (context.hitTest === undefined && typeof ownerDocument.elementsFromPoint !== 'function') {
     return [];
@@ -194,7 +217,6 @@ export const collectOccluders = (
   // Authored scenes declare every possible cover. Only ask the browser for
   // paint order where a candidate can actually reach a probe. Keep the
   // independent intersection probes below for covers between sample points.
-  const declared = element.closest(surfaceOcclusionSelector) !== null;
   let samples = declared ? undefined : occlusionSamplePoints(bounds);
   let sampleMask = declared ? 0 : -1;
   if (declared) {
@@ -219,6 +241,7 @@ export const collectOccluders = (
     }
   }
   if (!samples) return [];
+  if (intersection) samples.push(intersection);
 
   const matrixCache = context.matrixCache ?? new Map<Element, Mat2>();
   const occluders = new Map<Element, Occluder>();

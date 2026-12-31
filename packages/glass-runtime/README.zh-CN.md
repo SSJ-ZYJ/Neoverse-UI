@@ -3,7 +3,7 @@
 [English](README.md)
 
 <!-- Source: packages/glass-runtime/README.md -->
-<!-- Source-SHA256: 18b156fef40fc2ce7f99324e07a5edee8b588f58ece04eee942bd36c8ecf0122 -->
+<!-- Source-SHA256: fd3f53f35162d940fa3ee2aa8ff4d3fcd9b43f22f3c43e3c8de66a6e657e15ca -->
 
 Neoverse-UI 的共享、可选、方向性极光玻璃（Aurora Glass）边缘增强。极光玻璃是唯一的共享玻璃材质；Light / 轻薄、Standard / 标准与 Immersive / 厚实层级共享同一名称。展示标签从 `@neoverse-ui/tokens` 的 `glassMaterial` 获取；详见[材质标准](../../docs/zh-CN/architecture/material-standards.md)。包与渲染器标识保持稳定。
 
@@ -18,8 +18,6 @@ WebGL 渲染器还识别共享的 Input、Textarea、Select、选择控件与 Di
 `data-neoverse-glass-edge-pass="css"` 显式要求容器及其 DOM 后代使用 CSS 边缘。请使用配套版本的 `@neoverse-ui/tailwind` 绘制这些边缘。
 
 固定尺寸、单行且仅包含文本的读数可使用 `data-neoverse-static-readout` 标记。文本节点替换不唤醒边缘渲染，结构和属性变化仍会被跟踪。仅当文本无法影响周边几何位置或遮挡关系时使用该标记。
-
-如果区域内只有渲染器跟踪的表面和显式遮挡物能覆盖玻璃边缘，可从 `@neoverse-ui/glass-runtime` 导入 `surfaceOcclusionProps`，在容器上使用 Vue 的 `v-bind="surfaceOcclusionProps"` 或 React 的 `{...surfaceOcclusionProps}`。表面不重叠时会跳过命中测试，重叠时仍按原方式探测边缘。普通内容也可能遮住边缘时，请勿使用此绑定。
 
 动画跟踪会重绘移动的边缘与遮挡物。仅改变背景位置与纯绘制属性的动效仍留在 CSS；非 Glass、非遮挡物后代上的纯视觉动效（transform、opacity、filter）以及 `::view-transition` 遮罩不会空转边缘重绘。会改变布局的 CSS/WAAPI 动画（包括会推挤相邻 Glass 控件的非 Glass 兄弟元素、`details::details-content` 展开以及 `neoverse-motion-start` 事件）会在整份文档范围内被跟踪。会移动表面、裁剪区域或遮挡物的滚动与活跃动效在同一显示帧内合并更新。只有被动的视口缩放仍限制在约 60 fps。元素 `ResizeObserver` 回调会在绘制前同步重绘，动效结束时必定补绘一帧落定帧。
 
@@ -42,6 +40,12 @@ renderer.resume();
 ```
 
 轻量路径只适用于位置与不透明度变化。暂停期间发生层叠顺序或顶层（popover/modal）变化时，仍需调用 `refresh()` 或 `resume()`。不要在表面缩放或打开浮层的过渡中使用暂停。减少透明度与 WebGL 上下文丢失在暂停期间仍会释放画布。
+
+## 边缘遮挡
+
+默认情况下，如果周围内容不会遮住边缘，卡片或 Dock 移动时就能跳过命中测试。渲染器检查兄弟分支，包括超出父元素边界的内容，并复用已知动效范围之外的边界。滚动、DOM 变化或新动效都可能使这些边界失效。无法确定几何关系或检查开销过大时，渲染器会向浏览器查询绘制顺序。无需自行监听视口，也不要求整页可见。
+
+如果区域内只有渲染器跟踪的表面和显式遮挡物能覆盖玻璃边缘，可从 `@neoverse-ui/glass-runtime` 导入 `surfaceOcclusionProps`，在容器上使用 Vue 的 `v-bind="surfaceOcclusionProps"` 或 React 的 `{...surfaceOcclusionProps}`。表面不重叠时会跳过命中测试，重叠时仍按原方式探测边缘。普通内容也可能遮住边缘时，请勿使用此绑定。
 
 保证位于普通 Glass 表面之上、且对指针透明的浮层，可通过 `data-neoverse-glass-occluder="topmost"` 选择启用边缘遮挡。不要把这个标记用在可能位于那些表面下方的浮层上。渲染器每次边缘绘制最多限制为六个遮挡矩形；该标记控制可见性，不采样也不折射背景像素。普通的 `data-neoverse-glass-occluder` 元素也会加入矩形追踪，因此位于五个固定采样点之间的窄遮挡层也能被发现，且其位置变化会使遮挡缓存失效。
 

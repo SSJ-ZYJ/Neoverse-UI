@@ -3,11 +3,7 @@ import {
   type StyleGetter,
   type TopLayerHelpers,
 } from '../surface-geometry.js';
-import {
-  glassMutationAttributes,
-  isSceneMutation,
-  type SceneMutationContext,
-} from './mutation-filter.js';
+import { isSceneMutation, type SceneMutationContext } from './mutation-filter.js';
 import type { OcclusionCandidate } from './occlusion.js';
 import type { OcclusionCache } from './occlusion-cache.js';
 import { mixSignature, mixSignatureText } from './scene-colors.js';
@@ -87,7 +83,8 @@ export class GlassSurfaceTracker {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: [...glassMutationAttributes],
+      // Ordinary overlays can restack through arbitrary attribute selectors.
+      characterData: true,
     });
     this.mutationObserver = observer;
   }
@@ -142,12 +139,13 @@ export class GlassSurfaceTracker {
 
   public classifyMutations(
     records: readonly MutationRecord[],
-    context: Omit<SceneMutationContext, 'observedGlassElements'>,
+    context: Omit<SceneMutationContext, 'observedGlassElements' | 'previousCover'>,
     occlusion: OcclusionCache,
   ): 'none' | 'motion' | 'scene' {
     const fullContext: SceneMutationContext = {
       ...context,
       observedGlassElements: this.observedGlassElements,
+      previousCover: (element) => occlusion.covers.has(element),
     };
     let moved = false;
     for (const record of records) {

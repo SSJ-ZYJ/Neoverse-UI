@@ -10,7 +10,7 @@ import {
 } from '../surface-geometry.js';
 import { getTableOuterRect } from '../table-edges.js';
 import {
-  collectOccluders,
+  collectFrameOccluders,
   maxOccluders,
   type Occluder,
   type OcclusionCandidate,
@@ -332,6 +332,7 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
     const cached = hitTestCache.get(key);
     if (cached !== undefined) return cached;
     const stack = ownerDocument.elementsFromPoint?.(x, y) ?? [];
+    for (const entry of stack) occlusionCache.covers.add(entry);
     hitTestCache.set(key, stack);
     return stack;
   };
@@ -443,8 +444,8 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
       changedSurfaces,
       mutationRevision,
       getStyle,
-      () =>
-        collectOccluders(
+      (onlyTracked, intersection) =>
+        collectFrameOccluders(
           element,
           style.rect,
           ownerDocument,
@@ -452,6 +453,8 @@ export const drawGlassSurfacesPass = (input: SurfacePassInput): void => {
           visibleCandidates,
           false,
           occlusionContext,
+          onlyTracked,
+          intersection,
         ),
     );
     uploadMasks(occluders, style.clipRect.contours);

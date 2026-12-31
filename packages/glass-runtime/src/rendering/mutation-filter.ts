@@ -5,63 +5,22 @@ import { glassSelector, materialModeAttribute } from './style-resolution.js';
 export const glassRendererAttribute = 'data-neoverse-glass-renderer';
 export const appearanceCaptureAttribute = 'data-neoverse-theme-view-transitioning';
 
-export const glassMutationAttributes = [
-  'class',
-  'style',
-  'hidden',
-  'open',
-  'data-theme',
-  materialModeAttribute,
-  'data-presentation',
-  'data-surface',
-  glassRendererAttribute,
-  appearanceCaptureAttribute,
-  'data-neoverse-glass-edge-pass',
-  'data-neoverse-glass-edge-pass-active',
-  'data-neoverse-glass-occluder',
-  'data-neoverse-glass-nesting',
-  'data-neoverse-tooltip-surface',
-  'data-neoverse-view-transitioning',
-  'data-neoverse-view-transitioning-item',
-  'colspan',
-  'rowspan',
-  'span',
-] as const;
-
-// Attribute changes outside a Glass surface, its occluders and its ancestors
-// cannot move or restyle an edge. Typewriters and scrollbar thumbs emit
-// thousands of style mutations per second from exactly that region.
-const sceneRelevantAttributes = new Set<string>([
-  materialModeAttribute,
-  'data-theme',
-  'open',
-  'data-presentation',
-  'data-surface',
-  glassRendererAttribute,
-  appearanceCaptureAttribute,
-  'data-neoverse-glass-edge-pass',
-  'data-neoverse-glass-edge-pass-active',
-  'data-neoverse-glass-occluder',
-  'data-neoverse-glass-nesting',
-  'data-neoverse-tooltip-surface',
-  'data-neoverse-view-transitioning',
-  'data-neoverse-view-transitioning-item',
-  'colspan',
-  'rowspan',
-  'span',
-  'hidden',
-]);
-
 export interface SceneMutationContext {
   ownerDocument: Document | undefined;
   canvas: HTMLCanvasElement | undefined;
   chromaCanvas: HTMLCanvasElement | undefined;
   colorProbe: HTMLElement | undefined;
   observedGlassElements: ReadonlySet<HTMLElement>;
+  previousCover: (element: Element) => boolean;
 }
 
 export const isDecorativeMotionMutation = (record: MutationRecord): boolean => {
   const target = record.target;
+  if (record.type === 'characterData') {
+    return Boolean(
+      target.parentElement?.closest(`[data-neoverse-static-readout], ${motionStaticSelector}`),
+    );
+  }
   if (
     record.type === 'childList' &&
     target.nodeType === 1 &&
@@ -115,7 +74,6 @@ export const isSceneMutation = (record: MutationRecord, context: SceneMutationCo
   }
   if (record.type !== 'attributes') return true;
   const name = record.attributeName ?? '';
-  if (sceneRelevantAttributes.has(name)) return true;
   if (name !== 'class' && name !== 'style') return true;
   if (element === undefined || element === context.ownerDocument?.documentElement) return true;
   if (element.matches?.(glassSelector) || element.closest(glassSelector)) return true;
@@ -129,7 +87,13 @@ export const isSceneMutation = (record: MutationRecord, context: SceneMutationCo
       if (element.contains(surface)) return true;
     }
   }
-  return false;
+  // An unrelated sibling can become an overlay, lose its box or restack
+  // without changing a single Glass rectangle.
+  return (
+    element.childElementCount > 0 ||
+    context.previousCover(element) ||
+    element.getBoundingClientRect().width > 0
+  );
 };
 
 export const isRelevantScrollTarget = (
@@ -163,6 +127,7 @@ export const isRelevantScrollTarget = (
     element.matches(glassSelector) ||
     element.matches(occluderSelector) ||
     element.querySelector(glassSelector) !== null ||
-    element.querySelector(occluderSelector) !== null
+    element.querySelector(occluderSelector) !== null ||
+    (!element.closest(glassSelector) && element.childElementCount > 0)
   );
 };

@@ -105,6 +105,16 @@ or `resume()`. Do not suspend across transitions that scale surfaces or open
 overlays. Reduced transparency and WebGL context loss still release the canvas
 while suspended.
 
+## Edge occlusion
+
+By default, a moving card or Dock can skip hit tests when nearby content
+cannot cover its rim. The renderer checks sibling branches, including content
+that extends outside its parent, and reuses bounds outside known motion.
+Scrolling, changes to the DOM and new motion can invalidate those bounds.
+When the geometry is ambiguous or too expensive to check, the renderer asks
+the browser for paint order. No viewport observer or page-wide visibility
+assumption is required.
+
 When only tracked surfaces and explicit occluders can cover Glass edges in a
 region, import `surfaceOcclusionProps` from `@neoverse-ui/glass-runtime` and
 apply it to the container with `v-bind="surfaceOcclusionProps"` in Vue or

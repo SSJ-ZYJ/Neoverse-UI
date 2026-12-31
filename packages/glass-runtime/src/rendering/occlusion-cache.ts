@@ -1,12 +1,12 @@
+import { isContainingBlockForFixed } from '../overflow-clip.js';
 import type { StyleGetter } from '../surface-geometry.js';
-import { isVisibleOccluder, type Occluder, type OcclusionCandidate } from './occlusion.js';
-
-interface Bounds {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
+import {
+  isVisibleOccluder,
+  type Occluder,
+  type OcclusionCandidate,
+  surfaceOcclusionSelector,
+} from './occlusion.js';
+import { OcclusionBounds } from './occlusion-bounds.js';
 
 interface OcclusionCacheEntry {
   signature: string;
@@ -24,8 +24,28 @@ const transformDeclaration = /(^|;)\s*(?:transform|translate|rotate|scale):[-+.,
  * overlap it, and stacking/visibility mutations. Re-probing every point on
  * every animation frame made a Playground refresh cost seconds in WebKit. */
 export class OcclusionCache {
-  private readonly entries = new WeakMap<HTMLElement, OcclusionCacheEntry>();
+  private entries = new WeakMap<HTMLElement, OcclusionCacheEntry>();
+  private readonly bounds = new OcclusionBounds();
+  public readonly covers = new WeakSet<Element>();
+  private scrollX = 0;
+  private scrollY = 0;
+  private motion = false;
+  private boundsPending = false;
   private surfaces = new Map<Element, OcclusionCandidate & { transformed?: boolean }>();
+
+  public clear(): void {
+    this.entries = new WeakMap();
+    this.surfaces.clear();
+    this.bounds.clear();
+  }
+
+  public scrolled(event: Event | undefined, view: Window | undefined): boolean {
+    return (
+      (event?.target as Node | null)?.nodeType === 1 ||
+      view?.scrollX !== this.scrollX ||
+      view.scrollY !== this.scrollY
+    );
+  }
 
   /** A transform changes paint inside the old and new boxes, not sibling layout. */
   public invalidateTransform(record: MutationRecord): boolean {
@@ -51,7 +71,13 @@ export class OcclusionCache {
   public updateSurfaceRects(
     candidates: readonly OcclusionCandidate[],
     getStyle: StyleGetter,
+    document: Document,
+    motion: boolean,
   ): DOMRect[] {
+    this.motion = motion;
+    this.scrollX = document.defaultView?.scrollX ?? 0;
+    this.scrollY = document.defaultView?.scrollY ?? 0;
+    this.boundsPending = true;
     const changed: DOMRect[] = [];
     const next = new Map<Element, OcclusionCandidate>();
     let remaining = this.surfaces.size;
@@ -93,7 +119,7 @@ export class OcclusionCache {
     return changed;
   }
 
-  private changedOverlaps(bounds: Bounds, changed: readonly DOMRect[]): boolean {
+  private changedOverlaps(bounds: DOMRect, changed: readonly DOMRect[]): boolean {
     for (const rect of changed) {
       if (
         rect.left < bounds.left + bounds.width &&
@@ -109,15 +135,16 @@ export class OcclusionCache {
 
   public collect(
     element: HTMLElement,
-    bounds: Bounds,
+    bounds: DOMRect,
     changed: readonly DOMRect[],
     revision: number,
     getStyle: StyleGetter,
-    compute: () => Occluder[],
+    compute: (onlyTracked: boolean, intersection?: [number, number]) => Occluder[],
   ): Occluder[] {
     const signature = `${bounds.left}:${bounds.top}:${bounds.width}:${bounds.height}`;
     const cached = this.entries.get(element);
     if (
+      !this.motion &&
       cached?.signature === signature &&
       cached.revision === revision &&
       !this.changedOverlaps(bounds, changed)
@@ -125,10 +152,25 @@ export class OcclusionCache {
       return cached.occluders;
     }
 
-    const occluders = compute();
+    const declared = element.closest(surfaceOcclusionSelector) !== null;
+    if (!declared && this.boundsPending) {
+      this.bounds.begin(element.ownerDocument, revision, this.motion, getStyle);
+      this.boundsPending = false;
+    }
+    const probe = declared ? 'clear' : this.bounds.probe(element, bounds, this.surfaces, getStyle);
+    // A settled layout or page transition can change paint order independently
+    // of every measured box. Re-establish the baseline on that revision.
+    const onlyTracked =
+      declared ||
+      (probe === 'clear' &&
+        cached?.occluders.length === 0 &&
+        (this.motion || cached.revision === revision));
+    const occluders = compute(onlyTracked, Array.isArray(probe) ? probe : undefined);
     // Descendants that can paint outside the moving surface need a full probe.
-    const overflow = getStyle(element).overflow;
-    const bounded = element.childElementCount === 0 || overflow === 'hidden' || overflow === 'clip';
+    const style = getStyle(element);
+    const bounded =
+      element.childElementCount === 0 ||
+      (style.overflow === 'hidden' && isContainingBlockForFixed(style));
     this.entries.set(element, {
       signature,
       revision,
