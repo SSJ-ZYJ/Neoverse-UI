@@ -32,16 +32,28 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* Only the new outlet moves. Keep the header, workspace tools and scroll ports still. */
-  .library-site > main,
-  [data-playground-view='shell'] [data-playground-preview-enter='move'],
-  [data-playground-view='shell'] .playground-overview-hero__stage {
+  .library-site > main[data-playground-page-enter]:not(:has(> .playground-guide)),
+  [data-playground-view='shell']
+    [data-playground-page-enter]
+    > [data-playground-preview-enter='move'],
+  [data-playground-view='shell'] [data-playground-page-enter] > .playground-overview-hero__stage {
     animation: playground-page-enter var(--neoverse-motion-page-duration)
       var(--neoverse-motion-easing-standard) backwards;
   }
 
-  .library-site > aside.library-directory,
-  [data-playground-view='shell'] .playground-stage__heading,
-  [data-playground-view='shell'] .playground-docs__heading {
+  .library-site > aside.library-directory {
+    transition: opacity var(--neoverse-motion-page-enter-duration)
+      var(--neoverse-motion-easing-standard);
+
+    @starting-style {
+      :root:not([data-neoverse-page-scope='document']) & {
+        opacity: 0;
+      }
+    }
+  }
+
+  [data-playground-view='shell'] [data-playground-page-enter] > .playground-stage__heading,
+  [data-playground-view='shell'] [data-playground-page-enter] > .playground-docs__heading {
     animation: playground-reveal var(--neoverse-motion-page-enter-duration)
       var(--neoverse-motion-easing-standard) backwards;
   }

@@ -10,7 +10,7 @@ import {
   useId as vueId,
   watchEffect,
 } from 'vue';
-import { changePage } from '../../app/page-change';
+import { changePage, vPageEntry } from '../../app/page-change';
 import { appCopy, localized } from '../../content/playground-content';
 import { createAppearance } from '../../runtime/createAppearance';
 import { defaultThemeMode, themeModes } from '../../runtime/theme-runtime';
@@ -190,7 +190,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', navigate));
       :locale="locale"
       :current="route.specimen?.id ?? (directory === 'foundations' ? topic : undefined)"
     />
-    <main :key="hash" ref="main" tabindex="-1">
+    <main :key="hash" ref="main" v-page-entry tabindex="-1">
       <LabOverviewGuide v-if="!route.section" :locale="locale" />
       <div v-else :id="sectionPanel" role="tabpanel" :aria-labelledby="activeTab?.id">
         <LabPreviewError v-if="previewFailed" :locale="locale" />

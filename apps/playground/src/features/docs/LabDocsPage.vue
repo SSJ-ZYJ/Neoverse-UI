@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { UiSegmentedControl } from '@neoverse-ui/vue';
 import { computed } from 'vue';
+import { vPageEntry } from '../../app/page-change';
 import {
   appCopy,
   catalogueSecondary,
@@ -58,6 +59,7 @@ const backgroundOptions = computed(() =>
       v-if="specimen && family"
       :id="specimen.id"
       :key="specimen.id"
+      v-page-entry
       tabindex="-1"
       aria-labelledby="stage-title"
       data-design-lab-region="docs"

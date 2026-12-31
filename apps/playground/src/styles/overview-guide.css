@@ -140,8 +140,8 @@ main:has(> .playground-guide) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .library-intro > *,
-  .library-console__plate {
+  :where([data-playground-page-enter]) .library-intro > *,
+  :where([data-playground-page-enter]) .library-console__plate {
     animation: guide-arrive var(--neoverse-motion-duration-expressive)
       var(--neoverse-motion-easing-standard) backwards;
   }

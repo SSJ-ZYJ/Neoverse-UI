@@ -1,5 +1,15 @@
-import { startViewTransition } from '@neoverse-ui/motion';
-import { nextTick, ref } from 'vue';
+import { pageTransitionScopeAttribute, startViewTransition } from '@neoverse-ui/motion';
+import { nextTick, type ObjectDirective, ref } from 'vue';
+
+// Decide once per keyed outlet. A live CSS selector would replay the local
+// entrance when the browser releases the document snapshot.
+export const vPageEntry: ObjectDirective<HTMLElement> = {
+  beforeMount(element) {
+    if (document.documentElement.getAttribute(pageTransitionScopeAttribute) !== 'document') {
+      element.setAttribute('data-playground-page-enter', '');
+    }
+  },
+};
 
 // One navigation can supersede another even when it changes the entire view.
 let request = 0;

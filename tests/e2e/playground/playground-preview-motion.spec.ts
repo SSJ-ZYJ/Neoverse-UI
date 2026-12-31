@@ -1,4 +1,5 @@
 import { expect, type Locator, test } from '@playwright/test';
+import { requireViewTransition } from '../../support/motion';
 
 interface FadeSample {
   outgoing: number;
@@ -45,6 +46,45 @@ async function observeFade(skeleton: Locator, incomingSelector: string) {
   }, incomingSelector);
   return () => observation.evaluate((read) => read());
 }
+
+test('switching views fades the page once without dimming the incoming content again', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?lang=en#/components');
+  await requireViewTransition(page, 'snapshot');
+  for (const [link, content] of [
+    ['.library-header [data-playground-link]', '.playground-overview-hero__stage'],
+    ['[data-playground-brand-logo]', '.library-site > main, .library-intro h1'],
+  ] as const) {
+    const [sample] = await Promise.all([
+      page.waitForFunction((selector) => {
+        const nodes = document.querySelectorAll(selector);
+        if (!nodes.length) return;
+        const incoming = document
+          .getAnimations()
+          .find(
+            (animation) =>
+              animation.effect instanceof KeyframeEffect &&
+              animation.effect.pseudoElement === '::view-transition-new(root)',
+          );
+        if (!incoming?.effect) return;
+        return Array.from(nodes, (node) =>
+          node
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation.effect instanceof KeyframeEffect &&
+                animation.effect.getKeyframes().some((frame) => Number(frame.opacity) === 0),
+            ),
+        );
+      }, content),
+      page.locator(link).click(),
+    ]);
+    expect(await sample.jsonValue()).not.toContain(true);
+    await expect(page.locator('html')).not.toHaveAttribute('data-neoverse-view-transitioning');
+  }
+});
 
 test('the same preview footprint stays in place while a deep link loads its chunk', async ({
   page,

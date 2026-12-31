@@ -2,6 +2,7 @@
 import { surfaceOcclusionProps } from '@neoverse-ui/glass-runtime';
 import { UiButton, UiIconButton, UiSegmentedControl, UiSlider } from '@neoverse-ui/vue';
 import { computed } from 'vue';
+import { vPageEntry } from '../../app/page-change';
 import {
   appCopy,
   catalogueSecondary,
@@ -204,6 +205,7 @@ const backgroundOptions = computed(() =>
       v-if="specimen && family"
       :id="specimen.id"
       :key="specimen.id"
+      v-page-entry
       tabindex="-1"
       aria-labelledby="stage-title"
       data-design-lab-region="specimen"
@@ -263,6 +265,7 @@ const backgroundOptions = computed(() =>
 
     <LabOverviewHero
       v-else
+      v-page-entry
       :locale="locale"
       :surface="props.surface"
       @navigate="emit('navigate', $event)"

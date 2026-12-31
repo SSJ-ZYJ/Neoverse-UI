@@ -966,7 +966,9 @@ the outgoing skeleton cannot intercept input. Both handoffs use the standard
 duration and symmetric easing, then release opacity so nested Glass can sample
 the backdrop. Site content and ready previews fade in with a short upward
 glide while navigation stays in place. Entering Playground and returning to
-the site glide in opposite directions. Reduced motion skips these transitions
+the site glide in opposite directions. During a document glide, the incoming
+view does not replay its own entrance. The home page staggers its introduction
+and samples without fading their container. Reduced motion skips these transitions
 and the skeleton handoffs.
 
 The background pickers use the shared SegmentedControl with

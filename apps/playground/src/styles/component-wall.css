@@ -166,7 +166,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .component-wall__columns {
+  [data-playground-page-enter] .component-wall__columns {
     animation: guide-arrive var(--neoverse-motion-duration-expressive)
       var(--neoverse-motion-easing-standard) backwards;
     animation-delay: calc(2 * var(--neoverse-motion-page-enter-delay));
