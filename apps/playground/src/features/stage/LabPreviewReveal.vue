@@ -15,8 +15,7 @@ const props = defineProps<{
   failed?: boolean;
 }>();
 
-// Only a cold preview has a skeleton to crossfade. Direct and cached entries
-// keep their normal spatial entrance without animating a second opacity layer.
+// A cold preview stays still under the fading skeleton. Ready entries glide in.
 const fromSkeleton = props.pending;
 const layout = computed(() => previewLayout(props.specimen, props.family));
 
@@ -44,7 +43,7 @@ function retireSkeleton(element: Element) {
     <div
       v-else
       v-bind="$attrs"
-      :data-playground-preview-enter="failed ? undefined : fromSkeleton ? 'fade' : 'move'"
+      :data-playground-preview-enter="failed ? undefined : fromSkeleton ? 'still' : 'move'"
     >
       <LabPreviewSkeleton v-if="failed" :layout="layout" :locale="locale" failed />
       <slot v-else />

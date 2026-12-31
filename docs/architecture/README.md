@@ -962,13 +962,16 @@ The startup skeleton fades over the mounted workspace without dimming the
 canvas. When changing pages, the site and Playground keep the current page
 visible while the next preview loads. A slow change shows a progress bar.
 Only the latest selection can move focus or replace the page. On a direct
-visit, a slow stage or docs preview crossfades its skeleton and content in
+visit, a slow stage or docs preview appears under its fading skeleton in
 the same grid slot. The incoming preview sets the scroll height immediately;
-the outgoing skeleton cannot intercept input. Both handoffs use the standard
-duration and symmetric easing, then release opacity so nested Glass can sample
-the backdrop. Site content and ready previews fade in with a short upward
-glide while navigation stays in place. Entering Playground and returning to
-the site glide in opposite directions. During a document glide, the incoming
+the outgoing skeleton cannot intercept input. Both skeletons fade out with
+the standard duration and symmetric easing. Within the site or Playground,
+the previous view fades away over the new content as it glides upward.
+Only the outgoing snapshot fades, so the live preview accepts input and
+Glass and Frosted surfaces sample the backdrop throughout the entrance.
+Without View Transitions, only the upward movement runs. Navigation stays
+in place. Entering Playground and returning to the site glide in opposite
+directions. During a document glide, the incoming
 view does not replay its own entrance. The home page staggers its introduction
 and samples without fading their container. Reduced motion skips these transitions
 and the skeleton handoffs.

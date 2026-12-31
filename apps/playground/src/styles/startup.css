@@ -31,7 +31,8 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Only the new outlet moves. Keep the header, workspace tools and scroll ports still. */
+  /* Move the outlet without fading it: opacity isolates nested backdrop filters
+     from the stage until the animation ends. */
   .library-site > main[data-playground-page-enter]:not(:has(> .playground-guide)),
   [data-playground-view='shell']
     [data-playground-page-enter]
@@ -58,20 +59,10 @@
       var(--neoverse-motion-easing-standard) backwards;
   }
 
-  /* A fast chunk can resolve before Vue paints the transition classes.
-     Start the same entrance on the ready body and release its opacity at rest. */
-  [data-playground-preview-enter='fade'],
-  .playground-swap-enter-active,
   [data-playground-startup][inert],
   .playground-swap-leave-active {
     animation: playground-reveal var(--neoverse-motion-duration-standard)
-      var(--neoverse-motion-easing-symmetric) backwards;
-  }
-
-  [data-playground-startup][inert],
-  .playground-swap-leave-active {
-    animation-direction: reverse;
-    animation-fill-mode: both;
+      var(--neoverse-motion-easing-symmetric) reverse both;
   }
 }
 
@@ -83,7 +74,6 @@
 
 @keyframes playground-page-enter {
   from {
-    opacity: 0;
     transform: translateY(var(--neoverse-motion-distance-near));
   }
 }

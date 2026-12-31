@@ -1,4 +1,8 @@
-import { pageTransitionScopeAttribute, startViewTransition } from '@neoverse-ui/motion';
+import {
+  animateAppearanceChange,
+  pageTransitionScopeAttribute,
+  startViewTransition,
+} from '@neoverse-ui/motion';
 import { nextTick, type ObjectDirective, ref } from 'vue';
 
 // Decide once per keyed outlet. A live CSS selector would replay the local
@@ -37,13 +41,17 @@ export async function changePage(
     window.clearTimeout(progressTimer);
   }
   pageLoading.value = false;
-  if (!direction || failed) return commit(failed);
-  await startViewTransition(
-    async () => {
-      if (current !== request) return;
-      commit(false);
-      await nextTick();
-    },
-    { scope: 'document', variant: 'glide', direction },
-  );
+  if (failed) return commit(true);
+  const update = async () => {
+    if (current !== request) return;
+    commit(false);
+    await nextTick();
+  };
+  if (direction) {
+    return startViewTransition(update, { scope: 'document', variant: 'glide', direction });
+  }
+
+  // Fade only the outgoing image. The live preview can move, sample its
+  // backdrop and receive input throughout the crossfade.
+  return animateAppearanceChange(update, { kind: 'material-fade' });
 }

@@ -181,9 +181,9 @@ test('the workspace and slow previews appear behind their fading skeletons', asy
     const content = workspace.locator('[data-playground-preview-enter]');
     await expect(pending).toHaveCount(0);
     const overlap = await readPreview();
-    expect(overlap.incoming).toBeGreaterThan(0);
-    expect(overlap.incoming).toBeLessThan(1);
-    expect(overlap.outgoing + overlap.incoming).toBeCloseTo(1, 2);
+    expect(overlap.outgoing).toBeGreaterThan(0);
+    expect(overlap.outgoing).toBeLessThan(1);
+    expect(overlap.incoming).toBe(1);
     expect(overlap.offset).toBeLessThan(1);
     expect(overlap.inert).toBe(true);
     await expect(content.locator('[data-contract-layout-query]')).toBeVisible();
@@ -194,6 +194,52 @@ test('the workspace and slow previews appear behind their fading skeletons', asy
   }
 });
 
+test('a new Glass preview stays interactive beneath the fading previous view', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/playground?material=glass&fps=0#materials-surface');
+  await requireViewTransition(page, 'snapshot');
+  await expect(page.locator('#materials-surface .ui-surface')).toBeVisible();
+  await page.addStyleTag({
+    content:
+      ':root:has(#controls-button)::view-transition-old(root) { animation-play-state: paused; }',
+  });
+  await page.evaluate(() => {
+    location.hash = 'controls-button';
+  });
+  const preview = page.locator('#controls-button [data-playground-preview-enter]');
+  await expect(preview).toBeVisible();
+  const sample = await page.waitForFunction(() => {
+    const pseudo = '::view-transition-old(root)';
+    const fade = document
+      .getAnimations()
+      .find(({ effect }) => effect instanceof KeyframeEffect && effect.pseudoElement === pseudo);
+    if (!fade?.effect || fade.playState !== 'paused') return;
+    fade.currentTime = Number(fade.effect.getComputedTiming().duration) / 2;
+    return Number(getComputedStyle(document.documentElement, pseudo).opacity);
+  });
+  const opacity = await sample.jsonValue();
+  expect(opacity).toBeGreaterThan(0);
+  expect(opacity).toBeLessThan(1);
+  await expect(preview).toHaveCSS('opacity', '1');
+  const button = preview.getByRole('button');
+  await expect(button).toHaveCSS('backdrop-filter', /blur\(/);
+  const output = preview.locator('output');
+  const before = await output.innerText();
+  await button.click();
+  await expect(output).not.toHaveText(before);
+  await page.evaluate(() => {
+    location.hash = 'data-display-tabs';
+  });
+  await expect(page.locator('#data-display-tabs')).toBeFocused();
+  await expect(page.locator('html')).not.toHaveAttribute('data-neoverse-appearance-motion');
+});
+
+interface PreviewEntrance {
+  id: string;
+  loading: boolean;
+  opacity: string;
+}
+
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`switching between component and docs previews respects ${reducedMotion}`, async ({
     page,
@@ -202,20 +248,25 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.goto('/?lang=en&fps=0#controls-button');
     await expect(page.locator('#controls-button output')).toBeVisible();
 
-    const entrances: { id: string; loading: boolean }[] = [];
-    await page.exposeFunction('recordPreviewEntrance', (id: string, loading: boolean) => {
-      entrances.push({ id, loading });
+    const entrances: PreviewEntrance[] = [];
+    await page.exposeFunction('recordPreviewEntrance', (sample: PreviewEntrance) => {
+      entrances.push(sample);
     });
     await page.evaluate(() => {
       const browser = window as Window & {
-        recordPreviewEntrance?: (id: string, loading: boolean) => Promise<void>;
+        recordPreviewEntrance?: (sample: PreviewEntrance) => Promise<void>;
       };
       document.addEventListener('animationstart', (event) => {
         if (!(event.target instanceof HTMLElement)) return;
         if (!event.target.hasAttribute('data-playground-preview-enter')) return;
         const region = event.target.closest('[data-design-lab-region]');
         if (region && region.id !== 'controls-button') {
-          void browser.recordPreviewEntrance?.(region.id, event.target.ariaBusy === 'true');
+          // A translucent ancestor cuts off the stage backdrop for nested Glass.
+          void browser.recordPreviewEntrance?.({
+            id: region.id,
+            loading: event.target.ariaBusy === 'true',
+            opacity: getComputedStyle(event.target).opacity,
+          });
         }
       });
     });
@@ -235,6 +286,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       { id: 'data-display-tabs', region: 'specimen' },
       { id: 'layout-container-query', region: 'docs' },
       { id: 'data-display-tabs', region: 'specimen', back: true },
+      { id: 'materials-surface', region: 'specimen' },
     ] as const;
     for (const [index, visit] of visits.entries()) {
       if ('back' in visit) {
@@ -258,7 +310,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       await expect(region.locator('[aria-busy="true"]')).toHaveCount(0);
       if (reducedMotion === 'no-preference') {
         await expect.poll(() => entrances.length).toBe(index + 1);
-        expect(entrances[index]).toEqual({ id: visit.id, loading: false });
+        expect(entrances[index]).toEqual({ id: visit.id, loading: false, opacity: '1' });
       } else {
         const content = region.locator(
           '[data-neoverse-layout-handoff$="-content"], [data-neoverse-layout-handoff="docs-body"]',
